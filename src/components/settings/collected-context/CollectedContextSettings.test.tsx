@@ -21,6 +21,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { expectNotSame, expectSame, expectSameList } from "@/test/same";
+import { recordScrolls, replaceMethod } from "@/test/prototypes";
 
 const TITLE = "Pieces";
 /** The sentence of an empty collection, with Add to Context's
@@ -870,9 +871,13 @@ describe("the two collections", () => {
       [rowOf(CHAT.id), new DOMRect(0, 140, 400, 40)],
     ]);
     const original = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function () {
-      return boxes.get(this) ?? original.call(this);
-    };
+    const restore = replaceMethod(
+      HTMLElement.prototype,
+      "getBoundingClientRect",
+      function (this: HTMLElement) {
+        return boxes.get(this) ?? original.call(this);
+      },
+    );
     try {
       await act(async () => {
         fireEvent.pointerDown(gripOf(LETTER.id), { button: 0, pointerId: 1 });
@@ -887,7 +892,7 @@ describe("the two collections", () => {
       });
       await settle();
     } finally {
-      HTMLElement.prototype.getBoundingClientRect = original;
+      restore();
     }
     expect(callsOf("placeCollectedPiece")).toEqual([[LETTER.id, "context", 1]]);
     expect(idsIn("context")).toEqual([MAIL.id, LETTER.id, CHAT.id]);
@@ -993,17 +998,14 @@ describe("the two collections", () => {
   test("the tray's line of a collection brings the group into view, without a piece", async () => {
     await renderGroup(collection([LETTER, MAIL]));
     const scrolled: Element[] = [];
-    const scrollIntoView = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
-    };
+    const stopRecording = recordScrolls((element) => scrolled.push(element));
     try {
       await act(async () => {
         useCollectedPieceRequest.getState().request("");
       });
       await settle();
     } finally {
-      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      stopRecording();
     }
     // Once, with the group's heading "Pieces" at its top.
     expect(scrolled.length).toBe(1);

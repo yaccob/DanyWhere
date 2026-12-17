@@ -82,6 +82,9 @@ pub mod key_hints;
 pub mod key_lock;
 pub mod key_sides;
 pub mod key_test;
+// DanyWhere: which of the word lists' terms a post-processing request
+// carries.
+pub mod known_terms_choice;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;

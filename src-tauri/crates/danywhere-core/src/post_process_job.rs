@@ -58,9 +58,11 @@ pub struct Job {
     /// The word lists' terms in effect, written as they should appear.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub known_terms: Vec<String>,
-    /// The dictation's words that resemble one of the terms.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub misheard: Vec<JobMisheard>,
+    // DanyWhere: a job of an app before 2026-12-16 also carries `misheard`,
+    // the dictation's words that resemble one of the terms; they go into no
+    // request any more (`llm_request::TERMS_RULE`), so a reader skips them,
+    // and a server of that time reads a job without them as one without
+    // such words.
     /// What goes along as context.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<JobContext>,
@@ -152,7 +154,8 @@ pub struct JobPrompt {
 }
 
 /// A word of the dictation that resembles a word list's term: `heard` as
-/// the transcription has it, `term` as the list writes it.
+/// the transcription has it, `term` as the list writes it; a candidate of
+/// the check of the names ([`NameCheck`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobMisheard {
     pub heard: String,
@@ -509,10 +512,6 @@ mod tests {
                 },
             ],
             known_terms: vec!["DanyWhere".to_string(), "Sharplight".to_string()],
-            misheard: vec![JobMisheard {
-                heard: "dany wer".to_string(),
-                term: "DanyWhere".to_string(),
-            }],
             context: Some(JobContext {
                 parts: Vec::new(),
                 earlier: vec!["Gestern war es kalt.".to_string()],
@@ -625,7 +624,6 @@ mod tests {
                     {"name": "Formal", "text": "Write formally."}
                 ],
                 "known_terms": ["DanyWhere", "Sharplight"],
-                "misheard": [{"heard": "dany wer", "term": "DanyWhere"}],
                 "context": {
                     "earlier": ["Gestern war es kalt."],
                     "word_replacements": [
@@ -940,6 +938,19 @@ mod tests {
         };
         assert_eq!(JobContext::of(&block), None);
         assert_eq!(JobContext::default().block("Clean it up."), None);
+    }
+
+    // An app before 2026-12-16 sends the words that resemble a term with a
+    // post-processing's job: a server reads its job as one without them,
+    // and a job of today names no such field, which a server of that time
+    // reads as no words (`#[serde(default)]` there).
+    #[test]
+    fn the_misheard_words_of_an_older_app_s_job_are_skipped() {
+        let mut older = as_value(&full_job());
+        older["misheard"] = json!([{"heard": "dany wer", "term": "DanyWhere"}]);
+        let read: Job = serde_json::from_value(older).expect("an older job reads");
+        assert_eq!(read, full_job());
+        assert!(as_value(&read).get("misheard").is_none());
     }
 
     #[test]

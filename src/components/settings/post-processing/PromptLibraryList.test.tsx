@@ -13,6 +13,7 @@ import { renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { expectSame } from "@/test/same";
+import { recordScrolls } from "@/test/prototypes";
 
 const PROMPTS: LLMPrompt[] = [
   { id: "prompt_1795300000001", name: "Grammar", prompt: "Fix grammar." },
@@ -199,20 +200,17 @@ describe("typing a prompt's place", () => {
 
   test("after the move the focus stays on the moved prompt's number, its row in view", async () => {
     const scrolled: Element[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
-    };
+    await render();
+    const stopRecording = recordScrolls((element) => scrolled.push(element));
     try {
-      await render();
       await typeIn("English", "2", "Enter");
-      const moved = field("English");
-      expect(document.activeElement === moved).toBe(true);
-      expect(scrolled.some((element) => element.contains(moved))).toBe(true);
-      expect(announced()).toBe("“English” is now in place 2.");
     } finally {
-      Element.prototype.scrollIntoView = original;
+      stopRecording();
     }
+    const moved = field("English");
+    expect(document.activeElement === moved).toBe(true);
+    expect(scrolled.some((element) => element.contains(moved))).toBe(true);
+    expect(announced()).toBe("“English” is now in place 2.");
   });
 
   test("dragging's ↑ and ↓ on the handle still move a prompt", async () => {

@@ -101,9 +101,6 @@ pub struct FakeRedo {
     /// DanyWhere: the word replacements each record of an entry's context
     /// stored, in order.
     replacements: Mutex<Vec<Vec<WordReplacement>>>,
-    /// DanyWhere: the possibly misheard words each post-processing's query
-    /// carried, in order.
-    misheard: Mutex<Vec<Vec<crate::transcript_text::WordListMatch>>>,
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the pieces of each post-processing's query.
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
@@ -176,7 +173,6 @@ impl FakeRedo {
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
             server: crate::post_process_place::testing::FakeServer::default(),
             replacements: Mutex::new(Vec::new()),
-            misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             pieces: Mutex::new(Vec::new()),
             text_parts: Mutex::new(Vec::new()),
@@ -240,15 +236,6 @@ impl FakeRedo {
     /// stored, in order.
     pub fn replacements_kept(&self) -> Vec<Vec<WordReplacement>> {
         self.replacements
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-    }
-
-    /// DanyWhere: the possibly misheard words each post-processing's query
-    /// carried, in order.
-    pub fn misheard_sent(&self) -> Vec<Vec<crate::transcript_text::WordListMatch>> {
-        self.misheard
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
@@ -366,10 +353,6 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.text_parts.clone());
-        self.misheard
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(query.misheard.clone());
         let (text, failure) = match (&self.post_processed, post_process) {
             (_, false) => (None, None),
             (Ok(text), true) => (Some(text.clone()), None),

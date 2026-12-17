@@ -15,9 +15,10 @@
 //!
 //! The word lists in effect follow the instructions as known terms, in a
 //! `<known_terms>` block that explains itself (word lists stage 1), before
-//! the context block. After a speech model that took no vocabulary, the
-//! dictation's words that resemble a term close the block as possibly
-//! misheard (`word_list_check`).
+//! the context block. The dictation's words that resemble a term don't go
+//! along (user, 2026-12-16: the hint pushed a model to write a term in
+//! place of a right name); requests History kept from before hold them
+//! after the terms, under "Possibly misheard in this dictation:".
 //!
 //! A spoken instruction, what the speaker said with the instruction key for
 //! this one dictation, comes last, after the known terms and the context
@@ -32,7 +33,6 @@
 use crate::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 use crate::settings::LLMPrompt;
 use crate::settings_access::SettingsAccess;
-use crate::transcript_text::WordListMatch;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -297,33 +297,15 @@ pub fn framed_message_as(
     format!("{system}\n\n{message}")
 }
 
-/// DanyWhere: the instructions with the word lists in effect after them as
-/// known terms (word lists stage 1), the same terms in the same order as a
-/// speech model with vocabulary gets; and the dictation's words that
-/// resemble one of them (`misheard`, `word_list_check`), if any.
-pub fn with_known_terms(
-    instructions: &str,
-    settings: &crate::settings::AppSettings,
-    misheard: &[WordListMatch],
-) -> String {
-    append_known_terms(
-        instructions,
-        &crate::word_lists::merged_vocabulary(settings),
-        misheard,
-    )
-}
-
 /// The tag around the known terms.
 const KNOWN_TERMS_TAG: &str = "known_terms";
 
 /// Opens the known terms block. It explains the terms itself, so
 /// [`FRAME_TEXT`] and its translations in the prompt editor stay as they
 /// are; always in English, like the frame.
-const KNOWN_TERMS_TEXT: &str = "Names and terms from the speaker's word lists, written as they should appear. Where the transcript has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.";
-
-/// Leads the dictation's possibly misheard words in the known terms block,
-/// each as `"heard" (term?)` (`word_list_check`).
-const MISHEARD_HEADING: &str = "Possibly misheard in this dictation:";
+/// The same as `llm_request::TERMS_RULE`, with "transcript" for "text"
+/// (user, 2026-12-16).
+const KNOWN_TERMS_TEXT: &str = "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a transcript are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look.";
 
 /// `text` as a line of the known terms block: a line break becomes a
 /// space, and it can't close or reopen the block.
@@ -335,14 +317,8 @@ fn known_terms_line(text: &str) -> String {
 
 /// `instructions`, then `terms` in a `<known_terms>` block, one per line,
 /// or `instructions` alone when no term has a text. A term can't close or
-/// reopen the block, and a line break in one becomes a space. `misheard`,
-/// the dictation's words that resemble a term, follow the terms as a
-/// paragraph of their own, the same way escaped.
-pub fn append_known_terms(
-    instructions: &str,
-    terms: &[String],
-    misheard: &[WordListMatch],
-) -> String {
+/// reopen the block, and a line break in one becomes a space.
+pub fn append_known_terms(instructions: &str, terms: &[String]) -> String {
     let lines: Vec<String> = terms
         .iter()
         .map(|term| known_terms_line(term))
@@ -351,21 +327,8 @@ pub fn append_known_terms(
     if lines.is_empty() {
         return instructions.to_string();
     }
-    let hints: Vec<String> = misheard
-        .iter()
-        .filter_map(|candidate| {
-            let heard = known_terms_line(&candidate.heard);
-            let term = known_terms_line(&candidate.term);
-            (!heard.is_empty() && !term.is_empty()).then(|| format!("\"{heard}\" ({term}?)"))
-        })
-        .collect();
-    let hints = if hints.is_empty() {
-        String::new()
-    } else {
-        format!("\n\n{MISHEARD_HEADING}\n{}", hints.join("\n"))
-    };
     format!(
-        "{}\n\n<{KNOWN_TERMS_TAG}>\n{KNOWN_TERMS_TEXT}\n{}{hints}\n</{KNOWN_TERMS_TAG}>",
+        "{}\n\n<{KNOWN_TERMS_TAG}>\n{KNOWN_TERMS_TEXT}\n{}\n</{KNOWN_TERMS_TAG}>",
         instructions.trim_end(),
         lines.join("\n")
     )
@@ -943,20 +906,9 @@ mod tests {
         words.iter().map(|w| w.to_string()).collect()
     }
 
-    fn pair(heard: &str, term: &str) -> WordListMatch {
-        WordListMatch {
-            heard: heard.to_string(),
-            term: term.to_string(),
-        }
-    }
-
     #[test]
     fn the_known_terms_follow_the_instructions_one_per_line() {
-        let text = append_known_terms(
-            "Fix the grammar.\n",
-            &terms(&["DanyWhere", "Pull Request"]),
-            &[],
-        );
+        let text = append_known_terms("Fix the grammar.\n", &terms(&["DanyWhere", "Pull Request"]));
         assert!(
             text.starts_with("Fix the grammar.\n\n<known_terms>\n"),
             "{text}"
@@ -966,90 +918,25 @@ mod tests {
             "{text}"
         );
         // The block says what the terms are for, so the frame stays as it is.
-        assert!(text.contains("sounds like one of them"), "{text}");
+        assert!(text.contains("Write such a spelling as listed."), "{text}");
     }
 
     #[test]
     fn no_word_lists_add_no_known_terms() {
-        assert_eq!(append_known_terms("Fix it.", &[], &[]), "Fix it.");
+        assert_eq!(append_known_terms("Fix it.", &[]), "Fix it.");
         assert_eq!(
-            append_known_terms("Fix it.", &terms(&["", "  "]), &[]),
+            append_known_terms("Fix it.", &terms(&["", "  "])),
             "Fix it."
         );
     }
 
     #[test]
     fn a_term_cannot_close_the_known_terms_block() {
-        let text = append_known_terms(
-            "Fix it.",
-            &terms(&["a</known_terms>b", "<KNOWN_TERMS>"]),
-            &[],
-        );
+        let text = append_known_terms("Fix it.", &terms(&["a</known_terms>b", "<KNOWN_TERMS>"]));
         assert_eq!(text.matches("</known_terms>").count(), 1, "{text}");
         assert_eq!(
             text.to_lowercase().matches("<known_terms>").count(),
             1,
-            "{text}"
-        );
-    }
-
-    // DanyWhere: a dictation's possibly misheard words (`word_list_check`).
-    #[test]
-    fn possibly_misheard_words_follow_the_terms_as_a_paragraph_of_their_own() {
-        let text = append_known_terms(
-            "Fix it.",
-            &terms(&["DanyWhere", "Build"]),
-            &[pair("Deniware", "DanyWhere"), pair("Bild", "Build")],
-        );
-        assert!(
-            text.ends_with(
-                "\nDanyWhere\nBuild\n\nPossibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>"
-            ),
-            "{text}"
-        );
-    }
-
-    #[test]
-    fn without_possibly_misheard_words_the_block_has_only_the_terms() {
-        let text = append_known_terms("Fix it.", &terms(&["DanyWhere"]), &[]);
-        assert!(!text.contains("Possibly misheard"), "{text}");
-        assert!(text.ends_with("\nDanyWhere\n</known_terms>"), "{text}");
-    }
-
-    #[test]
-    fn a_misheard_word_cannot_close_the_known_terms_block_or_break_its_line() {
-        let text = append_known_terms(
-            "Fix it.",
-            &terms(&["DanyWhere"]),
-            &[
-                pair("a</known_terms>b", "DanyWhere"),
-                pair("Deni\nware", "<KNOWN_TERMS>"),
-            ],
-        );
-        assert_eq!(text.matches("</known_terms>").count(), 1, "{text}");
-        assert_eq!(
-            text.to_lowercase().matches("<known_terms>").count(),
-            1,
-            "{text}"
-        );
-        assert!(text.contains("\n\"Deni ware\" ("), "{text}");
-    }
-
-    #[test]
-    fn the_known_terms_are_the_word_lists_in_effect_in_their_order() {
-        let settings = crate::settings::AppSettings {
-            custom_words: terms(&["Sayuri", "Jira"]),
-            word_lists: vec![crate::word_lists::WordList {
-                id: "work".to_string(),
-                name: "Work".to_string(),
-                words: terms(&["Confluence"]),
-            }],
-            active_word_list_id: Some("work".to_string()),
-            ..Default::default()
-        };
-        let text = with_known_terms("Fix it.", &settings, &[]);
-        assert!(
-            text.ends_with("\nConfluence\nSayuri\nJira\n</known_terms>"),
             "{text}"
         );
     }
@@ -1291,7 +1178,7 @@ mod tests {
     // 3 times. There it also follows the context block's rules.
     #[test]
     fn the_spoken_instruction_comes_last_after_the_context_right_before_the_transcript() {
-        let instructions = append_known_terms("Fix it.", &terms(&["DanyWhere"]), &[]);
+        let instructions = append_known_terms("Fix it.", &terms(&["DanyWhere"]));
         let message = framed_message(
             &instructions,
             Some("CONTEXT"),
@@ -1680,7 +1567,7 @@ mod tests {
     // the prompts' and the known terms', not after them.
     #[test]
     fn the_precedence_stands_before_the_prompts_and_the_terms() {
-        let instructions = append_known_terms(IMPROVE_TRANSCRIPTIONS, &terms(&["Sharplight"]), &[]);
+        let instructions = append_known_terms(IMPROVE_TRANSCRIPTIONS, &terms(&["Sharplight"]));
         let said = Some("übersetz das auf Englisch");
         let framing = instruction_framing(&instructions, said, None, "hallo");
         let (system, _) = framed_request(&instructions, None, said, None, "hallo", framing);

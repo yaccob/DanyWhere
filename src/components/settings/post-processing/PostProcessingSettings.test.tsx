@@ -20,6 +20,7 @@ import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { STORED_SECRET } from "@/lib/storedSecret";
 import { press, renderPage, settle } from "@/test/render";
+import { recordScrolls } from "@/test/prototypes";
 import {
   isVisible,
   rawTextIn,
@@ -476,12 +477,11 @@ describe("Prompts as rows", () => {
     // Where the row stands when it is scrolled into view: in its new place,
     // which the page shows only once it saved the order.
     const scrolledAt: number[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) {
+    const stopRecording = recordScrolls((element) =>
       scrolledAt.push(
-        [...document.querySelectorAll("li")].indexOf(this as HTMLLIElement),
-      );
-    };
+        [...document.querySelectorAll("li")].indexOf(element as HTMLLIElement),
+      ),
+    );
     try {
       await act(async () => {
         place.focus();
@@ -490,7 +490,7 @@ describe("Prompts as rows", () => {
       });
       await settle();
     } finally {
-      Element.prototype.scrollIntoView = original;
+      stopRecording();
     }
     expect(scrolledAt).toEqual([0]);
     const writes = callsOf("setProfileValue").filter(

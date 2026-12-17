@@ -10,9 +10,11 @@
 //! When the user switched the check on and the dictation isn't
 //! post-processed, a small request to a language model decides from the
 //! sentence, per candidate, whether the speaker meant the term; only
-//! confirmed candidates are replaced. A post-processed dictation gets its
-//! candidates as a hint in the `<known_terms>` block instead
-//! (`prompt_frame`), switch or not.
+//! confirmed candidates are replaced. A post-processed dictation is never
+//! checked, switch or not: post-processing gets the terms in its section
+//! `known_terms` (`llm_request`), and its candidates don't go along (user,
+//! 2026-12-16: as a hint they pushed a model to write a term in place of a
+//! right name, and mended no more).
 //!
 //! Whom it asks, [`whom`] decides, and the page Word Lists shows the same
 //! answer: the model that would post-process the dictation
@@ -36,7 +38,7 @@
 //! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
 //! in History (`danywhere_transcription::transcription_jobs`) and the redo
 //! for another application's profile (`profile_redo`). A transcribed file
-//! gets neither the check nor the hint.
+//! gets no check.
 
 use log::{info, warn};
 
@@ -98,8 +100,7 @@ pub fn switch_on(settings: &mut AppSettings) {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Names {
     /// The transcript's words that resemble a term of the word lists
-    /// ([`candidates`]); a post-processing gets them as its hint
-    /// (`ContextQuery::with_misheard`).
+    /// ([`candidates`]), which the check asks about.
     pub candidates: Vec<WordListMatch>,
     /// Who is asked about them ([`asker`]) before anything else happens
     /// to the text; `None`: nobody.
@@ -143,7 +144,7 @@ impl Names {
         request_kept(settings, self.asks.as_ref()?, &self.candidates, reached, at)
     }
 
-    /// No check and no hint: a transcribed file's.
+    /// No check: a transcribed file's.
     pub fn none() -> Self {
         Self::default()
     }
@@ -929,7 +930,7 @@ mod tests {
     fn the_check_runs_when_switched_on_without_post_processing_and_with_a_model() {
         let settings = check_settings("http://localhost", true);
         assert!(wanted(&settings, false));
-        // Post-processing gets the candidates as a hint instead.
+        // A post-processed dictation is never checked.
         assert!(!wanted(&settings, true));
         // The switch is off.
         let mut off = settings.clone();
@@ -1307,7 +1308,7 @@ mod tests {
             }
         );
         assert!(names.misheard());
-        // Post-processed: the hint, no check.
+        // Post-processed: no check; the candidates are still found.
         assert!(!Names::of(&settings, HEARD, false, true, &ServerSide::default()).checks());
         assert!(Names::of(&settings, HEARD, false, true, &ServerSide::default()).misheard());
         // A model with vocabulary, or nothing that resembles a term.
