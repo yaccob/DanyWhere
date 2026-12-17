@@ -258,7 +258,8 @@ impl TranscriptionManager {
     /// here while the server wasn't reached. A model the server failed a
     /// run of stays.
     /// Returns at once; the look runs on a thread of its own, in the
-    /// manager's turn, after a load or a run that holds it.
+    /// manager's turn, after a load or a run that holds it: a load names
+    /// its model in that turn, so a look right after it finds the model.
     pub fn server_reached_again(&self) {
         let manager = self.clone();
         let spawned = std::thread::Builder::new()
@@ -271,7 +272,7 @@ impl TranscriptionManager {
 
     /// [`server_reached_again`](Self::server_reached_again) in the
     /// manager's turn.
-    fn give_back_to_server(&self) {
+    pub(super) fn give_back_to_server(&self) {
         let Some(server) = self.host.server.as_ref() else {
             return;
         };
