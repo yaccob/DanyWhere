@@ -893,49 +893,26 @@ fn a_collection_that_cannot_be_counted_leaves_the_pill_empty_and_the_dictation_g
 
 // ---- What the log and the notices hold ------------------------------------
 
-/// Every log line of this test binary that holds a word of [`MARKERS`].
+/// Every log line of this test binary that holds a word of [`MARKERS`], read
+/// from the binary's one logger (`danywhere_core::log_capture`), which
+/// another logger set first would leave without a line.
 mod marker_log {
-    use log::{LevelFilter, Log, Metadata, Record};
-    use std::sync::{Mutex, Once, PoisonError};
-
-    static FOUND: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-    struct Watch;
-
-    impl Log for Watch {
-        fn enabled(&self, _: &Metadata) -> bool {
-            true
-        }
-
-        fn log(&self, record: &Record) {
-            let line = format!("{} {}", record.target(), record.args());
-            if super::MARKERS.iter().any(|marker| line.contains(marker)) {
-                FOUND
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .push(line);
-            }
-        }
-
-        fn flush(&self) {}
-    }
-
-    static WATCH: Watch = Watch;
+    use danywhere_core::log_capture;
 
     /// Watches the log of every thread from now on, at every level;
-    /// whether this test binary's logger is the watch.
+    /// whether the watch is this test binary's logger.
     pub fn start() -> bool {
-        static ONCE: Once = Once::new();
-        ONCE.call_once(|| {
-            if log::set_logger(&WATCH).is_ok() {
-                log::set_max_level(LevelFilter::Trace);
-            }
-        });
-        log::max_level() == LevelFilter::Trace
+        log_capture::start();
+        const PROBE: &str = "collected_context_flow: the log is watched";
+        log::info!("{PROBE}");
+        log_capture::all().iter().any(|line| line.contains(PROBE))
     }
 
     pub fn found() -> Vec<String> {
-        FOUND.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        log_capture::all()
+            .into_iter()
+            .filter(|line| super::MARKERS.iter().any(|marker| line.contains(marker)))
+            .collect()
     }
 }
 

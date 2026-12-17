@@ -122,13 +122,11 @@ fn started_in(
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("sharplight-offer.json");
     let (address, stub) = match server {
-        Server::Refuses => {
-            // A port that was free a moment ago and has nobody listening.
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            let address = format!("http://{}/v1", listener.local_addr().unwrap());
-            drop(listener);
-            (address, None)
-        }
+        Server::Refuses => (
+            // A port nobody listens on.
+            format!("{}/v1", danywhere_core::test_ports::refused_url()),
+            None,
+        ),
         Server::NeverAnswers => {
             let stub = Stub::start();
             let never = Duration::from_secs(600);

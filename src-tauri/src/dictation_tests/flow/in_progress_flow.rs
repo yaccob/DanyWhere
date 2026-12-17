@@ -497,48 +497,24 @@ fn an_entry_that_cant_be_saved_ends_the_row_and_leaves_the_note_for_the_next_sta
 
 // ---- Criterion 5: privacy ----------------------------------------------
 
-/// What the log holds, from every thread, from the first call on.
+/// What the log holds, from every thread, from the first call on: the test
+/// binary's one logger (`danywhere_core::log_capture`), which another
+/// logger set first would leave without a line.
 mod log_lines {
-    use log::{LevelFilter, Log, Metadata, Record};
-    use std::sync::{Mutex, Once, PoisonError};
+    use danywhere_core::log_capture;
 
-    static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-    struct Capture;
-
-    impl Log for Capture {
-        fn enabled(&self, _: &Metadata) -> bool {
-            true
-        }
-
-        fn log(&self, record: &Record) {
-            LINES
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(record.args().to_string());
-        }
-
-        fn flush(&self) {}
-    }
-
-    static CAPTURE: Capture = Capture;
-
+    /// Starts the capture and makes sure that it is this binary's logger.
     pub fn start() {
-        static ONCE: Once = Once::new();
-        ONCE.call_once(|| {
-            if log::set_logger(&CAPTURE).is_ok() {
-                log::set_max_level(LevelFilter::Trace);
-            }
-        });
+        log_capture::start();
+        const PROBE: &str = "in_progress_flow: the log is captured";
+        log::info!("{PROBE}");
+        assert!(holding(PROBE).len() == 1, "the log is captured");
     }
 
     pub fn holding(marker: &str) -> Vec<String> {
-        LINES
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .iter()
+        log_capture::all()
+            .into_iter()
             .filter(|line| line.contains(marker))
-            .cloned()
             .collect()
     }
 }

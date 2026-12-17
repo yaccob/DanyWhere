@@ -1500,9 +1500,7 @@ mod tests {
             .unwrap_err();
         assert!(matches!(second, ChatGptError::Http(_)), "{second:?}");
 
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        drop(listener);
+        let address = danywhere_core::test_ports::refused_address();
         let offline = refresh(
             &client(),
             &format!("http://{address}"),

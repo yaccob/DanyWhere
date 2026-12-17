@@ -69,9 +69,15 @@ const BINDING: &str = "start_key:start";
 
 /// The link's rhythm, a hundred times the app's: the retries after the
 /// server didn't let the person in come every 50 ms and more, not every
-/// five seconds.
+/// five seconds. A dictation's start asks the server as the app's does, only
+/// where the last ask is older than 30 s, which in these tests it never is:
+/// at a hundred times, 300 ms, a slow machine would have the start ask and a
+/// fast one not.
 fn rhythm() -> Rhythm {
-    Rhythm::APP.faster(100)
+    Rhythm {
+        fresh_for_use: Rhythm::APP.fresh_for_use,
+        ..Rhythm::APP.faster(100)
+    }
 }
 
 /// Waits until `done`, [`STEP`] at most; whether it came.
@@ -487,6 +493,13 @@ impl App {
         let speech = fake_microphone::speech(24_000);
         fake_microphone::play(&mic, &speech);
         assert!(ready.wait(), "the microphone delivers");
+        // No request of the link is on its way when the person's time
+        // passes: moved on meanwhile, the test's clock would have the
+        // server refuse a token that held when the request went out.
+        assert!(
+            wait_until(|| self.inner.link.quiet()),
+            "no request of the link is on its way"
+        );
         meanwhile();
         let samples =
             fake_microphone::stop(&recorder, &mic, BINDING).expect("the recording's samples");

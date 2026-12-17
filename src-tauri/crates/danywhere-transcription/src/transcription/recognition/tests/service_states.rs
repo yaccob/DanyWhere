@@ -190,12 +190,7 @@ fn rig(state: &State, missing: bool) -> Rig {
     let address = match state.at {
         Where::Stub => stub.base(),
         Where::StubOverTls => stub.base().replacen("http://", "https://", 1),
-        Where::Refuses => {
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            let address = format!("http://{}/v1", listener.local_addr().unwrap());
-            drop(listener);
-            address
-        }
+        Where::Refuses => format!("{}/v1", danywhere_core::test_ports::refused_url()),
         Where::NoSuchName => "http://server.invalid/v1".to_string(),
     };
     let target = match state.sign_in {

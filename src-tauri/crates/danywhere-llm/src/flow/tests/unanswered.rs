@@ -203,11 +203,7 @@ async fn a_provider_that_never_answers_ends_at_the_profile_s_limit() {
 /// (b) An address where nothing listens refuses the connection: asked once.
 #[tokio::test]
 async fn a_refused_connection_is_asked_once() {
-    let port = {
-        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-        listener.local_addr().unwrap().port()
-    };
-    let model = Provider::at(&format!("http://127.0.0.1:{port}/v1"));
+    let model = Provider::at(&format!("{}/v1", danywhere_core::test_ports::refused_url()));
     let began = std::time::Instant::now();
     let outcome = run(&limited(), &model).await;
     eprintln!(
