@@ -157,10 +157,8 @@ fn a_refused_key_an_unreachable_server_and_something_else_each_say_so() {
         client.settings_state().status == ServerStatus::NotAServer
     });
 
-    // Nothing listens on a port that was just free.
-    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}/v1", free.local_addr().unwrap());
-    drop(free);
+    // Nothing listens on that port.
+    let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     until_within("unreachable", REFUSED_WITHIN, || {
         client.settings_state().status == ServerStatus::Unreachable
@@ -473,9 +471,7 @@ fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
     assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
 
     // A server that is gone.
-    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}/v1", free.local_addr().unwrap());
-    drop(free);
+    let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     let answer = begun(&runs).finish(&RunRequest::default(), REFUSED_WITHIN);
     assert!(
@@ -674,10 +670,8 @@ fn a_server_that_is_gone_or_too_slow_was_not_reached_and_a_cancel_stops_the_run(
     runs.cancel();
     assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
 
-    // Nothing listens there any more.
-    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}/v1", free.local_addr().unwrap());
-    drop(free);
+    // Nothing listens there.
+    let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
     assert!(
@@ -701,10 +695,8 @@ fn a_run_whose_limit_ends_after_a_refused_connection_didnt_send_the_audio() {
     let runs = client.runs();
     runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
 
-    // Nothing listens there any more.
-    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}/v1", free.local_addr().unwrap());
-    drop(free);
+    // Nothing listens there.
+    let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     let started = Instant::now();
     let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);

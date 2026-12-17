@@ -651,10 +651,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_provider_nothing_listens_at_is_unreachable() {
-        // A port that was taken and given back: nothing listens there now.
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        drop(listener);
+        // A port nothing listens on.
+        let address = danywhere_core::test_ports::refused_address();
         let error = send_chat_completion(
             &provider("custom", &format!("http://{address}")),
             String::new(),

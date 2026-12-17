@@ -55,12 +55,10 @@ pub fn llm_server(
     (format!("http://{address}"), rx)
 }
 
-/// A URL where no provider listens: every request fails at once.
+/// A URL where no provider listens: every request fails at once
+/// ([`crate::test_ports`]).
 pub fn no_server() -> String {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    drop(listener);
-    format!("http://{address}")
+    crate::test_ports::refused_url()
 }
 
 /// A provider's reply "polished", without structured output.
