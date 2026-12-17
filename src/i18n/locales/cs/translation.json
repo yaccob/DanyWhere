@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Mluvený pokyn",
           "dictation": "Diktát",
           "text": "Text",
+          "lastText": "Vypnuté kousky textu",
           "earlierDictations": "Dřívější diktáty",
           "pieces": "Kousky",
           "rule": "Pravidlo",

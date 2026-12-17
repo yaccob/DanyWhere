@@ -17,6 +17,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
+import { replaceMethod } from "@/test/prototypes";
 
 const send = async <K extends EventName>(event: K, payload: PayloadOf<K>) => {
   await act(async () => {
@@ -42,16 +43,21 @@ const recording = async (
 // happy-dom lays nothing out: the receiver's name, as the overlay's probe
 // measures it, is given a width here, 7px a letter.
 const realRect = HTMLElement.prototype.getBoundingClientRect;
+let restoreRect = () => {};
 beforeEach(() => {
-  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-    const rect = realRect.call(this);
-    if (!this.classList.contains("splane-probe")) return rect;
-    const width = (this.textContent ?? "").length * 7;
-    return { ...rect.toJSON(), width, right: width } as DOMRect;
-  };
+  restoreRect = replaceMethod(
+    HTMLElement.prototype,
+    "getBoundingClientRect",
+    function (this: HTMLElement) {
+      const rect = realRect.call(this);
+      if (!this.classList.contains("splane-probe")) return rect;
+      const width = (this.textContent ?? "").length * 7;
+      return { ...rect.toJSON(), width, right: width } as DOMRect;
+    },
+  );
 });
 afterEach(() => {
-  HTMLElement.prototype.getBoundingClientRect = realRect;
+  restoreRect();
 });
 
 const plane = () => document.querySelector<HTMLElement>(".splane");

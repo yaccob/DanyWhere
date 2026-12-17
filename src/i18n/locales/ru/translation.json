@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Голосовая инструкция",
           "dictation": "Диктовка",
           "text": "Текст",
+          "lastText": "Отключённые кусочки текста",
           "earlierDictations": "Предыдущие диктовки",
           "pieces": "Кусочки",
           "rule": "Правило",

@@ -2175,6 +2175,7 @@
           "spokenInstruction": "הוראה קולית",
           "dictation": "הכתבה",
           "text": "טקסט",
+          "lastText": "פיסות טקסט מושבתות",
           "earlierDictations": "הכתבות קודמות",
           "pieces": "פיסות",
           "rule": "כלל",

@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Gesprochene Anweisung",
           "dictation": "Diktat",
           "text": "Text",
+          "lastText": "Deaktivierte Textbausteine",
           "earlierDictations": "Frühere Diktate",
           "pieces": "Bausteine",
           "rule": "Regel",
