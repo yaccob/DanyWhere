@@ -46,6 +46,14 @@
 //!    least [`RULE_ECHO_WORDS`], since shorter runs of them are answers
 //!    ("From now on", "No text").
 //!
+//! 6. **The command itself** ([`Implausible::CommandEcho`]), only for a
+//!    spoken instruction that went alone (`Material::alone`): the answer
+//!    is the instruction, word for word, without case and marks. With
+//!    nothing to work on, that is never the result. The instruction in
+//!    other words or another language is the request's to prevent
+//!    (`llm_request`), not a list of words', which would know only some
+//!    languages.
+//!
 //! "The material" a length counts is the dictation, or the selection when
 //! nothing was dictated; a spoken instruction alone has none, so only rules
 //! 1, 2 and 5 apply to what it asks for, and a rework (an instruction with
@@ -96,6 +104,26 @@ pub struct Material<'a> {
     pub spoken_instruction: Option<&'a str>,
     /// The selected text that went along, as context or to be reworked.
     pub selection: Option<&'a str>,
+    /// The spoken instruction went alone: nothing dictated, no piece of
+    /// text or context, no selection (rule 6).
+    pub alone: bool,
+}
+
+/// Whether a request with `transcript`, `spoken_instruction` and `context`
+/// is a spoken instruction alone ([`Material::alone`]): nothing dictated,
+/// no text piece, no collected piece and no selection. Earlier dictations
+/// don't count: no command works on them.
+pub fn stands_alone(
+    transcript: &str,
+    spoken_instruction: Option<&str>,
+    context: Option<&crate::dictation_context::ContextBlock>,
+) -> bool {
+    crate::collected_context::instruction_alone(transcript, spoken_instruction)
+        && context.is_none_or(|block| {
+            block.pieces.is_empty()
+                && block.text_parts.is_empty()
+                && block.request_selection().is_none()
+        })
 }
 
 /// Why an answer is no text (the module's rules).
@@ -106,6 +134,7 @@ pub enum Implausible {
     NoText,
     LoneToken,
     PromptEcho,
+    CommandEcho,
 }
 
 /// `reply`, a post-processing's answer to `material`, as it is to be
@@ -127,6 +156,14 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
     let words = normal.split(' ').filter(|word| !word.is_empty()).count();
     if (2..=6).contains(&words) && echoes_the_frame(&normal, words) && !given.has_phrase(&normal) {
         return Err(Implausible::PromptEcho);
+    }
+    if let Some(instruction) = material
+        .spoken_instruction
+        .filter(|_| material.alone && material.transcript.trim().is_empty())
+    {
+        if !normal.is_empty() && normal == normalized(instruction) {
+            return Err(Implausible::CommandEcho);
+        }
     }
     Ok(reply)
 }
@@ -359,6 +396,7 @@ mod tests {
             transcript,
             spoken_instruction: None,
             selection,
+            alone: false,
         }
     }
 
@@ -368,6 +406,7 @@ mod tests {
             transcript: "",
             spoken_instruction: Some(instruction),
             selection: Some(selection),
+            alone: false,
         }
     }
 
@@ -451,6 +490,7 @@ mod tests {
                 transcript: "die Anzahl der Benutzer",
                 spoken_instruction: Some("mach daraus einen Variablennamen in snake case"),
                 selection: None,
+                alone: false,
             },
         );
         // The measured lone words of reworks go in now.
@@ -468,6 +508,7 @@ mod tests {
                     transcript: "die Anzahl der Benutzer",
                     spoken_instruction: Some("  "),
                     selection: None,
+                    alone: false,
                 },
             ),
             Implausible::LoneToken
@@ -738,6 +779,7 @@ mod tests {
                 transcript: "der Wert heißt max_retries und steht in der Konfiguration",
                 spoken_instruction: Some("gib nur den Bezeichner aus"),
                 selection: None,
+                alone: false,
             },
         );
         passes(
@@ -772,6 +814,7 @@ mod tests {
                 transcript: "was ist zwölf mal zwölf",
                 spoken_instruction: Some("schreib nur das Ergebnis"),
                 selection: None,
+                alone: false,
             },
         );
         // JSON the instruction asked for.
@@ -786,6 +829,7 @@ mod tests {
                 transcript: "",
                 spoken_instruction: Some("nenn mir ein Synonym für schnell, nur das Wort"),
                 selection: None,
+                alone: false,
             },
         );
         // Scripts without spaces.
@@ -809,6 +853,52 @@ mod tests {
                 transcript: "welcher Buchstabe kommt nach w, nur x oder y",
                 spoken_instruction: None,
                 selection: None,
+                alone: false,
+            },
+        );
+    }
+
+    /// Rule 6: a spoken instruction alone answered with itself, word for
+    /// word, is no text; in other words or another language it goes in
+    /// (the request's sentences keep it from coming), and with something
+    /// to work on the same answer goes in.
+    #[test]
+    fn an_instruction_alone_answered_with_itself_is_no_text() {
+        const SAID: &str = "Übersetze das bitte auf Englisch.";
+        let alone = Material {
+            transcript: "",
+            spoken_instruction: Some(SAID),
+            selection: None,
+            alone: true,
+        };
+        for reply in [
+            "Übersetze das bitte auf Englisch.",
+            "übersetze das bitte auf englisch",
+            "  Übersetze das, bitte, auf Englisch!  ",
+            r#"{"parts":["Übersetze das bitte auf Englisch."]}"#,
+        ] {
+            assert_eq!(rejected(reply, alone), Implausible::CommandEcho, "{reply}");
+        }
+        for reply in [
+            "Please translate this into English.",
+            "Übersetze das bitte auf Englisch. Gern!",
+            "Übersetze das auf Englisch.",
+        ] {
+            passes(reply, alone);
+        }
+        // Not alone: collected pieces or a text went along.
+        passes(
+            SAID,
+            Material {
+                alone: false,
+                ..alone
+            },
+        );
+        passes(
+            SAID,
+            Material {
+                transcript: "Bitte übersetze das.",
+                ..alone
             },
         );
     }

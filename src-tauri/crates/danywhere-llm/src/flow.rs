@@ -408,6 +408,7 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
         transcript: request.text,
         spoken_instruction: instruction,
         selection: context.and_then(|block| block.selected_text.as_deref()),
+        alone: reply_check::stands_alone(request.text, instruction, context),
     };
     let text = match checked(text, &material) {
         Ok(text) => text,
@@ -886,16 +887,20 @@ async fn asked_in_its_own_form<M: Model>(
     // DanyWhere: the text pieces worked on last, for a spoken instruction
     // alone, go with the sentences of the fixed form's section `last_text`
     // in the transcript's place (`llm_request::last_text_in_own_form`).
+    // A spoken instruction alone, with nothing to work on, gets what its
+    // result is there (`llm_request::ALONE_IN_OWN_FORM`).
     let last_text = last_text_of(request);
+    let context = request.context;
     let in_own_form;
     let transcription =
         if spoken_instruction.is_some() && !last_text.is_empty() && parts_of(request).is_empty() {
             in_own_form = llm_request::last_text_in_own_form(&last_text);
             in_own_form.as_str()
+        } else if reply_check::stands_alone(request.text, spoken_instruction, context) {
+            llm_request::ALONE_IN_OWN_FORM
         } else {
             request.text
         };
-    let context = request.context;
     let provider_id = model.provider_id();
     let terms = terms_for(request, spoken_instruction, model).await;
     let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
