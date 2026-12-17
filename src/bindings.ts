@@ -3398,6 +3398,13 @@ export type CollectedNotice =
  */
 { kind: "added"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
+ * The application gave nothing, and a piece of `chars` characters
+ * was taken from the clipboard, which another program put there, and
+ * added to `role`'s collection; `pieces` there are in it now
+ * (`SelectionAnswer::FromClipboard`).
+ */
+{ kind: "added_from_clipboard"; chars: number; pieces: number; role: Role } | 
+/**
  * The newest piece, of `chars` characters from `app`, was removed from
  * `role`'s collection; `pieces` are left in it (0: it is empty).
  */
@@ -5082,6 +5089,16 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  * (`NoSelection::MarkedSecret`).
  */
 "marked_secret" | 
+/**
+ * The program in front runs as administrator
+ * (`NoSelection::RunsAsAdministrator`).
+ */
+"runs_as_administrator" | 
+/**
+ * Nothing could be read here: copy first, then press again
+ * (`NoSelection::CopyFirst`).
+ */
+"copy_first" | 
 /**
  * The text is the newest piece already, from a reader whose
  * selections may be old (`SelectionOnRequest::keeps_old_selections`).

@@ -285,3 +285,84 @@ fn a_later_version_leaves_a_changed_copy_last_and_keys_given_to_add_by_hand() {
         assert_eq!(keys_in(&s, ADD_BINDING), "f14", "{at}");
     }
 }
+
+#[test]
+fn a_later_version_leaves_copy_last_recorded_again_with_a_side_and_add_without_keys() {
+    // Windows and Linux store the side of Alt: "Copy Last Transcript"
+    // recorded again with the left Alt is the person's own key, the same
+    // press as the factory one but not the factory one.
+    for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
+        for own in ["alt_left+shift+c", "shift+alt_right+c"] {
+            let at = format!("{platform:?} {own}");
+            let s = later(platform, copy_last_to(own), |_| {});
+            assert_eq!(keys_in(&s, COPY_LAST_BINDING), own, "{at}");
+            assert_eq!(keys_in(&s, ADD_BINDING), "", "{at}: one press, one action");
+            assert_eq!(
+                keys_in(&s, REMOVE_NEWEST_BINDING),
+                factory_remove_newest_keys(platform),
+                "{at}"
+            );
+        }
+    }
+    // The factory combination written another way is still the factory
+    // one: it moves.
+    let s = later(KeyPlatform::Windows, copy_last_to("shift+alt+c"), |_| {});
+    assert_eq!(keys_in(&s, COPY_LAST_BINDING), "", "written another way");
+    assert_eq!(keys_in(&s, ADD_BINDING), "alt+shift+c");
+}
+
+#[test]
+fn a_later_version_gives_no_key_a_profiles_own_cancel_has() {
+    // A profile's own shortcut of its bindings (here the cancel) on the
+    // factory keys of a new one keeps them from it, as its lists do.
+    for platform in PLATFORMS {
+        for (id, keys) in [
+            (ADD_TEXT_BINDING, factory_add_text_keys(platform)),
+            (REMOVE_NEWEST_BINDING, factory_remove_newest_keys(platform)),
+        ] {
+            let at = format!("{platform:?} {id}");
+            let without = facts(platform, false);
+            let mut first = started(&without, old_store_on(&without, |_| {}, |_| {}));
+            let defaults = first.default_values.clone().expect("defaults");
+            let profile = &mut first.profiles[0];
+            profile
+                .values
+                .bindings
+                .get_mut("cancel")
+                .expect("a cancel")
+                .current_binding = keys.clone();
+            crate::profile_layers::own_where_different(profile, &defaults, "bindings");
+            let stored = serde_json::to_value(&first).unwrap();
+            let s = started(&facts(platform, true), stored);
+            assert_eq!(keys_in(&s, id), "", "{at}: one press, one action");
+            assert_eq!(
+                s.profiles[0].values.bindings["cancel"].current_binding, keys,
+                "{at}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_later_version_gives_no_key_a_profiles_shortcut_has() {
+    // The whole app's shortcuts live in the flat values alone; a profile's
+    // end on their factory keys keeps them from the new shortcut.
+    for platform in PLATFORMS {
+        for (id, keys) in [
+            (ADD_TEXT_BINDING, factory_add_text_keys(platform)),
+            (REMOVE_NEWEST_BINDING, factory_remove_newest_keys(platform)),
+        ] {
+            let at = format!("{platform:?} {id}");
+            let without = facts(platform, false);
+            let mut first = started(&without, old_store_on(&without, |_| {}, |_| {}));
+            let defaults = first.default_values.clone().expect("defaults");
+            let profile = &mut first.profiles[0];
+            profile.values.end_keys[0].shortcut = keys.clone();
+            crate::profile_layers::own_where_different(profile, &defaults, "end_keys");
+            let stored = serde_json::to_value(&first).unwrap();
+            let s = started(&facts(platform, true), stored);
+            assert_eq!(keys_in(&s, id), "", "{at}: one press, one action");
+            assert_eq!(s.profiles[0].values.end_keys[0].shortcut, keys, "{at}");
+        }
+    }
+}

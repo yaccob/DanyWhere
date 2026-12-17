@@ -156,8 +156,24 @@ pub enum ClipboardSince {
     Secret,
     /// DanyWhere, or nobody.
     Own,
+    /// Another program put it there marked as not to be kept or watched
+    /// (a password manager's copy): never taken.
+    Concealed,
     /// Can't be told.
     Unknown,
+}
+
+/// Without the text.
+impl std::fmt::Debug for ClipboardSince {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Others(text) => write!(f, "Others({} chars)", text.chars().count()),
+            Self::Secret => f.write_str("Secret"),
+            Self::Own => f.write_str("Own"),
+            Self::Concealed => f.write_str("Concealed"),
+            Self::Unknown => f.write_str("Unknown"),
+        }
+    }
 }
 
 /// What a text in the primary selection is of what DanyWhere wrote there

@@ -606,6 +606,8 @@ describe("the collected context's notice", () => {
       "no_primary_selection",
       "marked_secret",
       "already_added",
+      "runs_as_administrator",
+      "copy_first",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -644,6 +646,45 @@ describe("the collected context's notice", () => {
     await collected({ kind: "not_taken", reason: "marked_secret" });
     expect(visibleText()).toBe(
       "Nothing added: a password manager marked the selection as a password",
+    );
+  });
+
+  test("says when the text came from the clipboard (Windows)", async () => {
+    await collected({
+      kind: "added_from_clipboard",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
+    expect(visibleText()).toBe(
+      "To the context from the clipboard: 245 characters · 3 pieces",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the text as the collection a copied piece went into", async () => {
+    await collected({
+      kind: "added_from_clipboard",
+      chars: 1,
+      pieces: 1,
+      role: "text",
+    });
+    expect(visibleText()).toBe(
+      "To the text from the clipboard: 1 character · 1 piece",
+    );
+  });
+
+  test("asks to copy first where an app gives nothing (Windows)", async () => {
+    await collected({ kind: "not_taken", reason: "copy_first" });
+    expect(visibleText()).toBe(
+      "No selection could be read here. Copy the text first, then press again.",
+    );
+  });
+
+  test("names a program run as administrator (Windows)", async () => {
+    await collected({ kind: "not_taken", reason: "runs_as_administrator" });
+    expect(visibleText()).toBe(
+      "Nothing read: this program runs as administrator",
     );
   });
 

@@ -9,7 +9,7 @@
 //! keys. A store from before gets the two once ([`migrate_clear_keys`]).
 //!
 //! Where a selection can be read on request
-//! ([`crate::selection_request::reads_on_request`]: macOS and Linux), "Add to
+//! ([`crate::selection_request::reads_on_request`]: macOS, Windows and Linux), "Add to
 //! Context" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
 //! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧T (T for
 //! text) or Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace,
@@ -252,8 +252,10 @@ pub fn factory_copy_last(platform: KeyPlatform, reads_selection: bool) -> Shortc
 ///   version that couldn't read one here brought it), the same giving
 ///   away, once, in each layer that has it: "Add to Context" and
 ///   "Remove Last Piece" get their factory combinations where they have
-///   none and that is free, "Copy Last Transcript" loses the factory one
-///   only where "Add to Context" takes it, and keys given by hand stay.
+///   none and that is free in every layer's shortcuts, "Copy Last Transcript" loses the factory one
+///   only where "Add to Context" takes it, and keys given by hand stay
+///   (the same press recorded again with a side too: then "Add to
+///   Context" stays without).
 pub fn migrate(
     settings: &mut AppSettings,
     stored: &serde_json::Value,
@@ -264,7 +266,16 @@ pub fn migrate(
         .get("bindings")
         .and_then(|bindings| bindings.get(ADD_BINDING))
         .is_some();
-    let step: fn(&mut ProfileValues, KeyPlatform, bool) = if !done_before {
+    // Every layer's shortcut lists, as they are before the steps (which
+    // change no list): a key given to one of the whole app's shortcuts has
+    // to be free in all of them.
+    let layers: Vec<ProfileValues> = settings
+        .default_values
+        .iter()
+        .chain(settings.profiles.iter().map(|profile| &profile.values))
+        .cloned()
+        .collect();
+    let step: fn(&mut ProfileValues, KeyPlatform, bool, &[ProfileValues]) = if !done_before {
         introduce
     } else if reads_selection
         && settings
@@ -279,17 +290,17 @@ pub fn migrate(
     let mut flat = ProfileValues::from_settings(settings);
     // With the whole app's shortcuts, which the profile values leave out.
     flat.bindings = settings.bindings.clone();
-    step(&mut flat, platform, reads_selection);
+    step(&mut flat, platform, reads_selection, &layers);
     settings.bindings = flat.bindings;
     let Some(defaults) = settings.default_values.as_mut() else {
         // A store from before the defaults: they are made from the flat
         // values (`profiles::ensure_profiles`), which have it now.
         return true;
     };
-    step(defaults, platform, reads_selection);
+    step(defaults, platform, reads_selection, &layers);
     let defaults = defaults.clone();
     for profile in settings.profiles.iter_mut() {
-        step(&mut profile.values, platform, reads_selection);
+        step(&mut profile.values, platform, reads_selection, &layers);
         crate::profile_layers::own_where_different(profile, &defaults, "bindings");
     }
     true
@@ -411,7 +422,12 @@ pub fn text_keys_in_layers(
 }
 
 /// One layer's first step of [`migrate`].
-fn introduce(values: &mut ProfileValues, platform: KeyPlatform, reads_selection: bool) {
+fn introduce(
+    values: &mut ProfileValues,
+    platform: KeyPlatform,
+    reads_selection: bool,
+    _: &[ProfileValues],
+) {
     let new = factory_copy_last(platform, reads_selection);
     let copy_last = values
         .bindings
@@ -441,8 +457,15 @@ fn introduce(values: &mut ProfileValues, platform: KeyPlatform, reads_selection:
 }
 
 /// One layer's later step of [`migrate`], for a version that reads a
-/// selection where an earlier one couldn't.
-fn give_later(values: &mut ProfileValues, platform: KeyPlatform, _: bool) {
+/// selection where an earlier one couldn't; a key is given only where it
+/// is free in `values` and in the bindings and shortcut lists of every one
+/// of `layers` (the defaults and each profile: a profile's own cancel).
+fn give_later(
+    values: &mut ProfileValues,
+    platform: KeyPlatform,
+    _: bool,
+    layers: &[ProfileValues],
+) {
     if !values.bindings.contains_key(ADD_BINDING) {
         return;
     }
@@ -461,14 +484,17 @@ fn give_later(values: &mut ProfileValues, platform: KeyPlatform, _: bool) {
             continue;
         };
         let without = binding.current_binding.trim().is_empty();
-        // "Copy Last Transcript"'s factory keys are free for "Add Selected
-        // Text", which takes them from it.
-        let except: &[&str] = if id == ADD_BINDING {
+        // "Copy Last Transcript"'s factory keys are free for "Add to
+        // Context", which takes them from it; keys given to it by hand, the
+        // same press with a side too (`key_sides::same_press`), are not.
+        let except: &[&str] = if id == ADD_BINDING && copy_last_gives {
             &[ADD_BINDING, COPY_LAST_BINDING]
         } else {
             &[id]
         };
-        let takes = without && free_in(&keys, values, except);
+        let takes = without
+            && free_in(&keys, values, except)
+            && layers.iter().all(|layer| free_in(&keys, layer, except));
         let binding = values.bindings.get_mut(id).expect("looked at above");
         binding.default_binding = keys.clone();
         if takes {
@@ -494,6 +520,12 @@ fn free_in(keys: &str, values: &ProfileValues, except: &[&str]) -> bool {
     if crate::end_keys::check_against_bindings(keys, &bindings).is_err() {
         return false;
     }
+    lists_free(keys, values)
+}
+
+/// Whether no start, hold, end or instruction shortcut of `values` has the
+/// press of `keys`.
+fn lists_free(keys: &str, values: &ProfileValues) -> bool {
     let lists = values
         .start_keys
         .iter()

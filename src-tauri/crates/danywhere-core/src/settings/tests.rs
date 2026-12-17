@@ -199,7 +199,7 @@ fn add_selected_text_has_the_shortcut_copy_last_had_where_a_selection_can_be_rea
     // keeps it.
     for (platform, keys, reads) in [
         (KeyPlatform::Macos, "ctrl+shift+c", true),
-        (KeyPlatform::Windows, "alt+shift+c", false),
+        (KeyPlatform::Windows, "alt+shift+c", true),
         (KeyPlatform::Linux, "alt+shift+c", true),
     ] {
         let at = format!("{platform:?}");

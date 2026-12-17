@@ -61,7 +61,7 @@ fn wait_until(what: &str, holds: impl Fn() -> bool) {
 fn text_of(answer: &SelectionAnswer) -> Option<&str> {
     match answer {
         SelectionAnswer::Text(piece) => Some(piece.text.as_str()),
-        SelectionAnswer::None(_) => None,
+        SelectionAnswer::FromClipboard(_) | SelectionAnswer::None(_) => None,
     }
 }
 

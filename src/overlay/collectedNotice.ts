@@ -17,6 +17,8 @@ const REASON_KEYS: Record<NotTaken, string> = {
   no_primary_selection: "overlay.collected.noPrimarySelection",
   marked_secret: "overlay.collected.markedSecret",
   already_added: "overlay.collected.alreadyAdded",
+  runs_as_administrator: "overlay.collected.runsAsAdministrator",
+  copy_first: "overlay.collected.copyFirst",
 };
 
 /** The notice's one line in `t`'s language; `language` writes the
@@ -56,6 +58,15 @@ export function collectedNoticeText(
         values,
       );
     }
+    // The application gave nothing; the text came from the clipboard
+    // (Windows), into one of the two collections.
+    case "added_from_clipboard":
+      return t(
+        notice.role === "text"
+          ? "overlay.collected.addedToTextFromClipboard"
+          : "overlay.collected.addedToContextFromClipboard",
+        { chars: chars(notice.chars), pieces: pieces(notice.pieces) },
+      );
     // From which collection, and what is left in it.
     case "removed": {
       const which = notice.role === "text" ? "Text" : "Context";

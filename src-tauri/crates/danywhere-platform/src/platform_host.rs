@@ -57,6 +57,17 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// Win+V and the cloud clipboard). None on Linux, where KDE's mark comes
     /// back as one of the whole clipboard's targets instead.
     fn clipboard_marks(&self) -> Vec<String>;
+    /// Whether what the clipboard holds carries such a mark
+    /// (`clipboard_marks`); none where that can't be told (Windows: the
+    /// clipboard can't be opened, another program holds it open).
+    fn clipboard_concealed(&self) -> Option<bool> {
+        Some(!self.clipboard_marks().is_empty())
+    }
+    /// The program that holds the clipboard now (Windows: the process of
+    /// its owner window); unknown where the platform doesn't say.
+    fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
+        danywhere_core::selection_request::automation::ClipboardOwner::Unknown
+    }
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
@@ -244,6 +255,12 @@ pub mod testing {
         pub counts_changes: bool,
         /// The clipboard's change count: one more with every write.
         pub changes: AtomicI64,
+        /// Whether the clipboard's marks can be read
+        /// (`PlatformHost::clipboard_concealed`).
+        pub marks_readable: bool,
+        /// The program that holds the clipboard: unknown after every
+        /// write, as after a write without an owner window.
+        pub owner: Mutex<danywhere_core::selection_request::automation::ClipboardOwner>,
         /// Whether the platform saves the whole clipboard (macOS, Windows,
         /// Linux but GNOME's Wayland).
         pub snapshots: bool,
@@ -280,6 +297,10 @@ pub mod testing {
                 clipboard_writes: Mutex::new(Vec::new()),
                 counts_changes: true,
                 changes: AtomicI64::new(0),
+                marks_readable: true,
+                owner: Mutex::new(
+                    danywhere_core::selection_request::automation::ClipboardOwner::Unknown,
+                ),
                 snapshots: false,
                 snapshot_hangs: std::sync::atomic::AtomicBool::new(false),
                 pending: PendingRestore::default(),
@@ -306,6 +327,8 @@ pub mod testing {
         }
 
         fn put(&self, clip: Clip) {
+            *self.owner.lock().unwrap() =
+                danywhere_core::selection_request::automation::ClipboardOwner::Unknown;
             *self.clipboard.lock().unwrap() = clip.clone();
             self.clipboard_writes.lock().unwrap().push(clip);
             self.changes.fetch_add(1, Ordering::SeqCst);
@@ -315,6 +338,18 @@ pub mod testing {
         /// the user copying something.
         pub fn copy(&self, clip: Clip) {
             self.put(clip);
+        }
+
+        /// The same, by the program `app_id`.
+        pub fn copy_from(&self, app_id: &str, clip: Clip) {
+            self.put(clip);
+            *self.owner.lock().unwrap() =
+                danywhere_core::selection_request::automation::ClipboardOwner::Program {
+                    app_id: app_id.to_string(),
+                    app_name: app_id.trim_end_matches(".exe").to_string(),
+                    own: false,
+                    frame: None,
+                };
         }
     }
 
@@ -399,6 +434,15 @@ pub mod testing {
                 Clip::MarkedText { marks, .. } => marks,
                 _ => Vec::new(),
             }
+        }
+
+        fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
+            self.owner.lock().unwrap().clone()
+        }
+
+        fn clipboard_concealed(&self) -> Option<bool> {
+            self.marks_readable
+                .then(|| !self.clipboard_marks().is_empty())
         }
 
         fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {

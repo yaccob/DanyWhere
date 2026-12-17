@@ -83,13 +83,28 @@ impl PendingRestore {
 /// restore is pending and the clipboard still holds that dictation, it is
 /// the clipboard that restore would bring back; otherwise what the
 /// clipboard holds now. Ends the pending restore either way: the new paste
-/// takes it over.
-pub(crate) fn take_saved(host: &dyn PlatformHost) -> SavedClipboard {
+/// takes it over. Says whether what it gives is that restore's
+/// ([`Saved::taken_over`]).
+pub(crate) fn take_saved(host: &dyn PlatformHost) -> Saved {
     let pending = host.pending_restore().and_then(|slot| slot.lock().take());
     match pending {
-        Some(p) if host.clipboard_change_count() == Some(p.change_count) => p.saved,
-        _ => save_clipboard(host),
+        Some(p) if host.clipboard_change_count() == Some(p.change_count) => Saved {
+            clipboard: p.saved,
+            taken_over: true,
+        },
+        _ => Saved {
+            clipboard: save_clipboard(host),
+            taken_over: false,
+        },
     }
+}
+
+/// What [`take_saved`] gives a paste to put back.
+pub(crate) struct Saved {
+    pub clipboard: SavedClipboard,
+    /// It is an earlier paste's restore, taken over: its dictation is
+    /// written as [`crate::clipboard_copy::OwnWrite::PastedOver`].
+    pub taken_over: bool,
 }
 
 /// After a paste whose keys went out: puts `saved` back `wait` from now, in
