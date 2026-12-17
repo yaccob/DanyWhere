@@ -283,7 +283,21 @@ impl TranscriptionManager {
             }),
             (None, Some(spoken)) => Some(spoken),
         };
-        let (final_result, word_replacements) = finish_text(outcome, settings);
+        let given = outcome.text.clone();
+        let (mut final_result, mut word_replacements) = finish_text(outcome, settings);
+        // DanyWhere: a text nobody can have said in the recording's time is
+        // made up (Whisper, from a second without speech), and counts as
+        // nothing said: as the model gave it and as it is finished both.
+        if danywhere_core::speech_pace::made_up(&given, &final_result, audio_len) {
+            info!(
+                "The model returned {} characters for {:.2} s of audio, more than anybody \
+                 says; dropping them",
+                final_result.chars().count(),
+                audio_len as f64 / 16_000.0
+            );
+            final_result.clear();
+            word_replacements.clear();
+        }
 
         let translation_note = if settings.translate_to_english {
             " (translated)"
