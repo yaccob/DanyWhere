@@ -272,6 +272,7 @@ fn built_ending(dir: &Path, settings: &AppSettings, post: Arc<Recorder>, end_id:
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing: post,
+        work: Default::default(),
     });
     Built {
         jobs,

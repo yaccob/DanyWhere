@@ -273,6 +273,12 @@ pub struct UpdateNewsAsked {
     pub version: String,
 }
 
+/// DanyWhere: how far loading and installing an update are, at each
+/// change (`app_ports::update_install`); the command `get_update_load`
+/// answers the same at any time.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UpdateLoadChanged(pub danywhere_core::updates::install::UpdateLoad);
+
 /// A background transcription of one History entry.
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct TranscriptionJob {

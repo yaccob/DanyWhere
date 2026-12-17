@@ -64,3 +64,23 @@ for (const [name, error, reason] of cases) {
 }
 console.log(`updateFailure: ${cases.length - failed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
+
+// DanyWhere: a failed load or install, as the backend tells it, says the
+// same sentences as a failed look, and two of its own.
+import { installFailure } from "./updateFailure";
+const installReasons: [Parameters<typeof installFailure>[0], string][] = [
+  ["offline", "offline"],
+  ["server", "server"],
+  ["platform", "platform"],
+  ["signature", "signature"],
+  ["password_refused", "passwordRefused"],
+  ["package_installer", "packageInstaller"],
+  ["disk_full", "diskFull"],
+  ["other", "other"],
+];
+for (const [backend, reason] of installReasons) {
+  const failure = installFailure(backend, "the updater's text");
+  assert.equal(failure.reason, reason, backend);
+  assert.equal(failure.raw, "the updater's text");
+}
+console.log(`installFailure: ${installReasons.length} passed`);

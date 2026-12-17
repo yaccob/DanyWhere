@@ -170,6 +170,8 @@ impl EffectRunner for AppEffects {
         }
         if change.went_idle {
             crate::app_dictation_keys::dictation_went_idle(&self.app);
+            // DanyWhere: an update waiting for the dictation's end goes on.
+            crate::app_ports::update_install::dictation_ended(&self.app);
             // DanyWhere: no dictation's signs stay on the overlay that
             // nothing holds any more (`server_sign::told`).
             crate::dictation_place::dictations_over(&self.app);
@@ -238,6 +240,21 @@ impl EffectRunner for AppEffects {
             crate::app_ports::dictation_state(&self.app)
                 .recording_hold()
                 .take(),
+        );
+    }
+
+    fn start_held(&mut self, binding_id: &str) {
+        // DanyWhere: an update is being installed and DanyWhere starts
+        // again or quits; nothing was recorded. A hold shortcut's
+        // tap-through press comes here only once it turned out a hold, when
+        // it would have shown on the overlay.
+        log::info!("Start of '{binding_id}' refused: an update is being installed");
+        danywhere_core::notices::raise(
+            &crate::app_ports::AppSide::of(&self.app),
+            danywhere_core::notices::Notice::new(
+                danywhere_core::notices::NoticeCode::RestartingForUpdate,
+                danywhere_core::notices::NoticeSource::Dictation,
+            ),
         );
     }
 

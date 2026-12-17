@@ -228,10 +228,30 @@ impl PasteLastPorts for AppPasteLast {
 /// `clipboard::paste`), and reading History may wait for a locked database,
 /// which handy-keys' thread, the caller, must not.
 pub fn deliver_last_transcript(app: &AppHandle) {
+    // DanyWhere: counted as work an update's restart waits for; while one
+    // holds work off, nothing is pasted, and the notice says why.
+    let work = match app.try_state::<danywhere_core::updates::install::AppWork>() {
+        Some(work) => match work.begin() {
+            Some(guard) => Some(guard),
+            None => {
+                info!("Paste Last Transcript: not now, an update is being installed");
+                danywhere_core::notices::raise(
+                    &AppSide::of(app),
+                    danywhere_core::notices::Notice::new(
+                        danywhere_core::notices::NoticeCode::RestartingForUpdate,
+                        danywhere_core::notices::NoticeSource::Dictation,
+                    ),
+                );
+                return;
+            }
+        },
+        None => None,
+    };
     let ports = AppPasteLast { app: app.clone() };
     let spawned = std::thread::Builder::new()
         .name("paste-last".into())
         .spawn(move || {
+            let _work = work;
             let Some(last) = crate::last_dictation::latest_dictation(&ports.app) else {
                 return;
             };

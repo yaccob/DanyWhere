@@ -185,6 +185,36 @@ RESULT: ok
 
 and each exits with 0; on ARM64 the old files are 6 of 20 (the ARM64 packages linked transcribe.cpp statically) and 1 is left after 0.10.1's uninstaller. A package without the list of old files ends with `RESULT: failed (old files left, folder left)` on either way, one whose setup looks only for `danywhere.exe` in the folder ends the second way with `RESULT: failed (old files left)`, and each exits with 1. So does a run where the old version left fewer old files than its package holds (`old files missing before`: nothing would be tested), and a build whose `--version` names another commit or none (`commit`). Where another DanyWhere is on the computer (installed for this user or for all users, NSIS or MSI, running, in the autostart or portable on the desktop), the script names what it found, touches nothing and exits with 2.
 
+### 9. Try an update without a release
+
+`scripts/update-try.ts` serves, on 127.0.0.1 only, a latest.json that offers a package of your own build as version 99.0.0, signed by a throwaway key it makes in a temporary folder and removes at the end; the real key is never needed. Only a **debug** build reads the two variables it prints (`DANYWHERE_UPDATE_TRY_ENDPOINT`, `DANYWHERE_UPDATE_TRY_PUBKEY`, `src-tauri/src/app_ports/update_install.rs`); a release build ignores them. The package may be the same build as the one that runs: the version in latest.json makes it an update, and the file that gets replaced shows that it was installed. `--mode` chooses what the server does: `ok`, `slow` (about 256 KB a second, to dictate while it loads), `cut-off` (the connection ends half-way), `bad-signature`, `missing` (404).
+
+What to look at on every system: the footer's progress while you dictate; nothing installs while a dictation records, is transcribed, post-processed or inserted, or while History transcribes an entry again; a dictation started in the moment the loading ends goes in first; the window closed and opened again shows the progress where it is; two clicks start one loading; every failure leaves the installed version running and names its reason in the footer, and a click starts anew. "At the next start" is a choice of the update window; until that is there, in the debug build's developer tools: `__TAURI_INTERNALS__.invoke("load_update", { when: "at_quit", shown: null })`, then Quit from the tray menu: it installs without starting again. On macOS ⌘Q, the app menu's and the Dock's Quit install it the same way. A Quit while it installs waits for the end, and a second Quit does nothing more; from the Quit on, a dictation's key starts nothing and says why. A signal, a shutdown or a crash installs nothing then: the folder update in the cache folder keeps the package with `danywhere-<version>.wish.json`, and the next start installs it before its window opens and starts again as the new version, once (with `DANYWHERE_UPDATE_TRY_*` set for that start too, as it checks the package against the update file where its signature doesn't name its version). A deb or an rpm, or a try that failed, waits as loaded instead, and the footer says why the last try failed. Each start removes what isn't newer than the running version.
+
+**Linux (AppImage):**
+
+```bash
+bun run tauri build --debug --bundles appimage
+cp src-tauri/target/debug/bundle/appimage/DanyWhere_*_amd64.AppImage /tmp/DanyWhere-try.AppImage
+bun scripts/update-try.ts --package src-tauri/target/debug/bundle/appimage/DanyWhere_*_amd64.AppImage --mode slow
+# in another terminal, with the two lines it printed:
+DANYWHERE_UPDATE_TRY_ENDPOINT=… DANYWHERE_UPDATE_TRY_PUBKEY=… /tmp/DanyWhere-try.AppImage
+```
+
+A full disk: start the copy with `XDG_CACHE_HOME` on a small tmpfs (`sudo mount -t tmpfs -o size=1M tmpfs /mnt/small`). deb and rpm: `--bundles deb` (or `rpm`), install the package, start `/usr/bin/danywhere` with the variables, and close the password question to see "the password wasn't given".
+
+**macOS:** `bun run tauri build --debug --bundles app`, then `tar -czf /tmp/DanyWhere.app.tar.gz -C src-tauri/target/debug/bundle/macos DanyWhere.app`, copy the `.app` into a folder of your own, serve the `.tar.gz` (`--target darwin-aarch64-app` on Apple silicon) and start the program DanyWhere.app/Contents/MacOS/danywhere in that copy with the variables.
+
+**Windows (a person, on a Windows computer):**
+
+1. `bun run tauri build --debug --bundles nsis`, then run `src-tauri\target\debug\bundle\nsis\DanyWhere_<version>_x64-setup.exe` to install that build.
+2. In PowerShell: `bun scripts/update-try.ts --package src-tauri\target\debug\bundle\nsis\DanyWhere_<version>_x64-setup.exe --mode slow`.
+3. In a second PowerShell: `$env:DANYWHERE_UPDATE_TRY_ENDPOINT="…"; $env:DANYWHERE_UPDATE_TRY_PUBKEY="…"; & "$env:LOCALAPPDATA\DanyWhere\danywhere.exe"` (the folder the installer chose).
+4. Click "Update available" in the footer and dictate while it loads. Once the dictation's text is in, the installer's window appears and DanyWhere starts again by itself. Check that a setting changed just before is still there and that what was on the clipboard before the last dictation is there again: the installer ends the process without Tauri's exit, so DanyWhere does both itself first.
+5. Press the dictation key in the moment the installer's window appears: the overlay says "Restarting for Update" and nothing is recorded.
+6. "At the next start" (step above with the developer tools), then Quit from the tray: the installer runs and DanyWhere does not start again; the next start is the new build.
+7. `--mode cut-off`, `bad-signature` and `missing`: the footer names the reason and the installed build runs on. The MSI: the same with `--bundles msi` and the `.msi`.
+
 ## The local model helper (`src-llm-host/`)
 
 DanyWhere's local post-processing model runs in a helper program of its own, `danywhere-llm-host`: a .NET program built on [Sharplight](https://www.nuget.org/packages/Sharplight.Core) that loads one GGUF chat model and answers the app over HTTP on `127.0.0.1`. The release packages for Macs with Apple silicon, Windows and Linux (x64 and ARM64) carry it; Intel Macs have no local model.

@@ -307,6 +307,7 @@ fn drive(events: &[Ev]) -> DriveResult {
                 | Effect::StartSecret { .. }
                 | Effect::Reveal { .. }
                 | Effect::DiscardSecret { .. }
+                | Effect::TellStartHeld { .. }
                 | Effect::Cancel(_),
             )
             | None => {}
@@ -1068,6 +1069,10 @@ enum Did {
         instruction: String,
     },
     Panicked,
+    /// A start refused while an update's restart holds starts off.
+    Held {
+        binding: String,
+    },
 }
 
 /// An executor that reports what it was asked to do.
@@ -1137,6 +1142,12 @@ impl EffectRunner for FakeEffects {
             self.panicking_stops -= 1;
             panic!("a stop that panics (test)");
         }
+    }
+
+    fn start_held(&mut self, binding_id: &str) {
+        let _ = self.did.send(Did::Held {
+            binding: binding_id.to_string(),
+        });
     }
 
     fn panicked(&mut self) {
@@ -2120,6 +2131,9 @@ mod practice;
 
 #[path = "short_hold_tests.rs"]
 mod short_hold;
+
+#[path = "update_hold_tests.rs"]
+mod update_hold;
 
 // ---- a recording that comes to count as tapped ----------------------------
 

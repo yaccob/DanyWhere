@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { check } from "@tauri-apps/plugin-updater";
-import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
-import { commands, events } from "../../bindings";
+import { commands, events, type UpdateLoad } from "../../bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
 import {
   resolvePortableInstallerUrl,
@@ -16,6 +15,7 @@ import { ASK_EVERY_MS, type CheckHistory, isCheckDue } from "./schedule";
 import {
   describeUpdateFailure,
   failureReasonKey,
+  installFailure,
   type UpdateFailure,
 } from "./updateFailure";
 
@@ -32,8 +32,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   // Update checking state
   const [isChecking, setIsChecking] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [isInstalling, setIsInstalling] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(0);
+  // DanyWhere: how far the backend is with loading and installing
+  // (`danywhere_core::updates::install`); asked when the window opens,
+  // told at each change, so a window opened again finds the loading.
+  const [load, setLoad] = useState<UpdateLoad>({ state: "idle" });
   const [showUpToDate, setShowUpToDate] = useState(false);
   const [showPortableUpdateDialog, setShowPortableUpdateDialog] =
     useState(false);
@@ -70,8 +72,6 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const footerActive = updateChecksEnabled || lookedByHand;
 
   const upToDateTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const downloadedBytesRef = useRef(0);
-  const contentLengthRef = useRef(0);
   // DanyWhere: when the last looks got an answer or failed (`schedule.ts`),
   // whether one runs, and the version the tray was last told about.
   const historyRef = useRef<CheckHistory>({
@@ -224,6 +224,62 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     checkRef.current(true);
   };
 
+  useEffect(() => {
+    let alive = true;
+    commands
+      .getUpdateLoad()
+      .then((now) => {
+        // An app without the installer answers nothing.
+        if (alive && now) setLoad(now);
+      })
+      .catch((error) =>
+        console.error("Failed to ask how far the update is:", error),
+      );
+    const unlisten = events.updateLoadChanged.listen((event) => {
+      if (event.payload) setLoad(event.payload);
+    });
+    return () => {
+      alive = false;
+      unlisten.then((fn) => fn());
+    };
+  }, []);
+
+  // DanyWhere: a failed load or install stays in the footer with its
+  // reason until the next try; the installed version runs on.
+  useEffect(() => {
+    if (load.state !== "failed") return;
+    const failure = installFailure(load.reason, load.detail);
+    console.error("Failed to install update:", failure.raw);
+    notify({
+      title: t("footer.updateInstallFailed"),
+      detail: reasonSentence(failure),
+      key: INSTALL_FAILED_KEY,
+    });
+  }, [load]);
+
+  // DanyWhere: a version that waits for the Quit after a try that didn't
+  // install it (at the last Quit or this start) says why, as a failure
+  // does, and the next Quit tries again.
+  const failedBefore = load.state === "loaded" ? load.failed_before : null;
+  useEffect(() => {
+    if (!failedBefore) return;
+    notify({
+      title: t("footer.updateInstallFailed"),
+      detail: reasonSentence(installFailure(failedBefore, "")),
+      key: INSTALL_FAILED_KEY,
+    });
+  }, [failedBefore]);
+
+  const isInstalling =
+    load.state === "looking" ||
+    load.state === "loading" ||
+    load.state === "waiting_for_dictation" ||
+    load.state === "installing" ||
+    load.state === "restarting";
+  const downloadProgress =
+    load.state === "loading" && load.percent !== null ? load.percent : null;
+  const installsAtQuit = load.state === "loaded" && load.when === "at_quit";
+
   const installUpdate = async () => {
     if (!footerActive) return;
 
@@ -237,51 +293,17 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     }
 
     clearLocal(INSTALL_FAILED_KEY);
-    try {
-      setIsInstalling(true);
-      setDownloadProgress(0);
-      downloadedBytesRef.current = 0;
-      contentLengthRef.current = 0;
-      const update = await check();
-
-      if (!update) {
-        console.log("No update available during install attempt");
-        return;
-      }
-
-      await update.downloadAndInstall((event) => {
-        switch (event.event) {
-          case "Started":
-            downloadedBytesRef.current = 0;
-            contentLengthRef.current = event.data.contentLength ?? 0;
-            break;
-          case "Progress":
-            downloadedBytesRef.current += event.data.chunkLength;
-            const progress =
-              contentLengthRef.current > 0
-                ? Math.round(
-                    (downloadedBytesRef.current / contentLengthRef.current) *
-                      100,
-                  )
-                : 0;
-            setDownloadProgress(Math.min(progress, 100));
-            break;
-        }
-      });
-      await relaunch();
-    } catch (error) {
-      const failure = describeUpdateFailure(error);
+    // DanyWhere: the backend loads while dictations go on and installs
+    // once none is at work; one at a time, whoever asks.
+    const result = await commands.loadUpdate("after_dictation", null);
+    if (result.status === "error") {
+      const failure = describeUpdateFailure(result.error);
       console.error("Failed to install update:", failure.raw);
       notify({
         title: t("footer.updateInstallFailed"),
         detail: reasonSentence(failure),
         key: INSTALL_FAILED_KEY,
       });
-    } finally {
-      setIsInstalling(false);
-      setDownloadProgress(0);
-      downloadedBytesRef.current = 0;
-      contentLengthRef.current = 0;
     }
   };
 
@@ -290,15 +312,25 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     if (!footerActive) {
       return t("footer.updateCheckingDisabled");
     }
-    if (isInstalling) {
-      return downloadProgress > 0 && downloadProgress < 100
-        ? t("footer.downloading", {
-            progress: downloadProgress.toString().padStart(3),
-          })
-        : downloadProgress === 100
-          ? t("footer.installing")
+    switch (load.state) {
+      case "looking":
+        return t("footer.preparing");
+      case "loading":
+        return downloadProgress !== null
+          ? t("footer.downloading", {
+              progress: downloadProgress.toString().padStart(3),
+            })
           : t("footer.preparing");
+      case "waiting_for_dictation":
+        return load.installed
+          ? t("footer.restarting")
+          : t("footer.updateWaitsForDictation");
+      case "installing":
+        return t("footer.installing");
+      case "restarting":
+        return t("footer.restarting");
     }
+    if (installsAtQuit) return t("footer.updateInstallsAtQuit");
     if (isChecking) return t("footer.checkingUpdates");
     if (showUpToDate) return t("footer.upToDate");
     if (updateAvailable) return t("footer.updateAvailableShort");
@@ -308,7 +340,8 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   const getUpdateStatusAction = () => {
     if (!footerActive) return undefined;
-    if (updateAvailable && !isInstalling) return installUpdate;
+    if ((updateAvailable || installsAtQuit) && !isInstalling)
+      return installUpdate;
     if (!isChecking && !isInstalling && !updateAvailable)
       return handleManualUpdateCheck;
     return undefined;
@@ -322,7 +355,8 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   const isUpdateDisabled = !footerActive || isChecking || isInstalling;
   const isUpdateClickable =
-    !isUpdateDisabled && (updateAvailable || (!isChecking && !showUpToDate));
+    !isUpdateDisabled &&
+    (updateAvailable || installsAtQuit || (!isChecking && !showUpToDate));
 
   // When no installer could be resolved for this target the button falls back to
   // the releases index, so the dialog has to say "browse" rather than "download".
@@ -383,7 +417,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
           </span>
         )}
 
-        {isInstalling && downloadProgress > 0 && downloadProgress < 100 && (
+        {downloadProgress !== null && downloadProgress < 100 && (
           <ProgressBar
             progress={[
               {

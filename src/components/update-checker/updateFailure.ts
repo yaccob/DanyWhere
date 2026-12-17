@@ -3,11 +3,16 @@
 // (tauri-plugin-updater 2.10.1, `error.rs`); this sorts it into the few
 // reasons a user can act on.
 
+import type { InstallFailure } from "@/bindings";
+
 export type UpdateFailureReason =
   | "offline"
   | "server"
   | "platform"
   | "signature"
+  | "passwordRefused"
+  | "packageInstaller"
+  | "diskFull"
   | "other";
 
 export interface UpdateFailure {
@@ -46,6 +51,30 @@ export const describeUpdateFailure = (error: unknown): UpdateFailure => {
   const raw = failureText(error);
   const found = REASONS.find(([, pattern]) => pattern.test(raw));
   return { reason: found ? found[0] : "other", raw };
+};
+
+/**
+ * A failed load or install as the backend tells it
+ * (`danywhere_core::updates::install::InstallFailure`), in the same
+ * reasons as a failed look.
+ */
+export const installFailure = (
+  reason: InstallFailure,
+  detail: string,
+): UpdateFailure => ({
+  reason: INSTALL_REASONS[reason],
+  raw: detail,
+});
+
+const INSTALL_REASONS: Record<InstallFailure, UpdateFailureReason> = {
+  offline: "offline",
+  server: "server",
+  platform: "platform",
+  signature: "signature",
+  password_refused: "passwordRefused",
+  package_installer: "packageInstaller",
+  disk_full: "diskFull",
+  other: "other",
 };
 
 /** The translation key of the sentence that names the reason. */

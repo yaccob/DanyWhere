@@ -1240,8 +1240,9 @@ pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
 /// tooltip. Called when the user "relaunches" Handy while it is already running
 /// (`RunEvent::Reopen` for Spotlight/Finder/Dock, the single-instance callback
 /// for a second process) — the natural "where did my icon go?" moment — so a
-/// relaunch brings the icon back without a full quit.
-#[cfg(target_os = "macos")]
+/// relaunch brings the icon back without a full quit. DanyWhere: also
+/// where Windows' update installer didn't start after the updater had
+/// taken the icon away (`app_ports::update_install`).
 pub fn recreate_tray_icon(app: &AppHandle) {
     let no_tray = app
         .try_state::<crate::cli::CliArgs>()

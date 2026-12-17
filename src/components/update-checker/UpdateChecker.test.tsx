@@ -11,6 +11,7 @@ import { settingsWith } from "@/test/fixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import type { InstallFailure, UpdateLoad } from "@/bindings";
 import { CHECK_EVERY_MS } from "./schedule";
 import UpdateChecker from "./UpdateChecker";
 
@@ -214,17 +215,127 @@ describe("a failed look", () => {
   });
 });
 
-describe("a failed install", () => {
-  test("stays in the footer with its reason", async () => {
-    looksAnswer(release("0.9.1"));
-    mockIpc("plugin:updater|download_and_install", () => {
-      throw "Signature verification failed";
+describe("loading and installing in the backend", () => {
+  /** The backend tells a change of how far it is. */
+  const told = async (load: UpdateLoad) => {
+    await act(async () => {
+      emitEvent("updateLoadChanged", load);
     });
+    await settle();
+  };
+
+  test("the button asks the backend to load and install after the dictation", async () => {
+    looksAnswer(release("0.9.1"));
     await render();
     await press(screen.getByRole("button", { name: "Update available" }));
-    expect(raisedNotices()).toEqual([
-      "Update not installed | The download's signature didn't match, so nothing was installed.",
-    ]);
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    expect(
+      ipcCalls().filter(
+        (call) => call.cmd === "plugin:updater|download_and_install",
+      ),
+    ).toHaveLength(0);
+  });
+
+  test("shows the loading's progress, the wait for the dictation and the restart", async () => {
+    looksAnswer(release("0.9.1"));
+    await render();
+    await told({
+      state: "loading",
+      version: "0.9.1",
+      received_kb: 4096,
+      percent: 42,
+    });
+    expect(visibleText()).toContain("Downloading... 42%");
+    await told({
+      state: "waiting_for_dictation",
+      version: "0.9.1",
+      installed: false,
+    });
+    expect(visibleText()).toContain("Installs after the dictation");
+    await told({ state: "installing", version: "0.9.1" });
+    expect(visibleText()).toContain("Installing...");
+    await told({ state: "restarting", version: "0.9.1" });
+    expect(visibleText()).toContain("Restarting...");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a window opened again finds the loading where it is", async () => {
+    looksAnswer(release("0.9.1"));
+    mockCommand("getUpdateLoad", async () => ({
+      state: "loading",
+      version: "0.9.1",
+      received_kb: 9000,
+      percent: 63,
+    }));
+    await render();
+    expect(visibleText()).toContain("Downloading... 63%");
+    expect(callsOf("getUpdateLoad")).toHaveLength(1);
+  });
+
+  test("a version kept for the next start says so, and a press installs it now", async () => {
+    looksAnswer(release("0.9.1"));
+    await render();
+    await told({
+      state: "loaded",
+      version: "0.9.1",
+      when: "at_quit",
+      failed_before: null,
+    });
+    expect(raisedNotices()).toEqual([]);
+    const button = screen.getByRole("button", {
+      name: "Installs when DanyWhere quits",
+    });
+    await press(button);
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+  });
+
+  test("a version that waits after a try that failed says why, and a press tries again", async () => {
+    looksAnswer(release("0.9.1"));
+    await render();
+    await told({
+      state: "loaded",
+      version: "0.9.1",
+      when: "at_quit",
+      failed_before: "package_installer",
+    });
+    expect(raisedNotices().slice(-1)[0]).toBe(
+      "Update not installed | The system's package installer didn't install it: the password wasn't given, or the installer failed.",
+    );
+    await press(
+      screen.getByRole("button", { name: "Installs when DanyWhere quits" }),
+    );
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a failure stays in the footer with its reason, in today's words", async () => {
+    looksAnswer(release("0.9.1"));
+    await render();
+    const failures: [InstallFailure, string][] = [
+      [
+        "signature",
+        "The download's signature didn't match, so nothing was installed.",
+      ],
+      ["offline", OFFLINE_SENTENCE],
+      [
+        "password_refused",
+        "The password wasn't given, so nothing was installed.",
+      ],
+      ["disk_full", "The disk is full, so the update couldn't be saved."],
+      [
+        "package_installer",
+        "The system's package installer didn't install it: the password wasn't given, or the installer failed.",
+      ],
+    ];
+    for (const [reason, sentence] of failures) {
+      await told({ state: "failed", version: "0.9.1", reason, detail: "x" });
+      expect(raisedNotices().slice(-1)[0]).toBe(
+        `Update not installed | ${sentence}`,
+      );
+    }
+    // The installed version goes on; the button tries again from the start.
+    await press(screen.getByRole("button", { name: "Update available" }));
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
     expect(rawTextIn()).toEqual([]);
   });
 });

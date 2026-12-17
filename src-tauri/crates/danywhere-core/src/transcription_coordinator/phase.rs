@@ -130,6 +130,9 @@ struct Published {
     phase: DictationPhase,
     /// Counts the starts: each `Starting` published after another phase.
     start: u64,
+    /// New starts are held off: an update is installed and DanyWhere
+    /// starts again ([`PhaseBoard::hold_starts_if_idle`]).
+    starts_held: bool,
 }
 
 impl PhaseBoard {
@@ -163,6 +166,50 @@ impl PhaseBoard {
             published.start += 1;
         }
         published.phase = phase;
+    }
+
+    /// DanyWhere: holds every new start off where no dictation is at work,
+    /// looked at and held in one step against a start
+    /// ([`PhaseBoard::claim_start`]); whether starts are held now. An
+    /// update's install and restart take it, so that no dictation begins
+    /// in the moment the process ends.
+    pub fn hold_starts_if_idle(&self) -> bool {
+        let mut published = self.published();
+        if published.phase == DictationPhase::Idle {
+            published.starts_held = true;
+        }
+        published.starts_held
+    }
+
+    /// DanyWhere: holds every new start off, whatever runs now: the person
+    /// quits and an update is installed on the way out.
+    pub fn hold_starts(&self) {
+        self.published().starts_held = true;
+    }
+
+    /// DanyWhere: lets starts begin again (an install that failed).
+    pub fn release_starts(&self) {
+        self.published().starts_held = false;
+    }
+
+    /// DanyWhere: whether new starts are held off now.
+    pub fn starts_held(&self) -> bool {
+        self.published().starts_held
+    }
+
+    /// DanyWhere: publishes `phase`, the first of a start, unless starts
+    /// are held; whether it was published. Only the coordinator's thread
+    /// calls it.
+    pub(super) fn claim_start(&self, phase: DictationPhase) -> bool {
+        let mut published = self.published();
+        if published.starts_held {
+            return false;
+        }
+        if phase == DictationPhase::Starting && published.phase != DictationPhase::Starting {
+            published.start += 1;
+        }
+        published.phase = phase;
+        true
     }
 
     /// Publishes `phase` as the coordinator would, for tests that play a

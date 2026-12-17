@@ -2583,6 +2583,28 @@ async reportUpdateAddressNotOurs() : Promise<void> {
     await TAURI_INVOKE("report_update_address_not_ours");
 },
 /**
+ * Loads the newest version and installs it `when`; `shown` is the version
+ * whose notes the person read, if the ask comes from them. A second ask
+ * while one runs only changes `when`. Refused where this copy doesn't
+ * install its updates itself (a package manager's, updates switched off
+ * from outside, the portable copy).
+ */
+async loadUpdate(when: InstallWhen, shown: string | null) : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("load_update", { when, shown }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * How far loading and installing are now; `UpdateLoadChanged` tells each
+ * change.
+ */
+async getUpdateLoad() : Promise<UpdateLoad> {
+    return await TAURI_INVOKE("get_update_load");
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old
@@ -2697,6 +2719,7 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
 updateAnnounced: UpdateAnnounced,
 updateNewsAsked: UpdateNewsAsked,
+updateLoadChanged: UpdateLoadChanged,
 userThemeChanged: UserThemeChanged,
 waitingKeysChanged: WaitingKeysChanged
 }>({
@@ -2748,6 +2771,7 @@ transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
 updateAnnounced: "update-announced",
 updateNewsAsked: "update-news-asked",
+updateLoadChanged: "update-load-changed",
 userThemeChanged: "user-theme-changed",
 waitingKeysChanged: "waiting-keys-changed"
 })
@@ -4447,6 +4471,58 @@ added: boolean;
  */
 connected: boolean }
 /**
+ * Why loading or installing an update failed, in the reasons a person can
+ * act on. The window says each in the words it has for a failed look
+ * (`footer.updateFailureReason.*`).
+ */
+export type InstallFailure = 
+/**
+ * No connection to the server, or it broke off.
+ */
+"offline" | 
+/**
+ * The server answered with an error or something that isn't an update.
+ */
+"server" | 
+/**
+ * The update names no package for this system.
+ */
+"platform" | 
+/**
+ * The package's signature doesn't match: it isn't installed.
+ */
+"signature" | 
+/**
+ * The system asked for the password and it was refused or the
+ * question was closed.
+ */
+"password_refused" | 
+/**
+ * The system's package installer (dpkg, rpm) didn't install it: the
+ * password wasn't given, or the installer failed with it.
+ */
+"package_installer" | 
+/**
+ * The disk is full.
+ */
+"disk_full" | 
+/**
+ * Anything else; the detail says what.
+ */
+"other"
+/**
+ * When a loaded update is installed.
+ */
+export type InstallWhen = 
+/**
+ * As soon as no dictation is at work, then DanyWhere starts again.
+ */
+"after_dictation" | 
+/**
+ * When the person quits DanyWhere; the next start is the new version.
+ */
+"at_quit"
+/**
  * How well a model follows spoken instructions in a language.
  */
 export type InstructionLevel = 
@@ -5250,6 +5326,12 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * (`transcription_coordinator`).
  */
 "DictationInterrupted" | 
+/**
+ * DanyWhere: a dictation's start was refused in the moment an update
+ * is installed and DanyWhere starts again
+ * (`updates::install`); nothing was recorded.
+ */
+"RestartingForUpdate" | 
 /**
  * DanyWhere: the recording broke off before the user ended it (the
  * microphone failed, or the recording couldn't be stopped), and
@@ -7535,6 +7617,60 @@ export type UpdateChoice =
  * this version (`app_ports::update_announce`).
  */
 export type UpdateNewsAsked = { version: string }
+/**
+ * How far loading and installing are, for the window and the tray.
+ */
+export type UpdateLoad = 
+/**
+ * Nothing asked yet, or the last look found nothing newer.
+ */
+{ state: "idle" } | 
+/**
+ * The updater asks which version is the newest.
+ */
+{ state: "looking" } | 
+/**
+ * The package of `version` comes in: `received_kb` so far, `percent`
+ * where the server said its size.
+ */
+{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+/**
+ * The package of `version` is here and checked; with
+ * [`InstallWhen::AtQuit`] it waits for the person's Quit.
+ * `failed_before`: why the last try to install it, at a Quit or a
+ * start, didn't.
+ */
+{ state: "loaded"; version: string; when: InstallWhen; failed_before: InstallFailure | null } | 
+/**
+ * It waits for the dictation at work to end: before installing, or
+ * (`installed`) before the restart.
+ */
+{ state: "waiting_for_dictation"; version: string; installed: boolean } | 
+/**
+ * The new version's files take the old one's place.
+ */
+{ state: "installing"; version: string } | 
+/**
+ * DanyWhere ends and starts again as `version`, or quits with it
+ * installed.
+ */
+{ state: "restarting"; version: string } | 
+/**
+ * The newest version is `found`, not `shown`, the one whose notes the
+ * person read before asking: nothing was loaded, so that the window
+ * shows what `found` brings before anything else is installed.
+ */
+{ state: "newer_than_shown"; shown: string; found: string } | 
+/**
+ * Loading or installing failed; the installed version runs on.
+ */
+{ state: "failed"; version: string | null; reason: InstallFailure; detail: string }
+/**
+ * DanyWhere: how far loading and installing an update are, at each
+ * change (`app_ports::update_install`); the command `get_update_load`
+ * answers the same at any time.
+ */
+export type UpdateLoadChanged = UpdateLoad
 /**
  * What is known of the newest version found, kept in the settings.
  */

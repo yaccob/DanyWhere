@@ -344,6 +344,10 @@ enum Effect {
     /// DanyWhere: the secret recording's key was tapped: dropped without a
     /// trace, no sound, no History entry.
     DiscardSecret { binding_id: String },
+    /// DanyWhere: a tap-through press whose start an update's install held
+    /// off turned out a hold: the person is told now, as the press would
+    /// have shown now ([`EffectRunner::start_held`]).
+    TellStartHeld { binding_id: String },
     /// DanyWhere: a cancel was handed in (Escape, the overlay, the tray,
     /// the command, the remote control): what it found.
     Cancel(Cancelling),
@@ -498,6 +502,9 @@ struct CoordinatorState {
     inserting: u32,
     /// DanyWhere: a cancel came while they ran after their flow's end.
     inserting_cancelled: bool,
+    /// DanyWhere: the hold shortcut whose tap-through press an update's
+    /// install held off: told only once it turns out a hold.
+    secret_held: Option<String>,
 }
 
 impl CoordinatorState {
@@ -513,6 +520,7 @@ impl CoordinatorState {
             step: FlowStep::Transcribing,
             inserting: 0,
             inserting_cancelled: false,
+            secret_held: None,
         }
     }
 
@@ -1598,6 +1606,12 @@ pub trait EffectRunner: Send + 'static {
     fn discard_secret(&mut self, binding_id: &str) {
         self.discard(binding_id);
     }
+    /// DanyWhere: a start of `binding_id` was refused: an update is being
+    /// installed and DanyWhere starts again or quits
+    /// (`PhaseBoard::hold_starts_if_idle`). Nothing was recorded; the app
+    /// says why. A hold shortcut's tap-through press is told only once it
+    /// turns out a hold, never for a tap.
+    fn start_held(&mut self, _binding_id: &str) {}
 }
 
 /// DanyWhere: what the coordinator thread waited for. One exists at a
@@ -1787,6 +1801,24 @@ fn announce(runner: &mut impl EffectRunner, reported: &mut Reported, phase: Dict
     }
 }
 
+/// DanyWhere: publishes `phase`, the first of a start, unless an update's
+/// install holds starts off; whether the start may go on.
+fn claim_start(
+    runner: &mut impl EffectRunner,
+    reported: &mut Reported,
+    phase: DictationPhase,
+) -> bool {
+    if phase == reported.phase {
+        return true;
+    }
+    if !reported.board.claim_start(phase) {
+        return false;
+    }
+    let from = std::mem::replace(&mut reported.phase, phase);
+    runner.phase_changed(from, phase);
+    true
+}
+
 fn run_effect(
     runner: &mut impl EffectRunner,
     state: &mut CoordinatorState,
@@ -1799,8 +1831,14 @@ fn run_effect(
             hotkey_string,
         } => {
             // DanyWhere: the start shows from its beginning, before the
-            // microphone opens (the tray did so before the phase existed).
-            announce(runner, reported, DictationPhase::Starting);
+            // microphone opens (the tray did so before the phase existed),
+            // unless an update's restart holds starts off.
+            if !claim_start(runner, reported, DictationPhase::Starting) {
+                runner.start_held(&binding_id);
+                state.on_start_result(&binding_id, false);
+                runner.phase(RecordingPhase::StartFailed);
+                return;
+            }
             let started = runner.start(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
             // DanyWhere: a start that failed was heard all the same.
@@ -1837,9 +1875,21 @@ fn run_effect(
             binding_id,
             hotkey_string,
         } => {
+            let secret = DictationPhase::Recording {
+                locked: false,
+                shown: false,
+            };
+            if !claim_start(runner, reported, secret) {
+                // Nothing shows yet: a tap goes to the app in front as if
+                // DanyWhere weren't there; only a hold is told.
+                state.on_start_result(&binding_id, false);
+                state.secret_held = Some(binding_id);
+                return;
+            }
             let started = runner.start_secret(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
         }
+        Effect::TellStartHeld { binding_id } => runner.start_held(&binding_id),
         Effect::Reveal { binding_id } => {
             announce(runner, reported, DictationPhase::Starting);
             let revealed = runner.reveal(&binding_id);

@@ -18,11 +18,14 @@
 //!   dictation, after a minute of rest) and with what (the system's
 //!   notification, the window's bar);
 //! - [`after_update`]: the news once after an update, for whoever didn't
-//!   read them before it.
+//!   read them before it;
+//! - [`install`]: loading an update while the person dictates on, and
+//!   installing it only after a dictation, or when DanyWhere quits.
 
 pub mod after_update;
 pub mod announce;
 pub mod checks;
+pub mod install;
 pub mod notes;
 pub mod notice;
 pub mod version;

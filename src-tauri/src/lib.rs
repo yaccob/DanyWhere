@@ -316,6 +316,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         let app = app_handle.clone();
         move || tray::update_tray_menu(&app)
     }));
+    // DanyWhere: the work beside dictations that an update's restart waits
+    // for and holds off (`danywhere_core::updates::install::AppWork`).
+    app_handle.manage(danywhere_core::updates::install::AppWork::default());
+    app_handle.manage(app_ports::update_install::Quitting::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -491,7 +495,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 cancel_current_operation(app);
             }
             "quit" => {
-                app.exit(0);
+                // DanyWhere: an update waiting for the Quit is installed
+                // first (`app_ports::update_install::quit`).
+                app_ports::update_install::quit(app);
             }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
@@ -589,6 +595,27 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Create the recording overlay window (hidden by default)
     overlay::create_recording_overlay(app_handle);
+}
+
+/// DanyWhere: what the app does before its process ends: at
+/// `RunEvent::Exit`, and before an update's installer ends it without one
+/// (Windows, `app_ports::update_install`).
+pub(crate) fn end_of_app(app: &AppHandle) {
+    local_llm::shutdown();
+    // DanyWhere: an output a recording muted and a microphone
+    // level it raised go back before the process ends.
+    if let Some(recorder) = app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+    {
+        recorder.put_back_at_exit();
+    }
+    // DanyWhere: a browser's accessibility flag a press of "Add
+    // Selected Text" switched on goes off again.
+    app_ports::context_keys::put_back_at_exit(app);
+    // DanyWhere: a paste's pending restore would end with the
+    // process and leave the dictation on the clipboard.
+    danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));
+    // DanyWhere: the last change on disk, and a backup of it.
+    settings_store::finish(app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -917,6 +944,8 @@ pub fn run(cli_args: CliArgs) {
             commands::notices::dismiss_overlay_notice,
             commands::notices::report_update_available,
             commands::notices::report_update_address_not_ours,
+            commands::updates::load_update,
+            commands::updates::get_update_load,
             commands::post_processing::check_prompts_for_old_parts,
             commands::user_files::get_user_theme,
             commands::user_files::open_theme_file,
@@ -966,6 +995,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::CheckForUpdates,
             app_events::UpdateAnnounced,
             app_events::UpdateNewsAsked,
+            app_events::UpdateLoadChanged,
             shortcut::handy_keys::HandyKeysEvent,
             app_events::overlay::ShowOverlay,
             app_events::overlay::HideOverlay,
@@ -1242,6 +1272,12 @@ pub fn run(cli_args: CliArgs) {
                 return Ok(());
             }
 
+            // DanyWhere: a version kept for the start after a Quit is
+            // installed first, before a window opens or a key is
+            // registered (`app_ports::update_install::at_start`), and the
+            // app starts again as it; else it waits as loaded.
+            app_ports::update_install::at_start(app.handle());
+
             // DanyWhere: the user's theme file, written if it is missing before
             // the first window loads it (theme_file.rs).
             theme_file::init(app.handle());
@@ -1374,6 +1410,9 @@ pub fn run(cli_args: CliArgs) {
             server_signin::app::install(&app_handle);
 
             initialize_core_logic(&app_handle);
+            // DanyWhere: loading and installing updates, after the
+            // coordinator and History's jobs it keeps out of the way of.
+            app_ports::update_install::manage(&app_handle);
 
             // DanyWhere: what opening the settings file found (a file set
             // aside, settings from a backup or the factory), as a notice.
@@ -1520,22 +1559,11 @@ pub fn run(cli_args: CliArgs) {
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
-            local_llm::shutdown();
-            // DanyWhere: an output a recording muted and a microphone
-            // level it raised go back before the process ends.
-            if let Some(recorder) =
-                app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
-            {
-                recorder.put_back_at_exit();
-            }
-            // DanyWhere: a browser's accessibility flag a press of "Add
-            // Selected Text" switched on goes off again.
-            app_ports::context_keys::put_back_at_exit(app);
-            // DanyWhere: a paste's pending restore would end with the
-            // process and leave the dictation on the clipboard.
-            danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));
-            // DanyWhere: the last change on disk, and a backup of it.
-            settings_store::finish(app);
+            // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
+            // here without the tray's Quit; what waits for the Quit is
+            // installed first (`app_ports::update_install::at_exit`).
+            app_ports::update_install::at_exit(app);
+            end_of_app(app);
         }
         // No transcription teardown on exit: the speech helper's processes
         // exit by themselves as soon as this process's end of their stdin

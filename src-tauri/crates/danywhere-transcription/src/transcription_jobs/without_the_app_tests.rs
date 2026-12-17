@@ -261,6 +261,8 @@ struct Jobs {
     entry_id: i64,
     events: Arc<RecordingSink>,
     fakes: Fakes,
+    /// The work an update's restart waits for and holds off.
+    work: danywhere_core::updates::install::AppWork,
 }
 
 /// A job manager without the app over a History in `dir` that holds one
@@ -296,6 +298,7 @@ fn jobs_telling(
         )
         .expect("save");
     let (transcription, fakes) = manager(&dir.join("app"));
+    let work = danywhere_core::updates::install::AppWork::default();
     let jobs = TranscriptionJobManager::new(JobHost {
         history: Arc::clone(&history),
         transcription: Arc::new(transcription),
@@ -304,6 +307,7 @@ fn jobs_telling(
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing,
+        work: work.clone(),
     });
     Jobs {
         jobs,
@@ -311,6 +315,7 @@ fn jobs_telling(
         entry_id: entry.id,
         events,
         fakes,
+        work,
     }
 }
 
@@ -898,4 +903,42 @@ fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
             part(PartKind::Spoken, "world"),
         ]]
     );
+}
+
+/// DanyWhere: while an update's restart holds work off, History takes no
+/// new job and no file, and says why, rather than lose them when the
+/// process ends; once let go, both go on.
+#[test]
+fn no_job_and_no_file_is_taken_while_an_update_holds_work_off() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+    let file = dir.path().join("talk.wav");
+    let tone: Vec<f32> = (0..8_000).map(|i| 0.3 * (i as f32 * 0.07).sin()).collect();
+    danywhere_storage::recording::save_wav_file(&file, &tone).expect("the file");
+    built.fakes.notices.take();
+
+    assert!(built.work.hold_if_idle());
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert!(!built.jobs.at_work(), "not queued");
+    assert_eq!(
+        built.fakes.notices.take(),
+        vec![NoticeCall::Raise(Notice::new(
+            NoticeCode::RestartingForUpdate,
+            NoticeSource::File
+        ))]
+    );
+    assert!(built.jobs.transcribe_file(file.clone()).is_err());
+    assert!(
+        std::fs::read_dir(built.history.recordings_dir())
+            .map(|dir| dir.count())
+            .unwrap_or(0)
+            == 0,
+        "no recording saved for the file"
+    );
+
+    built.work.release();
+    assert!(built.jobs.transcribe_file(file).is_ok());
+    assert!(!built.work.at_work(), "the file's work ended once queued");
 }

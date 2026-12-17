@@ -61,6 +61,35 @@ fn self_update_possible() -> bool {
     true
 }
 
+/// Whether installing asks the system for the password: a deb or an rpm
+/// on Linux, which install for every user of the computer.
+#[cfg(target_os = "linux")]
+fn asks_for_password() -> bool {
+    use tauri::utils::config::BundleType;
+    matches!(
+        tauri::utils::platform::bundle_type(),
+        Some(BundleType::Deb | BundleType::Rpm)
+    )
+}
+
+#[cfg(not(target_os = "linux"))]
+fn asks_for_password() -> bool {
+    false
+}
+
+/// How this copy was packaged, as the core's rule of the way an update
+/// takes asks it (`danywhere_core::updates::UpdateWay::of`).
+pub fn packaging() -> danywhere_core::updates::way::Packaging {
+    danywhere_core::updates::way::Packaging {
+        switched_off_from_outside: danywhere_core::env_vars::env_flag_enabled(
+            "DANYWHERE_DISABLE_UPDATER",
+        ),
+        installs_itself: self_update_possible(),
+        asks_for_password: asks_for_password(),
+        portable: crate::portable::is_portable(),
+    }
+}
+
 /// Update checks are forced off (without touching the persisted setting) when
 /// `DANYWHERE_DISABLE_UPDATER` (or its old name) is set — e.g. by the Nix package, since self-update
 /// can't work against an immutable /nix/store install — or when this build

@@ -263,6 +263,7 @@ fn built_on(
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing: post.clone(),
+        work: Default::default(),
     });
     Built {
         jobs,
