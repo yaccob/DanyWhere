@@ -14,7 +14,7 @@ Convertir la voz en texto es un trabajo pesado para un equipo, y uno pequeño o 
 
 Necesitas una dirección y una clave de acceso de alguien que administre un servidor DanyWhere. Las dos van en una página de la configuración, y nada más cambia: tus perfiles, tus modelos de voz y tus prompts siguen siendo tuyos.
 
-Tus modelos de voz también se quedan en este equipo. El servidor transcribe con el modelo que elegiste, si lo ofrece, y este equipo entra con el mismo modelo cuando el servidor no puede. Así que un modelo de voz tiene que estar descargado aquí antes de dictar con él, con servidor o sin él.
+Tus modelos de voz también se quedan en este equipo. El servidor transcribe con el modelo que elegiste, si lo ofrece, y este equipo entra con el mismo modelo cuando el servidor no puede. Así que un modelo de voz tiene que estar descargado aquí antes de dictar con él, con servidor o sin él; solo con el servidor de DanyWhere, elegido en la configuración inicial, dictas con un modelo del servidor que no está en este equipo, y cuando el servidor no puede, la grabación espera en el Historial.
 
 ## Introducir el servidor
 
@@ -75,7 +75,7 @@ Todo este capítulo vale también para un servidor Sharplight, con estas diferen
 - **Conectado a …** nombra el host del servidor, sin versión.
 - Cuando el servidor está ocupado, la página dice **El servidor está ocupado ahora mismo. DanyWhere lo sigue intentando; hasta entonces transcribe este equipo.**
 - Las listas de palabras y **Traducir al inglés** solo funcionan con Whisper.
-- Un servidor Sharplight posprocesa con sus propios modelos, como describe la sección siguiente. No pasa nada a tu proveedor, así que **El proveedor configurado en el perfil, a través del servidor** no aparece como opción.
+- Un servidor Sharplight posprocesa con sus propios modelos, como describe la sección siguiente. En cuanto te da acceso, DanyWhere elige allí Gemma 4 26B, o su primer modelo, salvo que hayas elegido tú. No pasa nada a tu proveedor, así que **El proveedor configurado en el perfil, a través del servidor** no aparece como opción.
 
 Una dirección que empieza por `http://` no está cifrada. Usa `https://` o una VPN.
 
@@ -87,7 +87,7 @@ Un servidor también puede posprocesar. El grupo **Post proceso en el servidor**
 
 | Opción | Quién posprocesa | Qué sale de este equipo |
 |---|---|---|
-| **El proveedor configurado en el perfil, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica. | El dictado va a tu proveedor. |
+| **El proveedor configurado en el perfil, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica, salvo con un servidor Sharplight (ver arriba). | El dictado va a tu proveedor. |
 | Un modelo del servidor, que aparece como **… en el servidor** | El servidor, con ese modelo, en todos los perfiles. | El dictado va al servidor; ningún otro proveedor lo recibe. |
 | **El proveedor configurado en el perfil, a través del servidor** | Tu propio proveedor, al que pregunta el servidor. | El dictado y la clave API del perfil van al servidor, que pregunta al proveedor. |
 

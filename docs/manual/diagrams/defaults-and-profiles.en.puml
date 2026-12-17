@@ -18,14 +18,13 @@
 !$tDefault = "Default"
 !$tOwnValue = "Own value"
 !$tOwn = "own"
-' Values: the post-processing choice, and the hold shortcuts a new Mac
-' installation brings, unnamed, so they show "{{shortcut}} held"
-' (settings.endKeys.held); the profile Chat has its own version of the
-' first, which appends Enter (screenshots/example-data.ts).
+' Values: the post-processing choice, and the hold shortcut a new Mac
+' installation brings, unnamed, so it shows "{{shortcut}} held"
+' (settings.endKeys.held); the profile Chat has its own version of it,
+' which appends Enter (screenshots/example-data.ts).
 !$on = "On Request"
 !$off = "Never"
 !$holdSpace = "⌃ Space held"
-!$holdShiftSpace = "⌃⇧ Space held"
 !$restList = "Speech Model," + $br + "Microphone," + $br + "Paste Method, …"
 !$caption = "A profile builds on the Defaults: its own values count, everything" + $br + "else comes from the Defaults. Profiles take nothing from each other."
 ' Outside the layers.

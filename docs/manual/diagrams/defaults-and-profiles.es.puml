@@ -20,14 +20,13 @@
 !$tDefault = "Valor básico"
 !$tOwnValue = "Valor propio"
 !$tOwn = "propio"
-' Values: the post-processing choice, and the hold shortcuts a new Mac
-' installation brings, unnamed, so they show "{{shortcut}} mantenido"
+' Values: the post-processing choice, and the hold shortcut a new Mac
+' installation brings, unnamed, so it shows "{{shortcut}} mantenido"
 ' (settings.endKeys.held, keyNames.space); the profile Chat has its own
-' version of the first, which appends Enter (screenshots/example-data.ts).
+' version of it, which appends Enter (screenshots/example-data.ts).
 !$on = "A petición"
 !$off = "Nunca"
 !$holdSpace = "⌃ Espacio mantenido"
-!$holdShiftSpace = "⌃⇧ Espacio mantenido"
 !$restList = "Modelo de voz," + $br + "Micrófono," + $br + "Método de pegado, …"
 !$caption = "Un perfil se basa en la configuración básica: valen sus valores propios," + $br + "todo lo demás viene de la configuración básica. Un perfil no toma nada" + $br + "de otro."
 ' Outside the layers.
