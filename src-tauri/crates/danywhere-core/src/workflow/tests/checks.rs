@@ -1,0 +1,690 @@
+//! Each check, with a workflow that breaks it and nothing else.
+
+use super::super::*;
+use super::{ending, exit, on_macos};
+use crate::append_text::KeyPlatform;
+use crate::settings::KeyboardImplementation;
+
+/// ⌃Space: tapped, the recording runs until ⌃Space again; held, it ends
+/// at the release.
+fn base() -> Workflow {
+    let mut workflow = Workflow::new(300);
+    workflow.exits = vec![
+        exit(
+            "x1",
+            0,
+            On::Press,
+            Some("ctrl+space"),
+            1,
+            vec![Step::of(Action::StartRecording)],
+        ),
+        exit("x2", 1, On::Release, Some("ctrl+space"), 2, vec![]),
+        exit("x3", 1, On::Time, Some("ctrl+space"), 3, vec![]),
+        exit("x4", 2, On::Press, Some("ctrl+space"), 0, ending()),
+        exit("x5", 3, On::Release, Some("ctrl+space"), 0, ending()),
+    ];
+    workflow
+}
+
+/// The problems of the base with `change` made.
+fn problems_with(change: impl FnOnce(&mut Workflow)) -> Vec<Problem> {
+    let mut workflow = base();
+    change(&mut workflow);
+    check(&workflow, &on_macos())
+}
+
+#[test]
+fn the_base_passes_every_check() {
+    assert_eq!(check(&base(), &on_macos()), vec![]);
+}
+
+#[test]
+fn a_key_twice_in_a_circle() {
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            2,
+            On::Press,
+            Some("ctrl_left+space"),
+            0,
+            ending(),
+        ))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::KeyTwice {
+            circle: 2,
+            exits: ["x4".to_string(), "x6".to_string()],
+        }]
+    );
+    assert_eq!(problems[0].code(), "key-twice");
+}
+
+#[test]
+fn a_release_without_a_press() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 2, On::Release, Some("f5"), 2, vec![]))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::ReleaseWithoutPress {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn time_where_no_key_is_down() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 2, On::Time, Some("ctrl+space"), 2, vec![]))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::TimeWhereNoneRuns {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn time_at_rest() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 0, On::Time, Some("ctrl+space"), 0, vec![]))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::TimeWhereNoneRuns {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn a_circle_without_a_way_to_rest() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 2, On::Press, Some("f6"), 4, vec![]));
+    });
+    assert_eq!(problems, vec![Problem::NoWayToRest { circle: 4 }]);
+}
+
+#[test]
+fn a_circle_no_way_reaches() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 5, On::Press, Some("f7"), 0, vec![]));
+    });
+    assert_eq!(problems, vec![Problem::Unreachable { circle: 5 }]);
+}
+
+#[test]
+fn a_step_without_what_it_needs() {
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            2,
+            On::Press,
+            Some("f8"),
+            2,
+            vec![Step::with_key(Action::SendKey, "Enter")],
+        ))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::StepNeeds {
+            exit: "x6".to_string(),
+            step: 0,
+            need: Need::Inserted,
+        }]
+    );
+}
+
+#[test]
+fn two_ways_into_a_circle_in_different_phases() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 0, On::Press, Some("f9"), 2, vec![]))
+    });
+    assert_eq!(problems, vec![Problem::PhaseConflict { circle: 2 }]);
+}
+
+#[test]
+fn a_way_to_rest_that_leaves_the_recording_running() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 2, On::Press, Some("f9"), 0, vec![]))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::RecordingLeftRunning {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn a_press_without_a_key() {
+    let problems = problems_with(|w| w.exits.push(exit("x6", 2, On::Press, None, 2, vec![])));
+    assert_eq!(
+        problems,
+        vec![Problem::MissingKey {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn an_event_this_version_doesn_t_know() {
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            2,
+            On::Unknown("double_tap".to_string()),
+            Some("f9"),
+            2,
+            vec![],
+        ))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::UnknownEvent {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn an_action_this_version_doesn_t_know() {
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            2,
+            On::Press,
+            Some("f9"),
+            2,
+            vec![Step::of(Action::Unknown("speak_aloud".to_string()))],
+        ))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::UnknownStep {
+            exit: "x6".to_string(),
+            step: 0
+        }]
+    );
+}
+
+/// What step `step` of an exit from circle `from` with `steps` to `to`
+/// lacks, in a base with a secret recording on F1 beside it.
+fn needs(from: u32, steps: Vec<Step>, to: u32, context: CheckContext) -> Vec<Need> {
+    let mut workflow = base();
+    workflow.exits.extend([
+        exit(
+            "s1",
+            0,
+            On::Press,
+            Some("f1"),
+            4,
+            vec![Step::of(Action::StartSecret)],
+        ),
+        exit(
+            "s2",
+            4,
+            On::Time,
+            Some("f1"),
+            3,
+            vec![Step::of(Action::RevealRecording)],
+        ),
+        exit(
+            "s3",
+            4,
+            On::Release,
+            Some("f1"),
+            0,
+            vec![Step::of(Action::DiscardRecording)],
+        ),
+        exit("x6", from, On::Press, Some("f9"), to, steps),
+    ]);
+    // The base's held circle 3 is reached with F1 down as well.
+    workflow
+        .exits
+        .push(exit("s4", 3, On::Release, Some("f1"), 0, ending()));
+    check(&workflow, &context)
+        .into_iter()
+        .filter(|problem| problem.is_error())
+        .map(|problem| match problem {
+            Problem::StepNeeds { exit, need, .. } if exit == "x6" => need,
+            other => panic!("another problem: {other:?}"),
+        })
+        .collect()
+}
+
+fn steps(actions: &[Action]) -> Vec<Step> {
+    actions.iter().cloned().map(Step::of).collect()
+}
+
+#[test]
+fn each_action_needs_what_table_1a_says() {
+    use Action::*;
+    let mac = on_macos();
+    let cases: Vec<(u32, Vec<Step>, u32, Vec<Need>)> = vec![
+        (2, steps(&[StartRecording]), 2, vec![Need::NoRecording]),
+        (2, steps(&[RevealRecording]), 2, vec![Need::SecretRecording]),
+        (0, steps(&[DiscardRecording]), 0, vec![Need::AnyRecording]),
+        (
+            4,
+            vec![Step::with_key(PassKey, "f1")],
+            4,
+            vec![Need::Discarded],
+        ),
+        (
+            4,
+            vec![Step::of(DiscardRecording), Step::of(PassKey)],
+            0,
+            vec![Need::Parameter("key")],
+        ),
+        (
+            4,
+            steps(&[StopRecording, Recognize, History]),
+            0,
+            vec![Need::ShownRecording],
+        ),
+        (2, steps(&[Recognize]), 2, vec![Need::Stopped]),
+        (
+            2,
+            steps(&[StopRecording, Recognize, Recognize, History]),
+            0,
+            vec![Need::Once],
+        ),
+        (2, steps(&[StopRecording]), 0, vec![Need::Recognize]),
+        (
+            2,
+            steps(&[StopRecording, Recognize, Insert]),
+            0,
+            vec![Need::History],
+        ),
+        (
+            2,
+            steps(&[
+                StopRecording,
+                Recognize,
+                PostProcessWithInstruction,
+                History,
+            ]),
+            0,
+            vec![Need::InstructionRecording],
+        ),
+        (
+            2,
+            steps(&[StopRecording, Recognize, History, Insert, Clipboard]),
+            0,
+            vec![Need::InsertOrClipboard],
+        ),
+        (
+            2,
+            steps(&[StopRecording, Recognize, History, Clipboard])
+                .into_iter()
+                .chain([Step::with_key(SendKey, "Enter")])
+                .collect(),
+            0,
+            vec![Need::Inserted],
+        ),
+        (
+            2,
+            steps(&[StopRecording, Recognize, History, TypeText]),
+            0,
+            vec![Need::Delivered, Need::Parameter("text")],
+        ),
+        (2, steps(&[PostProcess]), 2, vec![Need::Recognized]),
+    ];
+    for (from, steps, to, expected) in cases {
+        let what = format!("{steps:?}");
+        assert_eq!(needs(from, steps, to, mac.clone()), expected, "{what}");
+    }
+}
+
+#[test]
+fn nothing_of_the_text_s_way_after_going_on_to_the_instruction() {
+    use Action::*;
+    let mut workflow = base();
+    workflow.exits.extend([
+        exit(
+            "x6",
+            2,
+            On::Press,
+            Some("tab"),
+            6,
+            steps(&[StopRecording, Recognize, StartInstruction, History]),
+        ),
+        exit(
+            "x7",
+            6,
+            On::Press,
+            Some("return"),
+            0,
+            steps(&[
+                StopRecording,
+                Recognize,
+                PostProcessWithInstruction,
+                History,
+                Insert,
+            ]),
+        ),
+    ]);
+    assert_eq!(
+        check(&workflow, &on_macos()),
+        vec![Problem::StepNeeds {
+            exit: "x6".to_string(),
+            step: 3,
+            need: Need::NotOnToInstruction,
+        }]
+    );
+}
+
+#[test]
+fn a_secret_recording_that_goes_to_rest_neither_shown_nor_discarded() {
+    assert_eq!(
+        needs(4, vec![], 0, on_macos()),
+        vec![Need::RevealedOrDiscarded]
+    );
+}
+
+#[test]
+fn a_key_goes_on_only_where_the_system_hands_it_on() {
+    let pass = vec![
+        Step::of(Action::DiscardRecording),
+        Step::with_key(Action::PassKey, "f1"),
+    ];
+    assert_eq!(needs(4, pass.clone(), 0, on_macos()), vec![]);
+    for (platform, library) in [
+        (KeyPlatform::Windows, KeyboardImplementation::HandyKeys),
+        (KeyPlatform::Macos, KeyboardImplementation::Tauri),
+        (KeyPlatform::Linux, KeyboardImplementation::HandyKeys),
+    ] {
+        assert_eq!(
+            needs(4, pass.clone(), 0, CheckContext::new(platform, library)),
+            vec![Need::PassingKeys],
+            "{platform:?} {library:?}"
+        );
+    }
+}
+
+#[test]
+fn every_problem_has_its_code() {
+    let problem = Problem::StepNeeds {
+        exit: "x4".to_string(),
+        step: 2,
+        need: Need::History,
+    };
+    assert_eq!(problem.code(), "step-needs");
+    assert_eq!(
+        Problem::UnknownPieceRule { exit: None }.code(),
+        "unknown-piece-rule"
+    );
+}
+
+#[test]
+fn an_exit_s_id_twice() {
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x4", 2, On::Command, Some(TOGGLE), 0, ending()))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::ExitTwice {
+            exit: "x4".to_string()
+        }]
+    );
+}
+
+#[test]
+fn a_circle_whose_way_to_rest_needs_a_key_that_isn_t_down() {
+    // The command leads into circle 3, whose only way out is ⌃Space's
+    // release, while no key is down.
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            0,
+            On::Command,
+            Some(TOGGLE),
+            3,
+            vec![Step::of(Action::StartRecording)],
+        ))
+    });
+    assert_eq!(problems, vec![Problem::NoWayToRest { circle: 3 }]);
+}
+
+#[test]
+fn a_key_that_doesn_t_read_as_a_combination() {
+    for (on, keys) in [
+        (On::Press, "shift+nokey"),
+        (On::Release, OTHER_KEY),
+        (On::Time, "ctrl+banana"),
+    ] {
+        let problems = problems_with(|w| {
+            w.exits
+                .push(exit("x6", 2, on.clone(), Some(keys), 2, vec![]))
+        });
+        assert_eq!(
+            problems,
+            vec![Problem::UnreadableKey {
+                exit: "x6".to_string()
+            }],
+            "{on:?} {keys}"
+        );
+    }
+}
+
+#[test]
+fn a_command_this_version_doesn_t_know() {
+    let problems = problems_with(|w| {
+        w.exits.push(exit(
+            "x6",
+            2,
+            On::Command,
+            Some("toggle_twice"),
+            0,
+            ending(),
+        ))
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::UnknownCommand {
+            exit: "x6".to_string()
+        }]
+    );
+}
+
+#[test]
+fn a_piece_rule_this_version_doesn_t_know() {
+    let archived = || After::Unknown("archived".to_string());
+    let problems =
+        problems_with(|w| w.defaults.pieces.context.as_mut().unwrap().after = Some(archived()));
+    assert_eq!(problems, vec![Problem::UnknownPieceRule { exit: None }]);
+    let problems = problems_with(|w| {
+        w.exits[3].pieces = Some(PiecesOverride {
+            text: Some(RuleOverride {
+                after: Some(archived()),
+                ..RuleOverride::default()
+            }),
+            ..PiecesOverride::default()
+        })
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::UnknownPieceRule {
+            exit: Some("x4".to_string())
+        }]
+    );
+}
+
+#[test]
+fn a_prompt_the_library_doesn_t_hold() {
+    let mut workflow = base();
+    workflow.exits[3].steps.insert(
+        2,
+        Step {
+            prompt_id: Some("mail_reply".to_string()),
+            ..Step::of(Action::PostProcess)
+        },
+    );
+    let mut context = on_macos();
+    assert_eq!(check(&workflow, &context), vec![], "prompts unchecked");
+    context.prompts = Some(["mail_reply".to_string()].into());
+    assert_eq!(check(&workflow, &context), vec![]);
+    context.prompts = Some(["summary".to_string()].into());
+    assert_eq!(
+        check(&workflow, &context),
+        vec![Problem::UnknownPrompt {
+            exit: "x4".to_string(),
+            step: 2
+        }]
+    );
+}
+
+#[test]
+fn a_held_key_s_modifier_may_go_up_and_its_main_key_may_not_go_down_again() {
+    // In circle 3 ⌃Space is down: ⌃ may come up (an exit that waits for
+    // it is fine), and ↩ may go down without ⌃.
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 3, On::Release, Some("ctrl"), 3, vec![]));
+        w.exits
+            .push(exit("x7", 3, On::Press, Some("return"), 0, ending()));
+    });
+    assert_eq!(problems, vec![]);
+    // Space can't go down again while it is down: the exit is never taken,
+    // and its circle never reached.
+    let problems = problems_with(|w| {
+        w.exits
+            .push(exit("x6", 3, On::Press, Some("shift+space"), 4, vec![]));
+        w.exits
+            .push(exit("x7", 4, On::Release, Some("shift+space"), 3, vec![]));
+    });
+    assert_eq!(problems, vec![Problem::Unreachable { circle: 4 }]);
+}
+
+#[test]
+fn what_the_checks_let_through_the_run_takes() {
+    // Second review 6: right ⌃+F6 pressed, the only exit waits for left
+    // ⌃+F6 to go up. The checks and the run compare keys alike: the main
+    // key F6 goes up, so the exit is taken, and nothing hangs.
+    let mut workflow = Workflow::new(300);
+    workflow.exits = vec![
+        exit(
+            "x1",
+            0,
+            On::Press,
+            Some("ctrl_right+f6"),
+            1,
+            vec![Step::of(Action::StartRecording)],
+        ),
+        exit("x2", 1, On::Release, Some("ctrl_left+f6"), 0, ending()),
+    ];
+    assert_eq!(check(&workflow, &on_macos()), vec![]);
+    let taken = super::sequences::play1(
+        &workflow,
+        &[
+            super::sequences::Key::Down(0, "ctrl_right+f6"),
+            super::sequences::Key::Up(500, "ctrl_right+f6"),
+        ],
+    );
+    assert_eq!(taken.last().map(|taken| taken.to), Some(REST), "{taken:?}");
+    assert_eq!(taken.len(), 2);
+}
+
+#[test]
+fn the_text_inserted_before_it_is_post_processed_is_a_hint() {
+    // Second review 16.
+    let problems = problems_with(|w| {
+        w.exits[3].steps = [
+            Action::StopRecording,
+            Action::Recognize,
+            Action::History,
+            Action::Insert,
+            Action::PostProcess,
+        ]
+        .into_iter()
+        .map(Step::of)
+        .collect()
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::InsertBeforePostProcess {
+            exit: "x4".to_string(),
+            step: 4
+        }]
+    );
+    assert_eq!(problems[0].code(), "insert-before-post-process");
+    assert_eq!(errors(&problems), Vec::<&Problem>::new());
+}
+
+#[test]
+fn a_hint_lets_the_workflow_run_and_an_error_doesn_t() {
+    // Second review 7: a prompt that is gone, a key this system doesn't
+    // register, an insert before the post-processing and pieces' rules
+    // written in part are hints; everything else is an error.
+    let hints = [
+        Problem::UnknownPrompt {
+            exit: "x4".to_string(),
+            step: 2,
+        },
+        Problem::NotOnThisSystem {
+            exit: "x4".to_string(),
+        },
+        Problem::InsertBeforePostProcess {
+            exit: "x4".to_string(),
+            step: 4,
+        },
+        Problem::PiecesInPart,
+    ];
+    for hint in &hints {
+        assert_eq!(hint.severity(), Severity::Hint, "{hint:?}");
+        assert!(!hint.is_error());
+    }
+    let some_errors = [
+        Problem::KeyTwice {
+            circle: 1,
+            exits: ["a".to_string(), "b".to_string()],
+        },
+        Problem::NoWayToRest { circle: 1 },
+        Problem::UnknownStep {
+            exit: "x4".to_string(),
+            step: 0,
+        },
+    ];
+    for error in &some_errors {
+        assert_eq!(error.severity(), Severity::Error, "{error:?}");
+    }
+    let all: Vec<Problem> = hints.iter().chain(&some_errors).cloned().collect();
+    assert_eq!(errors(&all).len(), some_errors.len());
+}
+
+#[test]
+fn a_key_this_system_doesn_t_register_is_a_hint_and_stays() {
+    // Second review 5: F8 alone starts on Windows with handy-keys, which
+    // doesn't register a key without Ctrl, Alt or Win there, at rest nor
+    // in the recording it would start.
+    let mut workflow = base();
+    for exit in &mut workflow.exits {
+        if exit.keys.as_deref() == Some("ctrl+space") {
+            exit.keys = Some("f8".to_string());
+        }
+    }
+    let windows = CheckContext::new(KeyPlatform::Windows, KeyboardImplementation::HandyKeys);
+    assert_eq!(
+        check(&workflow, &windows),
+        vec![
+            Problem::NotOnThisSystem {
+                exit: "x1".to_string()
+            },
+            Problem::NotOnThisSystem {
+                exit: "x4".to_string()
+            },
+        ]
+    );
+    assert_eq!(check(&workflow, &on_macos()), vec![]);
+}

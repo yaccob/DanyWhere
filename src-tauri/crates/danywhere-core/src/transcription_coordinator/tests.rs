@@ -2134,6 +2134,8 @@ mod short_hold;
 
 #[path = "update_hold_tests.rs"]
 mod update_hold;
+#[path = "workflow_tests.rs"]
+mod workflow;
 
 // ---- a recording that comes to count as tapped ----------------------------
 

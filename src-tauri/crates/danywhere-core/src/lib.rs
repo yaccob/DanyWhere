@@ -234,3 +234,4 @@ pub mod window_fit;
 pub mod word_list_check;
 pub mod word_lists;
 pub mod words_go;
+pub mod workflow;

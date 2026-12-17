@@ -1,0 +1,130 @@
+//! What a circle means, beside its number, so that a run can go on in
+//! another workflow: the application in front changes during a recording,
+//! and the keys of the profile that applies now take over
+//! (`shortcut::profile_sync`, `choose_at_end`). Numbers hold only within one
+//! workflow; a meaning holds in each: where the recording is (secret, of the
+//! text, of the instruction), which keys are down, and for which of them
+//! the hold time still runs, whether the recording runs free or is held.
+
+use super::checks::{phases_of, Phase};
+use super::keys::same_key;
+use super::model::{Workflow, REST};
+use super::run::Position;
+use super::walk::Walk;
+use crate::key_sides::same_press;
+
+/// What a circle with keys down means. The keys are named as the workflow
+/// names them ([`super::run::Held::named`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Meaning {
+    pub phase: Phase,
+    /// The keys down.
+    pub held: Vec<String>,
+    /// The keys down whose hold time still runs.
+    pub timing: Vec<String>,
+}
+
+impl Meaning {
+    /// Whether `other` is the same: the same phase, and the same keys down
+    /// and timing, each as the workflows name them.
+    fn same(&self, other: &Meaning, with_timing: bool) -> bool {
+        let alike = |a: &[String], b: &[String]| {
+            a.len() == b.len() && a.iter().all(|x| b.iter().any(|y| same_press(x, y)))
+        };
+        self.phase == other.phase
+            && alike(&self.held, &other.held)
+            && (!with_timing || alike(&self.timing, &other.timing))
+    }
+}
+
+/// What `position` means in `workflow`: its circle's phase, its keys down,
+/// and those whose hold time runs there (the circle waits for it).
+pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
+    let phases = phases_of(workflow);
+    let phase = phases
+        .get(&position.circle)
+        .copied()
+        .unwrap_or(if position.circle == REST {
+            Phase::Idle
+        } else {
+            Phase::Text
+        });
+    let timing = position
+        .held
+        .iter()
+        .filter(|held| {
+            !held.passed
+                && workflow.exits_from(position.circle).any(|exit| {
+                    exit.on == super::On::Time
+                        && exit
+                            .keys
+                            .as_deref()
+                            .is_some_and(|keys| same_key(keys, &held.keys))
+                })
+        })
+        .map(|held| held.named.clone())
+        .collect();
+    Meaning {
+        phase,
+        held: position
+            .held
+            .iter()
+            .map(|held| held.named.clone())
+            .collect(),
+        timing,
+    }
+}
+
+/// The circle of `to` that means what `position` means in `from`: the
+/// first state the walk through `to` reaches with the same phase, keys
+/// down and timing, else with the same phase and keys down. The keys stay
+/// as they are. `None` where `to` has no such circle: no way of its own
+/// leads there (a key down that holds nothing in `to`, say).
+pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option<Position> {
+    let wanted = meaning_of(from, position);
+    if wanted.phase == Phase::Idle {
+        return Some(Position {
+            circle: REST,
+            ..position.clone()
+        });
+    }
+    let phases = phases_of(to);
+    let walk = Walk::of(to);
+    let meanings: Vec<(u32, Meaning)> = walk
+        .states
+        .iter()
+        .filter_map(|state| {
+            let phase = *phases.get(&state.circle)?;
+            Some((
+                state.circle,
+                Meaning {
+                    phase,
+                    held: state.keys().into_iter().map(str::to_string).collect(),
+                    timing: state
+                        .timing()
+                        .into_iter()
+                        .filter(|keys| {
+                            to.exits_from(state.circle).any(|exit| {
+                                exit.on == super::On::Time
+                                    && exit
+                                        .keys
+                                        .as_deref()
+                                        .is_some_and(|named| same_key(named, keys))
+                            })
+                        })
+                        .map(str::to_string)
+                        .collect(),
+                },
+            ))
+        })
+        .collect();
+    [true, false].into_iter().find_map(|with_timing| {
+        meanings
+            .iter()
+            .find(|(_, meaning)| meaning.same(&wanted, with_timing))
+            .map(|(circle, _)| Position {
+                circle: *circle,
+                ..position.clone()
+            })
+    })
+}
