@@ -286,6 +286,8 @@ impl TranscriptionManager {
                 self.note_load_failure(error.downcast_ref::<SpeechFailed>().cloned());
                 error
             })?;
+        #[cfg(test)]
+        self.after_load_turn();
         let caps = &info.capabilities;
         // What it runs on may differ from the request (e.g. the CPU after a
         // failure of the GPU); log what loaded.
@@ -303,11 +305,9 @@ impl TranscriptionManager {
             caps.supports_language_detect
         );
 
-        // Update the current model ID
-        {
-            let mut current_model = self.current_model_id.lock().unwrap();
-            *current_model = Some(model_id.to_string());
-        }
+        // The current model's id was set in the load's turn
+        // (`load_in_either`), where the look that the server is reached
+        // again finds it.
 
         // Reset idle timer so the watcher doesn't immediately unload a just-loaded model
         self.touch_activity();

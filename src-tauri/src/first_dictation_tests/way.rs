@@ -362,6 +362,166 @@ fn a_clock_wrong_by_some_minutes_costs_no_dictation() {
     }
 }
 
+/// The computer's clock is ten minutes and more behind the server's, or
+/// ahead of it. The provider's ID token lasts an hour from when the
+/// provider made it; a slow clock took it for younger than it was and
+/// handed the server one that had run out, which the server refused, and the
+/// dictation waited in History with "sign-in not set up correctly". Now the
+/// app judges the ID token by the time it has had it, and every dictation
+/// goes through: past the ID token's hour, in the middle of a dictation and
+/// after it, without the server ever getting an ID token that ran out.
+#[test]
+fn a_clock_ten_minutes_and_more_off_costs_no_dictation_past_the_id_tokens_hour() {
+    let id_token_lifetime = table(&["service", "id_token_lifetime_s"]).as_i64().unwrap();
+    for off in [-11 * 60, -15 * 60, 15 * 60, 0] {
+        let service = Service::start(true);
+        let app = App::with_clock_off(&service, off);
+        assert_eq!(sign_in(&app), None, "{off}");
+        assert!(app.connected(), "{off}");
+        app.choose_the_servers_models();
+
+        // The ID token's hour ends while the person speaks, by more than
+        // the minute the server's exchange allows past it.
+        went_through(&app.dictate(|| service.advance(id_token_lifetime + 200)));
+        // And once more, a whole hour later.
+        service.advance(id_token_lifetime + 30);
+        went_through(&app.dictate(|| {}));
+
+        assert_eq!(service.run_out_id_tokens(), 0, "{off}");
+        assert_eq!(service.ran_out(), Vec::<String>::new(), "{off}");
+        assert!(app.store().load().is_some(), "{off}: the sign-in stays");
+        assert_eq!(app.sign_in_state().problem, None, "{off}");
+        assert_eq!(app.opened().len(), 1, "{off}: no second sign-in");
+    }
+}
+
+/// The person signs in before the server lets them in, on a computer whose
+/// clock is off. The server judges a fresh ID token by its own clock, so
+/// its refusal means "not let in" whatever this clock says: the page says
+/// "Almost there", the sign-in stays, the app keeps asking by itself, and
+/// once the server lets the person in, they are told so and the dictation
+/// goes through.
+#[test]
+fn a_person_not_let_in_on_a_clock_that_is_off_hears_not_let_in_and_later_is_let_in() {
+    for off in [-15 * 60, -11 * 60, 15 * 60, 0] {
+        let service = Service::start(false);
+        let app = App::with_clock_off(&service, off);
+
+        assert_eq!(
+            sign_in(&app),
+            Some(ServerSignInFailure::NotUnlocked),
+            "{off}"
+        );
+        assert_eq!(
+            as_json(&app.sign_in_state()),
+            table(&["window", "not_let_in"]),
+            "{off}"
+        );
+        assert!(app.store().load().is_some(), "{off}: the sign-in stays");
+        assert_eq!(app.answered_state(), table(&["window", "waiting"]), "{off}");
+        assert_eq!(app.told_let_in(), 0, "{off}");
+
+        service.let_in();
+        service.advance(crate::server_signin::session::REFUSED_PAUSE + 1);
+        assert!(app.connected(), "{off}: the link finds out by itself");
+        assert_eq!(app.told_let_in(), 1, "{off}: the person hears it once");
+        assert_eq!(
+            as_json(&app.sign_in_state()),
+            table(&["window", "let_in"]),
+            "{off}"
+        );
+        app.choose_the_servers_models();
+        went_through(&app.dictate(|| {}));
+        assert_eq!(app.opened().len(), 1, "{off}: no second sign-in");
+    }
+}
+
+/// The person, not let in yet, sets a clock that was a quarter of an hour
+/// fast right while the app waits to ask again. The wait is counted on the
+/// monotonic clock, so it is over a minute later, not a quarter of an hour
+/// and a minute, and the person is told they are in.
+#[test]
+fn a_clock_set_right_while_waiting_to_be_let_in_lengthens_no_wait() {
+    let service = Service::start(false);
+    let app = App::with_clock_off(&service, 15 * 60);
+    assert_eq!(sign_in(&app), Some(ServerSignInFailure::NotUnlocked));
+
+    app.set_clock_off(0);
+    service.let_in();
+    service.advance(crate::server_signin::session::REFUSED_PAUSE + 1);
+    assert!(app.connected(), "the link finds out by itself");
+    assert_eq!(app.told_let_in(), 1);
+    assert_eq!(app.sign_in_state().problem, None);
+}
+
+/// The computer sleeps for more than the ID token's hour, which its
+/// monotonic clock doesn't count (macOS, Linux), with a clock that was off
+/// when the token came or was set wrong while it slept: by the computer's
+/// clock the ID token still looks young, the server finds it run out and
+/// answers as to a person not let in. The app asks the provider for a new
+/// one once, and the dictation goes through.
+#[test]
+fn a_sleep_past_the_id_tokens_hour_on_a_clock_that_is_off_costs_no_dictation() {
+    let id_token_lifetime = table(&["service", "id_token_lifetime_s"]).as_i64().unwrap();
+    for (before, after) in [(-15 * 60, -15 * 60), (0, -15 * 60), (0, 0)] {
+        let case = format!("{before} {after}");
+        let service = Service::start(true);
+        let app = App::with_clock_off(&service, before);
+        assert_eq!(sign_in(&app), None, "{case}");
+        assert!(app.connected(), "{case}");
+        app.choose_the_servers_models();
+        went_through(&app.dictate(|| {}));
+
+        app.set_clock_off(after);
+        app.sleep(id_token_lifetime + 100);
+        went_through(&app.dictate(|| {}));
+
+        assert!(
+            service.run_out_id_tokens() <= 1,
+            "{case}: refused once at most"
+        );
+        assert_eq!(service.ran_out(), Vec::<String>::new(), "{case}");
+        assert_eq!(app.sign_in_state().problem, None, "{case}");
+        assert!(app.store().load().is_some(), "{case}: the sign-in stays");
+    }
+}
+
+/// The person sets the computer's clock right, or wrong, while the app
+/// runs. How long a token holds is counted on a clock nobody sets, and how
+/// far the clock is off is measured anew with each ID token: no request goes
+/// out with a server's token or an ID token that ran out, and every
+/// dictation goes through.
+#[test]
+fn a_clock_set_right_or_wrong_while_the_app_runs_costs_no_dictation() {
+    let token_lifetime = table(&["service", "token_lifetime_s"]).as_i64().unwrap();
+    let id_token_lifetime = table(&["service", "id_token_lifetime_s"]).as_i64().unwrap();
+    for (before, after) in [
+        (-15 * 60, 0),
+        (0, -15 * 60),
+        (15 * 60, 0),
+        (0, 15 * 60),
+        (-11 * 60, 11 * 60),
+    ] {
+        let service = Service::start(true);
+        let app = App::with_clock_off(&service, before);
+        assert_eq!(sign_in(&app), None, "{before} {after}");
+        assert!(app.connected(), "{before} {after}");
+        app.choose_the_servers_models();
+        went_through(&app.dictate(|| {}));
+
+        app.set_clock_off(after);
+        // Past the server's token, then past the ID token's hour.
+        service.advance(token_lifetime + 50);
+        went_through(&app.dictate(|| {}));
+        service.advance(id_token_lifetime);
+        went_through(&app.dictate(|| {}));
+
+        assert_eq!(service.run_out_id_tokens(), 0, "{before} {after}");
+        assert_eq!(service.ran_out(), Vec::<String>::new(), "{before} {after}");
+        assert_eq!(app.sign_in_state().problem, None, "{before} {after}");
+    }
+}
+
 /// The person closes the browser's tab without signing in and presses
 /// "Sign in" again: the new try signs in, the first one is gone without a
 /// word, and the dictation goes through.
