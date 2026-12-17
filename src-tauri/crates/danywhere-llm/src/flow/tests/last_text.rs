@@ -35,12 +35,17 @@ fn block_of(parts: Vec<TextPart>) -> ContextBlock {
 /// The request `llm_request` builds for the text worked on last `parts`
 /// and the instruction [`SAID`].
 fn expected(parts: &[TextPart], answering: Answering) -> (String, String) {
+    expected_with(parts, &[], answering)
+}
+
+/// [`expected`] with the word lists' terms `terms`.
+fn expected_with(parts: &[TextPart], terms: &[String], answering: Answering) -> (String, String) {
     let last: Vec<Part<'_>> = parts.iter().map(TextPart::for_request).collect();
     llm_request::build(
         &Contents {
             id: ID,
             prompts: clean_prompts(),
-            terms: &[],
+            terms,
             replaced: &[],
             earlier: &[],
             parts: &[],
@@ -86,28 +91,6 @@ fn an_instruction_alone_sends_the_text_worked_on_last_as_its_own_section() {
     assert_eq!(done(block_on(run(&request, &model))).text, LETTER);
     let (system, user) = expected(&parts, Answering::Text);
     assert_eq!(single(&model.asked(), 0), format!("{system}\n\n{user}"));
-}
-
-/// The choice of the word lists' terms reads them too: "translate that"
-/// on a mail with a misheard name brings its term along, and no other.
-#[test]
-fn the_terms_near_them_go_along() {
-    let parts = vec![last("Mail", "Die Rechnung von Felmora kam heute.")];
-    let block = block_of(parts.clone());
-    let text = danywhere_core::context_collection::join_parts(&parts);
-    let terms = vec!["Velmora".to_string(), "Quillo".to_string()];
-    let request = Request {
-        instruction: Some("übersetz das ins Englische"),
-        context: Some(&block),
-        known_terms: &terms,
-        ..dictation(&text)
-    };
-    let model = Scripted::new("openai", true, vec![entries(&[LETTER])]);
-    block_on(run(&request, &model));
-    let (system, user) = structured(&model.asked(), 0);
-    assert!(user.contains("name=\"last_text\""), "{user}");
-    assert!(system.contains("<data>\nVelmora\n</data>"), "{system}");
-    assert!(!system.contains("Quillo"), "{system}");
 }
 
 /// Without an instruction they are the text, as any text piece.
@@ -195,4 +178,53 @@ fn a_prompt_with_the_placeholder_gets_the_same_sentences() {
         "{message}"
     );
     assert!(!message.contains(&text), "{message}");
+}
+
+/// The word lists' terms near the text worked on last go along, as those
+/// near a dictation do (`known_terms_choice`), on the provider's way and
+/// in a job off the wire; terms near nothing stay out.
+#[test]
+fn the_terms_near_the_text_worked_on_last_go_along() {
+    const MISHEARD_MAIL: &str = "Hallo Anna, die Rechnung von dani where kam heute.";
+    let terms: Vec<String> = ["DanyWhere", "Velmora"]
+        .iter()
+        .map(|term| term.to_string())
+        .collect();
+    let near = ["DanyWhere".to_string()];
+    let parts = vec![last("Mail", MISHEARD_MAIL)];
+    let block = block_of(parts.clone());
+    let text = danywhere_core::context_collection::join_parts(&parts);
+    let request = Request {
+        instruction: Some(SAID),
+        context: Some(&block),
+        known_terms: &terms,
+        ..dictation(&text)
+    };
+    let model = Scripted::new("openai", true, vec![entries(&[LETTER])]);
+    done(block_on(run(&request, &model)));
+    let (system, user) = structured(&model.asked(), 0);
+    assert!(system.contains("<data>\nDanyWhere\n</data>"), "{system}");
+    assert_eq!(
+        (system, user),
+        expected_with(&parts, &near, Answering::Entries)
+    );
+
+    let job = Job {
+        text,
+        instruction: Some(SAID.to_string()),
+        prompts: vec![JobPrompt {
+            name: "Clean".to_string(),
+            text: CLEAN.to_string(),
+        }],
+        context: JobContext::of(&block),
+        known_terms: terms.clone(),
+        request_id: Some(ID.to_string()),
+        ..Job::default()
+    };
+    let model = Scripted::new("openai", true, vec![entries(&[LETTER])]);
+    done(block_on(run_job(&job, &model)));
+    assert_eq!(
+        structured(&model.asked(), 0),
+        expected_with(&parts, &near, Answering::Entries)
+    );
 }

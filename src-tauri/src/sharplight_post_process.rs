@@ -339,6 +339,109 @@ mod tests {
         assert_eq!(body["response_format"]["type"], "json_schema");
     }
 
+    /// The body of a spoken instruction alone, nothing dictated, collected
+    /// or said before, as it goes out to the server's own model, byte for
+    /// byte: the fields in their order, the schema with its name, `strict`
+    /// and its keys in serde_json's alphabetical order (a Sharplight server
+    /// writes the schema into the prompt, so the model reads that order),
+    /// the answer limit, no field on reasoning, no stop words. A short
+    /// prompt stands in for the person's.
+    #[test]
+    fn an_instruction_alone_goes_out_as_this_body() {
+        let stub = HttpStub::start();
+        stub.exchange()
+            .reply(Reply::completion(r#"{"parts":[""]}"#));
+        let job = Job {
+            text: String::new(),
+            instruction: Some("Übersetze das bitte auf Englisch.".to_string()),
+            prompts: vec![JobPrompt {
+                name: "Clean Up".to_string(),
+                text: "Fix the punctuation and capitalization.".to_string(),
+            }],
+            request_id: Some("k3m9qa".to_string()),
+            time_limit_ms: 30_000,
+            ..Job::default()
+        };
+        let model = JobModel::Own {
+            id: "gemma-4-26b-a4b".to_string(),
+        };
+        let _ = block_on(run_at(&access_to(&stub), &model, &job, LIMIT));
+        let asked = stub.exchange().asked();
+        let body = &asked[0].body;
+        let expected = include_str!("sharplight_post_process/instruction_alone_body.json");
+        assert_eq!(body, expected.trim_end(), "{body}");
+    }
+
+    /// The body `job` goes out with to the server's own model, with the
+    /// schema (`structured`) or as one message, as a model without one is
+    /// asked.
+    fn body_of(job: &Job, structured: bool) -> String {
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::completion(if structured {
+            r#"{"parts":[""]}"#
+        } else {
+            ""
+        }));
+        let access = access_to(&stub);
+        let provider = PostProcessProvider {
+            id: PROVIDER_ID.to_string(),
+            label: "Sharplight".to_string(),
+            base_url: access.base.clone(),
+            allow_base_url_edit: false,
+            models_endpoint: None,
+            supports_structured_output: structured,
+            api_format: PostProcessApiFormat::OpenAi,
+        };
+        let chat = ServerChat {
+            provider: &provider,
+            model: "gemma-4-26b-a4b",
+            bearer: TOKEN.to_string(),
+            fault: Mutex::new(None),
+            came_back: Mutex::new(None),
+        };
+        let _ = block_on(client::over_connections(
+            access.connections.clone(),
+            flow::run_job(job, &chat),
+        ));
+        stub.exchange().asked()[0].body.clone()
+    }
+
+    /// The bodies of a spoken instruction alone under a prompt with
+    /// `${output}`, with the schema and as one message, byte for byte: with
+    /// nothing to put in the placeholder's place, the fixed form with the
+    /// prompt without it.
+    #[test]
+    fn an_instruction_alone_under_a_prompt_with_the_placeholder_goes_out_as_these_bodies() {
+        let job = Job {
+            text: String::new(),
+            instruction: Some("Übersetze das bitte auf Englisch.".to_string()),
+            prompts: vec![JobPrompt {
+                name: "Own".to_string(),
+                text: "PROMPT_BEFORE ${output} PROMPT_AFTER".to_string(),
+            }],
+            request_id: Some("k3m9qa".to_string()),
+            time_limit_ms: 30_000,
+            ..Job::default()
+        };
+        for (structured, expected) in [
+            (
+                true,
+                include_str!(
+                    "sharplight_post_process/instruction_alone_placeholder_structured_body.json"
+                ),
+            ),
+            (
+                false,
+                include_str!(
+                    "sharplight_post_process/instruction_alone_placeholder_single_body.json"
+                ),
+            ),
+        ] {
+            let body = body_of(&job, structured);
+            assert_eq!(body, expected.trim_end(), "{structured}: {body}");
+        }
+    }
+
     /// DanyWhere (user, 2026-12-12, 284 a): a Sharplight server says nothing
     /// of how long it waited or computed, so the job's answer says nothing
     /// of it either; how long the request took, the app measures itself

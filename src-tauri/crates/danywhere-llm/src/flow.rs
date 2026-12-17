@@ -408,6 +408,7 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
         transcript: request.text,
         spoken_instruction: instruction,
         selection: context.and_then(|block| block.selected_text.as_deref()),
+        alone: reply_check::stands_alone(request.text, instruction, context),
     };
     let text = match checked(text, &material) {
         Ok(text) => text,
@@ -432,6 +433,12 @@ pub fn checked(
         return Err(FailureReason::EmptyReply);
     };
     reply_check::check(&text, material).map_err(|why| {
+        // DanyWhere: the word a request asks for where an instruction
+        // alone points to a text that isn't there is an empty answer.
+        if why == reply_check::Implausible::NoTextWord {
+            warn!("Post-processing answered that there is no text to work on");
+            return FailureReason::EmptyReply;
+        }
         warn!("Post-processing answered with no text ({why:?}); keeping the transcript.");
         FailureReason::ImplausibleReply
     })
@@ -513,10 +520,28 @@ async fn asked<M: Model>(
     let answer_limit = answer_limit(provider_id, transcription, spoken_instruction, context);
     // DanyWhere: a prompt with `${output}` brings its own form along and
     // goes as before; every other request has the fixed form
-    // (`llm_request`).
+    // (`llm_request`). A spoken instruction alone has nothing to put in
+    // its place, and goes in the fixed form with the prompt without it
+    // (measured 2026-12-17: in its own form a command that points to a
+    // text that isn't there came back empty far less often).
     if prompt_frame::uses_output_placeholder(request.instructions) {
-        info!("Post-processing without the fixed form: the prompt has ${{output}}");
-        return asked_in_its_own_form(request, spoken_instruction, model, answer_limit).await;
+        if !reply_check::stands_alone(request.text, spoken_instruction, context) {
+            info!("Post-processing without the fixed form: the prompt has ${{output}}");
+            return asked_in_its_own_form(request, spoken_instruction, model, answer_limit).await;
+        }
+        info!("Post-processing an instruction alone in the fixed form, the prompt without ${{output}}");
+        let instructions = build_system_prompt(request.instructions);
+        let prompts: Vec<String> = request
+            .prompts
+            .iter()
+            .map(|prompt| build_system_prompt(prompt))
+            .collect();
+        let request = Request {
+            instructions: &instructions,
+            prompts: &prompts,
+            ..*request
+        };
+        return asked_in_the_form(&request, spoken_instruction, model, answer_limit).await;
     }
     info!("Post-processing in the fixed form");
     asked_in_the_form(request, spoken_instruction, model, answer_limit).await
