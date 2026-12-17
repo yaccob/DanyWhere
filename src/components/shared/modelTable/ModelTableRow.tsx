@@ -54,6 +54,9 @@ interface ModelTableRowProps {
   onDisk?: boolean;
   /** View-transition names for onboarding's animations. */
   vt?: VtName;
+  /** DanyWhere: it can be chosen; one that can't (a model on a computer
+   * that runs none) is no radio button, only a line with its delete. */
+  choosable?: boolean;
 }
 
 /** One model row, shared by onboarding and the Models page. */
@@ -72,6 +75,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   inert = false,
   onDisk = false,
   vt,
+  choosable = true,
 }) => {
   const { t } = useTranslation();
   const { grading, actions, highlighted, previewLacksOverlay } =
@@ -133,10 +137,10 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
 
   return (
     <div
-      role="radio"
-      aria-checked={selected}
-      aria-disabled={inert || undefined}
-      tabIndex={0}
+      role={choosable ? "radio" : undefined}
+      aria-checked={choosable ? selected : undefined}
+      aria-disabled={(choosable && inert) || undefined}
+      tabIndex={choosable ? 0 : undefined}
       data-row={entry.id}
       {...vt?.()}
       data-vt-row={vt ? "" : undefined}
@@ -156,7 +160,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
           : selected
             ? // A quiet grey fill, a step past hover's wash.
               "cursor-default bg-line"
-            : `${inert ? "cursor-default" : "cursor-pointer hover:bg-wash"} ${highlighted === entry.id ? "bg-wash" : ""}`
+            : `${inert || !choosable ? "cursor-default" : "cursor-pointer hover:bg-wash"} ${highlighted === entry.id ? "bg-wash" : ""}`
       }`}
     >
       <span

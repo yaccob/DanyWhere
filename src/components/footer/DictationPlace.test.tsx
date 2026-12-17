@@ -26,10 +26,13 @@ const MODEL = "Parakeet V3";
 const EVERY_PLACE: [Place, string][] = [
   [{ kind: "danywhere_server" }, "Dictation via DanyWhere's server"],
   [{ kind: "server", name: "Studio" }, "Server Studio transcribes"],
-  [{ kind: "local", model: MODEL }, "Local dictation (model Parakeet V3)"],
+  [
+    { kind: "local", model: MODEL },
+    "Dictation on this computer (model Parakeet V3)",
+  ],
   [
     { kind: "local_server_down", model: MODEL, reason: "unreachable" },
-    "⚠ Server can't be reached: local dictation (model Parakeet V3)",
+    "⚠ Server can't be reached: dictation on this computer (model Parakeet V3)",
   ],
   [
     { kind: "server_does_not_offer_no_files", model: MODEL },
@@ -52,6 +55,10 @@ const EVERY_PLACE: [Place, string][] = [
   [
     { kind: "no_server_no_files", model: MODEL },
     "⚠ Parakeet V3 isn't on this computer: dictations wait in History",
+  ],
+  [
+    { kind: "no_server_does_not_run_here", model: MODEL },
+    "⚠ Parakeet V3 doesn't run on this computer: dictations wait in History",
   ],
 ];
 
@@ -106,7 +113,7 @@ describe("the footer's dictation place line", () => {
       for (const [place, text] of [
         [
           { kind: "local_server_down", model: MODEL, reason },
-          `⚠ ${label}: local dictation (model Parakeet V3)`,
+          `⚠ ${label}: dictation on this computer (model Parakeet V3)`,
         ],
         [
           { kind: "waits_in_history", reason },
@@ -130,7 +137,9 @@ describe("the footer's dictation place line", () => {
   test("says local with the model's name, in German too", async () => {
     await switchTestLanguage("de");
     await renderLine({ kind: "local", model: MODEL });
-    expect(visibleText()).toBe("Diktat lokal (Modell Parakeet V3)");
+    expect(visibleText()).toBe(
+      "Diktat auf diesem Computer (Modell Parakeet V3)",
+    );
   });
 
   test("shows nothing while there is nothing to say", async () => {
@@ -183,7 +192,7 @@ describe("the footer's dictation place line", () => {
     await settle();
     expect(callsOf("getDictationPlace").length).toBe(before + 1);
     expect(visibleText()).toBe(
-      "Local dictation (model Whisper Large v3 Turbo)",
+      "Dictation on this computer (model Whisper Large v3 Turbo)",
     );
   });
 
@@ -229,8 +238,12 @@ describe("the footer's line names whom the text goes to", () => {
   const local: Place = { kind: "local", model: MODEL };
   const openai: LineRecipient = { kind: "named", name: "OpenAI" };
   const EVERY_KIND: [Place, LineRecipient[], string][] = [
-    [local, [], "Local dictation (model Parakeet V3)"],
-    [local, [openai], "Speech here (model Parakeet V3) · text to OpenAI"],
+    [local, [], "Dictation on this computer (model Parakeet V3)"],
+    [
+      local,
+      [openai],
+      "Speech on this computer (model Parakeet V3) · text to OpenAI",
+    ],
     [{ kind: "danywhere_server" }, [], "Dictation via DanyWhere's server"],
     [
       { kind: "danywhere_server" },
@@ -240,22 +253,22 @@ describe("the footer's line names whom the text goes to", () => {
     [
       local,
       [{ kind: "danywhere_service" }],
-      "Speech here (model Parakeet V3) · text to DanyWhere's server",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server",
     ],
     [
       local,
       [{ kind: "via_danywhere_service", provider: "OpenAI" }],
-      "Speech here (model Parakeet V3) · text to OpenAI via DanyWhere's server",
+      "Speech on this computer (model Parakeet V3) · text to OpenAI via DanyWhere's server",
     ],
     [
       local,
       [{ kind: "via_server", provider: "Anthropic", server: "Studio" }],
-      "Speech here (model Parakeet V3) · text to Anthropic via Studio",
+      "Speech on this computer (model Parakeet V3) · text to Anthropic via Studio",
     ],
     [
       local,
       [{ kind: "danywhere_service" }, openai],
-      "Speech here (model Parakeet V3) · text to DanyWhere's server, OpenAI",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server, OpenAI",
     ],
     [
       { kind: "server", name: "Studio" },
@@ -265,7 +278,7 @@ describe("the footer's line names whom the text goes to", () => {
     [
       { kind: "local_server_down", model: MODEL, reason: "unreachable" },
       [openai],
-      "⚠ Server can't be reached: speech here (model Parakeet V3) · text to OpenAI",
+      "⚠ Server can't be reached: speech on this computer (model Parakeet V3) · text to OpenAI",
     ],
     [
       { kind: "no_server_no_files", model: MODEL },
@@ -275,7 +288,7 @@ describe("the footer's line names whom the text goes to", () => {
     [
       local,
       [{ kind: "on_request", to: openai }],
-      "Speech here (model Parakeet V3) · text to OpenAI on request",
+      "Speech on this computer (model Parakeet V3) · text to OpenAI on request",
     ],
   ];
 
@@ -298,7 +311,7 @@ describe("the footer's line names whom the text goes to", () => {
     await switchTestLanguage("de");
     await renderWith(local, [openai]);
     expect(visibleText()).toBe(
-      "Sprache hier (Modell Parakeet V3) · Text an OpenAI",
+      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an OpenAI",
     );
   });
 
@@ -306,13 +319,15 @@ describe("the footer's line names whom the text goes to", () => {
     await switchTestLanguage("de");
     await renderWith(local, [{ kind: "on_request", to: openai }]);
     expect(visibleText()).toBe(
-      "Sprache hier (Modell Parakeet V3) · Text an OpenAI auf Wunsch",
+      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an OpenAI auf Wunsch",
     );
   });
 
   test("follows whom the text goes to as the backend tells it", async () => {
     await renderWith(local, []);
-    expect(visibleText()).toBe("Local dictation (model Parakeet V3)");
+    expect(visibleText()).toBe(
+      "Dictation on this computer (model Parakeet V3)",
+    );
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         place: local,
@@ -321,7 +336,7 @@ describe("the footer's line names whom the text goes to", () => {
       });
     });
     expect(visibleText()).toBe(
-      "Speech here (model Parakeet V3) · text to OpenAI",
+      "Speech on this computer (model Parakeet V3) · text to OpenAI",
     );
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
@@ -330,7 +345,9 @@ describe("the footer's line names whom the text goes to", () => {
         text_fallback: null,
       });
     });
-    expect(visibleText()).toBe("Local dictation (model Parakeet V3)");
+    expect(visibleText()).toBe(
+      "Dictation on this computer (model Parakeet V3)",
+    );
   });
 });
 
@@ -367,10 +384,10 @@ describe("the footer's line and the way back", () => {
   test("speech here, the server's model: the same", async () => {
     await renderWith(local, [{ kind: "danywhere_service" }], openai);
     expect(visibleText()).toBe(
-      "Speech here (model Parakeet V3) · text to DanyWhere's server",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server",
     );
     expect(pointing()).toBe(
-      "Speech here (model Parakeet V3) · text to DanyWhere's server. If it can't, OpenAI gets the text.",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server. If it can't, OpenAI gets the text.",
     );
   });
 

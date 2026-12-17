@@ -203,3 +203,25 @@ fn with_its_files_a_model_the_server_fails_is_still_run_here() {
     assert_eq!(with.test.dictate(3).unwrap(), RecordingRuns::TEXT);
     assert_eq!(with.server_notices(), vec![said_so()]);
 }
+
+#[test]
+fn a_model_the_app_does_not_offer_loads_in_the_server_after_a_start() {
+    // A profile chose it in an earlier run; this run's list never named
+    // it, since only the flat choice is listed at the start.
+    let with = without_files();
+    let other = id(OTHER);
+    assert!(with
+        .test
+        .manager
+        .model_manager
+        .get_model_info(&other)
+        .is_none());
+    with.link
+        .connected(vec![offered("parakeet-tdt-0.6b-v3", false, true)]);
+
+    with.test.manager.load_model(&other).unwrap();
+
+    assert_eq!(with.remote.loads().len(), 1);
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    nothing_here(&with.test);
+}

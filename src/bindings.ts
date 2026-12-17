@@ -1380,6 +1380,17 @@ async getDictationTextFallback() : Promise<LineRecipient | null> {
     return await TAURI_INVOKE("get_dictation_text_fallback");
 },
 /**
+ * DanyWhere: what the page Models shows above and beside its list for a
+ * dictation in `scope` (`None`: the profile a dictation started now gets):
+ * the footer's line, the server in use with the models it writes text
+ * with, and why this computer transcribes
+ * (`danywhere_core::model_places`). The page asks again at each
+ * `DictationPlaceChanged`, which a change of the server's offer brings too.
+ */
+async getModelPlaces(scope: Scope | null) : Promise<ModelPlaces> {
+    return await TAURI_INVOKE("get_model_places", { scope });
+},
+/**
  * DanyWhere: who post-processes while a DanyWhere server is set
  * (`danywhere_core::post_process_place`), the application's: each
  * profile's provider from this computer, as it comes; a model of the
@@ -3590,7 +3601,13 @@ export type DictationPlace =
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
  */
-{ kind: "no_server_no_files"; model: string }
+{ kind: "no_server_no_files"; model: string } | 
+/**
+ * Nothing transcribes it now: no server is in use, and the model of
+ * this shown name has its files here, but speech models don't run on
+ * this computer (`speech_here`).
+ */
+{ kind: "no_server_does_not_run_here"; model: string }
 /**
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`), or whom its text goes to
@@ -4877,6 +4894,37 @@ export type ModelNote =
  */
 "slow_without_gpu"
 /**
+ * What the page Models shows above and beside its list
+ * (`danywhere_core::model_places`): the footer's line for a dictation
+ * with `settings`, the server's group and why this computer transcribes.
+ */
+export type ModelPlaces = { 
+/**
+ * Where a dictation with the model `settings` select is transcribed
+ * now, as the footer's line says it ([`Line::place`]).
+ */
+place: DictationPlace | null; 
+/**
+ * Whom the line names as getting the text ([`Line::text_to`]).
+ */
+text_to: LineRecipient[]; 
+/**
+ * The server in use, and the models it writes text with; `None`
+ * without a server in use.
+ */
+server: ServerGroup | null; 
+/**
+ * This computer transcribes because the server doesn't offer the
+ * model (`danywhere_core::model_places::not_offered_here`).
+ */
+not_offered: boolean; 
+/**
+ * The models the app lists only for a server, since it doesn't offer
+ * them for download (`ModelManager::know_for_server`): never "to
+ * download".
+ */
+server_only: string[] }
+/**
  * Where a model comes from and how Handy obtains it — the routing discriminant
  * for downloading and on-disk resolution.
  */
@@ -4917,7 +4965,12 @@ defaults: boolean;
  * The shown names of the profiles with it as their own speech model,
  * in the order of the profiles, also where it equals the defaults'.
  */
-profiles: string[] }
+profiles: string[]; 
+/**
+ * Deleting the model's files keeps it chosen, for the server the
+ * settings use to hold (`server_dictation::keeps_selection_at_delete`).
+ */
+server_keeps: boolean }
 /**
  * The check of the model's downloaded files is over.
  */
@@ -6183,6 +6236,32 @@ export type ServerFallback =
  * warning.
  */
 "profile_provider"
+/**
+ * The server in use as the page Models shows it, as the heading of its
+ * group.
+ */
+export type ServerGroup = { 
+/**
+ * It is DanyWhere's own service (`dictation_place::own_service`): the
+ * group is "On DanyWhere's server".
+ */
+own_service: boolean; 
+/**
+ * Its name as the footer's line names another server: the name its
+ * operator set while a session is open, else the host of its address.
+ */
+name: string; 
+/**
+ * The models it writes text with, by the ids the app knows them
+ * under, in the order of its offer; `None` while no session is open,
+ * when nobody knows what it offers.
+ */
+models: string[] | null; 
+/**
+ * Why no session is open, once the link knows, as a dictation's
+ * notice names it (`server_dictation::why`).
+ */
+down: ServerNeeded | null }
 /**
  * What the server does with a dictation's text for post-processing, by
  * the setting (`server_post_processing`).

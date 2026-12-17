@@ -49,6 +49,11 @@ pub struct Line {
     /// `danywhere_core::words_go::line_fallback`), which the line itself
     /// doesn't name.
     pub text_fallback: Option<LineRecipient>,
+    /// The models the server in use writes text with, by their catalog
+    /// ids; `None` while no session is open. Not shown by the line: it
+    /// makes a change of the server's offer a change the main window hears
+    /// (`DictationPlaceChanged`), so that the page Models follows it.
+    pub server_offer: Option<Vec<String>>,
 }
 
 /// The application whose profile the line follows
@@ -117,6 +122,90 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
         place,
         text_to,
         text_fallback,
+        server_offer: server_offer_now(app, settings),
+    }
+}
+
+/// The models the server `settings` choose writes text with, by their
+/// catalog ids, while a session with it is open.
+fn server_offer_now(app: &AppHandle, settings: &AppSettings) -> Option<Vec<String>> {
+    let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind)?;
+    let link = chosen.link();
+    link.wanted().then(|| link.offer()).flatten().map(|offer| {
+        offer
+            .into_iter()
+            .filter(|model| model.whole)
+            .map(|model| model.id)
+            .collect()
+    })
+}
+
+/// What the page Models shows above and beside its list
+/// (`danywhere_core::model_places`): the footer's line for a dictation
+/// with `settings`, the server's group and why this computer transcribes.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct ModelPlaces {
+    /// Where a dictation with the model `settings` select is transcribed
+    /// now, as the footer's line says it ([`Line::place`]).
+    pub place: Option<DictationPlace>,
+    /// Whom the line names as getting the text ([`Line::text_to`]).
+    pub text_to: Vec<LineRecipient>,
+    /// The server in use, and the models it writes text with; `None`
+    /// without a server in use.
+    pub server: Option<danywhere_core::model_places::ServerGroup>,
+    /// This computer transcribes because the server doesn't offer the
+    /// model (`danywhere_core::model_places::not_offered_here`).
+    pub not_offered: bool,
+    /// The models the app lists only for a server, since it doesn't offer
+    /// them for download (`ModelManager::know_for_server`): never "to
+    /// download".
+    pub server_only: Vec<String>,
+}
+
+/// What the page Models shows for a dictation with `settings`. A model of
+/// the server's that the app's list doesn't hold yet (one the app doesn't
+/// offer for download) is listed from now on without files
+/// (`ModelManager::know_for_server`), as choosing it would list it; one
+/// the catalog doesn't describe is left out.
+pub fn model_places(app: &AppHandle, settings: &AppSettings) -> ModelPlaces {
+    let line = now(app, settings);
+    let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind);
+    let link = chosen.as_ref().map(|chosen| chosen.link());
+    let mut server = danywhere_core::model_places::server_group(
+        settings,
+        link,
+        crate::chosen_server::credential(app, settings),
+    );
+    if let (Some(group), Some(models)) = (server.as_mut(), app.try_state::<Arc<ModelManager>>()) {
+        if let Some(ids) = group.models.as_mut() {
+            ids.retain(|id| models.know_for_server(id).is_some());
+        }
+    }
+    let server_only = app
+        .try_state::<Arc<ModelManager>>()
+        .map(|models| {
+            models
+                .get_available_models()
+                .into_iter()
+                .filter(|model| {
+                    !model.is_custom
+                        && danywhere_core::catalog::catalog_id(&model.id)
+                            .is_some_and(|id| !danywhere_core::model_selection::is_offered(id))
+                })
+                .map(|model| model.id)
+                .collect()
+        })
+        .unwrap_or_default();
+    ModelPlaces {
+        server_only,
+        not_offered: danywhere_core::model_places::not_offered_here(
+            line.place.as_ref(),
+            link,
+            &settings.selected_model,
+        ),
+        place: line.place,
+        text_to: line.text_to,
+        server,
     }
 }
 
@@ -213,16 +302,17 @@ fn ask<T>(
     let runs_here = app
         .try_state::<Arc<TranscriptionManager>>()
         .is_none_or(|transcription| transcription.speech_runs_here());
-    let files_here = runs_here
-        && models
-            .as_ref()
-            .is_some_and(|models| models.get_model_path(id).is_ok());
+    let files = models
+        .as_ref()
+        .is_some_and(|models| models.get_model_path(id).is_ok());
+    let files_here = runs_here && files;
     rule(
         chosen.as_ref().map(|chosen| chosen.link()),
         &SelectedModel {
             id,
             name: name.as_deref().unwrap_or(id),
             files_here,
+            files_idle: files && !runs_here,
         },
         crate::chosen_server::credential(app, settings),
     )
@@ -442,7 +532,7 @@ fn note<T: PartialEq + Clone>(last: &mut Option<(u64, T)>, look: u64, place: &T)
 
 #[cfg(test)]
 mod tests {
-    use super::{note, sign_with};
+    use super::{note, sign_with, Line};
     use std::sync::Arc;
 
     use danywhere_core::app_paths::{AppPaths, SystemDirs};
@@ -472,6 +562,31 @@ mod tests {
         assert!(note(&mut last, 3, &server()), "a change");
         assert!(note(&mut last, 4, &None), "nothing to say any more");
         assert!(!note(&mut last, 5, &None));
+    }
+
+    /// The page Models follows the server's offer through the same event:
+    /// a model added to it, or the server gone, is a change of the line
+    /// the window hears, though the place itself stays.
+    #[test]
+    fn dictation_place_the_window_hears_a_change_of_the_servers_offer() {
+        let line = |offer: Option<&[&str]>| Line {
+            place: server(),
+            server_offer: offer.map(|ids| ids.iter().map(|id| id.to_string()).collect()),
+            ..Line::default()
+        };
+        let mut last = None;
+        assert!(note(&mut last, 1, &line(Some(&["parakeet-ultra"]))));
+        assert!(!note(&mut last, 2, &line(Some(&["parakeet-ultra"]))));
+        assert!(
+            note(
+                &mut last,
+                3,
+                &line(Some(&["parakeet-ultra", "Qwen3-ASR-1.7B"]))
+            ),
+            "a model added"
+        );
+        assert!(note(&mut last, 4, &line(None)), "the server gone");
+        assert!(note(&mut last, 5, &line(Some(&["parakeet-ultra"]))), "back");
     }
 
     #[test]
@@ -544,6 +659,7 @@ mod tests {
                     id: "parakeet-tdt-0.6b-v3",
                     name: "Parakeet V3",
                     files_here: true,
+                    files_idle: false,
                 },
                 ServerCredential::Nothing,
                 holder,

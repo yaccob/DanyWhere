@@ -576,6 +576,7 @@ fn a_look_that_found_the_server_busy_or_refusing_sends_no_piece_and_says_so() {
             id: &model,
             name: "Parakeet Ultra",
             files_here: true,
+            files_idle: false,
         };
         let sign = danywhere_core::server_sign::of(
             &settings,

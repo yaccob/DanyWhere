@@ -7,8 +7,8 @@
 //! link asks only when there is a reason: a dictation starts or
 //! something else the person started uses the server
 //! ([`SharplightClient::before_use`], when the last ask is older than
-//! [`FRESH_FOR_USE`]), somebody opens the page Server or the onboarding or
-//! comes back to its window ([`SharplightClient::look`], every [`ASK_GAP`]
+//! [`FRESH_FOR_USE`]), somebody opens the page Server, the page Models or
+//! the onboarding or comes back to its window ([`SharplightClient::look`], every [`ASK_GAP`]
 //! at most), or the server's address, the key or the sign-in changed
 //! ([`SharplightClient::set_target`]). Neither the app's start nor time
 //! passing is a reason; the same holds for the map and for the token.
@@ -768,10 +768,10 @@ impl SharplightClient {
         self.0.clock.poked();
     }
 
-    /// Somebody looks at what the server offers: the page Server or the
-    /// onboarding asks the link's state every few seconds while it is
-    /// open; `in_front`: its window is shown and has the focus. A look
-    /// begins when the page opens or its window gets the focus again (no
+    /// Somebody looks at what the server offers: the page Server, the page
+    /// Models or the onboarding asks the link's state every few seconds
+    /// while it is open; `in_front`: its window is shown and has the
+    /// focus. A look begins when the page opens or its window gets the focus again (no
     /// look in front for the rhythm's `look_span`, [`LOOK_SPAN`]) and has
     /// the link ask, unless it asked less than the rhythm's `gap`
     /// ([`ASK_GAP`]) ago. While the look goes on the link asks again only

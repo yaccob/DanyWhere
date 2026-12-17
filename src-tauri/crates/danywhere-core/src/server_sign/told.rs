@@ -960,6 +960,7 @@ pub mod testing {
                     id,
                     name: id,
                     files_here,
+                    files_idle: false,
                 },
                 ServerCredential::AccessKey,
                 &holder,

@@ -115,6 +115,7 @@ pub mod machinery;
 pub mod memory_shortage;
 pub mod model_families;
 pub mod model_note;
+pub mod model_places;
 pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;

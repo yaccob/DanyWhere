@@ -332,6 +332,7 @@ mod tests {
             id: crate::catalog::app_model_id(TEXT).expect("a model of the catalog"),
             name: "Parakeet Ultra",
             files_here,
+            files_idle: false,
         }
     }
 

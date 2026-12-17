@@ -237,6 +237,10 @@ impl model_removal::ModelRemoval for Removal {
             e.to_string()
         })
     }
+
+    fn server_link(&self) -> Option<&dyn danywhere_core::speech_server::ServerLink> {
+        self.transcription.server_link()
+    }
 }
 
 #[tauri::command]
@@ -261,11 +265,20 @@ pub async fn delete_model(
 }
 
 /// DanyWhere: who dictates with speech model `model_id` (the defaults and
-/// the profiles with it as their own), so that deleting it can name them.
+/// the profiles with it as their own), so that deleting it can name them,
+/// and whether the server in use keeps the choice.
 #[tauri::command]
 #[specta::specta]
-pub fn speech_model_users(app: AppHandle, model_id: String) -> model_removal::ModelUsers {
-    model_removal::speech_model_users(&get_settings(&app), &model_id)
+pub fn speech_model_users(
+    app: AppHandle,
+    transcription_manager: State<'_, Arc<TranscriptionManager>>,
+    model_id: String,
+) -> model_removal::ModelUsers {
+    model_removal::speech_model_users(
+        &get_settings(&app),
+        transcription_manager.server_link(),
+        &model_id,
+    )
 }
 
 /// DanyWhere: deletes the speech models `ids` the way the model list's

@@ -227,7 +227,23 @@ impl TranscriptionManager {
             error: None,
         }));
 
-        let model_info = match self.model_manager.get_model_info(model_id) {
+        // DanyWhere: a model of the catalog the app doesn't offer, which a
+        // profile chose for the server in an earlier run, is listed only
+        // once asked for (`ModelManager::know_for_server`); while the
+        // settings use a server, or the server offers it now, the load
+        // lists it itself.
+        let known = self.model_manager.get_model_info(model_id).or_else(|| {
+            (danywhere_core::server_dictation::may_select_without_files(
+                self.server_link(),
+                model_id,
+            ) || danywhere_core::server_dictation::keeps_selection_without_files(
+                &self.stored_settings(),
+                model_id,
+            ))
+            .then(|| self.model_manager.know_for_server(model_id))
+            .flatten()
+        });
+        let model_info = match known {
             Some(model_info) => model_info,
             None => {
                 let error_msg = format!("Model not found: {}", model_id);
