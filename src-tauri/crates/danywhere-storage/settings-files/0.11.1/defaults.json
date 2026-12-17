@@ -669,7 +669,7 @@
     "show_tray_icon": true,
     "show_whats_new_on_update": true,
     "sound_theme": "marimba",
-    "speech_model_chosen_by_person": "",
+    "speech_models_chosen_by_person": {},
     "spoken_languages": [],
     "start_hidden": false,
     "start_keys": [
