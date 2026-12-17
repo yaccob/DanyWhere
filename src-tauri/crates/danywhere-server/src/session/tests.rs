@@ -9,8 +9,7 @@ use std::time::Duration;
 
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::post_process_job::{
-    Job, JobContext, JobDone, JobFailure, JobMisheard, JobModel, JobPrompt, JobRequest,
-    JobSelection,
+    Job, JobContext, JobDone, JobFailure, JobModel, JobPrompt, JobRequest, JobSelection,
 };
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::recognition::testing::RecordingRuns;
@@ -1349,7 +1348,6 @@ fn no_line_of_the_log_holds_what_was_said() {
     const IN_PROMPT_NAME: &str = "Mirabelle";
     const IN_PROMPT: &str = "Sanddorn";
     const IN_TERM: &str = "Hagebutte";
-    const IN_HEARD: &str = "Schlehdorn";
     const IN_EARLIER: &str = "Preiselbeere";
     const IN_REPLACED: &str = "Brombeergeist";
     const IN_SELECTION: &str = "Johannisbeere";
@@ -1370,7 +1368,6 @@ fn no_line_of_the_log_holds_what_was_said() {
         IN_PROMPT_NAME,
         IN_PROMPT,
         IN_TERM,
-        IN_HEARD,
         IN_EARLIER,
         IN_REPLACED,
         IN_SELECTION,
@@ -1427,10 +1424,6 @@ fn no_line_of_the_log_holds_what_was_said() {
             text: format!("Write like {IN_PROMPT}."),
         }],
         known_terms: vec![IN_TERM.to_string()],
-        misheard: vec![JobMisheard {
-            heard: IN_HEARD.to_string(),
-            term: IN_TERM.to_string(),
-        }],
         context: Some(JobContext {
             parts: Vec::new(),
             earlier: vec![format!("Gestern gab es {IN_EARLIER}.")],

@@ -279,7 +279,7 @@ fn provider_state(settings: &AppSettings) -> Option<Whom> {
 
 /// Whom a transcript with `settings` has checked: nobody unless the switch
 /// is on and the transcript is not post-processed (`post_process`;
-/// post-processing gets the candidates as a hint instead), else [`whom`].
+/// post-processing gets the terms, never the candidates), else [`whom`].
 pub fn asker(settings: &AppSettings, post_process: bool, server: &ServerSide) -> Option<Asker> {
     if !settings.word_list_llm_check || post_process {
         return None;

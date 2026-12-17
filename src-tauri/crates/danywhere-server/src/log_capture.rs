@@ -10,7 +10,7 @@ use std::sync::{Mutex, Once, PoisonError};
 use danywhere_core::collected_context::ContextPiece;
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::openrouter_way::OpenRouterWay;
-use danywhere_core::post_process_job::{Job, JobContext, JobMisheard, JobPrompt, JobSelection};
+use danywhere_core::post_process_job::{Job, JobContext, JobPrompt, JobSelection};
 use danywhere_core::prompt_frame::SelectionUse;
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
@@ -66,13 +66,12 @@ pub(crate) fn lines_of_the_program() -> Vec<String> {
 /// two runners: what [`marked_job`] holds, none of which a line of the log
 /// may hold. (Other words than the session's test of the same kind uses:
 /// each test finds only its own.)
-pub(crate) const IN_A_JOB: [&str; 10] = [
+pub(crate) const IN_A_JOB: [&str; 9] = [
     "Ringelblume",
     "Kornblume",
     "Akelei",
     "Fingerhut",
     "Rittersporn",
-    "Storchschnabel",
     "Frauenmantel",
     "Kuhschelle",
     "Lichtnelke",
@@ -96,14 +95,14 @@ pub(crate) fn sent_of_a_job() -> impl Iterator<Item = &'static str> {
 }
 
 /// A job with one of [`IN_A_JOB`] in each thing it carries: its text, its
-/// spoken instruction, a prompt's name and text, a term, a misheard word,
-/// an earlier dictation, what the word list replaced, the selection, and a
+/// spoken instruction, a prompt's name and text, a term, an earlier
+/// dictation, what the word list replaced, the selection, and a
 /// piece of collected context.
 /// Handed on to OpenRouter it takes the way to the free models, with
 /// [`MARKED_FALLBACK`] to fall back on; any other runner makes nothing of
 /// that.
 pub(crate) fn marked_job() -> Job {
-    let [text, instruction, prompt_name, prompt, term, heard, earlier, replaced, selection, piece] =
+    let [text, instruction, prompt_name, prompt, term, earlier, replaced, selection, piece] =
         IN_A_JOB;
     Job {
         text: format!("die {text} blüht"),
@@ -121,10 +120,6 @@ pub(crate) fn marked_job() -> Job {
             },
         ],
         known_terms: vec![term.to_string()],
-        misheard: vec![JobMisheard {
-            heard: heard.to_string(),
-            term: term.to_string(),
-        }],
         context: Some(JobContext {
             parts: Vec::new(),
             earlier: vec![format!("Gestern blühte der {earlier}.")],

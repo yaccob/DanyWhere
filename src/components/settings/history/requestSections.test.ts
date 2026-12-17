@@ -68,7 +68,9 @@ const REWORK_FRAME = FRAME.replace(EMPTY_RULE, REWORK_RULE);
 const HEADING = rustConst("INSTRUCTIONS_HEADING");
 const TERMS_TAG = rustConst("KNOWN_TERMS_TAG");
 const TERMS_TEXT = rustConst("KNOWN_TERMS_TEXT");
-const MISHEARD = rustConst("MISHEARD_HEADING");
+/** What led the words possibly misheard after the known terms up to
+ * 2026-12-16 (`MISHEARD_HEADING` then): History still holds such requests. */
+const MISHEARD = "Possibly misheard in this dictation:";
 const SPOKEN_TAG = rustConst("SPOKEN_INSTRUCTION_TAG");
 const SPOKEN_TEXT = rustConst("SPOKEN_INSTRUCTION_TEXT");
 const PRECEDENCE = rustConst("SPOKEN_PRECEDENCE_TEXT");

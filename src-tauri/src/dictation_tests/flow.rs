@@ -1029,11 +1029,12 @@ fn a_cancel_during_the_check_ends_the_dictation_like_one_during_post_processing(
     );
 }
 
-/// A post-processed dictation gets no check, switch or not: its
-/// candidates go to post-processing as a hint with the known terms,
-/// unless the model took the word lists.
+/// A post-processed dictation gets no check, switch or not, and its
+/// candidates don't go along as a hint either (user, 2026-12-16: the hint
+/// pushed a model to write a term in place of a right name): the request
+/// carries the known terms alone.
 #[test]
-fn post_processing_gets_the_candidates_as_a_hint_instead_of_a_check() {
+fn post_processing_gets_neither_the_check_nor_the_candidates() {
     for takes_vocabulary in [false, true] {
         let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
         let snapshot = snapshot_of(word_list_settings(&url, true), None, post_processing());
@@ -1054,18 +1055,10 @@ fn post_processing_gets_the_candidates_as_a_hint_instead_of_a_check() {
             .expect("one message")
             .to_string();
         assert!(message.contains(" name=\"known_terms\""), "{message}");
-        // The pairs in the section's data, after the terms; what explains
-        // them behind its rule (`llm_request`).
-        assert_eq!(
-            message.contains("\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</data>"),
-            !takes_vocabulary,
-            "{message}"
-        );
-        assert_eq!(
-            message.contains("may have been misheard."),
-            !takes_vocabulary,
-            "{message}"
-        );
+        assert!(message.contains("\nDanyWhere\n"), "{message}");
+        for hint in ["(DanyWhere?)", "(Build?)", "may have been misheard"] {
+            assert!(!message.contains(hint), "{takes_vocabulary}: {message}");
+        }
         // The transcript goes as heard; History keeps it.
         assert_eq!(ports.entries()[0].transcription_text, HEARD);
     }
