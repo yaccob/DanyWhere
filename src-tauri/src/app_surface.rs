@@ -107,9 +107,39 @@ impl Surface for AppSide {
     ) {
         overlay::set_dictation_profile(&self.0, look, profile, run);
     }
-    fn sign_aside(&self, run: Option<danywhere_core::server_sign::SignRun<'_>>) {
+    fn redo_at_end_sign(
+        &self,
+        session: u64,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) -> Option<u64> {
+        crate::app_ports::dictation_state(&self.0).redo_at_end(
+            session,
+            look,
+            profile.as_ref(),
+            run,
+            &crate::dictation_place::sign_port(&self.0),
+        )
+    }
+    fn redo_sign(
+        &self,
+        session: u64,
+        outside: Option<&AppSettings>,
+        profile: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) -> Option<u64> {
+        crate::app_ports::dictation_state(&self.0).redo_run(
+            session,
+            outside,
+            profile.as_ref(),
+            run,
+            &crate::dictation_place::sign_port(&self.0),
+        )
+    }
+    fn redo_sign_over(&self, run: u64) {
         crate::app_ports::dictation_state(&self.0)
-            .sign_aside(run, &crate::dictation_place::sign_port(&self.0));
+            .redo_over(run, &crate::dictation_place::sign_port(&self.0));
     }
     fn set_dictation_context(&self, sends: bool) {
         overlay::set_dictation_context(&self.0, sends);

@@ -1515,6 +1515,7 @@ mod text_pieces;
 // (`word_list_check::Names`).
 mod names;
 mod sign;
+mod sign_cases;
 
 /// A new installation's end goes in as dictated without a setup once the
 /// notice was told (`not_set_up_notice::stays_quiet`): a redo for another

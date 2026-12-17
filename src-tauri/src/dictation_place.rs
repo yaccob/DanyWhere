@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use danywhere_core::app_profiles::SeenFrom;
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{AudioSent, Holder, ServerSign, SignPort, Signs};
+use danywhere_core::server_sign::{AudioSent, Holder, RedoSign, ServerSign, SignPort, Signs};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
@@ -259,6 +259,7 @@ impl SignPort for AppSign<'_> {
         settings: &AppSettings,
         post_process: bool,
         audio: Option<&ServerSign>,
+        without_word_lists: bool,
     ) -> TextGoes {
         let app = self.0;
         danywhere_core::words_go::sign::text_of_run(
@@ -267,8 +268,8 @@ impl SignPort for AppSign<'_> {
             crate::chosen_server::shut_out(app, settings),
             post_process,
             audio,
-            takes_vocabulary(app, settings),
-            server_takes_vocabulary(app, settings),
+            !without_word_lists && takes_vocabulary(app, settings),
+            !without_word_lists && server_takes_vocabulary(app, settings),
         )
     }
 
@@ -282,6 +283,10 @@ impl SignPort for AppSign<'_> {
             return false;
         }
         true
+    }
+
+    fn show_profile(&self, profile: Option<&danywhere_core::app_profiles::OverlayProfile>) {
+        crate::overlay::show_dictation_profile(self.0, profile.cloned());
     }
 }
 
@@ -311,34 +316,79 @@ pub fn look_at_sign(app: &AppHandle) {
 }
 
 /// The end of the dictation of recording session `session` decided whether
-/// its text is post-processed: the overlay's ➤ follows, while that
-/// dictation is the newest (`SignTold::decide_text`).
+/// its text is post-processed: its ➤ follows, while its run is on the
+/// overlay's board (`SignTold::decide_text`).
 pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().decide_text(post_process, &AppSign(app));
-    });
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .decide_text(session, post_process, &AppSign(app));
 }
 
 /// Whether the check of the names of the dictation of `session` asks
 /// somebody, once its transcript said so: ➤ for the check goes where it
-/// asks nobody, while that dictation is the newest
-/// (`SignTold::decide_name_check`).
-pub fn name_check_decided(app: &AppHandle, session: u64, asks: bool) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().decide_name_check(asks, &AppSign(app));
-    });
+/// asks nobody (`SignTold::decide_name_check`).
+pub fn name_check_decided(
+    app: &AppHandle,
+    session: u64,
+    asks: bool,
+    written: Option<&danywhere_core::history_versions::StepServer>,
+) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .decide_name_check(session, asks, written, &AppSign(app));
 }
 
 /// The profile's provider takes the post-processing of the dictation of
-/// `session` over from the server, now: the overlay's ➤ names it, while
-/// that dictation is the newest (`SignTold::fell_back`).
+/// `session` over from the server, now: its ➤ names it
+/// (`SignTold::fell_back`).
 pub fn fell_back(app: &AppHandle, session: u64) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().fell_back(&AppSign(app));
-    });
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .fell_back(session, &AppSign(app));
+}
+
+/// The flow or the paste thread of the dictation of `session` holds its
+/// run on the overlay's board until [`sign_let_go`] (`SignTold::hold`).
+pub fn sign_held(app: &AppHandle, session: u64) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .hold(session);
+}
+
+/// Lets go of what [`sign_held`] held: once neither the flow nor the paste
+/// thread holds the dictation's run, its signs are over
+/// (`SignTold::release`).
+pub fn sign_let_go(app: &AppHandle, session: u64) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .release(session, &AppSign(app));
+}
+
+/// No dictation is under way any more: the signs of every dictation that
+/// no flow or paste thread still holds are over, also those of a recording
+/// cancelled before its flow held them (`SignTold::dictations_over`).
+pub fn dictations_over(app: &AppHandle) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .dictations_over(&AppSign(app));
+}
+
+/// The profile's provider takes the post-processing of the redo `redo`
+/// says over from the server, now: its ➤ names it, while its run is on the
+/// overlay's board (`DictationState::redo_fell_back`).
+pub fn redo_fell_back(app: &AppHandle, redo: RedoSign) {
+    crate::app_ports::dictation_state(app).redo_fell_back(redo, &AppSign(app));
+}
+
+/// Whether the check of the names of the redo `redo` says asks somebody,
+/// once its new transcript said so (`DictationState::redo_name_check`).
+pub fn redo_name_check(
+    app: &AppHandle,
+    redo: RedoSign,
+    asks: bool,
+    written: Option<&danywhere_core::history_versions::StepServer>,
+) {
+    crate::app_ports::dictation_state(app).redo_name_check(redo, asks, written, &AppSign(app));
 }
 
 /// What the main window was last told, so that it hears only of a change,

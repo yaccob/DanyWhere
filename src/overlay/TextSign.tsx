@@ -1,7 +1,7 @@
 import React from "react";
 import type { TFunction } from "i18next";
 import { Send } from "lucide-react";
-import type { Receiver, Recipient, TextSign } from "@/bindings";
+import type { Receiver, Recipient, SentText, TextSign } from "@/bindings";
 import { countryName, inARow, recipientPhrase } from "@/lib/whereTextGoes";
 
 const KEYS = "overlay.textSign";
@@ -76,23 +76,61 @@ const byWayOf = (via: Recipient, t: TFunction, language: string): string => {
     : t(`${KEYS}.via`, { server: receiverName(via, t, language) });
 };
 
+/** Every ➤ of `sign`: the first run's and the other runs' behind it
+ * (`danywhere_core::server_sign::told`), each receiver once. */
+const everySent = (sign: TextSign): SentText[] =>
+  sign.sent ? [sign.sent, ...(sign.others ?? [])] : [];
+
+/** What one ➤ says: whom the text goes to, with the country, and what
+ * for; the server it goes by; and, at the way back, that the server didn't
+ * post-process. */
+const sentSentence = (sent: SentText, t: TFunction, language: string): string =>
+  inARow([
+    ...(sent.fallback ? [t(`${KEYS}.fallback`)] : []),
+    goesTo(sent.receiver.to, sent.purpose, t, language),
+    ...(sent.receiver.via ? [byWayOf(sent.receiver.via, t, language)] : []),
+  ]);
+
 /**
- * What ➤ says, pointed at or read by a screen reader: whom the text goes
- * to, with the country, and what for; the server it goes by; and, at the
- * way back, that the server didn't post-process.
+ * What ➤ says, pointed at or read by a screen reader: for each receiver of
+ * the runs on the overlay, whom the text goes to, with the country, and
+ * what for; the server it goes by; and, at the way back, that the server
+ * didn't post-process.
  */
 export const textSignSentence = (
   sign: TextSign,
   t: TFunction,
   language: string,
-): string => {
-  const sent = sign.sent;
-  if (!sent) return "";
-  return inARow([
-    ...(sent.fallback ? [t(`${KEYS}.fallback`)] : []),
-    goesTo(sent.receiver.to, sent.purpose, t, language),
-    ...(sent.receiver.via ? [byWayOf(sent.receiver.via, t, language)] : []),
-  ]);
+): string =>
+  inARow(everySent(sign).map((sent) => sentSentence(sent, t, language)));
+
+/** The names ➤ shows behind it: the first receiver's short name (`first`,
+ * which the pill cuts as it cut one name) and how many other receivers
+ * there are, each counted once (`more`: "+1", "+2" in the app's language's
+ * digits; empty for one receiver alone); both empty without ➤. The tooltip
+ * and a screen reader name every receiver (`textSignSentence`). */
+export const textNames = (
+  sign: TextSign,
+  t: TFunction,
+  language: string,
+): { first: string; more: string } => {
+  const names = [
+    ...new Set(everySent(sign).map((sent) => shortName(sent.receiver.to, t))),
+  ];
+  const others = names.length - 1;
+  return {
+    first: names[0] ?? "",
+    more: others > 0 ? `+${countIn(others, language)}` : "",
+  };
+};
+
+/** `n` in the digits of `language`. */
+const countIn = (n: number, language: string): string => {
+  try {
+    return new Intl.NumberFormat(language).format(n);
+  } catch {
+    return String(n);
+  }
 };
 
 /** What the cloud's sentence adds where the server that gets the audio
@@ -127,11 +165,14 @@ export const alongSentence = (
 /**
  * DanyWhere: the dictation's text goes to somebody else than the server
  * that gets its audio (`danywhere_core::words_go::sign`): Lucide's paper
- * plane ("send"), drawn 14 × 14 by CSS like the cloud, with the receiver's
- * name behind it as long as it fits (`overlayProfile.ts`: the name gives
- * way first of all, the plane second to last). Its tooltip and accessible
- * name are one sentence with the name, the country and the purpose; the
- * name inside is the image's, which a screen reader doesn't read apart.
+ * plane ("send"), drawn 14 × 14 by CSS like the cloud, with the first
+ * receiver's name behind it, cut as one name, and "+1", "+2" for the other
+ * receivers, as long as they fit (`overlayProfile.ts`: the names give way
+ * first of all, the plane second to last; every run on the overlay whose
+ * text goes out adds its receiver, `textNames`). Its tooltip and
+ * accessible name say, for each receiver, the name, the country and the
+ * purpose; the names inside are the image's, which a screen reader doesn't
+ * read apart.
  */
 export const TextSignGlyph: React.FC<{
   sign: TextSign;
@@ -142,6 +183,7 @@ export const TextSignGlyph: React.FC<{
 }> = ({ sign, named, nameMax, t, language }) => {
   if (!sign.sent) return null;
   const text = textSignSentence(sign, t, language);
+  const names = textNames(sign, t, language);
   return (
     <span className="splane" role="img" aria-label={text} title={text}>
       <Send className="splane-glyph" strokeWidth={2.4} aria-hidden="true" />
@@ -152,7 +194,12 @@ export const TextSignGlyph: React.FC<{
           dir="auto"
           style={nameMax !== undefined ? { maxWidth: nameMax } : undefined}
         >
-          {shortName(sign.sent.receiver.to, t)}
+          {names.first}
+        </span>
+      )}
+      {named && names.more && (
+        <span className="splane-more" dir="auto">
+          {names.more}
         </span>
       )}
     </span>

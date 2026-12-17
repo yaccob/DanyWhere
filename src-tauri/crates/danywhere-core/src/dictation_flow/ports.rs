@@ -758,12 +758,26 @@ pub trait Report {
     /// decided it, for the overlay's ➤ (`server_sign::told`,
     /// `SignTold::decide_text`).
     fn text_decided(&self, session: u64, post_process: bool);
-    /// DanyWhere: whether the check of the names of the dictation of
-    /// recording session `session` asks somebody (`asks`), once its
-    /// transcript showed whether a word resembles a word list's term: ➤
-    /// for the check goes where nobody is asked
-    /// (`SignTold::decide_name_check`).
-    fn name_check_decided(&self, session: u64, asks: bool);
+    /// DanyWhere: the transcript of the dictation of recording session
+    /// `session` is in, written as `written` says (what the transcription
+    /// says a server had to do with it), and showed whether the check of
+    /// its names asks somebody (`asks`): the overlay's cloud is the
+    /// transcript's from now on, and ➤ for the check goes where nobody is
+    /// asked (`SignTold::decide_name_check`).
+    fn name_check_decided(
+        &self,
+        session: u64,
+        asks: bool,
+        written: Option<&crate::history_versions::StepServer>,
+    );
+    /// DanyWhere: the flow or the paste thread of the dictation of
+    /// recording session `session` holds its run on the overlay's board of
+    /// signs until [`Self::sign_let_go`]; once neither holds it, its signs
+    /// are over (`SignTold::hold`).
+    fn sign_held(&self, session: u64);
+    /// DanyWhere: lets go of what [`Self::sign_held`] held
+    /// (`SignTold::release`).
+    fn sign_let_go(&self, session: u64);
     /// The one sound that ends a dictation, if any
     /// (`app_delivery::play_sound_after_dictation`).
     fn sound_after_dictation(&self, end: DictationEnd);

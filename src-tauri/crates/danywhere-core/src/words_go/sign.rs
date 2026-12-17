@@ -71,12 +71,17 @@ pub struct TextSign {
     /// Whom earlier dictations, the selected text and the collected pieces
     /// go to with the post-processing; `None`: they stay on this computer.
     pub along: Option<Receiver>,
+    /// The other receivers of the runs on the overlay's board whose text
+    /// goes out or may go out (`server_sign::told`), behind
+    /// [`Self::sent`]'s, each once: ➤ names them all.
+    #[serde(default)]
+    pub others: Vec<SentText>,
 }
 
 impl TextSign {
     /// Whether any of the text leaves this computer by this sign.
     pub fn goes_out(&self) -> bool {
-        self.sent.is_some() || self.with_audio.is_some()
+        self.sent.is_some() || self.with_audio.is_some() || !self.others.is_empty()
     }
 }
 
@@ -154,8 +159,9 @@ pub fn server_writes(audio: Option<&ServerSign>) -> bool {
 /// this computer after the server didn't post-process.
 pub fn text_sign(text: &TextGoes, audio: Option<&ServerSign>, fallback: bool) -> TextSign {
     // A recording that waits in History is neither transcribed nor
-    // post-processed now: nothing of its text goes anywhere.
-    if matches!(audio, Some(ServerSign::Waiting { .. })) {
+    // post-processed now: nothing of its text goes anywhere. A text the
+    // profile's provider took over has a transcript, and goes.
+    if !fallback && matches!(audio, Some(ServerSign::Waiting { .. })) {
         return TextSign::default();
     }
     let at_server = audio_at_server(audio);
@@ -192,6 +198,7 @@ pub fn text_sign(text: &TextGoes, audio: Option<&ServerSign>, fallback: bool) ->
             sent: None,
             with_audio: Some(purpose),
             along,
+            others: Vec::new(),
         };
     }
     TextSign {
@@ -202,5 +209,6 @@ pub fn text_sign(text: &TextGoes, audio: Option<&ServerSign>, fallback: bool) ->
         }),
         with_audio: None,
         along,
+        others: Vec::new(),
     }
 }

@@ -1641,6 +1641,57 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
+    "➤ of several receivers cuts the first name alone and keeps the others' count whole behind it",
+    () => {
+      assert.match(cssRule(".splane-more"), /margin-inline-start: 3px;/);
+      assert.match(cssRule(".splane-more"), /flex: none;/);
+      const s = { named: true, glyph: true, context: true };
+      // The first name and "+1": 20px, 3px, the name, 3px and the count.
+      const rest = recordingPill(0, s);
+      const two = recordingPill(0, { ...s, text: 46, textMore: 14 });
+      assert.strictEqual(two.textName, true);
+      assert.strictEqual(two.textNameMax, 46);
+      assert.strictEqual(
+        two.width,
+        Math.max(PILL.rest, rest.width + 20 + 3 + 46 + 3 + 14),
+      );
+      // A long first name is cut at the maximum of one name, the count
+      // comes on top.
+      const long = recordingPill(
+        0,
+        { named: false, glyph: false, context: false, text: 400, textMore: 14 },
+        true,
+      );
+      assert.strictEqual(long.textName, true);
+      assert.strictEqual(long.textNameMax, TEXT_NAME_MAX);
+      const alone = recordingPill(
+        0,
+        { named: false, glyph: false, context: false, text: 400 },
+        true,
+      );
+      assert.strictEqual(long.width, alone.width + 3 + 14);
+      // At the window's edge the first name is cut further, the count stays.
+      const edge = recordingPill(40, { ...s, text: 400, textMore: 14 });
+      assert.strictEqual(edge.textName, true);
+      assert.ok(edge.textNameMax! < TEXT_NAME_MAX);
+      assert.ok(edge.textNameMax! >= TEXT_NAME_KEPT);
+      assert.strictEqual(edge.width, OVERLAY_WINDOW.session - 2);
+      // Where the names give way, the count goes with them.
+      const crowded = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+        server: true,
+        text: TEXT_NAME_MAX,
+      };
+      const gone = recordingPill(600, { ...crowded, textMore: 14 });
+      assert.strictEqual(gone.textName, false);
+      assert.deepStrictEqual(gone, recordingPill(600, crowded));
+    },
+  ],
+  [
     "the receiver's name gives way before the profile's name is cut and before the count and the length",
     () => {
       const s = {

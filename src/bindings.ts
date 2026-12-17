@@ -7030,7 +7030,13 @@ with_audio: Purpose | null;
  * Whom earlier dictations, the selected text and the collected pieces
  * go to with the post-processing; `None`: they stay on this computer.
  */
-along: Receiver | null }
+along: Receiver | null; 
+/**
+ * The other receivers of the runs on the overlay's board whose text
+ * goes out or may go out (`server_sign::told`), behind
+ * [`Self::sent`]'s, each once: ➤ names them all.
+ */
+others?: SentText[] }
 /**
  * Where a dictation's post-processing sends its text, where it leaves this
  * computer.

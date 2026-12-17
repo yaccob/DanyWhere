@@ -69,7 +69,7 @@ use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
 
 pub mod told;
-pub use told::{RunAudio, SignPort, SignRun, SignTold, Signs};
+pub use told::{RedoSign, RunAudio, SignPort, SignRun, SignTold, Signs};
 
 /// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]

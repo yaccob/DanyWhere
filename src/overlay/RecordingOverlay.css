@@ -747,8 +747,8 @@
 /* DanyWhere: the dictation's text goes to somebody else than the server
    that gets its audio (words_go/sign.rs): a paper plane, last in the
    segment after the cloud: 14px, 6px after it (TEXT in overlayProfile.ts),
-   and the receiver's name 3px after the plane while it fits (TEXT_NAME_GAP),
-   cut at TEXT_NAME_MAX. */
+   and the first receiver's name 3px after the plane while it fits
+   (TEXT_NAME_GAP), cut at TEXT_NAME_MAX, with the others' count behind. */
 .splane {
   display: flex;
   align-items: center;
@@ -773,6 +773,14 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* The other receivers' count behind the first name ("+1"): 3px before it
+   (TEXT_MORE_GAP), never cut. */
+.splane-more {
+  margin-inline-start: 3px;
+  flex: none;
+  font-size: 12px;
+  white-space: nowrap;
 }
 /* DanyWhere: the recording takes a spoken instruction
    (dictation_flow/instruction.rs): its glyph and label before the waveform,
