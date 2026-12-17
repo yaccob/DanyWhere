@@ -1572,6 +1572,9 @@ mod tests {
     // The helper without memory: a warm-up, a dictation's load.
     mod memory;
 
+    // The real helper with a small model, every step the app takes with it.
+    mod contract_run;
+
     // Several models for the same computers (user, 2026-12-04).
 
     use catalog::testing::{MODEL_A, MODEL_B, TWO};
