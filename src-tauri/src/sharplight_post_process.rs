@@ -339,6 +339,39 @@ mod tests {
         assert_eq!(body["response_format"]["type"], "json_schema");
     }
 
+    /// The body of a spoken instruction alone, nothing dictated, collected
+    /// or said before, as it goes out to the server's own model, byte for
+    /// byte: the fields in their order, the schema with its name, `strict`
+    /// and its keys in serde_json's alphabetical order (a Sharplight server
+    /// writes the schema into the prompt, so the model reads that order),
+    /// the answer limit, no field on reasoning, no stop words. A short
+    /// prompt stands in for the person's.
+    #[test]
+    fn an_instruction_alone_goes_out_as_this_body() {
+        let stub = HttpStub::start();
+        stub.exchange()
+            .reply(Reply::completion(r#"{"parts":[""]}"#));
+        let job = Job {
+            text: String::new(),
+            instruction: Some("Übersetze das bitte auf Englisch.".to_string()),
+            prompts: vec![JobPrompt {
+                name: "Clean Up".to_string(),
+                text: "Fix the punctuation and capitalization.".to_string(),
+            }],
+            request_id: Some("k3m9qa".to_string()),
+            time_limit_ms: 30_000,
+            ..Job::default()
+        };
+        let model = JobModel::Own {
+            id: "gemma-4-26b-a4b".to_string(),
+        };
+        let _ = block_on(run_at(&access_to(&stub), &model, &job, LIMIT));
+        let asked = stub.exchange().asked();
+        let body = &asked[0].body;
+        let expected = include_str!("sharplight_post_process/instruction_alone_body.json");
+        assert_eq!(body, expected.trim_end(), "{body}");
+    }
+
     /// DanyWhere (user, 2026-12-12, 284 a): a Sharplight server says nothing
     /// of how long it waited or computed, so the job's answer says nothing
     /// of it either; how long the request took, the app measures itself
