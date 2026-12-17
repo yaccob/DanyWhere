@@ -384,8 +384,8 @@ pub trait PasteLastPorts {
     /// The settings as stored.
     fn settings(&self) -> AppSettings;
     /// DanyWhere: entry `entry_id`'s text went in or on the clipboard, with
-    /// the text pieces its dictation put in: they are used up in the
-    /// collection, where they still are (`ContextCollection::use_up`).
+    /// the text pieces its dictation put in: they are disabled in the
+    /// collection, where they still are (`ContextCollection::disable_after_use`).
     fn text_went_in(&self, _entry_id: i64) {}
     /// The values of the dictation in progress, when its profile isn't the
     /// active one (`app_profiles::CurrentDictation`).

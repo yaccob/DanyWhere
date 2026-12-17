@@ -1183,7 +1183,6 @@ impl TranscriptionJobManager {
             &joined,
             instruction.as_deref(),
         )
-        .with_misheard(names.candidates)
         .with_dictation_language(
             language
                 .as_ref()

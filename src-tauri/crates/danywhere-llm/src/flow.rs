@@ -20,6 +20,7 @@ use danywhere_core::collected_context::{self, ContextPiece};
 use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
 use danywhere_core::failed_request::Reached;
 use danywhere_core::history_versions::SentRequest;
+use danywhere_core::known_terms_choice;
 use danywhere_core::llm_request;
 use danywhere_core::llm_timeouts::{self, RequestSize};
 use danywhere_core::post_process_failure::FailureReason;
@@ -30,7 +31,6 @@ use danywhere_core::prompt_frame::{
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
 use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
-use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
 mod logged;
@@ -106,6 +106,14 @@ pub trait Model: Sync {
     /// (`llm_request::read_answer`): the post-processing fails, and
     /// whoever runs it may keep `answer` for History ([`Logged`]).
     fn answer_unusable(&self, _answer: &str) {}
+
+    /// The request is to carry every term of the word lists, not only
+    /// those near its text ([`terms_for`]): only for a measurement that
+    /// compares the two (`danywhere-llm`'s example `known_terms_rule`,
+    /// `--terms all`).
+    fn every_term(&self) -> bool {
+        false
+    }
 }
 
 /// One post-processing, as the values the flow works on.
@@ -128,8 +136,6 @@ pub struct Request<'a> {
     pub id: &'a str,
     /// The word lists' terms in effect.
     pub known_terms: &'a [String],
-    /// The dictation's words that resemble one of the terms.
-    pub misheard: &'a [WordListMatch],
     /// What goes along as context.
     pub context: Option<&'a ContextBlock>,
     /// How long it may take; `None`: as long as the model takes.
@@ -520,7 +526,8 @@ async fn asked<M: Model>(
 /// piece, each by itself, where the dictation has text pieces
 /// (`ContextBlock::text_parts`), else what was dictated as one part; then
 /// the selection a spoken instruction reworks (`selected_text`); none for
-/// an instruction alone.
+/// an instruction alone. The text pieces worked on last
+/// (`TextPart::is_last_text`) aren't among them: [`last_text_of`].
 fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     let rework = request.context.and_then(|block| {
         block
@@ -537,17 +544,73 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
         .context
         .map_or(&[][..], |block| block.text_parts.as_slice());
     if !in_parts.is_empty() {
-        return in_parts
+        let in_parts: Vec<llm_request::Part<'a>> = in_parts
             .iter()
+            .filter(|part| !part.is_last_text())
             .map(danywhere_core::context_collection::TextPart::for_request)
             .chain(rework)
             .collect();
+        // The text pieces worked on last stand for the text, which is
+        // them joined: nothing else was dictated.
+        if !in_parts.is_empty() || !last_text_of(request).is_empty() {
+            return in_parts;
+        }
     }
     let spoken = (!is_blank_transcription(request.text)).then_some(llm_request::Part {
         kind: llm_request::PartKind::Spoken,
         text: request.text,
     });
     spoken.into_iter().chain(rework).collect()
+}
+
+/// The text pieces worked on last that `request` carries
+/// (`TextPart::is_last_text`), for the section `last_text`.
+fn last_text_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
+    request
+        .context
+        .map_or(&[][..], |block| block.text_parts.as_slice())
+        .iter()
+        .filter(|part| part.is_last_text())
+        .map(danywhere_core::context_collection::TextPart::for_request)
+        .collect()
+}
+
+/// The word lists' terms `request` carries in its section `known_terms`,
+/// on every way: those near its text, its text pieces, the disabled ones an
+/// instruction alone takes along ([`last_text_of`]) or the spoken
+/// instruction (`known_terms_choice`), so that a right name that only looks
+/// a little like an entry never meets that entry; none, and no section,
+/// where nothing is near one. The choice runs on a thread for blocking
+/// work, so that a cancel or the time limit end the wait for a long text
+/// and a long list at once; without a runtime it runs here.
+async fn terms_for<M: Model>(
+    request: &Request<'_>,
+    spoken_instruction: Option<&str>,
+    model: &M,
+) -> Vec<String> {
+    if model.every_term() || request.known_terms.is_empty() {
+        return request.known_terms.to_vec();
+    }
+    let texts: Vec<String> = parts_of(request)
+        .iter()
+        .chain(last_text_of(request).iter())
+        .map(|part| part.text.to_string())
+        .chain(spoken_instruction.map(str::to_string))
+        .collect();
+    let terms = request.known_terms.to_vec();
+    let choose = move || {
+        let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+        known_terms_choice::chosen(&terms, &texts)
+    };
+    match tokio::runtime::Handle::try_current() {
+        Ok(runtime) => match runtime.spawn_blocking(choose).await {
+            Ok(chosen) => chosen,
+            // The choice ended without an answer: every term, as before
+            // there was one.
+            Err(_) => request.known_terms.to_vec(),
+        },
+        Err(_) => choose(),
+    }
 }
 
 /// The pieces of context `request` carries: the collected ones, and the
@@ -581,20 +644,24 @@ async fn asked_in_the_form<M: Model>(
 ) -> Result<Answered, FailureReason> {
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = request.known_terms;
-    let parts = parts_of(request);
+    let terms = terms_for(request, spoken_instruction, model).await;
+    let in_parts = parts_of(request);
+    let last_text = last_text_of(request);
     let pieces = pieces_of(request);
     let contents = llm_request::Contents {
         id: request.id,
         prompts: request.prompts,
-        terms,
-        misheard: request.misheard,
+        terms: &terms,
         replaced: context.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: context.map_or(&[], |block| block.earlier.as_slice()),
-        parts: &parts,
+        parts: &in_parts,
+        last_text: &last_text,
         pieces: &pieces,
         instruction: spoken_instruction,
     };
+    // What the answer is counted and read by: the text's parts, or the
+    // text worked on last.
+    let parts = llm_request::answer_parts(&contents);
     let commanded = spoken_instruction.is_some();
     // DanyWhere: History's step names the prompts and the spoken
     // instruction's section as the request carried it.
@@ -816,14 +883,22 @@ async fn asked_in_its_own_form<M: Model>(
     model: &M,
     answer_limit: Option<u64>,
 ) -> Result<Answered, FailureReason> {
-    let transcription = request.text;
+    // DanyWhere: the text pieces worked on last, for a spoken instruction
+    // alone, go with the sentences of the fixed form's section `last_text`
+    // in the transcript's place (`llm_request::last_text_in_own_form`).
+    let last_text = last_text_of(request);
+    let in_own_form;
+    let transcription =
+        if spoken_instruction.is_some() && !last_text.is_empty() && parts_of(request).is_empty() {
+            in_own_form = llm_request::last_text_in_own_form(&last_text);
+            in_own_form.as_str()
+        } else {
+            request.text
+        };
     let context = request.context;
     let provider_id = model.provider_id();
-    let prompt = prompt_frame::append_known_terms(
-        request.instructions,
-        request.known_terms,
-        request.misheard,
-    );
+    let terms = terms_for(request, spoken_instruction, model).await;
+    let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
     let selection = context.and_then(ContextBlock::request_selection);
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
     let for_history = prompt_frame::with_spoken_instruction_carrying(
@@ -938,7 +1013,6 @@ fn instructions_of(job: &Job) -> String {
 pub struct JobValues {
     instructions: String,
     prompts: Vec<String>,
-    misheard: Vec<WordListMatch>,
     context: Option<ContextBlock>,
 }
 
@@ -954,7 +1028,6 @@ impl JobValues {
         Self {
             instructions,
             prompts: prompts_of(job),
-            misheard: job.misheard.iter().map(WordListMatch::from).collect(),
             context,
         }
     }
@@ -969,7 +1042,6 @@ impl JobValues {
             // A job from an app of an older build carries no id.
             id: job.request_id.as_deref().unwrap_or_default(),
             known_terms: &job.known_terms,
-            misheard: &self.misheard,
             context: self.context.as_ref(),
             time_limit: (job.time_limit_ms > 0).then(|| Duration::from_millis(job.time_limit_ms)),
         }
@@ -991,10 +1063,10 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 
 /// What a model can read ahead of `job`, before its dictation has ended:
 /// the fixed start of the system message that [`run_job`] sends for it to a
-/// model that takes a schema. That is the frame and the job's prompts with
-/// its word lists' terms; the context, the spoken instruction and the
-/// dictation's possibly misheard words all come after it, so whatever the
-/// job carries of them is left out. A model that keeps what it has read
+/// model that takes a schema. That is the frame and the job's prompts;
+/// the word lists' terms near the text, the context and the spoken
+/// instruction come after it, so whatever the job carries of them is left
+/// out. A model that keeps what it has read
 /// (the helper `danywhere-llm-host`) reads this while the user still speaks,
 /// and only the rest once the recording has ended.
 ///
@@ -1003,9 +1075,10 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 /// its dictation.
 ///
 /// Two requests begin otherwise than this, and are read from where they
-/// differ: one with misheard words, which go into the block of the terms
-/// before it closes, and a rework of the selected text, whose frame differs
-/// in one sentence (`prompt_frame::frame_text`). The app's own warm-up
+/// differ: one with terms near its text or words a word list replaced,
+/// which go into the section of the terms after the prompts, and a rework
+/// of the selected text, whose frame differs in one sentence
+/// (`prompt_frame::frame_text`). The app's own warm-up
 /// (`model_warmup::warmup_system`) has the same two.
 pub fn warm_up_system(job: &Job) -> Option<String> {
     let instructions = instructions_of(job);
@@ -1016,7 +1089,6 @@ pub fn warm_up_system(job: &Job) -> Option<String> {
     Some(llm_request::warm_up_system(
         job.request_id.as_deref().unwrap_or_default(),
         &prompts,
-        &job.known_terms,
     ))
 }
 

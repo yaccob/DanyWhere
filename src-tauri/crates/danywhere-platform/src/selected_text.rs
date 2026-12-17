@@ -26,7 +26,7 @@ mod without_accessibility;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{modifier_keys_held, FocusedAxWindow};
+pub(crate) use macos::{focused_role_of, modifier_keys_held, FocusedAxWindow};
 
 #[cfg(target_os = "linux")]
 mod linux;

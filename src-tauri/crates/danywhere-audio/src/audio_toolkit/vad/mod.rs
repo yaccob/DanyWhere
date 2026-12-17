@@ -62,6 +62,14 @@ pub trait VoiceActivityDetector: Send + Sync {
         None
     }
 
+    /// DanyWhere: how many frames of a fresh stream the detector hears
+    /// before it can judge any (Earshot's warm-up): it calls them noise,
+    /// whatever they hold, and hands them back only as the pre-roll of a
+    /// voice that sets in after them.
+    fn unjudged_frames(&self) -> usize {
+        0
+    }
+
     fn reset(&mut self) {}
 }
 

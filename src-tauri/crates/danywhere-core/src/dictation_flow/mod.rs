@@ -285,7 +285,7 @@ fn finish_interrupted<P: Report + Session>(
 fn finish_post_process_failed<P: Report + Session>(
     ports: &P,
     failure: &PostProcessFailure,
-    pieces_kept: bool,
+    notice: Notice,
     sample_count: usize,
     stop_time: Instant,
 ) {
@@ -294,16 +294,9 @@ fn finish_post_process_failed<P: Report + Session>(
         failure.reason
     );
     ports.discard_selection();
-    // DanyWhere: the text pieces stay collected, and the notice says so.
-    ports.raise(if pieces_kept {
-        failure.notice_with_pieces_kept(
-            NoticeCode::PostProcessFailed,
-            NoticeSource::Dictation,
-            true,
-        )
-    } else {
-        failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation)
-    });
+    // DanyWhere: where text pieces stay, the notice says so
+    // (`text_pieces::failed_notice`).
+    ports.raise(notice);
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -590,12 +583,11 @@ async fn finish_transcribed<P: DictationPorts>(
         ports.overlay(Overlay::TextComplete);
     }
 
-    // DanyWhere: words that resemble a word list's term,
-    // after a model that didn't take the lists: checked
-    // with the post-processing provider or the server in use when the user
-    // wants it, else a hint for post-processing
-    // (`word_list_check`). A dictation with a spoken instruction
-    // post-processes unless its profile never does, so the hint goes along.
+    // DanyWhere: words that resemble a word list's term, after a model
+    // that didn't take the lists: checked with the post-processing
+    // provider or the server in use when the user wants it and the
+    // dictation isn't post-processed (`word_list_check`); post-processing
+    // gets the terms alone.
     let names = crate::word_list_check::Names::of(
         &snapshot.settings,
         &transcription,
@@ -820,7 +812,6 @@ async fn finish_transcribed<P: DictationPorts>(
         ContextQuery::for_new_dictation(None, word_replacements.clone()).without_context()
     };
     let context_query = asked_for
-        .with_misheard(names.candidates.clone())
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())
@@ -949,7 +940,8 @@ async fn finish_transcribed<P: DictationPorts>(
             // what it was made with.
             Ok(entry) => {
                 saved_entry_id = Some(entry.id);
-                ports.remember(snapshot.made_with(entry.id).with_misheard(names.misheard()));
+                let made = snapshot.made_with(entry.id).with_pause(spoken.pause);
+                ports.remember(made.with_misheard(names.misheard()));
                 if let Err(err) = ports.record_entry_context(
                     entry.id,
                     window.as_ref(),
@@ -1092,7 +1084,9 @@ async fn finish_transcribed<P: DictationPorts>(
             .as_ref()
             .filter(|_| !input_silent || pieces_kept)
         {
-            finish_post_process_failed(ports, failure, pieces_kept, sample_count, stop_time);
+            let notice =
+                text_pieces::failed_notice(failure, &snapshot.text_pieces, pieces_kept, true);
+            finish_post_process_failed(ports, failure, notice, sample_count, stop_time);
             return;
         }
         match recording_fault {
@@ -1422,6 +1416,14 @@ fn deliver_text<P: Deliver>(
 ) -> (Result<Delivered, String>, Option<String>) {
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
+    if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste) {
+        log::info!(
+            "{}",
+            ports
+                .insertion_place()
+                .log_line_in(settings, values.as_ref())
+        );
+    }
     // DanyWhere: a selection read without Accessibility (sidecar note
     // `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`): the
     // cursor can't be looked at or moved; the input method puts the text
@@ -1832,7 +1834,9 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 ports.not_set_up_told();
             }
             let kept = post_process_failure.as_ref().filter(|_| pieces_kept);
-            let notice = kept.map(text_pieces::notice_of_kept).or(notice);
+            let notice = kept
+                .map(|failure| text_pieces::failed_notice(failure, &pieces.taken, true, false))
+                .or(notice);
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (
@@ -1866,18 +1870,13 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // the dictation's hold on the input
     // source ends.
     drop(input_source);
-    // DanyWhere: "Copy Last Transcript"
-    // during this dictation, or an app that
-    // didn't know the dictation shortcut,
-    // asked for its text on the clipboard,
-    // with its "Append" text as the service
-    // would have inserted it (user, 2026-11-16).
-    // Not once the service or the input method
-    // put it in (or may have): the app needs no
-    // copy, and without Accessibility a
-    // dictation never replaces the clipboard.
-    // "Copy Last Transcript" decided before
-    // inserting: its text was not inserted.
+    // DanyWhere: "Copy Last Transcript" during this dictation, or an app
+    // that didn't know the dictation shortcut, asked for its text on the
+    // clipboard, with its "Append" text as the service would have inserted
+    // it (user, 2026-11-16). Not once the service or the input method put
+    // it in (or may have): the app needs no copy, and without Accessibility
+    // a dictation never replaces the clipboard. "Copy Last Transcript"
+    // decided before inserting: its text was not inserted.
     let put_on_clipboard = if kept_for_selection {
         // DanyWhere: it is there already, kept from the selection.
         Some(crate::dictation_key_inserts::ClipboardReason::SelectionKept)
@@ -1896,7 +1895,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         inserted_by_service,
         put_on_clipboard.is_some(),
     );
-    // DanyWhere: the text pieces are used up where their result went, also
+    // DanyWhere: the text pieces are disabled where their result went, also
     // after a cancel that came while it went in, or a waiting service call
     // that took it in the place of a copy; else they stay.
     pieces.ended(pieces_outcome(
@@ -1927,14 +1926,11 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             warn!("Failed to store where the dictation's text went: {err}");
         }
     }
-    // DanyWhere: a text that waits because the
-    // app in front ignores DanyWhere's input
-    // source until it restarts: the notice
-    // names the app instead of "Ready – ⌃⇧V to
-    // insert" (user, 2026-11-29). Not once a
-    // service call took it or it went on the
-    // clipboard; the dictation's own notice (a
-    // failed post-processing) stays.
+    // DanyWhere: a text that waits because the app in front ignores
+    // DanyWhere's input source until it restarts: the notice names the app
+    // instead of "Ready – ⌃⇧V to insert" (user, 2026-11-29). Not once a
+    // service call took it or it went on the clipboard; the dictation's own
+    // notice (a failed post-processing) stays.
     let notice = notice.or_else(|| {
         let waits = outcome == TranscriptionOutcome::Typed
             && !inserted_by_service
@@ -1956,12 +1952,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             Notice::new(NoticeCode::RecordingCutShort, NoticeSource::Dictation)
         })
     });
-    // DanyWhere: one sound says the dictation
-    // is done, post-processing included, also
-    // when post-processing failed (or, with
-    // that sound off, that its text waits to
-    // be pasted or inserted); not while a
-    // newer session records.
+    // DanyWhere: one sound says the dictation is done, post-processing
+    // included, also when post-processing failed (or, with that sound off,
+    // that its text waits to be pasted or inserted); not while a newer
+    // session records.
     ports.sound_after_dictation(crate::delivery::DictationEnd {
         outcome,
         cancelled: ports.cancelled(),

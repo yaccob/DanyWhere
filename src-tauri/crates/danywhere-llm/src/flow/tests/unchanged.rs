@@ -3,8 +3,10 @@
 //! request stays what it was before the fixed form (`llm_request`) and
 //! before collected context, byte for byte, whatever is added beside it;
 //! so does a job without collected context and without the computer's id.
-//! The constants were taken before collected context existed; a change that
-//! moves one of them changes what goes out.
+//! The constants were taken before collected context existed, and those of
+//! the requests again when the known terms got their new rule and only the
+//! terms near the text went along (`known_terms_choice`, 2026-12-16); a
+//! change that moves one of them changes what goes out.
 
 use super::*;
 
@@ -79,7 +81,6 @@ fn every_request() -> Vec<(String, String)> {
                                 prompts: &prompts,
                                 id: ID,
                                 known_terms: &terms,
-                                misheard: &[],
                                 context: block.as_ref(),
                                 time_limit: None,
                             };
@@ -194,11 +195,11 @@ fn every_job_without_collected_context_is_what_it_was() {
 const REQUESTS: [(&str, u64); 48] = [
     (
         "structured/output/earlier/context/said/empty",
-        0x821916dd10885c01,
+        0x42c4482562dd3f63,
     ),
     (
         "structured/output/earlier/context/said/text",
-        0x38f920fd515bb47e,
+        0x12fc3834a6f86f9c,
     ),
     (
         "structured/output/earlier/context/-/empty",
@@ -206,15 +207,15 @@ const REQUESTS: [(&str, u64); 48] = [
     ),
     (
         "structured/output/earlier/context/-/text",
-        0x830847091d45090a,
+        0x32b3aa6e1f722d7c,
     ),
     (
         "structured/output/earlier/rework/said/empty",
-        0x64bc44f714351066,
+        0x6f329dd8f2760859,
     ),
     (
         "structured/output/earlier/rework/said/text",
-        0x8f44a664c1d7bf21,
+        0xbc605d2e39598716,
     ),
     (
         "structured/output/earlier/rework/-/empty",
@@ -222,63 +223,63 @@ const REQUESTS: [(&str, u64); 48] = [
     ),
     (
         "structured/output/earlier/rework/-/text",
-        0x4d9ef91eb6cf62b9,
+        0x9495e25b6c8ae5c2,
     ),
     (
         "structured/output/earlier/none/said/empty",
-        0x525c1bab4cc159f1,
+        0x4047cb24818e8f8f,
     ),
     (
         "structured/output/earlier/none/said/text",
-        0x89484ef065469aee,
+        0x1bcd9de96eb30718,
     ),
     ("structured/output/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("structured/output/earlier/none/-/text", 0x02523e1a54c425c2),
-    ("structured/output/-/context/said/empty", 0xcac1b2169101d37a),
-    ("structured/output/-/context/said/text", 0x0f82113986560b45),
+    ("structured/output/earlier/none/-/text", 0xcdb5105df0d78378),
+    ("structured/output/-/context/said/empty", 0xe4601b2289ab1ea4),
+    ("structured/output/-/context/said/text", 0x5ee57993d027b80b),
     ("structured/output/-/context/-/empty", 0x946c18ac56f19983),
-    ("structured/output/-/context/-/text", 0xa9e5feacd426aced),
-    ("structured/output/-/rework/said/empty", 0x64bc44f714351066),
-    ("structured/output/-/rework/said/text", 0x8f44a664c1d7bf21),
+    ("structured/output/-/context/-/text", 0x98e4269588ec3a67),
+    ("structured/output/-/rework/said/empty", 0x6f329dd8f2760859),
+    ("structured/output/-/rework/said/text", 0xbc605d2e39598716),
     ("structured/output/-/rework/-/empty", 0x946c18ac56f19983),
-    ("structured/output/-/rework/-/text", 0x4d9ef91eb6cf62b9),
-    ("structured/output/-/none/said/empty", 0x911924f2397097c2),
-    ("structured/output/-/none/said/text", 0x0d2d8d0a3e68202d),
+    ("structured/output/-/rework/-/text", 0x9495e25b6c8ae5c2),
+    ("structured/output/-/none/said/empty", 0x3303460dad27927a),
+    ("structured/output/-/none/said/text", 0xd109072baefd4245),
     ("structured/output/-/none/-/empty", 0x946c18ac56f19983),
-    ("structured/output/-/none/-/text", 0xe580c2d2ab1aed61),
+    ("structured/output/-/none/-/text", 0x073c6819d91cc8d9),
     (
         "single/output/earlier/context/said/empty",
-        0xfedba0c03100d4c7,
+        0x89d71212096fd6d7,
     ),
     (
         "single/output/earlier/context/said/text",
-        0xf8f39b013a316860,
+        0x4bd3e270c762e932,
     ),
     ("single/output/earlier/context/-/empty", 0x946c18ac56f19983),
-    ("single/output/earlier/context/-/text", 0x5a200dc2ac771720),
+    ("single/output/earlier/context/-/text", 0xc195e6543c75cdae),
     (
         "single/output/earlier/rework/said/empty",
-        0x665442bd7634c110,
+        0x95c6ee32f7ace3ef,
     ),
-    ("single/output/earlier/rework/said/text", 0xa55634600967ac85),
+    ("single/output/earlier/rework/said/text", 0x31ce9ccd84c1af48),
     ("single/output/earlier/rework/-/empty", 0x946c18ac56f19983),
-    ("single/output/earlier/rework/-/text", 0x8b96bffad66f8031),
-    ("single/output/earlier/none/said/empty", 0xd95a359d760c8f3f),
-    ("single/output/earlier/none/said/text", 0x6564aed7a9f3c126),
+    ("single/output/earlier/rework/-/text", 0xf160173c8e6ff928),
+    ("single/output/earlier/none/said/empty", 0x845cd3e7609636db),
+    ("single/output/earlier/none/said/text", 0x57d0b503971c46a0),
     ("single/output/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("single/output/earlier/none/-/text", 0xb20e086dcd02dca2),
-    ("single/output/-/context/said/empty", 0x1959a1b572c1c98e),
-    ("single/output/-/context/said/text", 0xa9007ed52e8ddc99),
+    ("single/output/earlier/none/-/text", 0xeddcc840d099ede0),
+    ("single/output/-/context/said/empty", 0x7cc0d427a2730e9e),
+    ("single/output/-/context/said/text", 0xc52e43cc1b77ead3),
     ("single/output/-/context/-/empty", 0x946c18ac56f19983),
-    ("single/output/-/context/-/text", 0xfa5947e6b80ccf15),
-    ("single/output/-/rework/said/empty", 0x665442bd7634c110),
-    ("single/output/-/rework/said/text", 0xa55634600967ac85),
+    ("single/output/-/context/-/text", 0x2b7c763ac5c2593b),
+    ("single/output/-/rework/said/empty", 0x95c6ee32f7ace3ef),
+    ("single/output/-/rework/said/text", 0x31ce9ccd84c1af48),
     ("single/output/-/rework/-/empty", 0x946c18ac56f19983),
-    ("single/output/-/rework/-/text", 0x8b96bffad66f8031),
-    ("single/output/-/none/said/empty", 0xa7444886ae6e5b10),
-    ("single/output/-/none/said/text", 0x9bc62fb130e304ad),
+    ("single/output/-/rework/-/text", 0xf160173c8e6ff928),
+    ("single/output/-/none/said/empty", 0x9658c9166e2ec724),
+    ("single/output/-/none/said/text", 0x678e9ec6d5cc16df),
     ("single/output/-/none/-/empty", 0x946c18ac56f19983),
-    ("single/output/-/none/-/text", 0xed6cbbe0441f2339),
+    ("single/output/-/none/-/text", 0xc39bf0592cb0a817),
 ];
 const JOBS: [(&str, u64); 72] = [
     ("frame/earlier/context/said/empty", 0x0e09eea30bffb677),

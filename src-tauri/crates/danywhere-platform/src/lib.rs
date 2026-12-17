@@ -28,6 +28,7 @@ pub mod hotkey_time;
 pub mod input;
 pub mod input_method;
 pub mod insert_service;
+pub mod insertion_place;
 pub mod keyboards;
 pub mod microphone_permission;
 pub mod own_keys_out;

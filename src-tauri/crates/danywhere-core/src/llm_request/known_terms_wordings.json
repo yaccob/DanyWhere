@@ -1,0 +1,41 @@
+{
+  "about": "Wordings of the rule of the section known_terms, for the measurement (danywhere-llm's example known_terms_rule). rule null is the app's wording of today (TERMS_RULE in llm_request.rs), the measure the others are compared with. Which terms a request carries the measurement's option --terms says, not the wording: near, those the app chooses near the text (known_terms_choice), or all, every term of a case's list, as up to 2026-12-16. thought says why the wording might help. measured says what came of it (user, 2026-12-16), with the factory prompt: wrongly exchanged of the right names asked and mended of the misheard terms asked. A pair without its denominators is of 96 right names and 72 misheard terms: 42 cases, four rounds each, Gemma 4 26B on a server.",
+  "wordings": [
+    {
+      "id": "today",
+      "rule": null,
+      "thought": "The rule since 2026-12-16, the wording misspelled: it says why the terms are there (the recognizer writes an unknown name as it sounds) and the one case to mend, and then that most names of a text are not on the list and stay where they would sound clearly different. Which terms go along decides the app (known_terms_choice), not the wording.",
+      "measured": "72 cases, terms near: Gemma 4 26B 8 / 84 and 53 / 60 (2 rounds), Claude Haiku 5.5 2 / 42 and 26 / 30, Claude Sonnet 5.5 4 / 42 and 27 / 30 (1 round each); 42 cases, terms all: Claude Haiku 5.5 1 / 48 and 36 / 36"
+    },
+    {
+      "id": "misspelled",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a text are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look.",
+      "thought": "The wording today, by its text, so that a measurement of it can be repeated once today's changes.",
+      "measured": "as today"
+    },
+    {
+      "id": "before",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Where the text has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.",
+      "thought": "The rule up to 2026-12-16: exchange a word that sounds like a term and does not fit the context. It leaves both how alike the words must be and whether a word fits to a model that may not know the other name.",
+      "measured": "44 / 72 (52 / 68 with the hint on misheard words); terms all"
+    },
+    {
+      "id": "decide-first",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Most texts don't mention any of them. Write one as listed only if the speaker said exactly that name and the text merely spells it differently: split, joined, or with a letter that sounds the same. If the text's word is a real word, first name, surname, town, company or product, or could be one, it was heard rightly and stays, however much it resembles a term.",
+      "thought": "The rule from the first measurement of 2026-12-16 to the second: it says first that most texts name no term, then the one case where a term is written (the same name, spelt differently: split, joined, a letter that sounds the same), and last that a word which is or could be a real word or name stays, however much it resembles a term. Claude took \"could be one\" literally and mended far less.",
+      "measured": "Gemma 4 26B, 42 cases, terms all: 15 / 71, again 18 / 68 (31 / 70 with the hint on misheard words); with only the terms the search found near the text, before the app's choice: 16 / 60; Claude Haiku 5.5 0 / 48 and 17 / 36, Claude Sonnet 5.5 0 / 48 and 28 / 36 (2 rounds each, terms all)"
+    },
+    {
+      "id": "nearly-same",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Write a term as listed only where the text has a word or phrase that sounds nearly the same when spoken and makes no sense where it stands, not even as a name of its own; where in doubt, keep the words as dictated.",
+      "thought": "Two conditions instead of one, both strict: nearly the same sound, and no sense as it stands, also not as another name. The tie goes to the dictation, since a right name that is exchanged is worse than a misheard one that stays.",
+      "measured": "45 / 68 (52 / 68 with the hint); terms all. With only the terms the search found near the text, before the app's choice: 24 / 61 (33 / 61 with the hint)"
+    },
+    {
+      "id": "other-names-exist",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. The text may name people, companies, places and things that are not on the list. Write a term as listed only where a word or phrase of the text sounds almost exactly like it when spoken (the same syllables, perhaps one sound different, or split or joined differently) and cannot be meant as it stands; a word or name that makes sense as dictated stays, even where a term sounds a little like it.",
+      "thought": "Tells the model what it can't know: that the text may hold other names than the list's. Says what nearly the same sound means in the cases that are real mishearings (one sound off, split, joined), so that those still get mended.",
+      "measured": "29 / 69 (39 / 68 with the hint); terms all"
+    }
+  ]
+}

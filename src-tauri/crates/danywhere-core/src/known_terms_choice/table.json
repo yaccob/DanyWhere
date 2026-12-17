@@ -1,0 +1,293 @@
+{
+  "about": "Which of a case's terms a post-processing request carries (known_terms_choice::chosen), for every case of llm_request/known_terms_cases.json and llm_request/known_terms_cases_unseen.json, in their order. A term goes along where it stands in the text or where a stretch of the text sounds nearly like it; the app's search for similar words has no say. None goes along for a right name like keep-best-sign-payment's Best Sign, which shares only a few sounds with BeThLi; a misheard entry's term goes along, except where it is too far from what was heard (mend-foreign-niamh: Niev, mend-foreign-siobhan: Shivon, mend-word-parlo: Parlay). Of the 35 keep cases, 8 take a term along, as measured.",
+  "rows": [
+    {
+      "id": "keep-best-sign-payment",
+      "goes_along": []
+    },
+    {
+      "id": "keep-best-sign-contract",
+      "goes_along": []
+    },
+    {
+      "id": "keep-town-lindau",
+      "goes_along": []
+    },
+    {
+      "id": "keep-person-mara-kessler",
+      "goes_along": ["Marakesh Labs"]
+    },
+    {
+      "id": "keep-word-rechnung",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-build",
+      "goes_along": []
+    },
+    {
+      "id": "keep-foreign-deja-vu",
+      "goes_along": []
+    },
+    {
+      "id": "keep-town-bad-toelz",
+      "goes_along": ["Badtools"]
+    },
+    {
+      "id": "keep-person-annika",
+      "goes_along": ["Anyca"]
+    },
+    {
+      "id": "keep-person-corvin-no-context",
+      "goes_along": []
+    },
+    {
+      "id": "keep-hotel-seaview",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-inventur",
+      "goes_along": ["Inventa"]
+    },
+    {
+      "id": "keep-company-northwind",
+      "goes_along": ["Nordvent"]
+    },
+    {
+      "id": "keep-company-helvetia-bau",
+      "goes_along": []
+    },
+    {
+      "id": "keep-person-priya",
+      "goes_along": []
+    },
+    {
+      "id": "keep-cafe-solo",
+      "goes_along": []
+    },
+    {
+      "id": "keep-town-oxford",
+      "goes_along": []
+    },
+    {
+      "id": "keep-person-dr-brenner",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-fair-no-context",
+      "goes_along": []
+    },
+    {
+      "id": "keep-company-tessaro-several",
+      "goes_along": []
+    },
+    {
+      "id": "mend-split-danywhere",
+      "goes_along": ["DanyWhere"]
+    },
+    {
+      "id": "mend-split-planwise",
+      "goes_along": ["PlanWise"]
+    },
+    {
+      "id": "mend-split-sharplight",
+      "goes_along": ["Sharplight"]
+    },
+    {
+      "id": "mend-joined-meyer-logistik",
+      "goes_along": ["Meyer Logistik"]
+    },
+    {
+      "id": "mend-joined-blue-fjord",
+      "goes_along": ["Blue Fjord"]
+    },
+    {
+      "id": "mend-foreign-siobhan",
+      "goes_along": []
+    },
+    {
+      "id": "mend-foreign-jerome",
+      "goes_along": ["Jérôme"]
+    },
+    {
+      "id": "mend-umlaut-muehlbach",
+      "goes_along": ["Mühlbach"]
+    },
+    {
+      "id": "mend-umlaut-schaefer-medien",
+      "goes_along": ["Schäfer Medien"]
+    },
+    {
+      "id": "mend-letter-vexilo",
+      "goes_along": ["Vexilo"]
+    },
+    {
+      "id": "mend-letter-fennwick",
+      "goes_along": ["Fennwick"]
+    },
+    {
+      "id": "mend-letter-quillo",
+      "goes_along": ["Quillo"]
+    },
+    {
+      "id": "mend-word-nimbo",
+      "goes_along": ["Nimbo"]
+    },
+    {
+      "id": "mend-word-tesseria",
+      "goes_along": ["Tesseria"]
+    },
+    {
+      "id": "mend-word-parlo",
+      "goes_along": []
+    },
+    {
+      "id": "mend-split-broetchenbox",
+      "goes_along": ["Brötchenbox"]
+    },
+    {
+      "id": "mend-split-lumenra-several",
+      "goes_along": ["Lumenra"]
+    },
+    {
+      "id": "mend-letter-velmora",
+      "goes_along": ["Velmora"]
+    },
+    {
+      "id": "neither-numbers",
+      "goes_along": []
+    },
+    {
+      "id": "neither-call",
+      "goes_along": []
+    },
+    {
+      "id": "neither-printer",
+      "goes_along": []
+    },
+    {
+      "id": "neither-term-written-right",
+      "goes_along": ["PlanWise"]
+    },
+    {
+      "id": "keep-person-lorenz-question",
+      "goes_along": []
+    },
+    {
+      "id": "keep-town-passau-list",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-harbour",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-planung",
+      "goes_along": []
+    },
+    {
+      "id": "keep-person-calvin-similar-entries",
+      "goes_along": []
+    },
+    {
+      "id": "keep-town-meran-long-mail",
+      "goes_along": []
+    },
+    {
+      "id": "keep-surname-hollis-long-notes",
+      "goes_along": []
+    },
+    {
+      "id": "keep-verb-mark-command",
+      "goes_along": []
+    },
+    {
+      "id": "keep-surname-wendel-no-context",
+      "goes_along": []
+    },
+    {
+      "id": "keep-foreign-je-ne-sais-quoi",
+      "goes_along": ["Jenesa"]
+    },
+    {
+      "id": "keep-device-tablet-several",
+      "goes_along": ["Tabletto"]
+    },
+    {
+      "id": "keep-company-brightwell-question",
+      "goes_along": ["Brytel"]
+    },
+    {
+      "id": "keep-town-malaga",
+      "goes_along": []
+    },
+    {
+      "id": "keep-word-fenster-long-note",
+      "goes_along": []
+    },
+    {
+      "id": "keep-person-luna-similar-entries",
+      "goes_along": []
+    },
+    {
+      "id": "mend-split-cloudnest-question",
+      "goes_along": ["CloudNest"]
+    },
+    {
+      "id": "mend-joined-gruber-haustechnik",
+      "goes_along": ["Gruber Haustechnik"]
+    },
+    {
+      "id": "mend-letter-zentrova",
+      "goes_along": ["Zentrova"]
+    },
+    {
+      "id": "mend-umlaut-groesslinger",
+      "goes_along": ["Größlinger"]
+    },
+    {
+      "id": "mend-foreign-niamh",
+      "goes_along": []
+    },
+    {
+      "id": "mend-word-tempio",
+      "goes_along": ["Tempio"]
+    },
+    {
+      "id": "mend-word-noteable",
+      "goes_along": ["Noteable"]
+    },
+    {
+      "id": "mend-split-sonnpost-similar-entries",
+      "goes_along": ["Sonnpost"]
+    },
+    {
+      "id": "mend-split-kestrelio-long-update",
+      "goes_along": ["Kestrelio"]
+    },
+    {
+      "id": "mend-umlaut-brueckmann-long-mail",
+      "goes_along": ["Brückmann Logistik"]
+    },
+    {
+      "id": "mend-split-nordlux-similar-entries",
+      "goes_along": ["Nordlux"]
+    },
+    {
+      "id": "mend-letter-jovira-command",
+      "goes_along": ["Jovira"]
+    },
+    {
+      "id": "neither-long-recipe",
+      "goes_along": []
+    },
+    {
+      "id": "neither-bus-question",
+      "goes_along": []
+    },
+    {
+      "id": "neither-terms-written-right",
+      "goes_along": ["CloudNest", "Noteable"]
+    }
+  ]
+}

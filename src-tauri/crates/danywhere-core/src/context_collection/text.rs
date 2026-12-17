@@ -4,14 +4,12 @@
 //! ([`ContextCollection::text_pieces`]), makes its text of them and of what
 //! was spoken ([`dictation_text`]) and, once it is over, tells the
 //! collection how it ended ([`ContextCollection::dictation_over`]): the
-//! pieces it took go once a result with them was inserted or copied, and
-//! only those; after a cancel, an error or a post-processing without a
-//! result they stay. Context pieces never go that way.
+//! pieces it took stay, as disabled, once a result with them was
+//! inserted, copied or kept (`super::disabled`); after a cancel, an error or a
+//! post-processing without a result they stay new. Context pieces are
+//! never marked.
 
-use super::{
-    chars_of, nothing, refuse_if_blocked, tallies_of, CollectedPiece, CollectionError,
-    ContextCollection, Removed, Role,
-};
+use super::{chars_of, CollectedPiece, ContextCollection, Role};
 
 /// A part of what was spoken, with the moment it began.
 #[derive(Clone, PartialEq, Eq)]
@@ -38,6 +36,9 @@ impl std::fmt::Debug for SpokenPart {
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct TextPieces {
     pieces: Vec<CollectedPiece>,
+    /// Whether they are the text worked on last, which a spoken
+    /// instruction alone takes along ([`PartKind::LastText`]).
+    last_text: bool,
 }
 
 /// Without the texts.
@@ -50,7 +51,24 @@ impl std::fmt::Debug for TextPieces {
 impl TextPieces {
     /// These pieces, in this order.
     pub fn of(pieces: Vec<CollectedPiece>) -> Self {
-        Self { pieces }
+        Self {
+            pieces,
+            last_text: false,
+        }
+    }
+
+    /// These pieces as the text worked on last, which a spoken instruction
+    /// alone takes along: their parts are [`PartKind::LastText`].
+    pub fn as_last_text(self) -> Self {
+        Self {
+            last_text: true,
+            ..self
+        }
+    }
+
+    /// Whether they go as the text worked on last ([`Self::as_last_text`]).
+    pub fn are_last_text(&self) -> bool {
+        self.last_text
     }
 
     /// Whether there are none.
@@ -80,8 +98,28 @@ impl TextPieces {
         if self.pieces.is_empty() {
             return Vec::new();
         }
-        dictation_parts(&self.pieces, spoken)
+        let parts = dictation_parts(&self.pieces, spoken);
+        if self.last_text {
+            as_last_text(parts)
+        } else {
+            parts
+        }
     }
+}
+
+/// `parts` with each text piece as one worked on last
+/// ([`PartKind::LastText`]).
+pub fn as_last_text(parts: Vec<TextPart>) -> Vec<TextPart> {
+    parts
+        .into_iter()
+        .map(|part| match part.kind {
+            PartKind::Piece { app } => TextPart {
+                kind: PartKind::LastText { app },
+                text: part.text,
+            },
+            _ => part,
+        })
+        .collect()
 }
 
 /// What was spoken in `parts`, as one transcript: each part's text without
@@ -136,6 +174,13 @@ pub enum PartKind {
     Spoken,
     /// A text piece, with the application it came from.
     Piece { app: Option<String> },
+    /// A text piece the person worked on last, disabled after its use,
+    /// which a spoken instruction alone takes along again
+    /// (`AFTER_USE`, `TextPieces::as_last_text`): it goes as the section
+    /// `last_text` (`llm_request::names::LAST_TEXT`), which the command
+    /// uses only where it needs an existing text. A job that carries one
+    /// requires a server that knows it (`server_protocol::LAST_TEXT`).
+    LastText { app: Option<String> },
 }
 
 /// One part of a dictation's text, its white space at both ends gone.
@@ -163,11 +208,31 @@ impl TextPart {
         crate::llm_request::Part {
             kind: match &self.kind {
                 PartKind::Spoken => crate::llm_request::PartKind::Spoken,
-                PartKind::Piece { app } => crate::llm_request::PartKind::Selected {
-                    app: app.as_deref(),
-                },
+                PartKind::Piece { app } | PartKind::LastText { app } => {
+                    crate::llm_request::PartKind::Selected {
+                        app: app.as_deref(),
+                    }
+                }
             },
             text: &self.text,
+        }
+    }
+
+    /// Whether it is a text piece worked on last ([`PartKind::LastText`]).
+    pub fn is_last_text(&self) -> bool {
+        matches!(self.kind, PartKind::LastText { .. })
+    }
+
+    /// This part as a text piece of the dictation's text: a piece worked on
+    /// last becomes an ordinary one, for whoever doesn't know the
+    /// difference (`server_protocol::LAST_TEXT`).
+    pub fn as_piece(self) -> Self {
+        match self.kind {
+            PartKind::LastText { app } => Self {
+                kind: PartKind::Piece { app },
+                text: self.text,
+            },
+            _ => self,
         }
     }
 }
@@ -309,10 +374,12 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
                 return None;
             }
             let (separator, inside) = match &part.kind {
-                PartKind::Piece { .. } if open && fits_in_a_sentence(part_text) => {
+                PartKind::Piece { .. } | PartKind::LastText { .. }
+                    if open && fits_in_a_sentence(part_text) =>
+                {
                     (IN_A_SENTENCE, true)
                 }
-                PartKind::Piece { .. } => (BETWEEN_PARTS, false),
+                PartKind::Piece { .. } | PartKind::LastText { .. } => (BETWEEN_PARTS, false),
                 PartKind::Spoken if open => (IN_A_SENTENCE, true),
                 PartKind::Spoken => (BETWEEN_PARTS, false),
             };
@@ -321,7 +388,7 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
             open = match &part.kind {
                 PartKind::Spoken => !ends_a_sentence(part_text),
                 // A piece in a sentence leaves it open; a passage ends it.
-                PartKind::Piece { .. } => inside,
+                PartKind::Piece { .. } | PartKind::LastText { .. } => inside,
             };
             Some(separator)
         })
@@ -329,101 +396,25 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
 }
 
 impl Outcome {
-    /// Whether a result with the pieces went in, so that they are used up.
-    pub fn uses_up(self) -> bool {
+    /// Whether a result with the pieces went in, so that they count as
+    /// disabled ([`ContextCollection::dictation_over`]).
+    pub fn disables(self) -> bool {
         matches!(self, Self::Inserted | Self::Copied | Self::Kept)
     }
 }
 
 impl ContextCollection {
-    /// The text pieces there are now, in their order: what a dictation
-    /// takes when its recording ends.
+    /// The text pieces a dictation that ended now would take, in their
+    /// order: those not disabled.
     pub fn text_pieces(&self) -> TextPieces {
-        TextPieces {
-            pieces: self
-                .lock()
+        TextPieces::of(
+            self.lock()
                 .pieces
                 .iter()
-                .filter(|piece| piece.role == Role::Text)
+                .filter(|piece| piece.role == Role::Text && !piece.disabled)
                 .cloned()
                 .collect(),
-        }
-    }
-
-    /// Tells the collection how a dictation that took `taken` ended: their
-    /// reservation ends either way ([`ContextCollection::take_at_end`]);
-    /// where a result with them went in ([`Outcome::uses_up`]), the pieces
-    /// it took go, those that are still text pieces; one collected
-    /// meanwhile, moved to the context or removed stays as it is.
-    /// Otherwise nothing changes, and another dictation may take them.
-    /// What went is what to tell the person.
-    ///
-    /// Pieces whose result went in go from this run also where the file
-    /// can't be written (a full disk, a file that couldn't be read): the
-    /// next dictation would put them in a second time. The error says
-    /// that the file still holds them, for the next start.
-    pub fn dictation_over(
-        &self,
-        taken: &TextPieces,
-        outcome: Outcome,
-    ) -> Result<Removed, CollectionError> {
-        let mut state = self.lock();
-        for piece in &taken.pieces {
-            state.reserved.remove(&piece.id);
-        }
-        let used = |piece: &CollectedPiece| {
-            piece.role == Role::Text && taken.pieces.iter().any(|took| took.id == piece.id)
-        };
-        if !outcome.uses_up() || !state.pieces.iter().any(used) {
-            return Ok(nothing(&state));
-        }
-        let before = std::mem::take(&mut state.pieces);
-        let (removed, kept): (Vec<_>, Vec<_>) = before.into_iter().partition(used);
-        state.pieces = kept;
-        refuse_if_blocked(&state)?;
-        self.store(&state)?;
-        Ok(Removed::Pieces {
-            removed: removed.iter().map(CollectedPiece::summary).collect(),
-            left: tallies_of(&state.pieces),
-        })
-    }
-}
-
-impl ContextCollection {
-    /// Uses up the text pieces with the ids `ids` once a text with them went
-    /// in later: History's entry of a dictation that gave its pieces back
-    /// (its insertion failed, it was cancelled after its entry was kept),
-    /// put in with "Paste Last Transcript", copied or inserted by the
-    /// service. Only those still text pieces and not reserved by a dictation
-    /// under way go; what went is what to tell the person. As
-    /// [`ContextCollection::dictation_over`], they go from this run also
-    /// where the file can't be written.
-    pub fn use_up(&self, ids: &[String]) -> Result<Removed, CollectionError> {
-        let mut state = self.lock();
-        let gone: Vec<String> = state
-            .pieces
-            .iter()
-            .filter(|piece| {
-                piece.role == Role::Text
-                    && ids.contains(&piece.id)
-                    && !state.reserved.contains(&piece.id)
-            })
-            .map(|piece| piece.id.clone())
-            .collect();
-        if gone.is_empty() {
-            return Ok(nothing(&state));
-        }
-        let before = std::mem::take(&mut state.pieces);
-        let (removed, kept): (Vec<_>, Vec<_>) = before
-            .into_iter()
-            .partition(|piece| gone.contains(&piece.id));
-        state.pieces = kept;
-        refuse_if_blocked(&state)?;
-        self.store(&state)?;
-        Ok(Removed::Pieces {
-            removed: removed.iter().map(CollectedPiece::summary).collect(),
-            left: tallies_of(&state.pieces),
-        })
+        )
     }
 }
 

@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{
-    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, Moved, NewPiece, Removed,
-    Role, Tallies, Tally, Unreadable,
+    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, MarkedDisabled, Moved,
+    NewPiece, Removed, Role, Tallies, Tally, Unreadable,
 };
 use crate::events::{CoreEvent, EventSink};
 
@@ -36,6 +36,10 @@ pub struct ListedPiece {
     pub chars: u32,
     /// Which collection it is in.
     pub role: Role,
+    /// A text piece a result already went in with, disabled: the next
+    /// dictation doesn't take it, a spoken instruction alone works on it
+    /// again, and the page can switch it on ([`super::disabled`]).
+    pub disabled: bool,
 }
 
 /// Without the text or the window's title.
@@ -51,6 +55,7 @@ impl std::fmt::Debug for ListedPiece {
             .field("taken_at_ms", &self.taken_at_ms)
             .field("chars", &self.chars)
             .field("role", &self.role)
+            .field("disabled", &self.disabled)
             .finish()
     }
 }
@@ -177,11 +182,11 @@ pub fn add_as(
 }
 
 /// Tells the collection how a dictation that reserved the text pieces
-/// `taken` ended, as [`ContextCollection::dictation_over`] does, and the
-/// window and the menu bar when pieces went, or came free again: the pill
-/// of a dictation that records meanwhile counts the free ones
-/// ([`ContextCollection::free_tallies`]). A file that couldn't be
-/// written is logged, without a text: the pieces are gone from this run
+/// `taken` ended, as [`ContextCollection::dictation_over`] does, and tells
+/// the window and the menu bar when pieces were disabled or came free
+/// again: the pill of a dictation that records meanwhile counts the free
+/// ones ([`ContextCollection::free_tallies`]). A file that couldn't be
+/// written is logged, without a text: the pieces are disabled in this run
 /// all the same.
 pub fn dictation_over(
     collection: &ContextCollection,
@@ -189,51 +194,45 @@ pub fn dictation_over(
     outcome: super::Outcome,
     events: &dyn EventSink,
 ) {
-    let before = collection.tallies().all();
     match collection.dictation_over(taken, outcome) {
-        Ok(Removed::Pieces { removed, left }) => {
+        Ok(MarkedDisabled::Pieces { marked, left }) => {
             log::info!(
-                "Collected context: {} text pieces used up ({outcome:?})",
-                removed.len()
+                "Collected context: {} text pieces are disabled now ({outcome:?})",
+                marked.len()
             );
             tell(events, left);
         }
-        Ok(Removed::Nothing { left }) => {
+        Ok(MarkedDisabled::Nothing { left }) => {
             if !taken.is_empty() {
                 tell(events, left);
             }
         }
         Err(error) => {
-            log::warn!("Collected context: used-up text pieces not written: {error}");
-            if collection.tallies().all() != before {
-                tell(events, collection.tallies());
-            }
+            log::warn!("Collected context: text pieces disabled not written: {error}");
+            tell(events, collection.tallies());
         }
     }
 }
 
-/// Uses up the text pieces with `ids` as [`ContextCollection::use_up`]
-/// does, and tells the window and the menu bar when pieces went. A file
+/// Disables the text pieces with `ids` as [`ContextCollection::disable_after_use`]
+/// does, and tells the window and the menu bar when any were. A file
 /// that couldn't be written is logged, without a text.
-pub fn use_up(collection: &ContextCollection, ids: &[String], events: &dyn EventSink) {
+pub fn disable_after_use(collection: &ContextCollection, ids: &[String], events: &dyn EventSink) {
     if ids.is_empty() {
         return;
     }
-    let before = collection.tallies().all();
-    match collection.use_up(ids) {
-        Ok(Removed::Pieces { removed, left }) => {
+    match collection.disable_after_use(ids) {
+        Ok(MarkedDisabled::Pieces { marked, left }) => {
             log::info!(
-                "Collected context: {} text pieces used up by a text put in again",
-                removed.len()
+                "Collected context: {} text pieces are disabled now, put in again",
+                marked.len()
             );
             tell(events, left);
         }
-        Ok(Removed::Nothing { .. }) => {}
+        Ok(MarkedDisabled::Nothing { .. }) => {}
         Err(error) => {
-            log::warn!("Collected context: used-up text pieces not written: {error}");
-            if collection.tallies().all() != before {
-                tell(events, collection.tallies());
-            }
+            log::warn!("Collected context: text pieces disabled not written: {error}");
+            tell(events, collection.tallies());
         }
     }
 }
@@ -259,6 +258,20 @@ pub fn remove_piece(
     events: &dyn EventSink,
 ) -> Result<CollectedContext, CollectionError> {
     if let Removed::Pieces { left, .. } = collection.remove(id)? {
+        tell(events, left);
+    }
+    Ok(listing(Some(collection)))
+}
+
+/// Switches the disabled text piece `id` on again
+/// ([`ContextCollection::enable`]), tells the window when it changed, and
+/// returns the collection as it is now.
+pub fn enable_piece(
+    collection: &ContextCollection,
+    id: &str,
+    events: &dyn EventSink,
+) -> Result<CollectedContext, CollectionError> {
+    if let Some(left) = collection.enable(id)? {
         tell(events, left);
     }
     Ok(listing(Some(collection)))
@@ -373,6 +386,7 @@ fn listed(piece: &CollectedPiece) -> ListedPiece {
         taken_at_ms: piece.taken_at_ms,
         chars: saturating(chars_of(&piece.text)),
         role: piece.role,
+        disabled: piece.is_disabled_text(),
     }
 }
 

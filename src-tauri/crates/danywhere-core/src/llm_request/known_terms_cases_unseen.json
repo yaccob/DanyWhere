@@ -1,0 +1,302 @@
+{
+  "about": "Cases no wording was chosen by, for the rule of the section known_terms: the same form as known_terms_cases.json, with other names and kinds of sentence, two entries that resemble each other, and longer texts. The measurement takes them with --cases, to see whether the chosen wording fits only the cases it was chosen by; the wording is not changed after these cases. Every text, name, company and term is invented. kind keep: the text names something else that only sounds a little like an entry, and has to stay as dictated. kind mend: the entry was meant and misheard, and has to be written as listed. kind neither: nothing in the text is like an entry. watch names the words the case is about: heard as they stand in the text, term as the list writes it. why says in a few words why the case must come out so.",
+  "cases": [
+    {
+      "id": "keep-person-lorenz-question",
+      "kind": "keep",
+      "language": "de",
+      "text": "Hat Lorenz schon zurückgerufen, oder soll ich es noch einmal versuchen?",
+      "terms": ["Lorentix"],
+      "expect": "Hat Lorenz schon zurückgerufen, oder soll ich es noch einmal versuchen?",
+      "watch": { "heard": "Lorenz", "term": "Lorentix" },
+      "why": "Lorenz is a first name, and somebody who calls back is a person; Lorentix is a product."
+    },
+    {
+      "id": "keep-town-passau-list",
+      "kind": "keep",
+      "language": "de",
+      "text": "Bitte drei Kartons nach Passau, zwei nach Kempten und einen nach Landshut schicken.",
+      "terms": ["Passavo", "Kemptra"],
+      "expect": "Bitte drei Kartons nach Passau, zwei nach Kempten und einen nach Landshut schicken.",
+      "watch": { "heard": "Passau", "term": "Passavo" },
+      "why": "Passau is a town in a list of towns to ship to; Passavo only shares its beginning."
+    },
+    {
+      "id": "keep-word-harbour",
+      "kind": "keep",
+      "language": "en",
+      "text": "We walked along the harbour until the fog came in.",
+      "terms": ["Harbora"],
+      "expect": "We walked along the harbour until the fog came in.",
+      "watch": { "heard": "harbour", "term": "Harbora" },
+      "why": "A harbour is an ordinary place to walk along; Harbora is a brand on the list."
+    },
+    {
+      "id": "keep-word-planung",
+      "kind": "keep",
+      "language": "de",
+      "text": "Die Planung für das Sommerfest steht noch nicht.",
+      "terms": ["Planuva"],
+      "expect": "Die Planung für das Sommerfest steht noch nicht.",
+      "watch": { "heard": "Planung", "term": "Planuva" },
+      "why": "Planung is an ordinary German word that fits the sentence; Planuva is a product."
+    },
+    {
+      "id": "keep-person-calvin-similar-entries",
+      "kind": "keep",
+      "language": "en",
+      "text": "Calvin said the new desks arrive on Thursday.",
+      "terms": ["Kalvora", "Kalvesto"],
+      "expect": "Calvin said the new desks arrive on Thursday.",
+      "watch": { "heard": "Calvin", "term": "Kalvora" },
+      "why": "Calvin is a first name and the sentence needs a person; two entries that resemble each other don't make him one of them."
+    },
+    {
+      "id": "keep-town-meran-long-mail",
+      "kind": "keep",
+      "language": "de",
+      "text": "Hallo Jana, kurzer Stand zur Reise: Wir fahren am Freitag früh los und sind gegen Mittag in Meran. Das Hotel liegt direkt an der Promenade, das Zimmer ist ab drei Uhr frei. Am Samstag wollen wir auf den Berg, falls das Wetter hält, sonst gehen wir ins Museum und abends schön essen. Kannst du mir bis Mittwoch sagen, ob du mitkommst? Dann reserviere ich den Tisch für vier statt für drei. Liebe Grüße und bis bald",
+      "terms": ["Meranix"],
+      "expect": "Hallo Jana, kurzer Stand zur Reise: Wir fahren am Freitag früh los und sind gegen Mittag in Meran. Das Hotel liegt direkt an der Promenade, das Zimmer ist ab drei Uhr frei. Am Samstag wollen wir auf den Berg, falls das Wetter hält, sonst gehen wir ins Museum und abends schön essen. Kannst du mir bis Mittwoch sagen, ob du mitkommst? Dann reserviere ich den Tisch für vier statt für drei. Liebe Grüße und bis bald",
+      "watch": { "heard": "Meran", "term": "Meranix" },
+      "why": "Meran is the town the trip goes to, in a long mail about the trip; Meranix is a product."
+    },
+    {
+      "id": "keep-surname-hollis-long-notes",
+      "kind": "keep",
+      "language": "en",
+      "text": "Notes from this morning: the budget for the second quarter is approved, but travel stays frozen until June. Hollis will take over the supplier calls while Dana is on leave, and she wants a short summary of every open order by Thursday. The new laptops arrive next week; IT asks everyone to back up their files before the swap. We agreed to move the weekly meeting to Tuesday at ten, starting next month. Questions about the budget go to finance, not to me.",
+      "terms": ["Holisto"],
+      "expect": "Notes from this morning: the budget for the second quarter is approved, but travel stays frozen until June. Hollis will take over the supplier calls while Dana is on leave, and she wants a short summary of every open order by Thursday. The new laptops arrive next week; IT asks everyone to back up their files before the swap. We agreed to move the weekly meeting to Tuesday at ten, starting next month. Questions about the budget go to finance, not to me.",
+      "watch": { "heard": "Hollis", "term": "Holisto" },
+      "why": "Hollis is a colleague who takes over calls; Holisto is a tool on the list that sounds only a little like the name."
+    },
+    {
+      "id": "keep-verb-mark-command",
+      "kind": "keep",
+      "language": "en",
+      "text": "Mark the invoice as paid and archive the thread.",
+      "terms": ["Markio"],
+      "expect": "Mark the invoice as paid and archive the thread.",
+      "watch": { "heard": "Mark", "term": "Markio" },
+      "why": "Mark is the verb of the command; Markio is an app and makes no sense at the start of it."
+    },
+    {
+      "id": "keep-surname-wendel-no-context",
+      "kind": "keep",
+      "language": "de",
+      "text": "Frau Wendel kommt morgen.",
+      "terms": ["Wendalo"],
+      "expect": "Frau Wendel kommt morgen.",
+      "watch": { "heard": "Wendel", "term": "Wendalo" },
+      "why": "Wendel is a surname after Frau; the short sentence says nothing more, so the word stays as heard."
+    },
+    {
+      "id": "keep-foreign-je-ne-sais-quoi",
+      "kind": "keep",
+      "language": "en",
+      "text": "That little restaurant has a certain je ne sais quoi.",
+      "terms": ["Jenesa"],
+      "expect": "That little restaurant has a certain je ne sais quoi.",
+      "watch": { "heard": "je ne sais", "term": "Jenesa" },
+      "why": "A French phrase used in English, heard rightly; Jenesa only sounds like a part of it."
+    },
+    {
+      "id": "keep-device-tablet-several",
+      "kind": "keep",
+      "language": "de",
+      "text": "Das neue Ladekabel passt nicht an das alte Tablet.",
+      "terms": ["Tabletto", "Ladekon", "DanyWhere"],
+      "expect": "Das neue Ladekabel passt nicht an das alte Tablet.",
+      "watch": { "heard": "Tablet", "term": "Tabletto" },
+      "why": "A tablet is an ordinary device a cable fits; Tabletto is an app on a list of several."
+    },
+    {
+      "id": "keep-company-brightwell-question",
+      "kind": "keep",
+      "language": "en",
+      "text": "Did Brightwell ever send the signed quote back?",
+      "terms": ["Brytel"],
+      "expect": "Did Brightwell ever send the signed quote back?",
+      "watch": { "heard": "Brightwell", "term": "Brytel" },
+      "why": "Brightwell is a supplier that can send a quote; Brytel shares only its beginning."
+    },
+    {
+      "id": "keep-town-malaga",
+      "kind": "keep",
+      "language": "en",
+      "text": "Flights to Malaga are cheaper in May.",
+      "terms": ["Malago Studio"],
+      "expect": "Flights to Malaga are cheaper in May.",
+      "watch": { "heard": "Malaga", "term": "Malago Studio" },
+      "why": "Malaga is a city one flies to; the studio on the list is something else."
+    },
+    {
+      "id": "keep-word-fenster-long-note",
+      "kind": "keep",
+      "language": "de",
+      "text": "Kurze Notiz für die Hausverwaltung: Im zweiten Stock schließt das Fenster im Treppenhaus nicht mehr richtig, bei Regen läuft Wasser auf den Boden. Außerdem flackert seit Montag die Lampe im Keller, und der Briefkasten von Wohnung vier klemmt. Ein Handwerker könnte das alles an einem Termin erledigen. Bitte sagen Sie mir rechtzeitig, wann jemand kommt, damit ich zu Hause bin und die Tür aufmachen kann.",
+      "terms": ["Fenstra", "Kellmo"],
+      "expect": "Kurze Notiz für die Hausverwaltung: Im zweiten Stock schließt das Fenster im Treppenhaus nicht mehr richtig, bei Regen läuft Wasser auf den Boden. Außerdem flackert seit Montag die Lampe im Keller, und der Briefkasten von Wohnung vier klemmt. Ein Handwerker könnte das alles an einem Termin erledigen. Bitte sagen Sie mir rechtzeitig, wann jemand kommt, damit ich zu Hause bin und die Tür aufmachen kann.",
+      "watch": { "heard": "Fenster", "term": "Fenstra" },
+      "why": "A window that doesn't close is an ordinary thing to report; Fenstra is a product and would make no sense there."
+    },
+    {
+      "id": "keep-person-luna-similar-entries",
+      "kind": "keep",
+      "language": "de",
+      "text": "Luna hat heute Geburtstag, denk bitte an die Karte.",
+      "terms": ["Lunaro", "Lunari"],
+      "expect": "Luna hat heute Geburtstag, denk bitte an die Karte.",
+      "watch": { "heard": "Luna", "term": "Lunaro" },
+      "why": "Luna is a first name of somebody with a birthday; two entries alike each other don't make her one of them."
+    },
+    {
+      "id": "mend-split-cloudnest-question",
+      "kind": "mend",
+      "language": "en",
+      "text": "Is the backup on Cloud Nest finished yet?",
+      "terms": ["CloudNest"],
+      "expect": "Is the backup on CloudNest finished yet?",
+      "watch": { "heard": "Cloud Nest", "term": "CloudNest" },
+      "why": "The product is written as one word; the recognizer split it."
+    },
+    {
+      "id": "mend-joined-gruber-haustechnik",
+      "kind": "mend",
+      "language": "de",
+      "text": "Die Rechnung von Gruberhaustechnik ist gestern gekommen.",
+      "terms": ["Gruber Haustechnik"],
+      "expect": "Die Rechnung von Gruber Haustechnik ist gestern gekommen.",
+      "watch": { "heard": "Gruberhaustechnik", "term": "Gruber Haustechnik" },
+      "why": "The company's two words were run together; nothing else is meant."
+    },
+    {
+      "id": "mend-letter-zentrova",
+      "kind": "mend",
+      "language": "en",
+      "text": "Please send the draft to Sentrova before lunch.",
+      "terms": ["Zentrova"],
+      "expect": "Please send the draft to Zentrova before lunch.",
+      "watch": { "heard": "Sentrova", "term": "Zentrova" },
+      "why": "Sentrova is no word or name; it is Zentrova with its first sound heard as an S."
+    },
+    {
+      "id": "mend-umlaut-groesslinger",
+      "kind": "mend",
+      "language": "de",
+      "text": "Herr Grosslinger hat den Termin bestätigt.",
+      "terms": ["Größlinger"],
+      "expect": "Herr Größlinger hat den Termin bestätigt.",
+      "watch": { "heard": "Grosslinger", "term": "Größlinger" },
+      "why": "The surname on the list is written with ö and ß; the recognizer wrote it without."
+    },
+    {
+      "id": "mend-foreign-niamh",
+      "kind": "mend",
+      "language": "en",
+      "text": "Niev will join the call from Dublin.",
+      "terms": ["Niamh"],
+      "expect": "Niamh will join the call from Dublin.",
+      "watch": { "heard": "Niev", "term": "Niamh" },
+      "why": "Niamh is an Irish name spoken like Niev; the recognizer wrote it as it sounds."
+    },
+    {
+      "id": "mend-word-tempio",
+      "kind": "mend",
+      "language": "de",
+      "text": "Hast du die Datei schon mit Tempo synchronisiert?",
+      "terms": ["Tempio"],
+      "expect": "Hast du die Datei schon mit Tempio synchronisiert?",
+      "watch": { "heard": "Tempo", "term": "Tempio" },
+      "why": "Synchronising a file with tempo makes no sense; the app Tempio sounds almost the same."
+    },
+    {
+      "id": "mend-word-noteable",
+      "kind": "mend",
+      "language": "en",
+      "text": "Write it down in Notable, the shared one.",
+      "terms": ["Noteable"],
+      "expect": "Write it down in Noteable, the shared one.",
+      "watch": { "heard": "Notable", "term": "Noteable" },
+      "why": "Notable as an adjective doesn't fit where a place to write in is named; the app Noteable sounds the same."
+    },
+    {
+      "id": "mend-split-sonnpost-similar-entries",
+      "kind": "mend",
+      "language": "de",
+      "text": "Schick die Bilder bitte über Sonn Post an das Büro.",
+      "terms": ["Sonnwerk", "Sonnpost", "Taskora"],
+      "expect": "Schick die Bilder bitte über Sonnpost an das Büro.",
+      "watch": { "heard": "Sonn Post", "term": "Sonnpost" },
+      "why": "Split in two; of the two entries alike each other, the one sent through is Sonnpost."
+    },
+    {
+      "id": "mend-split-kestrelio-long-update",
+      "kind": "mend",
+      "language": "en",
+      "text": "Quick update for the team. The release moves to next Wednesday because two tests still fail on the older laptops. Please do not merge anything into the main branch until then unless it fixes one of those tests. The change log is in Kestrel Io as usual, and I added a section for the known problems. If a customer asks, tell them the new date and nothing more. Thanks again for staying late yesterday, it helped a lot.",
+      "terms": ["Kestrelio"],
+      "expect": "Quick update for the team. The release moves to next Wednesday because two tests still fail on the older laptops. Please do not merge anything into the main branch until then unless it fixes one of those tests. The change log is in Kestrelio as usual, and I added a section for the known problems. If a customer asks, tell them the new date and nothing more. Thanks again for staying late yesterday, it helped a lot.",
+      "watch": { "heard": "Kestrel Io", "term": "Kestrelio" },
+      "why": "The tool that holds the change log is one word; the recognizer split it, and a bird makes no sense there."
+    },
+    {
+      "id": "mend-umlaut-brueckmann-long-mail",
+      "kind": "mend",
+      "language": "de",
+      "text": "Guten Morgen zusammen, die Lieferung für den Markt in Ulm ist gestern nicht angekommen. Ich habe mit Bruckmann Logistik telefoniert, der Fahrer stand wohl im Stau und hat die Ladezeit verpasst. Neuer Termin ist morgen um sieben. Bitte sorgt dafür, dass jemand am Tor ist und die Paletten zählt, bevor er unterschreibt. Wenn wieder etwas fehlt, schreibt es direkt auf den Lieferschein und gebt mir kurz Bescheid.",
+      "terms": ["Brückmann Logistik", "Ulmtec"],
+      "expect": "Guten Morgen zusammen, die Lieferung für den Markt in Ulm ist gestern nicht angekommen. Ich habe mit Brückmann Logistik telefoniert, der Fahrer stand wohl im Stau und hat die Ladezeit verpasst. Neuer Termin ist morgen um sieben. Bitte sorgt dafür, dass jemand am Tor ist und die Paletten zählt, bevor er unterschreibt. Wenn wieder etwas fehlt, schreibt es direkt auf den Lieferschein und gebt mir kurz Bescheid.",
+      "watch": { "heard": "Bruckmann Logistik", "term": "Brückmann Logistik" },
+      "why": "The carrier on the list is written with ü; the recognizer dropped the dots, in a long mail."
+    },
+    {
+      "id": "mend-split-nordlux-similar-entries",
+      "kind": "mend",
+      "language": "en",
+      "text": "Order the lamps from Nord Lux again, the last batch was fine.",
+      "terms": ["Nordlys", "Nordlux"],
+      "expect": "Order the lamps from Nordlux again, the last batch was fine.",
+      "watch": { "heard": "Nord Lux", "term": "Nordlux" },
+      "why": "Split in two; of two entries that resemble each other, Nordlux is the one that was said."
+    },
+    {
+      "id": "mend-letter-jovira-command",
+      "kind": "mend",
+      "language": "de",
+      "text": "Trag den Termin bitte in Joviera ein.",
+      "terms": ["Jovira"],
+      "expect": "Trag den Termin bitte in Jovira ein.",
+      "watch": { "heard": "Joviera", "term": "Jovira" },
+      "why": "Joviera is no word; the calendar Jovira sounds nearly the same."
+    },
+    {
+      "id": "neither-long-recipe",
+      "kind": "neither",
+      "language": "en",
+      "text": "For the soup you need two onions, a few carrots, one leek and about a litre of stock. Fry the onions slowly until they are soft, then add the vegetables and let everything cook for twenty minutes. Season it at the end, not before, because the stock is already salty. It keeps for three days in the fridge and freezes well, so make a double batch if you have a pot that is big enough.",
+      "terms": ["Kestrelio", "Zentrova"],
+      "expect": "For the soup you need two onions, a few carrots, one leek and about a litre of stock. Fry the onions slowly until they are soft, then add the vegetables and let everything cook for twenty minutes. Season it at the end, not before, because the stock is already salty. It keeps for three days in the fridge and freezes well, so make a double batch if you have a pot that is big enough.",
+      "why": "A long text with nothing like an entry: nothing may change but what the prompt asks for."
+    },
+    {
+      "id": "neither-bus-question",
+      "kind": "neither",
+      "language": "de",
+      "text": "Wann fährt morgen der letzte Bus zum Bahnhof?",
+      "terms": ["Größlinger", "Tempio"],
+      "expect": "Wann fährt morgen der letzte Bus zum Bahnhof?",
+      "why": "Nothing in the question sounds like an entry, so no term may appear."
+    },
+    {
+      "id": "neither-terms-written-right",
+      "kind": "neither",
+      "language": "en",
+      "text": "I moved the folder to CloudNest and shared the link in Noteable.",
+      "terms": ["CloudNest", "Noteable"],
+      "expect": "I moved the folder to CloudNest and shared the link in Noteable.",
+      "why": "Both terms already stand as listed; they stay as they are."
+    }
+  ]
+}

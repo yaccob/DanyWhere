@@ -76,6 +76,7 @@ fn the_list_has_each_collection_in_its_order_with_every_field_and_the_tallies() 
                     taken_at_ms: AT,
                     role: Role::Context,
                     chars: 31,
+                    disabled: false,
                 },
                 ListedPiece {
                     id: ids[1].clone(),
@@ -85,6 +86,7 @@ fn the_list_has_each_collection_in_its_order_with_every_field_and_the_tallies() 
                     taken_at_ms: AT + 1000,
                     role: Role::Context,
                     chars: 32,
+                    disabled: false,
                 },
                 ListedPiece {
                     id: ids[2].clone(),
@@ -94,6 +96,7 @@ fn the_list_has_each_collection_in_its_order_with_every_field_and_the_tallies() 
                     taken_at_ms: AT + 2000,
                     role: Role::Context,
                     chars: 17,
+                    disabled: false,
                 },
             ],
             tallies: CollectionTallies {

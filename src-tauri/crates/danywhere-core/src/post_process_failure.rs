@@ -219,6 +219,34 @@ pub struct PostProcessFailure {
     pub seconds: Option<u64>,
 }
 
+/// DanyWhere: how the text pieces of a dictation whose post-processing
+/// failed stay ([`PostProcessFailure::notice_with_pieces_kept`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PiecesKept {
+    /// What was spoken went in alone; the pieces stay collected for the
+    /// next dictation.
+    SpokenInserted,
+    /// Nothing was spoken, so nothing went in; the pieces stay collected
+    /// for the next dictation.
+    NothingInserted,
+    /// A spoken instruction alone worked on disabled text pieces: nothing
+    /// went in, and they stay disabled, so the next dictation doesn't take
+    /// them, but the same instruction alone takes them again
+    /// (`context_collection::disabled`).
+    StayDisabled,
+}
+
+impl PiecesKept {
+    /// The detail's word for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::SpokenInserted => "spoken_inserted",
+            Self::NothingInserted => "nothing_inserted",
+            Self::StayDisabled => "stay_disabled",
+        }
+    }
+}
+
 impl PostProcessFailure {
     /// `reason` with the provider and model `settings` post-process with,
     /// and for a timeout the time limit they set. "Not set up" names none:
@@ -370,27 +398,17 @@ impl PostProcessFailure {
         Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
 
-    /// DanyWhere: [`Self::notice`] for a dictation with text pieces: they
-    /// didn't go in and stay collected for the next dictation; what was
-    /// spoken went in alone, or, where nothing was spoken
-    /// (`nothing_inserted`), nothing did. Its detail says so as
-    /// `pieces_kept`, beside the reason.
+    /// DanyWhere: [`Self::notice`] for a dictation with text pieces that
+    /// didn't go in ([`PiecesKept`]). Its detail says how as `pieces_kept`,
+    /// beside the reason.
     pub fn notice_with_pieces_kept(
         &self,
         code: NoticeCode,
         source: NoticeSource,
-        nothing_inserted: bool,
+        kept: PiecesKept,
     ) -> Notice {
         let mut detail = self.detail_fields();
-        detail.insert(
-            "pieces_kept".to_string(),
-            if nothing_inserted {
-                "nothing_inserted"
-            } else {
-                "spoken_inserted"
-            }
-            .into(),
-        );
+        detail.insert("pieces_kept".to_string(), kept.word().into());
         Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
 

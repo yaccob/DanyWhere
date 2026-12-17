@@ -25,6 +25,7 @@ fn with_piece(place: i64) -> EntryTextPieces {
             ..Default::default()
         }],
         spoken_from_ms: BEGAN,
+        last_text: false,
     }
 }
 

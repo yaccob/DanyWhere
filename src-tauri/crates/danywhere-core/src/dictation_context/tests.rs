@@ -333,7 +333,6 @@ fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQue
         before_timestamp: before,
         before_id,
         word_replacements: Vec::new(),
-        misheard: Vec::new(),
         selection: None,
         dictation_language: None,
         pieces: Vec::new(),

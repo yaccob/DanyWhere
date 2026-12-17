@@ -413,6 +413,23 @@ check("failed instruction alone with text pieces: nothing went in", () =>
     "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde nichts eingefügt. Die Bausteine für den Text bleiben für das nächste Diktat gesammelt.",
   ),
 );
+// DanyWhere: an instruction alone that worked on disabled text pieces: they
+// stay disabled, and the same instruction takes them again; never "for the
+// next dictation", which doesn't take them.
+check(
+  "failed instruction alone on disabled text pieces: they stay disabled",
+  () => {
+    const kept = detail({ pieces_kept: "stay_disabled" });
+    assert.equal(
+      dictationFailureExplanation(en, kept),
+      "Post Process didn't finish, so nothing was inserted. The text pieces stay there, disabled, and the same spoken instruction without a dictation works on them again.",
+    );
+    assert.equal(
+      dictationFailureExplanation(de, kept),
+      "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde nichts eingefügt. Die Textbausteine bleiben deaktiviert liegen, und dieselbe gesprochene Anweisung ohne Diktat arbeitet noch einmal damit.",
+    );
+  },
+);
 check("a detail marked as a rework says nothing of a selection", () => {
   const marked = detail({ reason: "unreachable", ...OPENAI, rework: true });
   assert.equal(

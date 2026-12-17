@@ -7,7 +7,7 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use strsim::levenshtein;
 
-mod letters;
+pub(crate) mod letters;
 use letters::Fold;
 
 /// Builds an n-gram key by cleaning and concatenating words
