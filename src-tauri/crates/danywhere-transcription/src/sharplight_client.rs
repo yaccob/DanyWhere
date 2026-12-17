@@ -1046,9 +1046,14 @@ impl SharplightClient {
     }
 
     /// For tests: no ask is under way, none is wished for and nothing waits
-    /// for one, so no request of the link is on its way. Unlike
-    /// [`ServerLink::once_settled`], a wish the link let go without an ask
-    /// (its last ask was recent enough) counts as nothing coming.
+    /// for one. Unlike [`ServerLink::once_settled`], a wish the link let go
+    /// without an ask (its last ask was recent enough) counts as nothing
+    /// coming. Not a promise that no request is on its way: the link takes
+    /// a wish a moment before it marks its ask as under way, and in that
+    /// moment an ask nobody waits for (`use_waits` unset) reads as quiet. A
+    /// test that has a dictation's start ask, which sets `use_waits`, or
+    /// whose link asked before and will not ask again for a while, as the
+    /// first dictation's do with the app's 30 s, doesn't meet that moment.
     #[cfg(any(test, feature = "test-support"))]
     pub fn quiet(&self) -> bool {
         let status = self.0.status.borrow();

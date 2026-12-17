@@ -885,10 +885,13 @@ mod tests {
     /// The script leaves a child behind that holds its standard output and
     /// runs until the test lets it go, so the paste can only return while
     /// that child still runs: an implementation that waits for the script's
-    /// inherited output never returns before the test gives up, however
-    /// busy the machine, and one that doesn't returns whenever the machine
-    /// gets to it. The child also ends once the test's folder is gone, so a
-    /// test that fails leaves nothing running.
+    /// inherited output until it ends never returns before the test gives
+    /// up, however busy the machine, and one that doesn't returns whenever
+    /// the machine gets to it. One that waits for that output for a while
+    /// only would return too, later; it needs the output as a pipe or a
+    /// socket, which the script notes, so the test finds it without a time
+    /// limit. The child also ends once the test's folder is gone, so a test
+    /// that fails leaves nothing running.
     #[cfg(unix)]
     #[test]
     fn external_script_does_not_wait_for_inherited_stdio() {
@@ -900,10 +903,13 @@ mod tests {
         let let_go = dir.path().join("let-go");
         let ran = dir.path().join("ran");
         let ended = dir.path().join("ended");
+        let read = dir.path().join("read");
         danywhere_core::test_program::write(
             &script_path,
             &format!(
                 "#!/bin/sh\n\
+                 for out in /dev/stdout /dev/stderr; do \
+                 if [ -p \"$out\" ] || [ -S \"$out\" ]; then : > '{read}'; fi; done\n\
                  (while [ -d '{dir}' ] && [ ! -e '{let_go}' ]; do sleep 0.05; done; \
                  : > '{ended}') &\n\
                  : > '{ran}'\n\
@@ -912,6 +918,7 @@ mod tests {
                 let_go = let_go.display(),
                 ended = ended.display(),
                 ran = ran.display(),
+                read = read.display(),
             ),
         );
 
@@ -929,6 +936,10 @@ mod tests {
         let result = result.expect("external script should return without waiting for its child");
         assert!(result.is_ok(), "{result:?}");
         assert!(ran.exists(), "the script ran");
+        assert!(
+            !read.exists(),
+            "the script's output is no pipe or socket the paste could wait on"
+        );
         // The child has gone before its folder does.
         let let_go_at = std::time::Instant::now();
         while !ended.exists() {

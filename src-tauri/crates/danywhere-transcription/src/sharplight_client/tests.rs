@@ -670,7 +670,7 @@ fn a_server_that_is_gone_or_too_slow_was_not_reached_and_a_cancel_stops_the_run(
     runs.cancel();
     assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
 
-    // Nothing listens there any more.
+    // Nothing listens there.
     let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
@@ -695,7 +695,7 @@ fn a_run_whose_limit_ends_after_a_refused_connection_didnt_send_the_audio() {
     let runs = client.runs();
     runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
 
-    // Nothing listens there any more.
+    // Nothing listens there.
     let base = format!("{}/v1", danywhere_core::test_ports::refused_url());
     client.set_target(SharplightTarget::from_settings(&base, KEY));
     let started = Instant::now();

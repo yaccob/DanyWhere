@@ -55,8 +55,10 @@ mod tests {
 
     #[test]
     fn no_server_of_another_test_gets_its_port() {
-        // A server that asks the system for any port never gets it.
-        let others: Vec<TcpListener> = (0..200)
+        // A server that asks the system for any port never gets it. A few
+        // at once only: macOS allows a process 256 open files out of the
+        // box, and the tests beside this one need theirs.
+        let others: Vec<TcpListener> = (0..16)
             .map(|_| TcpListener::bind("127.0.0.1:0").expect("a port"))
             .collect();
         assert!(others
