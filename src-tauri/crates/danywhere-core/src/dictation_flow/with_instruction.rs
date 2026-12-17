@@ -63,6 +63,23 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         return;
     }
 
+    // DanyWhere: the instruction's own sound from the loudspeaker is no
+    // instruction: where it accounts for the voice heard after the key,
+    // nothing was said, and nothing is transcribed of it
+    // (`Recording::speech_beside_own_sound`).
+    let mut said = said;
+    if let Some(of_sound) = super::ports::own_sound_voice(
+        ports,
+        &said,
+        crate::sound_type::SoundType::Instruction,
+        &snapshot.settings,
+    ) {
+        if !said.speech_beside_own_sound(Some(of_sound)) {
+            log::info!("Only the instruction's own sound was heard after its key");
+            said.speech = false;
+        }
+    }
+
     let dictated = text.recording().clone();
     let input_silent = dictated.input_silent && said.input_silent;
     let sample_count = dictated.samples.len() + said.samples.len();
@@ -70,9 +87,13 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     // DanyWhere: a pause before the key is no dictation (`HeardBefore`),
     // but only beside an instruction: without one, a section the detector
     // heard a voice in is the dictation, transcribed as it always was,
-    // here once it is clear that no instruction came.
+    // here once it is clear that no instruction came. Not a pause that
+    // only taking the start sound out made: the detector heard nothing
+    // else, and Whisper would make words up from the sound.
     let heard_before = match text.heard() {
-        HeardBefore::Pause { .. } if !instruction_heard && dictated.speech => {
+        HeardBefore::Pause { .. }
+            if !instruction_heard && dictated.speech && !text.pause_of_own_sound() =>
+        {
             HeardBefore::NotJudged
         }
         heard => heard,
