@@ -1013,6 +1013,7 @@ pub(crate) async fn process_transcription_through(
                 spoken_instruction,
                 context_block.as_ref(),
             ),
+            context: context_block.as_ref(),
         };
         // The checks of the answer are the flow's too (`flow::checked`).
         let outcome = match report.outcome {

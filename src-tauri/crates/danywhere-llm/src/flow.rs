@@ -409,6 +409,7 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
         spoken_instruction: instruction,
         selection: context.and_then(|block| block.selected_text.as_deref()),
         alone: reply_check::stands_alone(request.text, instruction, context),
+        context,
     };
     let text = match checked(text, &material) {
         Ok(text) => text,
@@ -722,12 +723,15 @@ async fn asked_in_the_form<M: Model>(
                 form,
             }) => {
                 let text = match form {
-                    AnswerForm::Text => Some(text_answer(model, &content, &parts, commanded)?),
+                    AnswerForm::Text => {
+                        Some(text_answer(model, &content, &parts, spoken_instruction)?)
+                    }
                     // DanyWhere: no text may be lost: an answer whose list
                     // doesn't fit the request fails the post-processing,
                     // and the text goes in as it was (`llm_request`).
                     AnswerForm::Json => {
-                        let read = llm_request::read_answer(&content, &parts, commanded);
+                        let read =
+                            llm_request::read_answer_beside(&content, &parts, spoken_instruction);
                         // No list at all: whoever answered passed over the
                         // schema, as some models behind OpenRouter do, and
                         // is asked for the text itself. DanyWhere's own
@@ -790,20 +794,20 @@ async fn asked_in_the_form<M: Model>(
         sent,
         prompt,
     };
-    ask_one_message(model, asked, &parts, commanded).await
+    ask_one_message(model, asked, &parts, spoken_instruction).await
 }
 
 /// DanyWhere: the text of an answer without a schema to a request with
-/// `parts` and a spoken instruction or not (`commanded`), where nothing
-/// shows that a part was lost (`llm_request::read_text_answer`); else the
+/// `parts` and the spoken `instruction`, if any, where nothing
+/// shows that a part was lost (`llm_request::read_text_answer_beside`); else the
 /// post-processing fails and the text goes in as it was.
 fn text_answer<M: Model>(
     model: &M,
     content: &str,
     parts: &[llm_request::Part<'_>],
-    commanded: bool,
+    instruction: Option<&str>,
 ) -> Result<String, FailureReason> {
-    match llm_request::read_text_answer(content, parts, commanded) {
+    match llm_request::read_text_answer_beside(content, parts, instruction) {
         Ok(text) => Ok(strip_invisible_chars(&text)),
         Err(llm_request::Malformed::Empty) => {
             warn!("Post-processing answered with no entry that holds a text; keeping the text as it was");
@@ -859,7 +863,7 @@ async fn ask_one_message<M: Model>(
     model: &M,
     asked: OneMessage,
     parts: &[llm_request::Part<'_>],
-    commanded: bool,
+    instruction: Option<&str>,
 ) -> Result<Answered, FailureReason> {
     let OneMessage {
         message,
@@ -874,7 +878,7 @@ async fn ask_one_message<M: Model>(
             effort_ignored,
             ..
         }) => {
-            let content = text_answer(model, strip_think_block(&content), parts, commanded)?;
+            let content = text_answer(model, strip_think_block(&content), parts, instruction)?;
             debug!(
                 "LLM post-processing succeeded for provider '{provider_id}'. Output length: {} chars",
                 content.len()
@@ -995,7 +999,7 @@ async fn asked_in_its_own_form<M: Model>(
         prompt: for_history,
     };
     // Its own form has the text as one part.
-    ask_one_message(model, asked, &[], false).await
+    ask_one_message(model, asked, &[], None).await
 }
 
 /// The text of an answer after the schema: its field, or the answer as it
