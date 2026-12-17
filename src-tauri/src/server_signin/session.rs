@@ -1252,11 +1252,10 @@ pub(crate) mod tests {
         let (session, store) = world.session();
         let http = reqwest::Client::new();
         session.bearer_at(&http, now).await.unwrap();
-        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = closed.local_addr().unwrap();
-        drop(closed);
-        store.stored.lock().unwrap().as_mut().unwrap().exchange =
-            format!("http://{address}/auth/v1/token");
+        store.stored.lock().unwrap().as_mut().unwrap().exchange = format!(
+            "{}/auth/v1/token",
+            danywhere_core::test_ports::refused_url()
+        );
         assert_eq!(
             session
                 .renew_refused_at(&http, "slt_1", &identity_of(&world.stored()), now)

@@ -404,7 +404,7 @@ fn the_kept_offer_holds_no_key_no_token_and_no_identity() {
 
 /// Looks every `every` for `long`, in front, paced by the clock and not
 /// by sleeping: a machine that runs its jobs in the background may wake a
-/// sleep of 15 ms after 200 (the Mac of `test-on` does), and each look
+/// sleep of 15 ms after 200 (seen on a Mac), and each look
 /// would then outlast the rhythm's look span and begin anew.
 fn look_for(client: &SharplightClient, every: Duration, long: Duration) {
     let end = Instant::now() + long;
