@@ -23,6 +23,9 @@ mod log_without_words;
 // DanyWhere: an answer that would lose text inserts the text as it was
 // (`actions/tests/lost_text.rs`).
 mod lost_text;
+// DanyWhere: an answer that is only the spoken instruction leaves the text
+// as heard (`actions/tests/command_echo.rs`).
+mod command_echo;
 
 impl PostProcessOutcome {
     /// The text of a post-processing that was done; `None` for any
