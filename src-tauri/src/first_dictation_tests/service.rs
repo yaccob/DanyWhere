@@ -10,7 +10,9 @@
 //!   as Dex does);
 //! - the server's sign-in: its offer and its exchange of an ID token for a
 //!   token of its own, which holds `token_lifetime_s` by the test's clock
-//!   and is refused (`invalid_grant`) while the person isn't let in;
+//!   and is refused (`invalid_grant`) while the person isn't let in, and,
+//!   as Sharplight does, also for an ID token that ran out more than a
+//!   minute before;
 //! - the server's API, each request only with a token that holds now: the
 //!   model list, the map of which model writes which language, a piece of
 //!   a recording, a recording's live words and a post-processing.
@@ -41,6 +43,10 @@ pub fn the_way() -> Value {
     serde_json::from_str(THE_WAY).expect("the_way.json reads")
 }
 
+/// How long (seconds) past its end the server's exchange still takes an ID
+/// token, as Sharplight does.
+const EXCHANGE_LEEWAY: i64 = 60;
+
 /// The time the test's clock starts at: 2026-12-16, 09:00 UTC.
 pub const START: i64 = 1_797_411_600;
 
@@ -68,6 +74,8 @@ struct World {
     taken_back: std::collections::HashSet<String>,
     /// The server refuses every token it hands out (with 401).
     refuses_every_token: bool,
+    /// How many ID tokens the exchange refused because they had run out.
+    run_out_id_tokens: usize,
 }
 
 /// The test service.
@@ -153,6 +161,12 @@ impl Service {
     /// The server refuses every token, also those it hands out from now on.
     pub fn refuse_every_token(&self) {
         self.world().refuses_every_token = true;
+    }
+
+    /// The ID tokens the server's exchange refused because they had run
+    /// out by the server's clock.
+    pub fn run_out_id_tokens(&self) -> usize {
+        self.world().run_out_id_tokens
     }
 
     /// The server's tokens that a request carried after they ran out.
@@ -313,15 +327,26 @@ impl Service {
                 let field = |name: &str| form.get(name).cloned().unwrap_or_default();
                 let at = now.load(Ordering::SeqCst);
                 let claims = claims_of(&field("subject_token"));
-                let holds = field("grant_type") == GRANT_TYPE
-                    && field("subject_token_type") == ID_TOKEN_TYPE
-                    && claims["iss"] == json!(issuer_for_exchange)
-                    && claims["aud"] == json!(client)
-                    && claims["exp"].as_i64().is_some_and(|exp| exp > at);
-                if !holds {
+                let well_formed = field("grant_type") == GRANT_TYPE
+                    && field("subject_token_type") == ID_TOKEN_TYPE;
+                if !well_formed {
                     return Answer::json(400, r#"{"error":"invalid_request"}"#);
                 }
+                // Sharplight takes an ID token up to a minute past its end,
+                // and refuses one that ran out with the answer a person not
+                // let in gets: `invalid_grant`.
+                let run_out = claims["exp"]
+                    .as_i64()
+                    .is_none_or(|exp| exp + EXCHANGE_LEEWAY <= at);
+                let ours =
+                    claims["iss"] == json!(issuer_for_exchange) && claims["aud"] == json!(client);
                 let mut world = world.lock().unwrap_or_else(PoisonError::into_inner);
+                if run_out {
+                    world.run_out_id_tokens += 1;
+                }
+                if run_out || !ours {
+                    return Answer::json(400, r#"{"error":"invalid_grant"}"#);
+                }
                 if !world.let_in {
                     return Answer::json(400, r#"{"error":"invalid_grant"}"#);
                 }

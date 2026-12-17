@@ -260,9 +260,19 @@ impl ServerSignIns {
     /// [`new`](Self::new), telling the time by `clock`: when a sign-in was
     /// made, and when its tokens run out.
     pub fn with_clock(store: Arc<dyn SignInStore>, clock: super::Clock) -> ServerSignIns {
+        ServerSignIns::with_clocks(store, clock, super::monotonic_clock())
+    }
+
+    /// [`with_clock`](Self::with_clock), telling how long a token was held
+    /// by `elapsed` (seconds, never set back) (`Session::with_clocks`).
+    pub fn with_clocks(
+        store: Arc<dyn SignInStore>,
+        clock: super::Clock,
+        elapsed: super::Clock,
+    ) -> ServerSignIns {
         ServerSignIns {
             inner: Arc::new(Inner {
-                session: Arc::new(Session::with_clock(store.clone(), clock)),
+                session: Arc::new(Session::with_clocks(store.clone(), clock, elapsed)),
                 store,
                 attempt: Mutex::new(None),
                 next_id: AtomicU64::new(0),
@@ -649,7 +659,7 @@ async fn complete(
     if !still_current() {
         return Completed::Replaced;
     }
-    if let Err(error) = session.begin(stored, tokens.id_token, claims).await {
+    if let Err(error) = session.begin(stored, tokens.id_token, claims, now).await {
         log::error!("Cannot keep the sign-in to the server: {error}");
         return Completed::Ended(Some(ServerSignInFailure::Failed));
     }
