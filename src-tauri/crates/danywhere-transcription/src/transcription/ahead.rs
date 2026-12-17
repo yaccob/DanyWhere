@@ -17,24 +17,39 @@
 //!   on its way, the piece before the cut goes out whole, and the audio after
 //!   it begins anew.
 //! - Nothing depends on it: where it gives no text for whatever reason, the
-//!   same piece goes out whole, as it did before.
+//!   same piece goes out whole, as it did before; where it is only slow, its
+//!   answer still counts once it comes first, but not past a failure of the
+//!   piece sent whole, which counts at once. Where the wait for it alone
+//!   ends, the link asks whether the server is still there
+//!   ([`RunAhead::when_unanswered`]): a line that died ends both runs once
+//!   it finds the server away, and costs no more than before.
 //!
 //! [`RunEngine::begin_run`]: danywhere_core::recognition::RunEngine::begin_run
+//! [`RunAhead::when_unanswered`]: danywhere_core::recognition::RunAhead::when_unanswered
 
-use std::time::Duration;
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
 
-use log::{debug, info};
+use log::{debug, info, warn};
 
 use super::TranscriptionManager;
-use danywhere_core::recognition::{Engine, RunAhead, RunError, RunRequest, RunText};
+use danywhere_core::recognition::{Engine, RunAhead, RunEngine, RunError, RunRequest, RunText};
 use danywhere_core::speech_server::ServerRecognition;
 
 /// How long the text of a piece that was sent while it was spoken is waited
-/// for, and how much longer per second of its audio. A line that is slow
-/// still has some of the audio to send then; one that has died is given up
-/// for a request of its own long before a run's own limit (a minute).
+/// for alone, and how much longer per second of its audio. A line that is
+/// slow still has some of the audio to send then; for one that has died the
+/// piece goes out in a request of its own long before a run's own limit (a
+/// minute), and the first answer of the two counts.
 const ANSWER_WITHIN: Duration = Duration::from_secs(3);
 const ANSWER_WITHIN_PER_SECOND: Duration = Duration::from_millis(300);
+
+/// How long the text of what was sent of `samples` while they were spoken
+/// is waited for before the piece goes out whole.
+pub(super) fn answer_within(samples: usize) -> Duration {
+    ANSWER_WITHIN + ANSWER_WITHIN_PER_SECOND.mul_f64(samples as f64 / 16_000.0)
+}
 
 /// What is on its way of the piece being spoken.
 pub(super) struct PieceAhead {
@@ -115,7 +130,13 @@ impl TranscriptionManager {
     }
 
     /// One run of `pcm` in `server`: the text of what was sent of it while it
-    /// was spoken, or else of `pcm` sent whole.
+    /// was spoken, or else of `pcm` sent whole. Where the first gave no
+    /// answer within [`answer_within`], the piece goes out whole beside it,
+    /// for a line that died, and whichever text comes first counts: an
+    /// answer that is only slow is taken as soon as it comes. The link asks
+    /// then whether the server is there, and both runs end where it isn't.
+    /// A failure of the piece sent whole counts at once and ends the other,
+    /// as before.
     pub(super) fn ask_server(
         &self,
         server: &ServerRecognition,
@@ -124,25 +145,119 @@ impl TranscriptionManager {
         request: &RunRequest,
         limit: Duration,
     ) -> Result<RunText, RunError> {
-        if let Some(ahead) = ahead {
-            let seconds = pcm.len() as f64 / 16_000.0;
-            let within = ANSWER_WITHIN + ANSWER_WITHIN_PER_SECOND.mul_f64(seconds);
-            match ahead.finish(request, limit.min(within)) {
-                Ok(text) => {
-                    info!("The server had the last {seconds:.1} s of audio while they were spoken");
-                    return Ok(text);
-                }
-                Err(RunError::Cancelled) => return Err(RunError::Cancelled),
+        let Some(ahead) = ahead else {
+            return server.engine().run(pcm, request, limit);
+        };
+        let seconds = pcm.len() as f64 / 16_000.0;
+        let (answers, answered) = mpsc::channel();
+        let unanswered = ahead.when_unanswered();
+        let (sent_ahead, asked) = (answers.clone(), request.clone());
+        // The run's whole limit: its answer counts whenever it comes.
+        thread::spawn(move || {
+            let _ = sent_ahead.send((Way::Ahead, ahead.finish(&asked, limit)));
+        });
+        let wait = limit.min(answer_within(pcm.len()));
+        match answered.recv_timeout(wait) {
+            Ok((_, Ok(text))) => {
+                info!("The server had the last {seconds:.1} s of audio while they were spoken");
+                return Ok(text);
+            }
+            Ok((_, Err(RunError::Cancelled))) => return Err(RunError::Cancelled),
+            Ok((
+                _,
                 Err(
                     RunError::Failed(reason)
                     | RunError::TimedOut(reason)
                     | RunError::Unreachable { reason, .. },
-                ) => info!(
+                ),
+            )) => {
+                info!(
                     "What was sent of the last {seconds:.1} s of audio while they were spoken \
                      gave no text ({reason}); they go out whole"
-                ),
+                );
+                return server.engine().run(pcm, request, limit);
+            }
+            Err(_) => {
+                info!(
+                    "What was sent of the last {seconds:.1} s of audio while they were spoken \
+                     gave no answer within {} ms; they go out whole as well, and the first \
+                     text counts",
+                    wait.as_millis()
+                );
+                // A line that died: the link finds out, and ends both runs.
+                unanswered();
             }
         }
-        server.engine().run(pcm, request, limit)
+        let (engine, whole, asked) = (server.shared_engine(), pcm.to_vec(), request.clone());
+        thread::spawn(move || {
+            let _ = answers.send((Way::Whole, engine.run(&whole, &asked, limit)));
+        });
+        // Each run ends within `limit`. The first text, an empty one too,
+        // or a cancel ends the other. So does a failure of the piece sent
+        // whole, which counts at once, as it did when it was the only run
+        // waited for; only where what was sent while it was spoken fails is
+        // the piece sent whole waited for.
+        let mut failure = None;
+        for others in [1, 0] {
+            let Ok((way, answer)) = answered.recv() else {
+                break;
+            };
+            match answer {
+                Ok(_) | Err(RunError::Cancelled) => {
+                    if others > 0 {
+                        stop_the_other(server.engine(), &answered);
+                    }
+                    if answer.is_ok() {
+                        info!("The text of the last {seconds:.1} s of audio came {way:?}");
+                    }
+                    return answer;
+                }
+                Err(error) if way == Way::Whole => {
+                    if others > 0 {
+                        stop_the_other(server.engine(), &answered);
+                    }
+                    return Err(error);
+                }
+                Err(error) => failure = Some(error),
+            }
+        }
+        Err(failure.unwrap_or_else(|| {
+            RunError::Failed("neither run of the piece gave an answer".to_string())
+        }))
     }
+}
+
+/// How long the run that lost is waited for once it was told to end.
+const STOP_WITHIN: Duration = Duration::from_secs(2);
+
+/// Ends the run of a piece that didn't answer first and waits for its end,
+/// so that nothing of it counts afterwards: the engine's cancel ends every
+/// run of it under way (the turn keeps any other away meanwhile), and is
+/// told again until the run ended, since it may have begun to listen only
+/// after the first.
+fn stop_the_other(engine: &dyn RunEngine, answered: &mpsc::Receiver<(Way, Answer)>) {
+    let until = Instant::now() + STOP_WITHIN;
+    loop {
+        engine.cancel();
+        match answered.recv_timeout(Duration::from_millis(10)) {
+            Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < until => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                warn!("The other run of the piece didn't end within {STOP_WITHIN:?}");
+                return;
+            }
+            _ => return,
+        }
+    }
+}
+
+/// What a run of a piece gave.
+type Answer = Result<RunText, RunError>;
+
+/// Which run of a piece an answer came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Way {
+    /// What was sent of it while it was spoken.
+    Ahead,
+    /// The piece sent whole.
+    Whole,
 }

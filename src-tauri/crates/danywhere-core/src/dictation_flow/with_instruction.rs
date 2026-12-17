@@ -240,6 +240,11 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
             // alone works on the disabled text pieces again, where the rule
             // says so (`context_collection::AFTER_USE`).
             let mut snapshot = snapshot;
+            // Speech heard before the key that gave no word counts as
+            // nothing said (`HeardBefore::said`).
+            if heard_before == HeardBefore::Speech && transcription.text.trim().is_empty() {
+                log::info!("Speech was heard before the instruction's key, but no word came of it");
+            }
             super::text_pieces::with_disabled_for_instruction(
                 &mut snapshot,
                 heard_before.said(&transcription.text),

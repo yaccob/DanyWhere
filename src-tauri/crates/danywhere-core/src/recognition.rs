@@ -342,6 +342,15 @@ pub trait RunAhead: Send {
     /// `limit` at most. Whoever began it still has the audio and runs it
     /// whole when this gives no text.
     fn finish(self: Box<Self>, request: &RunRequest, limit: Duration) -> Result<RunText, RunError>;
+
+    /// What to call where its text didn't come within the wait for it
+    /// alone, while it goes on: an engine behind a link has the link ask
+    /// whether its server is still there, so that this run, and the audio
+    /// sent whole beside it, end once the link finds it away. Nothing, the
+    /// default, for an engine without a link.
+    fn when_unanswered(&self) -> Box<dyn FnOnce() + Send> {
+        Box::new(|| {})
+    }
 }
 
 /// A speech engine in a process of its own that runs whole recordings.
@@ -510,6 +519,12 @@ pub mod testing {
         takes_runs_ahead: bool,
         ahead: Vec<AheadSeen>,
         ahead_answers: VecDeque<Result<RunText, RunError>>,
+        /// How long a run's answer takes, and that of a run whose audio
+        /// came while it was spoken (none without one).
+        run_takes: Duration,
+        ahead_takes: Duration,
+        /// How many of the runs that took their time a cancel ended first.
+        cut_short: usize,
     }
 
     /// What became of a run whose audio came while it was spoken.
@@ -616,6 +631,51 @@ pub mod testing {
         pub fn answer_ahead(&self, answer: Result<RunText, RunError>) {
             self.seen().ahead_answers.push_back(answer);
         }
+
+        /// From now on a run answers after `run`, and a run whose audio came
+        /// while it was spoken after `ahead` from its finish; one whose
+        /// limit is shorter gives up at its limit, as a server that didn't
+        /// answer in time.
+        pub fn answer_after(&self, run: Duration, ahead: Duration) {
+            let mut seen = self.seen();
+            seen.run_takes = run;
+            seen.ahead_takes = ahead;
+        }
+
+        /// How many of the runs that took their time (`answer_after`) a
+        /// cancel ended before their answer.
+        pub fn cut_short(&self) -> usize {
+            self.seen().cut_short
+        }
+    }
+
+    /// Waits `takes`, `limit` at most, and no longer than the engine's next
+    /// cancel: `Err` where the limit or the cancel came first.
+    fn answer_takes(
+        runs: &RecordingRuns,
+        takes: Duration,
+        limit: Duration,
+    ) -> Result<(), RunError> {
+        if takes.is_zero() {
+            return Ok(());
+        }
+        let started = std::time::Instant::now();
+        let cancels = runs.seen().cancels;
+        while started.elapsed() < takes.min(limit) {
+            std::thread::sleep(Duration::from_millis(2));
+            let mut seen = runs.seen();
+            if seen.cancels != cancels {
+                seen.cut_short += 1;
+                return Err(RunError::Cancelled);
+            }
+        }
+        if takes > limit {
+            return Err(RunError::Unreachable {
+                reason: format!("the server didn't answer within {} ms", limit.as_millis()),
+                sent: true,
+            });
+        }
+        Ok(())
     }
 
     /// One of a [`RecordingRuns`]' runs whose audio comes while it is
@@ -630,10 +690,15 @@ pub mod testing {
         fn finish(
             self: Box<Self>,
             request: &RunRequest,
-            _limit: Duration,
+            limit: Duration,
         ) -> Result<RunText, RunError> {
+            let takes = {
+                let mut seen = self.0.seen();
+                seen.ahead[self.1].end = AheadEnd::Finished(request.clone());
+                seen.ahead_takes
+            };
+            answer_takes(&self.0, takes, limit)?;
             let mut seen = self.0.seen();
-            seen.ahead[self.1].end = AheadEnd::Finished(request.clone());
             seen.ahead_answers.pop_front().unwrap_or_else(|| {
                 Ok(RunText {
                     text: RecordingRuns::AHEAD_TEXT.to_string(),
@@ -671,10 +736,15 @@ pub mod testing {
             &self,
             pcm: &[f32],
             request: &RunRequest,
-            _limit: Duration,
+            limit: Duration,
         ) -> Result<RunText, RunError> {
+            let takes = {
+                let mut seen = self.seen();
+                seen.runs.push((pcm.len(), request.clone()));
+                seen.run_takes
+            };
+            answer_takes(self, takes, limit)?;
             let mut seen = self.seen();
-            seen.runs.push((pcm.len(), request.clone()));
             seen.run_answers.pop_front().unwrap_or_else(|| {
                 Ok(RunText {
                     text: Self::TEXT.to_string(),

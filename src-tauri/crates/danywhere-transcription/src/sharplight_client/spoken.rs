@@ -172,6 +172,15 @@ impl RunAhead for SpokenPiece {
                 }
             })
     }
+
+    /// The link asks at once, as after a piece that didn't reach the
+    /// server: where it finds the server away, this run and the piece sent
+    /// whole end ([`SharplightClient::until_unreachable`]); where it finds
+    /// it answering, both go on.
+    fn when_unanswered(&self) -> Box<dyn FnOnce() + Send> {
+        let client = self.client.clone();
+        Box::new(move || client.piece_lost())
+    }
 }
 
 impl Drop for SpokenPiece {

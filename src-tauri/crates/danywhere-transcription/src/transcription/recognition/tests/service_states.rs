@@ -36,8 +36,9 @@ use danywhere_core::server_choice::ChosenServer;
 use danywhere_core::server_dictation::{
     self, ServerCredential, ServerNeeded, ServerNeededForModel,
 };
+use danywhere_core::server_sign::Holder;
 use danywhere_core::sharplight_server::ServerKind;
-use danywhere_core::speech_server::ServerLink;
+use danywhere_core::speech_server::{ServerDown, ServerLink};
 
 /// The test key; no key of a person's.
 const KEY: &str = "sl_test_key";
@@ -238,23 +239,82 @@ impl Rig {
         self._stub.as_ref().expect("a stub")
     }
 
-    /// A dictation of `speaking` as the app runs one; gives up after
-    /// `bound` and some room from the recording's end.
-    fn dictate(&self, model: &str, speaking: Duration, bound: Duration) -> anyhow::Result<String> {
+    /// A dictation as the app runs one, whose recording ends once the
+    /// start's ask has answered ([`Speaking::PastTheStartsAsk`]) or after a
+    /// time; gives up after `bound` and some room from the recording's end.
+    fn dictate(&self, model: &str, speaking: Speaking, bound: Duration) -> anyhow::Result<String> {
+        self.dictate_measured(model, speaking, bound).0
+    }
+
+    /// [`dictate`](Self::dictate), with how long the dictation took after
+    /// its recording's end.
+    fn dictate_measured(
+        &self,
+        model: &str,
+        speaking: Speaking,
+        bound: Duration,
+    ) -> (anyhow::Result<String>, Duration) {
         let started = Instant::now();
         self.client.before_use();
         self.test.manager.initiate_model_load(model, false);
-        std::thread::sleep(speaking.saturating_sub(started.elapsed()));
+        let length = match speaking {
+            Speaking::PastTheStartsAsk => {
+                // The start's ask runs its whole limit at most, on the
+                // computer's clock, as in the app; nothing else is waited for.
+                let limit = rhythm().models_limit + bound + ROOM;
+                assert!(
+                    within(limit, || self.client.quiet()),
+                    "the start's ask never answered"
+                );
+                self.client.others_had_their_turn();
+                // And the start's load, and what the ask's answer started
+                // (a model taken back from a server found away is loaded
+                // here while the person still speaks), for the 300 ms these
+                // tests spoke past the ask's limit at most: a load that
+                // reached the server after the ask found it away leaves the
+                // model there until the dictation's run hands it back.
+                assert!(
+                    within(limit, || self.test.manager.holder() != Holder::Loading),
+                    "the start's load never ended"
+                );
+                within(Duration::from_millis(300), || self.start_settled());
+                speaking_length()
+            }
+            Speaking::For(length) => {
+                std::thread::sleep(length.saturating_sub(started.elapsed()));
+                length
+            }
+        };
+        let ended = Instant::now();
         let (done, text) = std::sync::mpsc::channel();
         let manager = self.test.manager.clone();
         let mut settings = self.test.settings.clone();
         settings.selected_model = model.to_string();
-        let samples = (speaking.as_secs_f64() * SECOND as f64) as usize;
+        let samples = (length.as_secs_f64() * SECOND as f64) as usize;
         std::thread::spawn(move || {
             let _ = done.send(manager.transcribe(vec![0.0; samples], &settings));
         });
-        text.recv_timeout(bound + ROOM)
-            .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"))
+        let result = text
+            .recv_timeout(bound + ROOM)
+            .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"));
+        (result, ended.elapsed())
+    }
+
+    /// The dictation's start has done what it usually does while the
+    /// person speaks: no load is under way, and a model whose files are here
+    /// isn't left with a server the link found away or busy, which
+    /// `TranscriptionManager::server_away` takes it back from.
+    fn start_settled(&self) -> bool {
+        match self.test.manager.holder() {
+            Holder::Loading => false,
+            Holder::Server {
+                runs_here: true, ..
+            } => !matches!(
+                self.client.last_down(),
+                Some(ServerDown::Unreachable | ServerDown::Busy)
+            ),
+            _ => true,
+        }
     }
 
     /// The settings as the app has them: DanyWhere's service in use.
@@ -302,9 +362,20 @@ impl Rig {
     }
 }
 
-/// How long a dictation speaks: past the start's ask, which a hanging
-/// server lets run its whole limit.
-fn speaking() -> Duration {
+/// How long a dictation speaks.
+#[derive(Clone, Copy)]
+enum Speaking {
+    /// Until the start's ask answered, which a hanging server lets run its
+    /// whole limit: the recording holds [`speaking_length`] of audio.
+    PastTheStartsAsk,
+    /// This long, whatever the start's ask does meanwhile.
+    For(Duration),
+}
+
+/// How much audio a dictation past the start's ask holds: the length it
+/// spoke for when the tests waited for the ask's whole limit on the
+/// computer's clock.
+fn speaking_length() -> Duration {
     rhythm().models_limit + Duration::from_millis(300)
 }
 
@@ -321,7 +392,7 @@ fn without_files(state: State) {
     let rig = rig(&state, true);
     let model = id(ULTRA);
 
-    let result = rig.dictate(&model, speaking(), bound());
+    let result = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
 
     let error = result.expect_err(state.name);
     assert!(
@@ -375,7 +446,7 @@ fn with_files(state: State) {
     let rig = rig(&state, false);
     let model = id(ULTRA);
 
-    let result = rig.dictate(&model, speaking(), bound());
+    let result = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
 
     assert_eq!(
         result.map_err(|error| error.to_string()).as_deref(),
@@ -567,7 +638,7 @@ fn state_7_a_server_without_a_model_for_the_dictation_says_so() {
     let rig = rig(&state, true);
     let model = id(ULTRA);
     let error = rig
-        .dictate(&model, speaking(), bound())
+        .dictate(&model, Speaking::PastTheStartsAsk, bound())
         .expect_err("nothing writes it");
     assert!(error.downcast_ref::<ServerNeededForModel>().is_some());
     assert_eq!(
@@ -589,7 +660,7 @@ fn state_7_a_server_without_a_model_for_the_dictation_says_so() {
     // With the files here, this computer writes it, and nothing warns.
     let rig = rig_with_files(&state);
     assert_eq!(
-        rig.dictate(&model, speaking(), bound())
+        rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
             .map_err(|error| error.to_string())
             .as_deref(),
         Ok(RecordingRuns::TEXT)
@@ -708,12 +779,11 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
             ServerNeeded::Busy,
         );
         let rig = rig(&state, false);
-        // The pause after a busy server, shortened.
-        rig.test.manager.pause_after_refusal(Duration::from_secs(1));
+        // The pause after a busy server, on a clock the test moves.
+        let pause = Duration::from_secs(1);
+        let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
-        let started = Instant::now();
-        let text = rig.dictate(&model, speaking(), bound());
-        let lost = started.elapsed().saturating_sub(speaking());
+        let (text, lost) = rig.dictate_measured(&model, Speaking::PastTheStartsAsk, bound());
         assert_eq!(
             text.map_err(|error| error.to_string()).as_deref(),
             Ok(RecordingRuns::TEXT),
@@ -734,13 +804,18 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
             wait_until(|| rig.client.last_down().is_none()),
             "{status}: reached again"
         );
+        // The pause after a busy server ends. (Whether the model stayed here
+        // during it depends on whether the start's load came before or after
+        // the start's ask found the server busy; the tests below hold it
+        // where that is settled.)
+        clock.pass(pause);
         // Once the pause after a busy server is over, the model goes back.
         assert!(
             wait_until(|| rig.test.manager.holder() == danywhere_core::server_sign::Holder::Loading),
             "{status}: the model goes back to the server"
         );
         assert_eq!(
-            rig.dictate(&model, speaking(), bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok("from the server"),
@@ -766,16 +841,23 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             Answer::json(200, r#"{"text":"from the server"}"#),
         ]);
         let rig = rig(&state, false);
-        // The pause after a refused piece, shortened.
-        rig.test.manager.pause_after_refusal(Duration::from_secs(1));
+        // The pause after a refused piece, on a clock the test moves.
+        let pause = Duration::from_secs(1);
+        let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
         assert_eq!(
-            rig.dictate(&model, speaking(), bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok(RecordingRuns::TEXT),
             "{status}: this computer writes the first text"
         );
+        assert_eq!(
+            rig.test.manager.kept_back(),
+            Some(ServerDown::Busy),
+            "{status}: held back during the pause"
+        );
+        clock.pass(pause);
         // Once the link's ask after the busy piece found the server
         // answering, the model goes back to it at its next use.
         assert!(
@@ -783,7 +865,7 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             "{status}: the model goes back to the server"
         );
         assert_eq!(
-            rig.dictate(&model, speaking(), bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok("from the server"),
@@ -825,18 +907,24 @@ fn state_4_a_server_found_busy_while_the_piece_was_on_its_way_gets_the_model_bac
     ]);
     let rig = rig(&state, false);
     let pause = Duration::from_millis(1500);
-    rig.test.manager.pause_after_refusal(pause);
+    let clock = rig.test.manager.pause_after_refusal_moved(pause);
     let model = id(ULTRA);
 
-    let text = rig.dictate(&model, Duration::from_millis(100), bound());
+    let text = rig.dictate(&model, Speaking::For(Duration::from_millis(100)), bound());
 
     assert_eq!(
         text.map_err(|error| error.to_string()).as_deref(),
         Ok(RecordingRuns::TEXT),
         "this computer writes the text"
     );
+    assert_eq!(
+        rig.test.manager.kept_back(),
+        Some(ServerDown::Busy),
+        "held back during the pause"
+    );
+    clock.pass(pause);
     assert!(
-        within(pause + Duration::from_secs(5), || rig.test.manager.holder()
+        within(Duration::from_secs(5), || rig.test.manager.holder()
             == danywhere_core::server_sign::Holder::Loading),
         "the model goes back to the server, held by {:?}",
         rig.test.manager.holder()
@@ -859,10 +947,10 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
         .pieces(vec![Answer::json(status, BUSY)]);
         let rig = rig(&state, false);
         let pause = Duration::from_secs(4);
-        rig.test.manager.pause_after_refusal(pause);
+        let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
 
-        let first = rig.dictate(&model, speaking(), bound());
+        let first = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
         assert_eq!(
             first.map_err(|error| error.to_string()).as_deref(),
             Ok(RecordingRuns::TEXT),
@@ -902,7 +990,7 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
             "{status}: the line says this computer, and why"
         );
 
-        let second = rig.dictate(&model, speaking(), bound());
+        let second = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
 
         assert_eq!(
             second.map_err(|error| error.to_string()).as_deref(),
@@ -914,8 +1002,14 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
             refused,
             "{status}: the next dictation sent nothing to the busy server"
         );
+        assert_ne!(
+            rig.test.manager.holder(),
+            danywhere_core::server_sign::Holder::Loading,
+            "{status}: not back before the pause is over"
+        );
+        clock.pass(pause);
         assert!(
-            within(pause + Duration::from_secs(5), || rig.test.manager.holder()
+            within(Duration::from_secs(5), || rig.test.manager.holder()
                 == danywhere_core::server_sign::Holder::Loading),
             "{status}: after the pause the model goes back to the server"
         );
@@ -939,13 +1033,17 @@ fn state_4_a_busy_piece_says_nothing_of_the_next_dictation() {
     let rig = rig(&state, true);
     let model = id(ULTRA);
 
-    assert!(rig.dictate(&model, speaking(), bound()).is_err());
+    assert!(rig
+        .dictate(&model, Speaking::PastTheStartsAsk, bound())
+        .is_err());
     assert_eq!(
         server_dictation::why_not_written(Some(&rig.client), state.credential, &model),
         ServerNeeded::Busy,
         "the first dictation"
     );
-    assert!(rig.dictate(&model, speaking(), bound()).is_err());
+    assert!(rig
+        .dictate(&model, Speaking::PastTheStartsAsk, bound())
+        .is_err());
 
     assert_eq!(
         server_dictation::why_not_written(Some(&rig.client), state.credential, &model),

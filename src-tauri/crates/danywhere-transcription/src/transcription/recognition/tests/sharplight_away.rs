@@ -715,3 +715,111 @@ fn a_minute_in_three_parts_loses_no_more_than_the_whole_to_a_server_away() {
         );
     }
 }
+
+/// How long what was sent of a second while it was spoken is waited for
+/// alone before it goes out whole as well: 3.3 s, the app's own.
+fn wait_ahead() -> Duration {
+    super::super::super::ahead::answer_within(SECOND)
+}
+
+/// A dictation of a second whose piece goes out while it is spoken, beside
+/// a preview in the server, started as the app starts one: the link asks
+/// at its start and the server answers, then `meanwhile` happens before
+/// its end. What it gave, and how long after its recording ended.
+fn dictate_ahead(with: &WithSharplight, stub: &Stub, meanwhile: impl FnOnce()) -> Dictated {
+    with.test.manager.load_model(&id(ULTRA)).unwrap();
+    with.client.before_use();
+    assert!(
+        wait_until(|| matches!(
+            with.client.state(),
+            crate::server_client::LinkState::Connected(_)
+        ) && !stub.seen_at("/v1/models").is_empty()),
+        "the start's ask is answered"
+    );
+    // The answer has reached the link.
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    let mut session = with
+        .test
+        .manager
+        .begin_live_decode(&id(ULTRA), with.test.settings.clone(), true)
+        .expect("a live decode");
+    session.feed(vec![0.0; SECOND]);
+    meanwhile();
+    let ended = Instant::now();
+    let held_at_end = with.test.manager.holding_engine();
+    let text = session
+        .finish(SECOND)
+        .map_err(|error| error.to_string())
+        .map(|result| result.map(|done| done.text).unwrap_or_default());
+    let lost = ended.elapsed();
+    eprintln!("a second sent while spoken: lost {lost:?} after the recording's end");
+    Dictated {
+        text,
+        lost,
+        held_at_end,
+    }
+}
+
+/// The line dies while the person speaks: the server took the connection of
+/// the piece sent while it was spoken, and from then on answers nothing, the
+/// model list neither. Once the wait for that piece is over, the link asks
+/// for the dictation, finds the server away, and both requests end then:
+/// this computer writes the text after the wait and an ask's limit, as it
+/// did before the first answer of the two counted, and not after a run's
+/// whole limit (a minute).
+#[test]
+fn a_line_that_dies_while_spoken_costs_the_wait_and_one_ask() {
+    let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+    let stub = stub.unwrap();
+    let never = Duration::from_secs(600);
+
+    let dictated = dictate_ahead(&with, &stub, || {
+        stub.answer("/v1/models", vec![Answer::json(200, MODELS).after(never)]);
+        stub.answer(
+            "/v1/audio/transcriptions",
+            vec![Answer::json(200, r#"{"text":"late"}"#).after(never)],
+        );
+    });
+
+    assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
+    assert_eq!(dictated.held_at_end, Some(Engine::Server));
+    let bound = wait_ahead() + rhythm().models_limit + ROOM;
+    assert!(dictated.lost <= bound, "lost {:?}", dictated.lost);
+    assert!(
+        with.said_so(),
+        "a notice says that the server didn't write it"
+    );
+    assert!(
+        stub.seen_at("/v1/audio/transcriptions").len() <= 2,
+        "the piece went out twice at most"
+    );
+}
+
+/// A line that is slow but alive: the model list answers, the piece takes
+/// five seconds. The link's ask after the wait finds the server there,
+/// nothing ends, and the late text counts as soon as it comes.
+#[test]
+fn a_slow_line_that_lives_gives_its_late_text() {
+    let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+    let stub = stub.unwrap();
+    let slow = Duration::from_secs(5);
+
+    let dictated = dictate_ahead(&with, &stub, || {
+        stub.answer(
+            "/v1/audio/transcriptions",
+            vec![Answer::json(200, &format!(r#"{{"text":"{SERVER_TEXT}"}}"#)).after(slow)],
+        );
+    });
+
+    assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
+    assert!(dictated.lost <= slow + ROOM, "lost {:?}", dictated.lost);
+    assert!(!with.said_so(), "nobody is told");
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    assert!(stub.seen_at("/v1/audio/transcriptions").len() <= 2);
+    assert_eq!(
+        stub.seen_at("/v1/models").len(),
+        2,
+        "the dictation's start asked, and the link once more after the wait"
+    );
+}

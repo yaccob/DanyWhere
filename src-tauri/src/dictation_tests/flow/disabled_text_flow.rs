@@ -157,16 +157,17 @@ fn a_failed_instruction_leaves_the_text_new() {
 }
 
 /// Speech the detector heard before the key whose transcript came back
-/// empty is a dictation that failed, not one that wasn't there: the
-/// instruction doesn't fall back on the disabled text, and asks as it would
-/// without it. Only a pause, or no audio at all, takes it again.
+/// empty (a noise beside the start sound, a made-up text dropped by
+/// `speech_pace`) leaves the instruction alone, as a pause does: it works on
+/// the disabled text once more, as the text worked on last (A226). Seen
+/// three times in a row on a Mac on 2026-12-17, where nothing came out.
 #[test]
-fn speech_before_the_key_that_gave_no_word_leaves_the_disabled_text_alone() {
+fn speech_before_the_key_that_gave_no_word_takes_the_disabled_text_again() {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
     try_once(&collection);
     // 400 ms of voice, which the model made nothing of.
-    let (_, request) = instruction_on(
+    let (ports, request) = instruction_on(
         collection.clone(),
         section_with_voice(PAUSE, 25),
         "",
@@ -175,11 +176,70 @@ fn speech_before_the_key_that_gave_no_word_leaves_the_disabled_text_alone() {
         None,
     );
     let request = request.expect("a request");
-    assert!(!request.contains(MAIL), "{request}");
+    assert!(request.contains(MAIL), "{request}");
+    assert!(
+        request.contains("name=\"last_text\" role=\"reference\""),
+        "{request}"
+    );
+    let events = ports.take_events();
+    assert_eq!(pasted(&events), [TRANSLATED]);
+    assert!(raised(&events).is_empty(), "{events:?}");
     assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
-    // No audio before the key at all: it takes it again.
+    // White space only is no word either.
+    let (_, request) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 25),
+        " \n",
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    assert!(request.expect("a request").contains(MAIL));
+    // No audio before the key at all: it takes it again, as before.
     let (_, request) = instruction_on(collection.clone(), tone(0), "", TRANSLATE, POLISHED, None);
     assert!(request.expect("a request").contains(MAIL));
+}
+
+/// The same with text that is still new: it went along before already, as
+/// the text to work on, and is disabled once the result went in.
+#[test]
+fn speech_before_the_key_that_gave_no_word_works_on_new_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    let (ports, request) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 25),
+        "",
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    let request = request.expect("a request");
+    assert!(request.contains(MAIL), "{request}");
+    assert!(request.contains("name=\"text\" role=\"text\""), "{request}");
+    assert_eq!(pasted(&ports.take_events()), [TRANSLATED]);
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+}
+
+/// Speech before the key that the model wrote a text of is a dictation: the
+/// instruction works on it, and the disabled text stays out.
+#[test]
+fn speech_before_the_key_with_a_word_leaves_the_disabled_text_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    try_once(&collection);
+    let (_, request) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 25),
+        "Bis morgen.",
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    let request = request.expect("a request");
+    assert!(request.contains("Bis morgen."), "{request}");
+    assert!(!request.contains(MAIL), "{request}");
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
 }
 
 /// An instruction alone on the disabled text whose post-processing failed:

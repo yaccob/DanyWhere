@@ -389,29 +389,39 @@ impl HistoryManager {
             other => other?,
         }
 
+        // DanyWhere: what lies beside the migrations goes in one transaction.
+        // Each statement on its own was a transaction of its own, with its
+        // journal written, flushed and deleted: about 40 for a new database,
+        // which on Windows wait many milliseconds each for the disk.
+        let tx = conn.transaction()?;
         // Not a migration: a higher user_version makes released builds refuse
         // the database, while an extra nullable column is invisible to them.
+        let mut added = Vec::new();
         for column in ADDED_COLUMNS {
-            if !Self::has_column(conn, column)? {
-                conn.execute(
+            if !Self::has_column(&tx, column)? {
+                tx.execute(
                     &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
                     [],
                 )?;
-                info!("Added the {column} column to transcription history");
+                added.push(*column);
             }
         }
         // DanyWhere: the collected context's pieces, in tables of their own
         // beside the entries (`context_piece_history`).
-        crate::context_piece_history::create_schema(conn)?;
+        crate::context_piece_history::create_schema(&tx)?;
         // DanyWhere: and the text pieces a dictation put in, beside them
         // (`text_piece_history`).
-        crate::text_piece_history::create_schema(conn)?;
+        crate::text_piece_history::create_schema(&tx)?;
+        tx.commit()?;
+        for column in added {
+            info!("Added the {column} column to transcription history");
+        }
         // DanyWhere: and the index History's choice "Profile" reads
-        // (`history_query`). Every query is right without it, only slower,
-        // so a failure never keeps History from opening: making it reads
-        // every row, and one damaged entry, a full disk or a file that
-        // can't be written would otherwise set the whole History aside or
-        // leave it unavailable. The next start tries again.
+        // (`history_query`), outside that transaction: every query is right
+        // without it, only slower, so a failure never keeps History from
+        // opening: making it reads every row, and one damaged entry, a full
+        // disk or a file that can't be written would otherwise set the whole
+        // History aside or leave it unavailable. The next start tries again.
         if let Err(e) = crate::history_query::create_profile_index(conn) {
             warn!("History's index of profiles couldn't be made ({e}); the choice \"Profile\" reads the rows");
         }

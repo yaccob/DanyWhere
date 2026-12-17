@@ -101,15 +101,15 @@ impl HeardBefore {
     }
 
     /// Whether something was said before the key, with `text` what its
-    /// transcription gave: never in a pause; always where the detector
-    /// heard speech, also where the model gave nothing back (a dictation
-    /// that failed, not one that wasn't there); without a detector, where
-    /// the model wrote something.
+    /// transcription gave: never in a pause; elsewhere only where the model
+    /// wrote something. Speech the detector heard that gave no word (a
+    /// noise beside the start sound, or a text `speech_pace` dropped as
+    /// made up) leaves the instruction alone, so it works on the collected
+    /// text, the disabled text too (A226).
     pub fn said(self, text: &str) -> bool {
         match self {
             Self::Nothing | Self::Pause { .. } => false,
-            Self::Speech => true,
-            Self::NotJudged => !text.trim().is_empty(),
+            Self::Speech | Self::NotJudged => !text.trim().is_empty(),
         }
     }
 }
@@ -1004,11 +1004,16 @@ mod tests {
         assert!(!nothing.speech_beside_own_sound(Some(0)));
     }
 
-    /// Speech the detector heard counts as said, whatever the model made of
-    /// it; a pause never does.
+    /// Something counts as said before the key only where the model wrote
+    /// a text of it: speech the detector heard that gave no word, or whose
+    /// made-up text was dropped (`speech_pace`), leaves the instruction as
+    /// alone as a pause does, so it works on the collected text (A226); a
+    /// pause never counts, whatever the model would make of it.
     #[test]
     fn what_counts_as_said_before_the_key() {
-        assert!(HeardBefore::Speech.said(""));
+        assert!(!HeardBefore::Speech.said(""));
+        assert!(!HeardBefore::Speech.said(" \n "));
+        assert!(HeardBefore::Speech.said("Ja."));
         assert!(!HeardBefore::Pause { voice_ms: 64 }.said("Ja."));
         assert!(!HeardBefore::Nothing.said(""));
         assert!(!HeardBefore::Pause { voice_ms: 0 }.is_transcribed());
