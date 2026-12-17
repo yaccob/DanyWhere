@@ -253,12 +253,13 @@ impl StartReport for FakeReport {
     fn ready(&self) {
         note(&self.0, Did::Ready);
     }
-    fn start_sound(&self, settings: &AppSettings) {
+    fn start_sound(&self, settings: &AppSettings) -> bool {
         note(&self.0, Did::StartSound);
         self.1
             .lock()
             .unwrap()
             .push(("start_sound", settings.selected_model.clone()));
+        settings.audio_feedback
     }
     fn mute(&self) {
         note(

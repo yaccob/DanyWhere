@@ -16,6 +16,7 @@ use log::debug;
 use crate::app_profiles::{OverlayProfile, StartChoice};
 use crate::decode_policy::{live_decode, LiveDecode, VadPolicy};
 use crate::delivery::InputSourceHold;
+use crate::dictation_flow::after_start_sound::StartSound;
 use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
@@ -411,6 +412,10 @@ pub trait Microphone: Send + Sync {
     /// settings raise it (`raise_microphone_level`), once its recording
     /// runs.
     fn raise_input_level(&self, generation: u64);
+    /// DanyWhere: notes how the start sound of the recording that got
+    /// readiness `generation` stands, for the cut of an instruction
+    /// (`dictation_flow::after_start_sound`); nothing once another began.
+    fn note_start_sound(&self, _generation: u64, _sound: StartSound) {}
 }
 
 /// What the user sees and hears of a dictation that starts: overlay,
@@ -438,8 +443,9 @@ pub trait StartReport: Send + Sync {
     /// The microphone delivers: the overlay stops arming.
     fn ready(&self);
     /// The start sound, as the dictation's `settings` say; returns once it
-    /// has played.
-    fn start_sound(&self, settings: &AppSettings);
+    /// has played. `true`: it played whole (`false`: sounds off, no file, a
+    /// device that failed or stopped taking it).
+    fn start_sound(&self, settings: &AppSettings) -> bool;
     /// Mutes the system's sound for the recording that starts, before its
     /// microphone opens; asked only when the dictation's settings mute
     /// while recording.
@@ -950,7 +956,25 @@ fn give_cues_when_ready(
             if heard {
                 report.lift_mute();
             }
-            report.start_sound(&settings);
+            // DanyWhere: its end by the monotonic clock, taken the moment
+            // the player returns, before the mute comes back
+            // (`after_start_sound`).
+            let asked = Instant::now();
+            if settings.audio_feedback {
+                microphone.note_start_sound(generation, StartSound::Playing { asked });
+            }
+            let played = report.start_sound(&settings);
+            microphone.note_start_sound(
+                generation,
+                if played {
+                    StartSound::Ended {
+                        asked,
+                        ended: Instant::now(),
+                    }
+                } else {
+                    StartSound::NotPlayed
+                },
+            );
             if heard {
                 report.put_mute_back();
             }
@@ -1572,7 +1596,9 @@ mod tests {
         fn collected_context(&self, _goes: bool) {}
         fn overlay(&self, _overlay: StartOverlay) {}
         fn ready(&self) {}
-        fn start_sound(&self, _settings: &AppSettings) {}
+        fn start_sound(&self, _settings: &AppSettings) -> bool {
+            false
+        }
         fn mute(&self) {}
         fn unmute(&self) {}
         fn lift_mute(&self) {}

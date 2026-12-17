@@ -328,6 +328,9 @@ enum Effect {
     BeginInstruction {
         binding_id: String,
         instruction_id: String,
+        /// DanyWhere: the moment of the key's press, by the edge's own
+        /// stamp, for the section before it (`after_start_sound`).
+        pressed_at: Instant,
     },
     /// DanyWhere: a tap-through press began: only the microphone opens,
     /// nothing shows or sounds (user, 2026-12-06, T1 (2)).
@@ -589,6 +592,7 @@ impl CoordinatorState {
         Some(Effect::BeginInstruction {
             binding_id,
             instruction_id: instruction_id.to_string(),
+            pressed_at: now,
         })
     }
 
@@ -1565,8 +1569,14 @@ pub trait EffectRunner: Send + 'static {
     /// ends its hold itself (`dictation_flow`).
     fn recording_cancelled(&mut self) {}
     /// The recording of `binding_id` goes on to a spoken instruction with
-    /// instruction key `instruction_id`; whether it was cut (STUB).
-    fn begin_instruction(&mut self, _binding_id: &str, _instruction_id: &str) -> bool {
+    /// instruction key `instruction_id`, pressed at `pressed_at`; whether
+    /// it was cut (STUB).
+    fn begin_instruction(
+        &mut self,
+        _binding_id: &str,
+        _instruction_id: &str,
+        _pressed_at: Instant,
+    ) -> bool {
         false
     }
     /// DanyWhere: handling a command panicked; the take it was about is
@@ -1818,8 +1828,9 @@ fn run_effect(
         Effect::BeginInstruction {
             binding_id,
             instruction_id,
+            pressed_at,
         } => {
-            let began = runner.begin_instruction(&binding_id, &instruction_id);
+            let began = runner.begin_instruction(&binding_id, &instruction_id, pressed_at);
             state.on_instruction_result(began);
         }
         Effect::StartSecret {

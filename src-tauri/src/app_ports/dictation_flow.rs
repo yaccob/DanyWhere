@@ -154,6 +154,10 @@ impl Transcribe for AppPorts {
         })
     }
 
+    fn start_sound(&self) -> danywhere_core::dictation_flow::after_start_sound::StartSound {
+        self.rm.start_sound()
+    }
+
     fn voice_of_own_sound(
         &self,
         samples: &[f32],
@@ -660,7 +664,7 @@ impl Report for AppPorts {
             .name("instruction-sound".into())
             .spawn(move || {
                 rm.lift_mute();
-                play_feedback_sound_blocking(&paths, &settings, SoundType::Instruction);
+                let _ = play_feedback_sound_blocking(&paths, &settings, SoundType::Instruction);
                 rm.put_mute_back();
             });
         if let Err(error) = spawned {
@@ -911,6 +915,7 @@ pub fn begin_instruction(
     settings: AppSettings,
     binding_id: &str,
     instruction_key_id: &str,
+    pressed_at: std::time::Instant,
 ) -> bool {
     let streaming = app
         .state::<Arc<danywhere_transcription::transcription::TranscriptionManager>>()
@@ -927,6 +932,7 @@ pub fn begin_instruction(
             session,
             binding_id,
             key_id: instruction_key_id,
+            pressed_at,
             use_streaming_overlay: danywhere_core::dictation_snapshot::should_use_streaming_overlay(
                 settings.overlay_style,
                 streaming,

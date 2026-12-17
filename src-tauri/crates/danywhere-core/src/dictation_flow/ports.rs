@@ -137,7 +137,7 @@ impl Recording {
     }
 
     /// DanyWhere: how many milliseconds of it the detector heard a voice in.
-    fn voice_ms(&self) -> usize {
+    pub(super) fn voice_ms(&self) -> usize {
         let voiced = if self.speech {
             self.timeline.voiced_samples().unwrap_or(0)
         } else {
@@ -324,6 +324,12 @@ pub trait Transcribe {
     /// section; `stop_recording` later gives the instruction. No sound, no
     /// change to the mute. `None`: no recording of `binding_id` to cut.
     fn split_recording(&self, binding_id: &str) -> Option<Recording>;
+    /// DanyWhere: the start sound of the recording that runs, as the thread
+    /// that played it noted it (the recorder's `start_sound`), read at the
+    /// cut for an instruction (`after_start_sound`).
+    fn start_sound(&self) -> super::after_start_sound::StartSound {
+        super::after_start_sound::StartSound::NotPlayed
+    }
     /// DanyWhere: how many milliseconds of the voice the recording's own
     /// detector hears in `samples`, a section of this dictation's
     /// recording, the app's own `sound` accounts for, as the dictation's

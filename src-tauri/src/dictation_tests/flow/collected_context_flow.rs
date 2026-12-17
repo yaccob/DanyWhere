@@ -612,6 +612,7 @@ fn instruction_alone_ended(ports: &FakePorts, snapshot: DictationSnapshot) {
             session: 1,
             binding_id: START,
             key_id: "instruction_1795300000001",
+            pressed_at: Instant::now(),
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context: false,

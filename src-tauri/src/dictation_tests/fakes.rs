@@ -173,6 +173,9 @@ pub struct Script {
     /// DanyWhere: how long the app's own sounds play
     /// (`Transcribe::own_sound_ms`): the marimba's half a second.
     pub own_sound_ms: Option<usize>,
+    /// DanyWhere: the start sound as the recording noted it at the cut
+    /// (`Transcribe::start_sound`).
+    pub start_sound: danywhere_core::dictation_flow::after_start_sound::StartSound,
     /// The language the text section was transcribed in.
     pub text_language: Option<LanguageDecision>,
     /// Holds the text section's transcription until opened.
@@ -332,6 +335,7 @@ impl Default for Script {
             own_sound_places: Vec::new(),
             sent_ahead: None,
             own_sound_ms: Some(520),
+            start_sound: Default::default(),
             text_language: None,
             hold_text_section: None,
             hold_transcription: None,
@@ -1068,6 +1072,10 @@ impl Transcribe for FakePorts {
             .iter()
             .find(|(played, _)| *played == sound)
             .map(|(_, left)| *left)
+    }
+
+    fn start_sound(&self) -> danywhere_core::dictation_flow::after_start_sound::StartSound {
+        self.script().start_sound
     }
 
     fn own_sound_ms(

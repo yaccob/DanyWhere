@@ -65,6 +65,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
             session: 1,
             binding_id: START,
             key_id: KEY,
+            pressed_at: Instant::now(),
             settings: danywhere_core::settings::AppSettings::default(),
             use_streaming_overlay: streaming,
             sends_context: false,

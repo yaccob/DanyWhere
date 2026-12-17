@@ -10,6 +10,7 @@ use crate::audio_toolkit::{CaptureSink, CaptureVad, SpeechScorer, VoiceActivityD
 use crate::helpers::clamshell;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::decode_policy::VadPolicy;
+use danywhere_core::dictation_flow::after_start_sound::StartSound;
 use danywhere_core::dictation_flow::ports::RecordingFault;
 use danywhere_core::dictation_microphone::MicrophoneChoice;
 use danywhere_core::events::{CoreEvent, EventSink};
@@ -439,6 +440,9 @@ pub struct AudioRecordingManager {
     /// stopped or cancelled. This prevents a slow device from producing a late
     /// "ready" indication for a session the user already ended.
     capture_generation: Arc<AtomicU64>,
+    /// DanyWhere: the start sound of the recording that got readiness of
+    /// this generation, as its cues noted it (`note_start_sound`).
+    start_sound: Arc<Mutex<(u64, StartSound)>>,
     /// Resolution of a *named* microphone (selected or clamshell) to its
     /// recorder device ID, cached so on-demand recording starts skip an extra
     /// device enumeration. Keyed by the resolved name, so a settings change
@@ -556,6 +560,7 @@ impl AudioRecordingManager {
             cancel_generation: Arc::new(AtomicU64::new(0)),
             recording_active: Arc::new(AtomicBool::new(false)),
             capture_generation: Arc::new(AtomicU64::new(0)),
+            start_sound: Arc::default(),
             cached_device: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
             last_heard_speech: Arc::new(AtomicBool::new(false)),
@@ -1403,6 +1408,16 @@ impl AudioRecordingManager {
         self.capture_generation.load(Ordering::Acquire) == generation
     }
 
+    /// DanyWhere: the start sound of the recording that runs, as its cues
+    /// noted it; [`StartSound::NotPlayed`] for none noted for it.
+    pub fn start_sound(&self) -> StartSound {
+        let noted = *self.start_sound.lock().unwrap();
+        match noted {
+            (generation, sound) if self.is_recording_readiness_current(generation) => sound,
+            _ => StartSound::NotPlayed,
+        }
+    }
+
     pub fn cancel_generation(&self) -> u64 {
         self.cancel_generation.load(Ordering::Acquire)
     }
@@ -1632,6 +1647,13 @@ impl danywhere_core::dictation_start::Microphone for AudioRecordingManager {
 
     fn raise_input_level(&self, generation: u64) {
         AudioRecordingManager::raise_input_level(self, generation)
+    }
+
+    fn note_start_sound(&self, generation: u64, sound: StartSound) {
+        let mut noted = self.start_sound.lock().unwrap();
+        if self.is_recording_readiness_current(generation) {
+            *noted = (generation, sound);
+        }
     }
 }
 
