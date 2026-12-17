@@ -9,6 +9,7 @@ import type {
   EntryWindowContext,
   HistoryEntry,
   HistorySearchQuery,
+  ProfileFilter,
 } from "@/bindings";
 import {
   windowParts,
@@ -20,7 +21,9 @@ import {
  * filters ★, ✨ and "with an instruction", which the backend applies over
  * the whole history like the text. `app` is searched in the app an entry
  * was dictated in, `title` in its window's title or in the name of a
- * transcribed file. */
+ * transcribed file. `profile` is the choice "Profile" (`profileChoice.ts`):
+ * the profile an entry's dictation ended in, by its id, or `null` for
+ * every one. */
 export type SearchFields = {
   text: string;
   app: string;
@@ -31,6 +34,7 @@ export type SearchFields = {
   saved: boolean;
   post_processed: boolean;
   with_instruction: boolean;
+  profile: ProfileFilter | null;
 };
 
 export const EMPTY_SEARCH: SearchFields = {
@@ -43,6 +47,7 @@ export const EMPTY_SEARCH: SearchFields = {
   saved: false,
   post_processed: false,
   with_instruction: false,
+  profile: null,
 };
 
 /** How long typing has to pause before History searches. */
@@ -56,7 +61,8 @@ export const isSearchActive = (fields: SearchFields): boolean =>
   fields.title.length > 0 ||
   fields.saved ||
   fields.post_processed ||
-  fields.with_instruction;
+  fields.with_instruction ||
+  fields.profile !== null;
 
 /** The backend's query: the fields, within the "same window" filter or the
  * "same app" filter if one is set. */

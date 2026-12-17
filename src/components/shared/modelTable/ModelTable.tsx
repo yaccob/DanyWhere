@@ -70,10 +70,16 @@ export interface TableSection {
   /** Shown in the sticky heads while scrolled under them, else as a divider label. */
   label: React.ReactNode;
   rows: TableModel[];
+  /** Its name in words, for a screen reader: with it the section is a
+   * heading, and its rows are a group of that name. */
+  name?: string;
   /** Small print over its rows. */
   note?: React.ReactNode;
   /** Under its rows (the Models page's empty note, Show more). */
   after?: React.ReactNode;
+  /** Buttons beside its label (the Models page's rescan), never hidden
+   * from a screen reader with the label in the heads. */
+  tools?: React.ReactNode;
 }
 
 /** A section's small print, indented to align with the names column. */
@@ -126,7 +132,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const headsRef = useRef<HTMLDivElement>(null);
-  const empty = !sections.some((s) => s.rows.length);
+  // A section with a note says something without rows (the server's
+  // group while nobody knows what it offers).
+  const empty = !sections.some((s) => s.rows.length || s.note);
+  const filtering = filters.preview || filters.translate || filters.wordLists;
   const actions = !!actionsHead;
   // DanyWhere: the overlay of the page's scope (the settings in use outside
   // the settings pages, as in onboarding).
@@ -347,9 +356,17 @@ export const ModelTable: React.FC<ModelTableProps> = ({
               {/* Keyed by section: a new name mounts and fades in. */}
               <span
                 key={heading?.key}
-                className={`flex min-w-0 items-center truncate motion-safe:animate-fade ${CODE_CLASS}`}
+                className={`flex min-w-0 items-center motion-safe:animate-fade ${CODE_CLASS}`}
               >
-                {heading?.label}
+                {/* A named section says its name as a heading in the list;
+                    its tools stay. */}
+                <span
+                  aria-hidden={heading?.name ? true : undefined}
+                  className="flex min-w-0 items-center truncate"
+                >
+                  {heading?.label}
+                </span>
+                {heading?.tools}
               </span>
               <Codes langs={grading.langs} />
               {actions && (
@@ -369,7 +386,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
             onPointerMove={() => highlighted && setHighlighted(null)}
             className="relative flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pt-[20px] scroll-pb-[12px] px-[6px] pb-[6px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-more:[mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent_calc(100%-6px))]"
           >
-            {empty && (
+            {/* DanyWhere: nothing to say where nobody searched or
+                filtered (a computer that runs no speech models, without a
+                server and without models). */}
+            {empty && (filters.query.trim() || filtering) && (
               <div className="px-[12px] py-[28px] text-center text-small text-ink-2">
                 {filters.query.trim()
                   ? t("modelTable.noMatch", {
@@ -382,21 +402,39 @@ export const ModelTable: React.FC<ModelTableProps> = ({
               sections.map((s, i) => (
                 <section key={s.key} className="flex-none">
                   {/* The first section's name lives in the heads; later ones get a divider. */}
-                  {i > 0 && (
+                  {i > 0 ? (
                     <div
                       data-section={s.key}
                       className={`${rowGrid(actions)} -mx-[6px] mt-[6px] h-[33px] border-t border-line px-[20px]`}
                     >
                       <span />
                       <span
-                        className={`flex min-w-0 items-center truncate ${CODE_CLASS}`}
+                        className={`flex min-w-0 items-center ${CODE_CLASS}`}
                       >
-                        {s.label}
+                        <span
+                          role={s.name ? "heading" : undefined}
+                          aria-level={s.name ? 3 : undefined}
+                          className="flex min-w-0 items-center truncate"
+                        >
+                          {s.label}
+                        </span>
+                        {s.tools}
                       </span>
                     </div>
+                  ) : (
+                    s.name && (
+                      <span role="heading" aria-level={3} className="sr-only">
+                        {s.name}
+                      </span>
+                    )
                   )}
                   {s.note && <Note>{s.note}</Note>}
-                  <div className="flex flex-col gap-[4px]">
+                  <div
+                    role={s.name ? "group" : undefined}
+                    aria-label={s.name}
+                    data-note={typeof s.note === "string" ? s.note : undefined}
+                    className="flex flex-col gap-[4px]"
+                  >
                     {s.rows.map(renderRow)}
                   </div>
                   {s.after}

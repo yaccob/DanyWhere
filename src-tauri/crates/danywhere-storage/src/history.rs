@@ -406,6 +406,15 @@ impl HistoryManager {
         // DanyWhere: and the text pieces a dictation put in, beside them
         // (`text_piece_history`).
         crate::text_piece_history::create_schema(conn)?;
+        // DanyWhere: and the index History's choice "Profile" reads
+        // (`history_query`). Every query is right without it, only slower,
+        // so a failure never keeps History from opening: making it reads
+        // every row, and one damaged entry, a full disk or a file that
+        // can't be written would otherwise set the whole History aside or
+        // leave it unavailable. The next start tries again.
+        if let Err(e) = crate::history_query::create_profile_index(conn) {
+            warn!("History's index of profiles couldn't be made ({e}); the choice \"Profile\" reads the rows");
+        }
 
         Ok(())
     }

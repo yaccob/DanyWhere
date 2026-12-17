@@ -282,7 +282,9 @@ export const EntryContextInfo: React.FC<{
 };
 
 /** The way back from a filtered list to the whole History. */
-const ShowAllButton: React.FC<{ onClear: () => void }> = ({ onClear }) => {
+export const ShowAllButton: React.FC<{ onClear: () => void }> = ({
+  onClear,
+}) => {
   const { t } = useTranslation();
   return (
     <button

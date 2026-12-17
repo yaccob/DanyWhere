@@ -7,6 +7,7 @@ import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
 import { SOURCE_CODE_URL, UPSTREAM_URL } from "../../../lib/constants/branding";
 import { commands } from "@/bindings";
+import { ProblemReportRow } from "./ProblemReport";
 
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -85,6 +86,9 @@ export const AboutSettings: React.FC = () => {
             {t("settings.about.sourceCode.button")}
           </Button>
         </SettingContainer>
+
+        {/* DanyWhere: a report to GitHub with what helps us filled in. */}
+        <ProblemReportRow />
 
         <SettingContainer
           title={t("settings.about.licenses.title")}

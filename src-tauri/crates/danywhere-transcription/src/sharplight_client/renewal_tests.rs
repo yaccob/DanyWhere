@@ -6,7 +6,7 @@
 //! nothing, and a key the person typed is never asked again.
 
 use super::stub::{Answer, Request, Stub};
-use super::tests::{connected, file_of, until, LIMIT, MODELS};
+use super::tests::{connected, file_of, pass, until, LIMIT, MODELS};
 use super::*;
 use danywhere_core::recognition::{RunEngine, RunError, RunRequest};
 use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
@@ -124,15 +124,11 @@ fn tokens_at(stub: &Stub, path: &str) -> Vec<String> {
         .collect()
 }
 
-/// A link in the app's rhythm, a thousand times faster: it asks by itself
-/// only where the app's link would, never in a fixed rhythm.
+/// A link in the app's rhythm on a clock the test moves: it asks by itself
+/// only where the app's link would, never in a fixed rhythm, and only once
+/// the test moves its clock.
 fn link_to(stub: &Stub, source: &Arc<Renewing>) -> SharplightClient {
-    link_in(Rhythm::APP.faster(1000), stub, source)
-}
-
-/// [`link_to`] in `rhythm`.
-fn link_in(rhythm: Rhythm, stub: &Stub, source: &Arc<Renewing>) -> SharplightClient {
-    let client = SharplightClient::start_with(rhythm);
+    let client = moved_link();
     client.set_target(SharplightTarget::signed_in(
         &stub.base(),
         Arc::clone(source) as Arc<dyn BearerSource>,
@@ -148,10 +144,15 @@ fn asked_once(client: &SharplightClient) -> bool {
     client.0.status.borrow().asked_at.is_some()
 }
 
-/// Nothing more reaches `path` for half a second: no loop, nothing asked in
-/// the background.
-fn stays_at(stub: &Stub, path: &str, count: usize) {
-    std::thread::sleep(Duration::from_millis(500));
+/// A link in the app's rhythm on a clock the test moves, set to nothing.
+fn moved_link() -> SharplightClient {
+    SharplightClient::start_moved(Rhythm::APP, None).0
+}
+
+/// Nothing more reaches `path` in five hours of `client`'s clock: no loop,
+/// nothing asked in the background.
+fn stays_at(client: &SharplightClient, stub: &Stub, path: &str, count: usize) {
+    pass(client, &client.clock(), Duration::from_secs(5 * 60 * 60));
     assert_eq!(
         stub.seen_at(path).len(),
         count,
@@ -175,7 +176,11 @@ fn a_refused_token_is_renewed_once_and_the_model_list_asked_again() {
     assert_eq!(fault_of(&client), None);
 
     // A dictation's start asks with the renewed token, which is taken.
-    std::thread::sleep(Duration::from_millis(40));
+    pass(
+        &client,
+        &client.clock(),
+        FRESH_FOR_USE + Duration::from_secs(1),
+    );
     client.before_use();
     until("asked for the dictation", || {
         stub.seen_at("/v1/models").len() == 3
@@ -207,7 +212,7 @@ fn a_renewed_token_refused_again_stands_as_a_401_did_and_keeps_the_sign_in() {
     assert_eq!(fault_of(&client), None);
     assert_eq!(source.held(), Some("slt_2".to_string()));
     // No loop, nothing asked in the background.
-    stays_at(&stub, "/v1/models", 2);
+    stays_at(&client, &stub, "/v1/models", 2);
 }
 
 #[test]
@@ -221,8 +226,9 @@ fn a_renewal_that_fails_says_why_and_not_that_the_server_refuses() {
         let source = Renewing::new();
         source.renewal_fails(fault);
         // A server not reached or busy is asked again in the retry rhythm,
-        // here after half a second: the first ask alone is looked at.
-        let client = link_in(Rhythm::APP.faster(10), &stub, &source);
+        // once the test moves the link's clock: the first ask alone is
+        // looked at.
+        let client = link_to(&stub, &source);
         until("asked", || asked_once(&client));
         assert_eq!(client.state(), LinkState::Down(down), "{fault:?}");
         assert_eq!(fault_of(&client), Some(fault));
@@ -241,7 +247,7 @@ fn a_key_the_person_typed_is_never_asked_again_after_a_refusal() {
         &["sl_typed_key"],
         Answer::json(200, MODELS),
     );
-    let client = SharplightClient::start_with(Rhythm::APP.faster(1000));
+    let client = moved_link();
     client.set_target(SharplightTarget::from_settings(
         &stub.base(),
         "sl_typed_key",
@@ -252,7 +258,7 @@ fn a_key_the_person_typed_is_never_asked_again_after_a_refusal() {
         LinkState::Down(Down::Refused(Refused::Unauthorized))
     );
     assert_eq!(fault_of(&client), None);
-    stays_at(&stub, "/v1/models", 1);
+    stays_at(&client, &stub, "/v1/models", 1);
 }
 
 #[test]
@@ -273,7 +279,7 @@ fn a_403_is_no_reason_to_renew() {
         client.state(),
         LinkState::Down(Down::Refused(Refused::Unauthorized))
     );
-    stays_at(&stub, "/v1/models", 1);
+    stays_at(&client, &stub, "/v1/models", 1);
 }
 
 #[test]
@@ -285,13 +291,11 @@ fn a_401_page_of_something_in_between_renews_nothing_for_the_model_list() {
     until("asked", || asked_once(&client));
     assert_eq!(client.state(), LinkState::Down(Down::Unreachable));
     assert_eq!(source.renewals(), 0);
-    // A server not reached is asked again in the link's rhythm, a thousand
-    // times faster here, but never with another token.
+    // A server not reached is asked again in the link's rhythm, at 5, 15,
+    // 35, 75, 155 and 315 s, but never with another token.
+    pass(&client, &client.clock(), Duration::from_secs(10 * 60));
     let tokens = tokens_at(&stub, "/v1/models");
-    assert!(
-        !tokens.is_empty() && tokens.iter().all(|token| token == "slt_1"),
-        "{tokens:?}"
-    );
+    assert_eq!(tokens, ["slt_1"; 7]);
 }
 
 /// The sign-in the refused token came from is no longer the one in use
@@ -310,7 +314,7 @@ fn a_refusal_after_the_sign_in_changed_stands_without_another_token() {
         LinkState::Down(Down::Refused(Refused::Unauthorized))
     );
     assert_eq!(source.renewals(), 1);
-    stays_at(&stub, "/v1/models", 1);
+    stays_at(&client, &stub, "/v1/models", 1);
 }
 
 // --- A piece of a dictation ------------------------------------------------
@@ -362,7 +366,7 @@ fn a_piece_refused_again_after_the_renewal_keeps_the_audio_and_the_sign_in() {
     assert_eq!(client.refused_piece(), Some(ServerDown::Unauthorized));
     assert_eq!(fault_of(&client), None);
     assert!(source.held().is_some());
-    stays_at(&stub, PIECES, 2);
+    stays_at(&client, &stub, PIECES, 2);
 }
 
 #[test]
@@ -399,7 +403,7 @@ fn a_piece_with_a_typed_key_is_refused_once_as_today() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     refusing(&stub, PIECES, &["sl_typed_key"], Answer::json(200, TEXT));
-    let client = SharplightClient::start_with(Rhythm::APP.faster(1000));
+    let client = moved_link();
     client.set_target(SharplightTarget::from_settings(
         &stub.base(),
         "sl_typed_key",
@@ -411,7 +415,7 @@ fn a_piece_with_a_typed_key_is_refused_once_as_today() {
         Err(RunError::Failed(reason)) => assert!(reason.contains("401"), "{reason}"),
         other => panic!("{other:?}"),
     }
-    stays_at(&stub, PIECES, 1);
+    stays_at(&client, &stub, PIECES, 1);
 }
 
 // --- A recording's live words ---------------------------------------------
@@ -498,7 +502,7 @@ fn a_live_stream_refused_again_shows_no_words_and_keeps_the_sign_in() {
     let mut stream = stream_on(&client, &got);
     stream.feed(&[0.1; 320]);
     until("refused twice", || stub.seen_at(PIECES).len() == 2);
-    stays_at(&stub, PIECES, 2);
+    stays_at(&client, &stub, PIECES, 2);
     assert!(got.lock().unwrap().is_empty());
     assert_eq!(source.renewals(), 1);
     assert_eq!(source.held(), Some("slt_2".to_string()));
@@ -516,7 +520,7 @@ fn a_live_handshake_answered_by_a_page_in_between_renews_nothing() {
     let mut stream = stream_on(&client, &got);
     stream.feed(&[0.1; 320]);
     until("the handshake", || stub.seen_at(PIECES).len() == 1);
-    stays_at(&stub, PIECES, 1);
+    stays_at(&client, &stub, PIECES, 1);
     assert!(got.lock().unwrap().is_empty());
     assert_eq!(source.renewals(), 0);
     assert_eq!(source.held(), Some("slt_1".to_string()));

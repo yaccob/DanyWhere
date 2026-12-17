@@ -64,6 +64,10 @@ pub enum DictationPlace {
     /// Nothing transcribes it now: no server is in use, and the files of
     /// the model of this shown name aren't on this computer.
     NoServerNoFiles { model: String },
+    /// Nothing transcribes it now: no server is in use, and the model of
+    /// this shown name has its files here, but speech models don't run on
+    /// this computer (`speech_here`).
+    NoServerDoesNotRunHere { model: String },
 }
 
 impl DictationPlace {
@@ -85,6 +89,10 @@ pub struct SelectedModel<'a> {
     pub name: &'a str,
     /// Its files are on this computer, so this computer can load it.
     pub files_here: bool,
+    /// Its files are on this computer, but speech models don't run here
+    /// (`speech_here`), so it can't load all the same; never with
+    /// `files_here`.
+    pub files_idle: bool,
 }
 
 /// Whether the server `settings` use is DanyWhere's own service: a
@@ -117,6 +125,8 @@ pub fn of(
         return chosen.then(|| {
             if model.files_here {
                 DictationPlace::Local { model: named() }
+            } else if model.files_idle {
+                DictationPlace::NoServerDoesNotRunHere { model: named() }
             } else {
                 DictationPlace::NoServerNoFiles { model: named() }
             }
@@ -256,6 +266,7 @@ mod tests {
             id,
             name: NAME,
             files_here,
+            files_idle: false,
         }
     }
 
@@ -534,6 +545,23 @@ mod tests {
                 })
             );
         }
+    }
+
+    /// Review of 2026-12-17, no. 6: files here on a computer that runs no
+    /// speech models aren't "not on this computer".
+    #[test]
+    fn dictation_place_says_the_model_does_not_run_here_where_its_files_are_here_and_unused() {
+        let settings = crate::settings::get_default_settings();
+        let idle = SelectedModel {
+            files_idle: true,
+            ..model(app_id(TEXT), false)
+        };
+        assert_eq!(
+            of(&settings, None, &idle),
+            Some(DictationPlace::NoServerDoesNotRunHere {
+                model: NAME.to_string()
+            })
+        );
     }
 
     #[test]

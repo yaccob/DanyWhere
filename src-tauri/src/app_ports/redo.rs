@@ -57,6 +57,19 @@ impl RedoPorts for AppSide {
             .made_with(entry_id)
     }
 
+    fn recording_session(&self) -> u64 {
+        super::dictation_state(&self.0).sessions().current()
+    }
+
+    fn name_check_decided(
+        &self,
+        sign: danywhere_core::server_sign::RedoSign,
+        asks: bool,
+        written: Option<&danywhere_core::history_versions::StepServer>,
+    ) {
+        crate::dictation_place::redo_name_check(&self.0, sign, asks, written);
+    }
+
     fn remember(&self, made: MadeWith) {
         super::dictation_state(&self.0)
             .last_dictation()
@@ -70,16 +83,16 @@ impl RedoPorts for AppSide {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
-        way_back: Option<u64>,
+        sign: danywhere_core::server_sign::RedoSign,
     ) -> ProcessedTranscription {
         // As a dictation's own post-processing tells it
-        // (`app_ports::dictation_flow`): ➤ names the profile's provider once
-        // it takes over from the server.
-        let way_back = way_back.map(|session| {
-            let app = self.0.clone();
-            Box::new(move || crate::dictation_place::fell_back(&app, session))
-                as crate::actions::WayBack
-        });
+        // (`app_ports::dictation_flow`): the redo's ➤ names the profile's
+        // provider once it takes over from the server.
+        let app = self.0.clone();
+        let way_back = Some(
+            Box::new(move || crate::dictation_place::redo_fell_back(&app, sign))
+                as crate::actions::WayBack,
+        );
         danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
             settings,

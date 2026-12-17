@@ -267,6 +267,12 @@ impl SpeechHelper {
         &self.devices
     }
 
+    /// What the header of the model file `model` says of its family; `None`
+    /// where it can't be read.
+    pub fn family_of(&self, model: &Path) -> Option<FileFamily> {
+        self.own.family(model)
+    }
+
     /// Whether this computer has no GPU for speech, so that there is nothing
     /// to prepare: the helper runs every model on the CPU, where nothing is
     /// compiled. Not while the devices haven't been read, which the app does

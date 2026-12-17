@@ -1344,7 +1344,8 @@ async getServerModels() : Promise<ServerModel[]> {
 },
 /**
  * DanyWhere: what the page Server says of the link to the server of the
- * kind the settings choose: where it stands and what the server offers.
+ * kind the settings choose: where it stands and what the server offers;
+ * the page Models asks it as well, so that it looks at the server too.
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
@@ -1378,6 +1379,17 @@ async getDictationTextTo() : Promise<LineRecipient[]> {
  */
 async getDictationTextFallback() : Promise<LineRecipient | null> {
     return await TAURI_INVOKE("get_dictation_text_fallback");
+},
+/**
+ * DanyWhere: what the page Models shows above and beside its list for a
+ * dictation in `scope` (`None`: the profile a dictation started now gets):
+ * the footer's line, the server in use with the models it writes text
+ * with, and why this computer transcribes
+ * (`danywhere_core::model_places`). The page asks again at each
+ * `DictationPlaceChanged`, which a change of the server's offer brings too.
+ */
+async getModelPlaces(scope: Scope | null) : Promise<ModelPlaces> {
+    return await TAURI_INVOKE("get_model_places", { scope });
 },
 /**
  * DanyWhere: who post-processes while a DanyWhere server is set
@@ -1893,7 +1905,8 @@ async deleteModel(modelId: string) : Promise<Result<null, string>> {
 },
 /**
  * DanyWhere: who dictates with speech model `model_id` (the defaults and
- * the profiles with it as their own), so that deleting it can name them.
+ * the profiles with it as their own), so that deleting it can name them,
+ * and whether the server in use keeps the choice.
  */
 async speechModelUsers(modelId: string) : Promise<ModelUsers> {
     return await TAURI_INVOKE("speech_model_users", { modelId });
@@ -2363,6 +2376,19 @@ async countHistorySearchMatches(query: HistorySearchQuery) : Promise<Result<numb
 }
 },
 /**
+ * The profiles History's entries name, each once, with the name its newest
+ * entry keeps and when that was made, newest first: History's choice
+ * "Profile" lists those the settings no longer have as deleted.
+ */
+async getHistoryProfiles() : Promise<Result<KnownProfile[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_history_profiles") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -2583,6 +2609,15 @@ async openLicenseNotices() : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The report's lines, gathered once each time the window opens it: the
+ * window takes lines out and joins what goes out itself, without asking
+ * again. Sends nothing anywhere: the window opens the address once the
+ * person presses its button.
+ */
+async getProblemReport() : Promise<ProblemReport> {
+    return await TAURI_INVOKE("get_problem_report");
 }
 }
 
@@ -3590,7 +3625,13 @@ export type DictationPlace =
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
  */
-{ kind: "no_server_no_files"; model: string }
+{ kind: "no_server_no_files"; model: string } | 
+/**
+ * Nothing transcribes it now: no server is in use, and the model of
+ * this shown name has its files here, but speech models don't run on
+ * this computer (`speech_here`).
+ */
+{ kind: "no_server_does_not_run_here"; model: string }
 /**
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`), or whom its text goes to
@@ -4206,7 +4247,12 @@ title?: string;
  * profile that takes the app as the place of earlier dictations gets
  * its context from (`dictation_context::ContextScope::App`).
  */
-same_app?: string | null }
+same_app?: string | null; 
+/**
+ * DanyWhere: only entries whose dictation ended in this profile, by
+ * its id (History's choice "Profile"), or only those that keep none.
+ */
+profile?: ProfileFilter | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.
@@ -4531,6 +4577,16 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * DanyWhere: a profile History's entries name, for the choice "Profile":
+ * its id, the name its newest entry with a name keeps (empty where none
+ * has one), and when its newest entry was made.
+ */
+export type KnownProfile = { id: string; name: string; 
+/**
+ * The newest entry's time, in seconds since the Unix epoch.
+ */
+last_at: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
@@ -4877,6 +4933,37 @@ export type ModelNote =
  */
 "slow_without_gpu"
 /**
+ * What the page Models shows above and beside its list
+ * (`danywhere_core::model_places`): the footer's line for a dictation
+ * with `settings`, the server's group and why this computer transcribes.
+ */
+export type ModelPlaces = { 
+/**
+ * Where a dictation with the model `settings` select is transcribed
+ * now, as the footer's line says it ([`Line::place`]).
+ */
+place: DictationPlace | null; 
+/**
+ * Whom the line names as getting the text ([`Line::text_to`]).
+ */
+text_to: LineRecipient[]; 
+/**
+ * The server in use, and the models it writes text with; `None`
+ * without a server in use.
+ */
+server: ServerGroup | null; 
+/**
+ * This computer transcribes because the server doesn't offer the
+ * model (`danywhere_core::model_places::not_offered_here`).
+ */
+not_offered: boolean; 
+/**
+ * The models the app lists only for a server, since it doesn't offer
+ * them for download (`ModelManager::know_for_server`): never "to
+ * download".
+ */
+server_only: string[] }
+/**
  * Where a model comes from and how Handy obtains it — the routing discriminant
  * for downloading and on-disk resolution.
  */
@@ -4917,7 +5004,12 @@ defaults: boolean;
  * The shown names of the profiles with it as their own speech model,
  * in the order of the profiles, also where it equals the defaults'.
  */
-profiles: string[] }
+profiles: string[]; 
+/**
+ * Deleting the model's files keeps it chosen, for the server the
+ * settings use to hold (`server_dictation::keeps_selection_at_delete`).
+ */
+server_keeps: boolean }
 /**
  * The check of the model's downloaded files is over.
  */
@@ -5529,6 +5621,23 @@ export type PreviewUnavailable =
  * The helper keeps failing to start or to load the model.
  */
 "failing"
+/**
+ * The report as the window shows it and as it goes out. The window takes
+ * lines out and joins what is left, the lines' `text` with a line break
+ * and their `query` after [`ProblemReport::form_address`] each with `&`
+ * (`src/components/settings/about/reportText.ts`), so what it shows is
+ * what goes out at every moment and no line comes back by an answer that
+ * came late.
+ */
+export type ProblemReport = { 
+/**
+ * Every line there is, in the form's order.
+ */
+lines: ReportLine[]; 
+/**
+ * The issue form's address without a line.
+ */
+form_address: string }
 export type Profile = { id: string; 
 /**
  * Empty only in a store from before the defaults, where it was the
@@ -5556,6 +5665,24 @@ own_entries?: Partial<{ [key in string]: OwnEntries }> }
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */
 export type ProfileField = { name: string; kind: FieldKind }
+/**
+ * DanyWhere: History's choice "Profile" (way A of the design "Den Verlauf
+ * nach Profil filtern"; user, 2026-12-17): an entry counts for the profile
+ * its dictation ended in (`DictationRecord::profile`), by its id, never
+ * for one a later post-processing ran in. The defaults count by their id,
+ * `profiles::DEFAULT_PROFILE_ID`. A renamed profile keeps its entries; one
+ * read in again from a file has a new id and none of its predecessor's.
+ */
+export type ProfileFilter = 
+/**
+ * The entries whose dictation ended in the profile `id`.
+ */
+{ kind: "profile"; id: string } | 
+/**
+ * The entries that keep no profile: from before entries kept one
+ * (2026-12-06), and a transcribed file's.
+ */
+{ kind: "without" }
 /**
  * What the overlay shows about choosing the profile by application, as a
  * glyph before the profile's name: nothing while no application is assigned
@@ -5941,6 +6068,31 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
+ * One line of the report, by the field of the issue form it fills.
+ */
+export type ReportField = "version" | "system" | "installed" | "speech_model" | "transcribed_by" | "gpu" | "last_notice" | "accessibility" | "display"
+/**
+ * One line of the report.
+ */
+export type ReportLine = { field: ReportField; 
+/**
+ * Its value, in English, exactly as it goes out.
+ */
+value: string; 
+/**
+ * Whether it is in the report before the person chooses.
+ */
+included: boolean; 
+/**
+ * The line as the text has it, `Label: value`: what the preview shows
+ * and "Copy" puts on the clipboard.
+ */
+text: string; 
+/**
+ * The line as the address has it, `id=value` with the value encoded.
+ */
+query: string }
+/**
  * What a History entry's job does again.
  */
 export type ReprocessMode = 
@@ -6183,6 +6335,32 @@ export type ServerFallback =
  * warning.
  */
 "profile_provider"
+/**
+ * The server in use as the page Models shows it, as the heading of its
+ * group.
+ */
+export type ServerGroup = { 
+/**
+ * It is DanyWhere's own service (`dictation_place::own_service`): the
+ * group is "On DanyWhere's server".
+ */
+own_service: boolean; 
+/**
+ * Its name as the footer's line names another server: the name its
+ * operator set while a session is open, else the host of its address.
+ */
+name: string; 
+/**
+ * The models it writes text with, by the ids the app knows them
+ * under, in the order of its offer; `None` while no session is open,
+ * when nobody knows what it offers.
+ */
+models: string[] | null; 
+/**
+ * Why no session is open, once the link knows, as a dictation's
+ * notice names it (`server_dictation::why`).
+ */
+down: ServerNeeded | null }
 /**
  * What the server does with a dictation's text for post-processing, by
  * the setting (`server_post_processing`).
@@ -7030,7 +7208,13 @@ with_audio: Purpose | null;
  * Whom earlier dictations, the selected text and the collected pieces
  * go to with the post-processing; `None`: they stay on this computer.
  */
-along: Receiver | null }
+along: Receiver | null; 
+/**
+ * The other receivers of the runs on the overlay's board whose text
+ * goes out or may go out (`server_sign::told`), behind
+ * [`Self::sent`]'s, each once: ➤ names them all.
+ */
+others?: SentText[] }
 /**
  * Where a dictation's post-processing sends its text, where it leaves this
  * computer.

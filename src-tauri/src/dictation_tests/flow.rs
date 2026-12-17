@@ -3785,5 +3785,10 @@ mod live_text_flow;
 // `danywhere_core::words_go`).
 mod words_go_flow;
 
+// DanyWhere: the overlay's ➤ at every request that carries a dictation's
+// text, through the dictation's flow (`flow/sign_flow.rs`,
+// `danywhere_core::server_sign::told`).
+mod sign_flow;
+
 // DanyWhere: a new installation's dictation, pressed and held, with and without a setup.
 mod new_installation_flow;

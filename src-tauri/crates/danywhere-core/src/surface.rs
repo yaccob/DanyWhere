@@ -76,10 +76,36 @@ pub trait Surface: Send + Sync {
         profile: Option<OverlayProfile>,
         run: Option<SignRun<'_>>,
     );
-    /// A redo with audio of its own runs while a dictation does: the signs
-    /// are about its `run` until it ends (`None`), then the dictation's
-    /// again (`DictationState::sign_aside`).
-    fn sign_aside(&self, run: Option<SignRun<'_>>);
+    /// A redo for the application's profile takes the place of the
+    /// dictation of recording session `session` at its end: that session's
+    /// run on the board of signs is `run` from now on, with `profile`,
+    /// which shows while it is the newest dictation's
+    /// (`DictationState::redo_at_end`). Its run's id; `None` where the
+    /// overlay doesn't show.
+    fn redo_at_end_sign(
+        &self,
+        session: u64,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: SignRun<'_>,
+    ) -> Option<u64>;
+    /// A redo outside a dictation's end begins its own run on the board of
+    /// signs (`DictationState::redo_run`): with no dictation running when
+    /// it looked in recording session `session`, with `outside`, its look;
+    /// beside one that runs with `None`. `profile` shows only while no
+    /// dictation is on the board. Its run's id, which
+    /// [`Self::redo_sign_over`] ends; `None` where the overlay doesn't
+    /// show.
+    fn redo_sign(
+        &self,
+        session: u64,
+        outside: Option<&AppSettings>,
+        profile: Option<OverlayProfile>,
+        run: SignRun<'_>,
+    ) -> Option<u64>;
+    /// The redo's run `run` is over, however it ended
+    /// (`DictationState::redo_over`).
+    fn redo_sign_over(&self, run: u64);
     /// Whether the dictation in progress sends context (speech bubble).
     fn set_dictation_context(&self, sends: bool);
     /// The selection read for the dictation in progress.
@@ -153,6 +179,9 @@ pub mod testing {
         /// The dictation state the app's overlay hands a dictation's
         /// profile and run to (`DictationState::dictation_profile`).
         state: DictationState,
+        /// A recording session begins the next time it is asked whether a
+        /// dictation is in progress ([`Self::begin_session_when_asked`]).
+        begins_session: AtomicBool,
     }
 
     impl Default for RecordingSurface {
@@ -163,6 +192,7 @@ pub mod testing {
                 session_showing: AtomicBool::new(false),
                 sign: Mutex::new(None),
                 state: DictationState::default(),
+                begins_session: AtomicBool::new(false),
             }
         }
     }
@@ -171,6 +201,18 @@ pub mod testing {
         /// What was asked for since the last call.
         pub fn take(&self) -> Vec<SurfaceCall> {
             std::mem::take(&mut *self.calls.lock().unwrap_or_else(PoisonError::into_inner))
+        }
+
+        /// The dictation state behind it, whose recording sessions decide
+        /// whose turn the overlay is.
+        pub fn state(&self) -> &DictationState {
+            &self.state
+        }
+
+        /// A dictation begins its recording session right after the next
+        /// question whether one is in progress has been answered, once.
+        pub fn begin_session_when_asked(&self) {
+            self.begins_session.store(true, Ordering::SeqCst);
         }
 
         /// The dictation phase it answers with (`Idle` at first).
@@ -194,16 +236,41 @@ pub mod testing {
         /// One of the tray's looks: the sign is told again where it changed.
         pub fn look_at_sign(&self) {
             if let Some(port) = self.sign_port() {
-                self.state.server_sign().look(&*port);
+                self.state.server_sign().look(&self.signs(&*port));
             }
         }
 
-        /// The profile's provider took a post-processing over from the
-        /// server, as the app's way back tells it
-        /// (`dictation_place::fell_back`): ➤ names that provider.
-        pub fn sign_fell_back(&self) {
+        /// `port`, through which a profile shown with a change of the run
+        /// that shows is kept as the app's overlay shows it
+        /// ([`SurfaceCall::DictationProfile`]).
+        fn signs<'a>(&'a self, port: &'a dyn SignPort) -> ShownHere<'a> {
+            ShownHere {
+                surface: self,
+                port,
+            }
+        }
+
+        /// The profile's provider took a redo's post-processing over from
+        /// the server, as the app's way back tells it
+        /// (`dictation_place::redo_fell_back`): ➤ names that provider.
+        pub fn sign_fell_back(&self, redo: crate::server_sign::RedoSign) {
             if let Some(port) = self.sign_port() {
-                self.state.server_sign().fell_back(&*port);
+                self.state.redo_fell_back(redo, &self.signs(&*port));
+            }
+        }
+
+        /// A redo's transcript showed whether its check of the names asks
+        /// somebody, as the app tells it
+        /// (`dictation_place::redo_name_check`).
+        pub fn sign_name_check(
+            &self,
+            redo: crate::server_sign::RedoSign,
+            asks: bool,
+            written: Option<&crate::history_versions::StepServer>,
+        ) {
+            if let Some(port) = self.sign_port() {
+                self.state
+                    .redo_name_check(redo, asks, written, &self.signs(&*port));
             }
         }
 
@@ -227,9 +294,51 @@ pub mod testing {
         }
     }
 
+    /// A [`SignPort`] that keeps each profile shown with a change of the
+    /// run that shows as the app's overlay shows it, and asks and tells the
+    /// rest through the port the test set.
+    struct ShownHere<'a> {
+        surface: &'a RecordingSurface,
+        port: &'a dyn SignPort,
+    }
+
+    impl SignPort for ShownHere<'_> {
+        fn sign_for(
+            &self,
+            settings: &AppSettings,
+            dictation: bool,
+        ) -> Option<crate::server_sign::ServerSign> {
+            self.port.sign_for(settings, dictation)
+        }
+        fn text_for(
+            &self,
+            settings: &AppSettings,
+            post_process: bool,
+            audio: Option<&crate::server_sign::ServerSign>,
+            without_word_lists: bool,
+        ) -> crate::words_go::TextGoes {
+            self.port
+                .text_for(settings, post_process, audio, without_word_lists)
+        }
+        fn tell(&self, signs: &crate::server_sign::Signs) -> bool {
+            self.port.tell(signs)
+        }
+        fn show_profile(&self, profile: Option<&OverlayProfile>) {
+            self.port.show_profile(profile);
+            self.surface
+                .push(SurfaceCall::DictationProfile(profile.cloned()));
+        }
+    }
+
     impl Surface for RecordingSurface {
         fn dictation_in_progress(&self) -> bool {
-            self.dictation_phase().is_busy()
+            let busy = self.dictation_phase().is_busy();
+            if self.begins_session.swap(false, Ordering::SeqCst) {
+                self.state
+                    .sessions()
+                    .begin_for(&crate::transcription_coordinator::PhaseBoard::default());
+            }
+            busy
         }
         fn dictation_phase(&self) -> TrayIconState {
             *self.phase.lock().unwrap_or_else(PoisonError::into_inner)
@@ -286,18 +395,60 @@ pub mod testing {
             run: Option<SignRun<'_>>,
         ) {
             // As the app's overlay does (`overlay::set_dictation_profile`):
-            // the profile only where the overlay shows with `look`.
+            // the profile only where the overlay shows with `look`; with a
+            // run, the board of signs shows it (`ShownHere`).
             let Some(port) = self.sign_port() else {
                 self.push(SurfaceCall::DictationProfile(profile));
                 return;
             };
-            if self.state.dictation_profile(look, run, &*port) {
+            let with_run = run.is_some();
+            if self
+                .state
+                .dictation_profile(look, profile.as_ref(), run, &self.signs(&*port))
+                && !with_run
+            {
                 self.push(SurfaceCall::DictationProfile(profile));
             }
         }
-        fn sign_aside(&self, run: Option<SignRun<'_>>) {
+        fn redo_at_end_sign(
+            &self,
+            session: u64,
+            look: &AppSettings,
+            profile: Option<OverlayProfile>,
+            run: SignRun<'_>,
+        ) -> Option<u64> {
+            // As the app's overlay does; with no signs told anywhere, the
+            // profile alone, while its session is the newest.
+            let Some(port) = self.sign_port() else {
+                self.state.sessions().if_current(session, || {
+                    self.push(SurfaceCall::DictationProfile(profile));
+                });
+                return None;
+            };
+            self.state
+                .redo_at_end(session, look, profile.as_ref(), run, &self.signs(&*port))
+        }
+        fn redo_sign(
+            &self,
+            session: u64,
+            outside: Option<&AppSettings>,
+            profile: Option<OverlayProfile>,
+            run: SignRun<'_>,
+        ) -> Option<u64> {
+            // With no signs told anywhere, the profile alone, outside a
+            // dictation.
+            let Some(port) = self.sign_port() else {
+                if outside.is_some() {
+                    self.push(SurfaceCall::DictationProfile(profile));
+                }
+                return None;
+            };
+            self.state
+                .redo_run(session, outside, profile.as_ref(), run, &self.signs(&*port))
+        }
+        fn redo_sign_over(&self, run: u64) {
             if let Some(port) = self.sign_port() {
-                self.state.sign_aside(run, &*port);
+                self.state.redo_over(run, &self.signs(&*port));
             }
         }
         fn set_dictation_context(&self, sends: bool) {

@@ -12,7 +12,7 @@ use danywhere_core::dictation_context::DictationContextSettings;
 use danywhere_core::history_box;
 use danywhere_core::history_box::HistoryBoxKind;
 use danywhere_core::history_entry::HistoryEntry;
-use danywhere_core::history_search::HistorySearchQuery;
+use danywhere_core::history_search::{HistorySearchQuery, KnownProfile};
 use danywhere_core::history_versions::SaveVersionMode;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory};
 
@@ -157,6 +157,22 @@ pub async fn count_history_search_matches(
     let history = Arc::clone(&history);
     danywhere_core::runtime::spawn_blocking(move || {
         danywhere_storage::history_query::search_count(&history, &query)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The profiles History's entries name, each once, with the name its newest
+/// entry keeps and when that was made, newest first: History's choice
+/// "Profile" lists those the settings no longer have as deleted.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_history_profiles(
+    history: State<'_, Arc<HistoryManager>>,
+) -> Result<Vec<KnownProfile>, String> {
+    let history = Arc::clone(&history);
+    danywhere_core::runtime::spawn_blocking(move || {
+        danywhere_storage::history_query::history_profiles(&history)
     })
     .await
     .map_err(|e| e.to_string())?

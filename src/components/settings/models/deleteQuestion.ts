@@ -1,8 +1,9 @@
 /** DanyWhere: the question before a speech model is deleted, the same on the
  * Models page and in Storage: who dictates with the model
  * (`model_removal::speech_model_users`), whether DanyWhere then can't
- * transcribe, else what it frees; and the delete itself, with the failure
- * shown the same way on both pages. */
+ * transcribe or, where the model stays chosen for the server in use
+ * (`server_keeps`), that the server goes on, else what it frees; and the
+ * delete itself, with the failure shown the same way on both pages. */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -17,7 +18,8 @@ export interface Asked {
   size: string;
   /** Who dictates with it. */
   users: ModelUsers;
-  /** It is the model in use now: deleting it empties the selection. */
+  /** It is the model in use now: deleting it empties the selection,
+   * unless `users.server_keeps`. */
   inUse: boolean;
 }
 
@@ -52,6 +54,14 @@ export const deleteQuestion = (
   { name, size, users, inUse }: Asked,
 ): string => {
   const used = users.defaults || users.profiles.length > 0;
+  // The choice stays for the server in use: only the files here go.
+  if (inUse && users.server_keeps)
+    return used
+      ? t("settings.models.deleteAskUsedByServerKeeps", {
+          name,
+          users: usersText(t, language, users),
+        })
+      : t("settings.models.deleteAskServerKeeps", { name });
   if (!used)
     return inUse
       ? t("settings.models.deleteAskActive", { name })
@@ -62,7 +72,11 @@ export const deleteQuestion = (
     : t("settings.models.deleteAskUsedBy", { name, users: named, size });
 };
 
-const NOBODY: ModelUsers = { defaults: false, profiles: [] };
+const NOBODY: ModelUsers = {
+  defaults: false,
+  profiles: [],
+  server_keeps: false,
+};
 
 /** The question for model `id` while `asking`, once the app said who uses
  * it; `null` before, and while not asking. */

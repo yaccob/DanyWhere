@@ -42,6 +42,7 @@ use crate::text_selection::{
 };
 use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
+use guards::{Finished, Inserting, SignHeld};
 use ports::RecordingFault;
 // DanyWhere: the spoken instruction (its cut, its state, its building
 // blocks); the coordinator cuts with `begin_instruction` when an
@@ -61,6 +62,7 @@ pub mod missing_selection;
 pub mod nothing_back;
 pub mod ports;
 // DanyWhere: the text pieces a dictation took, until it is over.
+mod guards;
 mod into_field;
 mod only_own_sound;
 mod spoken_parts;
@@ -138,30 +140,6 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     // DanyWhere: the window this dictation ends in, for context from
     // earlier dictations there (`dictation_context`). In the background.
     ports.begin_window_capture(&snapshot.settings);
-}
-
-/// Tells the session the pipeline is done when the dictation's task ends,
-/// however it ends.
-struct Finished<'a, P: Session>(&'a P);
-impl<P: Session> Drop for Finished<'_, P> {
-    fn drop(&mut self) {
-        self.0.finished();
-    }
-}
-
-/// DanyWhere: tells the session a paste thread puts the dictation's text
-/// in, and that it ended when dropped, however it ends.
-struct Inserting<P: Session>(P);
-impl<P: Session> Inserting<P> {
-    fn begin(ports: P) -> Self {
-        ports.inserting();
-        Self(ports)
-    }
-}
-impl<P: Session> Drop for Inserting<P> {
-    fn drop(&mut self) {
-        self.0.inserted();
-    }
 }
 
 /// DanyWhere: the dictation's hold on DanyWhere's input source
@@ -320,6 +298,9 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
     } = dictation;
 
     let _guard = Finished(&ports);
+    // DanyWhere: the overlay's signs of this dictation stay while its flow
+    // works on it, and while its paste thread does (`Inserting`).
+    let _signs = SignHeld::new(ports.clone(), snapshot.session);
     // Dropped before `_guard`, or handed to the paste thread.
     let input_source = DictationInputSource {
         input_method: ports.input_method(),
@@ -597,9 +578,10 @@ async fn finish_transcribed<P: DictationPorts>(
         &crate::word_list_check::ServerSide::of(ports.check_server_offer(), server.as_ref()),
     );
     let checks_words = names.checks();
-    // DanyWhere: ➤ said that the check may go out; where it asks nobody,
-    // it goes (`server_sign::told`).
-    ports.name_check_decided(snapshot.session, checks_words);
+    // DanyWhere: the overlay's cloud is the transcript's now, and ➤ said
+    // that the check may go out; where it asks nobody, it goes
+    // (`server_sign::told`).
+    ports.name_check_decided(snapshot.session, checks_words, server.as_ref());
 
     // DanyWhere: the text and the spoken instruction are kept in the note
     // next to the recording until the entry is saved, so the app ending
@@ -1134,7 +1116,7 @@ async fn finish_transcribed<P: DictationPorts>(
         // DanyWhere: the dictation is in progress until the paste thread
         // ends, however (the coordinator's `DictationPhase::Inserting`); a
         // thread that can't start drops its guard at once.
-        let inserting = Inserting::begin(ports.clone());
+        let inserting = Inserting::begin(ports.clone(), delivery.snapshot.session);
         // Off the main thread: paste sleeps between steps, and a
         // paste into Handy's own windows needs the main thread free.
         if let Err(e) = ports.spawn_paste(Box::new(move || {

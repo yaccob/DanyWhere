@@ -3,32 +3,42 @@
 //! across a start, and with it the link asks only when a dictation starts,
 //! somebody looks, or the target changes; without one it asks by itself
 //! until the server answers.
+//!
+//! The links here run on a clock the test moves ([`LinkClock::moved`]), in
+//! the app's own rhythm: what they do in ten minutes or five hours of the
+//! app's time is counted exactly, and doesn't depend on how punctually a
+//! busy machine wakes a sleeping thread. A request still takes the time the
+//! stub takes on the computer's clock, and while one is under way the test
+//! moves no clock.
 
+use super::clock::LinkClock;
 use super::stub::{Answer, Stub};
 use super::tests::{
-    connected, file_of, gemma_offer, models_asked, until, until_within, FakeSignIn, KEY, LIMIT,
-    MAP, MAP_PATH, MODELS, MODELS_WITH_KINDS,
+    connected, file_of, gemma_offer, models_asked, pass, pass_until, settled, until, until_within,
+    FakeSignIn, KEY, LIMIT, MAP, MAP_PATH, MODELS, MODELS_WITH_KINDS,
 };
 use super::*;
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
-/// The app's rhythm `factor` times faster.
-fn app_rhythm(factor: u32) -> Rhythm {
-    Rhythm::APP.faster(factor)
-}
+const MINUTE: Duration = Duration::from_secs(60);
+const HOUR: Duration = Duration::from_secs(60 * 60);
 
 /// Where a test keeps the link's offer.
 fn offer_file(dir: &tempfile::TempDir) -> PathBuf {
     dir.path().join("sharplight-offer.json")
 }
 
-/// A link in `rhythm`, keeping its offer in `file`, set to `target`.
-fn link(rhythm: Rhythm, file: &Path, target: Option<SharplightTarget>) -> SharplightClient {
-    let client = SharplightClient::start_keeping_with(rhythm, file);
+/// A link in `rhythm` on a clock the test moves, keeping its offer in
+/// `file`, set to `target`.
+fn link(
+    rhythm: Rhythm,
+    file: &Path,
+    target: Option<SharplightTarget>,
+) -> (SharplightClient, LinkClock) {
+    let (client, clock) = SharplightClient::start_moved(rhythm, Some(file));
     client.set_target(target);
-    client
+    (client, clock)
 }
 
 fn keyed(stub: &Stub, key: &str) -> Option<SharplightTarget> {
@@ -49,24 +59,35 @@ fn maps_asked(stub: &Stub) -> usize {
 }
 
 /// Has a link ask `target` once and keep what the server offers in `file`,
-/// then lets it go: the offer the next link finds there.
+/// then lets it go once it rests: the offer the next link finds there. Its
+/// clock never moves again, so it asks nothing more.
 fn keep_offer(file: &Path, target: Option<SharplightTarget>) {
-    let first = link(app_rhythm(1000), file, target);
+    let (first, _clock) = link(Rhythm::APP, file, target);
     until("the first link reaches the server", || connected(&first));
-    drop(first);
-    // Its task sees that nobody holds the link any more.
-    std::thread::sleep(Duration::from_millis(50));
+    settled(&first);
 }
 
 fn down_why(client: &SharplightClient) -> Option<ServerDown> {
     client.down()
 }
 
+/// Looks in front every `every` for `long` of the link's time, as the page
+/// Server does while it is shown.
+fn look_for(client: &SharplightClient, clock: &LinkClock, every: Duration, long: Duration) {
+    let end = clock.now() + long;
+    while clock.now() < end {
+        client.look(true);
+        pass(client, clock, every);
+    }
+}
+
+/// The page's rhythm: it asks every three seconds while it is shown.
+const PAGE_EVERY: Duration = Duration::from_secs(3);
+
 // --- a known offer -----------------------------------------------------------
 
 /// With a known offer, nobody dictating and nobody looking, the link asks
-/// nothing: in the app's rhythm, ten thousand times faster, 1.5 s are more
-/// than four hours.
+/// nothing, for hours.
 #[test]
 fn a_link_with_a_known_offer_that_nobody_uses_asks_nothing_for_hours() {
     let dir = tempfile::tempdir().unwrap();
@@ -77,13 +98,13 @@ fn a_link_with_a_known_offer_that_nobody_uses_asks_nothing_for_hours() {
     keep_offer(&file, keyed(&stub, KEY));
     let before = requests(&stub);
 
-    let client = link(app_rhythm(10_000), &file, keyed(&stub, KEY));
-    std::thread::sleep(Duration::from_millis(1500));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
+    pass(&client, &clock, 5 * HOUR);
     assert!(connected(&client));
     assert_eq!(
         requests(&stub),
         before,
-        "no model list and no map in hours of the app's time"
+        "no model list and no map in five hours"
     );
 
     // A sign-in asks for no token either.
@@ -93,12 +114,8 @@ fn a_link_with_a_known_offer_that_nobody_uses_asks_nothing_for_hours() {
     let signed_file = dir.path().join("signed.json");
     keep_offer(&signed_file, signed(&signed_stub, &source));
     let (tokens, before) = (source.tokens_asked(), requests(&signed_stub));
-    let client = link(
-        app_rhythm(10_000),
-        &signed_file,
-        signed(&signed_stub, &source),
-    );
-    std::thread::sleep(Duration::from_millis(1500));
+    let (client, clock) = link(Rhythm::APP, &signed_file, signed(&signed_stub, &source));
+    pass(&client, &clock, 5 * HOUR);
     assert!(connected(&client));
     assert_eq!(source.tokens_asked(), tokens, "no token asked for");
     assert_eq!(requests(&signed_stub), before);
@@ -106,7 +123,8 @@ fn a_link_with_a_known_offer_that_nobody_uses_asks_nothing_for_hours() {
 
 /// A link started with a kept offer has it at once, with all it holds (the
 /// speech models, the live one, the post-processing and the map), without a
-/// request; a dictation's start then asks the model list once.
+/// request; a dictation's start then asks the model list once, and the map
+/// not, since a kept map counts as read at the start.
 #[test]
 fn a_link_started_with_a_kept_offer_is_connected_at_once_and_before_use_asks_once() {
     let dir = tempfile::tempdir().unwrap();
@@ -118,19 +136,8 @@ fn a_link_started_with_a_kept_offer_is_connected_at_once_and_before_use_asks_onc
     let (before, maps) = (models_asked(&stub), maps_asked(&stub));
     assert!(maps >= 1, "the first link read the map");
 
-    // The map counts as read a moment ago for the app's five minutes, not
-    // for a thousandth of them, which a machine that wakes a sleep late
-    // passes before the dictation's start.
-    let rhythm = Rhythm {
-        map_every: MAP_EVERY,
-        ..app_rhythm(1000)
-    };
-    let client = link(rhythm, &file, keyed(&stub, KEY));
-    until_within(
-        "connected from the kept offer",
-        Duration::from_millis(100),
-        || connected(&client),
-    );
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
+    until("connected from the kept offer", || connected(&client));
     let offer = client.offer().expect("an offer");
     assert!(
         offer
@@ -147,24 +154,26 @@ fn a_link_started_with_a_kept_offer_is_connected_at_once_and_before_use_asks_onc
     assert_eq!(client.post_process_offer(), Some(gemma_offer("127.0.0.1")));
     let state = client.settings_state();
     assert!(state.speech_models.expect("a map").from_server);
+    settled(&client);
     assert_eq!(models_asked(&stub), before, "nothing asked");
     assert_eq!(maps_asked(&stub), maps, "nothing asked");
 
+    // A minute later a dictation starts.
+    pass(&client, &clock, MINUTE);
     client.before_use();
     until("asked before the dictation", || {
         models_asked(&stub) == before + 1
     });
-    std::thread::sleep(Duration::from_millis(200));
+    pass(&client, &clock, HOUR);
     assert_eq!(models_asked(&stub), before + 1, "exactly one request");
-    assert_eq!(maps_asked(&stub), maps, "the map was read a moment ago");
+    assert_eq!(maps_asked(&stub), maps, "the map was read a minute ago");
     assert!(connected(&client));
 }
 
 // --- without a known offer ---------------------------------------------------
 
-/// Without a kept offer the link asks at once, again after failures, and
-/// not any more once the server answered: a thousand times faster, 1.5 s
-/// are 25 minutes.
+/// Without a kept offer the link asks at once, again after failures (after
+/// 5 s and 10 s more), and not any more once the server answered.
 #[test]
 fn without_a_kept_offer_the_link_asks_until_the_first_answer_and_then_falls_silent() {
     let dir = tempfile::tempdir().unwrap();
@@ -177,10 +186,11 @@ fn without_a_kept_offer_the_link_asks_until_the_first_answer_and_then_falls_sile
             Answer::json(200, MODELS),
         ],
     );
-    let client = link(app_rhythm(1000), &offer_file(&dir), keyed(&stub, KEY));
-    until("connected after two failures", || connected(&client));
+    let (client, clock) = link(Rhythm::APP, &offer_file(&dir), keyed(&stub, KEY));
+    let took = pass_until(&client, &clock, "connected", HOUR, || connected(&client));
+    assert_eq!(took, RETRY_FIRST * 3, "asked at 0, 5 and 15 s");
     assert_eq!(models_asked(&stub), 3);
-    std::thread::sleep(Duration::from_millis(1500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(models_asked(&stub), 3, "silent once the server answered");
     assert!(connected(&client));
 }
@@ -196,22 +206,28 @@ fn not_unlocked_keeps_the_link_asking_until_a_token_and_then_it_falls_silent() {
     let source = FakeSignIn::new("google:sub-1");
     source.fail_with(Some(BearerFault::NotUnlocked));
 
-    let client = link(app_rhythm(1000), &file, signed(&stub, &source));
-    until("asked three times", || source.tokens_asked() >= 3);
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
+    let took = pass_until(&client, &clock, "asked three times", HOUR, || {
+        source.tokens_asked() >= 3
+    });
+    assert_eq!(took, RETRY_FIRST * 3, "asked at 0, 5 and 15 s");
     drop(client);
-    std::thread::sleep(Duration::from_millis(50));
 
     // A link started anew asks by itself as well.
     let asked = source.tokens_asked();
-    let client = link(app_rhythm(1000), &file, signed(&stub, &source));
-    until("the new link asks again and again", || {
-        source.tokens_asked() >= asked + 3
-    });
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
+    pass_until(
+        &client,
+        &clock,
+        "the new link asks again and again",
+        HOUR,
+        || source.tokens_asked() >= asked + 3,
+    );
 
     source.fail_with(None);
-    until("let in", || connected(&client));
+    pass_until(&client, &clock, "let in", HOUR, || connected(&client));
     let (tokens, lists) = (source.tokens_asked(), models_asked(&stub));
-    std::thread::sleep(Duration::from_millis(1000));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(source.tokens_asked(), tokens, "silent once let in");
     assert_eq!(models_asked(&stub), lists);
 }
@@ -228,12 +244,9 @@ fn not_unlocked_drops_a_known_offer_and_the_wait_begins_again() {
     keep_offer(&file, signed(&stub, &source));
     let kept_with = source.tokens_asked();
 
-    let client = link(app_rhythm(1000), &file, signed(&stub, &source));
-    until_within(
-        "connected from the kept offer",
-        Duration::from_millis(100),
-        || connected(&client),
-    );
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
+    until("connected from the kept offer", || connected(&client));
+    settled(&client);
     assert_eq!(
         source.tokens_asked(),
         kept_with,
@@ -242,18 +255,22 @@ fn not_unlocked_drops_a_known_offer_and_the_wait_begins_again() {
     source.fail_with(Some(BearerFault::NotUnlocked));
     let asked = source.tokens_asked();
     client.before_use();
-    until("the link keeps asking by itself", || {
-        source.tokens_asked() >= asked + 3
-    });
+    pass_until(
+        &client,
+        &clock,
+        "the link keeps asking by itself",
+        HOUR,
+        || source.tokens_asked() >= asked + 3,
+    );
     drop(client);
-    std::thread::sleep(Duration::from_millis(50));
 
     // Nothing is known after a start either: it is asked at once.
-    let started = Instant::now();
-    let client = link(app_rhythm(1000), &file, signed(&stub, &source));
     let asked = source.tokens_asked();
-    until("asked at once", || source.tokens_asked() > asked);
-    assert!(started.elapsed() < Duration::from_millis(500));
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
+    let took = pass_until(&client, &clock, "asked", HOUR, || {
+        source.tokens_asked() > asked
+    });
+    assert_eq!(took, Duration::ZERO, "asked at once");
     assert!(!connected(&client));
 }
 
@@ -266,13 +283,13 @@ fn an_ended_sign_in_and_a_refused_key_ask_nothing_by_themselves() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let source = FakeSignIn::new("google:sub-1");
     source.fail_with(Some(BearerFault::Expired));
-    let client = link(
-        app_rhythm(1000),
+    let (client, clock) = link(
+        Rhythm::APP,
         &dir.path().join("ended.json"),
         signed(&stub, &source),
     );
     until("asked", || source.tokens_asked() >= 1);
-    std::thread::sleep(Duration::from_millis(1500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(
         source.tokens_asked(),
         1,
@@ -285,13 +302,13 @@ fn an_ended_sign_in_and_a_refused_key_ask_nothing_by_themselves() {
         "/v1/models",
         vec![Answer::json(401, r#"{"error":{"code":"invalid_api_key"}}"#)],
     );
-    let client = link(
-        app_rhythm(1000),
+    let (client, clock) = link(
+        Rhythm::APP,
         &dir.path().join("refused.json"),
         keyed(&refusing, KEY),
     );
     until("refused", || down_why(&client).is_some());
-    std::thread::sleep(Duration::from_millis(1500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(
         models_asked(&refusing),
         1,
@@ -301,15 +318,15 @@ fn an_ended_sign_in_and_a_refused_key_ask_nothing_by_themselves() {
 
 // --- whose offer it is -------------------------------------------------------
 
-/// A link that may not use the kept offer: it isn't connected until the
-/// server, which takes its time, answered.
-fn not_kept(client: &SharplightClient) {
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(
-        !connected(client),
-        "a kept offer was used: {:?}",
-        client.state()
-    );
+/// A link that may not use the offer kept in its file: it asks `stub`,
+/// which it never does with a kept offer before anything gives it a reason.
+fn not_kept(stub: &Stub, file: &Path, target: Option<SharplightTarget>) {
+    let before = models_asked(stub);
+    let (client, _clock) = link(Rhythm::APP, file, target);
+    until("asked, since nothing was kept for it", || {
+        models_asked(stub) > before
+    });
+    drop(client);
 }
 
 #[test]
@@ -318,64 +335,62 @@ fn a_kept_offer_is_only_for_its_address_its_key_and_its_person() {
     // A file of its own for each case: a link let go finishes its ask.
     let case = |name: &str| dir.path().join(format!("{name}.json"));
     let stub = Stub::start();
-    stub.answer(
-        "/v1/models",
-        vec![Answer::json(200, MODELS).after(Duration::from_millis(400))],
-    );
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let other = Stub::start();
-    other.answer(
-        "/v1/models",
-        vec![Answer::json(200, MODELS).after(Duration::from_millis(400))],
-    );
+    other.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let person = FakeSignIn::new("google:sub-1");
 
     // The offer is kept, and used.
     let file = case("kept");
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(app_rhythm(1000), &file, keyed(&stub, KEY));
-    until_within("kept", Duration::from_millis(100), || connected(&client));
+    let before = models_asked(&stub);
+    let (client, _clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
+    until("kept", || connected(&client));
+    settled(&client);
+    assert_eq!(models_asked(&stub), before, "nothing asked");
 
     // Another address.
     let file = case("address");
     keep_offer(&file, keyed(&stub, KEY));
-    not_kept(&link(app_rhythm(1000), &file, keyed(&other, KEY)));
+    not_kept(&other, &file, keyed(&other, KEY));
     // Another key.
     let file = case("key");
     keep_offer(&file, keyed(&stub, KEY));
-    not_kept(&link(app_rhythm(1000), &file, keyed(&stub, "sl_other_key")));
+    not_kept(&stub, &file, keyed(&stub, "sl_other_key"));
     // Another person.
     let file = case("person");
     keep_offer(&file, signed(&stub, &person));
-    not_kept(&link(
-        app_rhythm(1000),
+    not_kept(
+        &stub,
         &file,
         signed(&stub, &FakeSignIn::new("google:sub-2")),
-    ));
+    );
 
     // Signed out: the link asks with nothing, and the offer is gone, also
     // for the person signing in again.
     let file = case("signed-out");
     keep_offer(&file, signed(&stub, &person));
-    let client = link(app_rhythm(1000), &file, signed(&stub, &person));
-    until_within("kept", Duration::from_millis(100), || connected(&client));
+    let (client, _clock) = link(Rhythm::APP, &file, signed(&stub, &person));
+    until("kept", || connected(&client));
     client.set_target(keyed(&stub, ""));
-    std::thread::sleep(Duration::from_millis(50));
-    assert!(!file.exists(), "signing out removes the kept offer");
-    not_kept(&link(app_rhythm(1000), &file, signed(&stub, &person)));
+    until("signing out removes the kept offer", || !file.exists());
+    settled(&client);
+    drop(client);
+    not_kept(&stub, &file, signed(&stub, &person));
 
     // A damaged file, and one of a version this app doesn't know.
     let file = case("damaged");
     keep_offer(&file, keyed(&stub, KEY));
     let kept = std::fs::read_to_string(&file).expect("the kept offer");
     std::fs::write(&file, &kept[..kept.len() / 2]).unwrap();
-    not_kept(&link(app_rhythm(1000), &file, keyed(&stub, KEY)));
+    not_kept(&stub, &file, keyed(&stub, KEY));
     let file = case("version");
     keep_offer(&file, keyed(&stub, KEY));
     let mut kept: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     kept["version"] = serde_json::json!(99);
     std::fs::write(&file, kept.to_string()).unwrap();
-    not_kept(&link(app_rhythm(1000), &file, keyed(&stub, KEY)));
+    not_kept(&stub, &file, keyed(&stub, KEY));
 }
 
 /// The file holds what the server offered and nothing of who asked: no key,
@@ -402,26 +417,9 @@ fn the_kept_offer_holds_no_key_no_token_and_no_identity() {
 
 // --- looking -----------------------------------------------------------------
 
-/// Looks every `every` for `long`, in front, paced by the clock and not
-/// by sleeping: a machine that runs its jobs in the background may wake a
-/// sleep of 15 ms after 200 (seen on a Mac), and each look
-/// would then outlast the rhythm's look span and begin anew.
-fn look_for(client: &SharplightClient, every: Duration, long: Duration) {
-    let end = Instant::now() + long;
-    let mut next = Instant::now();
-    while Instant::now() < end {
-        if Instant::now() >= next {
-            client.look(true);
-            next += every;
-        }
-        std::thread::yield_now();
-    }
-}
-
 /// A page that stays open asks once; opened again after a pause, it asks
-/// again; while the server is down, it retries in the retry rhythm. Two
-/// hundred times faster: the page's 3 s are 15 ms, the gap 50 ms, a look
-/// ends after 75 ms, and the retries come after 25, 50, 100, … ms.
+/// again; while the server is down, it retries in the retry rhythm, at
+/// least the gap apart, and only while it is looked at.
 #[test]
 fn looking_asks_once_per_look_and_retries_only_while_the_server_is_down() {
     let dir = tempfile::tempdir().unwrap();
@@ -429,43 +427,41 @@ fn looking_asks_once_per_look_and_retries_only_while_the_server_is_down() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let rhythm = app_rhythm(200);
-    let client = link(rhythm, &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("connected", || connected(&client));
     let before = models_asked(&stub);
-    let every = Duration::from_millis(15);
 
-    // Ten minutes of the app's time on the page.
-    look_for(&client, every, Duration::from_millis(3000));
+    // Ten minutes on the page.
+    look_for(&client, &clock, PAGE_EVERY, 10 * MINUTE);
     assert_eq!(models_asked(&stub), before + 1, "one look, one ask");
 
     // A window in the background looks at nothing.
-    std::thread::sleep(Duration::from_millis(300));
-    let end = Instant::now() + Duration::from_millis(500);
-    while Instant::now() < end {
+    let end = clock.now() + 10 * MINUTE;
+    while clock.now() < end {
         client.look(false);
-        std::thread::sleep(every);
+        pass(&client, &clock, PAGE_EVERY);
     }
     assert_eq!(models_asked(&stub), before + 1);
 
-    // Back in front after a pause: one more, and only one while the page
+    // Back in front after that pause: one more, and only one while the page
     // stays in front.
-    look_for(&client, every, Duration::from_millis(500));
+    look_for(&client, &clock, PAGE_EVERY, 2 * MINUTE);
     assert_eq!(models_asked(&stub), before + 2);
 
     // The server is gone: while the page shows it, the link retries.
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
-    std::thread::sleep(Duration::from_millis(300));
+    pass(&client, &clock, MINUTE);
     let down_from = models_asked(&stub);
-    look_for(&client, every, Duration::from_millis(3000));
+    look_for(&client, &clock, PAGE_EVERY, 10 * MINUTE);
     let retries = models_asked(&stub) - down_from;
-    assert!(
-        (5..=9).contains(&retries),
-        "asked {retries} times; after 0, 25, 75, 175, 375, 775 and 1575 ms are 7"
+    assert_eq!(
+        retries, 7,
+        "the look's ask, then each after the retry rhythm's wait (at least the gap, \
+         10 s) at the page's next look: at 0, 12, 24, 45, 87, 168 and 330 s"
     );
     // Nobody looks: nothing more.
     let stopped = models_asked(&stub);
-    std::thread::sleep(Duration::from_millis(1000));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(models_asked(&stub), stopped);
 }
 
@@ -482,16 +478,14 @@ fn a_failure_older_than_fresh_for_use_is_set_aside_by_a_dictations_start() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    // The asks that follow a failed start come later than this test ends:
-    // they would keep the failure fresh.
+    // The asks that follow a failed start come later than the failure gets
+    // old here: they would keep it fresh.
     let rhythm = Rhythm {
-        fresh_for_use: Duration::from_millis(300),
-        retry_first: Duration::from_secs(60),
-        retry_max: Duration::from_secs(60),
-        after_use: Duration::from_secs(600),
-        ..app_rhythm(1000)
+        retry_first: 2 * MINUTE,
+        retry_max: 2 * MINUTE,
+        ..Rhythm::APP
     };
-    let client = link(rhythm, &file, keyed(&stub, KEY));
+    let (client, clock) = link(rhythm, &file, keyed(&stub, KEY));
     until("connected", || connected(&client));
 
     // The server fails the start's ask, slowly.
@@ -506,8 +500,9 @@ fn a_failure_older_than_fresh_for_use_is_set_aside_by_a_dictations_start() {
     assert_eq!(down_why(&client), Some(ServerDown::Unreachable));
     assert_eq!(client.last_down(), Some(ServerDown::Unreachable));
 
-    // A start once it is old: set aside until the link asked again.
-    std::thread::sleep(Duration::from_millis(400));
+    // A start once it is older than `fresh_for_use`: set aside until the
+    // link asked again.
+    pass(&client, &clock, FRESH_FOR_USE + Duration::from_secs(1));
     client.before_use();
     assert_eq!(down_why(&client), None, "an old failure decides nothing");
     assert!(!client.failing());
@@ -519,7 +514,7 @@ fn a_failure_older_than_fresh_for_use_is_set_aside_by_a_dictations_start() {
     until("the fresh answer", || down_why(&client).is_some());
 
     // The server is back: an old failure has a load wait for the answer.
-    std::thread::sleep(Duration::from_millis(400));
+    pass(&client, &clock, FRESH_FOR_USE + Duration::from_secs(1));
     stub.answer(
         "/v1/models",
         vec![Answer::json(200, MODELS).after(Duration::from_millis(200))],
@@ -532,7 +527,8 @@ fn a_failure_older_than_fresh_for_use_is_set_aside_by_a_dictations_start() {
 // --- an ended sign-in --------------------------------------------------------
 
 /// A sign-in whose dates say it has run its time is ended without a
-/// request: at the start, over a kept offer, and while the link runs.
+/// request: at the start, over a kept offer, and while the link runs, by
+/// the check once an hour.
 #[test]
 fn a_sign_in_that_has_run_its_time_is_ended_without_a_request() {
     let dir = tempfile::tempdir().unwrap();
@@ -542,15 +538,17 @@ fn a_sign_in_that_has_run_its_time_is_ended_without_a_request() {
     let source = FakeSignIn::new("google:sub-1");
     keep_offer(&file, signed(&stub, &source));
 
-    // While the link runs: within the check's time (an hour, here 360 ms).
-    let rhythm = app_rhythm(10_000);
-    let client = link(rhythm, &file, signed(&stub, &source));
-    until_within("kept", Duration::from_millis(100), || connected(&client));
+    // While the link runs: within the check's hour.
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
+    until("kept", || connected(&client));
+    settled(&client);
     let (tokens, before) = (source.tokens_asked(), requests(&stub));
+    pass(&client, &clock, 10 * MINUTE);
     source.run_out();
-    until("ended", || {
+    let took = pass_until(&client, &clock, "ended", 2 * HOUR, || {
         down_why(&client) == Some(ServerDown::Unauthorized)
     });
+    assert_eq!(took, SIGN_IN_CHECK - 10 * MINUTE, "at the hour's check");
     assert_eq!(client.offer(), None);
     assert_eq!(source.tokens_asked(), tokens, "no token asked for");
     assert_eq!(requests(&stub), before, "no request");
@@ -562,11 +560,12 @@ fn a_sign_in_that_has_run_its_time_is_ended_without_a_request() {
     keep_offer(&other_file, signed(&stub, &fresh));
     let (fresh_tokens, fresh_before) = (fresh.tokens_asked(), requests(&stub));
     fresh.run_out();
-    let client = link(rhythm, &other_file, signed(&stub, &fresh));
-    until_within("ended at once", Duration::from_millis(200), || {
+    let (client, clock) = link(Rhythm::APP, &other_file, signed(&stub, &fresh));
+    let took = pass_until(&client, &clock, "ended", HOUR, || {
         down_why(&client) == Some(ServerDown::Unauthorized)
     });
-    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(took, Duration::ZERO, "ended at once");
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(fresh.tokens_asked(), fresh_tokens, "no token asked for");
     assert_eq!(requests(&stub), fresh_before, "no request");
 }
@@ -594,7 +593,7 @@ fn a_follower_is_told_of_the_kept_offer_however_fast_it_comes() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
 
-    let client = SharplightClient::start_keeping_with(app_rhythm(1000), &file);
+    let (client, _clock) = SharplightClient::start_moved(Rhythm::APP, Some(&file));
     let told = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     // The follower subscribes now and runs only once the link is connected.
     let follows = {
@@ -604,27 +603,27 @@ fn a_follower_is_told_of_the_kept_offer_however_fast_it_comes() {
         })
     };
     client.set_target(keyed(&stub, KEY));
-    until_within(
-        "connected from the kept offer",
-        Duration::from_millis(100),
-        || connected(&client),
-    );
+    until("connected from the kept offer", || connected(&client));
     danywhere_core::runtime::spawn(follows);
-    until_within("told of the connection", Duration::from_millis(500), || {
+    until("told of the connection", || {
         told.load(std::sync::atomic::Ordering::SeqCst) == 1
     });
 
     // The same through `when_state_changes`, as the app's start does it.
-    let other = SharplightClient::start_keeping_with(app_rhythm(1000), &file);
+    let (other, _other_clock) = SharplightClient::start_moved(Rhythm::APP, Some(&file));
     let follower = follower_of(&other);
     other.set_target(keyed(&stub, KEY));
-    until_within("told at the start", Duration::from_millis(500), || {
+    until("told at the start", || {
         follower.load(std::sync::atomic::Ordering::SeqCst) == 1
     });
 
-    // A state that stays tells nothing.
+    // A state that stays tells nothing. The followers run on the core's
+    // runtime, beside the link's clock: what a change would have told them
+    // they hear within a moment of the computer's time.
     client.before_use();
     other.before_use();
+    settled(&client);
+    settled(&other);
     std::thread::sleep(Duration::from_millis(300));
     assert!(connected(&client) && connected(&other));
     assert_eq!(told.load(std::sync::atomic::Ordering::SeqCst), 1);
@@ -633,8 +632,7 @@ fn a_follower_is_told_of_the_kept_offer_however_fast_it_comes() {
 
 /// While somebody looks in front and the server doesn't let the person in
 /// yet, the link asks at least once a minute; without a look it keeps the
-/// retry rhythm. Two hundred times faster: a minute is 300 ms, the retry
-/// rhythm's five minutes 1500 ms, the page's 3 s 15 ms.
+/// retry rhythm.
 #[test]
 fn looking_while_not_unlocked_asks_at_least_once_a_minute() {
     let dir = tempfile::tempdir().unwrap();
@@ -643,38 +641,29 @@ fn looking_while_not_unlocked_asks_at_least_once_a_minute() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let source = FakeSignIn::new("google:sub-1");
     source.fail_with(Some(BearerFault::NotUnlocked));
-    let client = link(app_rhythm(200), &file, signed(&stub, &source));
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
 
-    // Nobody looks until the retry rhythm reached its longest wait
-    // (25 + 50 + … + 800 ms).
-    std::thread::sleep(Duration::from_millis(2000));
+    // Nobody looks until the retry rhythm reached its longest wait: asks
+    // at 0, 5, 15, 35, 75, 155 and 315 s.
+    pass(&client, &clock, 10 * MINUTE);
+    assert_eq!(source.tokens_asked(), 7);
     let from = source.tokens_asked();
-    look_for(
-        &client,
-        Duration::from_millis(15),
-        Duration::from_millis(3000),
-    );
+    look_for(&client, &clock, PAGE_EVERY, 10 * MINUTE);
     let looked = source.tokens_asked() - from;
-    assert!(
-        (7..=12).contains(&looked),
-        "asked {looked} times in 3 s of looking; every 300 ms are 10"
+    assert_eq!(
+        looked, 10,
+        "the look's ask, then one every minute in ten minutes of looking"
     );
 
-    // Nobody looks: the retry rhythm again.
+    // Nobody looks: the retry rhythm again, every five minutes.
     let from = source.tokens_asked();
-    std::thread::sleep(Duration::from_millis(3000));
+    pass(&client, &clock, 30 * MINUTE);
     let alone = source.tokens_asked() - from;
-    assert!(alone <= 3, "asked {alone} times in 3 s without a look");
+    assert_eq!(alone, 6, "asked {alone} times in 30 min without a look");
     assert!(!connected(&client));
 }
 
 // --- a dictation that didn't reach the server --------------------------------
-
-/// The app's rhythm a thousand times faster: ten minutes are 600 ms, the
-/// retry rhythm's waits 5 to 300 ms.
-fn after_use_rhythm() -> Rhythm {
-    app_rhythm(1000)
-}
 
 /// A server a dictation's start didn't reach is asked again by itself, in
 /// the retry rhythm, until it answers; then the link falls silent.
@@ -685,7 +674,7 @@ fn after_a_dictation_found_the_server_away_the_link_asks_until_it_is_back() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
@@ -693,17 +682,21 @@ fn after_a_dictation_found_the_server_away_the_link_asks_until_it_is_back() {
     until("down", || {
         down_why(&client) == Some(ServerDown::Unreachable)
     });
-    // A few minutes of the app's time later the server is back.
-    std::thread::sleep(Duration::from_millis(150));
+    // Two minutes later the server is back: asked at 0, 5, 15, 35 and 75 s
+    // so far, next at 155 s.
+    pass(&client, &clock, 2 * MINUTE);
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    until_within(
+    let took = pass_until(
+        &client,
+        &clock,
         "connected again without another reason",
-        Duration::from_millis(600),
+        HOUR,
         || connected(&client),
     );
+    assert_eq!(took, Duration::from_secs(155 - 120));
 
     let asked = models_asked(&stub);
-    std::thread::sleep(Duration::from_millis(1500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(
         models_asked(&stub),
         asked,
@@ -721,21 +714,20 @@ fn a_server_that_stays_away_is_asked_for_ten_minutes_after_a_dictation() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
     let before = models_asked(&stub);
 
     stub.answer("/v1/models", vec![Answer::json(429, "{}")]);
     client.before_use();
-    // Ten minutes and some room.
-    std::thread::sleep(Duration::from_millis(900));
+    pass(&client, &clock, RETRY_AFTER_USE);
     let within = models_asked(&stub) - before;
-    assert!(
-        (4..=9).contains(&within),
-        "asked {within} times in ten minutes; after 0, 5, 15, 35, 75, 155 and 315 ms are 7"
+    assert_eq!(
+        within, 7,
+        "asked {within} times in ten minutes; at 0, 5, 15, 35, 75, 155 and 315 s"
     );
     let stopped = models_asked(&stub);
-    std::thread::sleep(Duration::from_millis(1500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(models_asked(&stub), stopped, "silent after ten minutes");
     assert_eq!(client.last_down(), None, "as after the app's start");
     assert!(connected(&client));
@@ -743,12 +735,11 @@ fn a_server_that_stays_away_is_asked_for_ten_minutes_after_a_dictation() {
     // A later dictation: ten minutes anew.
     client.before_use();
     until("busy again", || down_why(&client) == Some(ServerDown::Busy));
-    std::thread::sleep(Duration::from_millis(1000));
+    pass(&client, &clock, RETRY_AFTER_USE);
     let again = models_asked(&stub) - stopped;
-    assert!(
-        (4..=9).contains(&again),
-        "asked {again} times after the next start, as after the first"
-    );
+    assert_eq!(again, 7, "asked {again} times after the next start");
+    pass(&client, &clock, 5 * HOUR);
+    assert_eq!(models_asked(&stub), stopped + 7, "silent again");
 }
 
 /// The ten minutes are a dictation's: a look that fails retries only while
@@ -761,14 +752,14 @@ fn a_failed_look_and_a_refused_key_get_no_ten_minutes() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let before = models_asked(&stub);
     client.look(true);
     until("down", || down_why(&client).is_some());
-    std::thread::sleep(Duration::from_millis(1000));
+    pass(&client, &clock, HOUR);
     assert_eq!(models_asked(&stub), before + 1, "one look, one ask");
     assert_eq!(client.last_down(), None, "its failure is forgotten too");
 
@@ -777,7 +768,7 @@ fn a_failed_look_and_a_refused_key_get_no_ten_minutes() {
     until("refused", || {
         down_why(&client) == Some(ServerDown::Unauthorized)
     });
-    std::thread::sleep(Duration::from_millis(1000));
+    pass(&client, &clock, HOUR);
     assert_eq!(models_asked(&stub), before + 2, "a refused key, one ask");
     assert_eq!(
         client.last_down(),
@@ -823,7 +814,7 @@ fn only_the_ask_for_a_dictation_tells_that_the_server_is_unreachable() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
     let (away, _) = told_of(&client);
 
@@ -833,19 +824,21 @@ fn only_the_ask_for_a_dictation_tells_that_the_server_is_unreachable() {
     until("the look found it down", || {
         models_asked(&stub) > before && down_why(&client) == Some(ServerDown::Unreachable)
     });
-    std::thread::sleep(Duration::from_millis(100));
+    settled(&client);
     assert_eq!(count(&away), 0, "a look tells nothing");
 
-    // Older than `fresh_for_use` (30 ms here): the dictation's start asks.
+    // Older than `fresh_for_use`: the dictation's start asks.
+    pass(&client, &clock, FRESH_FOR_USE + Duration::from_secs(1));
     let before = models_asked(&stub);
     client.before_use();
     until("the start asked", || models_asked(&stub) > before);
     until("told once", || count(&away) == 1);
-    // The ten minutes' asks (600 ms here) find it away too, and tell
-    // nothing.
+    // The ten minutes' asks find it away too, and tell nothing: the look's
+    // failure counts among those in a row, so they come after 10, 30, 70,
+    // 150 and 310 s.
     let asked = models_asked(&stub);
-    std::thread::sleep(Duration::from_millis(800));
-    assert!(models_asked(&stub) >= asked + 2, "the link went on asking");
+    pass(&client, &clock, RETRY_AFTER_USE);
+    assert_eq!(models_asked(&stub), asked + 5, "the link went on asking");
     assert_eq!(count(&away), 1, "the later asks tell nothing");
 }
 
@@ -858,36 +851,33 @@ fn a_dictation_that_starts_while_a_looks_ask_is_under_way_hears_what_it_finds() 
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    // An ask counts as fresh for a dictation for two seconds here, so the
-    // dictation's start below asks nothing of its own.
-    let rhythm = Rhythm {
-        fresh_for_use: Duration::from_secs(2),
-        ..after_use_rhythm()
-    };
-    let client = link(rhythm, &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
     let (away, _) = told_of(&client);
     let before = models_asked(&stub);
     client.look(true);
     until("a look asked", || models_asked(&stub) > before);
-    // Past the look's span (15 ms here): the next look is a new one.
-    std::thread::sleep(Duration::from_millis(100));
+    // Past the look's span, and still within `fresh_for_use` of its ask:
+    // the next look is a new one, and a dictation's start asks nothing of
+    // its own.
+    pass(&client, &clock, LOOK_SPAN + Duration::from_secs(1));
 
-    // Every ask takes half a second to fail.
-    let slow = Duration::from_millis(500);
-    stub.answer("/v1/models", vec![Answer::json(502, "{}").after(slow)]);
+    // The look's ask takes its time to fail.
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(502, "{}").after(Duration::from_millis(500))],
+    );
     client.look(true);
-    // The look's ask is under way.
-    std::thread::sleep(Duration::from_millis(100));
-    let started = Instant::now();
+    until("the look's ask is under way", || {
+        models_asked(&stub) == before + 2
+    });
     client.before_use();
-    until_within("told", Duration::from_secs(2), || count(&away) == 1);
-    // The look's ask ends 400 ms after the start, which asks nothing of
-    // its own: the last ask is fresh.
-    assert!(
-        started.elapsed() < Duration::from_millis(800),
-        "told after {:?}: the look's ask answered for the dictation",
-        started.elapsed()
+    until("told", || count(&away) == 1);
+    settled(&client);
+    assert_eq!(
+        models_asked(&stub),
+        before + 2,
+        "the look's ask answered for the dictation"
     );
 }
 
@@ -901,7 +891,7 @@ fn the_link_tells_when_it_reaches_the_server_again() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
     let (_, back) = told_of(&client);
 
@@ -912,24 +902,25 @@ fn the_link_tells_when_it_reaches_the_server_again() {
     });
     assert_eq!(count(&back), 0);
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    until_within("connected again", Duration::from_millis(600), || {
+    let took = pass_until(&client, &clock, "connected again", HOUR, || {
         connected(&client)
     });
+    assert_eq!(took, RETRY_FIRST, "at the first retry");
     until("told that it is back", || count(&back) == 1);
 
     // A dictation's ask that finds it answering tells too.
-    std::thread::sleep(Duration::from_millis(100));
+    pass(&client, &clock, FRESH_FOR_USE + Duration::from_secs(1));
     let before = models_asked(&stub);
     client.before_use();
     until("the start asked", || models_asked(&stub) > before);
     until("told again", || count(&back) == 2);
 
     // A look whose ask finds it answering as before tells nothing.
-    std::thread::sleep(Duration::from_millis(100));
+    pass(&client, &clock, MINUTE);
     let before = models_asked(&stub);
     client.look(true);
     until("the look asked", || models_asked(&stub) > before);
-    std::thread::sleep(Duration::from_millis(100));
+    settled(&client);
     assert_eq!(count(&back), 2, "a look that finds it as before");
 }
 
@@ -948,7 +939,7 @@ fn a_piece_that_did_not_reach_the_server_has_the_link_ask() {
         target.as_ref().unwrap(),
         &[("parakeet-ultra", Some("task"))],
     );
-    let client = link(after_use_rhythm(), &file, target);
+    let (client, _clock) = link(Rhythm::APP, &file, target);
     until("kept", || connected(&client));
 
     let runs = client.runs();
@@ -984,17 +975,20 @@ fn an_ask_ends_in_its_time_and_lets_a_tokens_renewal_finish() {
         models_limit: limit,
         ..Rhythm::APP
     };
-    let client = link(rhythm, &file, signed(&stub, &source));
+    let (client, _clock) = link(rhythm, &file, signed(&stub, &source));
     until("connected from the kept offer", || connected(&client));
     let given = source.tokens_given();
     source.take(limit * 4);
 
+    // The ask's limit runs on the computer's clock: it is the time the
+    // server takes, not the rhythm's. That the ask ended in it shows the
+    // renewal, which takes four times as long, still under way.
     client.before_use();
-    until_within("the ask ended in its time", limit * 3, || {
+    until("the ask ended in its time", || {
         down_why(&client) == Some(ServerDown::Unreachable)
     });
     assert_eq!(source.tokens_given(), given, "the renewal is under way");
-    until_within("the renewal finished", limit * 8, || {
+    until("the renewal finished", || {
         source.tokens_given() == given + 1
     });
 }
@@ -1058,7 +1052,7 @@ fn an_ask_on_a_connection_that_died_goes_out_once_more_on_a_new_one() {
         fresh_for_use: Duration::ZERO,
         ..Rhythm::APP
     };
-    let client = link(
+    let (client, _clock) = link(
         rhythm,
         &offer_file(&dir),
         SharplightTarget::from_settings(&base, KEY),
@@ -1071,7 +1065,7 @@ fn an_ask_on_a_connection_that_died_goes_out_once_more_on_a_new_one() {
     until("asked on a new connection", || {
         connections.load(Ordering::SeqCst) == 2
     });
-    std::thread::sleep(Duration::from_millis(200));
+    settled(&client);
 
     assert!(connected(&client));
     assert_eq!(count(&away), 0, "nobody hears of it");
@@ -1088,7 +1082,7 @@ fn a_person_who_signs_in_again_is_asked_at_once() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     let source = FakeSignIn::new("google:sub-1");
     keep_offer(&file, signed(&stub, &source));
-    let client = link(Rhythm::APP, &file, signed(&stub, &source));
+    let (client, clock) = link(Rhythm::APP, &file, signed(&stub, &source));
     until("connected from the kept offer", || connected(&client));
     source.fail_with(Some(BearerFault::Expired));
     client.before_use();
@@ -1099,9 +1093,10 @@ fn a_person_who_signs_in_again_is_asked_at_once() {
     source.fail_with(None);
     client.set_target(signed(&stub, &source));
 
-    until_within("asked with the new sign-in", Duration::from_secs(2), || {
+    let took = pass_until(&client, &clock, "asked with the new sign-in", HOUR, || {
         connected(&client)
     });
+    assert_eq!(took, Duration::ZERO, "at once");
 }
 
 // --- a failure nothing asks about any more -----------------------------------
@@ -1118,23 +1113,20 @@ fn a_failure_is_forgotten_ten_minutes_after_the_dictation_it_met() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS_WITH_KINDS)]);
     stub.answer(MAP_PATH, vec![Answer::json(200, MAP)]);
     keep_offer(&file, keyed(&stub, KEY));
-    let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
     let offer = client.offer();
     let (away, back) = told_of(&client);
 
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
-    let used = Instant::now();
     client.before_use();
     until("down", || {
         down_why(&client) == Some(ServerDown::Unreachable)
     });
-    until("forgotten", || client.last_down().is_none());
-    assert!(
-        used.elapsed() >= Duration::from_millis(600),
-        "not before the ten minutes are over: {:?}",
-        used.elapsed()
-    );
+    let took = pass_until(&client, &clock, "forgotten", 5 * HOUR, || {
+        client.last_down().is_none()
+    });
+    assert_eq!(took, RETRY_AFTER_USE, "once the ten minutes are over");
     let asked = requests(&stub);
 
     assert!(connected(&client));
@@ -1145,7 +1137,7 @@ fn a_failure_is_forgotten_ten_minutes_after_the_dictation_it_met() {
         count(&back) == 1
     });
     assert_eq!(count(&away), 1, "only the dictation's own ask");
-    std::thread::sleep(Duration::from_millis(500));
+    pass(&client, &clock, 5 * HOUR);
     assert_eq!(requests(&stub), asked, "nothing asked for it");
     assert_eq!(count(&back), 1);
 }
@@ -1159,26 +1151,21 @@ fn a_failure_is_not_forgotten_while_somebody_looks() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     keep_offer(&file, keyed(&stub, KEY));
-    // A look spans longer here than a busy machine may take between two.
-    let rhythm = Rhythm {
-        look_span: Duration::from_millis(400),
-        ..after_use_rhythm()
-    };
-    let client = link(rhythm, &file, keyed(&stub, KEY));
+    let (client, clock) = link(Rhythm::APP, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     client.before_use();
     until("down", || down_why(&client).is_some());
-    let started = Instant::now();
-    while started.elapsed() < Duration::from_millis(1800) {
+    let end = clock.now() + 3 * RETRY_AFTER_USE;
+    while clock.now() < end {
         client.look(true);
+        pass(&client, &clock, PAGE_EVERY);
         assert_eq!(
             client.last_down(),
             Some(ServerDown::Unreachable),
             "after {:?}",
-            started.elapsed()
+            end.saturating_duration_since(clock.now())
         );
-        std::thread::sleep(Duration::from_millis(5));
     }
 }

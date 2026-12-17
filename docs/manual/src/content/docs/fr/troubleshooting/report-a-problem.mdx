@@ -1,0 +1,36 @@
+---
+title: Signaler un problème
+description: Comment nous signaler un problème depuis DanyWhere, ce que le rapport remplit pour vous, ce qui n'y entre jamais et comment joindre le journal.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Si quelque chose ne fonctionne pas et que ce manuel ne vous aide pas, dites-le-nous sur GitHub. DanyWhere remplit ce qui nous aide à trouver la cause ; vous décrivez seulement ce qui s'est passé.
+
+<Steps>
+
+1. Ouvrez **À propos** dans les réglages de DanyWhere et appuyez sur **Signaler un problème…**.
+
+2. La fenêtre montre chaque ligne qui entre dans le rapport : la version avec son commit, le système et son architecture, la façon dont DanyWhere a été installé, le modèle vocal, qui a transcrit (cet ordinateur avec le GPU ou le CPU, le service de DanyWhere ou un autre serveur), le code de la dernière erreur ou du dernier avertissement que DanyWhere a affiché depuis son démarrage (même s'il a disparu), sur un Mac si DanyWhere a l'Accessibilité, et sous Linux X11 ou Wayland et le bureau. En dessous, **Ce qui est envoyé** montre le texte exactement tel qu'il part, en anglais.
+
+3. Décochez toute ligne que vous préférez ne pas partager. Elle disparaît de l'aperçu et de ce qui est ouvert et copié. Le nom de votre carte graphique est affiché, mais n'entre dans le rapport que si vous le cochez.
+
+4. Appuyez sur **Ouvrir GitHub**. Votre navigateur ouvre le formulaire de GitHub pour une nouvelle issue, avec les lignes remplies, chacune dans son propre champ. Décrivez le problème dans le champ vide en haut : ce que vous avez fait, ce qui s'est passé et ce que vous attendiez. Si vous n'êtes pas connecté, GitHub vous le demande d'abord. Les lignes se trouvent dans l'adresse de la page, si bien que GitHub les reçoit à son ouverture ; elles ne deviennent publiques que lorsque vous envoyez le formulaire.
+
+</Steps>
+
+**Tout le monde peut lire le rapport dès que vous l'envoyez.** Les issues du dépôt de DanyWhere sont publiques : n'y écrivez rien que vous ne montreriez pas à n'importe qui.
+
+## Ce qui n'y entre jamais
+
+Le rapport ne contient jamais le texte d'une dictée, le titre d'une fenêtre, un chemin, un nom d'hôte ou d'ordinateur, une adresse, une clé, ni les noms de vos profils et prompts. D'un fichier de modèle vocal à vous, il dit seulement « own file » et sa famille, ou duquel des modèles de DanyWhere il est une autre quantification ; d'une distribution, d'une carte graphique ou d'un processeur qu'il ne connaît pas, seulement « another » ; d'un serveur qui n'est pas le service de DanyWhere, seulement « another server ». Du dernier avis, il donne le code, jamais le texte qu'il affichait. Rien ne quitte DanyWhere avant que vous n'appuyiez sur **Ouvrir GitHub** ou **Copier**, et DanyWhere n'envoie rien lui-même à GitHub : votre navigateur ouvre le formulaire avec les lignes dans son adresse, si bien que GitHub les reçoit à l'ouverture de la page, et elles deviennent publiques quand vous envoyez le formulaire.
+
+## Sans compte GitHub ou sans navigateur
+
+Pas de compte GitHub ? **Copier** met le texte de l'aperçu dans le presse-papiers, pour que vous le donniez à quelqu'un qui a un compte et qui pourra signaler le problème pour vous. Une fois que vous avez appuyé sur **Ouvrir GitHub**, la fenêtre affiche aussi l'adresse, car DanyWhere ne peut pas toujours savoir si un navigateur s'est ouvert (sous Linux, souvent pas) : si aucun ne s'est ouvert, copiez-la avec **Copier l'adresse** et ouvrez-la vous-même dans un navigateur.
+
+## Joindre le journal
+
+Un journal nous aide le plus. **Afficher le répertoire des journaux** ouvre le dossier ; les lignes les plus récentes sont dans `danywhere.log`, les plus anciennes dans les fichiers `danywhere_<date>_<heure>.log` à côté. Faites glisser le fichier dans l'issue sur GitHub. Un journal peut contenir des chemins avec votre nom d'utilisateur, les adresses des serveurs et fournisseurs que vous avez configurés, les noms de votre microphone, de vos haut-parleurs, de votre carte graphique et de vos fichiers de modèle, ainsi que les identifiants des applications dans lesquelles vous avez dicté. Relisez-le avant de le joindre et retirez ce que vous ne voulez pas partager.

@@ -7,6 +7,12 @@
 //! chosen while the deleted one unloads stays selected; and it is given back
 //! when the delete fails, since the model is still there.
 //!
+//! While the settings use a server, a chosen model of the catalog stays
+//! chosen: only its files here go, and the server holds it without them,
+//! by the rule of the start (`server_dictation::keeps_selection_without_files`),
+//! unless the server's offer is known and doesn't have the model
+//! (`server_dictation::keeps_selection_at_delete`).
+//!
 //! Before a delete, [`speech_model_users`] says who dictates with the model,
 //! so that the question can name them.
 
@@ -15,6 +21,7 @@ use specta::Type;
 
 use crate::profiles::{self, DEFAULT_PROFILE_ID};
 use crate::settings::{self, AppSettings, SettingsFile};
+use crate::speech_server::ServerLink;
 
 /// Who dictates with a speech model: the defaults, and every profile that
 /// holds it as its own speech model. A profile that follows the defaults'
@@ -26,11 +33,20 @@ pub struct ModelUsers {
     /// The shown names of the profiles with it as their own speech model,
     /// in the order of the profiles, also where it equals the defaults'.
     pub profiles: Vec<String>,
+    /// Deleting the model's files keeps it chosen, for the server the
+    /// settings use to hold (`server_dictation::keeps_selection_at_delete`).
+    pub server_keeps: bool,
 }
 
 /// Who dictates with speech model `model_id` (see [`ModelUsers`]); the
-/// values of what is in use are its flat fields, its latest.
-pub fn speech_model_users(settings: &AppSettings, model_id: &str) -> ModelUsers {
+/// values of what is in use are its flat fields, its latest. `link` is the
+/// link to the server in use, if there is one, whose offer says whether
+/// the choice stays.
+pub fn speech_model_users(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    model_id: &str,
+) -> ModelUsers {
     if model_id.is_empty() {
         return ModelUsers::default();
     }
@@ -46,6 +62,7 @@ pub fn speech_model_users(settings: &AppSettings, model_id: &str) -> ModelUsers 
             .filter(|profile| profile.own.contains(SELECTED_MODEL) && dictates_with(&profile.id))
             .map(|profile| profiles::display_name(profile, &default_name))
             .collect(),
+        server_keeps: crate::server_dictation::keeps_selection_at_delete(settings, link, model_id),
     }
 }
 
@@ -61,6 +78,9 @@ pub trait ModelRemoval {
     fn unload(&self) -> Result<(), String>;
     /// Deletes the model's files.
     fn delete(&self, model_id: &str) -> Result<(), String>;
+    /// The link to the server in use, if there is one, whose offer says
+    /// whether a chosen model stays chosen without its files.
+    fn server_link(&self) -> Option<&dyn ServerLink>;
 }
 
 /// Deletes the model `model_id`. When it is the selected one, it is
@@ -72,11 +92,20 @@ pub fn delete_model(
     removal: &dyn ModelRemoval,
     model_id: &str,
 ) -> Result<(), String> {
-    if settings::load(file).selected_model != model_id {
+    let stored = settings::load(file);
+    if stored.selected_model != model_id {
         return removal.delete(model_id);
     }
     removal.ensure_unlocked()?;
     removal.unload()?;
+    // DanyWhere: while the settings use a server, a model of the catalog
+    // stays chosen without its files here, by the start's rule, also while
+    // the server is away for a moment; only the files go. A server whose
+    // offer is known and lacks the model keeps nothing.
+    if crate::server_dictation::keeps_selection_at_delete(&stored, removal.server_link(), model_id)
+    {
+        return removal.delete(model_id);
+    }
     let (before, _) = settings::update(file, |settings| {
         if settings.selected_model == model_id {
             settings.selected_model = String::new();
@@ -102,6 +131,8 @@ mod tests {
 
     use super::*;
     use crate::settings::testing::MemoryFile;
+    use crate::speech_server::testing::{offered, FakeLink};
+    use crate::speech_server::ServerDown;
 
     const DELETED: &str = "parakeet-tdt-0.6b-v3";
     const OTHER: &str = "whisper-large-v3-turbo";
@@ -118,9 +149,14 @@ mod tests {
         file: Option<&'a MemoryFile>,
         while_unloading: Mutex<Option<Change>>,
         delete_fails: bool,
+        link: Option<FakeLink>,
     }
 
     impl ModelRemoval for FakeRemoval<'_> {
+        fn server_link(&self) -> Option<&dyn ServerLink> {
+            self.link.as_ref().map(|link| link as &dyn ServerLink)
+        }
+
         fn ensure_unlocked(&self) -> Result<(), String> {
             self.calls.lock().unwrap().push("ensure unlocked".into());
             Ok(())
@@ -175,6 +211,51 @@ mod tests {
             *removal.calls.lock().unwrap(),
             ["ensure unlocked", "unload", &format!("delete {DELETED}")]
         );
+        assert_eq!(selected(&file), "");
+    }
+
+    /// A settings file with `selected` as the selected model and a
+    /// DanyWhere server in use.
+    fn file_with_server_selecting(selected: &str) -> MemoryFile {
+        let file = file_selecting(selected);
+        settings::update(&file, |settings| {
+            settings.server_address = "wss://studio.example:8443".to_string();
+            settings.server_enabled = true;
+            Ok(())
+        })
+        .expect("stored");
+        file
+    }
+
+    /// DanyWhere: the files here of a chosen model go, the choice stays
+    /// while the settings use a server, by the rule of the start
+    /// (`server_dictation::keeps_selection_without_files`), also while the
+    /// server is away for a moment: the server holds it without them.
+    #[test]
+    fn deleting_the_files_of_a_chosen_model_keeps_the_choice_while_a_server_is_in_use() {
+        let model = catalog_model();
+        let file = file_with_server_selecting(model);
+        let removal = FakeRemoval::default();
+        delete_model(&file, &removal, model).expect("deleted");
+        assert_eq!(
+            *removal.calls.lock().unwrap(),
+            ["ensure unlocked", "unload", &format!("delete {model}")]
+        );
+        assert_eq!(selected(&file), model);
+    }
+
+    /// A model of the catalog, by the id the app knows it under.
+    fn catalog_model() -> &'static str {
+        crate::catalog::app_model_id("parakeet-ultra").expect("in the catalog")
+    }
+
+    /// A file of the user's is no model a server holds: its choice goes.
+    #[test]
+    fn deleting_a_chosen_file_of_the_users_empties_the_choice_with_a_server_too() {
+        const OWN: &str = "my-finetune.gguf";
+        let file = file_with_server_selecting(OWN);
+        let removal = FakeRemoval::default();
+        delete_model(&file, &removal, OWN).expect("deleted");
         assert_eq!(selected(&file), "");
     }
 
@@ -253,7 +334,90 @@ mod tests {
         ModelUsers {
             defaults,
             profiles: profiles.iter().map(|name| name.to_string()).collect(),
+            ..ModelUsers::default()
         }
+    }
+
+    /// The id a server knows a model of the catalog under.
+    fn catalog_id_of(model: &str) -> &str {
+        crate::catalog::catalog_id(model).expect("in the catalog")
+    }
+
+    /// Situation c: the server's offer is known and lacks the chosen model,
+    /// which this computer transcribed. Deleting its files empties the
+    /// choice as before there were servers: nobody would transcribe with it.
+    #[test]
+    fn deleting_a_chosen_model_the_servers_known_offer_lacks_empties_the_choice() {
+        let model = catalog_model();
+        let file = file_with_server_selecting(model);
+        let link = FakeLink::default();
+        link.connected(vec![offered("qwen3-asr-1.7b", false, true)]);
+        let removal = FakeRemoval {
+            link: Some(link),
+            ..FakeRemoval::default()
+        };
+        delete_model(&file, &removal, model).expect("deleted");
+        assert_eq!(selected(&file), "");
+    }
+
+    /// The server offers the chosen model, or its offer isn't known right
+    /// now (away for a moment, still connecting): the choice stays.
+    #[test]
+    fn deleting_a_chosen_model_the_server_offers_or_may_offer_keeps_the_choice() {
+        let model = catalog_model();
+        let offering = FakeLink::default();
+        offering.connected(vec![offered(catalog_id_of(model), false, true)]);
+        let away = FakeLink::default();
+        away.down_for(ServerDown::Unreachable);
+        let connecting = FakeLink::default();
+        connecting.set();
+        for (what, link) in [
+            ("offers it", Some(offering)),
+            ("away", Some(away)),
+            ("connecting", Some(connecting)),
+            ("no link", None),
+        ] {
+            let file = file_with_server_selecting(model);
+            let removal = FakeRemoval {
+                link,
+                ..FakeRemoval::default()
+            };
+            delete_model(&file, &removal, model).expect("deleted");
+            assert_eq!(selected(&file), model, "{what}");
+        }
+    }
+
+    /// The question and the delete give one answer: in situation c the
+    /// question doesn't say that the server keeps transcribing.
+    #[test]
+    fn the_users_say_no_server_keeps_a_model_its_known_offer_lacks() {
+        let model = catalog_model();
+        let mut s = defaults_with(model);
+        s.server_address = "wss://studio.example:8443".to_string();
+        s.server_enabled = true;
+        let link = FakeLink::default();
+        link.connected(vec![offered("qwen3-asr-1.7b", false, true)]);
+        assert!(!speech_model_users(&s, Some(&link), model).server_keeps);
+        // Offered for the live preview only: no whole recordings.
+        link.connected(vec![offered(catalog_id_of(model), true, false)]);
+        assert!(!speech_model_users(&s, Some(&link), model).server_keeps);
+        link.connected(vec![offered(catalog_id_of(model), false, true)]);
+        assert!(speech_model_users(&s, Some(&link), model).server_keeps);
+        link.down_for(ServerDown::Unreachable);
+        assert!(speech_model_users(&s, Some(&link), model).server_keeps);
+    }
+
+    /// The question says whether the choice stays after the delete: while
+    /// the settings use a server, for a model of the catalog.
+    #[test]
+    fn the_users_say_whether_a_server_keeps_the_choice() {
+        let model = catalog_model();
+        let mut s = defaults_with(model);
+        assert!(!speech_model_users(&s, None, model).server_keeps);
+        s.server_address = "wss://studio.example:8443".to_string();
+        s.server_enabled = true;
+        assert!(speech_model_users(&s, None, model).server_keeps);
+        assert!(!speech_model_users(&s, None, "my-finetune.gguf").server_keeps);
     }
 
     #[test]
@@ -262,7 +426,7 @@ mod tests {
         s.profiles.push(profile(&s, "profile_1", "Work", None));
         s.profiles
             .push(profile(&s, "profile_2", "Home", Some("canary-1b-v2")));
-        assert_eq!(speech_model_users(&s, DELETED), users(false, &[]));
+        assert_eq!(speech_model_users(&s, None, DELETED), users(false, &[]));
     }
 
     #[test]
@@ -270,7 +434,7 @@ mod tests {
         let mut s = defaults_with(DELETED);
         s.profiles.push(profile(&s, "profile_1", "Work", None));
         s.profiles.push(profile(&s, "profile_2", "Home", None));
-        assert_eq!(speech_model_users(&s, DELETED), users(true, &[]));
+        assert_eq!(speech_model_users(&s, None, DELETED), users(true, &[]));
     }
 
     #[test]
@@ -279,8 +443,11 @@ mod tests {
         s.profiles
             .push(profile(&s, "profile_1", "Work", Some(DELETED)));
         s.profiles.push(profile(&s, "profile_2", "Home", None));
-        assert_eq!(speech_model_users(&s, DELETED), users(false, &["Work"]));
-        assert_eq!(speech_model_users(&s, OTHER), users(true, &[]));
+        assert_eq!(
+            speech_model_users(&s, None, DELETED),
+            users(false, &["Work"])
+        );
+        assert_eq!(speech_model_users(&s, None, OTHER), users(true, &[]));
     }
 
     #[test]
@@ -294,7 +461,7 @@ mod tests {
         s.profiles
             .push(profile(&s, "profile_4", "Mail", Some(DELETED)));
         assert_eq!(
-            speech_model_users(&s, DELETED),
+            speech_model_users(&s, None, DELETED),
             users(true, &["Work", "Mail"])
         );
     }
@@ -307,7 +474,10 @@ mod tests {
         s.profiles
             .push(profile(&s, "profile_1", "Work", Some(DELETED)));
         s.profiles.push(profile(&s, "profile_2", "Home", None));
-        assert_eq!(speech_model_users(&s, DELETED), users(true, &["Work"]));
+        assert_eq!(
+            speech_model_users(&s, None, DELETED),
+            users(true, &["Work"])
+        );
     }
 
     /// What is in use has its latest values in the flat fields.
@@ -318,8 +488,11 @@ mod tests {
             .push(profile(&s, "profile_1", "Work", Some(OTHER)));
         s.active_profile_id = "profile_1".to_string();
         s.selected_model = DELETED.to_string();
-        assert_eq!(speech_model_users(&s, DELETED), users(false, &["Work"]));
-        assert_eq!(speech_model_users(&s, OTHER), users(true, &[]));
+        assert_eq!(
+            speech_model_users(&s, None, DELETED),
+            users(false, &["Work"])
+        );
+        assert_eq!(speech_model_users(&s, None, OTHER), users(true, &[]));
     }
 
     /// With the defaults in use, their latest model is the flat one.
@@ -327,8 +500,8 @@ mod tests {
     fn the_defaults_in_use_count_with_their_latest_model() {
         let mut s = defaults_with(OTHER);
         s.selected_model = DELETED.to_string();
-        assert_eq!(speech_model_users(&s, DELETED), users(true, &[]));
-        assert_eq!(speech_model_users(&s, OTHER), users(false, &[]));
+        assert_eq!(speech_model_users(&s, None, DELETED), users(true, &[]));
+        assert_eq!(speech_model_users(&s, None, OTHER), users(false, &[]));
     }
 
     /// A profile from before the defaults has no name of its own and is
@@ -338,10 +511,11 @@ mod tests {
         let mut s = defaults_with(OTHER);
         s.profiles.push(profile(&s, "profile_1", "", Some(DELETED)));
         assert_eq!(
-            speech_model_users(&s, DELETED),
+            speech_model_users(&s, None, DELETED),
             ModelUsers {
                 defaults: false,
                 profiles: vec![profiles::default_profile_name(&s)],
+                ..ModelUsers::default()
             }
         );
     }
@@ -350,6 +524,6 @@ mod tests {
     fn an_empty_id_has_no_users() {
         let mut s = defaults_with("");
         s.profiles.push(profile(&s, "profile_1", "Work", None));
-        assert_eq!(speech_model_users(&s, ""), users(false, &[]));
+        assert_eq!(speech_model_users(&s, None, ""), users(false, &[]));
     }
 }

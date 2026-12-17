@@ -79,6 +79,37 @@ pub struct HistorySearchQuery {
     /// its context from (`dictation_context::ContextScope::App`).
     #[serde(default)]
     pub same_app: Option<String>,
+    /// DanyWhere: only entries whose dictation ended in this profile, by
+    /// its id (History's choice "Profile"), or only those that keep none.
+    #[serde(default)]
+    pub profile: Option<ProfileFilter>,
+}
+
+/// DanyWhere: History's choice "Profile" (way A of the design "Den Verlauf
+/// nach Profil filtern"; user, 2026-12-17): an entry counts for the profile
+/// its dictation ended in (`DictationRecord::profile`), by its id, never
+/// for one a later post-processing ran in. The defaults count by their id,
+/// `profiles::DEFAULT_PROFILE_ID`. A renamed profile keeps its entries; one
+/// read in again from a file has a new id and none of its predecessor's.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ProfileFilter {
+    /// The entries whose dictation ended in the profile `id`.
+    Profile { id: String },
+    /// The entries that keep no profile: from before entries kept one
+    /// (2026-12-06), and a transcribed file's.
+    Without,
+}
+
+/// DanyWhere: a profile History's entries name, for the choice "Profile":
+/// its id, the name its newest entry with a name keeps (empty where none
+/// has one), and when its newest entry was made.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct KnownProfile {
+    pub id: String,
+    pub name: String,
+    /// The newest entry's time, in seconds since the Unix epoch.
+    pub last_at: i64,
 }
 
 /// One window, as History's "same window" filter names it.
@@ -129,6 +160,10 @@ pub struct Searched<'a> {
     /// post-processing ran with ([`ran_with_instruction`]). Only read with
     /// [`Search::reads_steps`]; a reader may leave it false otherwise.
     pub instructed: bool,
+    /// DanyWhere: the id of the profile its dictation ended in, `None` for
+    /// an entry that keeps none. Only read with [`Search::reads_profile`];
+    /// a reader may leave it `None` otherwise.
+    pub profile: Option<Cow<'a, str>>,
 }
 
 impl<'a> Searched<'a> {
@@ -149,6 +184,11 @@ impl<'a> Searched<'a> {
             saved: entry.saved,
             post_processed: result_post_processed(&entry.versions),
             instructed: entry.spoken_instruction.is_some() || ran_with_instruction(&entry.versions),
+            profile: entry
+                .dictation
+                .as_ref()
+                .and_then(|record| record.profile.as_ref())
+                .map(|profile| Cow::Borrowed(profile.id.as_str())),
         }
     }
 }
@@ -162,6 +202,7 @@ pub struct Search {
     title: Option<Regex>,
     same_window: Option<SameWindow>,
     same_app: Option<String>,
+    profile: Option<ProfileFilter>,
     saved: bool,
     post_processed: bool,
     with_instruction: bool,
@@ -274,6 +315,7 @@ impl Search {
             title,
             same_window: query.same_window.clone(),
             same_app: query.same_app.clone(),
+            profile: query.profile.clone(),
             saved: query.saved,
             post_processed: query.post_processed,
             with_instruction: query.with_instruction,
@@ -299,6 +341,14 @@ impl Search {
             if entry.app_id != Some(app_id.as_str()) {
                 return false;
             }
+        }
+        // DanyWhere: the profile the dictation ended in, by its id.
+        match &self.profile {
+            Some(ProfileFilter::Profile { id }) if entry.profile.as_deref() != Some(id) => {
+                return false;
+            }
+            Some(ProfileFilter::Without) if entry.profile.is_some() => return false,
+            _ => {}
         }
         if self.app.is_some() || self.title.is_some() {
             let (app, title) = window_parts(entry);
@@ -330,6 +380,25 @@ impl Search {
     /// too.
     pub fn same_app(&self) -> Option<&str> {
         self.same_app.as_deref()
+    }
+
+    /// DanyWhere: History's choice "Profile", which the database applies
+    /// too.
+    pub fn profile(&self) -> Option<&ProfileFilter> {
+        self.profile.as_ref()
+    }
+
+    /// DanyWhere: whether the database decides alone which entries match:
+    /// nothing is asked of a row's texts, app name, title or steps, only of
+    /// the filters it applies itself (the window, the app, the profile, ★).
+    pub fn decided_by_database(&self) -> bool {
+        self.text.is_none() && self.app.is_none() && self.title.is_none() && !self.reads_steps()
+    }
+
+    /// DanyWhere: whether the search filters by profile, so a reader has to
+    /// fill [`Searched::profile`].
+    pub fn reads_profile(&self) -> bool {
+        self.profile.is_some()
     }
 
     /// DanyWhere (V5): whether only entries kept permanently match, which
@@ -823,6 +892,161 @@ pub mod tests {
             &q,
             &in_window("com.googlecode.iterm2", "iTerm2", "notes — vim")
         ));
+    }
+
+    // ---- DanyWhere: the choice "Profile" -------------------------------
+
+    fn ended_in(profile: &str) -> Searched<'_> {
+        Searched {
+            texts: texts(&["words"]),
+            profile: Some(Cow::Borrowed(profile)),
+            ..Default::default()
+        }
+    }
+
+    fn profile_query(id: &str) -> HistorySearchQuery {
+        HistorySearchQuery {
+            profile: Some(ProfileFilter::Profile { id: id.to_string() }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_profile_goes_by_its_id_exactly() {
+        let work = profile_query("profile_1795300000001");
+        assert!(matches(&work, &ended_in("profile_1795300000001")));
+        assert!(!matches(&work, &ended_in("profile_1795300000002")));
+        assert!(!matches(&work, &ended_in("profile_179530000000")));
+        assert!(!matches(&work, &text("words")));
+        assert!(!matches(&work, &from_file("lecture.mp3")));
+        let defaults = profile_query(crate::profiles::DEFAULT_PROFILE_ID);
+        assert!(matches(&defaults, &ended_in("default")));
+        assert!(!matches(&defaults, &text("words")));
+        let without = HistorySearchQuery {
+            profile: Some(ProfileFilter::Without),
+            ..Default::default()
+        };
+        assert!(matches(&without, &text("words")));
+        assert!(matches(&without, &from_file("lecture.mp3")));
+        assert!(!matches(&without, &ended_in("default")));
+        // The search hands it to the database, and asks a reader for it.
+        let search = Search::new(&work).expect("query compiles");
+        assert!(search.reads_profile());
+        assert_eq!(search.profile(), work.profile.as_ref());
+        assert!(!Search::new(&query("words"))
+            .expect("compiles")
+            .reads_profile());
+        // Alone, or with the app's or the window's filter or ★, the database
+        // decides by itself; with a field or ✨ every row is asked.
+        assert!(search.decided_by_database());
+        let decided =
+            |q: HistorySearchQuery| Search::new(&q).expect("compiles").decided_by_database();
+        assert!(decided(HistorySearchQuery {
+            saved: true,
+            same_app: Some("com.apple.mail".to_string()),
+            ..work.clone()
+        }));
+        assert!(!decided(HistorySearchQuery {
+            text: "a".to_string(),
+            ..work.clone()
+        }));
+        assert!(!decided(HistorySearchQuery {
+            app: "mail".to_string(),
+            ..work.clone()
+        }));
+        assert!(!decided(HistorySearchQuery {
+            title: "inbox".to_string(),
+            ..work.clone()
+        }));
+        assert!(!decided(HistorySearchQuery {
+            post_processed: true,
+            ..work.clone()
+        }));
+        assert!(!decided(HistorySearchQuery {
+            with_instruction: true,
+            ..work.clone()
+        }));
+    }
+
+    #[test]
+    fn the_profile_combines_with_the_fields_and_the_filters() {
+        let q = HistorySearchQuery {
+            text: "needle".to_string(),
+            app: "mail".to_string(),
+            saved: true,
+            ..profile_query("profile_1795300000001")
+        };
+        let entry = |profile: &'static str, saved: bool, text: &'static str| Searched {
+            texts: texts(&[text]),
+            app_id: Some("com.apple.mail"),
+            app_name: Some("Mail"),
+            saved,
+            profile: Some(Cow::Borrowed(profile)),
+            ..Default::default()
+        };
+        assert!(matches(
+            &q,
+            &entry("profile_1795300000001", true, "a needle")
+        ));
+        assert!(!matches(
+            &q,
+            &entry("profile_1795300000002", true, "a needle")
+        ));
+        assert!(!matches(
+            &q,
+            &entry("profile_1795300000001", false, "a needle")
+        ));
+        assert!(!matches(&q, &entry("profile_1795300000001", true, "hay")));
+    }
+
+    #[test]
+    fn an_entry_counts_for_the_profile_its_dictation_ended_in() {
+        use crate::dictation_record::DictationRecord;
+        use crate::history_versions::{test_entry, HistoryVersion, StepProfile};
+        let mut entry = test_entry(vec![HistoryVersion::transcription("words")]);
+        let work = Search::new(&profile_query("profile_1795300000001")).expect("compiles");
+        let without = Search::new(&HistorySearchQuery {
+            profile: Some(ProfileFilter::Without),
+            ..Default::default()
+        })
+        .expect("compiles");
+        assert!(!work.matches_entry(&entry));
+        assert!(without.matches_entry(&entry));
+        entry.dictation = Some(DictationRecord {
+            profile: Some(StepProfile {
+                id: "profile_1795300000001".to_string(),
+                name: "Job".to_string(),
+            }),
+            ..Default::default()
+        });
+        assert!(work.matches_entry(&entry));
+        assert!(!without.matches_entry(&entry));
+        // A record without a profile is an entry without one.
+        entry.dictation = Some(DictationRecord {
+            post_process_failure: Some("{}".to_string()),
+            ..Default::default()
+        });
+        assert!(without.matches_entry(&entry));
+    }
+
+    #[test]
+    fn the_profile_choice_reads_as_the_window_sends_it() {
+        let read = |json: &str| serde_json::from_str::<HistorySearchQuery>(json).expect("reads");
+        let base = r#""text":"","regex":false,"case_sensitive":false,"whole_word":false,"same_window":null"#;
+        assert_eq!(read(&format!("{{{base}}}")).profile, None);
+        assert_eq!(
+            read(&format!(
+                r#"{{{base},"profile":{{"kind":"profile","id":"default"}}}}"#
+            ))
+            .profile,
+            Some(ProfileFilter::Profile {
+                id: "default".to_string()
+            })
+        );
+        assert_eq!(
+            read(&format!(r#"{{{base},"profile":{{"kind":"without"}}}}"#)).profile,
+            Some(ProfileFilter::Without)
+        );
     }
 
     // The field for the line as a whole is gone: a query that still names

@@ -1,14 +1,15 @@
 // DanyWhere: a dictation may run with no files of its speech model on this
 // computer when the server in use offers the model (branch
-// feat/dictate-without-local-model). While a server is set in the
-// settings, the Models page shows the selected model without files as the
-// one chosen, with the hint "On the server" in place of "Download and
-// use"; pressing it still downloads it. Without a server the old rule
-// stays: a stale selection never makes a missing model look in use.
+// feat/dictate-without-local-model). Which models the server offers comes
+// from the server itself (`get_model_places`), never from the settings
+// alone: a model of the server stands with the server and is chosen
+// without a download (the user's choice of 2026-12-16, proposal A). A
+// chosen model without files that no server takes says "Chosen", never
+// "In use", and pressing it downloads it.
 //
 // The row needs the table around it, so the test renders the whole page.
 import { describe, expect, test } from "bun:test";
-import type { AppSettings, ModelInfo, ModelNote, NotedModel } from "@/bindings";
+import type { ModelInfo, ModelNote, ModelPlaces, NotedModel } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useModelStore } from "@/stores/modelStore";
 import { act } from "@testing-library/react";
@@ -35,29 +36,37 @@ const catalogModel = (
     ...extra,
   });
 
-const ON_SERVER = "On the server";
 const DOWNLOAD = "Download and use";
 
-/** A DanyWhere server, set and switched on. */
-const DANYWHERE_SERVER: Partial<AppSettings> = {
-  server_kind: "danywhere",
-  server_enabled: true,
-  server_address: "wss://speech.example.net:8443",
+/** What the backend says while DanyWhere's server offers Parakeet Ultra. */
+const SERVER_OFFERS: ModelPlaces = {
+  place: { kind: "danywhere_server" },
+  text_to: [],
+  server: {
+    own_service: true,
+    name: "api.danywhere.net",
+    models: [PARAKEET],
+    down: null,
+  },
+  not_offered: false,
+  server_only: [],
 };
 
-/** A Sharplight server, set and switched on. */
-const SHARPLIGHT_SERVER: Partial<AppSettings> = {
-  server_kind: "sharplight",
-  server_enabled: true,
-  server_address: "",
-  sharplight_address: "https://api.danywhere.net/v1",
+/** What the backend says without a server: nothing transcribes Parakeet
+ * Ultra, whose files aren't here. */
+const NO_SERVER: ModelPlaces = {
+  place: { kind: "no_server_no_files", model: "Parakeet Ultra" },
+  text_to: [],
+  server: null,
+  not_offered: false,
+  server_only: [],
 };
 
 interface Case {
   /** What the app says of the models on this computer. */
   notes?: NotedModel[];
-  /** The application's server settings. */
-  app?: Partial<AppSettings>;
+  /** What the backend says of the places. */
+  places?: ModelPlaces | null;
   /** Whether the selected model's files are on this computer. */
   selectedOnDisk?: boolean;
 }
@@ -65,7 +74,7 @@ interface Case {
 /** The Models page of the defaults, whose speech model is Parakeet Ultra;
  * Canary 180M Flash is on offer beside it, not downloaded. */
 const renderModels = async ({
-  app = {},
+  places = null,
   selectedOnDisk = false,
   notes = [],
 }: Case) => {
@@ -78,12 +87,12 @@ const renderModels = async ({
   mockCommand("getAvailableModels", () => ok(models));
   mockCommand("getCurrentModel", () => ok(PARAKEET));
   mockCommand("getModelNotes", async () => notes);
+  mockCommand("getModelPlaces", async () => places as ModelPlaces);
   await useModelStore.getState().initialize();
   await settle();
   const page = await renderPage(<ModelsSettings />, {
     settings: settingsWith({
       defaults: { selected_model: PARAKEET, spoken_languages: ["en", "de"] },
-      app,
     }),
     scope: DEFAULTS_SCOPE,
   });
@@ -107,79 +116,45 @@ const shown = (id: string) => {
   };
 };
 
-describe("the selected speech model without files, while a server is set", () => {
-  test("shows as the chosen one, on the server, with a DanyWhere server", async () => {
-    await renderModels({ app: DANYWHERE_SERVER });
-    expect(shown(PARAKEET)).toEqual({ chosen: "true", hint: ON_SERVER });
+describe("the selected speech model without files, while the server offers it", () => {
+  test("shows as the chosen one, without a hint to download", async () => {
+    await renderModels({ places: SERVER_OFFERS });
+    expect(shown(PARAKEET)).toEqual({ chosen: "true", hint: null });
+    expect(rowOf(PARAKEET).textContent).toContain("In use");
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("shows as the chosen one, on the server, with a Sharplight server", async () => {
-    await renderModels({ app: SHARPLIGHT_SERVER });
-    expect(shown(PARAKEET)).toEqual({ chosen: "true", hint: ON_SERVER });
-  });
-
-  test("a model that isn't selected still offers its download", async () => {
-    await renderModels({ app: DANYWHERE_SERVER });
+  test("a model the server doesn't offer still offers its download", async () => {
+    await renderModels({ places: SERVER_OFFERS });
     expect(shown(CANARY)).toEqual({ chosen: "false", hint: DOWNLOAD });
   });
 
   test("the selected model on disk stays the one in use, without a hint", async () => {
-    await renderModels({ app: DANYWHERE_SERVER, selectedOnDisk: true });
+    await renderModels({ places: SERVER_OFFERS, selectedOnDisk: true });
     expect(shown(PARAKEET)).toEqual({ chosen: "true", hint: null });
   });
 
-  test("pressing it still downloads it to this computer", async () => {
-    mockCommand("downloadModel", async () => ok(null));
-    await renderModels({ app: DANYWHERE_SERVER });
+  test("pressing it downloads nothing", async () => {
+    await renderModels({ places: SERVER_OFFERS });
     await press(rowOf(PARAKEET));
-    expect(callsOf("downloadModel")).toEqual([[PARAKEET]]);
+    expect(callsOf("downloadModel")).toEqual([]);
   });
 });
 
-describe("the selected speech model without files, while no server is set", () => {
-  test("looks not in use and offers its download, as before", async () => {
-    await renderModels({});
-    expect(shown(PARAKEET)).toEqual({ chosen: "false", hint: DOWNLOAD });
+describe("the selected speech model without files, while no server takes it", () => {
+  test("says it is chosen, not in use, and offers its download", async () => {
+    await renderModels({ places: NO_SERVER });
+    expect(shown(PARAKEET)).toEqual({ chosen: "true", hint: DOWNLOAD });
+    expect(rowOf(PARAKEET).textContent).toContain("Chosen");
+    expect(rowOf(PARAKEET).textContent).not.toContain("In use");
+    expect(rawTextIn()).toEqual([]);
   });
 
-  test("with the switch “Use Server” off, for either kind", async () => {
-    for (const server of [DANYWHERE_SERVER, SHARPLIGHT_SERVER]) {
-      const page = await renderModels({
-        app: { ...server, server_enabled: false },
-      });
-      expect([server.server_kind, shown(PARAKEET)]).toEqual([
-        server.server_kind,
-        { chosen: "false", hint: DOWNLOAD },
-      ]);
-      page.unmount();
-    }
-  });
-
-  test("with a DanyWhere server whose address is blank", async () => {
-    await renderModels({
-      app: { ...DANYWHERE_SERVER, server_address: "   " },
-    });
-    expect(shown(PARAKEET)).toEqual({ chosen: "false", hint: DOWNLOAD });
-  });
-
-  test("with a Sharplight server whose address is blank", async () => {
-    await renderModels({
-      app: { ...SHARPLIGHT_SERVER, sharplight_address: "  " },
-    });
-    expect(shown(PARAKEET)).toEqual({ chosen: "false", hint: DOWNLOAD });
-  });
-
-  test("the other kind's address doesn't count", async () => {
-    // The kind is Sharplight, and only the DanyWhere server has an address.
-    await renderModels({
-      app: {
-        ...DANYWHERE_SERVER,
-        server_kind: "sharplight",
-        sharplight_address: "",
-      },
-    });
-    expect(shown(PARAKEET)).toEqual({ chosen: "false", hint: DOWNLOAD });
+  test("pressing it downloads it to this computer", async () => {
+    mockCommand("downloadModel", async () => ok(null));
+    await renderModels({ places: NO_SERVER });
+    await press(rowOf(PARAKEET));
+    expect(callsOf("downloadModel")).toEqual([[PARAKEET]]);
   });
 });
 

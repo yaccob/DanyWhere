@@ -51,14 +51,19 @@ import { ReadyNotice } from "./ReadyNotice";
 import { ServerSignGlyph } from "./ServerSign";
 import {
   alongSentence,
-  shortName,
+  textNames,
   TextSignGlyph,
   withAudioSentence,
 } from "./TextSign";
 import { asSentence, inARow } from "@/lib/whereTextGoes";
 
 /** No ➤: the text stays on this computer, until the overlay hears otherwise. */
-const NO_TEXT_SIGN: TextSign = { sent: null, with_audio: null, along: null };
+const NO_TEXT_SIGN: TextSign = {
+  sent: null,
+  with_audio: null,
+  along: null,
+  others: [],
+};
 
 type OverlayState =
   | "recording"
@@ -198,6 +203,8 @@ const RecordingOverlay: React.FC = () => {
   const [textSign, setTextSign] = useState<TextSign>(NO_TEXT_SIGN);
   const [textNameWidth, setTextNameWidth] = useState(0);
   const textNameProbeRef = useRef<HTMLSpanElement>(null);
+  const [textMoreWidth, setTextMoreWidth] = useState(0);
+  const textMoreProbeRef = useRef<HTMLSpanElement>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -539,8 +546,13 @@ const RecordingOverlay: React.FC = () => {
     waitingText !== "" ||
     serverSign !== null ||
     textSign.sent !== null;
-  // The name ➤ shows behind it, measured for the pill's width.
-  const textName = textSign.sent ? shortName(textSign.sent.receiver.to, t) : "";
+  // The first receiver's name ➤ shows behind it and the other receivers'
+  // count, measured for the pill's width.
+  const { first: textName, more: textMore } = textNames(
+    textSign,
+    t,
+    i18n.language,
+  );
   // What the signs of what goes along add: whom it goes to, or that it
   // stays here.
   const along = alongSentence(textSign.along, t, i18n.language);
@@ -564,6 +576,9 @@ const RecordingOverlay: React.FC = () => {
     const receiver = textNameProbeRef.current;
     if (receiver)
       setTextNameWidth(Math.ceil(receiver.getBoundingClientRect().width));
+    const receivers = textMoreProbeRef.current;
+    if (receivers)
+      setTextMoreWidth(Math.ceil(receivers.getBoundingClientRect().width));
     const piecesChars = piecesLengthProbeRef.current;
     if (piecesChars)
       setPiecesLengthWidth(
@@ -585,6 +600,7 @@ const RecordingOverlay: React.FC = () => {
     textCountText,
     textLengthText,
     textName,
+    textMore,
     isVisible,
     state,
   ]);
@@ -681,6 +697,7 @@ const RecordingOverlay: React.FC = () => {
       : null,
     server: serverSign !== null,
     text: textSign.sent !== null ? textNameWidth : null,
+    textMore: textSign.sent !== null && textMore ? textMoreWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the collected text pieces' page
@@ -874,6 +891,15 @@ const RecordingOverlay: React.FC = () => {
           aria-hidden="true"
         >
           {textName}
+        </span>
+      )}
+      {textMore && (
+        <span
+          ref={textMoreProbeRef}
+          className="sprobe splane-probe"
+          aria-hidden="true"
+        >
+          {textMore}
         </span>
       )}
       {waitingText && (

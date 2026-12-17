@@ -16,6 +16,7 @@ import {
   type HistoryEntry,
   type HistorySearchQuery,
   type HistoryUpdatePayload,
+  type StepProfile,
 } from "@/bindings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
@@ -59,6 +60,8 @@ import {
   type SearchFields,
 } from "./historySearch";
 import { HistorySearchBar } from "./HistorySearchBar";
+import { ProfileFilterChip } from "./ProfileFilterChip";
+import { useProfileChoice } from "./useProfileChoice";
 // DanyWhere (H6, strand E2): the wand's menu with every prompt by name.
 import { promptMenuItems } from "./promptMenu";
 import { appProfileOffer } from "./appProfile";
@@ -308,6 +311,21 @@ export const HistorySettings: React.FC = () => {
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchInvalid, setSearchInvalid] = useState<PatternField | null>(null);
+  // DanyWhere: the fields as typed, for a change made from elsewhere.
+  const searchFieldsRef = useRef<SearchFields>(EMPTY_SEARCH);
+  useEffect(() => {
+    searchFieldsRef.current = searchFields;
+  }, [searchFields]);
+  // DanyWhere: sets the fields and the search they settled on to the one
+  // same object at once, so the pause after typing finds nothing new and
+  // History searches once.
+  const searchNow = useCallback((change: Partial<SearchFields>) => {
+    const next = { ...searchFieldsRef.current, ...change };
+    searchFieldsRef.current = next;
+    setSearchFields(next);
+    setSearch(next);
+  }, []);
+
   // An app's dictations are searched for like a text, also with every
   // field empty.
   const searchActive = isSearchActive(search) || appFilter !== null;
@@ -358,6 +376,47 @@ export const HistorySettings: React.FC = () => {
     },
     [],
   );
+  // DanyWhere: the choice "Profile": its entries, the chosen one's name and
+  // how many entries History has of it (`useProfileChoice`); where the
+  // profile is all the search asks, the search's count is that number.
+  const profileAlone =
+    search.profile !== null &&
+    !isSearchActive({ ...search, profile: null }) &&
+    windowFilter === null &&
+    appFilter === null;
+  const profileChoice = useProfileChoice(
+    settings?.profiles ?? null,
+    search.profile,
+    profileAlone ? searchTotal : undefined,
+  );
+  const recountProfile = profileChoice.recount;
+  const rememberProfile = profileChoice.remember;
+  // DanyWhere: a click on the profile in an entry's line "How this version
+  // was made" chooses it, as the choice "Profile" above does.
+  // Where it is chosen already and nothing typed waits to be searched, the
+  // click does nothing, so the pages loaded stay.
+  const settledRef = useRef<SearchFields>(EMPTY_SEARCH);
+  useEffect(() => {
+    settledRef.current = search;
+  }, [search]);
+  const showProfile = useCallback(
+    (profile: StepProfile, at: number) => {
+      rememberProfile(profile, at);
+      const fields = searchFieldsRef.current;
+      const chosen = fields.profile;
+      if (
+        fields === settledRef.current &&
+        chosen?.kind === "profile" &&
+        chosen.id === profile.id
+      ) {
+        return;
+      }
+      searchNow({ profile: { kind: "profile", id: profile.id } });
+    },
+    [rememberProfile, searchNow],
+  );
+  const clearProfile = () => searchNow({ profile: null });
+
   // Live updates are checked one after another, in the order they came.
   const searchUpdates = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
@@ -607,6 +666,8 @@ export const HistorySettings: React.FC = () => {
       if (payload.action !== "toggled" && appFilterRef.current) {
         void countApp(appFilterRef.current);
       }
+      // DanyWhere: and those of the profile chosen.
+      if (payload.action !== "toggled") recountProfile();
       // DanyWhere: and the search's matches. An entry added or deleted
       // changes their number, so the old one goes at once; a changed entry
       // seldom does, and one kept or let go only under the filter ★.
@@ -625,7 +686,7 @@ export const HistorySettings: React.FC = () => {
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch, countApp, countSearch]);
+  }, [updateSearch, countApp, countSearch, recountProfile]);
 
   const toggleSaved = async (id: number) => {
     // Optimistic update
@@ -772,6 +833,7 @@ export const HistorySettings: React.FC = () => {
         onOpen={() => setOpen(entry.id, true)}
         onShowWindow={showWindow}
         onShowApp={showApp}
+        onShowProfile={showProfile}
         highlight={matcher}
         appHighlight={appHighlight}
         titleHighlight={titleHighlight}
@@ -941,6 +1003,8 @@ export const HistorySettings: React.FC = () => {
           fields={searchFields}
           onChange={setSearchFields}
           invalid={searchInvalid}
+          profiles={profileChoice.options}
+          onProfilesOpen={profileChoice.refresh}
         />
         {windowFilter && (
           <WindowFilterChip
@@ -957,6 +1021,14 @@ export const HistorySettings: React.FC = () => {
             filter={appFilter}
             count={appCount}
             onClear={() => setAppFilter(null)}
+          />
+        )}
+        {search.profile && profileChoice.label !== null && (
+          <ProfileFilterChip
+            label={profileChoice.label}
+            count={profileChoice.count}
+            without={search.profile.kind === "without"}
+            onClear={clearProfile}
           />
         )}
         <div className="bg-background border border-line rounded-lg overflow-visible">

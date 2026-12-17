@@ -12,17 +12,19 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
+use crate::app_profiles::OverlayProfile;
 use crate::collected_pill::CollectedPill;
 use crate::delivery::RecordingHold;
 use crate::dictation_flow::instruction::InstructionSlot;
 use crate::dictation_key_inserts::ClipboardRequest;
 use crate::field_dictation::FieldWait;
+use crate::history_versions::StepServer;
 use crate::live_text_end::TextOnScreen;
 use crate::notices::Notice;
 use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
-use crate::server_sign::{SignPort, SignRun, SignTold};
+use crate::server_sign::{RedoSign, SignPort, SignRun, SignTold};
 use crate::settings::AppSettings;
 use crate::transcription_coordinator::PhaseBoard;
 
@@ -185,23 +187,21 @@ impl DictationState {
         &self.server_sign
     }
 
-    /// A dictation's profile goes on the overlay with a run of audio that
-    /// begins (a dictation starts, its profile changes at its end, a redo
-    /// for another profile starts): its pills take `look`, the settings of
-    /// their place and style, and, where the overlay shows with that look,
-    /// the sign of a server is asked about `run` and told through `sign`,
-    /// whatever it was told before. Whether the overlay shows: only then
-    /// does the app hand it the profile. The one way to both, so that no
-    /// profile reaches the overlay without its run's sign.
+    /// A dictation's profile goes on the overlay with its run (it starts,
+    /// its profile changes at its end), in the newest recording session:
+    /// its pills take `look`, the settings of their place and style, and,
+    /// where the overlay shows with that look, the session's run on the
+    /// board of signs is `run`, shown with `profile` (`SignTold::begin`).
+    /// Whether the overlay shows: only then does the app hand it a profile
+    /// without a run. The one way to both, so that no profile reaches the
+    /// overlay without its run's signs.
     ///
-    /// `run` is `None` where the profile changes on the overlay of a
-    /// dictation that runs while nothing of the dictation's own run changes
-    /// ("Paste Last Transcript" during a recording, which shows a redo's
-    /// run aside of it at most, [`Self::sign_aside`]): the signs stay the
-    /// dictation's.
+    /// `run` is `None` where the profile changes on the overlay while
+    /// nothing of the dictation's own run changes: the signs stay.
     pub fn dictation_profile(
         &self,
         look: &AppSettings,
+        profile: Option<&OverlayProfile>,
         run: Option<SignRun<'_>>,
         sign: &dyn SignPort,
     ) -> bool {
@@ -211,17 +211,85 @@ impl DictationState {
         self.overlay_look.begin(look);
         // The look just begun decides; the settings in use don't count.
         let shows = self.overlay_look.enabled(true);
-        self.server_sign.begin(run, shows, sign);
+        self.server_sign
+            .begin(self.sessions.current(), run, shows, profile, sign);
         shows
     }
 
-    /// A redo with audio of its own runs while a dictation does: the
-    /// overlay's signs are about its `run` until it ends (`None`), and then
-    /// the dictation's again (`SignTold::aside`, `SignTold::back`).
-    pub fn sign_aside(&self, run: Option<SignRun<'_>>, sign: &dyn SignPort) {
-        match run {
-            Some(run) => self.server_sign.aside(run, sign),
-            None => self.server_sign.back(sign),
+    /// A redo for the application's profile takes the place of the
+    /// dictation of recording session `session` at its end: that session's
+    /// run is `run` from now on, with `profile` (`SignTold::begin`). The
+    /// pills take `look` only while that session is the newest; an older
+    /// one's run is taken over only where it has one. Its run's id; `None`
+    /// where the overlay doesn't show.
+    pub fn redo_at_end(
+        &self,
+        session: u64,
+        look: &AppSettings,
+        profile: Option<&OverlayProfile>,
+        run: SignRun<'_>,
+        sign: &dyn SignPort,
+    ) -> Option<u64> {
+        let shows = self
+            .sessions
+            .if_current(session, || {
+                self.overlay_look.begin(look);
+                self.overlay_look.enabled(true)
+            })
+            .unwrap_or_else(|| self.server_sign.has_run(session));
+        self.server_sign.begin(session, run, shows, profile, sign)
+    }
+
+    /// A redo outside a dictation's end begins its own run on the board of
+    /// signs, with `profile` (`SignTold::redo`): with no dictation running
+    /// when it looked, in recording session `session`, the pills take
+    /// `outside`, its look, unless a dictation began since; beside one that
+    /// runs (`outside` `None`) they keep the dictation's. Its run's id;
+    /// `None` where the overlay doesn't show.
+    pub fn redo_run(
+        &self,
+        session: u64,
+        outside: Option<&AppSettings>,
+        profile: Option<&OverlayProfile>,
+        run: SignRun<'_>,
+        sign: &dyn SignPort,
+    ) -> Option<u64> {
+        if let Some(look) = outside {
+            self.sessions
+                .if_current(session, || self.overlay_look.begin(look));
+        }
+        self.overlay_look
+            .enabled(true)
+            .then(|| self.server_sign.redo(run, profile, sign))
+    }
+
+    /// The redo's run `run` is over (`SignTold::over`).
+    pub fn redo_over(&self, run: u64, sign: &dyn SignPort) {
+        self.server_sign.over(run, sign);
+    }
+
+    /// The profile's provider took the post-processing of the redo `redo`
+    /// says over from the server: its ➤ names it, while its run is on the
+    /// board (`SignTold::redo_fell_back`).
+    pub fn redo_fell_back(&self, redo: RedoSign, sign: &dyn SignPort) {
+        if let Some(run) = redo.run {
+            self.server_sign.redo_fell_back(run, sign);
+        }
+    }
+
+    /// The transcript of the redo `redo` says is in, written as `written`
+    /// says, and showed whether its check of the names asks somebody
+    /// (`asks`), while its run is on the board
+    /// (`SignTold::redo_name_check`).
+    pub fn redo_name_check(
+        &self,
+        redo: RedoSign,
+        asks: bool,
+        written: Option<&StepServer>,
+        sign: &dyn SignPort,
+    ) {
+        if let Some(run) = redo.run {
+            self.server_sign.redo_name_check(run, asks, written, sign);
         }
     }
 }
@@ -260,6 +328,7 @@ mod tests {
         look.overlay_style = OverlayStyle::None;
         assert!(!state.dictation_profile(
             &look,
+            None,
             Some(SignRun::dictation(&look, Some(false))),
             &board
         ));
@@ -271,6 +340,7 @@ mod tests {
             look.overlay_style = style;
             assert!(state.dictation_profile(
                 &look,
+                None,
                 Some(SignRun::dictation(&look, Some(false))),
                 &board
             ));
@@ -286,8 +356,9 @@ mod tests {
             audio: None,
             text: &look,
             post_process: Some(false),
+            transcribed: false,
         };
-        assert!(state.dictation_profile(&look, Some(no_audio), &board));
+        assert!(state.dictation_profile(&look, None, Some(no_audio), &board));
         assert_eq!(state.server_sign().run_model(), None);
     }
 }

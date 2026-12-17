@@ -120,6 +120,11 @@ fn place_only(locale: &str, place: &DictationPlace) -> String {
         DictationPlace::NoServerNoFiles { model } => {
             with_model(&own.no_server_no_files, &english.no_server_no_files, model)
         }
+        DictationPlace::NoServerDoesNotRunHere { model } => with_model(
+            &own.no_server_does_not_run_here,
+            &english.no_server_does_not_run_here,
+            model,
+        ),
     }
 }
 
@@ -191,6 +196,7 @@ mod tests {
                 reason: ServerNeeded::NoModelForLanguages,
             },
             DictationPlace::NoServerNoFiles { model: model() },
+            DictationPlace::NoServerDoesNotRunHere { model: model() },
         ]
     }
 
@@ -205,8 +211,8 @@ mod tests {
             [
                 "Dictation via DanyWhere's server",
                 "Server Studio transcribes",
-                "Local dictation (model Parakeet Ultra)",
-                "⚠ Server can't be reached: local dictation (model Parakeet Ultra)",
+                "Dictation on this computer (model Parakeet Ultra)",
+                "⚠ Server can't be reached: dictation on this computer (model Parakeet Ultra)",
                 "⚠ Server doesn't offer Parakeet Ultra: dictations wait in History",
                 "⚠ Server can't be reached: dictations wait in History",
                 "⚠ Signed out of the server: dictations wait in History",
@@ -214,6 +220,7 @@ mod tests {
                 "⚠ Server busy: dictations wait in History",
                 "⚠ No model for your languages: dictations wait in History",
                 "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
+                "⚠ Parakeet Ultra doesn't run on this computer: dictations wait in History",
             ]
         );
     }
@@ -229,8 +236,8 @@ mod tests {
             [
                 "Diktat über den Server von DanyWhere",
                 "Server Studio transkribiert",
-                "Diktat lokal (Modell Parakeet Ultra)",
-                "⚠ Server nicht erreichbar: Diktat lokal (Modell Parakeet Ultra)",
+                "Diktat auf diesem Computer (Modell Parakeet Ultra)",
+                "⚠ Server nicht erreichbar: Diktat auf diesem Computer (Modell Parakeet Ultra)",
                 "⚠ Server bietet Parakeet Ultra nicht an: Diktate warten im Verlauf",
                 "⚠ Server nicht erreichbar: Diktate warten im Verlauf",
                 "⚠ Vom Server abgemeldet: Diktate warten im Verlauf",
@@ -238,6 +245,7 @@ mod tests {
                 "⚠ Server ausgelastet: Diktate warten im Verlauf",
                 "⚠ Kein Modell für deine Sprachen: Diktate warten im Verlauf",
                 "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf",
+                "⚠ Parakeet Ultra läuft nicht auf diesem Computer: Diktate warten im Verlauf",
             ]
         );
     }
@@ -261,7 +269,8 @@ mod tests {
                     DictationPlace::Local { model }
                     | DictationPlace::LocalServerDown { model, .. }
                     | DictationPlace::ServerDoesNotOfferNoFiles { model }
-                    | DictationPlace::NoServerNoFiles { model } => {
+                    | DictationPlace::NoServerNoFiles { model }
+                    | DictationPlace::NoServerDoesNotRunHere { model } => {
                         assert!(label.contains(model.as_str()), "{locale}: {label}")
                     }
                     DictationPlace::DanywhereServer => {
@@ -354,18 +363,18 @@ mod tests {
         assert_eq!(
             said,
             [
-                "Local dictation (model Parakeet Ultra)",
-                "Speech here (model Parakeet Ultra) · text to OpenAI",
+                "Dictation on this computer (model Parakeet Ultra)",
+                "Speech on this computer (model Parakeet Ultra) · text to OpenAI",
                 "Dictation via DanyWhere's server",
                 "Dictation via DanyWhere's server · text to OpenAI",
-                "Speech here (model Parakeet Ultra) · text to DanyWhere's server",
-                "Speech here (model Parakeet Ultra) · text to OpenAI via DanyWhere's server",
-                "Speech here (model Parakeet Ultra) · text to Anthropic via Studio",
-                "Speech here (model Parakeet Ultra) · text to DanyWhere's server, OpenAI",
+                "Speech on this computer (model Parakeet Ultra) · text to DanyWhere's server",
+                "Speech on this computer (model Parakeet Ultra) · text to OpenAI via DanyWhere's server",
+                "Speech on this computer (model Parakeet Ultra) · text to Anthropic via Studio",
+                "Speech on this computer (model Parakeet Ultra) · text to DanyWhere's server, OpenAI",
                 "Server Studio transcribes · text to llm.example.org",
-                "⚠ Server can't be reached: speech here (model Parakeet Ultra) · text to OpenAI",
+                "⚠ Server can't be reached: speech on this computer (model Parakeet Ultra) · text to OpenAI",
                 "⚠ Parakeet Ultra isn't on this computer: dictations wait in History · text to OpenAI",
-                "Speech here (model Parakeet Ultra) · text to OpenAI on request",
+                "Speech on this computer (model Parakeet Ultra) · text to OpenAI on request",
             ]
         );
     }
@@ -379,18 +388,18 @@ mod tests {
         assert_eq!(
             said,
             [
-                "Diktat lokal (Modell Parakeet Ultra)",
-                "Sprache hier (Modell Parakeet Ultra) · Text an OpenAI",
+                "Diktat auf diesem Computer (Modell Parakeet Ultra)",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI",
                 "Diktat über den Server von DanyWhere",
                 "Diktat über den Server von DanyWhere · Text an OpenAI",
-                "Sprache hier (Modell Parakeet Ultra) · Text an den Server von DanyWhere",
-                "Sprache hier (Modell Parakeet Ultra) · Text an OpenAI über den Server von DanyWhere",
-                "Sprache hier (Modell Parakeet Ultra) · Text an Anthropic über Studio",
-                "Sprache hier (Modell Parakeet Ultra) · Text an den Server von DanyWhere, OpenAI",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an den Server von DanyWhere",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI über den Server von DanyWhere",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an Anthropic über Studio",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an den Server von DanyWhere, OpenAI",
                 "Server Studio transkribiert · Text an llm.example.org",
-                "⚠ Server nicht erreichbar: Sprache hier (Modell Parakeet Ultra) · Text an OpenAI",
+                "⚠ Server nicht erreichbar: Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI",
                 "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf · Text an OpenAI",
-                "Sprache hier (Modell Parakeet Ultra) · Text an OpenAI auf Wunsch",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI auf Wunsch",
             ]
         );
     }

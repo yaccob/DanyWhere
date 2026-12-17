@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use danywhere_core::app_profiles::SeenFrom;
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{AudioSent, Holder, ServerSign, SignPort, Signs};
+use danywhere_core::server_sign::{AudioSent, Holder, RedoSign, ServerSign, SignPort, Signs};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
@@ -49,6 +49,11 @@ pub struct Line {
     /// `danywhere_core::words_go::line_fallback`), which the line itself
     /// doesn't name.
     pub text_fallback: Option<LineRecipient>,
+    /// The models the server in use writes text with, by their catalog
+    /// ids; `None` while no session is open. Not shown by the line: it
+    /// makes a change of the server's offer a change the main window hears
+    /// (`DictationPlaceChanged`), so that the page Models follows it.
+    pub server_offer: Option<Vec<String>>,
 }
 
 /// The application whose profile the line follows
@@ -117,6 +122,90 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
         place,
         text_to,
         text_fallback,
+        server_offer: server_offer_now(app, settings),
+    }
+}
+
+/// The models the server `settings` choose writes text with, by their
+/// catalog ids, while a session with it is open.
+fn server_offer_now(app: &AppHandle, settings: &AppSettings) -> Option<Vec<String>> {
+    let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind)?;
+    let link = chosen.link();
+    link.wanted().then(|| link.offer()).flatten().map(|offer| {
+        offer
+            .into_iter()
+            .filter(|model| model.whole)
+            .map(|model| model.id)
+            .collect()
+    })
+}
+
+/// What the page Models shows above and beside its list
+/// (`danywhere_core::model_places`): the footer's line for a dictation
+/// with `settings`, the server's group and why this computer transcribes.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct ModelPlaces {
+    /// Where a dictation with the model `settings` select is transcribed
+    /// now, as the footer's line says it ([`Line::place`]).
+    pub place: Option<DictationPlace>,
+    /// Whom the line names as getting the text ([`Line::text_to`]).
+    pub text_to: Vec<LineRecipient>,
+    /// The server in use, and the models it writes text with; `None`
+    /// without a server in use.
+    pub server: Option<danywhere_core::model_places::ServerGroup>,
+    /// This computer transcribes because the server doesn't offer the
+    /// model (`danywhere_core::model_places::not_offered_here`).
+    pub not_offered: bool,
+    /// The models the app lists only for a server, since it doesn't offer
+    /// them for download (`ModelManager::know_for_server`): never "to
+    /// download".
+    pub server_only: Vec<String>,
+}
+
+/// What the page Models shows for a dictation with `settings`. A model of
+/// the server's that the app's list doesn't hold yet (one the app doesn't
+/// offer for download) is listed from now on without files
+/// (`ModelManager::know_for_server`), as choosing it would list it; one
+/// the catalog doesn't describe is left out.
+pub fn model_places(app: &AppHandle, settings: &AppSettings) -> ModelPlaces {
+    let line = now(app, settings);
+    let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind);
+    let link = chosen.as_ref().map(|chosen| chosen.link());
+    let mut server = danywhere_core::model_places::server_group(
+        settings,
+        link,
+        crate::chosen_server::credential(app, settings),
+    );
+    if let (Some(group), Some(models)) = (server.as_mut(), app.try_state::<Arc<ModelManager>>()) {
+        if let Some(ids) = group.models.as_mut() {
+            ids.retain(|id| models.know_for_server(id).is_some());
+        }
+    }
+    let server_only = app
+        .try_state::<Arc<ModelManager>>()
+        .map(|models| {
+            models
+                .get_available_models()
+                .into_iter()
+                .filter(|model| {
+                    !model.is_custom
+                        && danywhere_core::catalog::catalog_id(&model.id)
+                            .is_some_and(|id| !danywhere_core::model_selection::is_offered(id))
+                })
+                .map(|model| model.id)
+                .collect()
+        })
+        .unwrap_or_default();
+    ModelPlaces {
+        server_only,
+        not_offered: danywhere_core::model_places::not_offered_here(
+            line.place.as_ref(),
+            link,
+            &settings.selected_model,
+        ),
+        place: line.place,
+        text_to: line.text_to,
+        server,
     }
 }
 
@@ -213,16 +302,17 @@ fn ask<T>(
     let runs_here = app
         .try_state::<Arc<TranscriptionManager>>()
         .is_none_or(|transcription| transcription.speech_runs_here());
-    let files_here = runs_here
-        && models
-            .as_ref()
-            .is_some_and(|models| models.get_model_path(id).is_ok());
+    let files = models
+        .as_ref()
+        .is_some_and(|models| models.get_model_path(id).is_ok());
+    let files_here = runs_here && files;
     rule(
         chosen.as_ref().map(|chosen| chosen.link()),
         &SelectedModel {
             id,
             name: name.as_deref().unwrap_or(id),
             files_here,
+            files_idle: files && !runs_here,
         },
         crate::chosen_server::credential(app, settings),
     )
@@ -259,6 +349,7 @@ impl SignPort for AppSign<'_> {
         settings: &AppSettings,
         post_process: bool,
         audio: Option<&ServerSign>,
+        without_word_lists: bool,
     ) -> TextGoes {
         let app = self.0;
         danywhere_core::words_go::sign::text_of_run(
@@ -267,8 +358,8 @@ impl SignPort for AppSign<'_> {
             crate::chosen_server::shut_out(app, settings),
             post_process,
             audio,
-            takes_vocabulary(app, settings),
-            server_takes_vocabulary(app, settings),
+            !without_word_lists && takes_vocabulary(app, settings),
+            !without_word_lists && server_takes_vocabulary(app, settings),
         )
     }
 
@@ -282,6 +373,10 @@ impl SignPort for AppSign<'_> {
             return false;
         }
         true
+    }
+
+    fn show_profile(&self, profile: Option<&danywhere_core::app_profiles::OverlayProfile>) {
+        crate::overlay::show_dictation_profile(self.0, profile.cloned());
     }
 }
 
@@ -311,34 +406,79 @@ pub fn look_at_sign(app: &AppHandle) {
 }
 
 /// The end of the dictation of recording session `session` decided whether
-/// its text is post-processed: the overlay's ➤ follows, while that
-/// dictation is the newest (`SignTold::decide_text`).
+/// its text is post-processed: its ➤ follows, while its run is on the
+/// overlay's board (`SignTold::decide_text`).
 pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().decide_text(post_process, &AppSign(app));
-    });
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .decide_text(session, post_process, &AppSign(app));
 }
 
 /// Whether the check of the names of the dictation of `session` asks
 /// somebody, once its transcript said so: ➤ for the check goes where it
-/// asks nobody, while that dictation is the newest
-/// (`SignTold::decide_name_check`).
-pub fn name_check_decided(app: &AppHandle, session: u64, asks: bool) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().decide_name_check(asks, &AppSign(app));
-    });
+/// asks nobody (`SignTold::decide_name_check`).
+pub fn name_check_decided(
+    app: &AppHandle,
+    session: u64,
+    asks: bool,
+    written: Option<&danywhere_core::history_versions::StepServer>,
+) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .decide_name_check(session, asks, written, &AppSign(app));
 }
 
 /// The profile's provider takes the post-processing of the dictation of
-/// `session` over from the server, now: the overlay's ➤ names it, while
-/// that dictation is the newest (`SignTold::fell_back`).
+/// `session` over from the server, now: its ➤ names it
+/// (`SignTold::fell_back`).
 pub fn fell_back(app: &AppHandle, session: u64) {
-    let state = crate::app_ports::dictation_state(app);
-    state.sessions().if_current(session, || {
-        state.server_sign().fell_back(&AppSign(app));
-    });
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .fell_back(session, &AppSign(app));
+}
+
+/// The flow or the paste thread of the dictation of `session` holds its
+/// run on the overlay's board until [`sign_let_go`] (`SignTold::hold`).
+pub fn sign_held(app: &AppHandle, session: u64) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .hold(session);
+}
+
+/// Lets go of what [`sign_held`] held: once neither the flow nor the paste
+/// thread holds the dictation's run, its signs are over
+/// (`SignTold::release`).
+pub fn sign_let_go(app: &AppHandle, session: u64) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .release(session, &AppSign(app));
+}
+
+/// No dictation is under way any more: the signs of every dictation that
+/// no flow or paste thread still holds are over, also those of a recording
+/// cancelled before its flow held them (`SignTold::dictations_over`).
+pub fn dictations_over(app: &AppHandle) {
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .dictations_over(&AppSign(app));
+}
+
+/// The profile's provider takes the post-processing of the redo `redo`
+/// says over from the server, now: its ➤ names it, while its run is on the
+/// overlay's board (`DictationState::redo_fell_back`).
+pub fn redo_fell_back(app: &AppHandle, redo: RedoSign) {
+    crate::app_ports::dictation_state(app).redo_fell_back(redo, &AppSign(app));
+}
+
+/// Whether the check of the names of the redo `redo` says asks somebody,
+/// once its new transcript said so (`DictationState::redo_name_check`).
+pub fn redo_name_check(
+    app: &AppHandle,
+    redo: RedoSign,
+    asks: bool,
+    written: Option<&danywhere_core::history_versions::StepServer>,
+) {
+    crate::app_ports::dictation_state(app).redo_name_check(redo, asks, written, &AppSign(app));
 }
 
 /// What the main window was last told, so that it hears only of a change,
@@ -392,7 +532,7 @@ fn note<T: PartialEq + Clone>(last: &mut Option<(u64, T)>, look: u64, place: &T)
 
 #[cfg(test)]
 mod tests {
-    use super::{note, sign_with};
+    use super::{note, sign_with, Line};
     use std::sync::Arc;
 
     use danywhere_core::app_paths::{AppPaths, SystemDirs};
@@ -422,6 +562,31 @@ mod tests {
         assert!(note(&mut last, 3, &server()), "a change");
         assert!(note(&mut last, 4, &None), "nothing to say any more");
         assert!(!note(&mut last, 5, &None));
+    }
+
+    /// The page Models follows the server's offer through the same event:
+    /// a model added to it, or the server gone, is a change of the line
+    /// the window hears, though the place itself stays.
+    #[test]
+    fn dictation_place_the_window_hears_a_change_of_the_servers_offer() {
+        let line = |offer: Option<&[&str]>| Line {
+            place: server(),
+            server_offer: offer.map(|ids| ids.iter().map(|id| id.to_string()).collect()),
+            ..Line::default()
+        };
+        let mut last = None;
+        assert!(note(&mut last, 1, &line(Some(&["parakeet-ultra"]))));
+        assert!(!note(&mut last, 2, &line(Some(&["parakeet-ultra"]))));
+        assert!(
+            note(
+                &mut last,
+                3,
+                &line(Some(&["parakeet-ultra", "Qwen3-ASR-1.7B"]))
+            ),
+            "a model added"
+        );
+        assert!(note(&mut last, 4, &line(None)), "the server gone");
+        assert!(note(&mut last, 5, &line(Some(&["parakeet-ultra"]))), "back");
     }
 
     #[test]
@@ -494,6 +659,7 @@ mod tests {
                     id: "parakeet-tdt-0.6b-v3",
                     name: "Parakeet V3",
                     files_here: true,
+                    files_idle: false,
                 },
                 ServerCredential::Nothing,
                 holder,
