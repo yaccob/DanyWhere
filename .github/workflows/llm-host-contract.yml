@@ -32,7 +32,10 @@ on:
       - "src-tauri/crates/danywhere-llm/src/client.rs"
       - "src-tauri/crates/danywhere-llm/src/client/**"
       - "src-tauri/crates/danywhere-llm/src/flow.rs"
+      - "src-tauri/crates/danywhere-llm/src/flow/**"
       - "src-tauri/crates/danywhere-core/src/llm_request.rs"
+      - "src-tauri/crates/danywhere-core/src/llm_request/**"
+      - "src-tauri/crates/danywhere-core/src/post_process_failure.rs"
   pull_request:
     # The same paths as for a push.
     paths:
@@ -49,7 +52,10 @@ on:
       - "src-tauri/crates/danywhere-llm/src/client.rs"
       - "src-tauri/crates/danywhere-llm/src/client/**"
       - "src-tauri/crates/danywhere-llm/src/flow.rs"
+      - "src-tauri/crates/danywhere-llm/src/flow/**"
       - "src-tauri/crates/danywhere-core/src/llm_request.rs"
+      - "src-tauri/crates/danywhere-core/src/llm_request/**"
+      - "src-tauri/crates/danywhere-core/src/post_process_failure.rs"
 
 # The token only reads.
 permissions:
