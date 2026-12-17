@@ -189,7 +189,6 @@ pub const RULE_TEXTS: &[&str] = &[
     AGAIN_CONTEXT,
     AGAIN_ALONE,
     AGAIN_ALONE_AS_TEXT,
-    ALONE_IN_OWN_FORM,
     AGAIN_LAST_TEXT,
     ROLE_INSTRUCTION,
     ROLE_COMMAND,
@@ -507,13 +506,6 @@ pub fn answer_parts<'a>(contents: &Contents<'a>) -> Vec<Part<'a>> {
         .copied()
         .collect()
 }
-
-/// What a prompt with `${output}`, which brings its own form along
-/// (`prompt_frame`), gets in the transcript's place for a spoken
-/// instruction alone, with nothing to work on: the end of
-/// [`AGAIN_ALONE_AS_TEXT`] without the repetition, which that form doesn't
-/// have; [`NO_TEXT`] counts as empty there too, as its schema's one field.
-pub const ALONE_IN_OWN_FORM: &str = "There is no text this time, on purpose. When the spoken command names what to write, translate or answer, do that now: then your result is never empty. When it only points to a text that isn't there, your whole answer is the word NO_TEXT.";
 
 /// The text worked on last (`parts`) for a prompt with `${output}`, which
 /// brings its own form along (`prompt_frame`): the sentences of

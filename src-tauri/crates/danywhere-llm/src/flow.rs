@@ -520,10 +520,28 @@ async fn asked<M: Model>(
     let answer_limit = answer_limit(provider_id, transcription, spoken_instruction, context);
     // DanyWhere: a prompt with `${output}` brings its own form along and
     // goes as before; every other request has the fixed form
-    // (`llm_request`).
+    // (`llm_request`). A spoken instruction alone has nothing to put in
+    // its place, and goes in the fixed form with the prompt without it
+    // (measured 2026-12-17: in its own form a command that points to a
+    // text that isn't there came back empty far less often).
     if prompt_frame::uses_output_placeholder(request.instructions) {
-        info!("Post-processing without the fixed form: the prompt has ${{output}}");
-        return asked_in_its_own_form(request, spoken_instruction, model, answer_limit).await;
+        if !reply_check::stands_alone(request.text, spoken_instruction, context) {
+            info!("Post-processing without the fixed form: the prompt has ${{output}}");
+            return asked_in_its_own_form(request, spoken_instruction, model, answer_limit).await;
+        }
+        info!("Post-processing an instruction alone in the fixed form, the prompt without ${{output}}");
+        let instructions = build_system_prompt(request.instructions);
+        let prompts: Vec<String> = request
+            .prompts
+            .iter()
+            .map(|prompt| build_system_prompt(prompt))
+            .collect();
+        let request = Request {
+            instructions: &instructions,
+            prompts: &prompts,
+            ..*request
+        };
+        return asked_in_the_form(&request, spoken_instruction, model, answer_limit).await;
     }
     info!("Post-processing in the fixed form");
     asked_in_the_form(request, spoken_instruction, model, answer_limit).await
@@ -893,20 +911,16 @@ async fn asked_in_its_own_form<M: Model>(
     // DanyWhere: the text pieces worked on last, for a spoken instruction
     // alone, go with the sentences of the fixed form's section `last_text`
     // in the transcript's place (`llm_request::last_text_in_own_form`).
-    // A spoken instruction alone, with nothing to work on, gets what its
-    // result is there (`llm_request::ALONE_IN_OWN_FORM`).
     let last_text = last_text_of(request);
-    let context = request.context;
     let in_own_form;
     let transcription =
         if spoken_instruction.is_some() && !last_text.is_empty() && parts_of(request).is_empty() {
             in_own_form = llm_request::last_text_in_own_form(&last_text);
             in_own_form.as_str()
-        } else if reply_check::stands_alone(request.text, spoken_instruction, context) {
-            llm_request::ALONE_IN_OWN_FORM
         } else {
             request.text
         };
+    let context = request.context;
     let provider_id = model.provider_id();
     let terms = terms_for(request, spoken_instruction, model).await;
     let prompt = prompt_frame::append_known_terms(request.instructions, &terms);

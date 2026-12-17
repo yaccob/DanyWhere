@@ -1,7 +1,7 @@
 //! A spoken instruction alone, with nothing to work on: its request says
 //! what its result is on every way (the fixed form with and without a
-//! schema, the local model, a prompt with `${output}`, a job off the
-//! wire), and an answer that is the instruction itself, word for word, is
+//! schema, the local model, a job off the wire, and under a prompt with
+//! `${output}` the fixed form too, the prompt without the placeholder), and an answer that is the instruction itself, word for word, is
 //! no text (`reply_check`, rule 6); with a piece to work on, the same
 //! answer goes in.
 
@@ -65,29 +65,40 @@ fn the_request_says_what_the_result_of_an_instruction_alone_is_on_every_way() {
     let model = Scripted::new("sharplight", true, vec![json("")]);
     let _ = block_on(run_job(&job, &model));
     assert!(sent(&model).ends_with(WITH_ENTRIES), "{}", sent(&model));
-    // A prompt with `${output}`, which brings its own form along: the
-    // sentences in the transcript's place, with the word.
-    assert!(danywhere_core::llm_request::ALONE_IN_OWN_FORM
-        .ends_with("your whole answer is the word NO_TEXT."));
+    // A prompt with `${output}`: nothing to put in its place, so the fixed
+    // form, with the prompt without the placeholder.
     let own = own_form();
     let request = Request {
         instructions: OWN,
         prompts: &own,
         ..alone()
     };
-    for (structured, answer) in [(true, json_field("")), (false, text(""))] {
-        let model = Scripted::new("openai", structured, vec![answer]);
+    let without = vec!["Fix this:".to_string()];
+    let fixed = Request {
+        instructions: "Fix this:",
+        prompts: &without,
+        ..alone()
+    };
+    for (structured, ends) in [(true, WITH_ENTRIES), (false, AS_TEXT)] {
+        let answer = || if structured { json("") } else { text("") };
+        let model = Scripted::new("openai", structured, vec![answer()]);
         let _ = block_on(run(&request, &model));
         assert!(
-            sent(&model).contains(danywhere_core::llm_request::ALONE_IN_OWN_FORM),
+            sent(&model).ends_with(ends),
             "{structured}: {}",
             sent(&model)
         );
+        assert!(!sent(&model).contains("${output}"), "{}", sent(&model));
+        let same = Scripted::new("openai", structured, vec![answer()]);
+        let _ = block_on(run(&fixed, &same));
+        assert_eq!(model.asked(), same.asked(), "{structured}");
+        assert_eq!(model.schemas(), same.schemas(), "{structured}");
     }
 }
 
+/// With a piece to work on, a prompt with `${output}` keeps its own form.
 #[test]
-fn with_a_piece_the_own_form_gets_no_such_sentences() {
+fn with_a_piece_a_prompt_with_the_placeholder_keeps_its_own_form() {
     let block = with_pieces(None, vec![piece()], "", Some(SAID));
     let own = own_form();
     let request = Request {
@@ -96,9 +107,13 @@ fn with_a_piece_the_own_form_gets_no_such_sentences() {
         context: block.as_ref(),
         ..alone()
     };
-    let model = Scripted::new("openai", false, vec![text("Good morning, everybody.")]);
+    let model = Scripted::new("openai", true, vec![json_field("Good morning.")]);
     let _ = block_on(run(&request, &model));
-    assert!(!sent(&model).contains(danywhere_core::llm_request::ALONE_IN_OWN_FORM));
+    assert_eq!(
+        model.schemas(),
+        vec![prompt_frame::transcription_output_schema()]
+    );
+    assert!(!sent(&model).contains("NO_TEXT"));
 }
 
 fn piece() -> ContextPiece {
@@ -129,7 +144,7 @@ fn the_instruction_itself_comes_back_as_no_text_on_every_way() {
         prompts: &own,
         ..alone()
     };
-    for (structured, answer) in [(true, json_field(SAID)), (false, text(SAID))] {
+    for (structured, answer) in [(true, json(SAID)), (false, text(SAID))] {
         let model = Scripted::new("openai", structured, vec![answer]);
         assert_eq!(
             failed(block_on(run(&request, &model))),
@@ -196,7 +211,7 @@ fn the_word_for_no_text_is_an_empty_answer_on_every_way() {
         prompts: &own,
         ..alone()
     };
-    for (structured, answer) in [(true, json_field("NO_TEXT")), (false, text("NO_TEXT."))] {
+    for (structured, answer) in [(true, json("NO_TEXT")), (false, text("NO_TEXT."))] {
         let model = Scripted::new("openai", structured, vec![answer]);
         assert_eq!(
             failed(block_on(run(&request, &model))),

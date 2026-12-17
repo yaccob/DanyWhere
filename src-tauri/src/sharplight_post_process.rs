@@ -378,7 +378,7 @@ mod tests {
     fn body_of(job: &Job, structured: bool) -> String {
         let stub = HttpStub::start();
         stub.exchange().reply(Reply::completion(if structured {
-            r#"{"transcription":""}"#
+            r#"{"parts":[""]}"#
         } else {
             ""
         }));
@@ -407,9 +407,9 @@ mod tests {
     }
 
     /// The bodies of a spoken instruction alone under a prompt with
-    /// `${output}`, which brings its own form along, with the schema and as
-    /// one message, byte for byte: the sentences of an instruction alone
-    /// stand in the transcript's place.
+    /// `${output}`, with the schema and as one message, byte for byte: with
+    /// nothing to put in the placeholder's place, the fixed form with the
+    /// prompt without it.
     #[test]
     fn an_instruction_alone_under_a_prompt_with_the_placeholder_goes_out_as_these_bodies() {
         let job = Job {
@@ -427,12 +427,14 @@ mod tests {
             (
                 true,
                 include_str!(
-                    "sharplight_post_process/instruction_alone_own_form_structured_body.json"
+                    "sharplight_post_process/instruction_alone_placeholder_structured_body.json"
                 ),
             ),
             (
                 false,
-                include_str!("sharplight_post_process/instruction_alone_own_form_single_body.json"),
+                include_str!(
+                    "sharplight_post_process/instruction_alone_placeholder_single_body.json"
+                ),
             ),
         ] {
             let body = body_of(&job, structured);
