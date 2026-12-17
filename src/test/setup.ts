@@ -2,12 +2,21 @@
 // It gives every test file a DOM, replaces `src/bindings.ts` and
 // `src/i18n/index.ts` before any component loads, answers the Tauri plugins,
 // lets frames load the user manual's pages (`manual-frame.ts`), and after
-// every test unmounts what was rendered and resets the stand-ins, the stores
-// and the language. How to write a test: AGENTS.md, "Component tests".
+// every test puts back what a test may have changed (`putBack.ts`). How to
+// write a test: AGENTS.md, "Component tests".
 import "./dom";
 import { afterEach, mock } from "bun:test";
+import { create } from "zustand";
+import * as zustand from "zustand";
 import * as bindings from "./bindings-mock";
 import * as testI18n from "./i18n";
+import { tracking } from "./stores";
+
+// Every store is made through zustand's `create`; noted there, each one goes
+// back to its first state after every test (`stores.ts`). The real `create`
+// is taken before the stand-in replaces it.
+const realCreate = create;
+mock.module("zustand", () => ({ ...zustand, create: tracking(realCreate) }));
 
 mock.module("@/bindings", () => ({
   commands: bindings.commands,
@@ -22,20 +31,11 @@ mock.module("@/components/whats-new/releaseNotes", () => ({
 }));
 
 // Loaded only now, so they see the stand-ins above.
-const { cleanup } = await import("@testing-library/react");
-const { installTauriMocks, resetTauriMocks } = await import("./tauri-mock");
-const { resetStores } = await import("./stores");
-const { installManualPages, resetManualPages } = await import("./manual-frame");
+const { installTauriMocks } = await import("./tauri-mock");
+const { installManualPages } = await import("./manual-frame");
+const { putBack } = await import("./putBack");
 
 installTauriMocks();
 installManualPages();
 
-afterEach(async () => {
-  cleanup();
-  bindings.resetBindingsMock();
-  resetTauriMocks();
-  resetStores();
-  resetManualPages();
-  await testI18n.resetTestLanguage();
-  document.body.innerHTML = "";
-});
+afterEach(putBack);
