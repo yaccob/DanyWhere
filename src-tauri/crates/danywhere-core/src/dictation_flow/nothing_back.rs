@@ -1,15 +1,27 @@
 //! DanyWhere: what the notice says when a spoken instruction alone, nothing
 //! dictated, came to nothing: the model answered with nothing, or with no
-//! text (`missing_selection::got_nothing_back`). A dictation no longer looks
-//! at what is selected (`text_selection::LOOKED_AT_BY_DICTATION`), so the
-//! notice never speaks of a selection (user, 2026-12-16): either collected
-//! pieces went along and the answer was empty, or there was nothing to work
-//! on, and the notice says how a text gets there, with the combination
-//! "Add to Text" has. The notice is `InstructionGaveNoText`; its
+//! text ([`got_nothing_back`]). A dictation doesn't look at what is
+//! selected, so the notice never speaks of a selection (user, 2026-12-16):
+//! either collected pieces went along and the answer was empty, or there
+//! was nothing to work on, and the notice says how a text gets there, with
+//! the combination "Add to Text" has. The notice is `InstructionGaveNoText`; its
 //! detail is [`NothingBack::detail`], which the frontend turns into its
 //! sentences (`src/lib/instructionGaveNoText.ts`).
 
+use crate::post_process_failure::{FailureReason, PostProcessFailure};
 use crate::settings::AppSettings;
+
+/// Whether a spoken instruction alone, whose post-processing ended as
+/// `failure`, got nothing back: the model answered with nothing, or with
+/// no text (`reply_check`). Any other failure has a reason of its own.
+pub fn got_nothing_back(failure: Option<&PostProcessFailure>) -> bool {
+    failure.is_some_and(|failure| {
+        matches!(
+            failure.reason,
+            FailureReason::EmptyReply | FailureReason::ImplausibleReply
+        )
+    })
+}
 
 /// Why a spoken instruction alone came to nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]

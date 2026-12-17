@@ -147,9 +147,10 @@ pub(crate) fn schedule(
     Ok(())
 }
 
-/// Puts a pending restore's clipboard back at once: before a copy with ⌘C
-/// reads a selection (it saves and restores the clipboard itself), and
-/// when DanyWhere quits. Call with the paste lock held where one is.
+/// Puts a pending restore's clipboard back at once: before the
+/// receipt-sequenced paste, which saves and restores the clipboard itself
+/// (`clipboard::paste_as_configured`), and when DanyWhere quits. Call with the paste lock
+/// held where one is.
 pub fn settle_now(host: &dyn PlatformHost) {
     let Some(pending) = host.pending_restore() else {
         return;

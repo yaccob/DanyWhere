@@ -471,11 +471,6 @@ pub trait StartSession {
     /// comes in time when the recording ends (`window_capture`), unless the
     /// dictation's `settings` exclude it.
     fn prime_title_query(&self, settings: &AppSettings);
-    /// Starts reading the text selected in the app in front, in the
-    /// background, when the dictation's `settings` want it
-    /// (`selected_text::begin_read`); `sends`: the end it is expected to
-    /// take sends context.
-    fn read_selection(&self, settings: &AppSettings, sends: bool);
     /// Warms up a local post-processing model, if the dictation needs one.
     fn warm_up(&self, settings: &AppSettings, post_process: bool);
     /// DanyWhere's input method (`input_method::current`), whose source the
@@ -484,15 +479,6 @@ pub trait StartSession {
     /// Keeps the recording's hold on that source until its stop hands it to
     /// the dictation or a cancel drops it (`delivery::RecordingHold::keep`).
     fn keep_input_source(&self, hold: InputSourceHold);
-}
-
-/// DanyWhere: asks `session` to read the selection, which it never does
-/// now: a dictation doesn't look at what is selected
-/// (`text_selection::LOOKED_AT_BY_DICTATION`).
-fn read_selection(session: &dyn StartSession, settings: &AppSettings, sends: bool) {
-    if crate::text_selection::LOOKED_AT_BY_DICTATION {
-        session.read_selection(settings, sends);
-    }
 }
 
 /// Everything the start of a dictation acts on. The microphone and the
@@ -589,13 +575,6 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     }
     let plan_elapsed = plan_started.elapsed();
 
-    // DanyWhere: the text selected in the app in front is read in the
-    // background (`selected_text`) before anything of DanyWhere shows; the
-    // plan says whether the expected end sends it along.
-    let selection_started = Instant::now();
-    read_selection(ports.session, settings, plan.sends_context);
-    let selection_elapsed = selection_started.elapsed();
-
     // DanyWhere: from two profiles on, the overlay names the dictation's
     // profile with the glyph of choosing it by application, and shows a
     // speech bubble while the end it is expected to take sends context.
@@ -616,10 +595,9 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // Everything above runs before capture can begin, so each span here is
     // added keypress->capture latency.
     debug!(
-        "start-path pre-recording steps: model_kickoff={:?} settings+stream_plan={:?} selection_read={:?} overlay={:?}",
+        "start-path pre-recording steps: model_kickoff={:?} settings+stream_plan={:?} overlay={:?}",
         kickoff_elapsed,
         plan_elapsed,
-        selection_elapsed,
         overlay_started.elapsed()
     );
     debug!(
@@ -798,7 +776,6 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     if plan.live_decode {
         ports.model.start_stream(settings);
     }
-    read_selection(ports.session, settings, plan.sends_context);
     ports.report.profile(
         settings,
         profile.shown.clone(),
@@ -1611,7 +1588,6 @@ mod tests {
     impl StartSession for OldFailure {
         fn begin(&self) {}
         fn prime_title_query(&self, _settings: &AppSettings) {}
-        fn read_selection(&self, _settings: &AppSettings, _sends: bool) {}
         fn warm_up(&self, _settings: &AppSettings, _post_process: bool) {}
         fn input_method(&self) -> Arc<dyn InputMethod> {
             Arc::new(crate::insertion::testing::FakeInputMethod::new(

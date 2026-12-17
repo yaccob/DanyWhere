@@ -11,7 +11,6 @@ use tauri::Manager;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::AppSide;
-use danywhere_core::overlay_look::DictationSelection;
 use danywhere_platform::input::EnigoState;
 #[cfg(target_os = "macos")]
 use danywhere_platform::insert_service::ServiceKind;
@@ -124,12 +123,6 @@ impl PlatformHost for AppSide {
 
     fn app_identifier(&self) -> String {
         self.0.config().identifier.clone()
-    }
-
-    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
-        if crate::actions::current_recording_session(&self.0) == session {
-            danywhere_core::surface::Surface::set_dictation_selection(self, shown);
-        }
     }
 
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {

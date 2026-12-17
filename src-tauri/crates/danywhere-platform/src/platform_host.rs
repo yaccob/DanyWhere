@@ -13,7 +13,6 @@ pub use crate::clipboard_restore::PendingRestore;
 use crate::input::EnigoState;
 #[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
-use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings_access::SettingsAccess;
 
 /// An image on the clipboard: RGBA pixels, row by row.
@@ -109,11 +108,6 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.
     fn app_identifier(&self) -> String;
-
-    /// A selection read for the recording `session` arrived while that
-    /// recording still waited for it (`selected_text`): the overlay shows
-    /// it, if that recording is still the one in progress.
-    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
 
     /// The keys DanyWhere sent itself and hasn't heard back from
     /// (`danywhere_core::own_keys`): a key [`crate::own_keys_out::send`]
@@ -211,7 +205,6 @@ pub mod testing {
     use crate::input::EnigoState;
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
-    use danywhere_core::overlay_look::DictationSelection;
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::settings::{AppSettings, SettingsFile};
     use danywhere_core::settings_access::SettingsAccess;
@@ -268,8 +261,6 @@ pub mod testing {
         pub snapshot_hangs: std::sync::atomic::AtomicBool,
         /// The clipboard a paste puts back later (`clipboard_restore`).
         pub pending: PendingRestore,
-        /// Every selection handed to the overlay, as `(session, shown)`.
-        pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
         /// The answer every service call gets.
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
@@ -304,7 +295,6 @@ pub mod testing {
                 snapshots: false,
                 snapshot_hangs: std::sync::atomic::AtomicBool::new(false),
                 pending: PendingRestore::default(),
-                shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
                 after_change_count: Mutex::new(None),
@@ -511,10 +501,6 @@ pub mod testing {
 
         fn app_identifier(&self) -> String {
             "com.example.danywhere-test".into()
-        }
-
-        fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
-            self.shown.lock().unwrap().push((session, shown));
         }
 
         /// Enigo only, which the fake host doesn't have: no test runs a

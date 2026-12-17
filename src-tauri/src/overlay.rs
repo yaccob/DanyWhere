@@ -1,7 +1,7 @@
 use crate::app_events::overlay::{
     HideOverlay, MicLevel, OverlayDictationContext, OverlayDictationInstruction,
-    OverlayDictationProfile, OverlayDictationSelection, OverlayNotice, OverlayReady,
-    ProfileSwitchShown, RecordingReady, ShowOverlay,
+    OverlayDictationProfile, OverlayNotice, OverlayReady, ProfileSwitchShown, RecordingReady,
+    ShowOverlay,
 };
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::dictation_state::notice_return::{
@@ -1313,25 +1313,6 @@ pub fn set_dictation_instruction(
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         let _ = OverlayDictationInstruction(instruction).emit(&overlay_window);
-    }
-}
-
-// DanyWhere: the text selected when the dictation in progress started, as
-// the overlay shows it; a value type in the core (`overlay_look`).
-use danywhere_core::overlay_look::DictationSelection;
-
-/// DanyWhere: shows the selection read for the dictation in progress;
-/// `None` shows none. Reset at the start of every dictation
-/// (`send_context::begin_dictation`), sent once the selection is read.
-pub fn set_dictation_selection(app_handle: &AppHandle, selection: Option<DictationSelection>) {
-    if !crate::app_ports::dictation_state(app_handle)
-        .overlay_look()
-        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
-    {
-        return;
-    }
-    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = OverlayDictationSelection(selection).emit(&overlay_window);
     }
 }
 

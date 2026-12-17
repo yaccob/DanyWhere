@@ -569,7 +569,7 @@ mod tests {
             before_timestamp: before,
             before_id,
             word_replacements: Vec::new(),
-            selection: None,
+            kept_selection: None,
             dictation_language: None,
             pieces: Vec::new(),
         }

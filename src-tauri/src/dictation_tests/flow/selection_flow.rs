@@ -1,11 +1,11 @@
 //! DanyWhere: a dictation and a spoken instruction no longer look at what
 //! is selected (user, 2026-12-16: "während des Diktats oder einer Anweisung
 //! sollte die Markierung nicht beachtet werden"); "Add to Context" and "Add to Text" are
-//! the ways a selection goes along, as a piece. The fake platform here
-//! still has a selection in the field, read as it was read before: the flow
-//! never asks for it, the request is the one without it, and the text goes
-//! in with the same calls. An instruction alone that comes to nothing says
-//! so without speaking of a selection. Fakes as in the other flow tests,
+//! the ways a selection goes along, as a piece. The flow's ports have no
+//! way left to read a selection or to move the cursor by one: no request
+//! carries one, History keeps none, and the text goes in as it always did.
+//! An instruction alone that comes to nothing says so without speaking of a
+//! selection. Fakes as in the other flow tests,
 //! real History and real post-processing against a local server.
 
 use super::collected_context_flow::{collection_in, taking, with_boxes};
@@ -14,14 +14,8 @@ use crate::dictation_tests::fakes::CancelAt;
 use danywhere_core::context_collection::{CollectedPieces, NoCollection};
 use danywhere_core::context_keys::ADD_TEXT_BINDING;
 use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
-use danywhere_core::text_selection::{
-    Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSource, TextRange,
-};
 
 const LONG: Duration = Duration::from_secs(10);
-
-/// What is selected in TextEdit when the recording starts.
-const COFFEE: &str = "Hallo! Hättest du nächste Woche Zeit für einen Kaffee? Ich könnte Dienstag oder Donnerstag am Nachmittag. Liebe Grüße, Ortrun";
 
 /// What is dictated.
 const DICTATED: &str = "ja Donnerstag passt mir";
@@ -40,36 +34,6 @@ const KEY: &str = "instruction_1795300000001";
 
 /// Half a second of a spoken instruction.
 const SAID: usize = 8_000;
-
-/// `text` selected in TextEdit, all of it, read through Accessibility.
-fn selected(text: &str) -> SelectedText {
-    SelectedText::for_test(
-        text,
-        Some(TextRange {
-            location: 0,
-            length: text.encode_utf16().count(),
-        }),
-    )
-}
-
-/// `text` selected, read through DanyWhere's input method without
-/// Accessibility.
-fn read_by_input_method(text: &str) -> SelectedText {
-    SelectedText::new(
-        text,
-        SelectionSource::InputMethod,
-        ("com.apple.TextEdit", "TextEdit"),
-        Some(SelectionAnchor {
-            pid: 4242,
-            range: Some(TextRange {
-                location: 0,
-                length: text.encode_utf16().count(),
-            }),
-            handle: None,
-        }),
-    )
-    .expect("a test selection has text")
-}
 
 /// Settings that post-process at `url`, whose post-processing end appends
 /// " (sent)" and sends context if `send_context`.
@@ -149,16 +113,13 @@ fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSna
     ));
 }
 
-/// What a dictation did, to compare a run with a selection in the field
-/// with one without.
+/// What a dictation did.
 #[derive(Debug)]
 struct Run {
     /// Every request the provider got.
     requests: Vec<serde_json::Value>,
     /// What the person would notice of the text going in, and the notices.
     delivered: Vec<Event>,
-    /// The flow's calls that ask for a selection.
-    selection_calls: Vec<&'static str>,
     /// History's entries' selection.
     kept: Vec<Option<danywhere_core::history_entry::EntrySelection>>,
 }
@@ -171,9 +132,7 @@ fn delivered(events: &[Event]) -> Vec<Event> {
         .filter(|event| {
             matches!(
                 event,
-                Event::SelectionSent(_)
-                    | Event::CursorLookedAt
-                    | Event::SelectionCollapsed(_)
+                Event::SelectionSent
                     | Event::Paste { .. }
                     | Event::LeftOnClipboard(_)
                     | Event::PutOnClipboard(_)
@@ -202,25 +161,20 @@ fn delivered(events: &[Event]) -> Vec<Event> {
 }
 
 /// A dictation of [`DICTATED`] (or, with `instruction`, nothing dictated
-/// and [`POLITER`] spoken after the instruction key), with `selection` in
-/// the field, played in `access` with the cursor `at_end`, post-processed
-/// at a provider that answers `answer`, its end sending context if
-/// `send_context`, with DanyWhere's input source added if `input_method`.
+/// and [`POLITER`] spoken after the instruction key), played in `access`,
+/// post-processed at a provider that answers `answer`, its end sending
+/// context if `send_context`, with DanyWhere's input source added if
+/// `input_method`.
 fn run(
-    selection: Option<SelectedText>,
     input_method: bool,
     instruction: bool,
     access: Access,
-    at_end: CursorAtEnd,
     send_context: bool,
     answer: &'static str,
 ) -> Run {
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
     let mut script = Script {
         transcription: Ok(DICTATED.to_string()),
-        selection,
-        cursor_at_end: at_end,
-        collapsed: Collapsed::ByRange,
         ..Script::default()
     };
     if instruction {
@@ -251,7 +205,6 @@ fn run(
     Run {
         requests: requests.try_iter().collect(),
         delivered: delivered(&events),
-        selection_calls: ports.selection_calls(),
         kept: ports
             .entries()
             .into_iter()
@@ -260,91 +213,80 @@ fn run(
     }
 }
 
-/// Runs each case with the selection `in_field` and without one, and
-/// expects the same of both, and no call for a selection.
-fn same_with_and_without(in_field: fn(&str) -> SelectedText, access: Access) {
-    let input_method = in_field(COFFEE).source == SelectionSource::InputMethod;
+/// Runs each case in `access`, through the input method if
+/// `input_method`: one request, without a selection whatever the end sends,
+/// the text gone in, and History without a selection.
+fn sends_and_keeps_no_selection(access: Access, input_method: bool) {
     for instruction in [false, true] {
         for send_context in [true, false] {
-            for at_end in [
-                CursorAtEnd::SameSelection,
-                CursorAtEnd::OtherSelection,
-                CursorAtEnd::Caret,
-            ] {
-                let case = format!(
-                    "{access:?}, instruction {instruction}, context {send_context}, {at_end:?}"
-                );
-                let with = run(
-                    Some(in_field(COFFEE)),
-                    input_method,
-                    instruction,
-                    access,
-                    at_end,
-                    send_context,
-                    ANSWERED,
-                );
-                let without = run(
-                    None,
-                    input_method,
-                    instruction,
-                    access,
-                    at_end,
-                    send_context,
-                    ANSWERED,
-                );
-                assert_eq!(with.selection_calls, Vec::<&str>::new(), "{case}");
-                assert_eq!(without.selection_calls, Vec::<&str>::new(), "{case}");
-                assert_eq!(with.requests.len(), 1, "{case}: {with:#?}");
-                assert_eq!(with.requests, without.requests, "{case}");
-                assert!(
-                    !with.requests[0].to_string().contains("Kaffee"),
-                    "{case}: {}",
-                    with.requests[0]
-                );
-                assert_eq!(with.delivered, without.delivered, "{case}");
-                // Without Accessibility and without the input source, the
-                // text waits for the service: nothing goes in by itself.
-                let waits = access == Access::WithoutForService && !input_method;
-                assert!(
-                    waits
-                        || with.delivered.iter().any(|event| matches!(
-                            event,
-                            Event::Paste { .. }
-                                | Event::LeftOnClipboard(_)
-                                | Event::ServiceInserted(_)
-                                | Event::InputMethod(_)
-                        )),
-                    "{case}: the text went somewhere: {:#?}",
-                    with.delivered
-                );
-                assert_eq!(with.kept, vec![None], "{case}");
-            }
+            let case = format!(
+                "{access:?}, input method {input_method}, instruction {instruction}, context {send_context}"
+            );
+            let run = run(input_method, instruction, access, send_context, ANSWERED);
+            assert_eq!(run.requests.len(), 1, "{case}: {run:#?}");
+            assert!(
+                !run.requests[0].to_string().contains("selected_text"),
+                "{case}: {}",
+                run.requests[0]
+            );
+            assert!(
+                !run.delivered
+                    .iter()
+                    .any(|event| matches!(event, Event::SelectionSent)),
+                "{case}: {:#?}",
+                run.delivered
+            );
+            // Without Accessibility and without the input source, the
+            // text waits for the service: nothing goes in by itself.
+            let waits = access == Access::WithoutForService && !input_method;
+            assert!(
+                waits
+                    || run.delivered.iter().any(|event| matches!(
+                        event,
+                        Event::Paste { .. }
+                            | Event::LeftOnClipboard(_)
+                            | Event::ServiceInserted(_)
+                            | Event::InputMethod(_)
+                    )),
+                "{case}: the text went somewhere: {:#?}",
+                run.delivered
+            );
+            assert_eq!(run.kept, vec![None], "{case}");
         }
     }
 }
 
 #[test]
-fn a_selection_in_the_field_changes_neither_the_request_nor_the_insertion() {
+fn a_dictation_sends_no_selection_and_inserts_as_ever() {
     for access in ACCESS {
-        same_with_and_without(selected, access);
+        sends_and_keeps_no_selection(access, false);
     }
 }
 
 #[test]
-fn a_selection_the_input_method_would_read_changes_nothing_either() {
-    same_with_and_without(read_by_input_method, Access::WithoutForService);
+fn a_dictation_through_the_input_method_sends_no_selection_either() {
+    sends_and_keeps_no_selection(Access::WithoutForService, true);
 }
 
 #[test]
-fn a_dictation_without_post_processing_asks_for_no_selection() {
-    let ports = FakePorts::new(Script {
-        selection: Some(selected(COFFEE)),
-        cursor_at_end: CursorAtEnd::SameSelection,
-        ..Script::default()
-    });
+fn a_dictation_without_post_processing_keeps_no_selection() {
+    let ports = FakePorts::new(Script::default());
     finish(&ports, snapshot_with(get_default_settings()));
     let events = ports.take_events();
-    assert_eq!(ports.selection_calls(), Vec::<&str>::new(), "{events:#?}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::SelectionSent)),
+        "{events:#?}"
+    );
+    assert_eq!(
+        ports
+            .entries()
+            .into_iter()
+            .map(|entry| entry.selection)
+            .collect::<Vec<_>>(),
+        vec![None]
+    );
     assert!(
         events
             .iter()
@@ -354,7 +296,7 @@ fn a_dictation_without_post_processing_asks_for_no_selection() {
 }
 
 #[test]
-fn a_cancelled_dictation_asks_for_no_selection() {
+fn a_cancelled_dictation_sends_and_keeps_no_selection() {
     for at in [
         CancelAt::Recording,
         CancelAt::Transcribing,
@@ -366,28 +308,36 @@ fn a_cancelled_dictation_asks_for_no_selection() {
         let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
         let ports = FakePorts::new(Script {
             transcription: Ok(DICTATED.to_string()),
-            selection: Some(selected(COFFEE)),
-            cursor_at_end: CursorAtEnd::SameSelection,
             cancel_at: Some(at),
             ..Script::default()
         });
         finish(&ports, ended(settings_at(&url, true)));
-        assert_eq!(ports.selection_calls(), Vec::<&str>::new(), "{at:?}");
+        let events = ports.take_events();
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::SelectionSent)),
+            "{at:?}: {events:#?}"
+        );
+        assert!(
+            ports
+                .entries()
+                .iter()
+                .all(|entry| entry.selection.is_none()),
+            "{at:?}"
+        );
     }
 }
 
 // ---- An instruction alone that comes to nothing ---------------------------
 
-/// [`POLITER`] spoken alone, nothing dictated, with a selection in the
-/// field, ended with `snapshot` (made from settings at `url`); the ports
+/// [`POLITER`] spoken alone, nothing dictated, ended with `snapshot` (made from settings at `url`); the ports
 /// and their events from the end on.
 fn instruction_alone(snapshot: DictationSnapshot) -> (FakePorts, Vec<Event>) {
     let ports = FakePorts::new(Script {
         split: Some(tone(0)),
         recording: Some(tone(SAID)),
         instruction: Ok(POLITER.to_string()),
-        selection: Some(selected(COFFEE)),
-        cursor_at_end: CursorAtEnd::SameSelection,
         ..Script::default()
     });
     let slot = slot();
@@ -452,7 +402,6 @@ fn an_instruction_alone_with_nothing_to_work_on_says_so_and_names_the_key_that_a
                 ],
                 "{add_key:?}: {events:#?}"
             );
-            assert_eq!(ports.selection_calls(), Vec::<&str>::new());
             // History keeps it, as every recorded dictation without text.
             let entry = &ports.entries()[0];
             assert_eq!(entry.spoken_instruction.as_deref(), Some(POLITER));
@@ -470,8 +419,7 @@ fn an_instruction_alone_whose_pieces_got_an_empty_answer_or_no_text_says_exactly
         (NO_TEXT, "pieces-no-usable-text"),
     ] {
         let (url, requests) = llm_server(vec![("200 OK", answer)]);
-        let (ports, events) =
-            instruction_alone(ending_with_pieces(&url, &collection, "ctrl+shift+c"));
+        let (_, events) = instruction_alone(ending_with_pieces(&url, &collection, "ctrl+shift+c"));
         assert_eq!(
             raised(&events),
             vec![gave_no_text(serde_json::json!({ "reason": reason }))],
@@ -481,8 +429,7 @@ fn an_instruction_alone_whose_pieces_got_an_empty_answer_or_no_text_says_exactly
         // The pieces went along; the selection didn't.
         let request = requests.recv_timeout(LONG).expect("a request").to_string();
         assert!(request.contains("Kranichzug"), "{request}");
-        assert!(!request.contains("Kaffee"), "{request}");
-        assert_eq!(ports.selection_calls(), Vec::<&str>::new());
+        assert!(!request.contains("selected_text"), "{request}");
     }
 }
 
@@ -551,7 +498,6 @@ fn a_dictated_text_whose_answer_is_empty_says_nothing_of_an_instruction() {
     let (url, _requests) = llm_server(vec![("200 OK", NOTHING)]);
     let ports = FakePorts::new(Script {
         transcription: Ok(DICTATED.to_string()),
-        selection: Some(selected(COFFEE)),
         ..Script::default()
     });
     finish(&ports, ended(settings_at(&url, true)));

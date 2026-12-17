@@ -1,7 +1,6 @@
 use super::*;
-use danywhere_core::dictation_context::{context_from_parts, PromptSelection};
-use danywhere_core::post_process_job::{JobContext, JobPrompt, JobSelection};
-use danywhere_core::prompt_frame::SelectionUse;
+use danywhere_core::dictation_context::context_from_parts;
+use danywhere_core::post_process_job::{JobContext, JobPrompt};
 use danywhere_core::runtime::block_on;
 use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
 use std::collections::VecDeque;
@@ -281,17 +280,27 @@ fn a_dictation_goes_out_in_the_fixed_frame_and_its_text_comes_back() {
 fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
     const KEEP_APART: &str = "Where the command keeps the parts apart, as translating them does, put an empty line between two parts.";
     const SAID: &str = "übersetz das ins Englische";
+    use danywhere_core::context_collection::{PartKind, TextPart};
     let block = ContextBlock {
-        text_parts: Vec::new(),
-        selection: Some(SelectionUse::Rework),
-        selected_text: Some("Der markierte Satz.".to_string()),
-        selection_app: Some("Mail".to_string()),
+        text_parts: vec![
+            TextPart {
+                kind: PartKind::Spoken,
+                text: SPOKEN.to_string(),
+            },
+            TextPart {
+                kind: PartKind::Piece {
+                    app: Some("Mail".to_string()),
+                },
+                text: "Der markierte Satz.".to_string(),
+            },
+        ],
         system: String::new(),
         legacy: String::new(),
         entry_ids: Vec::new(),
         earlier: Vec::new(),
         word_replacements: Vec::new(),
         pieces: Vec::new(),
+        kept_selection: None,
     };
     let request = Request {
         instruction: Some(SAID),
@@ -835,21 +844,18 @@ fn the_known_terms_follow_the_instructions() {
     assert_eq!(done.prompt, CLEAN);
 }
 
-fn selected(used: SelectionUse) -> PromptSelection {
-    PromptSelection {
-        text: "der markierte Satz".to_string(),
-        used,
-        truncated: false,
-    }
-}
-
+/// The earlier dictations and a piece, the selection an entry from a build
+/// before kept, say (`ContextQuery::kept_selection`), go along in both
+/// forms; neither names `selected_text`.
 #[test]
-fn the_context_and_the_selection_go_along_in_both_forms_of_the_request() {
+fn the_context_and_a_piece_go_along_in_both_forms_of_the_request() {
     let earlier = ["Gestern war es kalt.".to_string()];
-    let mut block =
-        context_from_parts(&earlier, &[], Some(&selected(SelectionUse::Context)), CLEAN)
-            .expect("a block");
+    let mut block = context_from_parts(&earlier, &[], CLEAN).expect("a block");
     block.entry_ids = vec![7, 8];
+    block.pieces = vec![ContextPiece {
+        text: "der markierte Satz".to_string(),
+        app: Some("Mail".to_string()),
+    }];
     let request = Request {
         context: Some(&block),
         ..dictation(SPOKEN)
@@ -859,6 +865,7 @@ fn the_context_and_the_selection_go_along_in_both_forms_of_the_request() {
     let (system, user) = structured(&model.asked(), 0);
     assert!(system.contains("Gestern war es kalt."), "{system}");
     assert!(user.contains("der markierte Satz"), "{user}");
+    assert!(!system.contains("selected_text") && !user.contains("selected_text"));
     assert_eq!(done_structured.request.context_entry_ids, vec![7, 8]);
 
     let model = Scripted::new("anthropic", false, vec![text(WRITTEN)]);
@@ -866,6 +873,7 @@ fn the_context_and_the_selection_go_along_in_both_forms_of_the_request() {
     let message = single(&model.asked(), 0);
     assert!(message.contains("Gestern war es kalt."), "{message}");
     assert!(message.contains("der markierte Satz"), "{message}");
+    assert!(!message.contains("selected_text"), "{message}");
     assert_eq!(done_single.request.context_entry_ids, vec![7, 8]);
 }
 
@@ -1004,12 +1012,8 @@ fn job() -> Job {
             parts: Vec::new(),
             earlier: vec!["Gestern war es kalt.".to_string()],
             word_replacements: Vec::new(),
-            selection: Some(JobSelection {
-                text: "der markierte Satz".to_string(),
-                used: SelectionUse::Context,
-                app: None,
-            }),
             pieces: Vec::new(),
+            older_selection: None,
         }),
         effort: None,
         openrouter_way: None,
@@ -1036,12 +1040,7 @@ fn a_job_runs_as_the_values_it_carries() {
         },
     ];
     let instructions = prompt_library::request_instructions(&prompts.iter().collect::<Vec<_>>());
-    let block = context_from_parts(
-        &["Gestern war es kalt.".to_string()],
-        &[],
-        Some(&selected(SelectionUse::Context)),
-        &instructions,
-    );
+    let block = context_from_parts(&["Gestern war es kalt.".to_string()], &[], &instructions);
     let prompts = vec![CLEAN.to_string(), "Write formally.".to_string()];
     let by_hand = Request {
         text: SPOKEN,
@@ -1069,7 +1068,6 @@ fn a_job_runs_as_the_values_it_carries() {
     ] {
         assert!(system.contains(part), "{part} is missing in: {system}");
     }
-    assert!(user.contains("der markierte Satz"), "{user}");
     assert!(user.contains(SPOKEN), "{user}");
     let done = done(of_job);
     assert_eq!(done.text, WRITTEN);

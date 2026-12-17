@@ -272,18 +272,6 @@ mod tests {
     }
 
     #[test]
-    fn a_round_trip_of_danywheres_leaves_whose_it_was() {
-        let host = fake();
-        let way = ClipboardWay::start(&*host);
-        host.copy(Clip::Text("copied".into()));
-        own_write_as(&*host, OwnWrite::Round, || {
-            host.clipboard_write_text("selection").unwrap();
-            host.clipboard_write_text("copied").unwrap();
-        });
-        assert_eq!(way.since_last_piece(&*host).since, others("copied"));
-    }
-
-    #[test]
     fn many_dictations_without_a_piece_keep_a_copy_after_them_anothers() {
         let host = fake();
         let way = ClipboardWay::start(&*host);

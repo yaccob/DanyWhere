@@ -120,7 +120,6 @@ impl Followed {
                 self.under,
                 self.under_owner,
             ),
-            OwnWrite::Round => (before, before_owner, self.under, self.under_owner),
         };
         match write.after {
             Some(after) => Self {
@@ -383,10 +382,6 @@ pub enum OwnWrite {
     /// Puts back what DanyWhere's last [`OwnWrite::Own`] took the place
     /// of: a paste's restore.
     PutBack,
-    /// Saves the clipboard and puts it back within itself (macOS's ⌘C for
-    /// the selection): afterwards it holds what it held before.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    Round,
 }
 
 /// Runs `write`, one of DanyWhere's writes to the clipboard, and notes it
@@ -541,9 +536,6 @@ mod tests {
         own.note_as(Some(8), Some(9), OwnWrite::Own);
         own.note_as(Some(10), Some(10), OwnWrite::PutBack);
         assert_eq!(own.since_followed(Some(10)), Since::Others);
-        // A round trip leaves whose it was.
-        own.note_as(Some(10), Some(12), OwnWrite::Round);
-        assert_eq!(own.since_followed(Some(12)), Since::Others);
         // A write whose count after can't be read: nothing told until the
         // next write of DanyWhere's; its restore puts back what it took the
         // place of, whatever happened between.
@@ -551,14 +543,6 @@ mod tests {
         assert_eq!(own.since_followed(Some(13)), Since::Unknown);
         own.note_as(Some(13), Some(14), OwnWrite::PutBack);
         assert_eq!(own.since_followed(Some(14)), Since::Others);
-        own.note_as(Some(14), None, OwnWrite::Round);
-        assert_eq!(own.since_followed(Some(15)), Since::Unknown);
-        own.note_as(Some(15), Some(16), OwnWrite::Round);
-        assert_eq!(
-            own.since_followed(Some(16)),
-            Since::Unknown,
-            "round of what?"
-        );
         own.note_as(Some(16), Some(17), OwnWrite::Own);
         assert_eq!(own.since_followed(Some(17)), Since::Own);
     }

@@ -2,8 +2,8 @@
 //!
 //! What it takes to post-process one dictation, with nothing of the settings
 //! model in it: the text, the spoken instruction, the prompts as they go
-//! out, the word lists' terms, the earlier dictations and the selection as
-//! texts, and how long it may take. Whoever resolves a profile builds a
+//! out, the word lists' terms, the earlier dictations and the collected
+//! pieces as texts, and how long it may take. Whoever resolves a profile builds a
 //! [`Job`]; whoever holds a model runs it: this computer, or a DanyWhere
 //! server, which gets it over the wire (`server_protocol`). So the types
 //! here are the wire's, and they follow its rule: fields are only added, a
@@ -24,12 +24,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::collected_context::ContextPiece;
-use crate::dictation_context::{
-    context_from_parts, ContextBlock, PromptSelection, WordReplacement,
-};
+use crate::dictation_context::{context_from_parts, ContextBlock, WordReplacement};
 use crate::openrouter_way::OpenRouterWay;
 use crate::post_process_failure::FailureReason;
-use crate::prompt_frame::SelectionUse;
 use crate::settings::Secret;
 use crate::transcript_text::WordListMatch;
 
@@ -172,9 +169,6 @@ pub struct JobContext {
     /// What the word list replaced in the dictation, for the block's hint.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub word_replacements: Vec<WordReplacement>,
-    /// The text selected when the dictation started, if it goes along.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub selection: Option<JobSelection>,
     /// The collected context, in its order (`collected_context`). A job
     /// that carries any requires a server that knows them
     /// (`server_protocol::required_by`).
@@ -186,6 +180,35 @@ pub struct JobContext {
     /// (`server_protocol::required_by`); empty: the text is one part.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<crate::context_collection::TextPart>,
+    /// The text an app of a build before sends as selected at the
+    /// dictation's start (`selection`, 0.10.1 and before): read as the last
+    /// of the [`pieces`](Self::pieces) ([`JobContext::block_for`]), so the
+    /// job works on it as that app meant; never written, as no app of
+    /// today sends a selection.
+    #[serde(default, rename = "selection", skip_serializing)]
+    pub older_selection: Option<OlderSelection>,
+}
+
+/// A selection as an app of a build before sends it with a job.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+pub struct OlderSelection {
+    pub text: String,
+    /// Context for the dictation, or the text a spoken instruction reworks.
+    pub used: crate::text_selection::SelectionUse,
+    /// The application it was read in, where that app knew it.
+    #[serde(default)]
+    pub app: Option<String>,
+}
+
+impl std::fmt::Debug for OlderSelection {
+    /// Its length, never its text.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OlderSelection")
+            .field("text_chars", &self.text.chars().count())
+            .field("used", &self.used)
+            .field("app", &self.app)
+            .finish()
+    }
 }
 
 impl JobContext {
@@ -216,51 +239,63 @@ impl JobContext {
     }
 
     /// The parts of `block`, as a job carries them: its earlier dictations,
-    /// what the word list replaced, its selection, the collected pieces and
+    /// what the word list replaced, the collected pieces and
     /// the parts of the text. `None` for a block that carries no part.
     pub fn of(block: &ContextBlock) -> Option<Self> {
-        let selection = block
-            .selected_text
-            .as_ref()
-            .zip(block.selection)
-            .map(|(text, used)| JobSelection {
-                text: text.clone(),
-                used,
-                app: block.selection_app.clone(),
-            });
-        if block.earlier.is_empty()
-            && selection.is_none()
-            && block.pieces.is_empty()
-            && block.text_parts.is_empty()
-        {
+        if block.earlier.is_empty() && block.pieces.is_empty() && block.text_parts.is_empty() {
             return None;
         }
         Some(Self {
             parts: block.text_parts.clone(),
             earlier: block.earlier.clone(),
             word_replacements: block.word_replacements.clone(),
-            selection,
             pieces: block.pieces.clone(),
+            older_selection: None,
         })
     }
 
     /// The block of these parts for `prompt`, with the pieces for a
     /// request with `transcript` and `spoken_instruction` and the parts of
     /// the text, as the app builds it (`collected_context::with_pieces`,
-    /// `collected_context::with_text_parts`); `None` without a part.
+    /// `collected_context::with_text_parts`), an older app's selection the
+    /// last of the pieces, as the app of today sends an old entry's
+    /// (`collected_context::context_found_with_pieces`); `None` without a
+    /// part.
     pub fn block_for(
         &self,
         prompt: &str,
         transcript: &str,
         spoken_instruction: Option<&str>,
     ) -> Option<ContextBlock> {
+        // A blank selection is none: it was nothing to work on.
+        let older = self
+            .older_selection
+            .as_ref()
+            .filter(|selection| !selection.text.trim().is_empty());
+        let pieces = self
+            .pieces
+            .iter()
+            .cloned()
+            .chain(older.map(|selection| ContextPiece {
+                text: selection.text.clone(),
+                app: selection.app.clone().filter(|app| !app.trim().is_empty()),
+            }))
+            .collect();
         let block = crate::collected_context::with_pieces(
             self.block(prompt),
-            self.pieces.clone(),
+            pieces,
             transcript,
             spoken_instruction,
         );
-        crate::collected_context::with_text_parts(block, self.parts.clone())
+        crate::collected_context::with_text_parts(block, self.parts.clone()).map(|block| {
+            crate::collected_context::with_kept_selection(
+                block,
+                older.map(|selection| crate::dictation_context::KeptSelection {
+                    text: selection.text.clone(),
+                    used: selection.used,
+                }),
+            )
+        })
     }
 
     /// The block of these parts for `prompt`, as whoever runs the job
@@ -268,38 +303,8 @@ impl JobContext {
     /// without the pieces ([`JobContext::block_for`] has them); `None`
     /// without a part.
     pub fn block(&self, prompt: &str) -> Option<ContextBlock> {
-        let selection = self.selection.as_ref().map(|selection| PromptSelection {
-            text: selection.text.clone(),
-            used: selection.used,
-            // Whether it was cut is the log's to know where it was read.
-            truncated: false,
-        });
-        let mut block = context_from_parts(
-            &self.earlier,
-            &self.word_replacements,
-            selection.as_ref(),
-            prompt,
-        );
-        if let Some(block) = block.as_mut() {
-            block.selection_app = self
-                .selection
-                .as_ref()
-                .and_then(|selection| selection.app.clone());
-        }
-        block
+        context_from_parts(&self.earlier, &self.word_replacements, prompt)
     }
-}
-
-/// A selection as a job carries it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct JobSelection {
-    pub text: String,
-    /// Context for the dictation, or the text a spoken instruction reworks.
-    pub used: SelectionUse,
-    /// The application it was read in, where that is known
-    /// (`llm_request`). A server of an older build skips it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub app: Option<String>,
 }
 
 /// The model a job is for.
@@ -519,12 +524,8 @@ mod tests {
                     original: "scharplight".to_string(),
                     replacement: "Sharplight".to_string(),
                 }],
-                selection: Some(JobSelection {
-                    text: "der markierte Satz".to_string(),
-                    used: SelectionUse::Context,
-                    app: Some("Mail".to_string()),
-                }),
                 pieces: Vec::new(),
+                older_selection: None,
             }),
             effort: Some("low".to_string()),
             // Not a job for OpenRouter: it says nothing of a way there, and
@@ -628,8 +629,7 @@ mod tests {
                     "earlier": ["Gestern war es kalt."],
                     "word_replacements": [
                         {"original": "scharplight", "replacement": "Sharplight"}
-                    ],
-                    "selection": {"text": "der markierte Satz", "used": "context", "app": "Mail"}
+                    ]
                 },
                 "effort": "low",
                 "time_limit_ms": 60_000,
@@ -866,58 +866,109 @@ mod tests {
 
     #[test]
     fn a_jobs_context_is_its_blocks_parts_and_gives_the_block_again() {
-        use crate::dictation_context::{context_from_parts, PromptSelection};
+        use crate::dictation_context::context_from_parts;
         let earlier = vec!["Gestern war es kalt.".to_string(), "Und nass.".to_string()];
         let replaced = vec![WordReplacement {
             original: "scharplight".to_string(),
             replacement: "Sharplight".to_string(),
         }];
-        let selection = PromptSelection {
-            text: "der markierte Satz".to_string(),
-            used: SelectionUse::Context,
-            truncated: false,
-        };
         for prompt in ["Clean it up.", "Clean this up: ${output}"] {
-            for selection in [None, Some(&selection)] {
-                let block =
-                    context_from_parts(&earlier, &replaced, selection, prompt).expect("a block");
-                let context = JobContext::of(&block).expect("its parts");
-                assert_eq!(
-                    context,
-                    JobContext {
-                        parts: Vec::new(),
-                        earlier: earlier.clone(),
-                        word_replacements: replaced.clone(),
-                        selection: selection.map(|_| JobSelection {
-                            text: "der markierte Satz".to_string(),
-                            used: SelectionUse::Context,
-                            app: None,
-                        }),
-                        pieces: Vec::new(),
-                    }
-                );
-                assert_eq!(context.block(prompt), Some(block), "{prompt}");
-            }
+            let block = context_from_parts(&earlier, &replaced, prompt).expect("a block");
+            let context = JobContext::of(&block).expect("its parts");
+            assert_eq!(
+                context,
+                JobContext {
+                    parts: Vec::new(),
+                    earlier: earlier.clone(),
+                    word_replacements: replaced.clone(),
+                    pieces: Vec::new(),
+                    older_selection: None,
+                }
+            );
+            assert_eq!(context.block(prompt), Some(block), "{prompt}");
         }
-        // A selection to rework, with nothing else.
-        let rework = PromptSelection {
-            used: SelectionUse::Rework,
-            ..selection
-        };
-        let block = context_from_parts(&[], &[], Some(&rework), "Clean it up.").expect("a block");
-        let context = JobContext::of(&block).expect("its parts");
+    }
+
+    // An app before the selection went (0.10.1, say) sends the text
+    // selected at a dictation's start as `selection`, with an empty text
+    // where its spoken instruction reworks it: a server of today reads it
+    // as the last piece of the context, with its application, so the
+    // instruction works on it as that app meant, never on nothing.
+    #[test]
+    fn a_selection_an_older_app_sends_is_the_last_piece() {
+        let context: JobContext = serde_json::from_value(json!({
+            "pieces": [{"text": "ein Baustein", "app": "Notes"}],
+            "selection": {"text": "der markierte Satz", "used": "rework", "app": "Mail"}
+        }))
+        .expect("it reads");
+        let block = context
+            .block_for("Clean it up.", "", Some("schreib eine Absage darauf"))
+            .expect("a block");
         assert_eq!(
-            context,
-            JobContext {
-                selection: Some(JobSelection {
+            block.pieces,
+            vec![
+                ContextPiece {
+                    text: "ein Baustein".to_string(),
+                    app: Some("Notes".to_string()),
+                },
+                ContextPiece {
                     text: "der markierte Satz".to_string(),
-                    used: SelectionUse::Rework,
-                    app: None,
-                }),
-                ..JobContext::default()
-            }
+                    app: Some("Mail".to_string()),
+                },
+            ]
         );
-        assert_eq!(context.block("Clean it up."), Some(block));
+        // Alone, and as context beside earlier dictations.
+        let context: JobContext = serde_json::from_value(json!({
+            "earlier": ["früher"],
+            "selection": {"text": "der markierte Satz", "used": "context"}
+        }))
+        .expect("it reads");
+        let block = context
+            .block_for("Clean it up.", "ja passt", None)
+            .expect("a block");
+        assert_eq!(block.earlier, vec!["früher".to_string()]);
+        assert_eq!(
+            block.pieces,
+            vec![ContextPiece {
+                text: "der markierte Satz".to_string(),
+                app: None,
+            }]
+        );
+        // A job of today names no such field.
+        let written = serde_json::to_value(&context).expect("it writes");
+        assert_eq!(written.get("selection"), None, "{written}");
+    }
+
+    #[test]
+    fn an_older_app_s_blank_selection_is_no_piece() {
+        for text in ["", "  \n "] {
+            let context: JobContext = serde_json::from_value(json!({
+                "pieces": [{"text": "ein Baustein", "app": "Notes"}],
+                "selection": {"text": text, "used": "rework", "app": "Mail"}
+            }))
+            .expect("it reads");
+            let block = context
+                .block_for("Clean it up.", "", Some("schreib eine Absage darauf"))
+                .expect("a block");
+            assert_eq!(
+                block.pieces,
+                vec![ContextPiece {
+                    text: "ein Baustein".to_string(),
+                    app: Some("Notes".to_string()),
+                }],
+                "{text:?}"
+            );
+            assert!(block.kept_selection.is_none(), "{text:?}");
+            // Alone it makes no block.
+            let alone: JobContext = serde_json::from_value(json!({
+                "selection": {"text": text, "used": "rework"}
+            }))
+            .expect("it reads");
+            assert!(
+                alone.block_for("Clean it up.", "", Some("x")).is_none(),
+                "{text:?}"
+            );
+        }
     }
 
     #[test]
@@ -929,12 +980,10 @@ mod tests {
             system: "EARLIER".to_string(),
             legacy: "EARLIER".to_string(),
             entry_ids: vec![7],
-            selection: None,
-            selected_text: None,
-            selection_app: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
             pieces: Vec::new(),
+            kept_selection: None,
         };
         assert_eq!(JobContext::of(&block), None);
         assert_eq!(JobContext::default().block("Clean it up."), None);

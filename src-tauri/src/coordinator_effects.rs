@@ -134,7 +134,6 @@ impl EffectRunner for AppEffects {
                     .recording_hold()
                     .take(),
             );
-            danywhere_platform::selected_text::discard();
         }
         recording
     }
@@ -236,8 +235,6 @@ impl EffectRunner for AppEffects {
                 .recording_hold()
                 .take(),
         );
-        // DanyWhere: no late ⌘C for the selection of a dropped recording.
-        danywhere_platform::selected_text::discard();
     }
 
     /// DanyWhere: a step of the coordinator panicked (review finding 25):
@@ -311,14 +308,12 @@ fn start(app: &AppHandle, binding_id: &str, _hotkey_string: &str) -> bool {
     if !recording {
         debug!("Start for '{binding_id}' did not begin recording; staying idle");
         // DanyWhere: no stop or cancel follows; a hold its start may have
-        // taken on DanyWhere's input source ends now, and so does the read
-        // of its selection.
+        // taken on DanyWhere's input source ends now.
         drop(
             crate::app_ports::dictation_state(app)
                 .recording_hold()
                 .take(),
         );
-        danywhere_platform::selected_text::discard();
     }
     recording
 }

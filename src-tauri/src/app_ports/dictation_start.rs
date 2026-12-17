@@ -188,15 +188,6 @@ impl StartSession for AppStart {
         danywhere_platform::window_capture::prime_title_query(settings);
     }
 
-    fn read_selection(&self, settings: &AppSettings, sends: bool) {
-        danywhere_platform::selected_text::begin_read(
-            &super::platform::host(&self.app),
-            settings,
-            crate::actions::current_recording_session(&self.app),
-            sends,
-        );
-    }
-
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         // DanyWhere: a server that post-processes the dictation reads ahead
         // instead, or has nothing read ahead (`model_warmup::start_through`).

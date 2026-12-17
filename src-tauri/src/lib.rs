@@ -959,7 +959,6 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,
             app_events::overlay::OverlayDictationInstruction,
-            app_events::overlay::OverlayDictationSelection,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

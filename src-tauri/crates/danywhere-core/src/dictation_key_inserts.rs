@@ -188,10 +188,6 @@ pub enum ClipboardReason {
     /// The app in front didn't know the dictation shortcut
     /// ([`SecondPress::KeepAndCopy`]).
     AppMissedShortcut { app: String },
-    /// DanyWhere: the selection that went along as context may still be
-    /// selected in the application in front and couldn't be collapsed, so
-    /// the text didn't replace it (`text_selection::may_insert`).
-    SelectionKept,
 }
 
 /// The text of the dictation recorded in this session

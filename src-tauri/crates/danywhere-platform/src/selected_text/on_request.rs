@@ -8,8 +8,8 @@
 //! asked for (`AXManualAccessibility`, and `AXEnhancedUserInterface` for
 //! Chromium browsers, which is switched off again afterwards, noted in
 //! [`SwitchedOn`] until it is). Nothing here presses a key, copies, waits
-//! for a modifier key or touches the clipboard, whatever
-//! [`SelectionPlatform::copy_fallback`] says. The text goes out whole and
+//! for a modifier key or touches the clipboard: [`SelectionPlatform`]
+//! offers none of them. The text goes out whole and
 //! exactly as the application gave it: no limit, no trimming.
 //!
 //! The checks, in this order, each ending the read with its reason:
@@ -72,21 +72,13 @@ pub struct RequestRules<'a> {
 pub struct RequestState {
     asked: Mutex<AskedApps>,
     pub switched: SwitchedOn,
-    /// Whether a dictation's read of the selection holds the browser
-    /// `pid`'s `AXEnhancedUserInterface` now (`reader::Memory`), which a
-    /// request then leaves on for it to switch off.
-    held_elsewhere: Box<dyn Fn(i32) -> bool + Send + Sync>,
 }
 
 impl RequestState {
-    pub fn new(
-        switched: SwitchedOn,
-        held_elsewhere: Box<dyn Fn(i32) -> bool + Send + Sync>,
-    ) -> Self {
+    pub fn new(switched: SwitchedOn) -> Self {
         Self {
             asked: Mutex::new(AskedApps::new()),
             switched,
-            held_elsewhere,
         }
     }
 
@@ -141,11 +133,7 @@ pub fn read_on_request<P: SelectionPlatform>(
     };
     let answer = read.selection(waiting);
     if read.enhanced {
-        if (state.held_elsewhere)(front.pid) {
-            log::debug!("Selection: a dictation's read still holds the browser's flag");
-        } else {
-            platform.reset_enhanced(front.pid);
-        }
+        platform.reset_enhanced(front.pid);
         state.switched.off(front.pid);
     }
     match answer {
@@ -220,7 +208,7 @@ impl<P: SelectionPlatform> Read<'_, P> {
         }
         let known = self.state.known(self.front);
         let first = match look_up(self.platform, &element) {
-            Lookup::Found { text, .. } => {
+            Lookup::Found(text) => {
                 self.state.note(self.front, Known::Read);
                 return Ok(text);
             }
@@ -306,7 +294,7 @@ impl<P: SelectionPlatform> Read<'_, P> {
             return Some(Err(NoSelection::SecretField));
         }
         match look_up(self.platform, &element) {
-            Lookup::Found { text, .. } => Some(Ok(text)),
+            Lookup::Found(text) => Some(Ok(text)),
             Lookup::Empty => {
                 last.set(NoSelection::NothingSelected);
                 None
@@ -406,7 +394,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use danywhere_core::text_selection::TextRange;
     use std::cell::{Cell, OnceCell, RefCell};
     use std::collections::HashMap;
     use std::sync::Arc;
@@ -420,10 +407,10 @@ mod tests {
         parent: Option<u32>,
         selected: Option<String>,
         markers: Option<String>,
-        range: Option<TextRange>,
+        range: Option<usize>,
     }
 
-    /// A Mac that counts every forbidden call.
+    /// A Mac, with what it was asked.
     #[derive(Default)]
     struct Fake {
         front: RefCell<Option<FrontApp>>,
@@ -432,7 +419,6 @@ mod tests {
         focus: RefCell<Option<u32>>,
         focus_after_asking: RefCell<Option<u32>>,
         title: RefCell<Option<String>>,
-        forbidden: Cell<usize>,
         asked: RefCell<Vec<(i32, bool)>>,
         reset: RefCell<Vec<i32>>,
         hang_front: Cell<bool>,
@@ -454,8 +440,6 @@ mod tests {
         text_asked: RefCell<Vec<u32>>,
         /// What the requests remember, across presses on this fake.
         state: OnceCell<RequestState>,
-        /// A dictation's read holds the browser's flag.
-        held_elsewhere: Arc<std::sync::atomic::AtomicBool>,
         /// How often a request said that it waits.
         waited: Cell<usize>,
         /// The focus moves to this element at this time.
@@ -469,13 +453,8 @@ mod tests {
 
     impl Fake {
         fn state(&self) -> &RequestState {
-            self.state.get_or_init(|| {
-                let held = self.held_elsewhere.clone();
-                RequestState::new(
-                    SwitchedOn::new(None),
-                    Box::new(move |_| held.load(std::sync::atomic::Ordering::SeqCst)),
-                )
-            })
+            self.state
+                .get_or_init(|| RequestState::new(SwitchedOn::new(None)))
         }
         fn app(id: &str, pid: i32) -> Self {
             let fake = Self::default();
@@ -514,7 +493,6 @@ mod tests {
 
     impl SelectionPlatform for Fake {
         type Element = El;
-        type Saved = ();
         fn front_app(&self) -> Option<FrontApp> {
             if self.hang_front.get() {
                 std::thread::sleep(Duration::from_secs(30));
@@ -585,60 +563,11 @@ mod tests {
             }
             self.nodes.borrow().get(&e.0)?.markers.clone()
         }
-        fn selected_range(&self, e: &El) -> Option<TextRange> {
+        fn selected_range(&self, e: &El) -> Option<usize> {
             if self.silent() {
                 return None;
             }
             self.nodes.borrow().get(&e.0)?.range
-        }
-        fn same_element(&self, a: &El, b: &El) -> bool {
-            a == b
-        }
-        fn is_editable(&self, _: &El) -> bool {
-            false
-        }
-        fn set_range(&self, _: &El, _: TextRange) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            false
-        }
-        fn collapse_markers(&self, _: &El) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            false
-        }
-        fn modifiers_held(&self) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            false
-        }
-        fn with_paste_lock(&self, _: &mut dyn FnMut()) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            false
-        }
-        fn clipboard_count(&self) -> i64 {
-            self.forbidden.set(self.forbidden.get() + 1);
-            0
-        }
-        fn save_clipboard(&self) -> Option<()> {
-            self.forbidden.set(self.forbidden.get() + 1);
-            None
-        }
-        fn restore_clipboard(&self, _: ()) {
-            self.forbidden.set(self.forbidden.get() + 1);
-        }
-        fn clipboard_text(&self) -> Option<String> {
-            self.forbidden.set(self.forbidden.get() + 1);
-            Some("the clipboard".into())
-        }
-        fn copy_fallback(&self) -> bool {
-            // The copy is allowed here, so that a path that asked would use it.
-            true
-        }
-        fn press_copy(&self) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            true
-        }
-        fn press_right_arrow(&self) -> bool {
-            self.forbidden.set(self.forbidden.get() + 1);
-            true
         }
         fn pause(&self, duration: Duration) {
             self.clock.set(self.clock.get() + duration);
@@ -664,11 +593,6 @@ mod tests {
             },
             fake.state(),
             &|| fake.waited.set(fake.waited.get() + 1),
-        );
-        assert_eq!(
-            fake.forbidden.get(),
-            0,
-            "a copy, a key or the clipboard was used"
         );
         answer
     }
@@ -783,10 +707,7 @@ mod tests {
                 ..Node::default()
             },
             Node {
-                range: Some(TextRange {
-                    location: 3,
-                    length: 0,
-                }),
+                range: Some(0),
                 ..Node::default()
             },
             Node {
@@ -909,10 +830,7 @@ mod tests {
     }
 
     fn shared_state() -> Arc<RequestState> {
-        Arc::new(RequestState::new(
-            SwitchedOn::new(None),
-            Box::new(|_| false),
-        ))
+        Arc::new(RequestState::new(SwitchedOn::new(None)))
     }
 
     fn hung_answer(limit: Duration) -> (SelectionAnswer, Duration) {
@@ -1225,16 +1143,6 @@ mod tests {
     }
 
     #[test]
-    fn a_flag_a_dictation_holds_stays_on_for_it() {
-        let fake = late_chrome(Some(SECOND), "page text");
-        fake.held_elsewhere
-            .store(true, std::sync::atomic::Ordering::SeqCst);
-        assert_eq!(text_of(read(&fake)).text, "page text");
-        assert!(fake.reset.borrow().is_empty());
-        assert!(!fake.state().switched.any(), "no longer the request's");
-    }
-
-    #[test]
     fn once_the_app_ends_no_request_switches_the_flag_on() {
         let fake = late_chrome(Some(SECOND), "page text");
         fake.state().switched.put_back(&|_| None, &|_| {}, true);
@@ -1261,23 +1169,6 @@ mod tests {
     }
 
     #[test]
-    fn no_slow_way_copies_presses_a_key_or_touches_the_clipboard() {
-        // `read` fails on any of them; every slow way once more, together.
-        let late = late_chrome(Some(Duration::from_secs(4)), "x");
-        read(&late);
-        let never = late_chrome(None, "x");
-        read(&never);
-        let empty = Fake::app("com.apple.Safari", 7).selecting("");
-        read(&empty);
-        let turning = Fake::app("com.apple.Safari", 7).selecting("y");
-        turning.text_from.set(Duration::from_millis(400));
-        read(&turning);
-        for fake in [late, never, empty, turning] {
-            assert_eq!(fake.forbidden.get(), 0);
-        }
-    }
-
-    #[test]
     fn the_probe_names_each_way_and_when_but_never_the_text() {
         let secret = "wombat secret words";
         let fake = late_chrome(Some(Duration::from_millis(700)), secret);
@@ -1300,7 +1191,6 @@ mod tests {
         );
         assert!(all.contains("switched back off"), "{all}");
         assert_eq!(*fake.reset.borrow(), vec![9]);
-        assert_eq!(fake.forbidden.get(), 0);
         // A password field is named, not read.
         let fake = late_chrome(Some(SECOND), "hunter2");
         fake.nodes.borrow_mut().get_mut(&1).unwrap().role = Some("AXSecureTextField");

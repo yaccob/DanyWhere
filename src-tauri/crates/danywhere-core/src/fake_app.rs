@@ -10,7 +10,6 @@ use crate::events::{CoreEvent, EventSink};
 use crate::machinery::testing::RecordingMachinery;
 use crate::machinery::{Machinery, MicrophoneStep};
 use crate::notices::{Notice, NoticeStore, NoticeStoreHost};
-use crate::overlay_look::DictationSelection;
 use crate::settings::testing::MemoryFile;
 use crate::settings::{AppSettings, SettingsFile};
 use crate::settings_access::SettingsAccess;
@@ -171,9 +170,6 @@ impl Surface for FakeApp {
     }
     fn set_dictation_context(&self, sends: bool) {
         self.surface.set_dictation_context(sends);
-    }
-    fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
-        self.surface.set_dictation_selection(selection);
     }
     fn set_waiting_keys(&self, keys: u32) {
         self.surface.set_waiting_keys(keys);

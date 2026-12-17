@@ -205,11 +205,6 @@ fn settled(text: String, owner: Owner, marked: bool, wrote: &Wrote) -> Option<Sa
     }
 }
 
-/// The current PRIMARY text, as [`save`] reads it.
-pub fn read() -> Option<String> {
-    save().map(|saved| saved.text)
-}
-
 /// What DanyWhere put on PRIMARY last, by the hash of its text.
 #[derive(Default)]
 struct Wrote {

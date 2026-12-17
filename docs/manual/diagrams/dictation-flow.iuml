@@ -56,8 +56,8 @@ note right: $noteWords
 ' post-processing (dictation_snapshot.rs, build).
 if ($qPost) then ($yes)
   ' Earlier dictations of the same window (none on Linux, which tells no
-  ' window titles: window_capture.rs). A dictation reads no selection
-  ' (text_selection::LOOKED_AT_BY_DICTATION).
+  ' window titles: window_capture.rs). A dictation reads no selection;
+  ' a selected text goes along only as a piece (context_keys.rs).
   if ($qContext) then ($yes)
     :$context;
   else ($no)

@@ -117,37 +117,6 @@ fn selected_entry(transcript: &str, context: bool) -> HistoryEntry {
     entry
 }
 
-#[test]
-fn post_processing_again_sends_the_stored_selection_when_it_went_along() {
-    let entry = selected_entry("ja Donnerstag passt mir", true);
-    let query = post_process_again_query(
-        &entry,
-        "ja Donnerstag passt mir",
-        Vec::new(),
-        None,
-        entry.window_context.context_requested,
-    );
-    assert!(query.window.is_some());
-    let selection = query.selection.expect("the selection");
-    assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
-    assert_eq!(
-        selection.used,
-        danywhere_core::prompt_frame::SelectionUse::Context
-    );
-    // With an instruction typed in History, still as context.
-    let query = post_process_again_query(
-        &entry,
-        "ja Donnerstag passt mir",
-        Vec::new(),
-        Some("auf Englisch"),
-        entry.window_context.context_requested,
-    );
-    assert_eq!(
-        query.selection.map(|selection| selection.used),
-        Some(danywhere_core::prompt_frame::SelectionUse::Context)
-    );
-}
-
 /// A History in a folder of its own, with one entry dictated with
 /// context and a selection not sent yet.
 fn history_with_unsent_selection() -> (tempfile::TempDir, HistoryManager, i64) {
@@ -287,39 +256,15 @@ fn post_processing_again_keeps_what_became_of_the_context() {
 }
 
 #[test]
-fn post_processing_again_without_context_sends_no_selection() {
-    let entry = selected_entry("ja Donnerstag passt mir", false);
-    let query = post_process_again_query(
-        &entry,
-        "ja Donnerstag passt mir",
-        Vec::new(),
-        None,
-        entry.window_context.context_requested,
-    );
-    assert_eq!(query.window, None);
-    assert_eq!(query.selection, None);
-}
-
-#[test]
 fn a_reworked_entry_reworks_its_selection_again() {
     let entry = selected_entry("", true);
-    // With a spoken instruction there is work to do: the selection.
+    // With a spoken instruction there is work to do: the selection, which
+    // goes as a piece (`dictation_context::redo_query`).
     assert!(!nothing_to_post_process(
         &entry,
         "",
         Some("mach das höflicher")
     ));
-    let query = post_process_again_query(
-        &entry,
-        "",
-        Vec::new(),
-        Some("mach das höflicher"),
-        entry.window_context.context_requested,
-    );
-    assert_eq!(
-        query.selection.map(|selection| selection.used),
-        Some(danywhere_core::prompt_frame::SelectionUse::Rework)
-    );
     // Without one, or without a selection, nothing.
     assert!(nothing_to_post_process(&entry, "  ", None));
     assert!(nothing_to_post_process(&entry, "", Some("  ")));

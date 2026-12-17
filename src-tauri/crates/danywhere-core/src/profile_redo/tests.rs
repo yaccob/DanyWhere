@@ -701,28 +701,48 @@ fn selected_entry(transcript: &str, instruction: Option<&str>) -> HistoryEntry {
     entry
 }
 
+/// The selection an entry from a build before kept goes along as the last
+/// piece with its application, where the target's end sends context, and
+/// History notes it as sent; where it doesn't, neither goes, and a rework
+/// goes the same way. No request names `selected_text`.
 #[test]
-fn the_redo_for_another_profile_sends_the_selection() {
-    use crate::prompt_frame::SelectionUse;
-    let entry = selected_entry("ja Donnerstag passt mir", None);
-    // The target's end sends context: the selection goes along again.
-    let query = redo_query(&entry, "ja Donnerstag passt mir", Vec::new(), true);
-    let selection = query.selection.expect("the selection");
-    assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
-    assert_eq!(selection.used, SelectionUse::Context);
-    assert!(query.window.is_some());
-    // It doesn't: neither goes.
-    let query = redo_query(&entry, "ja Donnerstag passt mir", Vec::new(), false);
-    assert_eq!(query.selection, None);
-    assert_eq!(query.window, None);
-    // A rework with the entry's instruction is reworked again.
-    let reworked = selected_entry("", Some("mach das höflicher"));
-    assert_eq!(
-        redo_query(&reworked, "", Vec::new(), true)
-            .selection
-            .map(|selection| selection.used),
-        Some(SelectionUse::Rework)
-    );
+fn the_redo_for_another_profile_sends_the_selection_as_a_piece() {
+    use testing::{FakeRedo, RedoCall};
+    let kept = crate::collected_context::ContextPiece {
+        text: "Hättest du Donnerstag Zeit?".to_string(),
+        app: Some("Mail".to_string()),
+    };
+    for (transcript, instruction) in [
+        ("ja Donnerstag passt mir", None),
+        ("", Some("mach das höflicher")),
+    ] {
+        for sends in [true, false] {
+            let mut settings = choosing_mail(formal);
+            for profile in &mut settings.profiles {
+                for end in &mut profile.values.end_keys {
+                    end.send_context = sends;
+                }
+            }
+            let e = selected_entry(transcript, instruction);
+            let made = made_in_defaults(&settings, e.id, end_with(false), true);
+            let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+            for_insert(&ports, &e, &settings, &|_| {}).expect("a text");
+            let expected = if sends {
+                vec![kept.clone()]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(ports.pieces_sent(), [expected], "{instruction:?}, {sends}");
+            assert_eq!(
+                ports
+                    .take()
+                    .iter()
+                    .any(|call| matches!(call, RedoCall::MarkSelectionSent(id) if *id == e.id)),
+                sends,
+                "{instruction:?}, {sends}"
+            );
+        }
+    }
 }
 
 #[test]

@@ -86,7 +86,9 @@ impl ClipboardSnapshot {
         self.items.is_empty()
     }
 
-    /// Whether any item carries the type `kind`.
+    /// Whether any item carries the type `kind`: what the tests look for
+    /// in a snapshot.
+    #[cfg(test)]
     pub fn has_type(&self, kind: &str) -> bool {
         self.items
             .iter()
@@ -105,8 +107,7 @@ pub struct Limits {
     pub time: Duration,
     /// The bytes of data saved at most. A clipboard holding more (a large
     /// image, a long list of files with their data) isn't copied into
-    /// memory twice; the paste falls back to text or an image. The same
-    /// limit as the copy that reads a selection has (`selected_text`).
+    /// memory twice; the paste falls back to text or an image.
     pub bytes: usize,
 }
 

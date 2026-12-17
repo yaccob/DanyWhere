@@ -828,7 +828,7 @@ mod x11 {
         assert!(took < Duration::from_secs(2), "took {took:?}");
 
         let started = Instant::now();
-        assert_eq!(crate::primary_selection::read(), None);
+        assert!(crate::primary_selection::save().is_none());
         let took = started.elapsed();
         assert!(took < Duration::from_secs(2), "took {took:?}");
         drop(conn);

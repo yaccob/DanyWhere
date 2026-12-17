@@ -26,15 +26,14 @@ use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard`, the copy that reads a selection and the person's
-/// copies (`selected_text`, `clipboard_copy`, both with a time limit) and a
+/// `leave_on_clipboard`, the person's copies (`clipboard_copy`, with a time
+/// limit) and a
 /// paste's restore (`clipboard_restore`), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
-/// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
-/// selection (`selected_text`): it must not save, change and put back the
-/// clipboard while a paste has the transcript on it; and for a paste's
-/// restore in the background (`clipboard_restore`).
+/// DanyWhere: the lock pastes hold, for the person's copies
+/// (`clipboard_copy`) and a paste's restore in the background
+/// (`clipboard_restore`).
 pub fn paste_lock() -> &'static Mutex<()> {
     &PASTE_LOCK
 }
@@ -1472,7 +1471,7 @@ mod tests {
             assert!(fake.pending.is_idle());
         }
 
-        // Before a copy with ⌘C reads a selection, and when DanyWhere quits.
+        // When DanyWhere quits.
         #[test]
         fn a_pending_restore_can_be_brought_forward() {
             let (fake, host) = host_holding(Clip::Text("vorher".into()), true);

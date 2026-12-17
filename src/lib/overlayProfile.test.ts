@@ -7,7 +7,6 @@ import {
   LABEL_KEPT,
   OVERLAY_WINDOW,
   PILL,
-  SELECTION_LIMIT,
   TEXT_NAME_KEPT,
   TEXT_NAME_MAX,
   contextGlyph,
@@ -20,8 +19,6 @@ import {
   profileNoticeLayout,
   recordingLayout,
   recordingPill,
-  selectionCount,
-  selectionGlyph,
   waitingKeysCount,
   workingLayout,
   workingPill,
@@ -340,167 +337,14 @@ const cases: Array<[string, () => void]> = [
       assert.strictEqual(PILL.work, cssVar("--ov-work-w"));
     },
   ],
-  // DanyWhere: the text selected when the recording started (2026-11-29,
-  // sidecar qa/2026-11-29_2235_markierung-als-kontext.md): the overlay shows
-  // that one was taken, with its length, and whether it goes along.
   [
-    "a selection shows its glyph while it goes along, crossed out while it doesn't, none without one",
+    "a length reads in the language's short form",
     () => {
-      const taken = { chars: 342, truncated: false };
-      assert.strictEqual(selectionGlyph(taken, true), "selection");
-      assert.strictEqual(selectionGlyph(taken, false), "selection-off");
-      assert.strictEqual(selectionGlyph(null, true), null);
-      assert.strictEqual(selectionGlyph(null, false), null);
-    },
-  ],
-  [
-    "the count is the selection's length in the language's short form",
-    () => {
-      assert.strictEqual(selectionCount(342, false, "en"), "342");
-      assert.strictEqual(selectionCount(1234, false, "en"), "1.2K");
-      assert.strictEqual(selectionCount(1234, false, "de"), "1234");
-      assert.strictEqual(selectionCount(8000, false, "en"), "8K");
-    },
-  ],
-  [
-    "a cut selection counts as the limit and more",
-    () => {
-      assert.strictEqual(SELECTION_LIMIT, 8000);
-      assert.strictEqual(selectionCount(25_000, true, "en"), "8K+");
-      assert.strictEqual(selectionCount(8001, true, "de"), "8000+");
-    },
-  ],
-  [
-    "the selection widens a pill by its glyph and count",
-    () => {
-      const named = { named: true, glyph: true, context: false };
-      const taken = { ...named, selection: 30 };
-      // 14px glyph and 6px after it, 3px before the 30px count.
-      assert.strictEqual(
-        recordingPill(60, taken).width - recordingPill(60, named).width,
-        53,
-      );
-      assert.strictEqual(
-        workingPill(LABEL, 60, taken).width -
-          workingPill(LABEL, 60, named).width,
-        53,
-      );
-      assert.strictEqual(
-        recordingPill(60, taken, true).width -
-          recordingPill(60, named, true).width,
-        53,
-      );
-      // A label of 28px: with 34px the count no longer fits the open Live
-      // panel, whose side columns hold the timer and the cancel button.
-      assert.strictEqual(
-        instructionPill(28, 20, taken, true).width -
-          instructionPill(28, 20, named, true).width,
-        53,
-      );
-      assert.strictEqual(recordingPill(60, taken).count, true);
-    },
-  ],
-  [
-    "the instruction pill with a profile has room for the selection's glyph, not its count",
-    () => {
-      const named = { named: true, glyph: true, context: false };
-      const taken = { ...named, selection: 30 };
-      const layout = instructionPill(60, 20, taken);
-      assert.strictEqual(layout.count, false);
-      assert.strictEqual(
-        layout.width - instructionPill(60, 20, named).width,
-        20,
-      );
-      // Without a profile's name the count fits (with a label of 54px;
-      // the check mark keeps 6px from the cancel button).
-      const unnamed = { named: false, glyph: false, context: true };
-      assert.strictEqual(
-        instructionPill(54, 0, { ...unnamed, selection: 30 }).count,
-        true,
-      );
-    },
-  ],
-  [
-    "with a single profile and no context the selection alone follows the separator",
-    () => {
-      const alone = { named: false, glyph: false, context: false };
-      const taken = { ...alone, selection: 30 };
-      // 20 row padding, 44 sides, 16 label padding, the label, 8 separator,
-      // 53 selection.
-      assert.strictEqual(workingPill(150, 0, taken).width, 291);
-      // 20 row padding, 44 sides, 68 waveform, 8 separator, 53 selection.
-      assert.strictEqual(recordingPill(0, taken).width, 193);
-      assert.strictEqual(recordingPill(0, taken, true).width, PILL.live + 61);
-      // The instruction pill gets a segment for the selection alone.
-      assert.strictEqual(
-        instructionPill(60, 0, taken).width -
-          instructionPill(60, 0, alone).width,
-        61,
-      );
-    },
-  ],
-  [
-    "the recording pill always has room for the count",
-    () => {
-      for (let name = 0; name <= 600; name += 25) {
-        for (const count of [0, 20, 45, 60]) {
-          for (const context of [true, false]) {
-            const s = { named: true, glyph: true, context, selection: count };
-            assert.strictEqual(recordingPill(name, s).count, true);
-            assert.strictEqual(recordingPill(name, s, true).count, true);
-          }
-        }
-      }
-    },
-  ],
-  [
-    "the count gives way before it would leave the name less than 40px",
-    () => {
-      const all = { named: true, glyph: true, context: true };
-      const roomy = workingPill(LABEL, 200, { ...all, selection: 30 });
-      assert.strictEqual(roomy.count, true);
-      assert.strictEqual(roomy.nameMax, 44);
-      // A long working label: with the count, the name would get 2px.
-      const tight = workingPill(140, 200, { ...all, selection: 40 });
-      assert.strictEqual(tight.count, false);
-      assert.strictEqual(tight.nameMax, 25);
-      assert.strictEqual(tight.width, OVERLAY_WINDOW.session - 2);
-      // A pill without a selection has no count to show.
-      assert.ok(!workingPill(LABEL, 60, all).count);
-    },
-  ],
-  [
-    "no pill with the selection gets wider than its window",
-    () => {
-      for (let name = 0; name <= 600; name += 25) {
-        for (const count of [0, 20, 45, 60]) {
-          for (const [named, glyph, context] of [
-            [true, true, true],
-            [true, false, false],
-            [false, false, true],
-            [false, false, false],
-          ]) {
-            const s = { named, glyph, context, selection: count };
-            const session = OVERLAY_WINDOW.session;
-            assert.ok(fits(recordingPill(name, s).width, session));
-            assert.ok(fits(workingPill(LABEL, name, s).width, session));
-            assert.ok(fits(instructionPill(60, name, s).width, session));
-            const live = OVERLAY_WINDOW.live;
-            assert.ok(fits(recordingPill(name, s, true).width, live));
-            assert.ok(fits(instructionPill(60, name, s, true).width, live));
-            assert.ok(fits(workingPill(LABEL, name, s, true).width, 394));
-          }
-        }
-      }
-    },
-  ],
-  [
-    "the selection's sizes are RecordingOverlay.css's",
-    () => {
-      assert.match(cssRule(".ssel"), /margin-inline-end: 6px;/);
-      assert.match(cssRule(".ssel-glyph"), /width: 14px;/);
-      assert.match(cssRule(".ssel-count"), /margin-inline-start: 3px;/);
-      assert.match(cssRule(".ssel-count"), /font-size: 12px;/);
+      assert.strictEqual(piecesLength(342, "en"), "342");
+      assert.strictEqual(piecesLength(1234, "en"), "1.2K");
+      assert.strictEqual(piecesLength(1234, "de"), "1234");
+      assert.strictEqual(piecesLength(8000, "en"), "8K");
+      assert.strictEqual(piecesLength(1234, "no-such-language-tag-!"), "1.2K");
     },
   ],
   // DanyWhere: "Forward Typed Keys": the keyboard sign and the number of
@@ -564,7 +408,6 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         waiting: 22,
       };
       for (const name of [0, 60, 300]) {
@@ -592,7 +435,7 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   // DanyWhere: the collected context (`collected_pill.rs`): a paperclip
-  // with how many pieces and their length, after the selection's glyph.
+  // with how many pieces and their length, after the speech bubble.
   [
     "the paperclip shows only with pieces, crossed out while they stay behind",
     () => {
@@ -631,11 +474,6 @@ const cases: Array<[string, () => void]> = [
       ]);
       assert.deepStrictEqual(counts("ja"), ["", "1", "12", "100"]);
       assert.deepStrictEqual(lengths("ja"), ["5", "8000", "120万"]);
-      // As the selection's length does.
-      assert.strictEqual(
-        piecesLength(1234, "en"),
-        selectionCount(1234, false, "en"),
-      );
       assert.strictEqual(piecesLength(1234, "no-such-language-tag-!"), "1.2K");
       assert.strictEqual(piecesCount(12, "no-such-language-tag-!"), "12");
     },
@@ -643,379 +481,160 @@ const cases: Array<[string, () => void]> = [
   [
     "without pieces every pill is main's, to the pixel, also where it sticks out",
     () => {
-      // Widths, name caps and selection counts of the pill before the
+      // Widths and name caps of the pill before the
       // paperclip, taken from that version of this file: shape, name, live,
       // then the recording pill, the working pill with labels of 88 and
       // 200, and the instruction pill with a label of 70.
       const shapes = {
         bubble: { named: true, glyph: true, context: true },
-        selection: { named: true, glyph: false, context: false, selection: 30 },
         waiting: { named: false, glyph: false, context: true, waiting: 14 },
         plain: { named: false, glyph: false, context: false },
-        all: {
-          named: true,
-          glyph: true,
-          context: true,
-          selection: 40,
-          waiting: 22,
-        },
         instrWide: { named: true, glyph: true, context: true, waiting: 14 },
       };
       const before: [
         keyof typeof shapes,
         number,
         boolean,
-        ...[number, number, boolean][],
+        ...[number, number][],
       ][] = [
-        [
-          "bubble",
-          0,
-          false,
-          [185, 90, false],
-          [221, 97, false],
-          [333, 0, false],
-          [304, 14, false],
-        ],
+        ["bubble", 0, false, [185, 90], [221, 97], [333, 0], [304, 14]],
         [
           "bubble",
           0,
           true,
-          [237, 90, false],
-          [221, 171, false],
-          [333, 59, false],
-          // Main's [356, 42, false] overlapped the open Live panel's timer.
-          [356, 16, false],
+          [237, 90],
+          [221, 171],
+          [333, 59],
+          // Main's [356, 42] overlapped the open Live panel's timer.
+          [356, 16],
         ],
-        [
-          "bubble",
-          80,
-          false,
-          [265, 90, false],
-          [301, 97, false],
-          [333, 0, false],
-          [318, 14, false],
-        ],
+        ["bubble", 80, false, [265, 90], [301, 97], [333, 0], [318, 14]],
         [
           "bubble",
           80,
           true,
-          [317, 90, false],
-          [301, 171, false],
-          [392, 59, false],
-          // Main's [398, 42, false] overlapped the open Live panel's timer.
-          [372, 16, false],
+          [317, 90],
+          [301, 171],
+          [392, 59],
+          // Main's [398, 42] overlapped the open Live panel's timer.
+          [372, 16],
         ],
-        [
-          "bubble",
-          600,
-          false,
-          [275, 90, false],
-          [318, 97, false],
-          [333, 0, false],
-          [318, 14, false],
-        ],
+        ["bubble", 600, false, [275, 90], [318, 97], [333, 0], [318, 14]],
         [
           "bubble",
           600,
           true,
-          [327, 90, false],
-          [392, 171, false],
-          [392, 59, false],
-          // Main's [398, 42, false] overlapped the open Live panel's timer.
-          [372, 16, false],
+          [327, 90],
+          [392, 171],
+          [392, 59],
+          // Main's [398, 42] overlapped the open Live panel's timer.
+          [372, 16],
         ],
-        [
-          "selection",
-          0,
-          false,
-          [199, 90, true],
-          [235, 83, true],
-          [314, 4, false],
-          [318, 0, true],
-        ],
-        [
-          "selection",
-          0,
-          true,
-          [251, 90, true],
-          [235, 157, true],
-          [347, 45, true],
-          // Main's [370, 28, true] overlapped the open Live panel's timer.
-          [370, 2, true],
-        ],
-        [
-          "selection",
-          80,
-          false,
-          [279, 90, true],
-          [315, 83, true],
-          [318, 4, false],
-          [318, 33, false],
-        ],
-        [
-          "selection",
-          80,
-          true,
-          [331, 90, true],
-          [315, 157, true],
-          [392, 45, true],
-          // Main's [398, 61, false] overlapped the open Live panel's timer.
-          [372, 35, false],
-        ],
-        [
-          "selection",
-          600,
-          false,
-          [289, 90, true],
-          [318, 83, true],
-          [318, 4, false],
-          [318, 33, false],
-        ],
-        [
-          "selection",
-          600,
-          true,
-          [341, 90, true],
-          [392, 157, true],
-          [392, 45, true],
-          // Main's [398, 61, false] overlapped the open Live panel's timer.
-          [372, 35, false],
-        ],
-        [
-          "waiting",
-          0,
-          false,
-          [197, 90, false],
-          [233, 85, false],
-          [345, 0, false],
-          [316, 2, false],
-        ],
+        ["waiting", 0, false, [197, 90], [233, 85], [345, 0], [316, 2]],
         [
           "waiting",
           0,
           true,
-          [249, 90, false],
-          [233, 159, false],
-          [345, 47, false],
-          // Main's [368, 30, false] overlapped the open Live panel's timer.
-          [368, 4, false],
+          [249, 90],
+          [233, 159],
+          [345, 47],
+          // Main's [368, 30] overlapped the open Live panel's timer.
+          [368, 4],
         ],
-        [
-          "waiting",
-          80,
-          false,
-          [197, 90, false],
-          [233, 85, false],
-          [345, 0, false],
-          [316, 2, false],
-        ],
+        ["waiting", 80, false, [197, 90], [233, 85], [345, 0], [316, 2]],
         [
           "waiting",
           80,
           true,
-          [249, 90, false],
-          [233, 159, false],
-          [345, 47, false],
-          // Main's [368, 30, false] overlapped the open Live panel's timer.
-          [368, 4, false],
+          [249, 90],
+          [233, 159],
+          [345, 47],
+          // Main's [368, 30] overlapped the open Live panel's timer.
+          [368, 4],
         ],
-        [
-          "waiting",
-          600,
-          false,
-          [197, 90, false],
-          [233, 85, false],
-          [345, 0, false],
-          [316, 2, false],
-        ],
+        ["waiting", 600, false, [197, 90], [233, 85], [345, 0], [316, 2]],
         [
           "waiting",
           600,
           true,
-          [249, 90, false],
-          [233, 159, false],
-          [345, 47, false],
-          // Main's [368, 30, false] overlapped the open Live panel's timer.
-          [368, 4, false],
+          [249, 90],
+          [233, 159],
+          [345, 47],
+          // Main's [368, 30] overlapped the open Live panel's timer.
+          [368, 4],
         ],
-        [
-          "plain",
-          0,
-          false,
-          [172, 90, false],
-          [216, 142, false],
-          [288, 30, false],
-          [251, 67, false],
-        ],
+        ["plain", 0, false, [172, 90], [216, 142], [288, 30], [251, 67]],
         [
           "plain",
           0,
           true,
-          [192, 90, false],
-          [216, 216, false],
-          [288, 104, false],
-          // Main's [303, 90, false] overlapped the open Live panel's timer.
-          [303, 69, false],
+          [192, 90],
+          [216, 216],
+          [288, 104],
+          // Main's [303, 90] overlapped the open Live panel's timer.
+          [303, 69],
         ],
-        [
-          "plain",
-          80,
-          false,
-          [172, 90, false],
-          [216, 142, false],
-          [288, 30, false],
-          [251, 67, false],
-        ],
+        ["plain", 80, false, [172, 90], [216, 142], [288, 30], [251, 67]],
         [
           "plain",
           80,
           true,
-          [192, 90, false],
-          [216, 216, false],
-          [288, 104, false],
-          // Main's [303, 90, false] overlapped the open Live panel's timer.
-          [303, 69, false],
+          [192, 90],
+          [216, 216],
+          [288, 104],
+          // Main's [303, 90] overlapped the open Live panel's timer.
+          [303, 69],
         ],
-        [
-          "plain",
-          600,
-          false,
-          [172, 90, false],
-          [216, 142, false],
-          [288, 30, false],
-          [251, 67, false],
-        ],
+        ["plain", 600, false, [172, 90], [216, 142], [288, 30], [251, 67]],
         [
           "plain",
           600,
           true,
-          [192, 90, false],
-          [216, 216, false],
-          [288, 104, false],
-          // Main's [303, 90, false] overlapped the open Live panel's timer.
-          [303, 69, false],
+          [192, 90],
+          [216, 216],
+          [288, 104],
+          // Main's [303, 90] overlapped the open Live panel's timer.
+          [303, 69],
         ],
-        [
-          "all",
-          0,
-          false,
-          [293, 25, true],
-          [286, 32, false],
-          [398, 0, false],
-          [369, 0, false],
-        ],
-        [
-          "all",
-          0,
-          true,
-          // Main's [345, 53, true] overlapped the open Live panel's timer.
-          [345, 27, true],
-          [329, 63, true],
-          [398, 0, false],
-          [421, 0, false],
-        ],
-        [
-          "all",
-          80,
-          false,
-          [318, 68, false],
-          [318, 32, false],
-          [398, 0, false],
-          [369, 0, false],
-        ],
-        [
-          "all",
-          80,
-          true,
-          // Main's [398, 53, true] overlapped the open Live panel's timer.
-          [372, 70, false],
-          [392, 63, true],
-          [398, 0, false],
-          [421, 0, false],
-        ],
-        [
-          "all",
-          600,
-          false,
-          [318, 68, false],
-          [318, 32, false],
-          [398, 0, false],
-          [369, 0, false],
-        ],
-        [
-          "all",
-          600,
-          true,
-          // Main's [398, 53, true] overlapped the open Live panel's timer.
-          [372, 70, false],
-          [392, 63, true],
-          [398, 0, false],
-          [421, 0, false],
-        ],
-        [
-          "instrWide",
-          0,
-          false,
-          [222, 90, false],
-          [258, 60, false],
-          [370, 0, false],
-          [341, 0, false],
-        ],
+        ["instrWide", 0, false, [222, 90], [258, 60], [370, 0], [341, 0]],
         [
           "instrWide",
           0,
           true,
-          [274, 90, false],
-          [258, 134, false],
-          [370, 22, false],
-          // Main's [393, 5, false] overlapped the open Live panel's timer.
-          [393, 0, false],
+          [274, 90],
+          [258, 134],
+          [370, 22],
+          // Main's [393, 5] overlapped the open Live panel's timer.
+          [393, 0],
         ],
-        [
-          "instrWide",
-          80,
-          false,
-          [302, 90, false],
-          [318, 60, false],
-          [370, 0, false],
-          [341, 0, false],
-        ],
+        ["instrWide", 80, false, [302, 90], [318, 60], [370, 0], [341, 0]],
         [
           "instrWide",
           80,
           true,
-          [354, 90, false],
-          [338, 134, false],
-          [392, 22, false],
-          // Main's [398, 5, false] overlapped the open Live panel's timer.
-          [393, 0, false],
+          [354, 90],
+          [338, 134],
+          [392, 22],
+          // Main's [398, 5] overlapped the open Live panel's timer.
+          [393, 0],
         ],
-        [
-          "instrWide",
-          600,
-          false,
-          [312, 90, false],
-          [318, 60, false],
-          [370, 0, false],
-          [341, 0, false],
-        ],
+        ["instrWide", 600, false, [312, 90], [318, 60], [370, 0], [341, 0]],
         [
           "instrWide",
           600,
           true,
-          [364, 90, false],
-          [392, 134, false],
-          [392, 22, false],
-          // Main's [398, 5, false] overlapped the open Live panel's timer.
-          [393, 0, false],
+          [364, 90],
+          [392, 134],
+          [392, 22],
+          // Main's [398, 5] overlapped the open Live panel's timer.
+          [393, 0],
         ],
       ];
-      const seen = (l: { width: number; nameMax: number; count: boolean }) => [
+      const seen = (l: { width: number; nameMax: number }) => [
         l.width,
         l.nameMax,
-        l.count,
       ];
-      assert.strictEqual(before.length, 36);
+      assert.strictEqual(before.length, 24);
       for (const [key, name, live, rec, work88, work200, instr] of before) {
         for (const pieces of [null, undefined]) {
           const s = { ...shapes[key], pieces };
@@ -1082,42 +701,39 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "too narrow: the length gives way first, then the selection's count, then the name, then the label",
+    "too narrow: the length gives way first, then the name, then the label",
     () => {
       const all = {
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         pieces: { count: 7, length: 34 },
       };
       // 20, 44, 68 waveform, 33 glyph and name's room, 20 bubble, 20
-      // selection, 20 paperclip and 3 and 7: 235; the selection's count
-      // 33 more, the length 38.
+      // paperclip and 3 and 7: 215; the length 38 more.
       const roomy = recordingPill(10, all);
-      assert.strictEqual(roomy.count, true);
       assert.strictEqual(roomy.length, true);
-      assert.strictEqual(roomy.nameMax, 12);
-      assert.strictEqual(roomy.width, 235 + 33 + 38 + 10);
-      // A longer name: the length goes first; the count stays while it
-      // leaves the name 40px.
-      const longName = recordingPill(300, all);
+      assert.strictEqual(roomy.nameMax, 65);
+      assert.strictEqual(roomy.width, 215 + 38 + 10);
+      // A longer name beside 10px of waiting keys: the length goes first,
+      // since it would leave the name less than 40px.
+      const waiting = { ...all, waiting: 10 };
+      assert.strictEqual(recordingPill(10, waiting).length, true);
+      const longName = recordingPill(300, waiting);
       assert.strictEqual(longName.length, false);
-      assert.strictEqual(longName.count, true);
-      assert.strictEqual(longName.nameMax, 50);
+      assert.strictEqual(longName.nameMax, 70);
       assert.strictEqual(longName.width, OVERLAY_WINDOW.session - 2);
-      // The working pill: 20, 44, 16 and 88 of label leave room for
-      // neither; the name is cut, the paperclip and its number stay.
+      // The working pill: 20, 44, 16 and 88 of label leave no room for the
+      // length; the name is cut, the paperclip and its number stay.
       const working = workingPill(LABEL, 300, all);
-      assert.strictEqual(working.count, false);
       assert.strictEqual(working.length, false);
-      assert.strictEqual(working.nameMax, 318 - (168 + 103));
+      assert.strictEqual(working.nameMax, 318 - (168 + 83));
       assert.strictEqual(working.labelMax, LABEL);
-      // A label of 140: nothing left for the name, and the label is cut by
+      // A label of 160: nothing left for the name, and the label is cut by
       // the 5px the pill would stick out.
-      const tight = workingPill(140, 300, all);
+      const tight = workingPill(160, 300, all);
       assert.strictEqual(tight.nameMax, 0);
-      assert.strictEqual(tight.labelMax, 135);
+      assert.strictEqual(tight.labelMax, 155);
       assert.strictEqual(tight.width, OVERLAY_WINDOW.session - 2);
       // The instruction pill with a profile: its label gives way the same.
       const instruction = instructionPill(60, 300, all);
@@ -1145,13 +761,11 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         waiting: 14,
         pieces: { count: 7, length: 34 },
       };
       const full = instructionPill(70, 80, crowded);
       assert.strictEqual(full.nameMax, 0);
-      assert.strictEqual(full.count, false);
       assert.strictEqual(full.length, false);
       assert.strictEqual(full.labelMax, LABEL_KEPT);
       assert.ok(full.width > OVERLAY_WINDOW.session - 2);
@@ -1229,7 +843,6 @@ const cases: Array<[string, () => void]> = [
                 named,
                 glyph,
                 context,
-                selection: 30,
                 pieces: { count, length },
               };
               const session = OVERLAY_WINDOW.session;
@@ -1277,7 +890,6 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         textPieces: { count: 7, length: 34 },
         pieces: { count: 7, length: 34 },
       };
@@ -1288,11 +900,10 @@ const cases: Array<[string, () => void]> = [
       assert.strictEqual(longName.piecesCount, undefined);
       assert.ok(longName.nameMax > 0);
       assert.ok(fits(longName.width, OVERLAY_WINDOW.session));
-      // The context's length goes before the text's (shown here without
-      // the selection, whose count goes after both lengths).
+      // The context's length goes before the text's.
       let textOnly = false;
       for (let name = 0; name <= 300; name += 1) {
-        const l = recordingPill(name, { ...all, selection: null });
+        const l = recordingPill(name, all);
         assert.ok(!(l.length && !l.textLength), `${name}`);
         if (l.textLength && !l.length) textOnly = true;
       }
@@ -1327,7 +938,6 @@ const cases: Array<[string, () => void]> = [
                   named,
                   glyph,
                   context,
-                  selection: 30,
                   waiting: 14,
                   textPieces: { count, length },
                   pieces,
@@ -1396,7 +1006,7 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
+        pieces: { count: 7, length: 34 },
         server: true,
       };
       const content = OVERLAY_WINDOW.session - 2;
@@ -1405,20 +1015,20 @@ const cases: Array<[string, () => void]> = [
       assert.ok(fits(l.width, OVERLAY_WINDOW.session));
       const without = recordingPill(600, { ...s, server: false });
       // The name is cut by the cloud's 20px; it still keeps enough for the
-      // selection's count, which stays as without the cloud.
+      // pieces' length, which stays as without the cloud.
       assert.strictEqual(l.nameMax, without.nameMax - 20);
-      assert.strictEqual(l.count, without.count);
+      assert.strictEqual(l.length, true);
+      assert.strictEqual(l.length, without.length);
       assert.strictEqual(l.width, content);
     },
   ],
   [
-    "the order in which things give way: length, count, name, label, the other signs, then the cloud",
+    "the order in which things give way: length, name, label, the other signs, then the cloud",
     () => {
       const all = {
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         pieces: { count: 7, length: 34 },
         waiting: 14,
         server: true,
@@ -1427,19 +1037,17 @@ const cases: Array<[string, () => void]> = [
       const working = workingPill(140, 300, all);
       assert.strictEqual(working.server, true);
       assert.strictEqual(working.length, false);
-      assert.strictEqual(working.count, false);
       assert.strictEqual(working.nameMax, 0);
       assert.ok(working.labelMax! < 140);
       assert.ok(working.labelMax! >= LABEL_KEPT);
       assert.strictEqual(working.gaveWay, undefined);
       assert.ok(fits(working.width, OVERLAY_WINDOW.session));
       // The instruction's pill with everything: past the label's last
-      // letter the keys that wait give way, then the selection, and the
-      // cloud stays.
+      // letter the keys that wait give way, and the cloud stays.
       const instruction = instructionPill(70, 80, all);
       assert.strictEqual(instruction.server, true);
       assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
-      assert.deepStrictEqual(instruction.gaveWay, ["waiting", "selection"]);
+      assert.deepStrictEqual(instruction.gaveWay, ["waiting"]);
       // Wider still: each sign in its turn, the paperclip last of them.
       const crowded = { ...all, pieces: { count: 60, length: 34 } };
       const gone = instructionPill(140, 80, crowded).gaveWay!;
@@ -1450,7 +1058,6 @@ const cases: Array<[string, () => void]> = [
       );
       assert.deepStrictEqual(GIVE_WAY_TO_CLOUD, [
         "waiting",
-        "selection",
         "context",
         "profile",
         "pieces",
@@ -1459,13 +1066,12 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "without the live text, an instruction with a profile, its glyph, context, selection and the paperclip keeps the cloud",
+    "without the live text, an instruction with a profile, its glyph, context and the paperclip keeps the cloud, its label cut further",
     () => {
       const s = {
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         pieces: { count: 7, length: 34 },
       };
       const instruction = instructionPill(70, 90, { ...s, server: true });
@@ -1475,7 +1081,9 @@ const cases: Array<[string, () => void]> = [
       );
       assert.strictEqual(instruction.server, true);
       assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
-      assert.deepStrictEqual(instruction.gaveWay, ["selection"]);
+      assert.strictEqual(instruction.gaveWay, undefined);
+      assert.strictEqual(instructionPill(70, 90, s).labelMax, 54);
+      assert.strictEqual(instruction.labelMax, 34);
     },
   ],
   [
@@ -1485,7 +1093,6 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         waiting: 14,
         server: true,
       };
@@ -1507,22 +1114,17 @@ const cases: Array<[string, () => void]> = [
         ]) {
           for (const pieces of [null, { count: 22, length: 60 }]) {
             for (const waiting of [null, 14]) {
-              for (const selection of [null, 30]) {
-                for (const label of [LABEL, 140]) {
-                  const s = {
-                    named,
-                    glyph,
-                    context,
-                    selection,
-                    pieces,
-                    waiting,
-                  };
-                  const c = { ...s, server: true };
-                  const pairs: [
-                    { width: number },
-                    { width: number },
-                    number,
-                  ][] = [
+              for (const label of [LABEL, 140]) {
+                const s = {
+                  named,
+                  glyph,
+                  context,
+                  pieces,
+                  waiting,
+                };
+                const c = { ...s, server: true };
+                const pairs: [{ width: number }, { width: number }, number][] =
+                  [
                     [recordingPill(name, c), recordingPill(name, s), session],
                     [
                       workingPill(label, name, c),
@@ -1550,16 +1152,15 @@ const cases: Array<[string, () => void]> = [
                       394,
                     ],
                   ];
-                  for (const [withCloud, without, window] of pairs) {
-                    const at = `name ${name}, ${JSON.stringify(c)}, label ${label}`;
-                    assert.ok(
-                      fits(withCloud.width, window) ||
-                        withCloud.width <= without.width,
-                      at,
-                    );
-                    if (fits(without.width, window))
-                      assert.ok(fits(withCloud.width, window), at);
-                  }
+                for (const [withCloud, without, window] of pairs) {
+                  const at = `name ${name}, ${JSON.stringify(c)}, label ${label}`;
+                  assert.ok(
+                    fits(withCloud.width, window) ||
+                      withCloud.width <= without.width,
+                    at,
+                  );
+                  if (fits(without.width, window))
+                    assert.ok(fits(withCloud.width, window), at);
                 }
               }
             }
@@ -1698,7 +1299,6 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         pieces: { count: 7, length: 34 },
         server: true,
         text: TEXT_NAME_MAX,
@@ -1728,7 +1328,6 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
         pieces: { count: 60, length: 34 },
         waiting: 14,
         server: true,
@@ -1738,7 +1337,6 @@ const cases: Array<[string, () => void]> = [
       const crowded = instructionPill(140, 80, all);
       assert.deepStrictEqual(crowded.gaveWay, [
         "waiting",
-        "selection",
         "context",
         "profile",
         "pieces",
@@ -1787,7 +1385,6 @@ const cases: Array<[string, () => void]> = [
                   named: true,
                   glyph: true,
                   context: true,
-                  selection: 30,
                   pieces,
                   waiting,
                   server,
@@ -1835,7 +1432,7 @@ const cases: Array<[string, () => void]> = [
         named: true,
         glyph: true,
         context: true,
-        selection: 30,
+        waiting: 14,
         server: true,
       };
       // Another receiver of the same width, or the way back to the same
@@ -1847,11 +1444,12 @@ const cases: Array<[string, () => void]> = [
       // ➤ coming or going changes only the room after the cloud.
       const before = recordingPill(40, s);
       const after = recordingPill(40, { ...s, text: 50 });
-      // The profile's name stays whole, the count shows: only the name
-      // behind ➤ gave way, which needs no room it would take from them.
+      // The profile's name stays whole, the keys that wait show: only the
+      // name behind ➤ gave way, which needs no room it would take from them.
       assert.ok(after.nameMax! >= 40);
       assert.strictEqual(after.textName, false);
-      assert.strictEqual(after.count, before.count);
+      assert.strictEqual(after.gaveWay, undefined);
+      assert.strictEqual(after.gaveWay, before.gaveWay);
       assert.strictEqual(after.server, before.server);
     },
   ],

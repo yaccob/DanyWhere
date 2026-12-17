@@ -178,35 +178,22 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
 
 @implementation DWFakeClient {
     NSMutableArray<NSString *> *_inserted;
-    NSMutableArray<NSNumber *> *_afterSelectionFlags;
 }
 
 - (instancetype)initWithBundleID:(NSString *)bundleID {
     if ((self = [super init])) {
         _clientBundleID = [bundleID copy];
         _inserted = [NSMutableArray array];
-        _afterSelectionFlags = [NSMutableArray array];
     }
     return self;
 }
 
-- (DWSelection *)readSelection {
-    return self.selection;
-}
-
-- (NSString *)insertText:(NSString *)text afterSelection:(BOOL)after {
+- (NSString *)insertText:(NSString *)text {
     @synchronized(self) {
         _insertCalls++;
-        [_afterSelectionFlags addObject:@(after)];
         if (self.failure) return self.failure;
         [_inserted addObject:[text copy]];
         return nil;
-    }
-}
-
-- (NSArray<NSNumber *> *)afterSelectionFlags {
-    @synchronized(self) {
-        return [_afterSelectionFlags copy];
     }
 }
 

@@ -103,7 +103,7 @@ fn ways<P: SelectionPlatform>(platform: &P, element: &P::Element) -> (String, bo
         None => "no answer".into(),
     };
     let range = match platform.selected_range(element) {
-        Some(range) => format!("length {}", range.length),
+        Some(length) => format!("length {length}"),
         None => "no answer".into(),
     };
     let mut web_area = "none".to_string();
