@@ -111,10 +111,27 @@ fn a_server_back_during_the_dictations_load_is_the_next_dictations() {
     assert!(start(&with.test, 1));
     // The model is marked to go back once the load is done, and the tray
     // and the sign look again then.
+    //
+    // A known cause of a rare failure here (about 1 in 100 runs on a busy
+    // machine) lies in the app, not in this test: the look that the server
+    // is reached again (`give_back_to_server`) takes the manager's turn,
+    // which `load_in_either` lets go of once the helper loaded, while
+    // `load_model` sets the current model only after that, outside the
+    // turn. A look in that moment reads no model, marks nothing and tells
+    // nothing, so this wait ends without a `RefreshTray`, and the model
+    // stays on this computer until the link next says the server is
+    // reached again.
     assert!(wait_until(|| with.surface.take().contains(
         &danywhere_core::surface::testing::SurfaceCall::RefreshTray
     )));
     assert_eq!(with.test.manager.holder(), Holder::Loading);
+    // The load's thread may still be finishing it: until then a dictation's
+    // sign says `Loading` for the load under way.
+    assert!(
+        wait_until(|| !*lock(&with.test.manager.is_loading)),
+        "the dictation's load is done"
+    );
+    assert_eq!(with.test.manager.holder(), Holder::Loading, "marked");
     *lock(&with.test.helper.during_load) = None;
 
     the_dictation_stays_here_and_the_next_goes_to_the_server(&with, 1);
