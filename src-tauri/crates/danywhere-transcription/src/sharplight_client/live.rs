@@ -14,7 +14,8 @@
 //!
 //! A stream begins at once and keeps its audio until the WebSocket is open.
 //! A server that refuses it (a model busy in all its places, `429`, a key it
-//! doesn't know) or doesn't open it within [`OPEN_LIMIT`] shows no words for
+//! doesn't know; a sign-in's token is renewed once first) or doesn't open
+//! it within [`OPEN_LIMIT`] shows no words for
 //! that recording, as a DanyWhere server that refuses a stream does; the
 //! recording itself goes on. Sharplight answers a busy model only after half
 //! a minute, which is why the app doesn't wait that long. The first stream
@@ -45,7 +46,9 @@ use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::{client_async_tls_with_config, MaybeTlsStream, WebSocketStream};
 
-use super::{is_code, BearerFault, ErrorBody, ErrorDetail, SharplightClient, SharplightTarget};
+use super::{
+    is_code, BearerFault, ErrorBody, ErrorDetail, SharplightClient, SharplightTarget, Unauthorized,
+};
 
 #[cfg(test)]
 mod tests;
@@ -259,10 +262,28 @@ async fn run(
     }
 }
 
-/// Opens a WebSocket to `address` with what `target` asks with now.
+/// Opens a WebSocket to `address` with what `target` asks with now: a
+/// sign-in's token the server refuses (401) is renewed once and the
+/// WebSocket opened again with the new one
+/// ([`SharplightTarget::after_unauthorized`]).
 async fn open_for(address: &str, target: &SharplightTarget) -> Result<Socket, Refusal> {
-    let bearer = target.bearer().await.map_err(Refusal::NoToken)?;
-    open(address, bearer.as_deref()).await
+    let mut bearer = target.bearer().await.map_err(Refusal::NoToken)?;
+    let mut renewed = false;
+    loop {
+        match open(address, bearer.as_deref()).await {
+            Err(Refusal::Status(401, code)) => {
+                match target.after_unauthorized(bearer.as_deref(), renewed).await {
+                    Unauthorized::AskAgain(token) => {
+                        bearer = Some(token);
+                        renewed = true;
+                    }
+                    Unauthorized::Stands => return Err(Refusal::Status(401, code)),
+                    Unauthorized::NoToken(fault) => return Err(Refusal::NoToken(fault)),
+                }
+            }
+            opened => return opened,
+        }
+    }
 }
 
 /// Opens a WebSocket to `address` with `bearer`, where there is one:
