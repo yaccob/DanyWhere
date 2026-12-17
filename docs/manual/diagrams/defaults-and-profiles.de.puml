@@ -18,14 +18,13 @@
 !$tDefault = "Grundwert"
 !$tOwnValue = "eigener Wert"
 !$tOwn = "eigen"
-' Values: the post-processing choice, and the hold shortcuts a new Mac
-' installation brings, unnamed, so they show "{{shortcut}} gehalten"
+' Values: the post-processing choice, and the hold shortcut a new Mac
+' installation brings, unnamed, so it shows "{{shortcut}} gehalten"
 ' (settings.endKeys.held, keyNames.space); the profile Chat has its own
-' version of the first, which appends Enter (screenshots/example-data.ts).
+' version of it, which appends Enter (screenshots/example-data.ts).
 !$on = "Auf Wunsch"
 !$off = "Nie"
 !$holdSpace = "⌃ Leertaste gehalten"
-!$holdShiftSpace = "⌃⇧ Leertaste gehalten"
 !$restList = "Sprachmodell," + $br + "Mikrofon," + $br + "Einfügemethode, …"
 !$caption = "Ein Profil baut auf den Grundeinstellungen auf: Seine eigenen Werte gelten," + $br + "alles andere kommt aus den Grundeinstellungen. Profile übernehmen nichts" + $br + "voneinander."
 ' Outside the layers.

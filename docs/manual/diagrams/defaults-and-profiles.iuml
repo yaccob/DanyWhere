@@ -80,14 +80,13 @@ $head($chat, $profile)
 $coupled("↓")
 <td><table style="rounded" border="1" color="$petrol" cellborder="0" cellpadding="5" cellspacing="2">
 $entryOwn($holdSpace, $tOwn)
-$entryCoupled($holdShiftSpace, "↓")
 </table></td>
 $coupled("↓")
 </tr>
 <tr>
 $head($defaults, $defaultsKind)
 $base($on)
-$baseList($holdSpace + $br + $holdShiftSpace)
+$baseList($holdSpace)
 $baseList($restList)
 </tr>
 <tr>

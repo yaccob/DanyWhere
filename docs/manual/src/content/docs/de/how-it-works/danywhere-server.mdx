@@ -14,7 +14,7 @@ Aus Sprache Text zu machen ist schwere Arbeit für einen Computer, und ein klein
 
 Du brauchst Adresse und Zugangsschlüssel von jemandem, der einen DanyWhere Server betreibt. Beides kommt auf eine Seite der Einstellungen, und sonst ändert sich nichts: Deine Profile, deine Sprachmodelle und deine Prompts bleiben deine.
 
-Auch deine Sprachmodelle bleiben auf diesem Computer. Der Server transkribiert mit dem Modell, das du gewählt hast, wenn er es anbietet, und dieser Computer springt mit demselben Modell ein, wenn der Server es nicht kann. Ein Sprachmodell muss also hier heruntergeladen sein, bevor du damit diktierst, mit Server wie ohne.
+Auch deine Sprachmodelle bleiben auf diesem Computer. Der Server transkribiert mit dem Modell, das du gewählt hast, wenn er es anbietet, und dieser Computer springt mit demselben Modell ein, wenn der Server es nicht kann. Ein Sprachmodell muss also hier heruntergeladen sein, bevor du damit diktierst, mit Server wie ohne; nur mit dem Server von DanyWhere, bei der Einrichtung gewählt, diktierst du mit einem Modell des Servers, das nicht auf diesem Computer ist, und wenn der Server es nicht kann, wartet die Aufnahme im Verlauf.
 
 ## Den Server eintragen
 
@@ -75,7 +75,7 @@ Alles in diesem Kapitel gilt auch für einen Sharplight Server, mit diesen Unter
 - **Verbunden mit …** nennt den Host des Servers, ohne Version.
 - Ist der Server ausgelastet, sagt die Seite **Der Server ist gerade ausgelastet. DanyWhere versucht es weiter; bis dahin transkribiert dieser Computer.**
 - Wortlisten und **Ins Englische übersetzen** gehen nur mit Whisper mit.
-- Ein Sharplight Server bearbeitet mit seinen eigenen Modellen nach, wie der nächste Abschnitt beschreibt. Er reicht nichts an deinen Anbieter weiter, deshalb wird **Im Profil eingestellter Anbieter, über den Server** nicht angeboten.
+- Ein Sharplight Server bearbeitet mit seinen eigenen Modellen nach, wie der nächste Abschnitt beschreibt. Sobald er dich hineinlässt, wählt DanyWhere dort Gemma 4 26B oder sein erstes Modell, außer du hast selbst gewählt. Er reicht nichts an deinen Anbieter weiter, deshalb wird **Im Profil eingestellter Anbieter, über den Server** nicht angeboten.
 
 Eine Adresse, die mit `http://` beginnt, ist nicht verschlüsselt. Nimm `https://` oder ein VPN.
 
@@ -87,7 +87,7 @@ Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server
 
 | Auswahl | Wer nachbearbeitet | Was diesen Computer verlässt |
 |---|---|---|
-| **Im Profil eingestellter Anbieter, von diesem Computer** | Dein eigener Anbieter, wie ohne Server. Das ist die Werkseinstellung. | Das Diktat geht an deinen Anbieter. |
+| **Im Profil eingestellter Anbieter, von diesem Computer** | Dein eigener Anbieter, wie ohne Server. Das ist die Werkseinstellung, außer bei einem Sharplight Server (siehe oben). | Das Diktat geht an deinen Anbieter. |
 | Ein KI-Modell des Servers, als **… auf dem Server** | Der Server, mit diesem Modell, in jedem Profil. | Das Diktat geht an den Server; kein anderer Anbieter bekommt es. |
 | **Im Profil eingestellter Anbieter, über den Server** | Dein eigener Anbieter, den der Server fragt. | Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt. |
 

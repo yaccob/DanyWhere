@@ -14,7 +14,7 @@ Turning speech into text is heavy work for a computer, and a small or older one 
 
 You need an address and an access key from someone who runs a DanyWhere server. Both go into one page of the settings, and nothing else changes: your profiles, your speech models and your prompts stay yours.
 
-Your speech models stay on this computer too. The server transcribes with the model you chose, if it offers that model, and this computer steps in with the same model when the server can't. So a speech model has to be downloaded here before you dictate with it, with a server as without one.
+Your speech models stay on this computer too. The server transcribes with the model you chose, if it offers that model, and this computer steps in with the same model when the server can't. So a speech model has to be downloaded here before you dictate with it, with a server as without one; only with DanyWhere's server, chosen in the setup, do you dictate with a model of the server's that isn't on this computer, and when the server can't, the recording waits in History.
 
 ## Entering the server
 
@@ -75,7 +75,7 @@ Everything in this chapter holds for a Sharplight server too, with these differe
 - **Connected to …** names the server's host, without a version.
 - When the server is busy, the page says **The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.**
 - Word lists and **Translate to English** go along with Whisper only.
-- A Sharplight server post-processes with its own models, as the next section describes. It hands nothing on to your provider, so **The provider set in the profile, through the server** isn't offered.
+- A Sharplight server post-processes with its own models, as the next section describes. Once it lets you in, DanyWhere chooses Gemma 4 26B there, or its first model, unless you chose yourself. It hands nothing on to your provider, so **The provider set in the profile, through the server** isn't offered.
 
 An address that starts with `http://` isn't encrypted. Use `https://` or a VPN.
 
@@ -87,7 +87,7 @@ A server can post-process as well. The group **Post-Processing on the Server**, 
 
 | Choice | Who post-processes | What leaves this computer |
 |---|---|---|
-| **The provider set in the profile, from this computer** | Your own provider, as without a server. This is the factory setting. | The dictation goes to your provider. |
+| **The provider set in the profile, from this computer** | Your own provider, as without a server. This is the factory setting, except with a Sharplight server (see above). | The dictation goes to your provider. |
 | A model of the server, shown as **… on the server** | The server, with this model, in every profile. | The dictation goes to the server; no other provider gets it. |
 | **The provider set in the profile, through the server** | Your own provider, asked by the server. | The dictation and the profile's API key go to the server, which asks the provider. |
 
