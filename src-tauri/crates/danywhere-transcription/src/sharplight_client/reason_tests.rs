@@ -118,7 +118,14 @@ fn a_link_started_with_a_kept_offer_is_connected_at_once_and_before_use_asks_onc
     let (before, maps) = (models_asked(&stub), maps_asked(&stub));
     assert!(maps >= 1, "the first link read the map");
 
-    let client = link(app_rhythm(1000), &file, keyed(&stub, KEY));
+    // The map counts as read a moment ago for the app's five minutes, not
+    // for a thousandth of them, which a machine that wakes a sleep late
+    // passes before the dictation's start.
+    let rhythm = Rhythm {
+        map_every: MAP_EVERY,
+        ..app_rhythm(1000)
+    };
+    let client = link(rhythm, &file, keyed(&stub, KEY));
     until_within(
         "connected from the kept offer",
         Duration::from_millis(100),
@@ -395,12 +402,19 @@ fn the_kept_offer_holds_no_key_no_token_and_no_identity() {
 
 // --- looking -----------------------------------------------------------------
 
-/// Looks every `every` for `long`, in front.
+/// Looks every `every` for `long`, in front, paced by the clock and not
+/// by sleeping: a machine that runs its jobs in the background may wake a
+/// sleep of 15 ms after 200 (the Mac of `test-on` does), and each look
+/// would then outlast the rhythm's look span and begin anew.
 fn look_for(client: &SharplightClient, every: Duration, long: Duration) {
     let end = Instant::now() + long;
+    let mut next = Instant::now();
     while Instant::now() < end {
-        client.look(true);
-        std::thread::sleep(every);
+        if Instant::now() >= next {
+            client.look(true);
+            next += every;
+        }
+        std::thread::yield_now();
     }
 }
 
@@ -434,11 +448,8 @@ fn looking_asks_once_per_look_and_retries_only_while_the_server_is_down() {
     }
     assert_eq!(models_asked(&stub), before + 1);
 
-    // Back in front after a pause: one more.
-    client.look(true);
-    until("asked when looked at again", || {
-        models_asked(&stub) == before + 2
-    });
+    // Back in front after a pause: one more, and only one while the page
+    // stays in front.
     look_for(&client, every, Duration::from_millis(500));
     assert_eq!(models_asked(&stub), before + 2);
 
