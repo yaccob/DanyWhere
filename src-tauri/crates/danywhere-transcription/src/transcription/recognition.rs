@@ -148,6 +148,11 @@ pub(super) struct SharplightSide {
     /// that ends without a text still says the server got the recording
     /// (`danywhere_core::sent_recording`). Only those threads collect.
     audio_at_server: Mutex<HashMap<ThreadId, Vec<StepServer>>>,
+    /// Tests: runs on the loading thread once a load let go of its turn,
+    /// before the load is told to anybody
+    /// ([`TranscriptionManager::after_load_turn`]).
+    #[cfg(test)]
+    after_load: Mutex<Option<Box<dyn FnMut() + Send>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -197,6 +202,15 @@ impl LettingGo {
 }
 
 impl TranscriptionManager {
+    /// Tests: what [`SharplightSide::after_load`] holds, in the moment
+    /// between a load's turn and the rest of `load_model`.
+    #[cfg(test)]
+    pub(super) fn after_load_turn(&self) {
+        if let Some(happens) = lock(&self.sharplight.after_load).as_mut() {
+            happens();
+        }
+    }
+
     /// The loaded model, whichever engine holds it. A snapshot; never waits.
     pub(super) fn loaded_info(&self) -> Option<LoadedInfo> {
         if let Some(held) = lock(&self.sharplight.server).as_ref() {
@@ -272,6 +286,17 @@ impl TranscriptionManager {
         )
     }
 
+    /// The model `model_id` is loaded: it is the current model from now on.
+    /// Called in the turn of the load, so that whatever looks at the model
+    /// in its own turn after that load (`give_back_to_server`) finds it,
+    /// and never only once the load let go of its turn.
+    fn name_loaded(&self, model_id: &str) {
+        *self
+            .current_model_id
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(model_id.to_string());
+    }
+
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
     /// that is set and offers it, else in this computer's speech helper; says
     /// which. DanyWhere: where the model doesn't run here (`runs_here`: its
@@ -294,6 +319,7 @@ impl TranscriptionManager {
             match self.load_in_server(model_id, model, &spec, runs_here) {
                 Ok(info) => {
                     *lock(&self.sharplight.kept_here) = None;
+                    self.name_loaded(model_id);
                     return Ok((info, Engine::Server));
                 }
                 Err(kept) => *lock(&self.sharplight.kept_here) = kept,
@@ -307,6 +333,7 @@ impl TranscriptionManager {
                     }
                 }
                 let info = self.load_in_helper(model_id, model, &spec)?;
+                self.name_loaded(model_id);
                 return Ok((info, Engine::Sharplight));
             }
         }

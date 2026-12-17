@@ -110,17 +110,9 @@ fn a_server_back_during_the_dictations_load_is_the_next_dictations() {
     with.surface.take();
     assert!(start(&with.test, 1));
     // The model is marked to go back once the load is done, and the tray
-    // and the sign look again then.
-    //
-    // A known cause of a rare failure here (about 1 in 100 runs on a busy
-    // machine) lies in the app, not in this test: the look that the server
-    // is reached again (`give_back_to_server`) takes the manager's turn,
-    // which `load_in_either` lets go of once the helper loaded, while
-    // `load_model` sets the current model only after that, outside the
-    // turn. A look in that moment reads no model, marks nothing and tells
-    // nothing, so this wait ends without a `RefreshTray`, and the model
-    // stays on this computer until the link next says the server is
-    // reached again.
+    // and the sign look again then: the look waits for the load's turn,
+    // in which the load names the model it loaded
+    // (`a_server_back_right_after_the_helpers_load_takes_the_model_at_its_next_use`).
     assert!(wait_until(|| with.surface.take().contains(
         &danywhere_core::surface::testing::SurfaceCall::RefreshTray
     )));
@@ -135,6 +127,47 @@ fn a_server_back_during_the_dictations_load_is_the_next_dictations() {
     *lock(&with.test.helper.during_load) = None;
 
     the_dictation_stays_here_and_the_next_goes_to_the_server(&with, 1);
+}
+
+/// The look that the server is reached again falls into the moment
+/// between the helper's load and the end of `load_model`, which the gate
+/// `after_load` holds open: the model loaded here reads as loaded then, so
+/// the look marks it to go back to the server.
+#[test]
+fn a_server_back_right_after_the_helpers_load_takes_the_model_at_its_next_use() {
+    let with = with_server();
+    with.link.set();
+    with.remote
+        .answer_load(Err("no session with the server".to_string().into()));
+    let link = with.link.clone();
+    let manager = with.test.manager.clone();
+    let looked = Arc::new(Mutex::new(None));
+    let seen = looked.clone();
+    *lock(&with.test.manager.sharplight.after_load) = Some(Box::new(move || {
+        link.connected(vec![offered("parakeet-ultra", false, true)]);
+        // The look itself, on this thread, so that it ends before the load
+        // does.
+        manager.give_back_to_server();
+        *lock(&seen) = Some(
+            manager
+                .reload_model_on_next_use
+                .load(std::sync::atomic::Ordering::Acquire),
+        );
+    }));
+
+    with.test.manager.load_model(&id(ULTRA)).unwrap();
+    *lock(&with.test.manager.sharplight.after_load) = None;
+
+    assert_eq!(*lock(&looked), Some(true), "marked by the look");
+    assert_eq!(with.test.manager.holder(), Holder::Loading);
+    // The next dictation's load takes the model to the server.
+    let manager = &with.test.manager;
+    manager.dictation_begins();
+    assert!(manager.initiate_model_load(&id(ULTRA), false));
+    assert!(wait_until(|| matches!(
+        manager.holder(),
+        Holder::Server { .. }
+    )));
 }
 
 #[test]
