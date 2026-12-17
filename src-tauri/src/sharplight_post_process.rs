@@ -13,6 +13,7 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
@@ -56,16 +57,47 @@ impl ServerPostProcess for SharplightPostProcess {
         let link = self.0.clone();
         let access = link.chat_access();
         Box::pin(async move {
-            let access = access.await.map_err(access_fault)?;
-            // DanyWhere (user, 2026-12-12, 284 a): on the link's runtime and
-            // over its connections, which its model list keeps open, so a
-            // dictation after a pause pays no new TCP + TLS handshake.
-            // Whoever stops waiting ends the request there too.
-            link.on_link(async move { run_at(&access, &model, &job, limit).await })
-                .await
-                // The link's runtime went with the request: whether it
-                // reached the server is not known, so it may have.
-                .unwrap_or(Err(ServerJobError::Lost { sent: true }))
+            let mut access = access.await.map_err(access_fault)?;
+            // The limit begins once the first token is there, as it did
+            // before a refused token was renewed: only a renewal after a 401
+            // lies within it.
+            let ends = tokio::time::Instant::now() + limit;
+            let mut renewed = false;
+            loop {
+                let left = ends.saturating_duration_since(tokio::time::Instant::now());
+                let (asked, model, job) = (access.clone(), model.clone(), job.clone());
+                // DanyWhere (user, 2026-12-12, 284 a): on the link's runtime
+                // and over its connections, which its model list keeps open,
+                // so a dictation after a pause pays no new TCP + TLS
+                // handshake. Whoever stops waiting ends the request there
+                // too.
+                let ran = link
+                    .on_link(async move { run_once(&asked, &model, &job, left).await })
+                    .await
+                    // The link's runtime went with the request: whether it
+                    // reached the server is not known, so it may have.
+                    .unwrap_or(Ran {
+                        answer: Err(ServerJobError::Lost { sent: true }),
+                        token_refused: false,
+                    });
+                if !ran.token_refused {
+                    return ran.answer;
+                }
+                // A sign-in's token the server refused is renewed once and
+                // the job asked again (`SharplightTarget::after_unauthorized`
+                // decides, for every way alike); a key the person typed, a
+                // second refusal or a renewal that fails leave the refusal
+                // as it came: the server got the text and refused it.
+                // Within the job's one time limit: a renewal that hangs
+                // keeps the dictation no longer than its post-processing may.
+                match tokio::time::timeout_at(ends, link.chat_refused(&access, renewed)).await {
+                    Ok(Ok(Some(again))) => {
+                        access = again;
+                        renewed = true;
+                    }
+                    Ok(Ok(None) | Err(_)) | Err(_) => return ran.answer,
+                }
+            }
         })
     }
 
@@ -92,17 +124,49 @@ fn access_fault(fault: ChatAccessFault) -> ServerJobError {
 /// The id the providers' client and the flow know the server by.
 const PROVIDER_ID: &str = sharplight_server::POST_PROCESS_PROVIDER_ID;
 
+/// [`run_once`]'s answer alone, for the tests.
+#[cfg(test)]
+async fn run_at(
+    access: &ChatAccess,
+    model: &JobModel,
+    job: &Job,
+    limit: Duration,
+) -> Result<JobDone, ServerJobError> {
+    run_once(access, model, job, limit).await.answer
+}
+
+/// What one run of a job at the server gave.
+struct Ran {
+    answer: Result<JobDone, ServerJobError>,
+    /// Whether the server refused the request's token or key with 401.
+    token_refused: bool,
+}
+
+/// [`run_with`], saying also whether the server refused the token or the
+/// key with 401.
+async fn run_once(access: &ChatAccess, model: &JobModel, job: &Job, limit: Duration) -> Ran {
+    let token_refused = AtomicBool::new(false);
+    let answer = run_with(access, model, job, limit, &token_refused).await;
+    Ran {
+        answer,
+        token_refused: token_refused.into_inner(),
+    }
+}
+
 /// Runs `job` for `model` at the server `access` names, `limit` at most:
 /// through the flow, with the schema first, as a DanyWhere server runs its
 /// own model, over the connections `access` gives. A model to hand on to a
 /// provider goes nowhere: a Sharplight server hands nothing on. The answer
 /// says nothing of the server's own times: a Sharplight server reports
 /// none.
-async fn run_at(
+/// `token_refused` is set where the server refused the token or the key
+/// with 401.
+async fn run_with(
     access: &ChatAccess,
     model: &JobModel,
     job: &Job,
     limit: Duration,
+    token_refused: &AtomicBool,
 ) -> Result<JobDone, ServerJobError> {
     let JobModel::Own { id } = model else {
         return Err(ServerJobError::NotSent(ErrorCode::NotForwarded));
@@ -122,6 +186,7 @@ async fn run_at(
         bearer: access.bearer.clone().unwrap_or_default(),
         fault: Mutex::new(None),
         came_back: Mutex::new(None),
+        token_refused,
     };
     let asked = client::over_connections(access.connections.clone(), flow::run_job(job, &chat));
     let outcome = match tokio::time::timeout(limit, asked).await {
@@ -179,6 +244,9 @@ struct ServerChat<'a> {
     /// What the model answered that couldn't be used without losing text
     /// (`flow::Model::answer_unusable`), for History.
     came_back: Mutex<Option<String>>,
+    /// Set when the server refused the token or the key with 401, not a
+    /// page of something in between (`sharplight_server::refused_token`).
+    token_refused: &'a AtomicBool,
 }
 
 impl ServerChat<'_> {
@@ -195,6 +263,9 @@ impl ServerChat<'_> {
     /// server's is kept for the job's answer. Neither says the server's
     /// words.
     fn failed(&self, error: &str) -> AskError {
+        if sharplight_server::refused_token(error) {
+            self.token_refused.store(true, Ordering::SeqCst);
+        }
         let reason = classify_provider_error(PROVIDER_ID, error, !self.bearer.is_empty());
         match sharplight_server::server_fault(error) {
             Some(fault) => {
@@ -300,11 +371,11 @@ mod tests {
     }
 
     fn access_to(stub: &HttpStub) -> ChatAccess {
-        ChatAccess {
-            base: stub.base_url(),
-            bearer: Some(TOKEN.to_string()),
-            connections: reqwest::Client::new(),
-        }
+        ChatAccess::new(
+            stub.base_url(),
+            Some(TOKEN.to_string()),
+            reqwest::Client::new(),
+        )
     }
 
     const LIMIT: Duration = Duration::from_secs(10);
@@ -398,6 +469,7 @@ mod tests {
             bearer: TOKEN.to_string(),
             fault: Mutex::new(None),
             came_back: Mutex::new(None),
+            token_refused: &AtomicBool::new(false),
         };
         let _ = block_on(client::over_connections(
             access.connections.clone(),
@@ -711,11 +783,11 @@ mod tests {
 
     #[test]
     fn a_server_that_isnt_reached_got_nothing() {
-        let access = ChatAccess {
-            base: "http://127.0.0.1:9/v1".to_string(),
-            bearer: Some(TOKEN.to_string()),
-            connections: reqwest::Client::new(),
-        };
+        let access = ChatAccess::new(
+            "http://127.0.0.1:9/v1".to_string(),
+            Some(TOKEN.to_string()),
+            reqwest::Client::new(),
+        );
         assert_eq!(
             block_on(run_at(&access, &gemma(), &job(), LIMIT)),
             Err(ServerJobError::Lost { sent: false })
@@ -817,6 +889,311 @@ mod tests {
             ChatAccessFault::SignIn(BearerFault::NotUnlocked),
         ] {
             assert!(access_fault(fault).is_the_servers());
+        }
+    }
+
+    // --- A sign-in's token the server refused --------------------------
+
+    mod refused_token {
+        use super::*;
+        use danywhere_transcription::sharplight_client::stub::{Answer, Request, Stub};
+        use danywhere_transcription::sharplight_client::{BearerFuture, BearerSource};
+        use std::sync::atomic::AtomicUsize;
+        use std::sync::Arc;
+        use std::time::Instant;
+
+        const MODELS: &str = r#"{"object":"list","data":[{"id":"gemma-4-12b","object":"model","sharplight":{"kind":"chat"}}]}"#;
+        const REFUSED: &str = r#"{"error":{"message":"invalid token","code":"invalid_api_key"}}"#;
+        const CHAT: &str = "/v1/chat/completions";
+
+        /// What a renewal does besides renewing, where it does more.
+        type OnRenewal = Box<dyn Fn() + Send + Sync>;
+
+        /// A sign-in that holds `<prefix>1` until a refusal renews it.
+        struct Renewing {
+            prefix: &'static str,
+            identity: &'static str,
+            held: Mutex<Option<String>>,
+            renewals: AtomicUsize,
+            renewal_fails: Mutex<Option<BearerFault>>,
+            /// How long a renewal takes.
+            renewal_takes: Mutex<Duration>,
+            /// How long the first token takes.
+            bearer_takes: Mutex<Duration>,
+            on_renewal: Mutex<Option<OnRenewal>>,
+        }
+
+        impl Renewing {
+            fn new() -> Arc<Self> {
+                Self::named("slt_", "github:sub-renewing")
+            }
+
+            fn named(prefix: &'static str, identity: &'static str) -> Arc<Self> {
+                Arc::new(Self {
+                    prefix,
+                    identity,
+                    held: Mutex::new(Some(format!("{prefix}1"))),
+                    renewals: AtomicUsize::new(0),
+                    renewal_fails: Mutex::new(None),
+                    renewal_takes: Mutex::new(Duration::ZERO),
+                    bearer_takes: Mutex::new(Duration::ZERO),
+                    on_renewal: Mutex::new(None),
+                })
+            }
+        }
+
+        impl BearerSource for Renewing {
+            fn identity(&self) -> String {
+                self.identity.to_string()
+            }
+
+            fn bearer(&self) -> BearerFuture<'_> {
+                let held = self.held.lock().unwrap().clone();
+                let takes = *self.bearer_takes.lock().unwrap();
+                Box::pin(async move {
+                    tokio::time::sleep(takes).await;
+                    held.ok_or(BearerFault::Expired)
+                })
+            }
+
+            fn renew_refused(&self, token: &str) -> BearerFuture<'_> {
+                let n = self.renewals.fetch_add(1, Ordering::SeqCst) + 2;
+                if let Some(also) = self.on_renewal.lock().unwrap().as_ref() {
+                    also();
+                }
+                let answer = match *self.renewal_fails.lock().unwrap() {
+                    Some(fault) => Err(fault),
+                    None => {
+                        let mut held = self.held.lock().unwrap();
+                        if held.as_deref() == Some(token) {
+                            *held = Some(format!("{}{n}", self.prefix));
+                        }
+                        held.clone().ok_or(BearerFault::Expired)
+                    }
+                };
+                let takes = *self.renewal_takes.lock().unwrap();
+                Box::pin(async move {
+                    tokio::time::sleep(takes).await;
+                    answer
+                })
+            }
+        }
+
+        /// A server whose chat refuses the tokens `refused` with 401 and
+        /// answers every other one.
+        fn chat_refusing(refused: &[&str]) -> Stub {
+            let stub = Stub::start();
+            stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+            let refused: Vec<String> = refused
+                .iter()
+                .map(|token| format!("Bearer {token}"))
+                .collect();
+            let done = Reply::transcription("Heute ist ein schöner Tag.").body;
+            stub.handle(
+                CHAT,
+                Arc::new(move |request: &Request| {
+                    let bearer = request.headers.get("authorization").cloned();
+                    if bearer.is_some_and(|bearer| refused.contains(&bearer)) {
+                        Answer::json(401, REFUSED)
+                    } else {
+                        Answer::json(200, &done)
+                    }
+                }),
+            );
+            stub
+        }
+
+        /// [`chat_refusing`], and a link to it asking with `target`.
+        fn server(
+            refused: &[&str],
+            target: impl Fn(&str) -> Option<SharplightTarget>,
+        ) -> (Stub, SharplightClient) {
+            let stub = chat_refusing(refused);
+            let link = SharplightClient::start();
+            link.set_target(target(&stub.base()));
+            (stub, link)
+        }
+
+        fn signed_in(source: &Arc<Renewing>) -> impl Fn(&str) -> Option<SharplightTarget> + '_ {
+            move |base| {
+                SharplightTarget::signed_in(base, Arc::clone(source) as Arc<dyn BearerSource>)
+            }
+        }
+
+        fn tokens(stub: &Stub) -> Vec<String> {
+            stub.seen_at(CHAT)
+                .iter()
+                .filter_map(|request| request.headers.get("authorization").cloned())
+                .map(|bearer| bearer.trim_start_matches("Bearer ").to_string())
+                .collect()
+        }
+
+        #[test]
+        fn a_refused_token_is_renewed_once_and_the_job_asked_again() {
+            let source = Renewing::new();
+            let (stub, link) = server(&["slt_1"], signed_in(&source));
+            let done = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            assert_eq!(
+                done.map(|done| done.text),
+                Ok("Heute ist ein schöner Tag.".to_string())
+            );
+            assert_eq!(tokens(&stub), ["slt_1", "slt_2"]);
+            assert_eq!(source.renewals.load(Ordering::SeqCst), 1);
+        }
+
+        #[test]
+        fn a_renewed_token_refused_again_stands_as_a_401_did_and_keeps_the_sign_in() {
+            let source = Renewing::new();
+            let (stub, link) = server(&["slt_1", "slt_2"], signed_in(&source));
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            // The server got the text and refused it: the dictation goes in
+            // as dictated, and History says that the server had it.
+            assert_eq!(answer, Err(ServerJobError::Refused(ErrorCode::Unknown)));
+            assert_eq!(tokens(&stub), ["slt_1", "slt_2"]);
+            assert_eq!(source.renewals.load(Ordering::SeqCst), 1);
+            assert_eq!(*source.held.lock().unwrap(), Some("slt_2".to_string()));
+            std::thread::sleep(Duration::from_millis(300));
+            assert_eq!(stub.seen_at(CHAT).len(), 2);
+        }
+
+        #[test]
+        fn a_renewal_that_fails_leaves_the_refusal_and_asks_nothing_more() {
+            for fault in [BearerFault::Unreachable, BearerFault::Busy] {
+                let source = Renewing::new();
+                *source.renewal_fails.lock().unwrap() = Some(fault);
+                let (stub, link) = server(&["slt_1"], signed_in(&source));
+                let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+                assert_eq!(
+                    answer,
+                    Err(ServerJobError::Refused(ErrorCode::Unknown)),
+                    "{fault:?}"
+                );
+                assert_eq!(tokens(&stub), ["slt_1"], "{fault:?}");
+                assert!(source.held.lock().unwrap().is_some(), "{fault:?}");
+            }
+        }
+
+        #[test]
+        fn a_key_the_person_typed_is_never_asked_again() {
+            let (stub, link) = server(&["sl_typed_key"], |base| {
+                SharplightTarget::from_settings(base, "sl_typed_key")
+            });
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            assert_eq!(answer, Err(ServerJobError::Refused(ErrorCode::Unknown)));
+            assert_eq!(tokens(&stub), ["sl_typed_key"]);
+        }
+
+        /// A 401 that is a page of something in between (a hotel's sign-in
+        /// page) is no refusal of the server's: nothing is renewed.
+        #[test]
+        fn a_401_page_of_something_in_between_renews_nothing() {
+            let source = Renewing::new();
+            let stub = Stub::start();
+            stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+            stub.handle(CHAT, Arc::new(|_: &Request| Answer::html(401)));
+            let link = SharplightClient::start();
+            link.set_target(signed_in(&source)(&stub.base()));
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            assert!(answer.is_err(), "{answer:?}");
+            assert_eq!(tokens(&stub), ["slt_1"]);
+            assert_eq!(source.renewals.load(Ordering::SeqCst), 0);
+        }
+
+        /// A renewal that hangs keeps the dictation no longer than its
+        /// post-processing's time limit.
+        #[test]
+        fn a_renewal_that_hangs_ends_within_the_jobs_time_limit() {
+            let source = Renewing::new();
+            *source.renewal_takes.lock().unwrap() = Duration::from_secs(5);
+            let (stub, link) = server(&["slt_1"], signed_in(&source));
+            let limit = Duration::from_millis(800);
+            let started = Instant::now();
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), limit));
+            let took = started.elapsed();
+            assert!(answer.is_err(), "{answer:?}");
+            assert!(took < limit + Duration::from_millis(500), "{took:?}");
+            assert_eq!(tokens(&stub), ["slt_1"]);
+        }
+
+        /// A first token that takes longer than the job's time limit costs
+        /// the job nothing, as before a refused token was renewed: the limit
+        /// begins once the token is there.
+        #[test]
+        fn a_slow_first_token_costs_the_job_nothing() {
+            let source = Renewing::new();
+            *source.bearer_takes.lock().unwrap() = Duration::from_millis(1200);
+            let (stub, link) = server(&[], signed_in(&source));
+            let done = block_on(SharplightPostProcess(link).run(
+                gemma(),
+                job(),
+                Duration::from_millis(800),
+            ));
+            assert_eq!(
+                done.map(|done| done.text),
+                Ok("Heute ist ein schöner Tag.".to_string())
+            );
+            assert_eq!(tokens(&stub), ["slt_1"]);
+        }
+
+        /// The settings move to another server while the job's token is
+        /// renewed: the renewed token never goes to the server the job was
+        /// sent to, nor anywhere else.
+        #[test]
+        fn a_token_renewed_while_the_server_changes_goes_nowhere() {
+            let first = Renewing::new();
+            let other = Renewing::named("b_", "github:sub-other");
+            let (stub, link) = server(&["slt_1"], signed_in(&first));
+            let elsewhere = chat_refusing(&[]);
+            {
+                let link = link.clone();
+                let base = elsewhere.base();
+                let other = Arc::clone(&other);
+                *first.on_renewal.lock().unwrap() = Some(Box::new(move || {
+                    link.set_target(SharplightTarget::signed_in(
+                        &base,
+                        Arc::clone(&other) as Arc<dyn BearerSource>,
+                    ));
+                }));
+            }
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            assert_eq!(answer, Err(ServerJobError::Refused(ErrorCode::Unknown)));
+            assert_eq!(tokens(&stub), ["slt_1"]);
+            assert!(tokens(&elsewhere).is_empty());
+        }
+
+        /// The settings moved to another server before the refusal came
+        /// back: the other server's sign-in renews nothing for this job,
+        /// and none of its tokens goes to the server the job was sent to.
+        #[test]
+        fn a_refusal_after_the_server_changed_renews_nothing() {
+            let first = Renewing::new();
+            let other = Renewing::named("b_", "github:sub-other");
+            let elsewhere = chat_refusing(&[]);
+            let stub = Stub::start();
+            stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+            let link = SharplightClient::start();
+            link.set_target(signed_in(&first)(&stub.base()));
+            {
+                let link = link.clone();
+                let base = elsewhere.base();
+                let other = Arc::clone(&other);
+                stub.handle(
+                    CHAT,
+                    Arc::new(move |_: &Request| {
+                        link.set_target(SharplightTarget::signed_in(
+                            &base,
+                            Arc::clone(&other) as Arc<dyn BearerSource>,
+                        ));
+                        Answer::json(401, REFUSED)
+                    }),
+                );
+            }
+            let answer = block_on(SharplightPostProcess(link).run(gemma(), job(), LIMIT));
+            assert_eq!(answer, Err(ServerJobError::Refused(ErrorCode::Unknown)));
+            assert_eq!(tokens(&stub), ["slt_1"]);
+            assert!(tokens(&elsewhere).is_empty());
+            assert_eq!(first.renewals.load(Ordering::SeqCst), 0);
+            assert_eq!(other.renewals.load(Ordering::SeqCst), 0);
         }
     }
 }

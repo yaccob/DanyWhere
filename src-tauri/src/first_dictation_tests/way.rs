@@ -204,6 +204,164 @@ fn a_refused_renewal_leaves_the_dictation_waiting_in_history() {
     assert_eq!(service.seen_at("/v1/chat/completions").len(), 0);
 }
 
+/// The server takes its token back while the app still takes it for valid
+/// (a server started anew, a token withdrawn): the first request it refuses
+/// has the sign-in renew the token, once for every request refused at the
+/// same moment, and the dictation goes through as if nothing happened.
+#[test]
+fn a_token_the_server_took_back_is_renewed_once_and_the_dictation_goes_through() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+    let handed_out = service.tokens_handed_out();
+
+    service.take_back_tokens();
+    let dictated = app.dictate(|| {});
+
+    went_through(&dictated);
+    assert_eq!(
+        service.tokens_handed_out(),
+        handed_out + 1,
+        "one renewal for every request the server refused"
+    );
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    assert_eq!(app.server_state(), table(&["window", "connected"]));
+}
+
+/// The server refuses the renewed token too: the refusal stands as a 401
+/// always did, and the sign-in stays (its exchange took the person a moment
+/// ago; signing in again wouldn't help). The recording waits in History
+/// with the notice a refused token always had, each request renews once at
+/// most, and nothing asks the server again by itself.
+#[test]
+fn a_server_that_refuses_the_renewed_token_too_keeps_the_sign_in() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+    let handed_out = service.tokens_handed_out();
+
+    service.refuse_every_token();
+    let dictated = app.dictate(|| {});
+
+    assert_eq!(dictated.inserted(), Vec::<String>::new());
+    assert_eq!(
+        dictated
+            .notices()
+            .iter()
+            .map(|notice| (notice.code, notice.detail.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            NoticeCode::ServerNeededForDictation,
+            Some(ServerNeeded::NotUnlocked.id().to_string())
+        )]
+    );
+    let entries = dictated.entries();
+    assert_eq!(entries.len(), 1, "the dictation waits in History");
+    assert_eq!(entries[0].transcription_text, "");
+    assert!(!entries[0].recording_not_saved, "with its recording");
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    let renewed = service.tokens_handed_out() - handed_out;
+    // Two requests with a token went out, the piece and the link's ask
+    // for the dictation after its refusal: each renewed once, never more.
+    assert_eq!(renewed, 2, "one renewal per request refused");
+    let with_token = |path: &str| {
+        service
+            .seen_at(path)
+            .iter()
+            .filter(|request| request.headers.contains_key("authorization"))
+            .count()
+    };
+    assert_eq!(with_token("/v1/audio/transcriptions"), 2, "the piece twice");
+    let asked = service.stub.seen().len();
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert_eq!(
+        service.stub.seen().len(),
+        asked,
+        "nothing asks in the background"
+    );
+    assert_eq!(service.tokens_handed_out() - handed_out, renewed, "no loop");
+    assert_ne!(
+        app.sign_in_state().problem,
+        Some(ServerSignInFailure::Expired),
+        "nobody is asked to sign in again"
+    );
+}
+
+/// The server no longer lets the person in, while the token it handed out
+/// still holds: the request is refused (401) and the renewal's exchange too
+/// (`invalid_grant`). Not let in, as a first sign-in that the server doesn't
+/// let in says: the sign-in stays, the recording waits in History, and once
+/// the server lets the person in again the next dictation goes through.
+#[test]
+fn a_person_locked_out_with_a_valid_token_is_not_let_in_and_stays_signed_in() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+
+    service.lock_out();
+    service.take_back_tokens();
+    let dictated = app.dictate(|| {});
+
+    assert_eq!(dictated.inserted(), Vec::<String>::new());
+    assert_eq!(
+        dictated
+            .notices()
+            .iter()
+            .map(|notice| (notice.code, notice.detail.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            NoticeCode::ServerNeededForDictation,
+            Some(ServerNeeded::NotUnlocked.id().to_string())
+        )]
+    );
+    assert_eq!(
+        dictated.entries().len(),
+        1,
+        "the dictation waits in History"
+    );
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    assert_eq!(
+        app.sign_in_state().problem,
+        Some(ServerSignInFailure::NotUnlocked)
+    );
+
+    // Let in again: a minute after the refusal the app asks the exchange
+    // once more, by itself, as for a person not let in yet.
+    service.let_in();
+    service.advance(crate::server_signin::session::REFUSED_PAUSE + 1);
+    assert!(app.connected(), "the link finds out by itself");
+    went_through(&app.dictate(|| {}));
+}
+
+/// The computer's clock is some minutes ahead of the server's or behind
+/// it: the server's token lasts as long as its answer says from the moment
+/// the app got it, by the app's own clock, so no request goes out with a
+/// token the server finds run out, also past the token's quarter of an
+/// hour, and the dictation goes through without any refusal.
+#[test]
+fn a_clock_wrong_by_some_minutes_costs_no_dictation() {
+    for off in [-5 * 60, 5 * 60] {
+        let service = Service::start(true);
+        let app = App::with_clock_off(&service, off);
+        assert_eq!(sign_in(&app), None, "{off}");
+        assert!(app.connected(), "{off}");
+        app.choose_the_servers_models();
+        let token_lifetime = table(&["service", "token_lifetime_s"]).as_i64().unwrap();
+        service.advance(token_lifetime - 60);
+        went_through(&app.dictate(|| {}));
+        assert_eq!(service.ran_out(), Vec::<String>::new(), "{off}");
+        service.advance(token_lifetime);
+        went_through(&app.dictate(|| {}));
+        assert_eq!(service.ran_out(), Vec::<String>::new(), "{off}");
+    }
+}
+
 /// The person closes the browser's tab without signing in and presses
 /// "Sign in" again: the new try signs in, the first one is gone without a
 /// word, and the dictation goes through.

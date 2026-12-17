@@ -432,6 +432,11 @@ impl crate::sharplight_client::BearerSource for LiveSignIn {
             }
         })
     }
+
+    /// No renewal of its own: the next token it gives.
+    fn renew_refused(&self, _token: &str) -> crate::sharplight_client::BearerFuture<'_> {
+        self.bearer()
+    }
 }
 
 #[test]

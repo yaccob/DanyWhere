@@ -196,10 +196,26 @@ impl App {
         Self::with_keys(service, fake_microphone::settings())
     }
 
-    fn with_keys(service: &Service, mut settings: AppSettings) -> App {
+    /// [`App::new`] on a computer whose clock is `off` seconds ahead of the
+    /// service's (behind where negative).
+    pub fn with_clock_off(service: &Service, off: i64) -> App {
+        Self::with_keys_and_clock(
+            service,
+            danywhere_core::end_keys::with_builtin_ends(fake_microphone::settings()),
+            off,
+        )
+    }
+
+    fn with_keys(service: &Service, settings: AppSettings) -> App {
+        Self::with_keys_and_clock(service, settings, 0)
+    }
+
+    fn with_keys_and_clock(service: &Service, mut settings: AppSettings, off: i64) -> App {
         let way = service::the_way();
         let store = Arc::new(MemoryStore::default());
-        let sign_ins = ServerSignIns::with_clock(store.clone(), service.clock());
+        let service_clock = service.clock();
+        let clock: crate::server_signin::Clock = Arc::new(move || service_clock() + off);
+        let sign_ins = ServerSignIns::with_clock(store.clone(), clock);
         let told_let_in = Arc::new(Mutex::new(0));
         let told = told_let_in.clone();
         sign_ins.when_let_in(move || *told.lock().unwrap_or_else(PoisonError::into_inner) += 1);
