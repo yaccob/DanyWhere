@@ -575,6 +575,7 @@
     "modelUnloaded": "मॉडल अनलोड किया गया",
     "noModelDownloadRequired": "कोई मॉडल नहीं - डाउनलोड करना ज़रूरी है",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "अज्ञात आकार",
     "lockedWhileTranscribing": "इतिहास में ट्रांसक्रिप्शन पूरा होने के बाद आप मॉडल बदल सकते हैं।"
   },
   "keyNames": {

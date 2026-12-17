@@ -575,6 +575,7 @@
     "modelUnloaded": "Model Dikeluarkan dari Memori",
     "noModelDownloadRequired": "Model Belum Tersedia — Perlu Diunduh",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Ukuran tidak diketahui",
     "lockedWhileTranscribing": "Anda bisa mengganti model setelah transkripsi di Riwayat selesai."
   },
   "keyNames": {

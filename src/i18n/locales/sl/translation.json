@@ -575,6 +575,7 @@
     "modelUnloaded": "Model je sproščen",
     "noModelDownloadRequired": "Ni modela – potreben je prenos",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Neznana velikost",
     "lockedWhileTranscribing": "Model lahko zamenjate, ko se prepisovanje v zgodovini konča."
   },
   "keyNames": {

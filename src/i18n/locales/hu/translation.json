@@ -575,6 +575,7 @@
     "modelUnloaded": "Modell kiürítve",
     "noModelDownloadRequired": "Nincs modell – letöltés szükséges",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Ismeretlen méret",
     "lockedWhileTranscribing": "Modellt akkor válthat, ha az Előzmények oldalon befejeződött az átírás."
   },
   "keyNames": {

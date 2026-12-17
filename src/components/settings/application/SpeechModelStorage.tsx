@@ -4,7 +4,7 @@ import { Lock, Trash2 } from "lucide-react";
 import type { ModelInfo } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { SettingsGroup } from "../../ui/SettingsGroup";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { useModelsLocked } from "@/stores/transcriptionJobsStore";
@@ -40,6 +40,7 @@ interface RowProps {
  * them, and a delete that asks first, with the Models page's question. */
 const SpeechModelRow: React.FC<RowProps> = ({ model, downloading }) => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const lockedNow = useModelsLocked();
   const inUse = useModelStore((s) => s.currentModel === model.id);
   // While History transcribes, the model in use can't go (as on the Models
@@ -54,7 +55,7 @@ const SpeechModelRow: React.FC<RowProps> = ({ model, downloading }) => {
   const trashRef = useRef<HTMLButtonElement>(null);
 
   const name = getTranslatedModelName(model, t);
-  const size = formatModelSize(Number(model.size_mb));
+  const size = modelSize(Number(model.size_mb));
   const question = useDeleteQuestion(model.id, name, size, asking);
   const shown = asking && question !== null && !downloading && !locked;
 

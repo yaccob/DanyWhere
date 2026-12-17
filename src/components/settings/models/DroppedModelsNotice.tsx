@@ -4,7 +4,7 @@ import { notify } from "@/stores/noticeStore";
 import { Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { commands, type DroppedModel } from "@/bindings";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 
 /**
  * DanyWhere (the user's 173 a): names the model files in the models folder
@@ -15,6 +15,7 @@ import { formatModelSize } from "@/lib/utils/format";
  */
 const DroppedModelsNotice: React.FC = () => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const [dropped, setDropped] = useState<DroppedModel[]>([]);
   const [deleting, setDeleting] = useState(false);
 
@@ -24,7 +25,7 @@ const DroppedModelsNotice: React.FC = () => {
 
   if (dropped.length === 0) return null;
 
-  const size = formatModelSize(
+  const size = modelSize(
     dropped.reduce((sum, m) => sum + Number(m.size_mb), 0),
   );
   const models = dropped.map((m) => m.name).join(", ");

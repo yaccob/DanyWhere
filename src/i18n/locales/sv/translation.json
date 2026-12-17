@@ -575,6 +575,7 @@
     "modelUnloaded": "Modell avlastad",
     "noModelDownloadRequired": "Ingen modell - Nedladdning krävs",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Okänd storlek",
     "lockedWhileTranscribing": "Du kan byta modell när transkriberingen i Historik är klar."
   },
   "keyNames": {

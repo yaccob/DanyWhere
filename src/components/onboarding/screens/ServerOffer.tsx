@@ -5,7 +5,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
 import { languageList } from "@/lib/constants/languages";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { Button } from "../../ui/Button";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import {
@@ -51,6 +51,7 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
   serverRecheckMs = SERVER_RECHECK_MS,
 }) => {
   const { t, i18n } = useTranslation();
+  const modelSize = useModelSize();
   const { settings, updateSetting } = useSettings();
   const [phase, setPhase] = useState<"offer" | "signIn">("offer");
   const [remove, setRemove] = useState(false);
@@ -226,7 +227,7 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
               <span className="flex flex-col">
                 <span className="text-text">
                   {t("onboarding.serverOffer.remove", {
-                    size: formatModelSize(offer.size_mb),
+                    size: modelSize(offer.size_mb),
                   })}
                 </span>
                 <span className="text-ink-3">

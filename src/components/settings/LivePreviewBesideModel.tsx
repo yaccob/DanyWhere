@@ -5,7 +5,7 @@ import {
   downloadStateOf,
   type DownloadState,
 } from "@/lib/models/downloadState";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { DownloadRing } from "../shared/DownloadRing";
@@ -93,6 +93,7 @@ export const LivePreviewBesideModel: React.FC<LivePreviewBesideModelProps> =
   React.memo(
     ({ descriptionMode = "tooltip", grouped = false, recheckMs = 2000 }) => {
       const { t } = useTranslation();
+      const modelSize = useModelSize();
       const { getSetting, updateSetting, isUpdating } = useSettings();
       const live = (getSetting("overlay_style") || "live") === "live";
       const language = getSetting("selected_language") ?? "auto";
@@ -150,7 +151,7 @@ export const LivePreviewBesideModel: React.FC<LivePreviewBesideModelProps> =
         download === "none" &&
         answer?.during === "none" &&
         model.info !== undefined;
-      const size = formatModelSize(model.info?.size_mb);
+      const size = modelSize(model.info?.size_mb);
 
       const description = !loading
         ? t(

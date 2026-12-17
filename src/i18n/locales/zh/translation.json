@@ -575,6 +575,7 @@
     "modelUnloaded": "模型已卸载",
     "noModelDownloadRequired": "无模型 - 需要下载",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "大小未知",
     "lockedWhileTranscribing": "历史记录中的转录完成后才能更换模型。"
   },
   "keyNames": {

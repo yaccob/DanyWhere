@@ -575,6 +575,7 @@
     "modelUnloaded": "Model Unloaded",
     "noModelDownloadRequired": "No Model - Download Required",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Unknown size",
     "lockedWhileTranscribing": "You can switch models once History finishes transcribing."
   },
   "keyNames": {

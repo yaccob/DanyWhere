@@ -575,6 +575,7 @@
     "modelUnloaded": "Model uvolněn",
     "noModelDownloadRequired": "Žádný model - je nutné stáhnout",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Neznámá velikost",
     "lockedWhileTranscribing": "Model můžete změnit, až se dokončí přepis v Historii."
   },
   "keyNames": {

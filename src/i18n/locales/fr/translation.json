@@ -575,6 +575,7 @@
     "modelUnloaded": "Modèle Déchargé",
     "noModelDownloadRequired": "Aucun Modèle - Téléchargement Requis",
     "downloadSpeed": "{{speed}} Mo/s",
+    "unknownSize": "Taille inconnue",
     "lockedWhileTranscribing": "Vous pourrez changer de modèle une fois la transcription terminée dans l'Historique."
   },
   "keyNames": {

@@ -575,6 +575,7 @@
     "modelUnloaded": "Моделът е разтоварен",
     "noModelDownloadRequired": "Няма модел – необходимо е изтегляне",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Неизвестен размер",
     "lockedWhileTranscribing": "Можете да смените модела, след като транскрибирането в История приключи."
   },
   "keyNames": {

@@ -575,6 +575,7 @@
     "modelUnloaded": "המודל נפרק",
     "noModelDownloadRequired": "אין מודל, נדרשת הורדה",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "גודל לא ידוע",
     "lockedWhileTranscribing": "אפשר יהיה להחליף מודל אחרי שהתמלול בהיסטוריה יסתיים."
   },
   "keyNames": {

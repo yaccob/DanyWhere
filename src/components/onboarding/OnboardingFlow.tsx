@@ -50,7 +50,7 @@ import {
 } from "./serverWay";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { languageList } from "@/lib/constants/languages";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
@@ -100,6 +100,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   serverRecheckMs = SERVER_RECHECK_MS,
 }) => {
   const { t, i18n } = useTranslation();
+  const modelSize = useModelSize();
   const store = useOnboardingStore();
   const { settings, updateSetting } = useSettings();
   const permissions = usePermissions(preview);
@@ -406,7 +407,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const localSize = localPick && models.infoFor(localPick)?.size_mb;
   const localDownload =
     localPick && localSize
-      ? { name: localPick.name, size: formatModelSize(localSize) }
+      ? { name: localPick.name, size: modelSize(localSize) }
       : null;
 
   const chooseModel = (id: string) => {

@@ -575,6 +575,7 @@
     "modelUnloaded": "Mô Hình Đã Gỡ",
     "noModelDownloadRequired": "Chưa Có Mô Hình - Cần Tải Xuống",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Không rõ dung lượng",
     "lockedWhileTranscribing": "Bạn có thể đổi mô hình sau khi việc chép lời trong Lịch sử hoàn tất."
   },
   "keyNames": {

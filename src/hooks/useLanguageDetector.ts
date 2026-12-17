@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { commands, events } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
-import { BYTES_PER_MB, formatModelSize } from "@/lib/utils/format";
+import { BYTES_PER_MB } from "@/lib/utils/format";
+import { useModelSize } from "./useModelSize";
 
 /** Download id of the language detector (`LANGUAGE_DETECTOR_ID` in Rust). */
 export const LANGUAGE_DETECTOR_ID = "language-detector";
@@ -11,6 +12,7 @@ export const LANGUAGE_DETECTOR_ID = "language-detector";
  * on whether the speech helper runs here; `null` until the backend said it.
  */
 export const useLanguageDetectorSize = (): string | null => {
+  const modelSize = useModelSize();
   const [bytes, setBytes] = useState<number | null>(null);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export const useLanguageDetectorSize = (): string | null => {
     };
   }, []);
 
-  return bytes ? formatModelSize(bytes / BYTES_PER_MB) : null;
+  return bytes ? modelSize(bytes / BYTES_PER_MB) : null;
 };
 
 /** The language detector's download state, shared everywhere it's offered. */

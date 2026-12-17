@@ -575,6 +575,7 @@
     "modelUnloaded": "Модель вивантажена",
     "noModelDownloadRequired": "Немає моделі - потрібно завантажити",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Розмір невідомий",
     "lockedWhileTranscribing": "Модель можна буде змінити, коли завершиться розшифрування в Історії."
   },
   "keyNames": {
