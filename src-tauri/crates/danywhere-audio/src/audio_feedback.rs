@@ -285,6 +285,37 @@ pub fn play_feedback_sound_blocking(
     }
 }
 
+/// DanyWhere: the samples (16 kHz mono) of `sound_type` as the
+/// dictation's `settings` play it, at its pitch, to be found in its
+/// recording (`own_sound`); `None` with sounds off or a file that can't be
+/// read.
+pub fn played_samples(
+    paths: &AppPaths,
+    settings: &AppSettings,
+    sound_type: SoundType,
+) -> Option<Vec<f32>> {
+    if !settings.audio_feedback {
+        return None;
+    }
+    let sound = resolve_sound(paths, settings, sound_type)?;
+    crate::own_sound::played(&sound.path, sound.semitones)
+}
+
+/// DanyWhere: how long `sound_type` plays as the dictation's `settings`
+/// play it, in milliseconds, from its file's header; `None` with sounds
+/// off or a file whose length can't be read.
+pub fn played_length_ms(
+    paths: &AppPaths,
+    settings: &AppSettings,
+    sound_type: SoundType,
+) -> Option<usize> {
+    if !settings.audio_feedback {
+        return None;
+    }
+    let sound = resolve_sound(paths, settings, sound_type)?;
+    crate::own_sound::length_ms(&sound.path, sound.semitones)
+}
+
 /// The Sound page's preview of `sound_type`, as the stored `settings` say,
 /// whether feedback sounds are on or not.
 pub fn play_test_sound(paths: &AppPaths, settings: &AppSettings, sound_type: SoundType) {

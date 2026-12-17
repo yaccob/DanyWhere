@@ -570,12 +570,13 @@ fn a_word_in_the_frames_before_the_detector_judges_counts_as_voice_by_its_level(
     assert_eq!(captured.timeline.voiced_samples(), Some(14 * EARSHOT_FRAME));
 }
 
-/// DanyWhere: a loud sound in the warm-up (the start sound from a
-/// loudspeaker) followed by silence, which the detector judges as such
-/// before it hears a voice, counts as no voice: the warm-up counts by its
-/// level only where its first judged frame is already voice.
+/// DanyWhere: a loud sound in the warm-up (a key's click) followed by
+/// silence, which the detector judges as such before it hears a voice,
+/// counts as no voice: the warm-up counts by its level only where its
+/// first judged frame is already voice. (The start sound reaches the
+/// microphone only at the warm-up's end and lasts beyond it: `own_sound`.)
 #[test]
-fn a_start_sound_in_the_warm_up_and_then_silence_is_a_pause() {
+fn a_loud_sound_in_the_warm_up_and_then_silence_is_a_pause() {
     let mut sink = warming_sink(15);
     // 7 quiet frames, a sound of 3 frames, 10 quiet ones (five of them
     // judged, more than the onset's four), then a voice for 6 frames.

@@ -32,6 +32,10 @@ mod insertion_place_flow;
 #[path = "disabled_text_flow.rs"]
 mod disabled_text_flow;
 
+// DanyWhere: the app's own sounds from the loudspeaker in the sections.
+#[path = "own_sound_flow.rs"]
+mod own_sound_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.
@@ -378,12 +382,35 @@ fn instruction_said(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Option<String>) {
+    instruction_beside_own_sounds(
+        collection,
+        (split, said),
+        Vec::new(),
+        dictated,
+        heard,
+        answer,
+        mode,
+    )
+}
+
+/// [`instruction_said`] with `own_sound_voice`: how much of a section's
+/// voice the app's own sound accounts for (`Script::own_sound_voice`).
+fn instruction_beside_own_sounds(
+    collection: Arc<ContextCollection>,
+    (split, said): (Recording, Recording),
+    own_sound_voice: Vec<(danywhere_core::sound_type::SoundType, usize)>,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Option<String>) {
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
     let ports = FakePorts::new(Script {
         split: Some(split),
         recording: Some(said),
         transcription: Ok(dictated.to_string()),
         instruction: Ok(heard.to_string()),
+        own_sound_voice,
         ..Script::default()
     })
     .with_collection(collection.clone());
