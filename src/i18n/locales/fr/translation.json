@@ -673,7 +673,8 @@
           "set": "Échec de la définition du raccourci : {{error}}"
         },
         "noKeys": "Aucun",
-        "notOnThisSystem": "Ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici."
+        "notOnThisSystem": "Ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
+        "notInThisSession": "Ne fonctionne pas dans cette session de bureau : elle ne laisse pas DanyWhere lire le texte sélectionné (GNOME sous Wayland)."
       },
       "language": {
         "title": "Langue",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
       "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter au contexte n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
+      "notInThisSession": "L'ajout de morceaux ne fonctionne pas dans cette session de bureau : elle ne laisse pas DanyWhere lire le texte que vous avez sélectionné. C'est le cas de GNOME sous Wayland ; sous X11 et dans KDE Plasma, Sway et les autres bureaux Wayland, cela fonctionne.",
+      "linuxPrimary": "Sous Linux, l'ajout prend le dernier texte que vous avez surligné. Sous Wayland, il ne peut pas savoir de quelle app vient ce texte : les Apps exclues ne s'y appliquent pas, et seule une sélection dans la fenêtre de DanyWhere lui-même est reconnue comme la sienne. Un mot de passe copié par votre gestionnaire de mots de passe n'est jamais pris.",
       "setAside": "Vos morceaux n'ont pas pu être lus et leur fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier des morceaux ne peut pas être ouvert, donc aucun morceau ne peut être ajouté pour l'instant. « Tout retirer » le supprime.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2913,6 +2916,8 @@
       "addedToText": "Au texte : {{chars}} · {{pieces}}",
       "addedToContextFrom": "Au contexte depuis {{app}} : {{chars}} · {{pieces}}",
       "addedToContext": "Au contexte : {{chars}} · {{pieces}}",
+      "addedToTextFromClipboard": "Au texte depuis le presse-papiers : {{chars}} · {{pieces}}",
+      "addedToContextFromClipboard": "Au contexte depuis le presse-papiers : {{chars}} · {{pieces}}",
       "removedAll": "{{pieces}} retirés · le texte et le contexte sont vides",
       "empty": "Aucun morceau pour l'instant",
       "notAdded": "Rien d'ajouté : morceaux non enregistrables",
@@ -2926,8 +2931,11 @@
       "unavailable": "L'ajout de morceaux n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",
       "appChanged": "Rien d'ajouté : une autre appli est passée devant",
-      "noPrimarySelection": "Rien lu : ce bureau ne laisse pas DanyWhere lire la sélection",
+      "noPrimarySelection": "Rien d'ajouté : ce bureau ne laisse aucune app lire la sélection ; seule une session X11 ou un autre bureau y remédie",
+      "markedSecret": "Rien ajouté : un gestionnaire de mots de passe a marqué la sélection comme mot de passe",
       "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent",
+      "runsAsAdministrator": "Rien lu : ce programme s'exécute en tant qu'administrateur",
+      "copyFirst": "Aucune sélection n'a pu être lue ici. Copiez d'abord le texte, puis appuyez à nouveau.",
       "removedFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · {{pieces}} restants",
       "removedFromText": "Retiré du texte : {{chars}} · {{pieces}} restants",
       "removedLastFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · le texte est vide",

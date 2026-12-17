@@ -9,9 +9,8 @@ use std::time::Duration;
 
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::post_process_job::{
-    Job, JobContext, JobDone, JobFailure, JobModel, JobPrompt, JobRequest, JobSelection,
+    Job, JobContext, JobDone, JobFailure, JobModel, JobPrompt, JobRequest,
 };
-use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::recognition::testing::RecordingRuns;
 use danywhere_core::recognition::{RunEngine, RunError, RunRequest, RunText};
 use danywhere_core::server_protocol::{
@@ -1350,7 +1349,7 @@ fn no_line_of_the_log_holds_what_was_said() {
     const IN_TERM: &str = "Hagebutte";
     const IN_EARLIER: &str = "Preiselbeere";
     const IN_REPLACED: &str = "Brombeergeist";
-    const IN_SELECTION: &str = "Johannisbeere";
+    const IN_OTHER_PIECE: &str = "Johannisbeere";
     const IN_FALLBACK: &str = "Apfelbeere";
     const IN_PIECE: &str = "Aroniabeere";
     // The computer's id (`llm_request`): never in the log either.
@@ -1370,7 +1369,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         IN_TERM,
         IN_EARLIER,
         IN_REPLACED,
-        IN_SELECTION,
+        IN_OTHER_PIECE,
         IN_FALLBACK,
         IN_PIECE,
         IN_ID,
@@ -1431,15 +1430,17 @@ fn no_line_of_the_log_holds_what_was_said() {
                 original: IN_REPLACED.to_string(),
                 replacement: IN_TERM.to_string(),
             }],
-            selection: Some(JobSelection {
-                text: format!("der Satz mit {IN_SELECTION}"),
-                used: SelectionUse::Context,
-                app: None,
-            }),
-            pieces: vec![danywhere_core::collected_context::ContextPiece {
-                text: format!("ein Glas {IN_PIECE}"),
-                app: Some("Notes".to_string()),
-            }],
+            pieces: vec![
+                danywhere_core::collected_context::ContextPiece {
+                    text: format!("ein Glas {IN_PIECE}"),
+                    app: Some("Notes".to_string()),
+                },
+                danywhere_core::collected_context::ContextPiece {
+                    text: format!("der Satz mit {IN_OTHER_PIECE}"),
+                    app: None,
+                },
+            ],
+            older_selection: None,
         }),
         effort: Some("low".to_string()),
         // The way a job says for OpenRouter is no content of a dictation,

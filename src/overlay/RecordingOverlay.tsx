@@ -686,7 +686,6 @@ const RecordingOverlay: React.FC = () => {
     named: dictationProfile !== null,
     glyph: dictationGlyph !== null,
     context: dictationContextGlyph !== null,
-    selection: null,
     waiting: waitingText !== "" ? waitingCountWidth : null,
     pieces:
       dictationPiecesGlyph !== null

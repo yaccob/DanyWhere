@@ -44,11 +44,10 @@ pub fn model_list_timeout(settings: &AppSettings) -> Duration {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RequestSize {
     /// UTF-8 bytes the model reads: the dictation, the spoken instruction,
-    /// earlier dictations as context, the selection, the collected context.
+    /// earlier dictations as context, the collected context.
     pub read_bytes: usize,
-    /// UTF-8 bytes the answer is expected to hold: the dictation, the
-    /// selection when the request reworks it, and the collected context
-    /// when an instruction alone works on it.
+    /// UTF-8 bytes the answer is expected to hold: the dictation, and the
+    /// collected context when an instruction alone works on it.
     pub answer_bytes: usize,
 }
 
@@ -59,12 +58,7 @@ impl RequestSize {
         spoken_instruction: Option<&str>,
         context: Option<&ContextBlock>,
     ) -> Self {
-        let selection = context.and_then(ContextBlock::request_selection);
         let earlier = context.map_or(0, |context| context.system.len().max(context.legacy.len()));
-        let selected = selection.map_or(0, |selection| selection.text.len());
-        let reworked = selection
-            .filter(|selection| selection.reworks)
-            .map_or(0, |selection| selection.text.len());
         let pieces = context.map_or(0, |context| {
             crate::collected_context::text_bytes(&context.pieces)
         });
@@ -78,9 +72,8 @@ impl RequestSize {
             read_bytes: transcription.len()
                 + spoken_instruction.map_or(0, str::len)
                 + earlier
-                + selected
                 + pieces,
-            answer_bytes: transcription.len() + reworked + pieces_back,
+            answer_bytes: transcription.len() + pieces_back,
         }
     }
 }
@@ -558,8 +551,7 @@ mod tests {
 
     #[test]
     fn reading_counts_less_than_writing() {
-        // Context and a selection that goes along only as context are read,
-        // not written: about 60 tokens a second against 8.
+        // Context is read, not written: about 60 tokens a second against 8.
         let read_only = RequestSize {
             read_bytes: 3 * ONE_MINUTE,
             answer_bytes: 0,
@@ -661,27 +653,21 @@ mod tests {
         );
     }
 
-    fn context(
-        system: &str,
-        selection: Option<(&str, crate::prompt_frame::SelectionUse)>,
-    ) -> ContextBlock {
+    fn context(system: &str) -> ContextBlock {
         ContextBlock {
             text_parts: Vec::new(),
             system: system.to_string(),
             legacy: system.to_string(),
             entry_ids: Vec::new(),
-            selection: selection.map(|(_, used)| used),
-            selected_text: selection.map(|(text, _)| text.to_string()),
-            selection_app: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
             pieces: Vec::new(),
+            kept_selection: None,
         }
     }
 
     #[test]
     fn a_dictation_s_request_reads_all_it_carries_and_answers_with_the_dictation() {
-        use crate::prompt_frame::SelectionUse;
         assert_eq!(
             RequestSize::of_dictation("Hallo Welt", None, None),
             RequestSize {
@@ -692,45 +678,17 @@ mod tests {
         // The spoken instruction and earlier dictations are read only.
         let earlier = "x".repeat(400);
         assert_eq!(
-            RequestSize::of_dictation(
-                "Hallo Welt",
-                Some("formeller"),
-                Some(&context(&earlier, None))
-            ),
+            RequestSize::of_dictation("Hallo Welt", Some("formeller"), Some(&context(&earlier))),
             RequestSize {
                 read_bytes: 10 + 9 + 400,
                 answer_bytes: 10,
-            }
-        );
-        // A selection as context is read; one to rework is written too.
-        let selected = "ü".repeat(100);
-        assert_eq!(
-            RequestSize::of_dictation(
-                "Hallo Welt",
-                None,
-                Some(&context("", Some((&selected, SelectionUse::Context))))
-            ),
-            RequestSize {
-                read_bytes: 10 + 200,
-                answer_bytes: 10,
-            }
-        );
-        assert_eq!(
-            RequestSize::of_dictation(
-                "",
-                Some("übersetze ins Englische"),
-                Some(&context("", Some((&selected, SelectionUse::Rework))))
-            ),
-            RequestSize {
-                read_bytes: 24 + 200,
-                answer_bytes: 200,
             }
         );
     }
 
     /// A block of collected context alone: 9000 bytes in two pieces.
     fn with_pieces() -> ContextBlock {
-        let mut block = context("", None);
+        let mut block = context("");
         block.pieces = vec![
             crate::collected_context::ContextPiece {
                 text: "x".repeat(8000),

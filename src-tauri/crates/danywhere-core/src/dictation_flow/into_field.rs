@@ -14,7 +14,7 @@ use crate::dictation_snapshot::DictationSnapshot;
 /// (`field_dictation`): its transcript goes there as heard, and nowhere
 /// else: no post-processing, no "Append" text, no paste, no History entry,
 /// and its recording isn't kept. Nothing heard, or a failed transcription,
-/// tells the field that nothing came. Nothing takes its selection.
+/// tells the field that nothing came.
 pub(super) fn finish_into_field<P: DictationPorts>(
     ports: &P,
     samples: Vec<f32>,
@@ -22,7 +22,6 @@ pub(super) fn finish_into_field<P: DictationPorts>(
     input_silent: bool,
     stop_time: Instant,
 ) {
-    ports.discard_selection();
     let sample_count = samples.len();
     if samples.is_empty() {
         ports.cancel_stream();

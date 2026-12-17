@@ -1,6 +1,3 @@
-// DanyWhere: the recording overlay. A dictation no longer looks at what is
-// selected (user, 2026-12-16), so its pill shows nothing of a selection,
-// even should the backend still tell one.
 import { afterEach, describe, expect, test, setSystemTime } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import React from "react";
@@ -46,47 +43,13 @@ const localModel = async (
 };
 
 /** The overlay as a recording starts: whether the dictation sends context,
- * the selection taken (or none), then the pill. */
-const recording = async (
-  sends: boolean,
-  selection: { chars: number; truncated: boolean } | null,
-  state = "recording",
-) => {
+ * then the pill. */
+const recording = async (sends: boolean, state = "recording") => {
   render(<RecordingOverlay />);
   await settle();
   await send("overlayDictationContext", sends);
-  await send("overlayDictationSelection", selection);
   await send("showOverlay", state);
 };
-
-const mark = () => document.querySelector<HTMLElement>(".ssel");
-
-describe("a selection in a dictation's pill", () => {
-  test("never shows, whether the dictation sends context or not", async () => {
-    for (const sends of [true, false]) {
-      await recording(sends, { chars: 342, truncated: false });
-      expectSame(mark(), null);
-      expect(visibleText()).not.toContain("342");
-      expect(
-        Array.from(document.querySelectorAll("[aria-label]")).some((element) =>
-          /select/i.test(element.getAttribute("aria-label") ?? ""),
-        ),
-      ).toBe(false);
-      expect(rawTextIn()).toEqual([]);
-      cleanup();
-    }
-  });
-
-  test("leaves the pill as without one", async () => {
-    await recording(true, null);
-    const without = document.querySelector<HTMLElement>(".scard")?.style.width;
-    await send("overlayDictationSelection", { chars: 25_000, truncated: true });
-    expectSame(mark(), null);
-    expect(document.querySelector<HTMLElement>(".scard")?.style.width).toBe(
-      without,
-    );
-  });
-});
 
 // DanyWhere: after the 0.9.0 update the first dictation waited 32 s for the
 // local post-processing model to load while the overlay only said
@@ -355,7 +318,7 @@ describe("the keys that wait for the dictation's text", () => {
   const card = () => document.querySelector<HTMLElement>(".scard");
 
   test("shows nothing, and leaves no gap, while none wait", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(0);
     expectSame(sign(), null);
     expectSame(document.querySelector(".sprofile"), null);
@@ -363,7 +326,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("shows the sign with the number", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(1);
     expect(sign()).not.toBeNull();
     expect(sign()!.querySelector("svg")).not.toBeNull();
@@ -373,7 +336,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("reads 99+ above 99", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(99);
     expect(sign()!.textContent).toBe("99");
     await waiting(100);
@@ -383,7 +346,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("goes when the keys went out", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(3);
     await waiting(0);
     expectSame(sign(), null);
@@ -391,7 +354,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("stands after the speech bubble", async () => {
-    await recording(true, null);
+    await recording(true);
     await waiting(12);
     const marks = document.querySelector(".sprofile")!;
     const bubble = marks.querySelector(".sctx");
@@ -400,14 +363,14 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("stands alone after the separator without the bubble", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(12);
     expectSame(document.querySelector(".sctx"), null);
     expectSame(document.querySelector(".ssep")!.nextElementSibling, sign());
   });
 
   test("widens the pill by its room", async () => {
-    await recording(true, null);
+    await recording(true);
     const without = parseFloat(card()!.style.width);
     await waiting(12);
     const beside = parseFloat(card()!.style.width);
@@ -415,7 +378,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("stays while the dictation is transcribed and post-processed", async () => {
-    await recording(true, null);
+    await recording(true);
     await waiting(12);
     await send("showOverlay", "transcribing");
     expect(sign()!.textContent).toBe("12");
@@ -424,7 +387,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("shows in the Live look, recording and working", async () => {
-    await recording(false, null, "streaming");
+    await recording(false, "streaming");
     await waiting(12);
     expect(document.querySelector(".scard .sbase .skeys")!.textContent).toBe(
       "12",
@@ -437,7 +400,7 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("shows while a spoken instruction is recorded", async () => {
-    await recording(true, null);
+    await recording(true);
     await waiting(12);
     await send("overlayDictationInstruction", {
       textReady: false,
@@ -447,14 +410,14 @@ describe("the keys that wait for the dictation's text", () => {
   });
 
   test("never comes along into the next recording", async () => {
-    await recording(false, null);
+    await recording(false);
     await waiting(5);
     await send("showOverlay", "recording");
     expectSame(sign(), null);
   });
 
   test("adds no text", async () => {
-    await recording(true, null);
+    await recording(true);
     await waiting(100);
     expect(rawTextIn()).toEqual([]);
     expect(visibleText()).toBe("99+");
@@ -463,7 +426,7 @@ describe("the keys that wait for the dictation's text", () => {
 
   test("keeps its order in a right-to-left language", async () => {
     await switchTestLanguage("he");
-    await recording(true, null);
+    await recording(true);
     await waiting(12);
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
@@ -604,7 +567,10 @@ describe("the collected context's notice", () => {
       "unavailable",
       "app_changed",
       "no_primary_selection",
+      "marked_secret",
       "already_added",
+      "runs_as_administrator",
+      "copy_first",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -630,10 +596,58 @@ describe("the collected context's notice", () => {
     expect(visibleText()).toBe("Reading the selection …");
   });
 
-  test("says when the desktop keeps no selection to read (Linux)", async () => {
+  // GNOME under Wayland: nothing in DanyWhere gets around it, and the
+  // notice names what does.
+  test("says when the desktop keeps no selection to read, and what helps (Linux)", async () => {
     await collected({ kind: "not_taken", reason: "no_primary_selection" });
     expect(visibleText()).toBe(
-      "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "Nothing added: this desktop lets no app read the selection; only an X11 session or another desktop helps",
+    );
+  });
+
+  test("says when a password manager marked the selection (Linux)", async () => {
+    await collected({ kind: "not_taken", reason: "marked_secret" });
+    expect(visibleText()).toBe(
+      "Nothing added: a password manager marked the selection as a password",
+    );
+  });
+
+  test("says when the text came from the clipboard (Windows)", async () => {
+    await collected({
+      kind: "added_from_clipboard",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
+    expect(visibleText()).toBe(
+      "To the context from the clipboard: 245 characters · 3 pieces",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the text as the collection a copied piece went into", async () => {
+    await collected({
+      kind: "added_from_clipboard",
+      chars: 1,
+      pieces: 1,
+      role: "text",
+    });
+    expect(visibleText()).toBe(
+      "To the text from the clipboard: 1 character · 1 piece",
+    );
+  });
+
+  test("asks to copy first where an app gives nothing (Windows)", async () => {
+    await collected({ kind: "not_taken", reason: "copy_first" });
+    expect(visibleText()).toBe(
+      "No selection could be read here. Copy the text first, then press again.",
+    );
+  });
+
+  test("names a program run as administrator (Windows)", async () => {
+    await collected({ kind: "not_taken", reason: "runs_as_administrator" });
+    expect(visibleText()).toBe(
+      "Nothing read: this program runs as administrator",
     );
   });
 
@@ -708,7 +722,7 @@ describe("the collected context in a dictation's pill", () => {
   };
 
   test("shows the paperclip, the number and the length while they go along", async () => {
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 2, chars: 1234, goes: true });
     expect(clip()).not.toBeNull();
     expect(clip()!.classList.contains("off")).toBe(false);
@@ -722,7 +736,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("is crossed out while they stay behind", async () => {
-    await recording(false, null);
+    await recording(false);
     await pieces({ pieces: 1, chars: 5, goes: false });
     expect(clip()!.classList.contains("off")).toBe(true);
     expect(clip()!.textContent).toBe("1· 5");
@@ -732,7 +746,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("says one character in the singular, and a short length by its number", async () => {
-    await recording(false, null);
+    await recording(false);
     await pieces({ pieces: 3, chars: 1, goes: false });
     expect(clip()!.getAttribute("aria-label")).toBe(
       "Context: 3 pieces (1 character) don't go along",
@@ -744,7 +758,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("changes while the recording runs, and when the end changes", async () => {
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 1, chars: 40, goes: true });
     await pieces({ pieces: 2, chars: 8_040, goes: true });
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
@@ -758,7 +772,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("stays at what the dictation took while it is transcribed and post-processed", async () => {
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 3, chars: 1_200_000, goes: true });
     await send("showOverlay", "transcribing");
     expect(clip()!.textContent).toBe("3· 1.2M");
@@ -767,7 +781,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("shows in the Live look and while a spoken instruction is recorded", async () => {
-    await recording(false, null, "streaming");
+    await recording(false, "streaming");
     await pieces({ pieces: 12, chars: 900, goes: true });
     expect(
       document.querySelector(".scard .sbase .sclip .sclip-count")!.textContent,
@@ -782,7 +796,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("keeps what it was told for the next recording before it shows", async () => {
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 1, chars: 40, goes: true });
     await send("showOverlay", "transcribing");
     // The next recording's start tells its own number, then the pill shows.
@@ -793,14 +807,14 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("stands before the waiting keys", async () => {
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 2, chars: 100, goes: true });
     await waiting(3);
     expectSame(clip()!.nextElementSibling, document.querySelector(".skeys"));
   });
 
   test("widens the pill by its room, and without pieces the pill is today's", async () => {
-    await recording(true, null);
+    await recording(true);
     const today = card()!.style.width;
     await pieces({ pieces: 2, chars: 100, goes: true });
     expect(parseFloat(card()!.style.width)).toBeGreaterThan(parseFloat(today));
@@ -809,7 +823,7 @@ describe("the collected context in a dictation's pill", () => {
   });
 
   test("shows nothing, and leaves no gap, without pieces", async () => {
-    await recording(false, null);
+    await recording(false);
     await pieces(null);
     expectSame(clip(), null);
     expectSame(document.querySelector(".sprofile"), null);
@@ -818,7 +832,7 @@ describe("the collected context in a dictation's pill", () => {
 
   test("says it in German", async () => {
     await switchTestLanguage("de");
-    await recording(false, null);
+    await recording(false);
     await pieces({ pieces: 2, chars: 1234, goes: false });
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1234");
     expect(clip()!.getAttribute("aria-label")).toBe(
@@ -828,7 +842,7 @@ describe("the collected context in a dictation's pill", () => {
 
   test("keeps its order right to left, in Arabic", async () => {
     await switchTestLanguage("ar");
-    await recording(true, null);
+    await recording(true);
     await pieces({ pieces: 2, chars: 1234, goes: true });
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
@@ -861,7 +875,7 @@ describe("the collected text pieces in a dictation's pill", () => {
   };
 
   test("shows the page with its number and length, and names the text", async () => {
-    await recording(true, null);
+    await recording(true);
     await signs({ pieces: 2, chars: 1234, goes: true }, null);
     expect(page()).not.toBeNull();
     expectSame(clip(), null);
@@ -875,7 +889,7 @@ describe("the collected text pieces in a dictation's pill", () => {
   });
 
   test("stands before the paperclip, each with its own number, glyph and name", async () => {
-    await recording(true, null);
+    await recording(true);
     await signs(
       { pieces: 1, chars: 40, goes: true },
       { pieces: 3, chars: 900, goes: true },
@@ -892,7 +906,7 @@ describe("the collected text pieces in a dictation's pill", () => {
   });
 
   test("is never crossed out while the context stays behind", async () => {
-    await recording(false, null);
+    await recording(false);
     await signs(
       { pieces: 1, chars: 5, goes: true },
       { pieces: 1, chars: 5, goes: false },
@@ -902,7 +916,7 @@ describe("the collected text pieces in a dictation's pill", () => {
   });
 
   test("changes with each piece, and goes with the last", async () => {
-    await recording(true, null);
+    await recording(true);
     await signs({ pieces: 1, chars: 40, goes: true }, null);
     await signs({ pieces: 2, chars: 8_040, goes: true }, null);
     expect(page()!.querySelector(".stxt-count")!.textContent).toBe("2");
@@ -913,7 +927,7 @@ describe("the collected text pieces in a dictation's pill", () => {
   });
 
   test("shows in the Live look and while a spoken instruction is recorded", async () => {
-    await recording(false, null, "streaming");
+    await recording(false, "streaming");
     await signs({ pieces: 4, chars: 900, goes: true }, null);
     expect(
       document.querySelector(".scard .sbase .stxt .stxt-count")!.textContent,
@@ -929,7 +943,7 @@ describe("the collected text pieces in a dictation's pill", () => {
 
   test("keeps its order right to left, in Arabic", async () => {
     await switchTestLanguage("ar");
-    await recording(true, null);
+    await recording(true);
     await signs(
       { pieces: 2, chars: 1234, goes: true },
       { pieces: 1, chars: 5, goes: true },

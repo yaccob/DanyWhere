@@ -5,9 +5,13 @@
 //! The answer ([`SelectionAnswer`]) holds either a [`NewPiece`], which is
 //! what `ContextCollection::add` takes, or the one reason ([`NoSelection`])
 //! why there is no text. The port [`SelectionOnRequest`] is what the
-//! platform does; it reads through Accessibility only, never with a key
-//! press or the clipboard, and gives the text whole and exactly as the
-//! application has it.
+//! platform does; it reads through the system's accessibility interface
+//! (Accessibility on macOS, UI Automation on Windows), never with a key
+//! press, and gives the text whole and exactly as the application has it.
+//! The clipboard is read only as a way out on Windows, where the
+//! application gave nothing and another program certainly put the text
+//! there since the last piece ([`SelectionAnswer::FromClipboard`],
+//! [`automation`]).
 //!
 //! **Which of "nothing is selected" and "doesn't give it away" is said:**
 //! [`NoSelection::NothingSelected`] when the application answered and the
@@ -28,6 +32,8 @@
 use crate::append_text::KeyPlatform;
 use crate::context_collection::NewPiece;
 
+pub mod automation;
+pub mod clipboard_owner;
 pub mod patience;
 pub mod primary;
 
@@ -58,6 +64,19 @@ pub enum NoSelection {
     /// compositor without the primary selection or data-control,
     /// [`primary`]).
     NoPrimarySelection,
+    /// The selection, or the clipboard in its place, carries a password
+    /// manager's mark (`x-kde-passwordManagerHint: secret`, [`primary`]):
+    /// its text isn't read.
+    MarkedSecret,
+    /// The program in front runs as administrator while DanyWhere
+    /// doesn't: the system lets DanyWhere read nothing of it
+    /// ([`automation`]).
+    RunsAsAdministrator,
+    /// The application gives its selection away to no reader, and the
+    /// clipboard holds nothing another program put there since the last
+    /// piece: copying the text first lets the next press take it
+    /// ([`automation`]).
+    CopyFirst,
 }
 
 /// What a request for the selection came to.
@@ -67,6 +86,10 @@ pub enum SelectionAnswer {
     Text(NewPiece),
     /// There is none, for this reason.
     None(NoSelection),
+    /// The application gave nothing, and the clipboard's text, which
+    /// another program put there since the last piece, is taken instead;
+    /// the notice says where it came from ([`automation`]).
+    FromClipboard(NewPiece),
 }
 
 /// Reads the selection of the application in front now. Blocks for up to
@@ -104,12 +127,17 @@ pub const ANSWER_LIMIT_MS: u64 = 6500;
 /// (`context_keys`), the settings and the first setup. Where it is no, the
 /// platform's [`SelectionOnRequest`] answers every request with
 /// [`NoSelection::Unavailable`] (`danywhere-platform`'s `selected_text`,
-/// whose test holds the two together). macOS reads through Accessibility;
-/// Windows reads nothing yet. Linux could take the primary selection
-/// ([`primary`]), but isn't asked yet: a password manager puts a copied
-/// password there too, and nothing tells it apart so far.
+/// whose test holds the two together). macOS reads through Accessibility,
+/// Windows through UI Automation ([`automation`]; an application that
+/// gives nothing says so at the press, or gives what was copied from it),
+/// Linux takes the primary selection, on X11 and Wayland alike
+/// ([`primary`], which leaves out a password a password manager marked):
+/// every system reads.
 pub const fn reads_on_request(platform: KeyPlatform) -> bool {
-    matches!(platform, KeyPlatform::Macos)
+    matches!(
+        platform,
+        KeyPlatform::Macos | KeyPlatform::Windows | KeyPlatform::Linux
+    )
 }
 
 /// A system that reads nothing: the answer is always
@@ -127,10 +155,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_macos_reads_a_selection_on_request() {
+    fn every_system_reads_a_selection_on_request() {
         assert!(reads_on_request(KeyPlatform::Macos));
-        assert!(!reads_on_request(KeyPlatform::Windows));
-        assert!(!reads_on_request(KeyPlatform::Linux));
+        assert!(reads_on_request(KeyPlatform::Windows));
+        assert!(reads_on_request(KeyPlatform::Linux));
     }
 
     #[test]

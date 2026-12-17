@@ -15,9 +15,6 @@ mod macos {
     // resolution and remains the safest fallback if macOS cannot expose the
     // active layout.
     const ANSI_V_KEYCODE: u16 = 9;
-    // kVK_ANSI_C, the same fallback for the copy that reads a selection
-    // (`selected_text`).
-    const ANSI_C_KEYCODE: u16 = 8;
     const KEYCODE_COUNT: u16 = 128;
     const UC_KEY_ACTION_DISPLAY: u16 = 3;
     const UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK: u32 = 1;
@@ -158,18 +155,6 @@ mod macos {
     pub(super) fn command_v_key() -> Key {
         Key::Other(u32::from(command_key(b'v', ANSI_V_KEYCODE)))
     }
-
-    pub(super) fn command_c_keycode() -> u16 {
-        command_key(b'c', ANSI_C_KEYCODE)
-    }
-}
-
-/// DanyWhere: the virtual key code of C for ⌘C in the active layout (Dvorak
-/// included), for the copy that reads a selection (`selected_text`). Must
-/// run on the main thread (TIS).
-#[cfg(target_os = "macos")]
-pub fn command_c_keycode() -> u16 {
-    macos::command_c_keycode()
 }
 
 /// Wrapper for Enigo to store in Tauri's managed state.

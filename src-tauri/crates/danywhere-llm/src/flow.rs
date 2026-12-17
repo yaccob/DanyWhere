@@ -25,9 +25,7 @@ use danywhere_core::llm_request;
 use danywhere_core::llm_timeouts::{self, RequestSize};
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_process_job::Job;
-use danywhere_core::prompt_frame::{
-    self, InstructionFraming, RequestSelection, TRANSCRIPTION_FIELD,
-};
+use danywhere_core::prompt_frame::{self, TRANSCRIPTION_FIELD};
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
 use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
@@ -185,16 +183,14 @@ fn build_system_prompt(prompt_template: &str) -> String {
 /// provider with structured output: the request as it was before the fixed
 /// form, which such a prompt brings along itself. A spoken instruction ends
 /// the system prompt in its block, after the context. Neither the
-/// transcript nor the context can fake a spoken instruction. The selected
-/// text, if one goes along (`selected_text`), opens the user's message in
-/// its tags, before the transcript. The collected context `pieces`, if
+/// transcript nor the context can fake a spoken instruction. The collected
+/// context `pieces`, if
 /// any, follows the transcript in its tags, and its explanation the
 /// context (`collected_context`).
 pub fn structured_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
-    selection: Option<RequestSelection<'_>>,
     pieces: &[ContextPiece],
     transcription: &str,
 ) -> (String, String) {
@@ -204,31 +200,17 @@ pub fn structured_request(
         prompt_frame::with_spoken_instruction_carrying(
             &build_system_prompt(&prompt_with_context(prompt, context.as_deref())),
             spoken_instruction,
-            InstructionFraming::Block,
             !pieces.is_empty(),
         ),
-        transcript_with_selection(selection, pieces, transcription),
+        transcript_with_pieces(pieces, transcription),
     )
 }
 
 /// DanyWhere: for a prompt with `${output}`, the transcript as material,
-/// after the selected text in its tags when one goes along, and the
-/// collected context in its tags after it (`collected_context`); with
-/// pieces, neither the selection nor the transcript can open or close
-/// theirs.
-fn transcript_with_selection(
-    selection: Option<RequestSelection<'_>>,
-    pieces: &[ContextPiece],
-    transcription: &str,
-) -> String {
-    let transcription = prompt_frame::defuse_material(transcription);
-    let part = match selection {
-        Some(selection) => format!(
-            "{}\n\n{transcription}",
-            prompt_frame::tagged_selection(selection.text)
-        ),
-        None => transcription,
-    };
+/// and the collected context in its tags after it (`collected_context`);
+/// with pieces, the transcript can't open or close theirs.
+fn transcript_with_pieces(pieces: &[ContextPiece], transcription: &str) -> String {
+    let part = prompt_frame::defuse_material(transcription);
     if pieces.is_empty() {
         return part;
     }
@@ -241,14 +223,12 @@ fn transcript_with_selection(
 /// prompt, so a context text can never be taken for the placeholder. A
 /// spoken instruction is the last of the instructions, at the end. Neither
 /// the transcript nor the context can fake a spoken instruction. The
-/// selected text, if one goes along, comes in its tags right before the
-/// transcript, in place of `${output}`; the pieces follow the transcript
-/// in its place, and their explanation the context.
+/// pieces follow the transcript in place of `${output}`, and their
+/// explanation the context.
 pub fn single_message_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
-    selection: Option<RequestSelection<'_>>,
     pieces: &[ContextPiece],
     transcription: &str,
 ) -> String {
@@ -258,12 +238,11 @@ pub fn single_message_request(
         &prompt_with_context(
             &prompt.replace(
                 prompt_frame::OUTPUT_PLACEHOLDER,
-                &transcript_with_selection(selection, pieces, transcription),
+                &transcript_with_pieces(pieces, transcription),
             ),
             context.as_deref(),
         ),
         spoken_instruction,
-        InstructionFraming::Block,
         !pieces.is_empty(),
     )
 }
@@ -407,7 +386,6 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
     let material = reply_check::Material {
         transcript: request.text,
         spoken_instruction: instruction,
-        selection: context.and_then(|block| block.selected_text.as_deref()),
         alone: reply_check::stands_alone(request.text, instruction, context),
         context,
     };
@@ -423,8 +401,8 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
     })
 }
 
-/// The checks of an answer's `text`, judged by the `material` it was given,
-/// the selection included: a reply that's blank once cleaned is no better
+/// The checks of an answer's `text`, judged by the `material` it was given:
+/// a reply that's blank once cleaned is no better
 /// than none, nor is one that is no text at all (`reply_check`).
 pub fn checked(
     text: String,
@@ -550,22 +528,10 @@ async fn asked<M: Model>(
 
 /// The parts of the text `request` carries: what was spoken and each text
 /// piece, each by itself, where the dictation has text pieces
-/// (`ContextBlock::text_parts`), else what was dictated as one part; then
-/// the selection a spoken instruction reworks (`selected_text`); none for
-/// an instruction alone. The text pieces worked on last
+/// (`ContextBlock::text_parts`), else what was dictated as one part; none
+/// for an instruction alone. The text pieces worked on last
 /// (`TextPart::is_last_text`) aren't among them: [`last_text_of`].
 fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
-    let rework = request.context.and_then(|block| {
-        block
-            .request_selection()
-            .filter(|selection| selection.reworks)
-            .map(|selection| llm_request::Part {
-                kind: llm_request::PartKind::Selected {
-                    app: block.selection_app.as_deref(),
-                },
-                text: selection.text,
-            })
-    });
     let in_parts = request
         .context
         .map_or(&[][..], |block| block.text_parts.as_slice());
@@ -574,7 +540,6 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
             .iter()
             .filter(|part| !part.is_last_text())
             .map(danywhere_core::context_collection::TextPart::for_request)
-            .chain(rework)
             .collect();
         // The text pieces worked on last stand for the text, which is
         // them joined: nothing else was dictated.
@@ -582,11 +547,13 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
             return in_parts;
         }
     }
-    let spoken = (!is_blank_transcription(request.text)).then_some(llm_request::Part {
-        kind: llm_request::PartKind::Spoken,
-        text: request.text,
-    });
-    spoken.into_iter().chain(rework).collect()
+    (!is_blank_transcription(request.text))
+        .then_some(llm_request::Part {
+            kind: llm_request::PartKind::Spoken,
+            text: request.text,
+        })
+        .into_iter()
+        .collect()
 }
 
 /// The text pieces worked on last that `request` carries
@@ -603,8 +570,10 @@ fn last_text_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
 
 /// The word lists' terms `request` carries in its section `known_terms`,
 /// on every way: those near its text, its text pieces, the disabled ones an
-/// instruction alone takes along ([`last_text_of`]) or the spoken
-/// instruction (`known_terms_choice`), so that a right name that only looks
+/// instruction alone takes along ([`last_text_of`]), the selection an old
+/// entry kept where its instruction reworks it
+/// (`ContextBlock::kept_selection`), or the spoken instruction
+/// (`known_terms_choice`), so that a right name that only looks
 /// a little like an entry never meets that entry; none, and no section,
 /// where nothing is near one. The choice runs on a thread for blocking
 /// work, so that a cancel or the time limit end the wait for a long text
@@ -621,6 +590,13 @@ async fn terms_for<M: Model>(
         .iter()
         .chain(last_text_of(request).iter())
         .map(|part| part.text.to_string())
+        .chain(
+            request
+                .context
+                .and_then(|block| block.kept_selection.as_ref())
+                .and_then(|kept| kept.reworked())
+                .map(str::to_string),
+        )
         .chain(spoken_instruction.map(str::to_string))
         .collect();
     let terms = request.known_terms.to_vec();
@@ -639,23 +615,11 @@ async fn terms_for<M: Model>(
     }
 }
 
-/// The pieces of context `request` carries: the collected ones, and the
-/// selection where it only helps to understand the text, as the last.
+/// The pieces of context `request` carries: the collected ones.
 fn pieces_of(request: &Request<'_>) -> Vec<ContextPiece> {
-    let Some(block) = request.context else {
-        return Vec::new();
-    };
-    let mut pieces = block.pieces.clone();
-    if let Some(selection) = block
-        .request_selection()
-        .filter(|selection| !selection.reworks)
-    {
-        pieces.push(ContextPiece {
-            text: selection.text.to_string(),
-            app: block.selection_app.clone(),
-        });
-    }
-    pieces
+    request
+        .context
+        .map_or_else(Vec::new, |block| block.pieces.clone())
 }
 
 /// [`asked`] in the fixed form (`llm_request`): with the schema of the
@@ -928,12 +892,10 @@ async fn asked_in_its_own_form<M: Model>(
     let provider_id = model.provider_id();
     let terms = terms_for(request, spoken_instruction, model).await;
     let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
-    let selection = context.and_then(ContextBlock::request_selection);
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
     let for_history = prompt_frame::with_spoken_instruction_carrying(
         request.instructions,
         spoken_instruction,
-        InstructionFraming::Block,
         !pieces.is_empty(),
     );
 
@@ -943,7 +905,6 @@ async fn asked_in_its_own_form<M: Model>(
             &prompt,
             context.map(|c| c.system.as_str()),
             spoken_instruction,
-            selection,
             pieces,
             transcription,
         );
@@ -986,7 +947,6 @@ async fn asked_in_its_own_form<M: Model>(
         &prompt,
         context.map(|c| c.legacy.as_str()),
         spoken_instruction,
-        selection,
         pieces,
         transcription,
     );
@@ -1103,12 +1063,10 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 /// which goes without the frame: nothing of such a request is fixed before
 /// its dictation.
 ///
-/// Two requests begin otherwise than this, and are read from where they
-/// differ: one with terms near its text or words a word list replaced,
-/// which go into the section of the terms after the prompts, and a rework
-/// of the selected text, whose frame differs in one sentence
-/// (`prompt_frame::frame_text`). The app's own warm-up
-/// (`model_warmup::warmup_system`) has the same two.
+/// A request with terms near its text or words a word list replaced begins
+/// otherwise than this, and is read from where it differs: those go into
+/// the section of the terms after the prompts. The app's own warm-up
+/// (`model_warmup::warmup_system`) has the same.
 pub fn warm_up_system(job: &Job) -> Option<String> {
     let instructions = instructions_of(job);
     if instructions.trim().is_empty() || prompt_frame::uses_output_placeholder(&instructions) {

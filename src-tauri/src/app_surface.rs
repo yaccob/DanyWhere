@@ -10,7 +10,6 @@ use crate::overlay;
 use crate::tray;
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::notices::Notice;
-use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::surface::Surface;
 use danywhere_core::transcription_coordinator::{
@@ -143,9 +142,6 @@ impl Surface for AppSide {
     }
     fn set_dictation_context(&self, sends: bool) {
         overlay::set_dictation_context(&self.0, sends);
-    }
-    fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
-        overlay::set_dictation_selection(&self.0, selection);
     }
     fn set_waiting_keys(&self, keys: u32) {
         overlay::set_waiting_keys(&self.0, keys);

@@ -353,31 +353,10 @@ fn nothing_to_work_on(text: &str, instruction: Option<&str>) -> bool {
     text.trim().is_empty() && instruction.is_none_or(|instruction| instruction.trim().is_empty())
 }
 
-/// DanyWhere: the query History's wand post-processes `transcript` of
-/// `entry` with: its window and its selection (`selected_text`) when it was
-/// dictated with context, as the dictation sent them; the selection
-/// reworked again when `transcript` is empty and a spoken `instruction`
-/// comes (`dictation_context::redo_query`).
-fn post_process_again_query(
-    entry: &HistoryEntry,
-    transcript: &str,
-    replacements: Vec<danywhere_core::dictation_context::WordReplacement>,
-    instruction: Option<&str>,
-    with_context: bool,
-) -> danywhere_core::dictation_context::ContextQuery {
-    danywhere_core::dictation_context::redo_query(
-        entry,
-        replacements,
-        with_context,
-        transcript,
-        instruction,
-    )
-}
-
 /// DanyWhere: what History's wand keeps once it post-processed `entry`:
 /// the earlier entries that went along as context (`context_entry_ids`),
-/// when it was dictated with context, and that its selection left the
-/// computer (`selection_sent`), as "Transcribe Again" and the redos keep it;
+/// when it was dictated with context, and that the selection it kept from a
+/// build before left the computer (`selection_sent`), as "Transcribe Again" and the redos keep it;
 /// and, dictated with context or not, what became of its context
 /// (`context_outcome`: how many went along and from where, or why none).
 fn record_what_went_along(
@@ -1166,7 +1145,8 @@ impl TranscriptionJobManager {
         };
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context (`dictation_context`),
-        // and the selection it was dictated with (`selected_text`).
+        // and the selection an older build kept with it, as the last piece
+        // (`dictation_context::redo_query`).
         let with_context = post_process && entry.window_context.context_requested;
         if let [part] = parts.as_mut_slice() {
             part.text = text.clone();
@@ -1180,8 +1160,6 @@ impl TranscriptionJobManager {
             &entry,
             word_replacements.clone(),
             with_context,
-            &joined,
-            instruction.as_deref(),
         )
         .with_dictation_language(
             language
@@ -1235,7 +1213,10 @@ impl TranscriptionJobManager {
         }
         let post_process_failure = processed.post_process_failure.clone();
         let context_entry_ids = processed.context_entry_ids.clone();
-        let selection_sent = processed.selection_sent.is_some();
+        let selection_sent = danywhere_core::dictation_context::kept_selection_went(
+            &context_query,
+            &processed.pieces_sent,
+        );
         // DanyWhere: what became of its context in this post-processing;
         // none was looked for when the job didn't post-process.
         let context_outcome = processed.context_outcome.clone();
@@ -1353,7 +1334,7 @@ impl TranscriptionJobManager {
             Vec::new()
         };
         let context_query =
-            post_process_again_query(entry, transcript, replacements, instruction, with_context)
+            danywhere_core::dictation_context::redo_query(entry, replacements, with_context)
                 .with_pieces(pieces)
                 .with_text_parts(text_parts);
         let settings = match run {
@@ -1403,7 +1384,10 @@ impl TranscriptionJobManager {
             entry,
             with_context,
             &processed.context_entry_ids,
-            processed.selection_sent.is_some(),
+            danywhere_core::dictation_context::kept_selection_went(
+                &context_query,
+                &processed.pieces_sent,
+            ),
             processed.context_outcome.as_ref(),
         );
         // The result goes onto the stack as it is now.

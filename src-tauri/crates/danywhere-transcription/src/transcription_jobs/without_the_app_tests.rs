@@ -93,7 +93,15 @@ impl JobPostProcessing for FakePostProcessing {
         spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
-        self.pieces.lock().unwrap().push(context.pieces.clone());
+        // The pieces its block carries, the selection an entry from a build
+        // before kept last (`collected_context::context_found_with_pieces`).
+        let carried: Vec<danywhere_core::collected_context::ContextPiece> = context
+            .pieces
+            .iter()
+            .chain(&context.kept_selection)
+            .cloned()
+            .collect();
+        self.pieces.lock().unwrap().push(carried.clone());
         self.text_parts
             .lock()
             .unwrap()
@@ -118,9 +126,13 @@ impl JobPostProcessing for FakePostProcessing {
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
-            selection_sent: None,
             context_outcome: self.context_outcome.clone(),
-            pieces_sent: Vec::new(),
+            // What its block carried went along where it gave a text.
+            pieces_sent: if self.answer.is_some() {
+                carried
+            } else {
+                Vec::new()
+            },
         }
     }
 }
@@ -618,6 +630,79 @@ fn the_wand_sends_the_pieces_the_entry_keeps() {
     // The entry keeps them; the other gains none.
     assert_eq!(built.history.entry_pieces(built.entry_id).unwrap(), kept);
     assert!(built.history.entry_pieces(without).unwrap().is_empty());
+}
+
+/// DanyWhere: the wand sends the selection an entry from a build before
+/// kept as its last piece, with its application, where the entry was
+/// dictated with context, and History notes it as sent; one dictated
+/// without sends none and stays unsent.
+#[test]
+fn the_wand_sends_the_selection_an_entry_kept_as_its_last_piece() {
+    use danywhere_core::collected_context::ContextPiece;
+    let selection = danywhere_core::history_entry::EntrySelection {
+        text: "Hättest du Donnerstag Zeit?".to_string(),
+        chars: 27,
+        truncated: true,
+        app_name: Some("Mail".to_string()),
+        sent_at: None,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    let without = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "hello again".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+    built
+        .history
+        .record_entry_context(built.entry_id, None, &[], Some(&[]))
+        .expect("context");
+    for id in [built.entry_id, without] {
+        built
+            .history
+            .record_entry_selection(id, &selection)
+            .expect("selection");
+    }
+    for id in [built.entry_id, without] {
+        built.jobs.reprocess(id, ReprocessMode::PostProcess, None);
+        assert_eq!(
+            states_until_done(&built.events, id),
+            vec![Queued, PostProcessing, Finished]
+        );
+    }
+    assert_eq!(
+        *post.pieces.lock().unwrap(),
+        vec![
+            vec![ContextPiece {
+                text: "Hättest du Donnerstag Zeit?".to_string(),
+                app: Some("Mail".to_string()),
+            }],
+            Vec::new()
+        ]
+    );
+    let sent_at = |id: i64| {
+        danywhere_core::runtime::block_on(built.history.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry")
+            .selection
+            .expect("its selection")
+            .sent_at
+    };
+    assert!(sent_at(built.entry_id).is_some());
+    assert_eq!(sent_at(without), None);
+    // Neither entry keeps it among its pieces.
+    assert!(built
+        .history
+        .entry_pieces(built.entry_id)
+        .unwrap()
+        .is_empty());
 }
 
 /// DanyWhere: a "Transcribe Again" that fails because the server didn't

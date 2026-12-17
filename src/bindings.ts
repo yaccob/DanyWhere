@@ -2150,6 +2150,16 @@ async getSelectionOnRequest() : Promise<boolean> {
     return await TAURI_INVOKE("get_selection_on_request");
 },
 /**
+ * DanyWhere's own window has `text` selected now. Linux's primary
+ * selection on Wayland names no owner, so this is how a request for "Add
+ * to Text" or "Add to Context" tells a selection in this window from
+ * another program's (`danywhere_platform::selected_text::OwnWindowSelection`).
+ * Kept as a hash; never logged.
+ */
+async noteOwnSelection(text: string) : Promise<void> {
+    await TAURI_INVOKE("note_own_selection", { text });
+},
+/**
  * Both collections, each in its order, with their tallies and why the
  * file couldn't be used, if it couldn't.
  */
@@ -2652,7 +2662,6 @@ noticesChanged: NoticesChanged,
 overlayDictationContext: OverlayDictationContext,
 overlayDictationInstruction: OverlayDictationInstruction,
 overlayDictationProfile: OverlayDictationProfile,
-overlayDictationSelection: OverlayDictationSelection,
 overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
@@ -2702,7 +2711,6 @@ noticesChanged: "notices-changed",
 overlayDictationContext: "overlay-dictation-context",
 overlayDictationInstruction: "overlay-dictation-instruction",
 overlayDictationProfile: "overlay-dictation-profile",
-overlayDictationSelection: "overlay-dictation-selection",
 overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
@@ -3388,6 +3396,13 @@ export type CollectedNotice =
  */
 { kind: "added"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
+ * The application gave nothing, and a piece of `chars` characters
+ * was taken from the clipboard, which another program put there, and
+ * added to `role`'s collection; `pieces` there are in it now
+ * (`SelectionAnswer::FromClipboard`).
+ */
+{ kind: "added_from_clipboard"; chars: number; pieces: number; role: Role } | 
+/**
  * The newest piece, of `chars` characters from `app`, was removed from
  * `role`'s collection; `pieces` are left in it (0: it is empty).
  */
@@ -3485,7 +3500,9 @@ export type DeliveryWay =
  */
 "copied" | 
 /**
- * Left on the clipboard so the selection that went along stays.
+ * Left on the clipboard so the selection that went along stays: only
+ * an entry from a build that sent the selection along has it, and
+ * History still says so for it. No dictation goes this way now.
  */
 "selection_kept" | 
 /**
@@ -3696,19 +3713,6 @@ failed_requests?: FailedRequest[];
  */
 server_needed?: ServerNeeded | null }
 /**
- * DanyWhere: the text selected when the dictation in progress started
- * (`selected_text`), as the overlay shows it next to its speech bubble.
- */
-export type DictationSelection = { 
-/**
- * Its length in characters, before it was cut.
- */
-chars: number; 
-/**
- * It was cut to `text_selection::CHAR_LIMIT` characters.
- */
-truncated: boolean }
-/**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
  * started it to answer the service). It never inserts an earlier dictation
@@ -3916,8 +3920,10 @@ export type EntryContextOutcome =
  */
 { kind: "too_old"; scope: ContextScope; age_minutes: number; limit_minutes: number } | 
 /**
- * A spoken instruction reworked the selected text, which takes no
- * earlier dictations along.
+ * A spoken instruction reworked the selected text, which took no
+ * earlier dictations along: an entry from a build that sent the
+ * selection along, and the redo of such an entry's rework, which works
+ * on the selection it kept (`collected_context::context_found_with_pieces`).
  */
 { kind: "rework" }
 /**
@@ -5068,6 +5074,21 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  */
 "no_primary_selection" | 
 /**
+ * A password manager marked the selection as a password
+ * (`NoSelection::MarkedSecret`).
+ */
+"marked_secret" | 
+/**
+ * The program in front runs as administrator
+ * (`NoSelection::RunsAsAdministrator`).
+ */
+"runs_as_administrator" | 
+/**
+ * Nothing could be read here: copy first, then press again
+ * (`NoSelection::CopyFirst`).
+ */
+"copy_first" | 
+/**
  * The text is the newest piece already, from a reader whose
  * selections may be old (`SelectionOnRequest::keeps_old_selections`).
  */
@@ -5432,10 +5453,6 @@ export type OverlayDictationInstruction = DictationInstruction | null
  * while the defaults apply.
  */
 export type OverlayDictationProfile = OverlayProfile | null
-/**
- * The text selected when the dictation in progress started; `None`: none.
- */
-export type OverlayDictationSelection = DictationSelection | null
 /**
  * DanyWhere: a notice on the overlay is over and gives the running
  * recording's overlay back (`danywhere_core::dictation_state::notice_return`):
@@ -5955,7 +5972,8 @@ app_name?: string | null;
 text: string; 
 /**
  * The end's "Append" text that followed it, in its syntax
- * (`append_text`); empty: none. A reworked selection takes none.
+ * (`append_text`); empty: none, as for an entry of a build before
+ * whose spoken instruction reworked a selection.
  * Always written, as the frontend's type has it.
  */
 append_text?: string; 
@@ -6265,16 +6283,18 @@ uncovered_bindings: string[];
  */
 recorder_blocked: boolean }
 /**
- * What a post-processing does with the selection.
+ * What a post-processing did with the selection, as History keeps it with
+ * the step (`history_versions`): a build before's, or a redo's of an entry
+ * that kept one ([`kept_selection_use`]). A dictation never sets it now.
  */
 export type SelectionUse = 
 /**
- * It goes along as context for the dictation.
+ * It went along as context for the dictation.
  */
 "context" | 
 /**
- * It is the text to work on: the dictation is a spoken instruction
- * alone, and the result replaces the selection.
+ * It was the text to work on: the dictation was a spoken instruction
+ * alone, and the result replaced the selection.
  */
 "rework"
 /**
@@ -7450,9 +7470,11 @@ provider?: string | null;
  */
 instruction?: string | null; 
 /**
- * DanyWhere: for an AI step, the selected text it ran with, and what
- * for (`selected_text`); `None` without one, or before it was
- * recorded. Left out of the column when `None`.
+ * DanyWhere: for an AI step that sent a selection along, what for: a
+ * build before's, or a redo's of an entry that kept one, which sends it
+ * as its last piece (`dictation_context::KeptSelection`); `None`
+ * without one, and for every dictation of today, which reads no
+ * selection. Left out of the column when `None`.
  */
 selection?: SelectionUse | null; 
 /**

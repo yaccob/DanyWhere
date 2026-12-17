@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex};
 use super::*;
 use crate::input::EnigoState;
 use crate::platform_host::{ClipboardImage, PlatformHost};
-use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings::SettingsFile;
 use danywhere_core::settings_access::SettingsAccess;
 
@@ -105,9 +104,6 @@ impl PlatformHost for X11Host {
     }
     fn app_identifier(&self) -> String {
         self.fake.app_identifier()
-    }
-    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
-        self.fake.show_read_selection(session, shown)
     }
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
         self.fake.own_keys()

@@ -44,26 +44,6 @@ pub enum FromInputMethod {
         #[serde(default)]
         mods: u64,
     },
-    /// The answer to `selection` with this `id`: the selected range of the
-    /// text field that has the input method, in UTF-16 code units
-    /// (`location` -1: the field tells none), and its text when the field
-    /// gives it.
-    Selection {
-        id: u64,
-        #[serde(default)]
-        ok: bool,
-        #[serde(default)]
-        client: Option<String>,
-        #[serde(default)]
-        location: Option<i64>,
-        #[serde(default)]
-        length: Option<u64>,
-        #[serde(default)]
-        text: Option<String>,
-        /// `no_client` or `error` when `ok` is false.
-        #[serde(default)]
-        reason: Option<String>,
-    },
     /// A type this app doesn't know (a newer input method).
     #[serde(other)]
     Unknown,
@@ -81,17 +61,9 @@ pub struct CatchKey {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ToInputMethod {
-    /// Insert `text` into the text field that has the input method; with
-    /// `after_selection`, right after the field's selection, which stays.
-    Insert {
-        id: u64,
-        text: String,
-        #[serde(skip_serializing_if = "is_false")]
-        after_selection: bool,
-    },
-    /// Answer with the selection of the text field that has the input
-    /// method.
-    Selection { id: u64 },
+    /// Insert `text` into the text field that has the input method, at
+    /// its insertion point, replacing what the field has selected.
+    Insert { id: u64, text: String },
     /// The keyboard layout for typing while its source is selected; `None`
     /// clears it.
     Layout { source: Option<String> },
@@ -108,23 +80,12 @@ pub enum ToInputMethod {
         #[serde(skip_serializing_if = "Option::is_none")]
         hold_ms: Option<u64>,
     },
-    /// Stage 2: insert `text` (with `after_selection` as for `Insert`),
-    /// then let the held key through.
+    /// Stage 2: insert `text` as for `Insert`, then let the held key
+    /// through.
     #[allow(dead_code)]
-    Release {
-        id: u64,
-        text: String,
-        #[serde(skip_serializing_if = "is_false")]
-        after_selection: bool,
-    },
+    Release { id: u64, text: String },
     /// Exit (the app replaces the bundle).
     Quit,
-}
-
-/// Whether `value` is false: `after_selection` is left out unless set, as
-/// the protocol's examples have it.
-fn is_false(value: &bool) -> bool {
-    !*value
 }
 
 /// One received line as a message; `None` for an empty line or one that
@@ -264,7 +225,6 @@ mod tests {
             to_line(&ToInputMethod::Insert {
                 id: 7,
                 text: "…".into(),
-                after_selection: false,
             }),
             "{\"type\":\"insert\",\"id\":7,\"text\":\"…\"}\n"
         );
@@ -320,7 +280,6 @@ mod tests {
             to_line(&ToInputMethod::Release {
                 id: 9,
                 text: "…".into(),
-                after_selection: false,
             }),
             "{\"type\":\"release\",\"id\":9,\"text\":\"…\"}\n"
         );
@@ -328,84 +287,10 @@ mod tests {
     }
 
     #[test]
-    fn insert_after_the_selection_as_in_the_protocol() {
-        assert_eq!(
-            to_line(&ToInputMethod::Insert {
-                id: 7,
-                text: "…".into(),
-                after_selection: true,
-            }),
-            "{\"type\":\"insert\",\"id\":7,\"text\":\"…\",\"after_selection\":true}\n"
-        );
-        assert_eq!(
-            to_line(&ToInputMethod::Release {
-                id: 9,
-                text: "…".into(),
-                after_selection: true,
-            }),
-            "{\"type\":\"release\",\"id\":9,\"text\":\"…\",\"after_selection\":true}\n"
-        );
-    }
-
-    #[test]
-    fn selection_request_as_in_the_protocol() {
-        assert_eq!(
-            to_line(&ToInputMethod::Selection { id: 11 }),
-            "{\"type\":\"selection\",\"id\":11}\n"
-        );
-    }
-
-    #[test]
-    fn selection_answers_from_the_protocol() {
-        assert_eq!(
-            parse_line(
-                r#"{"type":"selection","id":11,"ok":true,"client":"com.apple.TextEdit","location":0,"length":40,"text":"…"}"#
-            ),
-            Some(FromInputMethod::Selection {
-                id: 11,
-                ok: true,
-                client: Some("com.apple.TextEdit".into()),
-                location: Some(0),
-                length: Some(40),
-                text: Some("…".into()),
-                reason: None,
-            })
-        );
-        assert_eq!(
-            parse_line(r#"{"type":"selection","id":11,"ok":false,"reason":"no_client"}"#),
-            Some(FromInputMethod::Selection {
-                id: 11,
-                ok: false,
-                client: None,
-                location: None,
-                length: None,
-                text: None,
-                reason: Some("no_client".into()),
-            })
-        );
-        // A field that tells no range.
-        assert_eq!(
-            parse_line(
-                r#"{"type":"selection","id":12,"ok":true,"client":"x","location":-1,"length":0}"#
-            ),
-            Some(FromInputMethod::Selection {
-                id: 12,
-                ok: true,
-                client: Some("x".into()),
-                location: Some(-1),
-                length: Some(0),
-                text: None,
-                reason: None,
-            })
-        );
-    }
-
-    #[test]
     fn a_text_with_line_breaks_stays_one_line() {
         let line = to_line(&ToInputMethod::Insert {
             id: 1,
             text: "first\nsecond\r\nthird\u{2028}".into(),
-            after_selection: false,
         });
         assert_eq!(line.matches('\n').count(), 1);
         assert!(line.ends_with('\n'));

@@ -673,7 +673,8 @@
           "set": "Failed to set shortcut: {{error}}"
         },
         "noKeys": "None",
-        "notOnThisSystem": "Doesn't work on this system yet: DanyWhere can't read the selected text here."
+        "notOnThisSystem": "Doesn't work on this system yet: DanyWhere can't read the selected text here.",
+        "notInThisSession": "Doesn't work in this desktop session: it doesn't let DanyWhere read the highlighted text (GNOME under Wayland)."
       },
       "language": {
         "title": "Language",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
       "emptyWithoutKeys": "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
+      "notInThisSession": "Adding pieces doesn't work in this desktop session: it doesn't let DanyWhere read the text you highlighted. That is so in GNOME under Wayland; under X11 and in KDE Plasma, Sway and other Wayland desktops it works.",
+      "linuxPrimary": "On Linux, adding takes the text you highlighted last. Under Wayland it can't tell which app that text comes from: Excluded Apps don't apply there, and only a selection in DanyWhere's own window is known as its own. A password your password manager copied is never taken.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2913,6 +2916,8 @@
       "addedToText": "To the text: {{chars}} · {{pieces}}",
       "addedToContextFrom": "To the context from {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "To the context: {{chars}} · {{pieces}}",
+      "addedToTextFromClipboard": "To the text from the clipboard: {{chars}} · {{pieces}}",
+      "addedToContextFromClipboard": "To the context from the clipboard: {{chars}} · {{pieces}}",
       "removedAll": "Removed {{pieces}} · the text and the context are empty",
       "empty": "No pieces yet",
       "notAdded": "Nothing added: the pieces can't be saved",
@@ -2926,8 +2931,11 @@
       "unavailable": "Adding pieces isn't available here yet",
       "reading": "Reading the selection …",
       "appChanged": "Nothing added: another app came to the front",
-      "noPrimarySelection": "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "noPrimarySelection": "Nothing added: this desktop lets no app read the selection; only an X11 session or another desktop helps",
+      "markedSecret": "Nothing added: a password manager marked the selection as a password",
       "alreadyAdded": "Not added again: this text is already the newest piece",
+      "runsAsAdministrator": "Nothing read: this program runs as administrator",
+      "copyFirst": "No selection could be read here. Copy the text first, then press again.",
       "removedFromTextApp": "Removed from the text ({{app}}): {{chars}} · {{pieces}} left",
       "removedFromText": "Removed from the text: {{chars}} · {{pieces}} left",
       "removedLastFromTextApp": "Removed from the text ({{app}}): {{chars}} · the text is empty",

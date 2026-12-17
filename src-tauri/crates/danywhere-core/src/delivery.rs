@@ -568,7 +568,7 @@ fn paste_last_into<P: PasteLastPorts>(
     } else {
         None
     };
-    let outcome = match input_method.insert(&with_append, false) {
+    let outcome = match input_method.insert(&with_append) {
         Ok(inserted) => {
             info!(
                 "Inserted the last transcript through DanyWhere's input method (into {:?}).",

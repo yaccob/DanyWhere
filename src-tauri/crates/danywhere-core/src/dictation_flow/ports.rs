@@ -20,7 +20,7 @@ use crate::dictation_context::{
 use crate::dictation_flow::in_progress::{DictationInProgress, DictationNote};
 use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
-use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith};
+use crate::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
 use crate::history_versions::PostProcessed;
 use crate::insertion::{InputMethod, PasteOutcome};
 use crate::notices::Notice;
@@ -29,7 +29,6 @@ use crate::post_processing::ProcessedTranscription;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
-use crate::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use crate::transcript_text::WordListMatch;
 use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
@@ -532,13 +531,6 @@ pub trait History {
         entry_id: i64,
         outcome: Option<&EntryContextOutcome>,
     ) -> anyhow::Result<()>;
-    /// Stores what the entry keeps of the selection
-    /// (`HistoryManager::record_entry_selection`).
-    fn record_entry_selection(
-        &self,
-        entry_id: i64,
-        selection: &EntrySelection,
-    ) -> anyhow::Result<()>;
     /// DanyWhere: stores the collected context's `pieces` that went along
     /// with the entry's post-processing, in their order
     /// (`HistoryManager::record_entry_pieces`).
@@ -685,16 +677,6 @@ pub trait Deliver {
     /// input method found no link or no text field and the text then waits
     /// for the "Insert Last Dictation" service.
     fn app_to_restart_for_input_method(&self) -> Option<String>;
-    /// DanyWhere: where the cursor is now, compared with the selection read
-    /// when the dictation started at `anchor` (`selected_text::cursor_at_end`).
-    /// Asked only when that selection went along.
-    fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd;
-    /// DanyWhere: collapses the selection at `anchor` to its end, so the
-    /// text goes after it (`selected_text::collapse_to_end`).
-    fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed;
-    /// DanyWhere: whether the application the selection at `anchor` was
-    /// read in is in front now (`selected_text::read_app_in_front`).
-    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool;
 }
 
 /// What the overlay shows.
@@ -803,9 +785,6 @@ pub trait Report {
 
 /// The dictation's session.
 pub trait Session {
-    /// DanyWhere: whether DanyWhere may read other applications with
-    /// `settings`, the dictation's (`AccessibilityState::can_read_windows`).
-    fn can_read_windows(&self, settings: &AppSettings) -> bool;
     /// Escape was pressed since the recording ended.
     fn cancelled(&self) -> bool;
     /// No newer dictation has taken the overlay and tray since.
@@ -817,17 +796,6 @@ pub trait Session {
     /// that the app is one the settings exclude from context, or nothing
     /// (`window_capture::take_capture`).
     fn take_window(&self) -> FrontCapture;
-    /// DanyWhere: the text selected when the recording started, once read
-    /// (`selected_text::take`, which waits up to a second for a read under
-    /// way: off the async runtime's workers); `None` when there was none, or
-    /// no read.
-    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send;
-    /// DanyWhere: the dictation is done with its selection
-    /// (`selected_text::done_with`): a read nobody took is no longer waited
-    /// for, so no ⌘C comes after the dictation ended. Every end calls it: as
-    /// soon as it knows that nothing takes the selection, or once the text
-    /// went in.
-    fn discard_selection(&self);
     /// Runs `run` off the async runtime, on a thread of its own. The ports
     /// it uses there carry the dictation's settings, so its sounds and
     /// notices follow the dictation's profile.

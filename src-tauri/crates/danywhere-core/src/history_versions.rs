@@ -108,11 +108,13 @@ pub struct VersionStep {
     /// typed in History; `None` without one, or before it was recorded.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub instruction: Option<String>,
-    /// DanyWhere: for an AI step, the selected text it ran with, and what
-    /// for (`selected_text`); `None` without one, or before it was
-    /// recorded. Left out of the column when `None`.
+    /// DanyWhere: for an AI step that sent a selection along, what for: a
+    /// build before's, or a redo's of an entry that kept one, which sends it
+    /// as its last piece (`dictation_context::KeptSelection`); `None`
+    /// without one, and for every dictation of today, which reads no
+    /// selection. Left out of the column when `None`.
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub selection: Option<crate::prompt_frame::SelectionUse>,
+    pub selection: Option<crate::text_selection::SelectionUse>,
     /// DanyWhere: for an AI step, the request it sent to the language
     /// model, word for word (user, 2026-12-06); `None` before it was
     /// recorded. Left out of the column when `None`.
@@ -312,7 +314,9 @@ pub struct AiStepDetails {
     pub provider: Option<String>,
     pub model: Option<String>,
     pub instruction: Option<String>,
-    pub selection: Option<crate::prompt_frame::SelectionUse>,
+    /// The selection an entry of a build before kept, where the step's
+    /// request carried it, and what for.
+    pub selection: Option<crate::text_selection::SelectionUse>,
     pub request: Option<SentRequest>,
     /// What a DanyWhere server had to do with it (`post_process_place`):
     /// it ran the step, or it was to and this computer did. `None`: no

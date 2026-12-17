@@ -27,7 +27,7 @@ use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
 use danywhere_core::history_entry::HistoryEntry;
-use danywhere_core::history_entry::{EntrySelection, SpokenInstruction, TranscribedWith};
+use danywhere_core::history_entry::{SpokenInstruction, TranscribedWith};
 use danywhere_core::history_versions::PostProcessed;
 use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use danywhere_core::insertion::PasteOutcome;
@@ -37,9 +37,7 @@ use danywhere_core::notices::Notice;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
-use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
-use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use danywhere_core::transcription_coordinator::{FlowStep, TranscriptionCoordinator};
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
@@ -186,16 +184,6 @@ pub struct Script {
     pub instruction: Result<String, String>,
     /// The language the instruction was transcribed in.
     pub instruction_language: Option<LanguageDecision>,
-    /// DanyWhere: the text selected when the recording started, as read
-    /// (`selected_text`); `None`: nothing was selected, or nothing read.
-    pub selection: Option<SelectedText>,
-    /// Where the cursor is when the text goes in, compared with that
-    /// selection.
-    pub cursor_at_end: CursorAtEnd,
-    /// What collapsing the selection to its end gives.
-    pub collapsed: Collapsed,
-    /// The application the selection was read in is in front at the end.
-    pub selection_app_in_front: bool,
     /// DanyWhere: saving the recording fails with this error once it is
     /// written (a full disk, say), so it isn't saved and checked (review of
     /// 2026-12-05, finding 24).
@@ -341,10 +329,6 @@ impl Default for Script {
             hold_transcription: None,
             instruction: Ok("translate it into Polish".to_string()),
             instruction_language: None,
-            selection: None,
-            cursor_at_end: CursorAtEnd::default(),
-            collapsed: Collapsed::default(),
-            selection_app_in_front: true,
             recording_save_fails: None,
             entry_save_fails: None,
             hold_recording_save: None,
@@ -406,9 +390,10 @@ pub enum Event {
         post_process: bool,
         with_window: bool,
     },
-    /// DanyWhere: that request goes with the selected text, for this use
-    /// (recorded only when it has one).
-    SelectionSent(SelectionUse),
+    /// DanyWhere: that request goes with a selection an entry from a build
+    /// before kept (`ContextQuery::kept_selection`; recorded only when it
+    /// has one): a dictation never sends one.
+    SelectionSent,
     /// DanyWhere: that request goes with the dictation's language (recorded
     /// only when it has one).
     DictationLanguage(String),
@@ -445,14 +430,6 @@ pub enum Event {
     /// The "Append" value's key presses after an insertion through the
     /// input method.
     PressKeys(Vec<AppendKey>),
-    /// DanyWhere: the flow asked where the cursor is, compared with the
-    /// selection that went along.
-    CursorLookedAt,
-    /// The selection was collapsed to its end, the way given.
-    SelectionCollapsed(Collapsed),
-    /// The dictation was done with its selection (`discard_selection`;
-    /// recorded only when the script has one).
-    SelectionDiscarded,
     Overlay(Overlay),
     StopSound,
     InstructionSound,
@@ -482,8 +459,6 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
-    /// [`FakePorts::selection_calls`].
-    selection_calls: Mutex<Vec<&'static str>>,
     /// [`FakePorts::collected_told`].
     collected_told: Mutex<Vec<CollectedTold>>,
     /// [`FakePorts::text_told`].
@@ -674,7 +649,6 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
-            selection_calls: Mutex::default(),
             collected_told: Mutex::new(Vec::new()),
             text_told: Mutex::new(Vec::new()),
             name_check_told: Mutex::new(Vec::new()),
@@ -824,19 +798,6 @@ impl FakePorts {
     /// compare as a whole.
     pub fn texts_inserted(&self) -> usize {
         self.0.texts_inserted.load(Ordering::SeqCst)
-    }
-
-    /// Every call of the flow that asks for a selection (taking the one
-    /// read at the start, the cursor compared with it, collapsing it, its
-    /// application in front, whether DanyWhere may read other windows for
-    /// it), by name, in order; kept apart from the events, which tests
-    /// compare as a whole.
-    pub fn selection_calls(&self) -> Vec<&'static str> {
-        self.0.selection_calls.lock().unwrap().clone()
-    }
-
-    fn selection_call(&self, name: &'static str) {
-        self.0.selection_calls.lock().unwrap().push(name);
     }
 
     /// How often the flow asked whether the application in front needs a
@@ -1214,8 +1175,8 @@ impl PostProcess for FakePorts {
             with_window: context.window.is_some(),
         });
         self.checkpoint("post processing");
-        if let Some(selection) = &context.selection {
-            self.record(Event::SelectionSent(selection.used));
+        if context.kept_selection.is_some() {
+            self.record(Event::SelectionSent);
         }
         if let Some(language) = &context.dictation_language {
             self.record(Event::DictationLanguage(language.clone()));
@@ -1253,7 +1214,6 @@ impl PostProcess for FakePorts {
                     post_process_effort_refused_by: None,
                     post_process_server_fallback: false,
                     context_entry_ids: Vec::new(),
-                    selection_sent: None,
                     context_outcome: None,
                     pieces_sent: Vec::new(),
                 };
@@ -1522,14 +1482,6 @@ impl History for FakePorts {
             .record_context_outcome_quietly(entry_id, outcome)
     }
 
-    fn record_entry_selection(
-        &self,
-        entry_id: i64,
-        selection: &EntrySelection,
-    ) -> anyhow::Result<()> {
-        self.0.history.record_entry_selection(entry_id, selection)
-    }
-
     fn record_entry_pieces(
         &self,
         entry_id: i64,
@@ -1764,24 +1716,6 @@ impl Deliver for FakePorts {
         self.0.restart_asks.fetch_add(1, Ordering::SeqCst);
         self.script().app_to_restart.clone()
     }
-
-    fn cursor_at_end(&self, _anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
-        self.selection_call("cursor_at_end");
-        self.record(Event::CursorLookedAt);
-        self.script().cursor_at_end
-    }
-
-    fn collapse_selection(&self, _anchor: Option<&SelectionAnchor>) -> Collapsed {
-        self.selection_call("collapse_selection");
-        let collapsed = self.script().collapsed;
-        self.record(Event::SelectionCollapsed(collapsed));
-        collapsed
-    }
-
-    fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
-        self.selection_call("selection_app_in_front");
-        self.script().selection_app_in_front
-    }
 }
 
 impl Report for FakePorts {
@@ -1887,11 +1821,6 @@ impl Report for FakePorts {
 }
 
 impl Session for FakePorts {
-    fn can_read_windows(&self, settings: &AppSettings) -> bool {
-        self.selection_call("can_read_windows");
-        danywhere_platform::accessibility::state(settings).can_read_windows()
-    }
-
     fn cancelled(&self) -> bool {
         self.0.cancelled.load(Ordering::SeqCst)
     }
@@ -1913,17 +1842,6 @@ impl Session for FakePorts {
             FrontCapture::Excluded
         } else {
             script.window.clone().into()
-        }
-    }
-
-    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
-        self.selection_call("take_selection");
-        std::future::ready(self.script().selection.clone())
-    }
-
-    fn discard_selection(&self) {
-        if self.script().selection.is_some() {
-            self.record(Event::SelectionDiscarded);
         }
     }
 

@@ -160,7 +160,9 @@ pub enum DeliveryWay {
     Kept,
     /// "Copy Last Transcript" during the dictation: copied, not inserted.
     Copied,
-    /// Left on the clipboard so the selection that went along stays.
+    /// Left on the clipboard so the selection that went along stays: only
+    /// an entry from a build that sent the selection along has it, and
+    /// History still says so for it. No dictation goes this way now.
     SelectionKept,
     /// Not inserted: the application in front runs as administrator
     /// (Windows).
@@ -191,7 +193,8 @@ pub struct RecordedDelivery {
     /// application in front; without the end's "Append" text.
     pub text: String,
     /// The end's "Append" text that followed it, in its syntax
-    /// (`append_text`); empty: none. A reworked selection takes none.
+    /// (`append_text`); empty: none, as for an entry of a build before
+    /// whose spoken instruction reworked a selection.
     /// Always written, as the frontend's type has it.
     #[serde(default)]
     pub append_text: String,

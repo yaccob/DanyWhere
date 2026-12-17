@@ -33,9 +33,7 @@ use danywhere_core::dictation_flow::ports::{
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::dictation_snapshot::DictationSnapshot;
-use danywhere_core::history_entry::{
-    EntrySelection, HistoryEntry, SpokenInstruction, TranscribedWith,
-};
+use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
 use danywhere_core::history_versions::PostProcessed;
 use danywhere_core::insertion::{InputMethod, PasteOutcome};
 use danywhere_core::sound_type::SoundType;
@@ -49,7 +47,6 @@ use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::AppSettings;
-use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::transcription_coordinator::FlowStep;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
@@ -369,14 +366,6 @@ impl History for AppPorts {
         self.hm.record_context_outcome(entry_id, outcome)
     }
 
-    fn record_entry_selection(
-        &self,
-        entry_id: i64,
-        selection: &EntrySelection,
-    ) -> anyhow::Result<()> {
-        self.hm.record_entry_selection(entry_id, selection)
-    }
-
     fn record_entry_pieces(
         &self,
         entry_id: i64,
@@ -570,21 +559,6 @@ impl Deliver for AppPorts {
             danywhere_platform::window_capture::frontmost_app(),
         )
     }
-
-    fn cursor_at_end(&self, anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
-        danywhere_platform::selected_text::cursor_at_end(anchor)
-    }
-
-    fn collapse_selection(&self, anchor: Option<&SelectionAnchor>) -> Collapsed {
-        danywhere_platform::selected_text::collapse_to_end(
-            &super::platform::host(&self.app),
-            anchor,
-        )
-    }
-
-    fn selection_app_in_front(&self, anchor: Option<&SelectionAnchor>) -> bool {
-        danywhere_platform::selected_text::read_app_in_front(anchor)
-    }
 }
 
 impl AppPorts {
@@ -759,10 +733,6 @@ impl Report for AppPorts {
 }
 
 impl Session for AppPorts {
-    fn can_read_windows(&self, settings: &AppSettings) -> bool {
-        danywhere_platform::accessibility::state(settings).can_read_windows()
-    }
-
     fn warm_up_post_processing(&self) {
         // DanyWhere: a server that post-processes the dictation reads ahead
         // instead, or has nothing read ahead (`model_warmup::start_through`).
@@ -790,26 +760,6 @@ impl Session for AppPorts {
 
     fn take_window(&self) -> FrontCapture {
         danywhere_platform::window_capture::take_capture(self.session)
-    }
-
-    fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
-        let session = self.session;
-        async move {
-            // It waits up to `selected_text::TAKE_LIMIT`: not on a worker of
-            // the async runtime.
-            danywhere_core::runtime::spawn_blocking(move || {
-                danywhere_platform::selected_text::take(session)
-            })
-            .await
-            .unwrap_or_else(|e| {
-                log::warn!("Taking the dictation's selection failed: {e}");
-                None
-            })
-        }
-    }
-
-    fn discard_selection(&self) {
-        danywhere_platform::selected_text::done_with(self.session);
     }
 
     fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
@@ -955,11 +905,6 @@ pub fn begin_instruction(
             sends_collected,
         },
     );
-    // DanyWhere: a copy with ⌘C put off at the start comes now, while the
-    // same application is in front; only when the selection goes along.
-    if cut && sends_context {
-        danywhere_platform::selected_text::cut_came(session);
-    }
     cut
 }
 

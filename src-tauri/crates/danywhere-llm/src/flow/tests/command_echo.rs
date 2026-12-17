@@ -2,8 +2,8 @@
 //! what its result is on every way (the fixed form with and without a
 //! schema, the local model, a job off the wire, and under a prompt with
 //! `${output}` the fixed form too, the prompt without the placeholder), and an answer that is the instruction itself, word for word, is
-//! no text (`reply_check`, rule 6). Beside a dictated text, a selection,
-//! text pieces or collected context it is no text either, nor is an entry
+//! no text (`reply_check`, rule 6). Beside a dictated text, an old entry's
+//! kept selection, text pieces or collected context it is no text either, nor is an entry
 //! per part that is the instruction; where what the model was given holds
 //! the instruction as a sentence of its own, the same answer goes in.
 
@@ -277,18 +277,25 @@ fn beside_a_dictated_text_the_instruction_itself_is_no_text_on_every_way() {
 
 #[test]
 fn beside_a_selection_or_collected_text_the_instruction_itself_is_no_text() {
-    // A selection the instruction reworks.
-    let rework = danywhere_core::dictation_context::context_from_parts(
-        &[],
-        &[],
-        Some(&PromptSelection {
+    // The selection an old entry kept, which its redo sends as the last
+    // piece and the instruction reworks.
+    let rework = danywhere_core::collected_context::with_kept_selection(
+        with_pieces(
+            None,
+            vec![ContextPiece {
+                text: TWO_SENTENCES.to_string(),
+                app: Some("Mail".to_string()),
+            }],
+            "",
+            Some(HEARD),
+        )
+        .expect("a block with the kept selection"),
+        Some(danywhere_core::dictation_context::KeptSelection {
             text: TWO_SENTENCES.to_string(),
-            used: SelectionUse::Rework,
-            truncated: false,
+            used: danywhere_core::text_selection::SelectionUse::Rework,
         }),
-        CLEAN,
-    )
-    .expect("a block");
+    );
+    assert!(rework.kept_selection.is_some());
     // Text pieces beside what was spoken.
     let parts = ContextBlock {
         text_parts: vec![

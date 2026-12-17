@@ -26,10 +26,9 @@ pub const RETIRED_TOGGLE_BINDING: &str = "toggle_send_context";
 
 /// A recording starts: its pill shows the speech bubble while the end it
 /// would take now (its start shortcut's default end) sends context
-/// (`sends`), and no selection until one is read for it (`selected_text`).
+/// (`sends`).
 pub fn begin_dictation(surface: &dyn Surface, sends: bool) {
     surface.set_dictation_context(sends);
-    surface.set_dictation_selection(None);
 }
 
 /// The recording ends: whether it sends context (`sends`, decided by the
@@ -51,16 +50,10 @@ mod tests {
 
     // DanyWhere: the pills go through the `Surface` port (1d2).
     #[test]
-    fn a_recording_shows_its_speech_bubble_and_no_selection_yet() {
+    fn a_recording_shows_its_speech_bubble() {
         let surface = RecordingSurface::default();
         begin_dictation(&surface, true);
-        assert_eq!(
-            surface.take(),
-            vec![
-                SurfaceCall::DictationContext(true),
-                SurfaceCall::DictationSelection(None)
-            ]
-        );
+        assert_eq!(surface.take(), vec![SurfaceCall::DictationContext(true)]);
     }
 
     #[test]

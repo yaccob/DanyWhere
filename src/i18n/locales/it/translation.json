@@ -673,7 +673,8 @@
           "set": "Errore nella configurazione della scorciatoia: {{error}}"
         },
         "noKeys": "Nessuna",
-        "notOnThisSystem": "Non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato."
+        "notOnThisSystem": "Non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
+        "notInThisSession": "Non funziona in questa sessione desktop: non permette a DanyWhere di leggere il testo evidenziato (GNOME su Wayland)."
       },
       "language": {
         "title": "Lingua",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
+      "notInThisSession": "L'aggiunta di pezzi non funziona in questa sessione desktop: non permette a DanyWhere di leggere il testo evidenziato. Succede con GNOME su Wayland; con X11 e in KDE Plasma, Sway e altri desktop Wayland funziona.",
+      "linuxPrimary": "Su Linux, l'aggiunta prende l'ultimo testo che hai evidenziato. Con Wayland non può sapere da quale app provenga quel testo: le App escluse lì non valgono, e solo una selezione nella finestra di DanyWhere stesso viene riconosciuta come sua. Una password copiata dal gestore di password non viene mai presa.",
       "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2913,6 +2916,8 @@
       "addedToText": "Al testo: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Al contesto da {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Al contesto: {{chars}} · {{pieces}}",
+      "addedToTextFromClipboard": "Al testo dagli appunti: {{chars}} · {{pieces}}",
+      "addedToContextFromClipboard": "Al contesto dagli appunti: {{chars}} · {{pieces}}",
       "removedAll": "Rimossi {{pieces}} · il testo e il contesto sono vuoti",
       "empty": "Ancora nessun pezzo",
       "notAdded": "Nulla aggiunto: pezzi non salvabili",
@@ -2926,8 +2931,11 @@
       "unavailable": "Aggiungere pezzi qui non è ancora disponibile",
       "reading": "Lettura della selezione …",
       "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano",
-      "noPrimarySelection": "Niente letto: questo desktop non permette a DanyWhere di leggere la selezione",
+      "noPrimarySelection": "Nulla aggiunto: questo desktop non lascia leggere la selezione a nessuna app; aiuta solo una sessione X11 o un altro desktop",
+      "markedSecret": "Niente aggiunto: un gestore di password ha contrassegnato la selezione come password",
       "alreadyAdded": "Non aggiunto di nuovo: questo testo è già il pezzo più recente",
+      "runsAsAdministrator": "Niente letto: questo programma è in esecuzione come amministratore",
+      "copyFirst": "Qui non è stato possibile leggere una selezione. Copia prima il testo, poi premi di nuovo.",
       "removedFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · ne restano {{pieces}}",
       "removedFromText": "Rimosso dal testo: {{chars}} · ne restano {{pieces}}",
       "removedLastFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · il testo è vuoto",

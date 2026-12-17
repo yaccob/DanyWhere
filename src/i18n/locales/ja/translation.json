@@ -673,7 +673,8 @@
           "set": "ショートカットを設定できませんでした: {{error}}"
         },
         "noKeys": "なし",
-        "notOnThisSystem": "このシステムではまだ使えません: DanyWhere はここで選択テキストを読み取れません。"
+        "notOnThisSystem": "このシステムではまだ使えません: DanyWhere はここで選択テキストを読み取れません。",
+        "notInThisSession": "このデスクトップセッションでは使えません。選択したテキストを DanyWhere に読ませないためです（Wayland 上の GNOME）。"
       },
       "language": {
         "title": "言語",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "ピースはまだありません。任意のアプリでテキストを選択し、{{keys}} を押すとピースとして追加されます。",
       "emptyWithoutKeys": "ピースはまだありません。「コンテキストに追加」にはショートカットがありません。「アプリケーション設定」›「一般」›「アプリ全体のショートカット」で設定してください。",
       "notOnThisSystem": "このシステムではピースの追加はまだ使えません: DanyWhere はここで選択テキストを読み取れません。",
+      "notInThisSession": "このデスクトップセッションではピースを追加できません。セッションが、選択したテキストを DanyWhere に読ませないためです。Wayland 上の GNOME がこれに当たります。X11 や、KDE Plasma、Sway などほかの Wayland デスクトップでは使えます。",
+      "linuxPrimary": "Linux では、最後にハイライトしたテキストが追加されます。Wayland ではそのテキストがどのアプリから来たか分からないため、「除外するアプリ」は適用されず、DanyWhere 自身のウィンドウでの選択だけが自分のものと認識されます。パスワードマネージャーがコピーしたパスワードは決して取り込まれません。",
       "setAside": "ピースを読み込めなかったため、そのファイルを別に移しました。「すべて削除」で削除されます。",
       "blocked": "ピースのファイルを開けないため、今はピースを追加できません。「すべて削除」で削除されます。",
       "tally": "{{pieces}}、{{characters}}",
@@ -2913,6 +2916,8 @@
       "addedToText": "テキストへ: {{chars}} · {{pieces}}",
       "addedToContextFrom": "{{app}} からコンテキストへ: {{chars}} · {{pieces}}",
       "addedToContext": "コンテキストへ: {{chars}} · {{pieces}}",
+      "addedToTextFromClipboard": "クリップボードからテキストへ: {{chars}} · {{pieces}}",
+      "addedToContextFromClipboard": "クリップボードからコンテキストへ: {{chars}} · {{pieces}}",
       "removedAll": "{{pieces}} を削除 · テキストとコンテキストは空です",
       "empty": "ピースはまだありません",
       "notAdded": "追加なし: ピースを保存できません",
@@ -2926,8 +2931,11 @@
       "unavailable": "ピースの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",
       "appChanged": "追加なし: 別のアプリが前面に来ました",
-      "noPrimarySelection": "読み取れませんでした: このデスクトップでは DanyWhere が選択範囲を読めません",
+      "noPrimarySelection": "追加されませんでした：このデスクトップはどのアプリにも選択範囲を読ませません。X11 セッションか別のデスクトップでのみ使えます",
+      "markedSecret": "追加されませんでした: パスワードマネージャーが選択範囲をパスワードとしてマークしています",
       "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです",
+      "runsAsAdministrator": "読み取れませんでした: このプログラムは管理者として実行されています",
+      "copyFirst": "ここでは選択範囲を読み取れませんでした。先にテキストをコピーしてから、もう一度押してください。",
       "removedFromTextApp": "テキストから削除（{{app}}）: {{chars}} · 残り {{pieces}}",
       "removedFromText": "テキストから削除: {{chars}} · 残り {{pieces}}",
       "removedLastFromTextApp": "テキストから削除（{{app}}）: {{chars}} · テキストは空です",
