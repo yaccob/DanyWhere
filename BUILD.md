@@ -225,6 +225,8 @@ src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <ident
 
 - The CI does both in `.github/workflows/build.yml` (steps "Determine the danywhere-llm-host build", "Build danywhere-llm-host (Windows, Linux)" and "Build and sign danywhere-llm-host (macOS)"), with the SDK from `src-llm-host/global.json` through GitHub's setup-dotnet action.
 
+**The contract run of the local model's helper** (`src-tauri/src/local_llm/tests/contract_run.rs`, run on macOS, Windows and Linux by `.github/workflows/llm-host-contract.yml`) takes the built helper through every step the app takes with it, with a model of 88 MiB, and reads every answer with the app's own code. At home: `scripts/ci/llm-host-contract-fetch.sh <dir>` fetches and checks the model and prints its path; then `DANYWHERE_LLM_HOST=<helper> DANYWHERE_CONTRACT_GGUF=<that path> cargo test -p danywhere --lib local_llm::tests::contract_run::the_helper_keeps_its_contract -- --ignored --exact --nocapture` in `src-tauri/`.
+
 ## The speech helper (`src-live-host/`)
 
 All speech recognition on this computer runs in a helper program, `danywhere-live-host`: a .NET Native AOT program built on Sharplight that holds one speech model, read from its GGUF file. It is apart from `danywhere-llm-host`: a dictation must not wait behind a post-processing request, and it needs a newer Sharplight than that helper is pinned to. The app runs it in up to three processes.

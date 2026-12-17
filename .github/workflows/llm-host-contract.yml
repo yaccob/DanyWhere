@@ -1,0 +1,171 @@
+name: "local model helper contract"
+
+# The local model's helper, danywhere-llm-host (src-llm-host/), really tried on the three systems the app ships it for:
+# each job builds the helper as the packages build it (src-llm-host/build.sh, Native AOT) and runs the contract run
+# (src-tauri/src/local_llm/tests/contract_run.rs) with a small model: --plan-fit, --recommend, --prepare, the server
+# started as the app starts it, a request with the answer's schema and one without, a cancel in the middle, the stop
+# and the end of the app's process, every answer read by the app's own code. Its log names each step with its time,
+# and a step a system can't do says so there.
+#
+# A workflow of its own rather than a job of test.yml: test.yml runs for every change under src-tauri/, and this needs
+# a model and a helper build that no other change needs. It runs when the helper, its contract or the app's side of
+# it changes (the paths below), and by hand.
+#
+# The model, SmolLM2-135M-Instruct in Q4_0 (Apache 2.0, 88 MiB), is pinned by its address with the revision, its size
+# and its SHA-256 (scripts/ci/llm-host-contract-fetch.sh) and kept in GitHub's cache; a file that doesn't match ends
+# the run red. It uses no secret.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/llm-host-contract.yml"
+      - "scripts/ci/llm-host-contract-fetch.sh"
+      # The helper and its own tests
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
+      # The app's side: how it starts, plans, prepares and asks the helper, and reads its answers
+      - "src-tauri/src/local_llm/**"
+      - "src-tauri/src/llm_client.rs"
+      - "src-tauri/crates/danywhere-llm/src/helper.rs"
+      - "src-tauri/crates/danywhere-llm/src/helper/**"
+      - "src-tauri/crates/danywhere-llm/src/client.rs"
+      - "src-tauri/crates/danywhere-llm/src/client/**"
+      - "src-tauri/crates/danywhere-llm/src/flow.rs"
+      - "src-tauri/crates/danywhere-llm/src/flow/**"
+      - "src-tauri/crates/danywhere-core/src/llm_request.rs"
+      - "src-tauri/crates/danywhere-core/src/llm_request/**"
+      - "src-tauri/crates/danywhere-core/src/post_process_failure.rs"
+  pull_request:
+    # The same paths as for a push.
+    paths:
+      - ".github/workflows/llm-host-contract.yml"
+      - "scripts/ci/llm-host-contract-fetch.sh"
+      # The helper and its own tests
+      - "src-llm-host/**"
+      - "src-llm-host-tests/**"
+      # The app's side: how it starts, plans, prepares and asks the helper, and reads its answers
+      - "src-tauri/src/local_llm/**"
+      - "src-tauri/src/llm_client.rs"
+      - "src-tauri/crates/danywhere-llm/src/helper.rs"
+      - "src-tauri/crates/danywhere-llm/src/helper/**"
+      - "src-tauri/crates/danywhere-llm/src/client.rs"
+      - "src-tauri/crates/danywhere-llm/src/client/**"
+      - "src-tauri/crates/danywhere-llm/src/flow.rs"
+      - "src-tauri/crates/danywhere-llm/src/flow/**"
+      - "src-tauri/crates/danywhere-core/src/llm_request.rs"
+      - "src-tauri/crates/danywhere-core/src/llm_request/**"
+      - "src-tauri/crates/danywhere-core/src/post_process_failure.rs"
+
+# The token only reads.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: contract run (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS, Apple silicon
+            runner: macos-15
+            rid: osx-arm64
+          - name: Windows
+            runner: windows-latest
+            rid: win-x64
+          - name: Linux
+            runner: ubuntu-24.04
+            rid: linux-x64
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      # For git checkout and the native builds' deep paths.
+      - name: Enable long paths (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+            -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      # What the app's test program needs on Linux (as test.yml), and the Native AOT toolchain (as build.yml).
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: |
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev clang zlib1g-dev
+
+      # The app's test programs need the Windows manifest tauri-build gives the binaries only (src-tauri/build.rs,
+      # windows_test_manifest).
+      - name: Give the test programs the app manifest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_ENV "DANYWHERE_TEST_MANIFEST=1"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: src-llm-host/global.json
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          cache-on-failure: true
+
+      # The key is the pins: another model is another key.
+      - name: Keep the model in GitHub's cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/llm-host-contract-model
+          key: llm-host-contract-${{ hashFiles('scripts/ci/llm-host-contract-fetch.sh') }}
+
+      - name: Fetch the model and check it
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=$(bash scripts/ci/llm-host-contract-fetch.sh "$RUNNER_TEMP/llm-host-contract-model" | tail -n 1)
+          echo "DANYWHERE_CONTRACT_GGUF=$file" >> "$GITHUB_ENV"
+
+      # As the packages build it (build.yml), signed ad hoc on macOS as a local build is.
+      - name: Build danywhere-llm-host
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          started=$SECONDS
+          sign=()
+          if [ "$RUNNER_OS" = macOS ]; then sign=(--sign -); fi
+          bash src-llm-host/build.sh --rid "$RID" --out "$RUNNER_TEMP/llm-host" "${sign[@]}"
+          helper="$RUNNER_TEMP/llm-host/danywhere-llm-host"
+          [ -f "$helper.exe" ] && helper="$helper.exe"
+          "$helper" --version
+          echo "DANYWHERE_LLM_HOST=$helper" >> "$GITHUB_ENV"
+          echo "built in $((SECONDS - started)) s"
+
+      - name: Build the app's test program
+        working-directory: src-tauri
+        run: cargo test -p danywhere --lib --locked --no-run
+
+      - name: Contract run
+        working-directory: src-tauri
+        run: cargo test -p danywhere --lib --locked local_llm::tests::contract_run::the_helper_keeps_its_contract -- --ignored --exact --nocapture
+
+      - name: The helper's logs
+        if: failure()
+        shell: bash
+        run: |
+          find "$RUNNER_TEMP" -name 'danywhere-llm-host*.log' -print -exec cat {} \; 2>/dev/null || true
