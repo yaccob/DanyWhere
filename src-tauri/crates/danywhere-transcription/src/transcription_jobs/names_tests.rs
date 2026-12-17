@@ -144,7 +144,6 @@ impl JobPostProcessing for Post {
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
-            selection_sent: None,
             context_outcome: None,
             pieces_sent: Vec::new(),
         }
@@ -264,6 +263,7 @@ fn built_on(
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing: post.clone(),
+        work: Default::default(),
     });
     Built {
         jobs,

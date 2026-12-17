@@ -13,7 +13,6 @@ pub use crate::clipboard_restore::PendingRestore;
 use crate::input::EnigoState;
 #[cfg(target_os = "macos")]
 use crate::insert_service::ServiceKind;
-use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings_access::SettingsAccess;
 
 /// An image on the clipboard: RGBA pixels, row by row.
@@ -57,6 +56,17 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// Win+V and the cloud clipboard). None on Linux, where KDE's mark comes
     /// back as one of the whole clipboard's targets instead.
     fn clipboard_marks(&self) -> Vec<String>;
+    /// Whether what the clipboard holds carries such a mark
+    /// (`clipboard_marks`); none where that can't be told (Windows: the
+    /// clipboard can't be opened, another program holds it open).
+    fn clipboard_concealed(&self) -> Option<bool> {
+        Some(!self.clipboard_marks().is_empty())
+    }
+    /// The program that holds the clipboard now (Windows: the process of
+    /// its owner window); unknown where the platform doesn't say.
+    fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
+        danywhere_core::selection_request::automation::ClipboardOwner::Unknown
+    }
     /// Puts `text` on the clipboard with `marks` (from `clipboard_marks`);
     /// without marks as `clipboard_write_text` does.
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String>;
@@ -98,11 +108,6 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.
     fn app_identifier(&self) -> String;
-
-    /// A selection read for the recording `session` arrived while that
-    /// recording still waited for it (`selected_text`): the overlay shows
-    /// it, if that recording is still the one in progress.
-    fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
 
     /// The keys DanyWhere sent itself and hasn't heard back from
     /// (`danywhere_core::own_keys`): a key [`crate::own_keys_out::send`]
@@ -200,7 +205,6 @@ pub mod testing {
     use crate::input::EnigoState;
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
-    use danywhere_core::overlay_look::DictationSelection;
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::settings::{AppSettings, SettingsFile};
     use danywhere_core::settings_access::SettingsAccess;
@@ -244,6 +248,12 @@ pub mod testing {
         pub counts_changes: bool,
         /// The clipboard's change count: one more with every write.
         pub changes: AtomicI64,
+        /// Whether the clipboard's marks can be read
+        /// (`PlatformHost::clipboard_concealed`).
+        pub marks_readable: bool,
+        /// The program that holds the clipboard: unknown after every
+        /// write, as after a write without an owner window.
+        pub owner: Mutex<danywhere_core::selection_request::automation::ClipboardOwner>,
         /// Whether the platform saves the whole clipboard (macOS, Windows,
         /// Linux but GNOME's Wayland).
         pub snapshots: bool,
@@ -251,8 +261,6 @@ pub mod testing {
         pub snapshot_hangs: std::sync::atomic::AtomicBool,
         /// The clipboard a paste puts back later (`clipboard_restore`).
         pub pending: PendingRestore,
-        /// Every selection handed to the overlay, as `(session, shown)`.
-        pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
         /// The answer every service call gets.
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
@@ -280,10 +288,13 @@ pub mod testing {
                 clipboard_writes: Mutex::new(Vec::new()),
                 counts_changes: true,
                 changes: AtomicI64::new(0),
+                marks_readable: true,
+                owner: Mutex::new(
+                    danywhere_core::selection_request::automation::ClipboardOwner::Unknown,
+                ),
                 snapshots: false,
                 snapshot_hangs: std::sync::atomic::AtomicBool::new(false),
                 pending: PendingRestore::default(),
-                shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
                 after_change_count: Mutex::new(None),
@@ -306,6 +317,8 @@ pub mod testing {
         }
 
         fn put(&self, clip: Clip) {
+            *self.owner.lock().unwrap() =
+                danywhere_core::selection_request::automation::ClipboardOwner::Unknown;
             *self.clipboard.lock().unwrap() = clip.clone();
             self.clipboard_writes.lock().unwrap().push(clip);
             self.changes.fetch_add(1, Ordering::SeqCst);
@@ -315,6 +328,18 @@ pub mod testing {
         /// the user copying something.
         pub fn copy(&self, clip: Clip) {
             self.put(clip);
+        }
+
+        /// The same, by the program `app_id`.
+        pub fn copy_from(&self, app_id: &str, clip: Clip) {
+            self.put(clip);
+            *self.owner.lock().unwrap() =
+                danywhere_core::selection_request::automation::ClipboardOwner::Program {
+                    app_id: app_id.to_string(),
+                    app_name: app_id.trim_end_matches(".exe").to_string(),
+                    own: false,
+                    frame: None,
+                };
         }
     }
 
@@ -401,6 +426,15 @@ pub mod testing {
             }
         }
 
+        fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
+            self.owner.lock().unwrap().clone()
+        }
+
+        fn clipboard_concealed(&self) -> Option<bool> {
+            self.marks_readable
+                .then(|| !self.clipboard_marks().is_empty())
+        }
+
         fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {
             if marks.is_empty() {
                 return self.clipboard_write_text(text);
@@ -467,10 +501,6 @@ pub mod testing {
 
         fn app_identifier(&self) -> String {
             "com.example.danywhere-test".into()
-        }
-
-        fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
-            self.shown.lock().unwrap().push((session, shown));
         }
 
         /// Enigo only, which the fake host doesn't have: no test runs a

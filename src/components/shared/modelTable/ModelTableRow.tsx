@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { DownloadRing } from "@/components/shared/DownloadRing";
 import { Tag } from "@/components/shared/Tag";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { PickRole } from "@/lib/models/catalog";
 import {
@@ -78,6 +78,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   choosable = true,
 }) => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const { grading, actions, highlighted, previewLacksOverlay } =
     useModelTable();
   const debug = useSettingsStore((s) => s.settings?.debug_mode ?? false);
@@ -125,7 +126,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         <span className="tabular-nums">
           {t("modelTable.downloadingLine", {
             percent: Math.round(download.percent),
-            total: formatModelSize(entry.sizeMb),
+            total: modelSize(entry.sizeMb),
           })}
         </span>
       )

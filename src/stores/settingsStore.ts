@@ -16,6 +16,7 @@ import type {
   DictationContextSettings,
   PromptOrderEntry,
   ServerKind,
+  UpdateChecks,
 } from "@/bindings";
 import { commands, events } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
@@ -159,10 +160,10 @@ const settingUpdaters: {
     commands.changeAutostartSetting(value as boolean),
   spoken_languages: (value) =>
     commands.changeSpokenLanguagesSetting(value as string[]),
-  update_checks_enabled: (value) =>
-    commands.changeUpdateChecksSetting(value as boolean),
-  show_whats_new_on_update: (value) =>
-    commands.changeShowWhatsNewOnUpdateSetting(value as boolean),
+  update_checks: (value) =>
+    commands.changeUpdateChecksSetting(value as UpdateChecks),
+  news_after_update: (value) =>
+    commands.changeNewsAfterUpdateSetting(value as boolean),
   whats_new_last_seen_version: (value) =>
     commands.changeWhatsNewLastSeenVersionSetting(value as string),
   // DanyWhere: the start and hold shortcuts of the values in use, each

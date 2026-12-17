@@ -18,7 +18,8 @@ import { Tag } from "../shared/Tag";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "./OnboardingShell";
 import { useDownloadWords } from "./DownloadStatus";
 import { useModelStore } from "../../stores/modelStore";
-import { BYTES_PER_MB, formatModelSize } from "../../lib/utils/format";
+import { BYTES_PER_MB } from "../../lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { commands } from "@/bindings";
 import {
   deleteRetiredModel,
@@ -44,6 +45,7 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
   inUseModelId,
 }) => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const words = useDownloadWords();
   const {
     models,
@@ -270,7 +272,7 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
         <Button variant="primary" size="lg" onClick={handleStart}>
           {toDownload.length > 0
             ? t("onboarding.migration.download", {
-                size: formatModelSize(downloadMb),
+                size: modelSize(downloadMb),
               })
             : t("onboarding.migration.continue")}
         </Button>
@@ -356,6 +358,7 @@ const MigrationRow: React.FC<MigrationRowProps> = ({
   onRetry,
 }) => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const { retired, replacement } = pair;
   // Checkbox semantics only while choosing; later the row may hold a button.
   const toggleable = showCheck && phase === "choose";
@@ -398,7 +401,7 @@ const MigrationRow: React.FC<MigrationRowProps> = ({
     }
     return (
       <span className="tabular-nums">
-        {formatModelSize(Number(replacement.size_mb))}
+        {modelSize(Number(replacement.size_mb))}
       </span>
     );
   };

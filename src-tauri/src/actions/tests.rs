@@ -23,6 +23,9 @@ mod log_without_words;
 // DanyWhere: an answer that would lose text inserts the text as it was
 // (`actions/tests/lost_text.rs`).
 mod lost_text;
+// DanyWhere: an old entry's kept selection in its redo
+// (`actions/tests/kept_selection.rs`).
+mod kept_selection;
 // DanyWhere: an answer that is only the spoken instruction leaves the text
 // as heard (`actions/tests/command_echo.rs`).
 mod command_echo;
@@ -246,12 +249,10 @@ fn marker_block() -> danywhere_core::dictation_context::ContextBlock {
         system: "SYSTEM-MARKER".to_string(),
         legacy: "LEGACY-MARKER".to_string(),
         entry_ids: vec![1],
-        selection: None,
-        selected_text: None,
-        selection_app: None,
         earlier: Vec::new(),
         word_replacements: Vec::new(),
         pieces: Vec::new(),
+        kept_selection: None,
     }
 }
 
@@ -1528,41 +1529,53 @@ fn the_answer_format_as_text_is_unwrapped_before_it_goes_out() {
     }
 }
 
-// DanyWhere: the selected text (`selected_text`; sidecar note
-// `qa/2026-11-29_2330_markierung-prompt-messung.md`, blocks A4 and B7),
-// checked on the request that leaves the computer.
-
-use danywhere_core::prompt_frame::SelectionUse;
+// DanyWhere: the selection an entry from a build before kept, which a redo
+// sends as the last piece of the context with its application
+// (`dictation_context::redo_query`), checked on the request that leaves the
+// computer: no request names `selected_text` any more.
 
 const COFFEE: &str = "Hättest du nächste Woche Zeit für einen Kaffee? Dienstag oder Donnerstag?";
 const CURT: &str = "Die Unterlagen fehlen immer noch. Schick sie mir bis morgen, sonst kann ich den Antrag nicht abgeben.";
-const YES_THURSDAY: &str = r#"{"choices":[{"message":{"content":"Ja, Donnerstag passt mir."}}]}"#;
 
-/// The context block of the selection `text` used as `used`, without
-/// earlier dictations (`dictation_context`).
-fn selection_block(
-    used: SelectionUse,
-    text: &str,
-) -> danywhere_core::dictation_context::ContextBlock {
-    let explanation = danywhere_core::prompt_frame::selected_text_block(used).to_string();
-    danywhere_core::dictation_context::ContextBlock {
-        text_parts: Vec::new(),
-        system: explanation.clone(),
-        legacy: explanation,
-        entry_ids: Vec::new(),
-        selection: Some(used),
-        selected_text: Some(text.to_string()),
-        selection_app: None,
-        earlier: Vec::new(),
-        word_replacements: Vec::new(),
-        pieces: Vec::new(),
-    }
+/// The context block of one piece `text` from `app`, without earlier
+/// dictations, as a redo builds it for a kept selection
+/// (`collected_context::context_found_with_pieces`).
+fn piece_block(app: Option<&str>, text: &str) -> danywhere_core::dictation_context::ContextBlock {
+    danywhere_core::collected_context::with_pieces(
+        None,
+        vec![danywhere_core::collected_context::ContextPiece {
+            text: text.to_string(),
+            app: app.map(str::to_string),
+        }],
+        "",
+        None,
+    )
+    .expect("a block")
+}
+
+/// The block of a dictation `spoken` with the text piece `piece` after it,
+/// two parts of the text.
+fn two_parts_block(spoken: &str, piece: &str) -> danywhere_core::dictation_context::ContextBlock {
+    use danywhere_core::context_collection::{PartKind, TextPart};
+    danywhere_core::collected_context::with_text_parts(
+        None,
+        vec![
+            TextPart {
+                kind: PartKind::Spoken,
+                text: spoken.to_string(),
+            },
+            TextPart {
+                kind: PartKind::Piece { app: None },
+                text: piece.to_string(),
+            },
+        ],
+    )
+    .expect("a block")
 }
 
 #[test]
-fn a_selection_that_only_helps_to_understand_is_the_last_piece_of_the_context() {
-    let mut block = selection_block(SelectionUse::Context, COFFEE);
-    block.selection_app = Some("Mail \"Büro\"".to_string());
+fn a_kept_selection_is_the_last_piece_of_the_context() {
+    let block = piece_block(Some("Mail \"Büro\""), COFFEE);
     for structured in [true, false] {
         let messages = sent_messages(
             "Fix the grammar.",
@@ -1592,13 +1605,18 @@ fn a_selection_that_only_helps_to_understand_is_the_last_piece_of_the_context() 
         );
         assert_eq!(sent.matches(COFFEE).count(), 1, "{sent}");
         assert!(!sent.contains("kind=\"selected\""), "{sent}");
+        for (_, content) in &messages {
+            assert!(!content.contains("selected_text"), "{content}");
+        }
     }
 }
 
+/// An instruction alone of an entry whose instruction reworked its
+/// selection works on it as on any collected piece: no part of the text,
+/// the piece in the context.
 #[test]
-fn a_selection_the_instruction_reworks_is_a_selected_part_with_its_application() {
-    let mut block = selection_block(SelectionUse::Rework, CURT);
-    block.selection_app = Some("Mail".to_string());
+fn an_instruction_alone_works_on_a_kept_selection_as_a_piece() {
+    let block = piece_block(Some("Mail"), CURT);
     for structured in [true, false] {
         let messages = sent_messages_with(
             "Fix the grammar.",
@@ -1620,24 +1638,24 @@ fn a_selection_the_instruction_reworks_is_a_selected_part_with_its_application()
         let sent = &messages.last().unwrap().1;
         assert!(
             sent.contains(&format!(
-                "<part number=\"1\" kind=\"selected\" from=\"Mail\">\n{CURT}\n</part>"
+                "<piece number=\"1\" from=\"Mail\">\n{CURT}\n</piece>"
             )),
             "{sent}"
         );
+        assert!(!sent.contains("kind=\"selected\""), "{sent}");
         assert!(!sent.contains("kind=\"spoken\""), "{sent}");
-        assert!(!sent.contains("name=\"context\""), "{sent}");
-        // The command works on the text: the selection.
-        assert!(
-            messages[0].1.contains("Carry out this command on the text"),
-            "{messages:?}"
-        );
+        for (_, content) in &messages {
+            assert!(!content.contains("selected_text"), "{content}");
+        }
     }
 }
 
 #[test]
-fn a_prompt_with_output_gets_the_selection_right_before_its_transcript() {
-    let block = selection_block(SelectionUse::Context, COFFEE);
-    let selection = format!("<selected_text>\n{COFFEE}\n</selected_text>");
+fn a_prompt_with_output_gets_a_kept_selection_as_a_piece_after_its_transcript() {
+    let block = piece_block(None, COFFEE);
+    let pieces = format!(
+        "<collected_context>\n<piece number=\"1\">\n{COFFEE}\n</piece>\n</collected_context>"
+    );
     let messages = sent_messages(
         "Clean: ${output}",
         true,
@@ -1646,7 +1664,7 @@ fn a_prompt_with_output_gets_the_selection_right_before_its_transcript() {
     );
     assert_eq!(
         messages[1],
-        message("user", &format!("{selection}\n\nja Donnerstag passt mir"))
+        message("user", &format!("ja Donnerstag passt mir\n\n{pieces}"))
     );
     let messages = sent_messages(
         "Clean: ${output}",
@@ -1657,63 +1675,25 @@ fn a_prompt_with_output_gets_the_selection_right_before_its_transcript() {
     assert!(
         messages[0]
             .1
-            .starts_with(&format!("Clean: {selection}\n\nja Donnerstag passt mir")),
+            .starts_with(&format!("Clean: ja Donnerstag passt mir\n\n{pieces}")),
         "{messages:?}"
     );
+    for (_, content) in &messages {
+        assert!(!content.contains("selected_text"), "{content}");
+    }
 }
 
 #[test]
-fn the_selection_counts_as_sent_once_the_request_was_made() {
-    let url = serve_once(YES_THURSDAY);
-    let settings = post_process_settings(&url);
-    let (processed, asked) = process_with(
-        &settings,
-        "ja Donnerstag passt mir",
-        true,
-        Some(selection_block(SelectionUse::Context, COFFEE)),
-    );
-    assert_eq!(processed.final_text, "Ja, Donnerstag passt mir.");
-    assert_eq!(asked.len(), 1);
-    assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
-    assert_eq!(
-        processed.post_process_details.selection,
-        Some(SelectionUse::Context)
-    );
-    // A request that failed went out all the same; its step has no
-    // details, as there is no step.
-    let url = serve_once(r#"{"choices":[]}"#);
-    let (processed, _) = process_with(
-        &post_process_settings(&url),
-        "ja Donnerstag passt mir",
-        true,
-        Some(selection_block(SelectionUse::Context, COFFEE)),
-    );
-    assert!(processed.post_process_failure.is_some());
-    assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
-    assert_eq!(processed.post_process_details.selection, None);
-    // Without a selection, none.
-    let url = serve_once(YES_THURSDAY);
-    let (processed, _) = process_with(
-        &post_process_settings(&url),
-        "ja Donnerstag passt mir",
-        true,
-        Some(marker_block()),
-    );
-    assert_eq!(processed.selection_sent, None);
-    assert_eq!(processed.post_process_details.selection, None);
-}
-
-#[test]
-fn a_skipped_post_processing_sends_no_selection() {
-    let block = || Some(selection_block(SelectionUse::Context, COFFEE));
+fn a_skipped_post_processing_sends_no_piece() {
+    let block = || Some(piece_block(Some("Mail"), COFFEE));
     // Nothing heard, nothing spoken.
     let (processed, asked) = process_with(&post_process_settings(NOWHERE), "  ", true, block());
     assert!(asked.is_empty());
-    assert_eq!(processed.selection_sent, None);
+    assert!(processed.pieces_sent.is_empty());
     // Not asked to post-process.
     let (processed, asked) = process_with(&post_process_settings(NOWHERE), "hallo", false, block());
     assert!(asked.is_empty());
-    assert_eq!(processed.selection_sent, None);
+    assert!(processed.pieces_sent.is_empty());
     // Not set up: nothing leaves the computer.
     let mut not_set_up = post_process_settings(NOWHERE);
     not_set_up.post_process_setup.finished = false;
@@ -1721,54 +1701,28 @@ fn a_skipped_post_processing_sends_no_selection() {
     let (processed, asked) = process_with(&not_set_up, "hallo", true, block());
     assert!(asked.is_empty(), "{asked:?}");
     assert!(processed.post_process_failure.is_some());
-    assert_eq!(processed.selection_sent, None);
+    assert!(processed.pieces_sent.is_empty());
 }
 
 #[test]
-fn a_rework_is_checked_against_its_selection() {
-    // Nemotron's "..." for "mach das höflicher" (B5): no text, as the
-    // selection has words to make one from.
-    let url = serve_once(r#"{"choices":[{"message":{"content":"..."}}]}"#);
-    let settings = post_process_settings(&url);
-    let (processed, _) = process_with_instruction(
-        &settings,
-        "",
-        Some("mach das höflicher"),
-        true,
-        Some(selection_block(SelectionUse::Rework, CURT)),
-    );
-    assert_eq!(processed.final_text, "");
-    assert_eq!(processed.post_processed_text, None);
-    assert_eq!(
-        processed.post_process_failure,
-        Some(PostProcessFailure::new(
-            &settings,
-            FailureReason::ImplausibleReply
-        ))
-    );
-    assert_eq!(processed.selection_sent, Some(SelectionUse::Rework));
-    // No step, so no request for one.
-    assert_eq!(processed.post_process_details.request, None);
-    // The reworked text.
+fn an_instruction_alone_on_a_kept_selection_inserts_its_result() {
     let url = serve_once(
         r#"{"choices":[{"message":{"content":"Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"}}]}"#,
     );
+    let block = piece_block(Some("Mail"), CURT);
     let (processed, _) = process_with_instruction(
         &post_process_settings(&url),
         "",
         Some("mach das höflicher"),
         true,
-        Some(selection_block(SelectionUse::Rework, CURT)),
+        Some(block.clone()),
     );
     assert_eq!(processed.post_process_failure, None);
     assert_eq!(
         processed.final_text,
         "Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"
     );
-    assert_eq!(
-        processed.post_process_details.selection,
-        Some(SelectionUse::Rework)
-    );
+    assert_eq!(processed.pieces_sent, block.pieces);
 }
 
 // DanyWhere: the spoken instruction (`prompt_frame`, qa note
@@ -2205,10 +2159,6 @@ fn form_of(
         .iter()
         .map(|prompt| prompt.prompt.clone())
         .collect();
-    // The selection: a part where the instruction reworks it, else the
-    // last piece of the context.
-    let selection = block.and_then(|block| block.request_selection());
-    let app = block.and_then(|block| block.selection_app.as_deref());
     let mut parts = Vec::new();
     if !text.trim().is_empty() {
         parts.push(Part {
@@ -2216,18 +2166,7 @@ fn form_of(
             text,
         });
     }
-    let mut pieces = block.map_or_else(Vec::new, |block| block.pieces.clone());
-    match selection {
-        Some(selection) if selection.reworks => parts.push(Part {
-            kind: PartKind::Selected { app },
-            text: selection.text,
-        }),
-        Some(selection) => pieces.push(danywhere_core::collected_context::ContextPiece {
-            text: selection.text.to_string(),
-            app: app.map(str::to_string),
-        }),
-        None => {}
-    }
+    let pieces = block.map_or_else(Vec::new, |block| block.pieces.clone());
     // The terms near the parts and the spoken instruction, as the flow
     // chooses them.
     let texts: Vec<&str> = parts.iter().map(|part| part.text).chain(said).collect();
@@ -2617,12 +2556,10 @@ fn export_spoken_instruction_probe_requests() {
                 system,
                 legacy,
                 entry_ids: Vec::new(),
-                selection: None,
-                selected_text: None,
-                selection_app: None,
                 earlier: Vec::new(),
                 word_replacements: Vec::new(),
                 pieces: Vec::new(),
+                kept_selection: None,
             }
         });
         let instruction = case["instruction"].as_str();

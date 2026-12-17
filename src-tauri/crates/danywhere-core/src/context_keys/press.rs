@@ -4,7 +4,9 @@
 //! "Add to Context" and "Add to Text" read the selection the same way,
 //! through the port (`selection_request::SelectionOnRequest`, behind
 //! [`ContextKeyHost::read_selection`]), and add it as one more piece of
-//! their collection ([`Role`]); the others remove: "Remove Last Piece" the
+//! their collection ([`Role`]), or the clipboard's text where the reader
+//! took that instead, which its notice says
+//! ([`CollectedNotice::AddedFromClipboard`]); the others remove: "Remove Last Piece" the
 //! newest of both, "Clear Text" and "Clear Context" one collection,
 //! "Remove All Pieces" both. Each notice names the collection it speaks of
 //! and counts that one. Each press ends with one notice
@@ -54,6 +56,15 @@ pub enum NotTaken {
     AppChanged,
     /// The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
     NoPrimarySelection,
+    /// A password manager marked the selection as a password
+    /// (`NoSelection::MarkedSecret`).
+    MarkedSecret,
+    /// The program in front runs as administrator
+    /// (`NoSelection::RunsAsAdministrator`).
+    RunsAsAdministrator,
+    /// Nothing could be read here: copy first, then press again
+    /// (`NoSelection::CopyFirst`).
+    CopyFirst,
     /// The text is the newest piece already, from a reader whose
     /// selections may be old (`SelectionOnRequest::keeps_old_selections`).
     AlreadyAdded,
@@ -71,6 +82,9 @@ impl From<NoSelection> for NotTaken {
             NoSelection::Unavailable => Self::Unavailable,
             NoSelection::AppChanged => Self::AppChanged,
             NoSelection::NoPrimarySelection => Self::NoPrimarySelection,
+            NoSelection::MarkedSecret => Self::MarkedSecret,
+            NoSelection::RunsAsAdministrator => Self::RunsAsAdministrator,
+            NoSelection::CopyFirst => Self::CopyFirst,
         }
     }
 }
@@ -88,6 +102,11 @@ pub enum CollectedNotice {
         pieces: u32,
         role: Role,
     },
+    /// The application gave nothing, and a piece of `chars` characters
+    /// was taken from the clipboard, which another program put there, and
+    /// added to `role`'s collection; `pieces` there are in it now
+    /// (`SelectionAnswer::FromClipboard`).
+    AddedFromClipboard { chars: u32, pieces: u32, role: Role },
     /// The newest piece, of `chars` characters from `app`, was removed from
     /// `role`'s collection; `pieces` are left in it (0: it is empty).
     Removed {
@@ -191,8 +210,9 @@ fn change(
                     host.show_collected_notice(&CollectedNotice::Reading, limit);
                 }
             };
-            let piece = match host.read_selection(&reading) {
-                SelectionAnswer::Text(piece) => piece,
+            let (piece, from_clipboard) = match host.read_selection(&reading) {
+                SelectionAnswer::Text(piece) => (piece, false),
+                SelectionAnswer::FromClipboard(piece) => (piece, true),
                 SelectionAnswer::None(reason) => {
                     return CollectedNotice::NotTaken {
                         reason: reason.into(),
@@ -207,6 +227,13 @@ fn change(
                 };
             }
             match listing::add_as(collection, piece, role, pressed_ms, host.events()) {
+                Ok(Added::Piece { piece, left }) if from_clipboard => {
+                    CollectedNotice::AddedFromClipboard {
+                        chars: count(piece.chars),
+                        pieces: count(left.of(role).pieces),
+                        role,
+                    }
+                }
                 Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
                     app: piece.app_name,
                     chars: count(piece.chars),
@@ -297,6 +324,13 @@ fn summary(notice: &CollectedNotice) -> String {
             ..
         } => {
             format!("added {chars} characters to {role:?}, {pieces} pieces there now")
+        }
+        CollectedNotice::AddedFromClipboard {
+            chars,
+            pieces,
+            role,
+        } => {
+            format!("added {chars} characters from the clipboard to {role:?}, {pieces} pieces there now")
         }
         CollectedNotice::Removed {
             chars,

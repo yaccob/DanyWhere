@@ -333,7 +333,7 @@ fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQue
         before_timestamp: before,
         before_id,
         word_replacements: Vec::new(),
-        selection: None,
+        kept_selection: None,
         dictation_language: None,
         pieces: Vec::new(),
     }
@@ -463,7 +463,7 @@ fn earlier_dictations_come_from_history_within_the_age_limit() {
     .expect("a block");
     assert_eq!(block.entry_ids, vec![1, 2, 3], "oldest first");
     assert!(block.system.contains("eins"), "{}", block.system);
-    assert_eq!(block.selection, None);
+    assert!(block.pieces.is_empty());
     let ctx = &settings.dictation_context;
     assert_eq!(
         history.asked(),
@@ -639,18 +639,7 @@ fn a_query_keeps_the_window_and_the_app_in_step() {
     );
 }
 
-#[test]
-fn a_selection_goes_along_without_history() {
-    let selected = selecting(None, crate::prompt_frame::SelectionUse::Context);
-    let block = context_from(None, &AppSettings::default(), "p", &selected).expect("a block");
-    assert_eq!(
-        block.selected_text.as_deref(),
-        Some("Hättest du Donnerstag Zeit?")
-    );
-    assert!(block.entry_ids.is_empty());
-}
-
-// ---- What a redo sends (moved from `selected_text::history`) --------
+// ---- What a redo sends of a selection an entry kept --------------------
 
 fn coffee(sent_at: Option<i64>) -> crate::history_entry::EntrySelection {
     crate::history_entry::EntrySelection {
@@ -678,25 +667,52 @@ fn dictated_with(
     entry
 }
 
+/// The piece a redo sends for [`coffee`].
+fn coffee_piece() -> crate::collected_context::ContextPiece {
+    crate::collected_context::ContextPiece {
+        text: coffee(None).text,
+        app: Some("Mail".to_string()),
+    }
+}
+
 #[test]
-fn a_redo_with_context_sends_the_selection_its_dictation_had() {
-    use crate::prompt_frame::SelectionUse;
+fn a_redo_with_context_sends_the_selection_its_dictation_had_as_a_piece() {
     let entry = dictated_with("ja Donnerstag passt mir", Some(coffee(Some(5))));
-    let query = redo_query(&entry, Vec::new(), true, "ja Donnerstag passt mir", None);
+    let query = redo_query(&entry, Vec::new(), true);
     assert!(query.window.is_some());
-    let selection = query.selection.expect("the selection");
-    assert_eq!(selection.text, coffee(None).text);
-    assert_eq!(selection.used, SelectionUse::Context);
-    assert!(!selection.truncated);
+    assert_eq!(query.kept_selection, Some(coffee_piece()));
     // Without context, neither the window nor the selection.
-    let query = redo_query(&entry, Vec::new(), false, "ja Donnerstag passt mir", None);
+    let query = redo_query(&entry, Vec::new(), false);
     assert_eq!(query.window, None);
-    assert_eq!(query.selection, None);
+    assert_eq!(query.kept_selection, None);
     // An entry without one sends none.
     let plain = dictated_with("ja", None);
+    assert_eq!(redo_query(&plain, Vec::new(), true).kept_selection, None);
+    // An application's name of blanks is none.
+    let mut nameless = coffee(None);
+    nameless.app_name = Some("  ".to_string());
+    let entry = dictated_with("ja", Some(nameless));
     assert_eq!(
-        redo_query(&plain, Vec::new(), true, "ja", None).selection,
-        None
+        redo_query(&entry, Vec::new(), true).kept_selection,
+        Some(crate::collected_context::ContextPiece {
+            app: None,
+            ..coffee_piece()
+        })
+    );
+}
+
+/// An entry whose spoken instruction reworked its selection, and one whose
+/// selection was cut, send it as the same piece: as it was kept, never
+/// `<selected_text>`.
+#[test]
+fn a_redo_of_a_rework_or_a_cut_selection_sends_it_as_kept() {
+    let mut cut = coffee(Some(5));
+    cut.truncated = true;
+    let mut rework = dictated_with("", Some(cut));
+    rework.spoken_instruction = Some("mach das höflicher".to_string());
+    assert_eq!(
+        redo_query(&rework, Vec::new(), true).kept_selection,
+        Some(coffee_piece())
     );
 }
 
@@ -708,7 +724,7 @@ fn a_redo_goes_with_the_language_its_entry_was_transcribed_in() {
     let mut entry = dictated_with("bueno, o sea, mañana", None);
     entry.language = Some("es".to_string());
     for with_context in [true, false] {
-        let query = redo_query(&entry, Vec::new(), with_context, "mañana", None);
+        let query = redo_query(&entry, Vec::new(), with_context);
         assert_eq!(
             query.dictation_language.as_deref(),
             Some("es"),
@@ -717,11 +733,12 @@ fn a_redo_goes_with_the_language_its_entry_was_transcribed_in() {
     }
     entry.language = None;
     assert_eq!(
-        redo_query(&entry, Vec::new(), true, "mañana", None).dictation_language,
+        redo_query(&entry, Vec::new(), true).dictation_language,
         None
     );
     let new_dictation = ContextQuery::for_new_dictation(None, Vec::new());
     assert_eq!(new_dictation.dictation_language, None);
+    assert_eq!(new_dictation.kept_selection, None);
     assert_eq!(
         new_dictation
             .with_dictation_language(Some("hu".to_string()))
@@ -731,45 +748,19 @@ fn a_redo_goes_with_the_language_its_entry_was_transcribed_in() {
     );
 }
 
+/// History notes the kept selection as sent only where it went along: the
+/// query kept one and the pieces went.
 #[test]
-fn a_redo_of_a_rework_reworks_again_and_a_cut_selection_stays_cut() {
-    use crate::prompt_frame::SelectionUse;
-    let mut cut = coffee(Some(5));
-    cut.truncated = true;
-    let entry = dictated_with("", Some(cut));
-    let query = redo_query(&entry, Vec::new(), true, "", Some("mach das höflicher"));
-    let selection = query.selection.expect("the selection");
-    assert_eq!(selection.used, SelectionUse::Rework);
-    assert!(selection.truncated);
-    // With a dictation after all (transcribed again), as context.
-    let query = redo_query(
-        &entry,
-        Vec::new(),
-        true,
-        "doch noch was",
-        Some("mach das höflicher"),
-    );
-    assert_eq!(query.selection.unwrap().used, SelectionUse::Context);
-}
-
-// DanyWhere: the selected text (`selected_text`). Its explanation goes
-// where the context block goes, after the earlier dictations; its text
-// into the message (`prompt_frame::tagged_selection`).
-
-/// The block of earlier dictations a test stands in for.
-fn earlier_block() -> ContextBlock {
-    ContextBlock {
-        text_parts: Vec::new(),
-        system: "EARLIER-SYSTEM".to_string(),
-        legacy: "EARLIER-LEGACY".to_string(),
-        entry_ids: vec![7, 8],
-        selection: None,
-        selected_text: None,
-        selection_app: None,
-        earlier: Vec::new(),
-        word_replacements: Vec::new(),
-        pieces: Vec::new(),
-    }
+fn a_kept_selection_went_where_its_pieces_went() {
+    let entry = dictated_with("ja", Some(coffee(None)));
+    let query = redo_query(&entry, Vec::new(), true);
+    let went = [coffee_piece()];
+    assert!(kept_selection_went(&query, &went));
+    assert!(!kept_selection_went(&query, &[]));
+    assert!(!kept_selection_went(
+        &redo_query(&entry, Vec::new(), false),
+        &went
+    ));
 }
 
 // DanyWhere: a block carries its parts, and the same block comes of
@@ -798,31 +789,6 @@ fn block_from_history(query: &ContextQuery, prompt: &str) -> ContextBlock {
     context_from(Some(&history), &AppSettings::default(), prompt, query).expect("a block")
 }
 
-/// `block` built again from the parts it carries, for `prompt`.
-fn rebuilt(block: &ContextBlock, prompt: &str) -> Option<ContextBlock> {
-    let selection = block
-        .selected_text
-        .as_ref()
-        .zip(block.selection)
-        .map(|(text, used)| PromptSelection {
-            text: text.clone(),
-            used,
-            truncated: false,
-        });
-    // The application goes beside the parts, as a job carries it
-    // (`post_process_job`).
-    context_from_parts(
-        &block.earlier,
-        &block.word_replacements,
-        selection.as_ref(),
-        prompt,
-    )
-    .map(|rebuilt| ContextBlock {
-        selection_app: block.selection_app.clone(),
-        ..rebuilt
-    })
-}
-
 #[test]
 fn a_block_carries_the_parts_it_was_built_from() {
     let block = block_from_history(&mail_query(), "Clean it up.");
@@ -831,38 +797,10 @@ fn a_block_carries_the_parts_it_was_built_from() {
         block.word_replacements,
         vec![replaced("scharplight", "Sharplight")]
     );
-    // With a selection as context the earlier dictations stay its
-    // parts; a rework asks for none.
-    let with_context = ContextQuery {
-        selection: selecting(None, crate::prompt_frame::SelectionUse::Context).selection,
-        ..mail_query()
-    };
-    let block = block_from_history(&with_context, "Clean it up.");
-    assert_eq!(block.earlier, ["eins", "zwei", "drei"]);
-    assert_eq!(
-        block.word_replacements,
-        vec![replaced("scharplight", "Sharplight")]
-    );
-    let rework = ContextQuery {
-        selection: selecting(None, crate::prompt_frame::SelectionUse::Rework).selection,
-        ..mail_query()
-    };
-    let block = block_from_history(&rework, "Clean it up.");
-    assert!(block.earlier.is_empty());
-    assert!(block.word_replacements.is_empty());
 }
 
 #[test]
 fn the_same_block_comes_of_its_parts_again_without_its_entries() {
-    let context = ContextQuery {
-        selection: selecting(None, crate::prompt_frame::SelectionUse::Context).selection,
-        ..mail_query()
-    };
-    let rework = ContextQuery {
-        selection: selecting(None, crate::prompt_frame::SelectionUse::Rework).selection,
-        ..mail_query()
-    };
-    let selection_alone = selecting(None, crate::prompt_frame::SelectionUse::Context);
     for prompt in [
         // The frame, a prompt with the placeholder, and one with the
         // placeholder inside its own tags: each has its own block.
@@ -870,130 +808,42 @@ fn the_same_block_comes_of_its_parts_again_without_its_entries() {
         "Clean this up: ${output}",
         "Clean up what is in <transcript>${output}</transcript>.",
     ] {
-        for query in [&mail_query(), &context, &rework] {
-            let block = block_from_history(query, prompt);
-            let again = rebuilt(&block, prompt).expect("a block of its parts");
-            assert_eq!(
-                again,
-                ContextBlock {
-                    entry_ids: Vec::new(),
-                    ..block
-                },
-                "{prompt}"
-            );
-        }
-        // A selection without History, too.
-        let block =
-            context_from(None, &AppSettings::default(), prompt, &selection_alone).expect("a block");
-        assert_eq!(rebuilt(&block, prompt), Some(block), "{prompt}");
+        let block = block_from_history(&mail_query(), prompt);
+        let again = context_from_parts(&block.earlier, &block.word_replacements, prompt)
+            .expect("a block of its parts");
+        assert_eq!(
+            again,
+            ContextBlock {
+                entry_ids: Vec::new(),
+                ..block
+            },
+            "{prompt}"
+        );
     }
 }
 
 #[test]
 fn no_parts_are_no_block() {
-    assert_eq!(context_from_parts(&[], &[], None, "Clean it up."), None);
+    assert_eq!(context_from_parts(&[], &[], "Clean it up."), None);
     // What the word list replaced is a hint in the earlier dictations'
     // block, and nothing without them.
     assert_eq!(
         context_from_parts(
             &[],
             &[replaced("scharplight", "Sharplight")],
-            None,
             "Clean it up."
         ),
         None
     );
-}
-
-fn selecting(
-    window: Option<CapturedWindow>,
-    used: crate::prompt_frame::SelectionUse,
-) -> ContextQuery {
-    ContextQuery {
-        selection: Some(PromptSelection {
-            text: "Hättest du Donnerstag Zeit?".to_string(),
-            used,
-            truncated: false,
-        }),
-        ..query(window, 1_000, i64::MAX)
-    }
-}
-
-#[test]
-fn the_selection_block_follows_the_earlier_dictations_block() {
-    use crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT;
-    let selected = selecting(
-        Some(window("Notes", "Notes.txt")),
-        crate::prompt_frame::SelectionUse::Context,
-    );
-    let block = with_selection(|| Some(earlier_block()), &selected).expect("a block");
+    // Without History nothing is looked for.
     assert_eq!(
-        block.system,
-        format!("EARLIER-SYSTEM\n\n{SELECTED_TEXT_CONTEXT_TEXT}")
-    );
-    assert_eq!(
-        block.legacy,
-        format!("EARLIER-LEGACY\n\n{SELECTED_TEXT_CONTEXT_TEXT}")
-    );
-    assert_eq!(block.entry_ids, vec![7, 8]);
-    assert_eq!(
-        block.selection,
-        Some(crate::prompt_frame::SelectionUse::Context)
-    );
-    assert_eq!(
-        block.selected_text.as_deref(),
-        Some("Hättest du Donnerstag Zeit?")
-    );
-    // Without a selection, the earlier dictations as before.
-    assert_eq!(
-        with_selection(
-            || Some(earlier_block()),
-            &query(Some(window("Notes", "Notes.txt")), 1_000, i64::MAX)
+        context_from(
+            None,
+            &AppSettings::default(),
+            "Clean it up.",
+            &query(None, 1_000, i64::MAX)
         ),
-        Some(earlier_block())
-    );
-}
-
-#[test]
-fn a_selection_goes_along_without_a_window() {
-    let selected = selecting(None, crate::prompt_frame::SelectionUse::Context);
-    let block = with_selection(|| None, &selected).expect("a block for the selection alone");
-    assert_eq!(
-        block.system,
-        crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT
-    );
-    assert_eq!(
-        block.legacy,
-        crate::prompt_frame::SELECTED_TEXT_CONTEXT_TEXT
-    );
-    assert!(block.entry_ids.is_empty());
-    assert_eq!(
-        block.selected_text.as_deref(),
-        Some("Hättest du Donnerstag Zeit?")
-    );
-    // Neither: no block.
-    assert_eq!(with_selection(|| None, &query(None, 1_000, i64::MAX)), None);
-}
-
-/// Claude's decision (2026-11-30, to confirm): the earlier dictations'
-/// block asks for "the cleaned dictation from the <transcript> tags",
-/// which a rework hasn't; B7 was measured without it.
-#[test]
-fn a_rework_sends_no_earlier_dictations() {
-    let selected = selecting(
-        Some(window("Notes", "Notes.txt")),
-        crate::prompt_frame::SelectionUse::Rework,
-    );
-    let block = with_selection(
-        || panic!("a rework doesn't look for earlier dictations"),
-        &selected,
-    )
-    .expect("a block");
-    assert_eq!(block.system, crate::prompt_frame::SELECTED_TEXT_REWORK_TEXT);
-    assert!(block.entry_ids.is_empty());
-    assert_eq!(
-        block.selection,
-        Some(crate::prompt_frame::SelectionUse::Rework)
+        None
     );
 }
 
@@ -1275,46 +1125,36 @@ fn an_earlier_dictation_past_the_age_limit_says_how_old_it_is() {
     );
 }
 
+/// A selection an entry from a build before kept changes nothing about
+/// the earlier dictations, also where its spoken instruction reworked it:
+/// no request is a rework of a selection any more, so no outcome says
+/// `Rework` again.
 #[test]
-fn a_rework_says_that_it_takes_no_earlier_dictations_along() {
-    use crate::prompt_frame::SelectionUse;
-    let mail = || Some(window("com.apple.mail", "Kaffee"));
+fn a_kept_selection_changes_nothing_about_the_earlier_dictations() {
     let history = FakeHistory::answering(&[(1, "eins")]).with_made(&[(1, 900)]);
+    let kept = ContextQuery {
+        kept_selection: Some(coffee_piece()),
+        ..query(Some(window("com.apple.mail", "Kaffee")), 1_000, i64::MAX)
+    };
     let found = context_found(
         Some(&history),
         &AppSettings::default(),
         "Clean it up.",
-        &selecting(mail(), SelectionUse::Rework),
+        &kept,
     );
-    assert_eq!(found.outcome, Some(Outcome::Rework));
-    let block = found.block.expect("the selection's block");
-    assert!(block.entry_ids.is_empty());
-    assert!(history.asked().is_empty(), "a rework asks for none");
-    // Also without History, and without a window.
     assert_eq!(
-        context_found(
-            None,
-            &AppSettings::default(),
-            "Clean it up.",
-            &selecting(None, SelectionUse::Rework),
-        )
-        .outcome,
-        Some(Outcome::Rework)
-    );
-    // A selection that goes along as context changes nothing about the
-    // earlier dictations.
-    assert_eq!(
-        outcome_of(
-            &history,
-            &AppSettings::default(),
-            &selecting(mail(), SelectionUse::Context)
-        ),
+        found.outcome,
         Some(Outcome::Sent {
             scope: ContextScope::Window,
             count: 1,
             oldest_at: Some(900),
         })
     );
+    let block = found.block.expect("the earlier dictations' block");
+    assert_eq!(block.entry_ids, vec![1]);
+    // It goes as a piece, not into the block of earlier dictations.
+    assert!(block.pieces.is_empty());
+    assert!(!block.system.contains("Donnerstag"), "{}", block.system);
 }
 
 #[test]
@@ -1339,16 +1179,15 @@ fn a_history_that_is_not_there_or_cannot_be_read_gives_no_outcome() {
 
 #[test]
 fn the_block_is_the_same_with_and_without_its_outcome() {
-    use crate::prompt_frame::SelectionUse;
-    let mail = || Some(window("com.apple.mail", "Kaffee"));
     let queries = [
         in_mail(),
         in_signal(),
         in_mail().without_context(),
         mail_query(),
-        selecting(mail(), SelectionUse::Context),
-        selecting(mail(), SelectionUse::Rework),
-        selecting(None, SelectionUse::Context),
+        ContextQuery {
+            kept_selection: Some(coffee_piece()),
+            ..mail_query()
+        },
     ];
     let three: &[(i64, &str)] = &[(3, "drei"), (2, "zwei"), (1, "eins")];
     let none: &[(i64, &str)] = &[];
@@ -1518,11 +1357,11 @@ fn a_query_says_why_it_names_no_app() {
         NoApp::NotCaptured
     );
     assert_eq!(
-        redo_query(&entry, Vec::new(), true, "ja", None).no_app,
+        redo_query(&entry, Vec::new(), true).no_app,
         NoApp::NotCaptured
     );
     assert_eq!(
-        redo_query(&entry, Vec::new(), false, "ja", None).no_app,
+        redo_query(&entry, Vec::new(), false).no_app,
         NoApp::NotAsked
     );
 }
@@ -1542,4 +1381,46 @@ fn a_capture_gives_its_app_only_when_it_captured_one() {
         FrontCapture::Nothing
     );
     assert_eq!(FrontCapture::default(), FrontCapture::Nothing);
+}
+
+/// A redo of an entry whose spoken instruction reworked the selection it
+/// kept works on that selection again, as its piece: as before, it takes
+/// no earlier dictations along, and says so (`Outcome::Rework`). Beside
+/// what was dictated the selection is context, and the earlier dictations
+/// go along.
+#[test]
+fn a_redo_of_a_kept_selections_rework_takes_no_earlier_dictations() {
+    let history =
+        FakeHistory::answering(&[(2, "zwei"), (1, "eins")]).with_made(&[(1, 9_100), (2, 9_400)]);
+    let settings = AppSettings::default();
+    let mut rework = dictated_with("", Some(coffee(Some(5))));
+    rework.spoken_instruction = Some("mach das höflicher".to_string());
+    let query = redo_query(&rework, Vec::new(), true);
+    let found = crate::collected_context::context_found_with_pieces(
+        Some(&history),
+        &settings,
+        "Clean it up.",
+        &query,
+        "",
+        Some("mach das höflicher"),
+    );
+    assert_eq!(found.outcome, Some(Outcome::Rework));
+    let block = found.block.expect("the selection's block");
+    assert!(block.entry_ids.is_empty(), "{:?}", block.entry_ids);
+    assert_eq!(block.pieces, vec![coffee_piece()]);
+    // Beside what was dictated: context, with the earlier dictations.
+    let dictated = dictated_with("ja Donnerstag passt mir", Some(coffee(Some(5))));
+    let query = redo_query(&dictated, Vec::new(), true);
+    let found = crate::collected_context::context_found_with_pieces(
+        Some(&history),
+        &settings,
+        "Clean it up.",
+        &query,
+        "ja Donnerstag passt mir",
+        None,
+    );
+    assert!(matches!(found.outcome, Some(Outcome::Sent { .. })));
+    let block = found.block.expect("a block");
+    assert_eq!(block.entry_ids, vec![1, 2]);
+    assert_eq!(block.pieces, vec![coffee_piece()]);
 }

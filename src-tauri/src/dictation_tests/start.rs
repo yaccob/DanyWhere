@@ -35,9 +35,6 @@ enum Did {
     StreamCancelled,
     SessionBegun,
     TitleQueryPrimed,
-    SelectionRead {
-        sends: bool,
-    },
     WarmUp {
         post_process: bool,
     },
@@ -162,10 +159,6 @@ impl StartSession for FakeApp {
         if let Some(rm) = &self.cancel_while_opening {
             rm.cancel_recording();
         }
-    }
-    fn read_selection(&self, settings: &AppSettings, sends: bool) {
-        note(&self.log, Did::SelectionRead { sends });
-        self.got("selection", &settings.selected_model);
     }
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         note(&self.log, Did::WarmUp { post_process });
@@ -569,19 +562,27 @@ fn a_start_in_the_profile_in_use_runs_with_the_stored_settings() {
 
 // DanyWhere: a dictation and a spoken instruction no longer look at what is
 // selected (user, 2026-12-16): "Add to Context" and "Add to Text" are the ways a
-// selection goes along. No start asks for it, whatever the settings say.
+// selection goes along. "Send Context" changes nothing on the start's way but
+// the speech bubble, whatever the other settings say: the start asks the app
+// for nothing it didn't ask for without it.
 
-/// How often the start asked for the selection in `log`.
-fn selection_reads(log: &[Did]) -> usize {
-    log.iter()
-        .filter(|did| matches!(did, Did::SelectionRead { .. }))
-        .count()
+/// The start's `log` without the speech bubble, the one thing "Send
+/// Context" changes there.
+fn without_bubble(log: Vec<Did>) -> Vec<Did> {
+    log.into_iter()
+        .filter(|did| !matches!(did, Did::ContextBubble(_)))
+        .collect()
 }
 
-/// A bench whose every end, hold and instruction shortcut sends context,
-/// post-processing as `mode` says, without Accessibility if `skipped`: the
-/// settings under which a start read the selection before.
-fn sending_context(mode: danywhere_core::settings::PostProcessMode, skipped: bool) -> Bench {
+/// A bench whose every end, hold and instruction shortcut sends context if
+/// `sends`, post-processing as `mode` says, without Accessibility if
+/// `skipped`: with `sends`, the settings under which a start read the
+/// selection before.
+fn sending_context(
+    mode: danywhere_core::settings::PostProcessMode,
+    skipped: bool,
+    sends: bool,
+) -> Bench {
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.settings.post_process_mode = mode;
     if skipped {
@@ -595,13 +596,36 @@ fn sending_context(mode: danywhere_core::settings::PostProcessMode, skipped: boo
         .chain(bench.app.settings.hold_keys.iter_mut())
         .chain(bench.app.settings.instruction_keys.iter_mut())
     {
-        end.send_context = true;
+        end.send_context = sends;
     }
     bench
 }
 
+/// The start's log of a tapped and of a held start with `sends`.
+fn tapped_and_held(
+    mode: danywhere_core::settings::PostProcessMode,
+    skipped: bool,
+    sends: bool,
+) -> [Vec<Did>; 2] {
+    // Tapped: the start shortcut.
+    let tapped = sending_context(mode, skipped, sends);
+    let outcome = tapped.start(START);
+    fake_microphone::play(&tapped.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    fake_microphone::stop(&tapped.rm, &tapped.mic, START);
+    // Held: the hold shortcut's secret start, revealed.
+    let held = sending_context(mode, skipped, sends);
+    let secret = start_secretly(HOLD_NO_SPACE, &held.ports(), true);
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &held.ports());
+    fake_microphone::play(&held.mic, &fake_microphone::speech(12_000));
+    cues_given(outcome);
+    fake_microphone::stop(&held.rm, &held.mic, HOLD_NO_SPACE);
+    [tapped.log(), held.log()]
+}
+
 #[test]
-fn no_start_reads_the_selection_tapped_or_held_with_or_without_post_processing_or_accessibility() {
+fn send_context_changes_no_start_but_its_bubble_tapped_or_held_with_or_without_post_processing_or_accessibility(
+) {
     use danywhere_core::settings::PostProcessMode;
     for mode in [
         PostProcessMode::Always,
@@ -611,30 +635,16 @@ fn no_start_reads_the_selection_tapped_or_held_with_or_without_post_processing_o
         for skipped in [false, true] {
             for trusted in [true, false] {
                 danywhere_core::accessibility_choice::testing::with_system_trusted(trusted, || {
-                    // Tapped: the start shortcut.
-                    let tapped = sending_context(mode, skipped);
-                    let outcome = tapped.start(START);
-                    fake_microphone::play(&tapped.mic, &fake_microphone::speech(12_000));
-                    cues_given(outcome);
-                    fake_microphone::stop(&tapped.rm, &tapped.mic, START);
-                    // Held: the hold shortcut's secret start, revealed.
-                    let held = sending_context(mode, skipped);
-                    let secret = start_secretly(HOLD_NO_SPACE, &held.ports(), true);
-                    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &held.ports());
-                    fake_microphone::play(&held.mic, &fake_microphone::speech(12_000));
-                    cues_given(outcome);
-                    fake_microphone::stop(&held.rm, &held.mic, HOLD_NO_SPACE);
-                    for (how, bench) in [("tapped", &tapped), ("held", &held)] {
-                        let log = bench.log();
+                    let sending = tapped_and_held(mode, skipped, true);
+                    let plain = tapped_and_held(mode, skipped, false);
+                    for ((how, with), without) in ["tapped", "held"].iter().zip(sending).zip(plain)
+                    {
+                        let case = format!("{how}, {mode:?}, skipped {skipped}, trusted {trusted}");
                         assert!(
-                            log.contains(&Did::Overlay(StartOverlay::Recording)),
-                            "{how}, {mode:?}: it recorded: {log:?}"
+                            with.contains(&Did::Overlay(StartOverlay::Recording)),
+                            "{case}: it recorded: {with:?}"
                         );
-                        assert_eq!(
-                            selection_reads(&log),
-                            0,
-                            "{how}, {mode:?}, skipped {skipped}, trusted {trusted}: {log:?}"
-                        );
+                        assert_eq!(without_bubble(with), without_bubble(without), "{case}");
                     }
                 });
             }
@@ -643,32 +653,19 @@ fn no_start_reads_the_selection_tapped_or_held_with_or_without_post_processing_o
 }
 
 #[test]
-fn a_start_a_cancel_stopped_reads_no_selection() {
-    let mut bench = sending_context(danywhere_core::settings::PostProcessMode::Always, false);
-    bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
-    let _ = bench.start(START);
-    assert!(!bench.rm.is_recording(), "the cancel stopped it");
-    assert_eq!(selection_reads(&bench.log()), 0, "{:?}", bench.log());
-}
-
-#[test]
-fn a_start_without_a_model_reads_no_selection() {
-    let mut bench = Bench::new(fake_microphone::mic());
-    bench.app.settings.selected_model = String::new();
-    bench.app.loaded = None;
-    assert!(matches!(bench.start(START), StartOutcome::NoModel));
-    // A model whose files are gone.
-    let mut gone = Bench::new(fake_microphone::mic());
-    gone.app.loaded = None;
-    gone.app.files = Err("gone".to_string());
-    assert!(matches!(gone.start(START), StartOutcome::NoModel));
-    for log in [bench.log(), gone.log()] {
-        assert!(
-            !log.iter()
-                .any(|did| matches!(did, Did::SelectionRead { .. })),
-            "{log:?}"
+fn a_start_a_cancel_stopped_does_the_same_with_send_context() {
+    let logs = [true, false].map(|sends| {
+        let mut bench = sending_context(
+            danywhere_core::settings::PostProcessMode::Always,
+            false,
+            sends,
         );
-    }
+        bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
+        let _ = bench.start(START);
+        assert!(!bench.rm.is_recording(), "the cancel stopped it");
+        without_bubble(bench.log())
+    });
+    assert_eq!(logs[0], logs[1]);
 }
 
 // DanyWhere's input method (user's decision, 2026-11-23): a recording

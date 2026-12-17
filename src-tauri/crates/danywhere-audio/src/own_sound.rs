@@ -564,6 +564,10 @@ fn voice_in(samples: &[f32]) -> Option<usize> {
 }
 
 #[cfg(test)]
+mod candidates;
+#[cfg(test)]
+mod instruction_measure;
+#[cfg(test)]
 mod measure;
 #[cfg(test)]
 mod scenes;

@@ -193,6 +193,7 @@ export const Values: React.FC<{
   sizeMb: number;
   vt?: VtName;
 }> = ({ grading, model, streaming, sizeMb, vt }) => {
+  const { i18n } = useTranslation();
   const { langs } = grading;
   return (
     <span
@@ -237,7 +238,7 @@ export const Values: React.FC<{
         {...vt?.("s")}
         className="whitespace-nowrap text-label tabular-nums text-ink-3"
       >
-        {sizeMb > 0 ? formatModelSize(sizeMb) : "—"}
+        {formatModelSize(sizeMb, i18n.language) ?? "—"}
       </span>
     </span>
   );

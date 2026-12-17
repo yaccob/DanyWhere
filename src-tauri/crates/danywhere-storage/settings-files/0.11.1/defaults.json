@@ -14,15 +14,15 @@
     "autostart_enabled": false,
     "bindings": {
       "add_collected_context": {
-        "current_binding": "",
-        "default_binding": "",
+        "current_binding": "alt+shift+c",
+        "default_binding": "alt+shift+c",
         "description": "Adds the selected text to the collected context.",
         "id": "add_collected_context",
         "name": "Add Selected Text"
       },
       "add_collected_text": {
-        "current_binding": "",
-        "default_binding": "",
+        "current_binding": "alt+shift+x",
+        "default_binding": "alt+shift+x",
         "description": "Adds the selected text to the text of the next dictation.",
         "id": "add_collected_text",
         "name": "Add to Text"
@@ -49,8 +49,8 @@
         "name": "Clear Text"
       },
       "copy_last_transcript": {
-        "current_binding": "alt+shift+c",
-        "default_binding": "alt+shift+c",
+        "current_binding": "",
+        "default_binding": "",
         "description": "Puts the most recent transcript on the clipboard.",
         "id": "copy_last_transcript",
         "name": "End Without Inserting"
@@ -77,8 +77,8 @@
         "name": "Remove All Pieces"
       },
       "remove_newest_collected_context": {
-        "current_binding": "",
-        "default_binding": "",
+        "current_binding": "alt+shift+backspace",
+        "default_binding": "alt+shift+backspace",
         "description": "Removes the newest piece of the collected context.",
         "id": "remove_newest_collected_context",
         "name": "Remove Newest Piece"
@@ -467,6 +467,7 @@
     "model_list_timeout_secs": 15,
     "model_unload_timeout": "min5",
     "mute_while_recording": false,
+    "news_after_update": true,
     "not_set_up_told": false,
     "onboarding_completed": false,
     "openrouter_connection": null,
@@ -629,7 +630,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "11k9hb",
+    "post_process_request_id": "xhdumz",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
@@ -683,9 +684,18 @@
     "transcribe_accelerator": "auto",
     "translate_to_english": false,
     "typing_tool": "auto",
+    "update_checks": "daily",
     "update_checks_enabled": true,
+    "update_notice": {
+      "put_off": {
+        "kind": "open"
+      },
+      "reminded": false,
+      "told": false,
+      "version": ""
+    },
     "vad_enabled": true,
-    "whats_new_last_seen_version": "0.11.0",
+    "whats_new_last_seen_version": "0.10.1",
     "word_list_llm_check": false,
     "word_lists": []
   }

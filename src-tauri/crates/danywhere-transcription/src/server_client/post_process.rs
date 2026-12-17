@@ -363,9 +363,8 @@ mod tests {
 
     use danywhere_core::dictation_context::WordReplacement;
     use danywhere_core::openrouter_way::OpenRouterWay;
-    use danywhere_core::post_process_job::{JobContext, JobPrompt, JobRequest, JobSelection};
+    use danywhere_core::post_process_job::{JobContext, JobPrompt, JobRequest};
     use danywhere_core::post_process_place::SESSION_WAIT;
-    use danywhere_core::prompt_frame::SelectionUse;
     use danywhere_core::server_protocol::{ServerMessage, OPENROUTER_WAY};
     use danywhere_core::settings::Secret;
     use danywhere_core::speech_engine::{SpeechEngine, StreamRequest};
@@ -407,12 +406,8 @@ mod tests {
                     original: "scharplight".to_string(),
                     replacement: "Sharplight".to_string(),
                 }],
-                selection: Some(JobSelection {
-                    text: "der markierte Satz".to_string(),
-                    used: SelectionUse::Context,
-                    app: None,
-                }),
                 pieces: Vec::new(),
+                older_selection: None,
             }),
             effort: Some("low".to_string()),
             // No job for OpenRouter: it says no way there.

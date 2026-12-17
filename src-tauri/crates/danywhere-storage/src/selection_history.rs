@@ -7,8 +7,11 @@
 //! `selected_text_sent` the time it left the computer (Unix seconds as
 //! text, as `sent_as_context`). Both are nullable TEXT columns added outside
 //! the migrations (`managers::history::ADDED_COLUMNS`), so released builds
-//! still open the database. A selection only read, without "Send Context",
-//! is never kept. History's search doesn't look into it.
+//! still open the database. Only an entry from a build that sent the
+//! selection along has one: a dictation no longer reads what is selected,
+//! so nothing writes these columns any more but the tests, which make such
+//! an entry ([`record_entry_selection`]). History's search doesn't look
+//! into it.
 
 use anyhow::Result;
 use rusqlite::{params, Connection};
@@ -52,7 +55,9 @@ struct Stored {
     app_name: Option<String>,
 }
 
-/// Stores `selection` with entry `id`, and when it was sent.
+/// Stores `selection` with entry `id`, and when it was sent, as a build
+/// that sent the selection along did: for tests of an entry from before.
+#[cfg(any(test, feature = "test-support"))]
 pub fn record_entry_selection(
     conn: &Connection,
     id: i64,
@@ -86,6 +91,7 @@ pub fn mark_selection_sent(conn: &Connection, id: i64, now: i64) -> Result<bool>
 
 impl HistoryManager {
     /// See [`record_entry_selection`]; tells the frontend about the entry.
+    #[cfg(any(test, feature = "test-support"))]
     pub fn record_entry_selection(&self, id: i64, selection: &EntrySelection) -> Result<()> {
         let conn = self.get_connection()?;
         record_entry_selection(&conn, id, selection)?;

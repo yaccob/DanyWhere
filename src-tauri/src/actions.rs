@@ -845,11 +845,10 @@ impl Drop for ContextOnItsWay<'_> {
 }
 
 /// DanyWhere: what an entry keeps of what its post-processing's request
-/// carried: the earlier dictations it took as context, the selection
-/// (`selected_text`) and the pieces (`collected_context`).
+/// carried: the earlier dictations it took as context and the pieces
+/// (`collected_context`).
 struct CarriedAlong {
     entry_ids: Vec<i64>,
-    selection: Option<danywhere_core::prompt_frame::SelectionUse>,
     pieces: Vec<danywhere_core::collected_context::ContextPiece>,
 }
 
@@ -875,7 +874,6 @@ fn carried_along(
     }
     Some(CarriedAlong {
         entry_ids: block.entry_ids.clone(),
-        selection: block.selection,
         pieces: if nobody_ran_it {
             Vec::new()
         } else {
@@ -935,7 +933,6 @@ pub(crate) async fn process_transcription_through(
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut post_process_server_fallback = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
-    let mut selection_sent: Option<danywhere_core::prompt_frame::SelectionUse> = None;
     let mut pieces_sent = Vec::new();
 
     if post_process {
@@ -1001,13 +998,10 @@ pub(crate) async fn process_transcription_through(
         let nobody_ran_it = report.nobody_ran_it;
         let request_sent = report.request;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
-        // judged by what it was given, the selection included.
+        // judged by what it was given.
         let material = danywhere_core::reply_check::Material {
             transcript: &final_text,
             spoken_instruction,
-            selection: context_block
-                .as_ref()
-                .and_then(|block| block.selected_text.as_deref()),
             alone: danywhere_core::reply_check::stands_alone(
                 &final_text,
                 spoken_instruction,
@@ -1043,7 +1037,6 @@ pub(crate) async fn process_transcription_through(
             &at_server,
         ) {
             context_entry_ids = carried.entry_ids;
-            selection_sent = carried.selection;
             pieces_sent = carried.pieces;
         }
         match outcome {
@@ -1096,7 +1089,13 @@ pub(crate) async fn process_transcription_through(
                     provider,
                     model,
                     instruction: spoken_instruction.map(str::to_string),
-                    selection: selection_sent,
+                    // DanyWhere: the selection an old entry kept, where it
+                    // went along as its last piece, and what for.
+                    selection: context_block
+                        .as_ref()
+                        .and_then(|block| block.kept_selection.as_ref())
+                        .filter(|_| !pieces_sent.is_empty())
+                        .map(|kept| kept.used),
                     // DanyWhere: and the request word for word (user,
                     // 2026-12-06).
                     request: Some(request),
@@ -1128,7 +1127,6 @@ pub(crate) async fn process_transcription_through(
         post_process_effort_refused_by,
         post_process_server_fallback,
         context_entry_ids,
-        selection_sent,
         // DanyWhere: what became of the context is the caller's to say,
         // who looked for it (`context_for`).
         context_outcome: None,

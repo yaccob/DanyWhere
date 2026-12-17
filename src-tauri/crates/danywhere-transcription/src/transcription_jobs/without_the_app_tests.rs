@@ -93,7 +93,15 @@ impl JobPostProcessing for FakePostProcessing {
         spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
-        self.pieces.lock().unwrap().push(context.pieces.clone());
+        // The pieces its block carries, the selection an entry from a build
+        // before kept last (`collected_context::context_found_with_pieces`).
+        let carried: Vec<danywhere_core::collected_context::ContextPiece> = context
+            .pieces
+            .iter()
+            .chain(&context.kept_selection)
+            .cloned()
+            .collect();
+        self.pieces.lock().unwrap().push(carried.clone());
         self.text_parts
             .lock()
             .unwrap()
@@ -118,9 +126,13 @@ impl JobPostProcessing for FakePostProcessing {
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
-            selection_sent: None,
             context_outcome: self.context_outcome.clone(),
-            pieces_sent: Vec::new(),
+            // What its block carried went along where it gave a text.
+            pieces_sent: if self.answer.is_some() {
+                carried
+            } else {
+                Vec::new()
+            },
         }
     }
 }
@@ -249,6 +261,8 @@ struct Jobs {
     entry_id: i64,
     events: Arc<RecordingSink>,
     fakes: Fakes,
+    /// The work an update's restart waits for and holds off.
+    work: danywhere_core::updates::install::AppWork,
 }
 
 /// A job manager without the app over a History in `dir` that holds one
@@ -284,6 +298,7 @@ fn jobs_telling(
         )
         .expect("save");
     let (transcription, fakes) = manager(&dir.join("app"));
+    let work = danywhere_core::updates::install::AppWork::default();
     let jobs = TranscriptionJobManager::new(JobHost {
         history: Arc::clone(&history),
         transcription: Arc::new(transcription),
@@ -292,6 +307,7 @@ fn jobs_telling(
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing,
+        work: work.clone(),
     });
     Jobs {
         jobs,
@@ -299,6 +315,7 @@ fn jobs_telling(
         entry_id: entry.id,
         events,
         fakes,
+        work,
     }
 }
 
@@ -620,6 +637,79 @@ fn the_wand_sends_the_pieces_the_entry_keeps() {
     assert!(built.history.entry_pieces(without).unwrap().is_empty());
 }
 
+/// DanyWhere: the wand sends the selection an entry from a build before
+/// kept as its last piece, with its application, where the entry was
+/// dictated with context, and History notes it as sent; one dictated
+/// without sends none and stays unsent.
+#[test]
+fn the_wand_sends_the_selection_an_entry_kept_as_its_last_piece() {
+    use danywhere_core::collected_context::ContextPiece;
+    let selection = danywhere_core::history_entry::EntrySelection {
+        text: "Hättest du Donnerstag Zeit?".to_string(),
+        chars: 27,
+        truncated: true,
+        app_name: Some("Mail".to_string()),
+        sent_at: None,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    let without = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "hello again".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+    built
+        .history
+        .record_entry_context(built.entry_id, None, &[], Some(&[]))
+        .expect("context");
+    for id in [built.entry_id, without] {
+        built
+            .history
+            .record_entry_selection(id, &selection)
+            .expect("selection");
+    }
+    for id in [built.entry_id, without] {
+        built.jobs.reprocess(id, ReprocessMode::PostProcess, None);
+        assert_eq!(
+            states_until_done(&built.events, id),
+            vec![Queued, PostProcessing, Finished]
+        );
+    }
+    assert_eq!(
+        *post.pieces.lock().unwrap(),
+        vec![
+            vec![ContextPiece {
+                text: "Hättest du Donnerstag Zeit?".to_string(),
+                app: Some("Mail".to_string()),
+            }],
+            Vec::new()
+        ]
+    );
+    let sent_at = |id: i64| {
+        danywhere_core::runtime::block_on(built.history.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry")
+            .selection
+            .expect("its selection")
+            .sent_at
+    };
+    assert!(sent_at(built.entry_id).is_some());
+    assert_eq!(sent_at(without), None);
+    // Neither entry keeps it among its pieces.
+    assert!(built
+        .history
+        .entry_pieces(built.entry_id)
+        .unwrap()
+        .is_empty());
+}
+
 /// DanyWhere: a "Transcribe Again" that fails because the server didn't
 /// take the recording keeps why it didn't this time, not the reason the
 /// dictation had: History names the reason of the last try. Here the
@@ -813,4 +903,42 @@ fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
             part(PartKind::Spoken, "world"),
         ]]
     );
+}
+
+/// DanyWhere: while an update's restart holds work off, History takes no
+/// new job and no file, and says why, rather than lose them when the
+/// process ends; once let go, both go on.
+#[test]
+fn no_job_and_no_file_is_taken_while_an_update_holds_work_off() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+    let file = dir.path().join("talk.wav");
+    let tone: Vec<f32> = (0..8_000).map(|i| 0.3 * (i as f32 * 0.07).sin()).collect();
+    danywhere_storage::recording::save_wav_file(&file, &tone).expect("the file");
+    built.fakes.notices.take();
+
+    assert!(built.work.hold_if_idle());
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert!(!built.jobs.at_work(), "not queued");
+    assert_eq!(
+        built.fakes.notices.take(),
+        vec![NoticeCall::Raise(Notice::new(
+            NoticeCode::RestartingForUpdate,
+            NoticeSource::File
+        ))]
+    );
+    assert!(built.jobs.transcribe_file(file.clone()).is_err());
+    assert!(
+        std::fs::read_dir(built.history.recordings_dir())
+            .map(|dir| dir.count())
+            .unwrap_or(0)
+            == 0,
+        "no recording saved for the file"
+    );
+
+    built.work.release();
+    assert!(built.jobs.transcribe_file(file).is_ok());
+    assert!(!built.work.at_work(), "the file's work ended once queued");
 }

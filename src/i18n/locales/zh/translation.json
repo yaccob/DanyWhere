@@ -2,6 +2,9 @@
   "tray": {
     "settings": "设置...",
     "checkUpdates": "检查更新...",
+    "updateLine": "新版本 {{version}}：有什么新内容？…",
+    "updateAnnouncedTitle": "DanyWhere {{version}} 已发布",
+    "updateAnnouncedBody": "点击此处查看新内容。",
     "copyLastTranscript": "复制最新转录",
     "unloadModel": "卸载模型",
     "model": "模型",
@@ -572,6 +575,7 @@
     "modelUnloaded": "模型已卸载",
     "noModelDownloadRequired": "无模型 - 需要下载",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "大小未知",
     "lockedWhileTranscribing": "历史记录中的转录完成后才能更换模型。"
   },
   "keyNames": {
@@ -673,7 +677,8 @@
           "set": "无法设置快捷键: {{error}}"
         },
         "noKeys": "无",
-        "notOnThisSystem": "在此系统上暂不可用：DanyWhere 无法在此读取所选文本。"
+        "notOnThisSystem": "在此系统上暂不可用：DanyWhere 无法在此读取所选文本。",
+        "notInThisSession": "在此桌面会话中无法使用：它不允许 DanyWhere 读取选中的文本（Wayland 下的 GNOME）。"
       },
       "language": {
         "title": "语言",
@@ -2601,6 +2606,8 @@
       "emptyWithKeys": "还没有片段。在任意应用中选中文本，按 {{keys}} 即可将其添加为片段。",
       "emptyWithoutKeys": "还没有片段。“添加到上下文”没有快捷键；请在 应用程序设置 › 通用 › 整个应用的快捷键 中设置。",
       "notOnThisSystem": "在此系统上暂不能添加片段：DanyWhere 无法在此读取所选文本。",
+      "notInThisSession": "在此桌面会话中无法添加片段：它不允许 DanyWhere 读取你选中的文本。Wayland 下的 GNOME 就是如此；在 X11 以及 KDE Plasma、Sway 等其他 Wayland 桌面中可以使用。",
+      "linuxPrimary": "在 Linux 上，添加会取你最后高亮的文本。在 Wayland 下无法得知该文本来自哪个应用：排除的应用在那里不生效，只有 DanyWhere 自己窗口中的选中内容会被识别为它自己的。密码管理器复制的密码永远不会被取用。",
       "setAside": "无法读取你的片段，其文件已被移到一旁。“全部移除”会删除它。",
       "blocked": "无法打开片段的文件，因此现在无法添加片段。“全部移除”会删除它。",
       "tally": "{{pieces}}，{{characters}}",
@@ -2661,19 +2668,20 @@
       "server": "无法读取更新服务器的回复。",
       "platform": "新版本暂不支持此系统。",
       "signature": "下载文件的签名不匹配，因此没有安装任何内容。",
+      "passwordRefused": "未输入密码，因此未安装任何内容。",
+      "packageInstaller": "系统的软件包安装程序没有安装它：未输入密码，或安装程序失败。",
+      "diskFull": "磁盘已满，因此无法保存更新。",
       "other": "发生意外错误：{{error}}"
     },
     "upToDate": "已是最新版本",
     "updateCheckingDisabled": "更新检查已禁用",
     "downloading": "下载中... {{progress}}%",
-    "installing": "安装中...",
     "preparing": "准备中...",
+    "updateWaitsForDictation": "听写结束后安装",
+    "updateInstallsAtQuit": "退出 DanyWhere 时安装",
+    "restarting": "正在重启...",
     "checkForUpdates": "检查更新",
-    "portableUpdateTitle": "需要手动更新",
-    "portableUpdateMessage": "便携版无法自动更新。请通过下方按钮下载适用于你的系统的安装程序，运行后安装到同一文件夹，你的 Data/ 文件夹（设置、模型、录音）会保留在原处。",
-    "portableUpdateButton": "下载安装程序",
-    "portableUpdateBrowseMessage": "便携版无法自动更新。请从 GitHub Releases 下载适用于你的系统的最新版本，并安装到同一文件夹，你的 Data/ 文件夹（设置、模型、录音）会保留在原处。",
-    "portableUpdateBrowseButton": "打开 GitHub Releases"
+    "skippedHint": "你已跳过此版本。点击查看新内容；在“更新”中，“再次显示”会重新提供它。"
   },
   "whatsNew": {
     "title": "DanyWhere v{{version}} 新功能"
@@ -2730,6 +2738,8 @@
     "historyUnavailable": "DanyWhere 目前无法打开历史记录：可能有其他程序正在使用 {{file}}，或文件夹无法写入。听写仍可使用，但在历史记录能打开之前，新的听写不会保存到历史记录。DanyWhere 会自动重试。",
     "dictationInterruptedTitle": "听写已中断",
     "dictationInterrupted": "内部错误中止了本次听写，其录音已丢弃。DanyWhere 已准备好下一次听写；详情见日志文件。",
+    "restartingForUpdateTitle": "正在为更新重启",
+    "restartingForUpdate": "DanyWhere 正在安装更新，稍后将重新启动。未录制任何内容：DanyWhere 恢复后请重新开始听写。",
     "instructionGaveNoTextTitle": "指令没有返回文本",
     "instructionGaveNoTextPieces": "片段已随指令一并发送，但返回的回答为空。",
     "instructionGaveNoTextNothing": "没有可处理的内容：没有听写任何内容，也没有发送任何片段。",
@@ -2913,6 +2923,8 @@
       "addedToText": "添加到文本：{{chars}} · {{pieces}}",
       "addedToContextFrom": "从 {{app}} 添加到上下文：{{chars}} · {{pieces}}",
       "addedToContext": "添加到上下文：{{chars}} · {{pieces}}",
+      "addedToTextFromClipboard": "从剪贴板添加到文本：{{chars}} · {{pieces}}",
+      "addedToContextFromClipboard": "从剪贴板添加到上下文：{{chars}} · {{pieces}}",
       "removedAll": "已移除 {{pieces}} · 文本和上下文已空",
       "empty": "还没有片段",
       "notAdded": "未添加：无法保存片段",
@@ -2926,8 +2938,11 @@
       "unavailable": "此处暂不支持添加片段",
       "reading": "正在读取所选内容 …",
       "appChanged": "未添加：另一个应用切换到了前台",
-      "noPrimarySelection": "未读取到内容：此桌面不允许 DanyWhere 读取选中内容",
+      "noPrimarySelection": "未添加：此桌面不允许任何应用读取所选内容；只有 X11 会话或其他桌面可以",
+      "markedSecret": "未添加：密码管理器已将选中内容标记为密码",
       "alreadyAdded": "未重复添加：此文本已是最新的片段",
+      "runsAsAdministrator": "未读取到内容：此程序以管理员身份运行",
+      "copyFirst": "此处无法读取选中内容。请先复制文本，再按一次。",
       "removedFromTextApp": "已从文本移除（{{app}}）：{{chars}} · 剩余 {{pieces}}",
       "removedFromText": "已从文本移除：{{chars}} · 剩余 {{pieces}}",
       "removedLastFromTextApp": "已从文本移除（{{app}}）：{{chars}} · 文本已空",
@@ -3010,5 +3025,63 @@
     "CN": "中国",
     "DE": "德国",
     "US": "美国"
+  },
+  "updates": {
+    "whatsNew": "有什么新内容？",
+    "remind": "一周后提醒我",
+    "bar": {
+      "name": "新版本",
+      "title": "DanyWhere {{version}} 已发布",
+      "youHave": "您当前使用的是 {{installed}}。",
+      "versionsSince": "此后的新版本：{{count}}。",
+      "invitation": "看看有什么新内容，在您方便时安装。",
+      "close": "关闭通知"
+    },
+    "view": {
+      "titleOne": "DanyWhere {{version}} 的新内容",
+      "titleMany": "自您的版本 {{installed}} 以来的新内容",
+      "descriptionOne": "已安装：{{installed}}。",
+      "descriptionMany": "共 {{count}} 个版本，最新的在前。已安装：{{installed}}。",
+      "version": "版本 {{version}}",
+      "englishOnly": "此文本仅提供英文版。",
+      "loadingNotes": "正在加载新内容…",
+      "notesUnavailable": "目前无法加载新内容。",
+      "notesMissing": "版本 {{version}} 的说明文字还没有。",
+      "installAnyway": "您仍可以安装。也可以在 GitHub 上该版本的页面阅读，或在更新后于此窗口中阅读。",
+      "newestMissing": "版本 {{version}} 的说明文字还没有。下面是在它之前的内容。",
+      "openReleasePage": "打开版本 {{version}} 的页面",
+      "newerCame": "与此同时，DanyWhere {{version}} 已发布。请先阅读其中的新内容，再安装。",
+      "install": "安装 {{version}} 并重启",
+      "later": "以后再说",
+      "skip": "跳过此版本",
+      "loading": "正在下载… {{percent}}%",
+      "loadingNoSize": "正在下载…",
+      "keepDictating": "您可以关闭此窗口并继续听写。全部下载完成后，DanyWhere 才会重启。",
+      "waits": "已下载。正在进行听写：文本插入后 DanyWhere 会立即重启。",
+      "atNextStart": "仅在下次启动时",
+      "atQuit": "版本 {{version}} 已下载，将在您退出 DanyWhere 时安装。",
+      "failed": "未能安装。",
+      "keepsRunning": "您的版本 {{installed}} 将照常继续运行。",
+      "tryAgain": "重试",
+      "password": "安装时系统会要求输入密码，因为该安装包会为这台电脑的所有用户安装。",
+      "portable": "此副本无需安装即可运行（便携版），无法自行替换。请下载安装程序并安装到同一文件夹：设置、模型和录音都会保留。",
+      "downloadInstaller": "下载安装程序",
+      "packageManager": "此副本由您的系统而非 DanyWhere 本身保持最新。一旦您的软件包管理器提供 {{version}}，它会随系统的下次更新一起到来。",
+      "gotIt": "知道了",
+      "openReleases": "打开 GitHub Releases",
+      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。"
+    },
+    "settings": {
+      "checks": {
+        "label": "检查新版本",
+        "description": "DanyWhere 何时检查是否有新版本。",
+        "daily": "启动时及每天一次",
+        "start": "仅在启动时",
+        "never": "从不"
+      },
+      "neverHint": "您随时可以在窗口底部自行检查。",
+      "skipped": "已跳过：版本 {{version}}",
+      "showAgain": "重新显示"
+    }
   }
 }

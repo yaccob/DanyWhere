@@ -1,0 +1,92 @@
+//! The workflow's tests: its file form, the checks, the run, the lists it
+//! is built from, sequences of keys through it, and the user's keys as a
+//! witness from outside.
+
+mod checks;
+mod file_form;
+mod from_lists;
+mod random_lists;
+mod run;
+pub(crate) mod sequences;
+mod settings_files;
+mod users_keys;
+
+use super::*;
+
+/// An exit for a test.
+pub(super) fn exit(
+    id: &str,
+    from: u32,
+    on: On,
+    keys: Option<&str>,
+    to: u32,
+    steps: Vec<Step>,
+) -> Exit {
+    Exit {
+        id: id.to_string(),
+        from,
+        on,
+        keys: keys.map(str::to_string),
+        ms: None,
+        to,
+        steps,
+        pieces: None,
+        extra: Default::default(),
+    }
+}
+
+/// The steps of an end that inserts the text.
+pub(super) fn ending() -> Vec<Step> {
+    [
+        Action::StopRecording,
+        Action::Recognize,
+        Action::History,
+        Action::Insert,
+    ]
+    .into_iter()
+    .map(Step::of)
+    .collect()
+}
+
+/// macOS with handy-keys, where every action can run.
+pub(super) fn on_macos() -> CheckContext {
+    CheckContext::new(
+        crate::append_text::KeyPlatform::Macos,
+        crate::settings::KeyboardImplementation::HandyKeys,
+    )
+}
+
+/// Every system with every keyboard library.
+pub(super) fn every_context() -> Vec<CheckContext> {
+    use crate::append_text::KeyPlatform::{Linux, Macos, Windows};
+    use crate::settings::KeyboardImplementation::{HandyKeys, None, Tauri};
+    [Macos, Windows, Linux]
+        .into_iter()
+        .flat_map(|platform| {
+            [HandyKeys, Tauri, None]
+                .into_iter()
+                .map(move |library| CheckContext::new(platform, library))
+        })
+        .collect()
+}
+
+/// The workflow `values` make in `context` with 300 ms, which has to run
+/// there: no check finds an error, and a hint only that a key isn't
+/// registered on this system.
+pub(super) fn passing(
+    values: &crate::profiles::ProfileValues,
+    context: CheckContext,
+    what: &str,
+) -> Made {
+    let made = from_lists(values, 300, context.platform, context.library);
+    let problems: Vec<Problem> = check(&made.workflow, &context)
+        .into_iter()
+        .filter(|problem| !matches!(problem, Problem::NotOnThisSystem { .. }))
+        .collect();
+    assert!(
+        problems.is_empty(),
+        "{what} on {context:?}: {problems:?}\n{}",
+        serde_json::to_string_pretty(&made.workflow.to_json()).unwrap()
+    );
+    made
+}

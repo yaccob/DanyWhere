@@ -42,11 +42,7 @@ pub(super) fn default_autostart_enabled() -> bool {
     false
 }
 
-pub(super) fn default_update_checks_enabled() -> bool {
-    true
-}
-
-pub(super) fn default_show_whats_new_on_update() -> bool {
+pub(super) fn default_news_after_update() -> bool {
     true
 }
 
@@ -660,8 +656,9 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         done_sound: default_done_sound(),
         start_hidden: default_start_hidden(),
         autostart_enabled: default_autostart_enabled(),
-        update_checks_enabled: default_update_checks_enabled(),
-        show_whats_new_on_update: default_show_whats_new_on_update(),
+        update_checks: crate::updates::UpdateChecks::default(),
+        update_notice: crate::updates::UpdateNotice::default(),
+        news_after_update: default_news_after_update(),
         whats_new_last_seen_version: whats_new_version_from(facts),
         selected_model: "".to_string(),
         onboarding_completed: false,

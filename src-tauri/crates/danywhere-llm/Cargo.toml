@@ -50,6 +50,9 @@ tempfile = { workspace = true }
 # its time over an answer, for the flow's time limit; a paused clock
 # ("test-util") for the waits of a provider that never answers.
 tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread", "test-util"] }
+# update_notes' tests: a small file that unpacks to five MB, as reqwest's
+# "gzip" unpacks it (the same flate2 reqwest's decoder already brings).
+flate2 = "1"
 
 # tests/own_openssl.rs: a certificate of the test's own for its HTTPS
 # server, and that server's TLS, with the same OpenSSL the client has.

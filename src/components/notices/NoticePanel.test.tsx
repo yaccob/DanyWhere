@@ -9,7 +9,7 @@ import type { Notice, NoticeCode, NoticeSource } from "@/bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
-import { ipcCalls } from "@/test/tauri-mock";
+import { ipcCalls, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { NoticePanel } from "./NoticePanel";
 
@@ -196,7 +196,11 @@ describe("the notice of an instruction alone that gave no text", () => {
         "To work on a text, give “Add to Text” a shortcut, then select the text and press it before the instruction.",
       ],
     ]) {
-      const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
+      const detail = JSON.stringify({
+        reason: "nothing-to-work-on",
+        key,
+        can_add: true,
+      });
       await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
       const text = visibleText();
@@ -205,6 +209,29 @@ describe("the notice of an instruction alone that gave no text", () => {
       expect(rawTextIn()).toEqual([]);
       cleanup();
     }
+  });
+
+  // Linux reads a selection on request too: the key is named there, as the
+  // manual says; where the system can't add a piece, it isn't.
+  test("names the key wherever a piece can be added, on Linux too", async () => {
+    setOsType("linux");
+    const told = async (canAdd: boolean) => {
+      const detail = JSON.stringify({
+        reason: "nothing-to-work-on",
+        key: "alt+shift+x",
+        can_add: canAdd,
+      });
+      await showToast(notice("InstructionGaveNoText", "dictation", detail));
+      const text = visibleText();
+      cleanup();
+      return text;
+    };
+    expect(await told(true)).toContain(
+      `${NOTHING} To work on a text, select it and press Alt+Shift+X (“Add to Text”) before the instruction.`,
+    );
+    const without = await told(false);
+    expect(without).toContain(NOTHING);
+    expect(without).not.toContain("Add to Text");
   });
 
   test("says that the profile doesn't post-process and the pieces stay", async () => {
@@ -235,6 +262,7 @@ describe("the notice of an instruction alone that gave no text", () => {
     const detail = JSON.stringify({
       reason: "nothing-to-work-on",
       key: "ctrl+shift+t",
+      can_add: true,
     });
     await showToast(notice("InstructionGaveNoText", "dictation", detail));
 

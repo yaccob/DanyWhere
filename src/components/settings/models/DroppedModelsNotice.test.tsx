@@ -7,6 +7,7 @@ import { screen } from "@testing-library/react";
 import type { DroppedModel } from "@/bindings";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { press, raisedNotices, renderPage } from "@/test/render";
+import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
 import DroppedModelsNotice from "./DroppedModelsNotice";
 
@@ -38,6 +39,18 @@ describe("DroppedModelsNotice", () => {
     );
     expect(text).toContain("520 MB");
     expect(rawTextIn(container)).toEqual([]);
+  });
+
+  test("says what they take up in the app's language", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getDroppedModels", async () => [
+      dropped("large", "Whisper Large", 1000),
+      MOONSHINE,
+    ]);
+    const { container } = await renderPage(<DroppedModelsNotice />);
+    expect(visibleText(container).replace(/\s/g, " ")).toContain(
+      "Sie belegen 1,0 GB auf deinem Computer.",
+    );
   });
 
   test("deletes every one of them and goes away", async () => {

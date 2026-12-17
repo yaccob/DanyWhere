@@ -375,11 +375,7 @@ check("every locale says so of the server, without naming its kind", () => {
   assert.deepEqual(missing, []);
 });
 
-// ---- no selected text is reworked any more (user, 2026-12-16) -------------
-// A dictation no longer looks at what is selected, so no notice says that a
-// selection stayed as it was: a detail marked `rework`, as the backend's old
-// way still writes it, reads as any dictation's failure, and never shows as
-// raw text.
+// ---- a dictation's failure -------------------------------------------------
 check("a dictation's failure says the transcript is unchanged", () =>
   assert.equal(
     dictationFailureExplanation(
@@ -430,27 +426,6 @@ check(
     );
   },
 );
-check("a detail marked as a rework says nothing of a selection", () => {
-  const marked = detail({ reason: "unreachable", ...OPENAI, rework: true });
-  assert.equal(
-    dictationFailureExplanation(en, marked),
-    "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
-  );
-  assert.equal(postProcessFailureTitle(marked), null);
-  const onlyRework = detail({ rework: true });
-  assert.equal(
-    dictationFailureExplanation(en, onlyRework),
-    "Post Process didn't finish, so the transcript is unchanged.",
-  );
-  assert.equal(postProcessFailureTitle(onlyRework), null);
-  assert.equal(isPostProcessFailureDetail(onlyRework), true);
-  // Before the setup was finished, that is what the title says.
-  assert.equal(
-    postProcessFailureTitle(detail({ reason: "not-set-up", rework: true })),
-    "errors.postProcessFailure.notSetUpTitle",
-  );
-});
-
 // ---- what can't be read leaves the explanation as it was --------------------
 check("without a detail the explanation stays as it was", () => {
   assert.equal(withPostProcessFailureReason(en, "BASE", null), "BASE");

@@ -129,6 +129,8 @@ def finish_setup(path):
     if not isinstance(settings, dict):
         return "the settings file holds no settings"
     settings["onboarding_completed"] = True
+    # The app reads `update_checks`; a build from before it reads the switch.
+    settings["update_checks"] = "never"
     settings["update_checks_enabled"] = False
     settings["audio_feedback"] = False
     with open(path, "w", encoding="utf-8", newline="\n") as target:

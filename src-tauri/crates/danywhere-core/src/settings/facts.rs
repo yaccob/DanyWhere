@@ -38,7 +38,9 @@ pub struct SystemFacts {
     pub overlay_layer_shell: bool,
     /// Whether "Add to Context" can read a selection on this system;
     /// `None`: as [`crate::selection_request::reads_on_request`] says for
-    /// the platform. Only tests set it, to play a later version.
+    /// the platform. Linux sets it at the start from the session: whether
+    /// its compositor offers the primary selection to read (not GNOME's
+    /// Wayland). Tests set it to play a later version.
     pub selection_on_request: Option<bool>,
 }
 

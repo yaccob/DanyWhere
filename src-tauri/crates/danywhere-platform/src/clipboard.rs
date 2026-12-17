@@ -26,15 +26,14 @@ use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard`, the copy that reads a selection and the person's
-/// copies (`selected_text`, `clipboard_copy`, both with a time limit) and a
+/// `leave_on_clipboard`, the person's copies (`clipboard_copy`, with a time
+/// limit) and a
 /// paste's restore (`clipboard_restore`), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
-/// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
-/// selection (`selected_text`): it must not save, change and put back the
-/// clipboard while a paste has the transcript on it; and for a paste's
-/// restore in the background (`clipboard_restore`).
+/// DanyWhere: the lock pastes hold, for the person's copies
+/// (`clipboard_copy`) and a paste's restore in the background
+/// (`clipboard_restore`).
 pub fn paste_lock() -> &'static Mutex<()> {
     &PASTE_LOCK
 }
@@ -65,18 +64,23 @@ pub(crate) fn with_enigo<T: Send + 'static>(
 }
 
 pub(crate) fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
-    write_text(host, text, false)
+    // Any text but a dictation to insert stays.
+    crate::clipboard_copy::own_write_as(host, crate::clipboard_copy::OwnWrite::Own, || {
+        write_text_now(host, text, false)
+    })
 }
 
 /// DanyWhere: the text of a paste, which is only on the clipboard to be
 /// inserted: marked as transient and kept on this computer where the
 /// platform can ([`PlatformHost::clipboard_write_transient_text`]).
-fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
-    write_text(host, text, true)
-}
-
-fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
-    crate::clipboard_copy::own_write(host, || write_text_now(host, text, transient))
+/// `kind`: [`crate::clipboard_copy::OwnWrite::Pasted`], or `PastedOver`
+/// where the paste took an earlier paste's restore over.
+fn write_inserted_text_to_clipboard(
+    host: &dyn PlatformHost,
+    text: &str,
+    kind: crate::clipboard_copy::OwnWrite,
+) -> Result<(), String> {
+    crate::clipboard_copy::own_write_as(host, kind, || write_text_now(host, text, true))
 }
 
 fn write_text_now(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
@@ -200,7 +204,9 @@ pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
 
 /// Puts back what [`save_clipboard`] found, after a paste.
 pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard) {
-    crate::clipboard_copy::own_write(host, || restore_now(host, saved));
+    crate::clipboard_copy::own_write_as(host, crate::clipboard_copy::OwnWrite::PutBack, || {
+        restore_now(host, saved)
+    });
 }
 
 fn restore_now(host: &dyn PlatformHost, saved: &SavedClipboard) {
@@ -210,8 +216,10 @@ fn restore_now(host: &dyn PlatformHost, saved: &SavedClipboard) {
                 log::warn!("Could not put the whole clipboard back ({e})");
             }
         }
+        // Noted once, as the restore it is (`restore_clipboard`), not as
+        // a write of DanyWhere's own text inside it.
         SavedClipboard::Text(text) => {
-            let _ = write_text_to_clipboard(host, text);
+            let _ = write_text_now(host, text, false);
         }
         SavedClipboard::MarkedText { text, marks } => {
             if let Err(e) = host.clipboard_write_marked_text(text, marks) {
@@ -339,11 +347,15 @@ pub(crate) fn paste_via_clipboard_with(
     // also one that goes on the clipboard while it is being saved: then
     // the copy is what goes back.
     let copies_before = crate::clipboard_restore::copied_over(&**host);
-    let mut saved = crate::clipboard_restore::take_saved(&**host);
+    let crate::clipboard_restore::Saved {
+        clipboard: mut saved,
+        mut taken_over,
+    } = crate::clipboard_restore::take_saved(&**host);
     let copies = crate::clipboard_restore::copied_over(&**host);
     if copies != copies_before {
         info!("A copy went on the clipboard while the paste saved it; the copy goes back");
         saved = save_clipboard(&**host);
+        taken_over = false;
     }
     let copy_came = || crate::clipboard_restore::copied_over(&**host) != copies;
 
@@ -352,7 +364,7 @@ pub(crate) fn paste_via_clipboard_with(
     // reads PRIMARY, and writing it replaces the user's highlighted text.
     #[cfg(target_os = "linux")]
     let saved_primary = if *paste_method == PasteMethod::ShiftInsert {
-        let saved = crate::primary_selection::read();
+        let saved = crate::primary_selection::save();
         match crate::primary_selection::write(text) {
             Ok(()) => Some(saved),
             Err(e) => {
@@ -366,7 +378,15 @@ pub(crate) fn paste_via_clipboard_with(
 
     // Write text to clipboard first; on Linux, a failure gives the primary
     // selection back first.
-    let written = write_inserted_text_to_clipboard(&**host, text);
+    let written = write_inserted_text_to_clipboard(
+        &**host,
+        text,
+        if taken_over {
+            crate::clipboard_copy::OwnWrite::PastedOver
+        } else {
+            crate::clipboard_copy::OwnWrite::Pasted
+        },
+    );
     #[cfg(target_os = "linux")]
     if let Err(e) = written {
         if let Some(saved) = saved_primary {
@@ -1370,6 +1390,48 @@ mod tests {
             assert_eq!(settled(&fake), Clip::Text("vorher".into()));
         }
 
+        // The restore of a text is noted as the restore it is: the copy it
+        // puts back is the user's, the program's that copied it.
+        #[test]
+        fn after_a_dictation_the_copy_put_back_is_another_programs() {
+            use crate::clipboard_copy::own_changes::Since;
+            use crate::platform_host::PlatformHost;
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            let own = &fake.pending.own;
+            let mark = own.ask(|| fake.clipboard_change_count());
+            fake.copy(Clip::Text("kopiert".into()));
+            own.follow(mark);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Text("kopiert".into()));
+            assert_eq!(
+                own.since_followed(fake.clipboard_change_count()),
+                Since::Others
+            );
+            own.done();
+        }
+
+        // The selection's way out through the clipboard follows whose
+        // content is there: the user's copy, put back after two pastes in
+        // a row, is still the user's.
+        #[test]
+        fn after_two_dictations_within_the_window_the_copy_put_back_is_another_programs() {
+            use crate::clipboard_copy::own_changes::Since;
+            use crate::platform_host::PlatformHost;
+            let (fake, host) = host_holding(Clip::Text("vorher".into()), true);
+            let own = &fake.pending.own;
+            let mark = own.ask(|| fake.clipboard_change_count());
+            fake.copy(Clip::Text("kopiert".into()));
+            own.follow(mark);
+            paste_whose_keys_go_out(&host, "Hallo Welt", 0, WINDOW);
+            paste_whose_keys_go_out(&host, "Zweites Diktat", 0, WINDOW);
+            assert_eq!(settled(&fake), Clip::Text("kopiert".into()));
+            assert_eq!(
+                own.since_followed(fake.clipboard_change_count()),
+                Since::Others
+            );
+            own.done();
+        }
+
         #[test]
         fn an_empty_clipboard_is_empty_again_once_the_window_is_over() {
             let (fake, host) = host_holding(Clip::Empty, true);
@@ -1409,7 +1471,7 @@ mod tests {
             assert!(fake.pending.is_idle());
         }
 
-        // Before a copy with ⌘C reads a selection, and when DanyWhere quits.
+        // When DanyWhere quits.
         #[test]
         fn a_pending_restore_can_be_brought_forward() {
             let (fake, host) = host_holding(Clip::Text("vorher".into()), true);

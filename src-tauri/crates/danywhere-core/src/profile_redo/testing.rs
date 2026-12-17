@@ -102,7 +102,9 @@ pub struct FakeRedo {
     /// stored, in order.
     replacements: Mutex<Vec<Vec<WordReplacement>>>,
     calls: Mutex<Vec<RedoCall>>,
-    /// DanyWhere: the pieces of each post-processing's query.
+    /// DanyWhere: the pieces of each post-processing's query, the selection
+    /// an entry from a build before kept last (what its block carries,
+    /// `collected_context::context_found_with_pieces`).
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
     /// DanyWhere: the parts of the text of each post-processing's query.
     text_parts: Mutex<Vec<Vec<crate::context_collection::TextPart>>>,
@@ -412,10 +414,16 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.dictation_language.clone());
+        let carried: Vec<crate::collected_context::ContextPiece> = query
+            .pieces
+            .iter()
+            .chain(&query.kept_selection)
+            .cloned()
+            .collect();
         self.pieces
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .push(query.pieces.clone());
+            .push(carried.clone());
         self.text_parts
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -425,6 +433,7 @@ impl RedoPorts for FakeRedo {
             (Ok(text), true) => (Some(text.clone()), None),
             (Err(failure), true) => (None, Some(failure.clone())),
         };
+        let gave_text = text.is_some();
         ProcessedTranscription {
             final_text: text.clone().unwrap_or_else(|| transcription.to_string()),
             post_processed_text: text,
@@ -438,10 +447,10 @@ impl RedoPorts for FakeRedo {
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
-            selection_sent: None,
             // Context is looked for only when it post-processes.
             context_outcome: self.context_outcome.clone().filter(|_| post_process),
-            pieces_sent: Vec::new(),
+            // What its block carried went along where it gave a text.
+            pieces_sent: if gave_text { carried } else { Vec::new() },
         }
     }
 

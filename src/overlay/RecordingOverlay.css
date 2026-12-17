@@ -601,29 +601,6 @@
   flex: none;
   color: var(--color-moss);
 }
-/* DanyWhere: the text selected when the recording started
-   (selected_text.rs), after the bubble: its glyph and its length, both
-   struck through while it doesn't go along. 14px glyph, 3px and the count,
-   6px after it (SELECTION and SELECTION_COUNT_GAP in overlayProfile.ts). */
-.ssel {
-  display: flex;
-  align-items: center;
-  margin-inline-end: 6px;
-  flex: none;
-  color: var(--color-moss);
-}
-.ssel-glyph {
-  display: block;
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-.ssel-count {
-  font-size: 12px;
-  margin-inline-start: 3px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
 /* DanyWhere: "Forward Typed Keys": a keyboard and how many keys wait for
    the dictation's text, after the bubble: 14px, 3px and the number, 6px
    after it (WAITING, WAITING_COUNT_GAP in overlayProfile.ts). */
@@ -649,14 +626,8 @@
 .skeys-count {
   margin-inline-start: 3px;
 }
-.ssel.off {
-  color: var(--s-muted);
-}
-.ssel.off .ssel-count {
-  text-decoration: line-through;
-}
 /* DanyWhere: the collected context (collected_pill.rs): a paperclip, how
-   many pieces and their length, after the selection's glyph: 14px, 3px and
+   many pieces and their length, after the text pieces' page: 14px, 3px and
    the number, 4px and the length, 6px after it (PIECES, PIECES_COUNT_GAP,
    PIECES_LENGTH_GAP in overlayProfile.ts); crossed out while the pieces
    stay behind. */

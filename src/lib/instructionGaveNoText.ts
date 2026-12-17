@@ -8,9 +8,11 @@ import { formatKeyCombination, type OSType } from "./utils/keyboard";
 // `{"reason":"pieces-no-usable-text"}` when it was turned down,
 // `{"reason":"not-post-processed"}` when text pieces were there but the
 // profile it ended with never post-processes, so nothing went in, or
-// `{"reason":"nothing-to-work-on","key":"<combination>"}` when neither a
-// dictation nor pieces did, with the combination "Add to Text" has
-// in the dictation's settings ("" without one). A dictation no longer looks
+// `{"reason":"nothing-to-work-on","key":"<combination>","can_add":true}`
+// when neither a dictation nor pieces did, with the combination "Add to
+// Text" has in the dictation's settings ("" without one) and whether a
+// piece can be added on this system at all (`can_add`: a selection can be
+// read on request there; missing in an earlier build's detail). A dictation no longer looks
 // at what is selected; a piece is the way a text goes along.
 
 /** What the detail of the notice says. */
@@ -18,7 +20,7 @@ export type NothingBack =
   | { reason: "pieces-gave-nothing" }
   | { reason: "pieces-no-usable-text" }
   | { reason: "not-post-processed" }
-  | { reason: "nothing-to-work-on"; key: string };
+  | { reason: "nothing-to-work-on"; key: string; canAdd: boolean };
 
 /** The detail Rust sent, or `null` for one this build can't read. */
 export const nothingBackOf = (detail?: string | null): NothingBack | null => {
@@ -26,7 +28,11 @@ export const nothingBackOf = (detail?: string | null): NothingBack | null => {
   try {
     const parsed: unknown = JSON.parse(detail);
     if (typeof parsed !== "object" || parsed === null) return null;
-    const { reason, key } = parsed as { reason?: unknown; key?: unknown };
+    const {
+      reason,
+      key,
+      can_add: canAdd,
+    } = parsed as { reason?: unknown; key?: unknown; can_add?: unknown };
     if (
       reason === "pieces-gave-nothing" ||
       reason === "pieces-no-usable-text" ||
@@ -34,7 +40,11 @@ export const nothingBackOf = (detail?: string | null): NothingBack | null => {
     )
       return { reason };
     if (reason === "nothing-to-work-on") {
-      return { reason, key: typeof key === "string" ? key : "" };
+      return {
+        reason,
+        key: typeof key === "string" ? key : "",
+        canAdd: canAdd === true,
+      };
     }
     return null;
   } catch {
@@ -45,8 +55,9 @@ export const nothingBackOf = (detail?: string | null): NothingBack | null => {
 /**
  * The notice's sentences for `detail` on the system `os`: what came to
  * nothing and, where nothing went along, how a text gets there, by the key
- * "Add to Text" has. Only macOS reads a selection on request
- * (`selection_request::reads_on_request` in the core), so elsewhere the
+ * "Add to Text" has (written as `os` writes keys). Only where the detail
+ * says a piece can be added here (`can_add`: the system reads a selection
+ * on request, `SystemFacts::reads_selection` in the core); elsewhere the
  * notice says only that there was nothing to work on.
  */
 export const instructionGaveNoText = (
@@ -65,7 +76,7 @@ export const instructionGaveNoText = (
     return t("errors.instructionGaveNoTextNotPostProcessed");
   }
   const nothing = t("errors.instructionGaveNoTextNothing");
-  if (said === null || os !== "macos") return nothing;
+  if (said === null || !said.canAdd) return nothing;
   const action = t(
     "settings.general.shortcut.bindings.add_collected_text.name",
   );

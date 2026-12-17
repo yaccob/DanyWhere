@@ -111,7 +111,6 @@ impl JobPostProcessing for Recorder {
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
-            selection_sent: None,
             context_outcome: None,
             pieces_sent: Vec::new(),
         }
@@ -273,6 +272,7 @@ fn built_ending(dir: &Path, settings: &AppSettings, post: Arc<Recorder>, end_id:
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
         post_processing: post,
+        work: Default::default(),
     });
     Built {
         jobs,

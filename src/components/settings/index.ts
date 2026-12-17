@@ -31,5 +31,6 @@ export { HistoryLimit } from "./HistoryLimit";
 export { RecordingRetentionPeriodSelector } from "./RecordingRetentionPeriod";
 export { RecordingStorageLimitSetting } from "./RecordingStorageLimit";
 export { AutostartToggle } from "./AutostartToggle";
-export { UpdateChecksToggle } from "./UpdateChecksToggle";
+export { UpdateChecksChoice } from "./UpdateChecksChoice";
+export { SkippedUpdate } from "./SkippedUpdate";
 export { ShowWhatsNewOnUpdate } from "./ShowWhatsNewOnUpdate";

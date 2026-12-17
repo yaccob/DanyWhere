@@ -6,7 +6,7 @@ import { Radio } from "@/components/ui/Radio";
 import { Button } from "@/components/ui/Button";
 import { ModelTableRow } from "@/components/shared/modelTable/ModelTableRow";
 import { useModelTable } from "@/components/shared/modelTable/context";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { useModelStore } from "@/stores/modelStore";
 import { useModelsLocked } from "@/stores/transcriptionJobsStore";
 import {
@@ -28,6 +28,7 @@ import { deleteSpeechModel, useDeleteQuestion } from "./deleteQuestion";
 /** A Models page row: the shared table row plus use, stop and delete. */
 export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const place = usePlace(entry.id);
   // DanyWhere: choosing writes into the page's scope.
   const scope = useSettingsScope();
@@ -83,7 +84,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   // While History transcribes, the model in use can't change or go away.
   const deletable = onDisk && !(locked && on);
   const inert = locked && (place === "ready" || place === "server_offered");
-  const size = formatModelSize(entry.sizeMb);
+  const size = modelSize(entry.sizeMb);
   // DanyWhere: who dictates with it, asked when the question opens; the
   // question shows once the answer is there.
   const question = useDeleteQuestion(entry.id, entry.name, size, asking);

@@ -18,6 +18,30 @@ pub const KDE_PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
 /// The value of [`KDE_PASSWORD_HINT`] that keeps an entry out.
 pub const KDE_SECRET: &[u8] = b"secret";
 
+/// Whether a selection or clipboard offered as the types `listed` carries a
+/// password manager's mark: [`KDE_PASSWORD_HINT`] among them with the value
+/// [`KDE_SECRET`] (white space and NUL bytes around it aside), as Klipper
+/// reads it, or with a value that couldn't be read. `value` reads the
+/// mark's value and is called only where the mark's type is listed, so a
+/// request for "Add to Text" reads no text that carries it.
+pub fn marked_secret<S: AsRef<str>>(listed: &[S], value: impl FnOnce() -> Option<Vec<u8>>) -> bool {
+    if !listed.iter().any(|kind| kind.as_ref() == KDE_PASSWORD_HINT) {
+        return false;
+    }
+    match value() {
+        None => true,
+        Some(value) => {
+            let around = |b: &u8| b.is_ascii_whitespace() || *b == 0;
+            let start = value.iter().position(|b| !around(b)).unwrap_or(value.len());
+            let end = value
+                .iter()
+                .rposition(|b| !around(b))
+                .map_or(start, |i| i + 1);
+            value[start..end] == *KDE_SECRET
+        }
+    }
+}
+
 /// Whether a target is data to save, rather than a question to the owner
 /// about the selection (ICCCM, section 2.6.2: `TARGETS`, `MULTIPLE`,
 /// `TIMESTAMP`, `DELETE`, `INSERT_SELECTION`, `INSERT_PROPERTY`, and the
@@ -147,6 +171,33 @@ pub fn way(wayland: bool, data_control: impl FnOnce() -> bool, x11_display: bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Point 1 of the password's mark: only a listed mark is read, and its
+    // value "secret", or a value that can't be read, marks the selection.
+    #[test]
+    fn a_password_managers_mark_is_found_by_its_type_and_value() {
+        let asked = std::cell::Cell::new(0);
+        let value = |v: Option<&[u8]>| {
+            asked.set(asked.get() + 1);
+            v.map(<[u8]>::to_vec)
+        };
+        let marked = ["TARGETS", "UTF8_STRING", KDE_PASSWORD_HINT];
+        let plain = ["TARGETS", "UTF8_STRING", "text/plain"];
+        assert!(marked_secret(&marked, || value(Some(b"secret"))));
+        assert!(marked_secret(&marked, || value(Some(b"secret\n"))));
+        assert!(marked_secret(&marked, || value(Some(b"secret\0"))));
+        assert!(marked_secret(&marked, || value(None)));
+        assert!(!marked_secret(&marked, || value(Some(b"public"))));
+        assert!(!marked_secret(&marked, || value(Some(b""))));
+        assert_eq!(asked.get(), 6);
+        assert!(!marked_secret(&plain, || value(Some(b"secret"))));
+        assert!(!marked_secret::<&str>(&[], || value(Some(b"secret"))));
+        assert_eq!(
+            asked.get(),
+            6,
+            "the value is read only where the mark is listed"
+        );
+    }
 
     fn offer(target: &str, kind: &str, format: u8, data: &[u8]) -> Offer {
         Offer {

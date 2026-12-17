@@ -1,31 +1,25 @@
-//! DanyWhere: the selection and the cursor on macOS, through the
-//! Accessibility API, with ⌘C as the last resort (the platform package,
-//! WP-A). Only the calls themselves: what to call when is `reader`'s.
+//! DanyWhere: the selection on macOS as `on_request` reads it, through the
+//! Accessibility API alone (the platform package, WP-A). Only the calls
+//! themselves: what to call when is `on_request`'s.
 //!
 //! The calls are those of the measurement's probe
 //! (`qa/skripte/2026-11-29_2235_markierung-als-kontext_messung.swift` in the
 //! sidecar): the app in front from NSWorkspace (the system-wide element's
 //! `AXFocusedApplication` failed there with `kAXErrorCannotComplete`), the
 //! app element's `AXFocusedUIElement`, `AXSelectedText`, the text markers
-//! (`AXSelectedTextMarkerRange`, `AXStringForTextMarkerRange`),
-//! `AXSelectedTextRange`, and keys posted to the HID event tap. The
-//! Accessibility FFI is duplicated from `window_capture` on purpose (a shared
-//! module comes later).
+//! (`AXSelectedTextMarkerRange`, `AXStringForTextMarkerRange`) and
+//! `AXSelectedTextRange`. The Accessibility FFI is duplicated from
+//! `window_capture` on purpose (a shared module comes later).
 
-use std::cell::OnceCell;
 use std::ffi::c_void;
 use std::ptr::NonNull;
-use std::sync::{mpsc, OnceLock, TryLockError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use crate::clipboard_snapshot::{self, Board, ClipboardSnapshot, LIMITS};
-use crate::platform_host::Host;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSWorkspace};
+use objc2_app_kit::NSWorkspace;
 use objc2_foundation::NSString;
 
-use super::reader::{FrontApp, SelectionPlatform, PASTE_LOCK_WAIT, POLL};
-use danywhere_core::text_selection::TextRange;
+use super::reader::{FrontApp, SelectionPlatform};
 
 type CFTypeRef = *const c_void;
 type AXUIElementRef = *const c_void;
@@ -37,37 +31,22 @@ struct CFRange {
     length: isize,
 }
 
-#[repr(C)]
-struct CFArrayCallBacks {
-    version: isize,
-    retain: *const c_void,
-    release: *const c_void,
-    copy_description: *const c_void,
-    equal: *const c_void,
-}
-
 const AX_SUCCESS: i32 = 0;
 /// `kAXValueTypeCFRange`.
 const AX_VALUE_CF_RANGE: u32 = 4;
 /// How long one Accessibility call may wait for its app: a hung app must
 /// not hold up the read (the plan's budget is about 600 ms in all).
 const MESSAGING_TIMEOUT: f32 = 0.25;
-/// `kCGEventSourceStateCombinedSessionState`, as the probe posted its keys.
-const SOURCE_COMBINED_SESSION: i32 = 0;
 /// `kCGEventSourceStateHIDSystemState`: the keys physically held.
 const SOURCE_HID_SYSTEM: i32 = 1;
-/// `kCGHIDEventTap`.
-const HID_EVENT_TAP: u32 = 0;
-/// `kCGEventFlagMaskCommand`.
-const FLAG_COMMAND: u64 = 0x0010_0000;
 /// The modifier keys, left and right (`kVK_RightCommand`, `kVK_Command`,
 /// `kVK_Shift`, `kVK_Option`, `kVK_Control`, `kVK_RightShift`,
 /// `kVK_RightOption`, `kVK_RightControl`, `kVK_Function`); not Caps Lock,
 /// which may stay on.
 const MODIFIER_KEYS: [u16; 9] = [54, 55, 56, 58, 59, 60, 61, 62, 63];
 /// Whether a modifier key is physically held now, one by one, not the
-/// state's flags: those also carry what posted events said, such as the ⌘
-/// of DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key is
+/// state's flags: those also carry what posted events said, such as a
+/// scripted key, and Dev saw "a modifier key is
 /// still held" seconds after ⌥↩ (2026-11-30). Also asked before DanyWhere's
 /// own keys (`own_keys_out`).
 pub(crate) fn modifier_keys_held() -> bool {
@@ -76,22 +55,6 @@ pub(crate) fn modifier_keys_held() -> bool {
         unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
     })
 }
-
-/// `kVK_RightArrow`: the same key in every layout.
-const RIGHT_ARROW: u16 = 124;
-/// `kVK_ANSI_C`, when the layout's key can't be resolved.
-const ANSI_C: u16 = 8;
-/// How long the main thread may take to resolve the layout's C.
-const KEYCODE_WAIT: Duration = Duration::from_millis(300);
-/// The mark password managers put on a copied password (nspasteboard.org).
-/// Such a clipboard isn't saved for a copy, so no copy comes: put back, it
-/// would have a new change count, and the password manager, which clears
-/// the clipboard later only while it still holds its own copy, would leave
-/// the password there.
-const CONCEALED_TYPE: &str = "org.nspasteboard.ConcealedType";
-
-/// Roles that take typed text.
-const TEXT_ROLES: &[&str] = &["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"];
 
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
@@ -106,11 +69,6 @@ extern "C" {
         attribute: CFTypeRef,
         value: CFTypeRef,
     ) -> i32;
-    fn AXUIElementIsAttributeSettable(
-        element: AXUIElementRef,
-        attribute: CFTypeRef,
-        settable: *mut u8,
-    ) -> i32;
     fn AXUIElementCopyParameterizedAttributeValue(
         element: AXUIElementRef,
         attribute: CFTypeRef,
@@ -119,7 +77,6 @@ extern "C" {
     ) -> i32;
     fn AXUIElementSetMessagingTimeout(element: AXUIElementRef, seconds: f32) -> i32;
     fn AXUIElementGetTypeID() -> usize;
-    fn AXValueCreate(value_type: u32, value: *const c_void) -> CFTypeRef;
     fn AXValueGetValue(value: CFTypeRef, value_type: u32, out: *mut c_void) -> u8;
     fn AXValueGetType(value: CFTypeRef) -> u32;
     fn AXValueGetTypeID() -> usize;
@@ -127,11 +84,7 @@ extern "C" {
 
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
-    fn CGEventSourceCreate(state: i32) -> CFTypeRef;
     fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
-    fn CGEventCreateKeyboardEvent(source: CFTypeRef, key: u16, key_down: bool) -> CFTypeRef;
-    fn CGEventSetFlags(event: CFTypeRef, flags: u64);
-    fn CGEventPost(tap: u32, event: CFTypeRef);
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -139,32 +92,11 @@ extern "C" {
 extern "C" {
     static kCFBooleanTrue: CFTypeRef;
     static kCFBooleanFalse: CFTypeRef;
-    static kCFTypeArrayCallBacks: CFArrayCallBacks;
     fn CFRetain(cf: CFTypeRef) -> CFTypeRef;
     fn CFRelease(cf: CFTypeRef);
     fn CFEqual(a: CFTypeRef, b: CFTypeRef) -> u8;
     fn CFGetTypeID(cf: CFTypeRef) -> usize;
     fn CFStringGetTypeID() -> usize;
-    fn CFArrayCreate(
-        allocator: CFTypeRef,
-        values: *const CFTypeRef,
-        count: isize,
-        callbacks: *const CFArrayCallBacks,
-    ) -> CFTypeRef;
-}
-
-/// The app's host, for resolving the layout's C on the main thread; set by
-/// every read, so the copy at the end has it too.
-static HOST: OnceLock<Host> = OnceLock::new();
-
-/// Keeps `host` for the main-thread calls of later copies.
-pub(super) fn remember_host(host: &Host) {
-    let _ = HOST.set(host.clone());
-}
-
-/// The host kept by [`remember_host`].
-pub(super) fn host() -> Option<Host> {
-    HOST.get().cloned()
 }
 
 /// A CF object this side owns (+1), released once when it goes; every CF
@@ -287,16 +219,6 @@ impl AxElement {
         }
     }
 
-    fn settable(&self, attribute: &str) -> bool {
-        let attribute = name(attribute);
-        let mut settable = 0u8;
-        // SAFETY: a valid element and attribute name; `settable` is ours.
-        let error = unsafe {
-            AXUIElementIsAttributeSettable(self.raw(), cf_name(&attribute), &mut settable)
-        };
-        error == AX_SUCCESS && settable != 0
-    }
-
     fn string(&self, attribute: &str) -> Option<String> {
         string_of(&self.copy(attribute)?)
     }
@@ -305,8 +227,9 @@ impl AxElement {
         Self::from_owned(self.copy(attribute)?)
     }
 
-    fn range(&self) -> Option<TextRange> {
-        range_of(&self.copy("AXSelectedTextRange")?)
+    /// The length of `AXSelectedTextRange`.
+    fn range_length(&self) -> Option<usize> {
+        range_length_of(&self.copy("AXSelectedTextRange")?)
     }
 }
 
@@ -333,7 +256,7 @@ fn string_of(value: &Cf) -> Option<String> {
     }
 }
 
-fn range_of(value: &Cf) -> Option<TextRange> {
+fn range_length_of(value: &Cf) -> Option<usize> {
     let mut range = CFRange::default();
     // SAFETY: `value` is a live CF object, checked to be a CFRange AXValue
     // before it is read into `range`.
@@ -349,66 +272,15 @@ fn range_of(value: &Cf) -> Option<TextRange> {
     if !read || range.location < 0 || range.length < 0 {
         return None;
     }
-    Some(TextRange {
-        location: range.location as usize,
-        length: range.length as usize,
-    })
+    Some(range.length as usize)
 }
 
-/// Posts `key` down and up with exactly `flags`, as the probe did.
-fn post_key(key: u16, flags: u64) -> bool {
-    // SAFETY: the source and events are created here (+1 or NULL) and held
-    // by `Cf`, which releases them; a NULL source is allowed.
-    unsafe {
-        let owned_source = Cf::owned(CGEventSourceCreate(SOURCE_COMBINED_SESSION));
-        let source = owned_source.as_ref().map_or(std::ptr::null(), Cf::get);
-        let mut posted = true;
-        for down in [true, false] {
-            let Some(event) = Cf::owned(CGEventCreateKeyboardEvent(source, key, down)) else {
-                posted = false;
-                continue;
-            };
-            CGEventSetFlags(event.get(), flags);
-            CGEventPost(HID_EVENT_TAP, event.get());
-        }
-        posted
-    }
-}
-
-/// The key of C in the active layout, resolved on the main thread (TIS
-/// needs it); ANSI C when that can't be done in time.
-fn resolve_copy_key() -> u16 {
-    let Some(host) = HOST.get() else {
-        return ANSI_C;
-    };
-    let (sender, receiver) = mpsc::sync_channel(1);
-    let asked = host.run_on_main_thread(Box::new(move || {
-        let _ = sender.send(crate::input::command_c_keycode());
-    }));
-    if asked.is_err() {
-        return ANSI_C;
-    }
-    receiver.recv_timeout(KEYCODE_WAIT).unwrap_or_else(|_| {
-        log::warn!("Selection: the main thread didn't resolve ⌘C in time; using ANSI C");
-        ANSI_C
-    })
-}
-
-/// What the clipboard held: every item with every type's data, read and
-/// written back as a paste does (`clipboard_snapshot`). A clipboard past
-/// its limits (32 MiB, or a provider that doesn't answer within 750 ms)
-/// isn't saved for a copy, so no copy comes.
-pub(super) type SavedClipboard = ClipboardSnapshot;
-
-/// macOS as `reader` uses it.
-#[derive(Default)]
-pub(super) struct MacPlatform {
-    copy_key: OnceCell<u16>,
-}
+/// macOS as `on_request` reads it.
+pub(super) struct MacPlatform;
 
 impl MacPlatform {
     pub(super) fn new() -> Self {
-        Self::default()
+        Self
     }
 
     fn markers(&self, element: &AxElement) -> Option<Cf> {
@@ -418,7 +290,6 @@ impl MacPlatform {
 
 impl SelectionPlatform for MacPlatform {
     type Element = AxElement;
-    type Saved = SavedClipboard;
 
     fn front_app(&self) -> Option<FrontApp> {
         front_app_now()
@@ -476,141 +347,8 @@ impl SelectionPlatform for MacPlatform {
         string_of(&element.copy_with("AXStringForTextMarkerRange", range.get())?)
     }
 
-    fn selected_range(&self, element: &AxElement) -> Option<TextRange> {
-        element.range()
-    }
-
-    fn same_element(&self, a: &AxElement, b: &AxElement) -> bool {
-        // SAFETY: two live AXUIElementRefs.
-        unsafe { CFEqual(a.raw(), b.raw()) != 0 }
-    }
-
-    fn is_editable(&self, element: &AxElement) -> bool {
-        element
-            .string("AXRole")
-            .is_some_and(|role| TEXT_ROLES.contains(&role.as_str()))
-            || element.settable("AXValue")
-            // Inside an editable web area (Mail, contenteditable).
-            || element.copy("AXEditableAncestor").is_some()
-    }
-
-    fn set_range(&self, element: &AxElement, range: TextRange) -> bool {
-        let range = CFRange {
-            location: range.location as isize,
-            length: range.length as isize,
-        };
-        // SAFETY: AXValueCreate copies `range` into a new AXValue (+1).
-        let Some(value) = Cf::owned(unsafe {
-            AXValueCreate(AX_VALUE_CF_RANGE, (&range as *const CFRange).cast())
-        }) else {
-            return false;
-        };
-        element.set("AXSelectedTextRange", value.get())
-    }
-
-    fn collapse_markers(&self, element: &AxElement) -> bool {
-        let Some(range) = self.markers(element) else {
-            return false;
-        };
-        let Some(end) = element.copy_with("AXEndTextMarkerForTextMarkerRange", range.get()) else {
-            return false;
-        };
-        let markers = [end.get(), end.get()];
-        // SAFETY: the array retains both markers (kCFTypeArrayCallBacks) and
-        // is ours (+1).
-        let Some(pair) = Cf::owned(unsafe {
-            CFArrayCreate(
-                std::ptr::null(),
-                markers.as_ptr(),
-                2,
-                std::ptr::addr_of!(kCFTypeArrayCallBacks),
-            )
-        }) else {
-            return false;
-        };
-        let Some(collapsed) =
-            element.copy_with("AXTextMarkerRangeForUnorderedTextMarkers", pair.get())
-        else {
-            return false;
-        };
-        element.set("AXSelectedTextMarkerRange", collapsed.get())
-    }
-
-    fn modifiers_held(&self) -> bool {
-        modifier_keys_held()
-    }
-
-    fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {
-        let lock = crate::clipboard::paste_lock();
-        let deadline = Instant::now() + PASTE_LOCK_WAIT;
-        // DanyWhere: the copy saves and puts back the clipboard; while the
-        // last paste's restore is pending, that is the dictation, so the
-        // user's content goes back first (`clipboard_restore`).
-        // Its ⌘C and its putting back are DanyWhere's own writes for a copy
-        // that waits (`clipboard_copy`).
-        let mut run = || match host() {
-            Some(host) => {
-                crate::clipboard_restore::settle_now(&*host);
-                crate::clipboard_copy::own_write(&*host, &mut *run);
-            }
-            None => run(),
-        };
-        loop {
-            match lock.try_lock() {
-                Ok(_guard) => {
-                    run();
-                    return true;
-                }
-                Err(TryLockError::Poisoned(poisoned)) => {
-                    let _guard = poisoned.into_inner();
-                    run();
-                    return true;
-                }
-                Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
-                    std::thread::sleep(POLL);
-                }
-                Err(TryLockError::WouldBlock) => return false,
-            }
-        }
-    }
-
-    fn clipboard_count(&self) -> i64 {
-        NSPasteboard::generalPasteboard().changeCount() as i64
-    }
-
-    fn save_clipboard(&self) -> Option<SavedClipboard> {
-        let saved = clipboard_snapshot::capture(&Board::General, LIMITS)?;
-        if saved.has_type(CONCEALED_TYPE) {
-            return None;
-        }
-        Some(saved)
-    }
-
-    fn restore_clipboard(&self, saved: SavedClipboard) {
-        if clipboard_snapshot::write_back_general(&saved).is_err() {
-            log::warn!("Selection: could not put the clipboard back after ⌘C");
-        }
-    }
-
-    fn clipboard_text(&self) -> Option<String> {
-        // SAFETY: NSPasteboardTypeString is a constant of AppKit.
-        let kind = unsafe { NSPasteboardTypeString };
-        NSPasteboard::generalPasteboard()
-            .stringForType(kind)
-            .map(|text| text.to_string())
-    }
-
-    fn copy_fallback(&self) -> bool {
-        super::reader::COPY_FALLBACK_ENABLED
-    }
-
-    fn press_copy(&self) -> bool {
-        let key = *self.copy_key.get_or_init(resolve_copy_key);
-        post_key(key, FLAG_COMMAND)
-    }
-
-    fn press_right_arrow(&self) -> bool {
-        post_key(RIGHT_ARROW, 0)
+    fn selected_range(&self, element: &AxElement) -> Option<usize> {
+        element.range_length()
     }
 
     fn pause(&self, duration: Duration) {
@@ -644,45 +382,6 @@ fn front_app_now() -> Option<FrontApp> {
         name,
         pid: app.processIdentifier(),
     })
-}
-
-/// How long iTerm2 may take to tell its selection by Apple event.
-const ITERM2_LIMIT: std::time::Duration = std::time::Duration::from_millis(800);
-
-/// This Mac without Accessibility, as `without_accessibility` reads it.
-pub(super) struct FieldMac {
-    /// The recording holds DanyWhere's input source
-    /// (`delivery::inserts_through_input_method`): only then may the read
-    /// select it, since only then does someone select the source from
-    /// before again.
-    pub(super) field_reads: bool,
-}
-
-impl super::without_accessibility::FieldPlatform for FieldMac {
-    fn front_app(&self) -> Option<FrontApp> {
-        front_app_now()
-    }
-
-    fn secure_input(&self) -> bool {
-        crate::secure_input::is_enabled_now()
-    }
-
-    fn iterm2_selection(&self) -> Option<super::without_accessibility::ITerm2Selection> {
-        let answer = crate::window_capture::iterm2_selection(ITERM2_LIMIT)?;
-        super::without_accessibility::ITerm2Selection::parse(&answer)
-    }
-
-    fn clipboard_text(&self) -> Option<String> {
-        MacPlatform::new().clipboard_text()
-    }
-
-    fn field_selection(&self) -> Option<danywhere_core::insertion::FieldSelection> {
-        if !self.field_reads {
-            log::debug!("Selection: the recording doesn't hold DanyWhere's input source; not read");
-            return None;
-        }
-        crate::input_method::current().selection().ok()
-    }
 }
 
 /// DanyWhere: how long the application in front may take to say which of
@@ -805,12 +504,6 @@ mod tests {
     fn release(cf: CFTypeRef) {
         // SAFETY: balances the test's own reference.
         unsafe { CFRelease(cf) }
-    }
-
-    #[test]
-    fn the_copy_fallback_is_off_for_this_release() {
-        // 0.7.0: no ⌘C to read a selection, at the start or the end.
-        assert!(!MacPlatform::new().copy_fallback());
     }
 
     #[test]

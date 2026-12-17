@@ -19,7 +19,6 @@ use danywhere_core::post_process_place::{
 };
 use danywhere_core::post_process_setup::OpenRouterConnection;
 use danywhere_core::post_processing::ProcessedTranscription;
-use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
 use danywhere_core::settings::{AppSettings, Secret};
 
@@ -257,9 +256,10 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
     settings.custom_words = vec!["BeThLi".to_string()];
     let block = ContextBlock {
         earlier: vec!["Das war vorher.".to_string()],
-        selected_text: Some("markierter Text".to_string()),
-        selection_app: None,
-        selection: Some(SelectionUse::Context),
+        pieces: vec![danywhere_core::collected_context::ContextPiece {
+            text: "ein Stück".to_string(),
+            app: None,
+        }],
         ..marker_block()
     };
     let server = connected();
@@ -309,8 +309,8 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
     assert!(job.context.is_some());
     // The server waits as long as the dictation may take.
     assert_eq!(limit, expected_limit);
-    // The selection went along, and History says so.
-    assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
+    // The piece went along, and History says so.
+    assert_eq!(processed.pieces_sent, block.pieces);
 }
 
 #[test]
@@ -1439,4 +1439,51 @@ fn a_job_still_at_the_server_when_the_time_ran_out_may_have_reached_it() {
         }
     );
     provider.check();
+}
+
+// The redo of an old entry that kept a selection sends it as a piece, so its
+// job requires `collected_context`, which a server of 0.10.1 and before
+// doesn't know: such a server refuses the job before it reads the text.
+// That is no mute failure: as it comes the text stays and the notice says
+// that the server didn't post-process; with the way back the profile's
+// provider takes over from this computer, with the selection.
+#[test]
+fn an_older_server_refuses_a_kept_selection_and_says_so() {
+    let instruction = Some("mach das höflicher");
+    let block = || super::kept_selection::kept_selection_block(super::CURT, "", instruction);
+    let server = connected();
+    server.answers(Err(ServerJobError::Refused(ErrorCode::UnmetRequirement)));
+    let (url, provider) = Untouched::new();
+    let settings = settings_at(&url, model_setting());
+    let processed = process(&server, &settings, "", instruction, Some(block()));
+    let (_, job, _) = server.ran().remove(0);
+    assert!(danywhere_core::server_protocol::required_by(&job)
+        .contains(&danywhere_core::server_protocol::COLLECTED_CONTEXT.to_string()));
+    assert_eq!(processed.final_text, "");
+    assert_eq!(processed.post_processed_text, None);
+    assert_eq!(
+        processed.post_process_failure,
+        Some(PostProcessFailure::server_did_not())
+    );
+    provider.check();
+
+    let server = connected();
+    server.answers(Err(ServerJobError::Refused(ErrorCode::UnmetRequirement)));
+    let (url, sent) = super::serve_once_capturing(
+        r#"{"choices":[{"message":{"content":"Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"}}]}"#,
+    );
+    let mut settings = settings_at(&url, model_setting());
+    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    let processed = process(&server, &settings, "", instruction, Some(block()));
+    assert!(processed.post_process_server_fallback);
+    assert_eq!(processed.post_process_failure, None);
+    assert_eq!(
+        processed.final_text,
+        "Die Unterlagen fehlen leider noch. Könntest du sie mir bitte bis morgen schicken?"
+    );
+    let request = sent
+        .recv_timeout(Duration::from_secs(5))
+        .expect("a request");
+    let curt_start: String = super::CURT.chars().take(20).collect();
+    assert!(request.contains(&curt_start), "{request}");
 }

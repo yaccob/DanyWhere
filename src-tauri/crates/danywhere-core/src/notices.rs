@@ -124,6 +124,10 @@ pub enum NoticeCode {
     /// coordinator's thread; its take was dropped and the next one works
     /// (`transcription_coordinator`).
     DictationInterrupted,
+    /// DanyWhere: a dictation's start was refused in the moment an update
+    /// is installed and DanyWhere starts again
+    /// (`updates::install`); nothing was recorded.
+    RestartingForUpdate,
     /// DanyWhere: the recording broke off before the user ended it (the
     /// microphone failed, or the recording couldn't be stopped), and
     /// nothing came out of it (`dictation_flow::ports::RecordingFault`).
@@ -194,6 +198,7 @@ impl NoticeCode {
             | Self::SettingsReset
             | Self::SettingsNotSaved
             | Self::DictationInterrupted
+            | Self::RestartingForUpdate
             | Self::RecordingInterrupted
             // No text comes, until the server takes the recording again.
             | Self::ServerNeededForDictation => NoticeLevel::Error,
@@ -255,6 +260,7 @@ impl NoticeCode {
             Self::HistorySetAside => &strings.history_set_aside_title,
             Self::HistoryUnavailable => &strings.history_unavailable_title,
             Self::DictationInterrupted => &strings.dictation_interrupted_title,
+            Self::RestartingForUpdate => &strings.restarting_for_update_title,
             Self::RecordingInterrupted => &strings.recording_interrupted_title,
             Self::RecordingCutShort => &strings.recording_cut_short_title,
             Self::HistoryNotSaved => &strings.history_not_saved_title,

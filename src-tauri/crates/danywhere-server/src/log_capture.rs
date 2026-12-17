@@ -10,8 +10,7 @@ use std::sync::{Mutex, Once, PoisonError};
 use danywhere_core::collected_context::ContextPiece;
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::openrouter_way::OpenRouterWay;
-use danywhere_core::post_process_job::{Job, JobContext, JobPrompt, JobSelection};
-use danywhere_core::prompt_frame::SelectionUse;
+use danywhere_core::post_process_job::{Job, JobContext, JobPrompt};
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
 static LINES: Mutex<Vec<(Level, String)>> = Mutex::new(Vec::new());
@@ -96,13 +95,13 @@ pub(crate) fn sent_of_a_job() -> impl Iterator<Item = &'static str> {
 
 /// A job with one of [`IN_A_JOB`] in each thing it carries: its text, its
 /// spoken instruction, a prompt's name and text, a term, an earlier
-/// dictation, what the word list replaced, the selection, and a
-/// piece of collected context.
+/// dictation, what the word list replaced, and two pieces of collected
+/// context.
 /// Handed on to OpenRouter it takes the way to the free models, with
 /// [`MARKED_FALLBACK`] to fall back on; any other runner makes nothing of
 /// that.
 pub(crate) fn marked_job() -> Job {
-    let [text, instruction, prompt_name, prompt, term, earlier, replaced, selection, piece] =
+    let [text, instruction, prompt_name, prompt, term, earlier, replaced, other_piece, piece] =
         IN_A_JOB;
     Job {
         text: format!("die {text} blüht"),
@@ -127,15 +126,17 @@ pub(crate) fn marked_job() -> Job {
                 original: replaced.to_string(),
                 replacement: term.to_string(),
             }],
-            selection: Some(JobSelection {
-                text: format!("der Satz mit {selection}"),
-                used: SelectionUse::Context,
-                app: None,
-            }),
-            pieces: vec![ContextPiece {
-                text: format!("Ein Strauß {piece} auf dem Tisch."),
-                app: Some("Mail".to_string()),
-            }],
+            pieces: vec![
+                ContextPiece {
+                    text: format!("Ein Strauß {piece} auf dem Tisch."),
+                    app: Some("Mail".to_string()),
+                },
+                ContextPiece {
+                    text: format!("der Satz mit {other_piece}"),
+                    app: None,
+                },
+            ],
+            older_selection: None,
         }),
         // An effort makes the client try the request with it first, and
         // log what an endpoint that refuses it answered.

@@ -39,7 +39,7 @@ fn tagged(count: usize) -> &'static str {
 
 /// The block of one earlier dictation, as the app builds it.
 fn earlier_block() -> ContextBlock {
-    context_from_parts(&[EARLIER.to_string()], &[], None, CLEAN).expect("a block")
+    context_from_parts(&[EARLIER.to_string()], &[], CLEAN).expect("a block")
 }
 
 /// The block of a shape: earlier dictations or not, `pieces` or none.

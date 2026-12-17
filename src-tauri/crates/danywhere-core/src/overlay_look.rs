@@ -28,17 +28,6 @@ pub fn is_ordinary_window(platform: KeyPlatform, layer_shell: bool) -> bool {
     platform == KeyPlatform::Linux && !layer_shell
 }
 
-/// DanyWhere: the text selected when the dictation in progress started
-/// (`selected_text`), as the overlay shows it next to its speech bubble.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DictationSelection {
-    /// Its length in characters, before it was cut.
-    pub chars: usize,
-    /// It was cut to `text_selection::CHAR_LIMIT` characters.
-    pub truncated: bool,
-}
-
 /// Where the overlay sits and how it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverlayLook {

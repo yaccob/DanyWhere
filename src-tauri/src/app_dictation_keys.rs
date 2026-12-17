@@ -321,9 +321,7 @@ pub fn show_on_clipboard_notice(
     reason: &ClipboardReason,
 ) {
     match reason {
-        // DanyWhere: a text kept from replacing the selection shows the same
-        // "On the clipboard" notice.
-        ClipboardReason::CopyLast | ClipboardReason::SelectionKept => {
+        ClipboardReason::CopyLast => {
             match danywhere_core::delivery::clipboard_notice_duration(settings) {
                 Some(duration) => app.show_clipboard_notice(duration),
                 None => app.hide_overlay(),
