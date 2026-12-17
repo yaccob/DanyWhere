@@ -4,7 +4,7 @@
 // press takes it away again.
 import { describe, expect, test } from "bun:test";
 import React from "react";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { NavLocation } from "@/lib/navigation";
 import {
   APPLICATION_PAGES,
@@ -87,30 +87,37 @@ const shownText = (button: HTMLElement): string => {
     : "";
 };
 
+const renderAt = async (location: NavLocation) => {
+  // What the page Debug asks before it draws its settings.
+  mockCommand("getAvailableAccelerators", async () => ({
+    transcribe: ["auto", "cpu"],
+  }));
+  await renderPage(
+    <SettingsPage
+      location={location}
+      onNavigate={() => {}}
+      onPreviewOnboarding={() => {}}
+      onRunOnboarding={() => {}}
+      onRunModelMigration={() => {}}
+    />,
+    { settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }) },
+  );
+};
+
 describe("every info button of the settings", () => {
-  const found: string[] = [];
+  /** The buttons found on each page, by the page's name, as its test
+   * found them. */
+  const found = new Map<string, string[]>();
 
   for (const location of LOCATIONS) {
     test(`shows its text on a press on ${nameOf(location)}`, async () => {
-      // What the page Debug asks before it draws its settings.
-      mockCommand("getAvailableAccelerators", async () => ({
-        transcribe: ["auto", "cpu"],
-      }));
-      await renderPage(
-        <SettingsPage
-          location={location}
-          onNavigate={() => {}}
-          onPreviewOnboarding={() => {}}
-          onRunOnboarding={() => {}}
-          onRunModelMigration={() => {}}
-        />,
-        { settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }) },
-      );
+      await renderAt(location);
 
       const failures: string[] = [];
+      const names: string[] = [];
       for (const button of infoButtons()) {
         const name = nameOfButton(button);
-        found.push(`${nameOf(location)}: ${name}`);
+        names.push(`${nameOf(location)}: ${name}`);
         await assistivePress(button);
         const text = shownText(button);
         if (text === "") failures.push(`${name}: no text`);
@@ -120,13 +127,30 @@ describe("every info button of the settings", () => {
         if (button.getAttribute("aria-expanded") !== "false")
           failures.push(`${name}: not closed by a second press`);
       }
+      found.set(nameOf(location), names);
       expect(failures).toEqual([]);
     });
   }
 
-  test("found the buttons, among them When's", () => {
-    if (process.env.LIST_INFO_BUTTONS) console.log(found.join("\n"));
-    expect(found).toContain("defaults › postprocessing: More information When");
-    expect(found.length).toBeGreaterThan(20);
+  test("found the buttons, among them When's", async () => {
+    // A page whose test didn't run before this one (the tests in a random
+    // order, or a filter) is looked at here.
+    for (const location of LOCATIONS) {
+      if (found.has(nameOf(location))) continue;
+      await renderAt(location);
+      found.set(
+        nameOf(location),
+        infoButtons().map(
+          (button) => `${nameOf(location)}: ${nameOfButton(button)}`,
+        ),
+      );
+      cleanup();
+    }
+    const all = LOCATIONS.flatMap(
+      (location) => found.get(nameOf(location)) ?? [],
+    );
+    if (process.env.LIST_INFO_BUTTONS) console.log(all.join("\n"));
+    expect(all).toContain("defaults › postprocessing: More information When");
+    expect(all.length).toBeGreaterThan(20);
   });
 });

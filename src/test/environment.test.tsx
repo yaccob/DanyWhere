@@ -2,18 +2,33 @@
 // tests"): a real component renders with the real English texts, a click
 // reaches the replaced `bindings.ts`, a placeholder the code doesn't fill
 // shows, and nothing of one test leaks into the next.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
+import { Glob } from "bun";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { screen } from "@testing-library/react";
 import { type } from "@tauri-apps/plugin-os";
 import i18n from "i18next";
 import { commands } from "@/bindings";
 import { DoneSound } from "@/components/settings/DoneSound";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useOnboardingStore } from "@/components/onboarding/onboardingStore";
 import { callsOf, emitEvent, err, mockCommand } from "./bindings-mock";
 import { settingsWith } from "./fixtures";
 import { press, renderPage } from "./render";
+import { switchTestLanguage } from "./i18n";
+import { putBack } from "./putBack";
+import { storesMade } from "./stores";
 import { setOsType } from "./tauri-mock";
 import { rawTextIn, visibleText } from "./visible";
+
+/** The folder `src/`, which the app's modules lie under. */
+const srcDir = join(import.meta.dir, "..");
+
+interface Resettable {
+  getState: () => unknown;
+  setState: (state: object) => void;
+}
 
 describe("component test environment", () => {
   test("a component renders with the real texts and its click reaches the replaced command", async () => {
@@ -122,5 +137,85 @@ describe("component test environment", () => {
     await events.noticesChanged.listen((event) => seen.push(event.payload));
     emitEvent("noticesChanged", { notices: [] } as never);
     expect(seen).toEqual([{ notices: [] }]);
+  });
+});
+
+// What a test leaves behind must be gone for the next one, in its own file
+// or another: all files share one process, in an order that differs from
+// machine to machine (`putBack.ts`).
+describe("what a test leaves the next one", () => {
+  /** Every module under src/ that makes a zustand store, by its path. */
+  const storeModules = () =>
+    [...new Glob("**/*.{ts,tsx}").scanSync(srcDir)]
+      .filter(
+        (path) => !/\.test\.tsx?$/.test(path) && !path.startsWith("test/"),
+      )
+      .filter((path) => {
+        const text = readFileSync(join(srcDir, path), "utf8");
+        return /from "zustand"/.test(text) && /\bcreate\b/.test(text);
+      });
+
+  test("every store of the app goes back to its first state", async () => {
+    const stores: { path: string; store: Resettable }[] = [];
+    for (const path of storeModules()) {
+      const module = (await import(join(srcDir, path))) as Record<
+        string,
+        unknown
+      >;
+      for (const value of Object.values(module)) {
+        if (typeof value === "function" && "getInitialState" in value)
+          stores.push({ path, store: value as unknown as Resettable });
+      }
+    }
+    // The onboarding's store, the one that leaked (Try it's keys), among them.
+    expect(stores.map(({ path }) => path)).toContain(
+      "components/onboarding/onboardingStore.ts",
+    );
+    // Every module made its store through the stand-in, so it is reset,
+    // also one it keeps to itself (the Models page's).
+    expect(storesMade()).toBeGreaterThanOrEqual(storeModules().length);
+
+    for (const { store } of stores) store.setState({ leftBehind: true });
+    useOnboardingStore
+      .getState()
+      .set({ step: "done", lessons: { hold: true, tap: true } });
+    await putBack();
+
+    const leaking = stores
+      .filter(({ store }) => "leftBehind" in (store.getState() as object))
+      .map(({ path }) => path);
+    expect(leaking).toEqual([]);
+    expect(useOnboardingStore.getState().step).toBe("welcome");
+    expect(useOnboardingStore.getState().lessons).toEqual({
+      hold: false,
+      tap: false,
+    });
+  });
+
+  test("the storages are empty and the clock is the real one", async () => {
+    localStorage.setItem("left", "behind");
+    sessionStorage.setItem("left", "behind");
+    setSystemTime(new Date("2001-02-03T04:05:06Z"));
+    await putBack();
+
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    expect(new Date().getFullYear()).toBeGreaterThan(2001);
+  });
+
+  test("the language, the system and the stand-ins' answers go back", async () => {
+    await switchTestLanguage("de");
+    setOsType("linux");
+    mockCommand("changeDoneSoundSetting", async () => err("busy"));
+    await commands.changeDoneSoundSetting(true);
+    await putBack();
+
+    expect(i18n.language).toBe("en");
+    expect(type()).toBe("macos");
+    expect(callsOf("changeDoneSoundSetting")).toEqual([]);
+    expect(await commands.changeDoneSoundSetting(true)).not.toEqual({
+      status: "error",
+      error: "busy",
+    });
   });
 });
