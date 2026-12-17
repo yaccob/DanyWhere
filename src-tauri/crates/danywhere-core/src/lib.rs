@@ -211,6 +211,10 @@ pub mod test_audio;
 // the tests of every crate.
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_program;
+// DanyWhere: an address where every connection is refused and that no
+// other test's server gets, for the tests of every crate.
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_ports;
 pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;

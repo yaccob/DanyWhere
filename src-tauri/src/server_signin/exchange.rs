@@ -231,9 +231,10 @@ mod tests {
                 "{status}"
             );
         }
-        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let gone = format!("http://{}/auth/v1/token", free.local_addr().unwrap());
-        drop(free);
+        let gone = format!(
+            "{}/auth/v1/token",
+            danywhere_core::test_ports::refused_url()
+        );
         assert_eq!(
             exchange(&http, &gone, "id", 0).await,
             Err(BearerFault::Unreachable)

@@ -882,42 +882,73 @@ mod tests {
         assert!(restored.get());
     }
 
+    /// The script leaves a child behind that holds its standard output and
+    /// runs until the test lets it go, so the paste can only return while
+    /// that child still runs: an implementation that waits for the script's
+    /// inherited output until it ends never returns before the test gives
+    /// up, however busy the machine, and one that doesn't returns whenever
+    /// the machine gets to it. One that waits for that output for a while
+    /// only would return too, later; it needs the output as a pipe or a
+    /// socket, which the script notes, so the test finds it without a time
+    /// limit. The child also ends once the test's folder is gone, so a test
+    /// that fails leaves nothing running.
     #[cfg(unix)]
     #[test]
     fn external_script_does_not_wait_for_inherited_stdio() {
-        use std::fs;
-        use std::os::unix::fs::PermissionsExt;
         use std::sync::mpsc;
         use std::thread;
 
-        let script_path = std::env::temp_dir().join(format!(
-            "handy-external-script-{}-{}.sh",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("system clock should be after UNIX_EPOCH")
-                .as_nanos()
-        ));
-        danywhere_core::test_program::write(&script_path, "#!/bin/sh\nsleep 3 &\nexit 0\n");
-        let mut permissions = fs::metadata(&script_path)
-            .expect("read external script metadata")
-            .permissions();
-        permissions.set_mode(0o700);
-        fs::set_permissions(&script_path, permissions).expect("make external script executable");
+        let dir = tempfile::tempdir().expect("a folder of the test's own");
+        let script_path = dir.path().join("paste.sh");
+        let let_go = dir.path().join("let-go");
+        let ran = dir.path().join("ran");
+        let ended = dir.path().join("ended");
+        let read = dir.path().join("read");
+        danywhere_core::test_program::write(
+            &script_path,
+            &format!(
+                "#!/bin/sh\n\
+                 for out in /dev/stdout /dev/stderr; do \
+                 if [ -p \"$out\" ] || [ -S \"$out\" ]; then : > '{read}'; fi; done\n\
+                 (while [ -d '{dir}' ] && [ ! -e '{let_go}' ]; do sleep 0.05; done; \
+                 : > '{ended}') &\n\
+                 : > '{ran}'\n\
+                 exit 0\n",
+                dir = dir.path().display(),
+                let_go = let_go.display(),
+                ended = ended.display(),
+                ran = ran.display(),
+                read = read.display(),
+            ),
+        );
 
         let (sender, receiver) = mpsc::channel();
-        let script_path_for_thread = script_path.clone();
+        let script = script_path.to_str().unwrap().to_string();
         thread::spawn(move || {
-            let result =
-                paste_via_external_script("test", script_path_for_thread.to_str().unwrap());
-            sender.send(result).expect("send script result");
+            sender
+                .send(paste_via_external_script("test", &script))
+                .expect("send script result");
         });
 
-        let result = receiver
-            .recv_timeout(Duration::from_secs(1))
-            .expect("external script should return without waiting for its child");
-        fs::remove_file(script_path).expect("remove external script");
-        assert!(result.is_ok());
+        // Only a test that fails waits this long.
+        let result = receiver.recv_timeout(Duration::from_secs(30));
+        std::fs::write(&let_go, b"").expect("let the script's child go");
+        let result = result.expect("external script should return without waiting for its child");
+        assert!(result.is_ok(), "{result:?}");
+        assert!(ran.exists(), "the script ran");
+        assert!(
+            !read.exists(),
+            "the script's output is no pipe or socket the paste could wait on"
+        );
+        // The child has gone before its folder does.
+        let let_go_at = std::time::Instant::now();
+        while !ended.exists() {
+            assert!(
+                let_go_at.elapsed() < Duration::from_secs(30),
+                "the script's child ends once it is let go"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
     }
 
     // A4: the clipboard and the shared Enigo come from the app's host
