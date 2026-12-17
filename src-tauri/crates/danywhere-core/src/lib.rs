@@ -228,6 +228,7 @@ pub mod tray_i18n;
 pub mod tray_state;
 pub mod typed_keys;
 pub mod updates;
+pub mod update_notes;
 pub mod variant;
 pub mod window_fit;
 pub mod word_list_check;

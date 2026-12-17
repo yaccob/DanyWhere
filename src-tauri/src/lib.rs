@@ -292,6 +292,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // collection a press says that nothing was added or removed.
     app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
+    // What is new before an update, kept for the version it belongs to.
+    app_handle.manage(danywhere_core::update_notes::NotesKept::new());
     // DanyWhere: the theme the tray's icons follow, taken here on the main
     // thread and kept at each change (`tray::KeptTheme`).
     app_handle.manage(tray::KeptTheme::of_window(app_handle));
@@ -756,6 +758,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_sharplight_address_setting,
             commands::server_sign_in::get_server_sign_in,
             commands::server_offer::get_server_offer,
+            commands::update_notes::get_update_notes,
             commands::server_offer::server_offer_shown,
             commands::server_offer::remove_models_once_on_server,
             commands::server_sign_in::start_server_sign_in,

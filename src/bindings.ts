@@ -1243,6 +1243,19 @@ async getServerOffer() : Promise<ServerOffer | null> {
     return await TAURI_INVOKE("get_server_offer");
 },
 /**
+ * The notes of every version, newest first, for `version`, the newest one
+ * `latest.json` named: asked from the net once per version, or why there
+ * are none.
+ */
+async getUpdateNotes(version: string) : Promise<Result<VersionNotes[], NotesFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_update_notes", { version }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The offer is on screen: never again by itself.
  */
 async serverOfferShown() : Promise<Result<null, string>> {
@@ -5116,6 +5129,29 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  * A model on this computer with its note.
  */
 export type NotedModel = { model_id: string; note: ModelNote }
+/**
+ * Why there are no notes to show. Installing goes on without them.
+ */
+export type NotesFailure = 
+/**
+ * No answer, an error status other than 404, the time limit passed,
+ * a redirect to a host not GitHub's, or a page of something in between
+ * (a captive portal's sign-in) in the file's place.
+ */
+"unreachable" | 
+/**
+ * The release has no file of notes (404): the usual case while a
+ * release doesn't carry one yet.
+ */
+"missing" | 
+/**
+ * An answer that isn't a file of notes of a format this build knows.
+ */
+"unreadable" | 
+/**
+ * More than [`MAX_BYTES`], announced or sent.
+ */
+"too-large"
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -7591,6 +7627,22 @@ export type VersionAuthor =
  * The user, editing it in History.
  */
 "user"
+/**
+ * One version's notes as the file has them.
+ */
+export type VersionNotes = { 
+/**
+ * Such as `0.10.1`.
+ */
+version: string; 
+/**
+ * The release's day, `2026-12-16`; empty where the file names none.
+ */
+date?: string; 
+/**
+ * The notes in Markdown by language (`en`, `de`, …).
+ */
+notes: Partial<{ [key in string]: string }> }
 /**
  * One change that made a version what it is.
  */

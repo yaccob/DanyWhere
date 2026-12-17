@@ -1,6 +1,7 @@
 import React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { isOurLink } from "./ourLinks";
 
 interface MarkdownContentProps {
   markdown: string;
@@ -34,8 +35,11 @@ const isSafeUrl = (url: string) => {
   }
 };
 
-const openSafeUrl = async (url: string) => {
-  if (!isSafeUrl(url)) return;
+const openSafeUrl = async (
+  url: string,
+  isAllowed: (url: string) => boolean,
+) => {
+  if (!isAllowed(url)) return;
 
   try {
     await openUrl(url);
@@ -51,7 +55,12 @@ const isSafeImageSrc = (src: string) => {
   return true;
 };
 
-const components: Components = {
+/** The elements of the notes, with the links `isAllowed` lets through and
+ * pictures only where `pictures`; elsewhere a picture is its description. */
+const componentsWith = (
+  isAllowed: (url: string) => boolean,
+  pictures: boolean,
+): Components => ({
   h1: ({ children }) => (
     <h3 className="text-base font-semibold leading-snug text-text">
       {children}
@@ -82,6 +91,7 @@ const components: Components = {
   br: () => <br />,
   hr: () => <hr className="border-line" />,
   img: ({ alt, src }) => {
+    if (!pictures) return alt ? <>{alt}</> : null;
     if (!src || !isSafeImageSrc(src)) return null;
 
     return (
@@ -122,7 +132,7 @@ const components: Components = {
     </pre>
   ),
   a: ({ children, href }) => {
-    if (!href || !isSafeUrl(href)) {
+    if (!href || !isAllowed(href)) {
       return <>{children}</>;
     }
 
@@ -132,7 +142,7 @@ const components: Components = {
         rel="noreferrer"
         onClick={(event) => {
           event.preventDefault();
-          void openSafeUrl(href);
+          void openSafeUrl(href, isAllowed);
         }}
         className="text-logo-primary underline decoration-logo-primary underline-offset-2 hover:decoration-logo-primary"
       >
@@ -140,7 +150,11 @@ const components: Components = {
       </a>
     );
   },
-};
+});
+
+const components = componentsWith(isSafeUrl, true);
+
+const componentsFromNet = componentsWith(isOurLink, false);
 
 export const MarkdownContent: React.FC<MarkdownContentProps> = ({
   markdown,
@@ -151,6 +165,30 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
         allowedElements={allowedElements}
         components={components}
         skipHtml
+      >
+        {markdown}
+      </ReactMarkdown>
+    </div>
+  );
+};
+
+/**
+ * Notes of a newer version, which came from the net before the update
+ * (`get_update_notes`): text and nothing more. Raw HTML is dropped as in
+ * `MarkdownContent`, there are no pictures (a picture shows as its
+ * description), a link is one only where it goes to our repository or our
+ * manual (`isOurLink`), any other shows as its text, and an element this
+ * build doesn't draw (a later version's notes may have one) shows as its
+ * text. The window itself asks the net nothing.
+ */
+export const NotesFromNet: React.FC<MarkdownContentProps> = ({ markdown }) => {
+  return (
+    <div className="space-y-3">
+      <ReactMarkdown
+        allowedElements={allowedElements}
+        components={componentsFromNet}
+        skipHtml
+        unwrapDisallowed
       >
         {markdown}
       </ReactMarkdown>
