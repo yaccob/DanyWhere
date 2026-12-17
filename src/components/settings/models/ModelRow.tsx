@@ -5,6 +5,7 @@ import { DownloadMark } from "@/components/shared/DownloadMark";
 import { Radio } from "@/components/ui/Radio";
 import { Button } from "@/components/ui/Button";
 import { ModelTableRow } from "@/components/shared/modelTable/ModelTableRow";
+import { useModelTable } from "@/components/shared/modelTable/context";
 import { useModelSize } from "@/hooks/useModelSize";
 import { useModelStore } from "@/stores/modelStore";
 import { useModelsLocked } from "@/stores/transcriptionJobsStore";
@@ -48,6 +49,12 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const places = useModelPlaces((s) => s.places);
   const runsHere = useModelPlaces((s) => s.runsHere);
   const works = useWorksNow();
+  // DanyWhere: a model of the server's group lacks one of the person's
+  // languages; the group says so on its line, as the models to download
+  // say it with their group's name, before the click. A model chosen here
+  // stays chosen whatever it lacks (`server_model_choice`).
+  const { grading } = useModelTable();
+  const lacksLanguage = grading.missing(entry.model).length > 0;
   const [asking, setAsking] = useState(false);
   // Pressed while locked: this row says why nothing happened.
   const [told, setTold] = useState(false);
@@ -121,6 +128,9 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const said = [
     chosen && places
       ? t(works ? "settings.models.inUseWord" : "settings.models.chosenWord")
+      : undefined,
+    onServerGroup && lacksLanguage
+      ? t("modelTable.missingLanguage")
       : undefined,
     // Only where this computer would take over; one that runs no speech
     // models never does.
