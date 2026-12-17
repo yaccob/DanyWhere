@@ -2675,17 +2675,12 @@
     "upToDate": "Sudah versi terbaru",
     "updateCheckingDisabled": "Pemeriksaan Pembaruan Dinonaktifkan",
     "downloading": "Mengunduh... {{progress}}%",
-    "installing": "Menginstal...",
     "preparing": "Menyiapkan...",
     "updateWaitsForDictation": "Dipasang setelah dikte",
     "updateInstallsAtQuit": "Dipasang saat DanyWhere ditutup",
     "restarting": "Memulai ulang...",
     "checkForUpdates": "Periksa pembaruan",
-    "portableUpdateTitle": "Pembaruan manual diperlukan",
-    "portableUpdateMessage": "Instalasi portabel tidak dapat diperbarui secara otomatis. Unduh penginstal untuk sistem Anda di bawah ini, jalankan, lalu instal ke folder yang sama — folder Data/ Anda (pengaturan, model, rekaman) tetap dipertahankan.",
-    "portableUpdateButton": "Unduh penginstal",
-    "portableUpdateBrowseMessage": "Instalasi portabel tidak dapat diperbarui secara otomatis. Unduh versi terbaru untuk sistem Anda dari GitHub Releases dan instal ke folder yang sama — folder Data/ Anda (pengaturan, model, rekaman) tetap dipertahankan.",
-    "portableUpdateBrowseButton": "Buka GitHub Releases"
+    "skippedHint": "Anda melewati versi ini. Klik untuk membaca yang baru; di Pembaruan, “Tampilkan lagi” menawarkannya kembali."
   },
   "whatsNew": {
     "title": "Baru di DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Tiongkok",
     "DE": "Jerman",
     "US": "Amerika Serikat"
+  },
+  "updates": {
+    "whatsNew": "Apa yang baru?",
+    "remind": "Ingatkan seminggu lagi",
+    "bar": {
+      "name": "Versi baru",
+      "title": "DanyWhere {{version}} sudah tersedia",
+      "youHave": "Anda memakai {{installed}}.",
+      "versionsSince": "Versi baru sejak itu: {{count}}.",
+      "invitation": "Lihat apa yang baru, lalu instal kapan pun Anda siap.",
+      "close": "Tutup pemberitahuan"
+    },
+    "view": {
+      "titleOne": "Yang baru di DanyWhere {{version}}",
+      "titleMany": "Yang baru sejak versi Anda {{installed}}",
+      "descriptionOne": "Terpasang: {{installed}}.",
+      "descriptionMany": "Versi: {{count}}, yang terbaru di atas. Terpasang: {{installed}}.",
+      "version": "Versi {{version}}",
+      "englishOnly": "Teks ini hanya tersedia dalam bahasa Inggris.",
+      "loadingNotes": "Memuat yang baru …",
+      "notesUnavailable": "Yang baru belum dapat dimuat saat ini.",
+      "notesMissing": "Teks untuk versi {{version}} belum tersedia.",
+      "installAnyway": "Anda tetap dapat menginstal. Anda juga dapat membacanya di halaman versi di GitHub, atau di sini di jendela setelah pembaruan.",
+      "newestMissing": "Teks untuk versi {{version}} belum tersedia. Di bawah ini yang sebelumnya.",
+      "openReleasePage": "Buka halaman versi {{version}}",
+      "newerCame": "Sementara itu DanyWhere {{version}} telah dirilis. Baca yang baru di dalamnya, lalu instal.",
+      "install": "Instal {{version}} dan mulai ulang",
+      "later": "Nanti",
+      "skip": "Lewati versi ini",
+      "loading": "Mengunduh … {{percent}} %",
+      "loadingNoSize": "Mengunduh …",
+      "keepDictating": "Anda dapat menutup ini dan terus mendikte. DanyWhere baru dimulai ulang setelah semuanya terunduh.",
+      "waits": "Terunduh. Dikte sedang berjalan: DanyWhere dimulai ulang begitu teksnya dimasukkan.",
+      "atNextStart": "Hanya saat dimulai berikutnya",
+      "atQuit": "Versi {{version}} sudah diunduh dan akan diinstal saat Anda keluar dari DanyWhere.",
+      "failed": "Tidak terinstal.",
+      "keepsRunning": "Versi {{installed}} Anda tetap berjalan seperti biasa.",
+      "tryAgain": "Coba lagi",
+      "password": "Sistem akan meminta kata sandi Anda saat instalasi, karena paket diinstal untuk semua pengguna komputer ini.",
+      "portable": "Salinan ini berjalan tanpa instalasi (portabel) dan tidak dapat menggantikan dirinya sendiri. Unduh penginstal dan instal ke folder yang sama: pengaturan, model, dan rekaman tetap ada.",
+      "downloadInstaller": "Unduh penginstal",
+      "packageManager": "Salinan ini diperbarui oleh sistem Anda, bukan oleh DanyWhere sendiri. Begitu pengelola paket Anda menawarkan {{version}}, versi itu datang bersama pembaruan sistem berikutnya.",
+      "gotIt": "Mengerti",
+      "openReleases": "Buka GitHub Releases",
+      "installing": "Menginstal {{version}} … DanyWhere akan mulai lagi sebentar lagi."
+    },
+    "settings": {
+      "checks": {
+        "label": "Periksa Versi Baru",
+        "description": "Kapan DanyWhere memeriksa apakah ada versi baru.",
+        "daily": "Saat dimulai dan sekali sehari",
+        "start": "Hanya saat dimulai",
+        "never": "Tidak pernah"
+      },
+      "neverHint": "Anda selalu dapat memeriksa sendiri di bagian bawah jendela.",
+      "skipped": "Dilewati: versi {{version}}",
+      "showAgain": "Tampilkan lagi"
+    }
   }
 }

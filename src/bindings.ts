@@ -1243,13 +1243,60 @@ async getServerOffer() : Promise<ServerOffer | null> {
     return await TAURI_INVOKE("get_server_offer");
 },
 /**
- * The notes of every version, newest first, for `version`, the newest one
- * `latest.json` named: asked from the net once per version, or why there
- * are none.
+ * What `found`, the version `latest.json` named, is to the person now:
+ * `None` where it is no update.
  */
-async getUpdateNotes(version: string) : Promise<Result<VersionNotes[], NotesFailure>> {
+async getUpdateOffer(found: string) : Promise<UpdateOffer | null> {
+    return await TAURI_INVOKE("get_update_offer", { found });
+},
+/**
+ * The person chose "Later" (or the cross), "Remind me in a week" or
+ * "Skip this version" for `found`.
+ */
+async chooseForUpdate(found: string, choice: UpdateChoice) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_update_notes", { version }) };
+    return { status: "ok", data: await TAURI_INVOKE("choose_for_update", { found, choice }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The person took the skip of the version back (App Settings › Updates).
+ */
+async takeBackUpdateSkip() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("take_back_update_skip") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * How an update reaches this copy: the view's last step.
+ */
+async getUpdateWay() : Promise<UpdateWay> {
+    return await TAURI_INVOKE("get_update_way");
+},
+/**
+ * What the view of what is new shows before the update to `offered`, in
+ * `language`: the notes from the newest release, or why there are none.
+ */
+async getUpdateNotesShown(offered: string, language: string) : Promise<Result<UpdateNotesShown, NotesFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_update_notes_shown", { offered, language }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The view showed the news up to `opened`: they count as seen, so that
+ * they don't show once more after the update.
+ */
+async updateNewsSeen(opened: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_news_seen", { opened }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2718,8 +2765,8 @@ themeChanged: ThemeChanged,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
 updateAnnounced: UpdateAnnounced,
-updateNewsAsked: UpdateNewsAsked,
 updateLoadChanged: UpdateLoadChanged,
+updateNewsAsked: UpdateNewsAsked,
 userThemeChanged: UserThemeChanged,
 waitingKeysChanged: WaitingKeysChanged
 }>({
@@ -2770,8 +2817,8 @@ themeChanged: "theme-changed",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
 updateAnnounced: "update-announced",
-updateNewsAsked: "update-news-asked",
 updateLoadChanged: "update-load-changed",
+updateNewsAsked: "update-news-asked",
 userThemeChanged: "user-theme-changed",
 waitingKeysChanged: "waiting-keys-changed"
 })
@@ -6228,31 +6275,6 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
- * One line of the report, by the field of the issue form it fills.
- */
-export type ReportField = "version" | "system" | "installed" | "speech_model" | "transcribed_by" | "gpu" | "last_notice" | "accessibility" | "display"
-/**
- * One line of the report.
- */
-export type ReportLine = { field: ReportField; 
-/**
- * Its value, in English, exactly as it goes out.
- */
-value: string; 
-/**
- * Whether it is in the report before the person chooses.
- */
-included: boolean; 
-/**
- * The line as the text has it, `Label: value`: what the preview shows
- * and "Copy" puts on the clipboard.
- */
-text: string; 
-/**
- * The line as the address has it, `id=value` with the value encoded.
- */
-query: string }
-/**
  * A version's note as it is shown.
  */
 export type ReleaseNoteText = { 
@@ -6288,6 +6310,31 @@ folded: boolean;
  * window says so.
  */
 newest_has_note: boolean }
+/**
+ * One line of the report, by the field of the issue form it fills.
+ */
+export type ReportField = "version" | "system" | "installed" | "speech_model" | "transcribed_by" | "gpu" | "last_notice" | "accessibility" | "display"
+/**
+ * One line of the report.
+ */
+export type ReportLine = { field: ReportField; 
+/**
+ * Its value, in English, exactly as it goes out.
+ */
+value: string; 
+/**
+ * Whether it is in the report before the person chooses.
+ */
+included: boolean; 
+/**
+ * The line as the text has it, `Label: value`: what the preview shows
+ * and "Copy" puts on the clipboard.
+ */
+text: string; 
+/**
+ * The line as the address has it, `id=value` with the value encoded.
+ */
+query: string }
 /**
  * What a History entry's job does again.
  */
@@ -7116,6 +7163,26 @@ export type ShowOverlay = string
  */
 export type ShowSettingsPage = { page: SettingsPage }
 /**
+ * One version as the view shows it.
+ */
+export type ShownVersion = { 
+/**
+ * Such as `0.10.1`.
+ */
+version: string; 
+/**
+ * The release's day, `2026-12-16`; empty where the notes name none.
+ */
+date: string; 
+/**
+ * The note, in Markdown.
+ */
+markdown: string; 
+/**
+ * The English note, as the app's language has none.
+ */
+english_instead: boolean }
+/**
  * Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
  * frontend: a code, never the error's text (review of 2026-11-27, N5; the
  * error itself goes to the log, without the account's id or a key).
@@ -7611,13 +7678,6 @@ export type UpdateChoice =
  */
 "skip"
 /**
- * DanyWhere: the person asked for the news of a new version (the
- * notification's click, the tray's top line, or the next opening of the
- * app where the click didn't come): the window, shown, opens them for
- * this version (`app_ports::update_announce`).
- */
-export type UpdateNewsAsked = { version: string }
-/**
  * How far loading and installing are, for the window and the tray.
  */
 export type UpdateLoad = 
@@ -7671,6 +7731,26 @@ export type UpdateLoad =
  * answers the same at any time.
  */
 export type UpdateLoadChanged = UpdateLoad
+/**
+ * DanyWhere: the person asked for the news of a new version (the
+ * notification's click, the tray's top line, or the next opening of the
+ * app where the click didn't come): the window, shown, opens them for
+ * this version (`app_ports::update_announce`).
+ */
+export type UpdateNewsAsked = { version: string }
+/**
+ * The view's versions, newest first.
+ */
+export type UpdateNotesShown = { versions: ShownVersion[]; 
+/**
+ * Folded, each with its headings: more than one version.
+ */
+folded: boolean; 
+/**
+ * The version offered has a note of its own; where it hasn't, the
+ * window says that its note isn't there yet.
+ */
+newest_has_note: boolean }
 /**
  * What is known of the newest version found, kept in the settings.
  */
@@ -7781,22 +7861,6 @@ export type VersionAuthor =
  * The user, editing it in History.
  */
 "user"
-/**
- * One version's notes as the file has them.
- */
-export type VersionNotes = { 
-/**
- * Such as `0.10.1`.
- */
-version: string; 
-/**
- * The release's day, `2026-12-16`; empty where the file names none.
- */
-date?: string; 
-/**
- * The notes in Markdown by language (`en`, `de`, …).
- */
-notes: Partial<{ [key in string]: string }> }
 /**
  * One change that made a version what it is.
  */

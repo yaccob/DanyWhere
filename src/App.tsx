@@ -45,6 +45,7 @@ import {
   type NavLocation,
 } from "@/lib/navigation";
 import { WhatsNewGate } from "./components/whats-new";
+import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
@@ -407,6 +408,12 @@ function App() {
           <Sidebar location={shown} onNavigate={setLocation} />
           {/* Scrollable content area */}
           <div className="flex-1 flex flex-col overflow-hidden">
+            {/* DanyWhere: a new version, announced once; above the page so
+                that it neither scrolls away nor squeezes a page that fills
+                the window. */}
+            <ErrorBoundary context="Update">
+              <UpdateBarSlot />
+            </ErrorBoundary>
             <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
               {/* Models fills the window: its table scrolls, not the page.
                   The manual fills it edge to edge: its frame scrolls. */}

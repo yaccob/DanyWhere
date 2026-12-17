@@ -2675,17 +2675,12 @@
     "upToDate": "Naprakész",
     "updateCheckingDisabled": "Frissítéskeresés kikapcsolva",
     "downloading": "Letöltés... {{progress}}%",
-    "installing": "Telepítés...",
     "preparing": "Előkészítés...",
     "updateWaitsForDictation": "A diktálás után települ",
     "updateInstallsAtQuit": "A DanyWhere bezárásakor települ",
     "restarting": "Újraindítás...",
     "checkForUpdates": "Frissítések keresése",
-    "portableUpdateTitle": "Kézi frissítés szükséges",
-    "portableUpdateMessage": "A hordozható telepítések nem frissíthetők automatikusan. Töltse le lent a rendszeréhez való telepítőt, futtassa, és telepítsen ugyanabba a mappába — a Data/ mappa (beállítások, modellek, felvételek) megmarad.",
-    "portableUpdateButton": "Telepítő letöltése",
-    "portableUpdateBrowseMessage": "A hordozható telepítések nem frissíthetők automatikusan. Töltse le a rendszeréhez való legújabb verziót a GitHub Releases oldalról, és telepítse ugyanabba a mappába — a Data/ mappa (beállítások, modellek, felvételek) megmarad.",
-    "portableUpdateBrowseButton": "GitHub Releases megnyitása"
+    "skippedHint": "Ezt a verziót kihagytad. Kattints, hogy elolvasd, mi az új; a Frissítések alatt az „Újra mutasd” ismét felkínálja."
   },
   "whatsNew": {
     "title": "A DanyWhere v{{version}} újdonságai"
@@ -3029,5 +3024,63 @@
     "CN": "Kína",
     "DE": "Németország",
     "US": "Egyesült Államok"
+  },
+  "updates": {
+    "whatsNew": "Mi az újdonság?",
+    "remind": "Emlékeztessen egy hét múlva",
+    "bar": {
+      "name": "Új verzió",
+      "title": "Megjelent a DanyWhere {{version}}",
+      "youHave": "Önnél a(z) {{installed}} van.",
+      "versionsSince": "Azóta megjelent új verziók: {{count}}.",
+      "invitation": "Nézze meg az újdonságokat, és telepítse, amikor Önnek megfelel.",
+      "close": "Értesítés bezárása"
+    },
+    "view": {
+      "titleOne": "A DanyWhere {{version}} újdonságai",
+      "titleMany": "Újdonságok az Ön {{installed}} verziója óta",
+      "descriptionOne": "Telepítve: {{installed}}.",
+      "descriptionMany": "Verziók: {{count}}, legújabb elöl. Telepítve: {{installed}}.",
+      "version": "{{version}} verzió",
+      "englishOnly": "Ez a szöveg csak angolul érhető el.",
+      "loadingNotes": "Az újdonságok betöltése …",
+      "notesUnavailable": "Az újdonságokat most nem lehet betölteni.",
+      "notesMissing": "A(z) {{version}} verzió szövege még nincs meg.",
+      "installAnyway": "Telepíthet így is. Elolvashatja a verzió GitHub-oldalán, vagy a frissítés után itt az ablakban.",
+      "newestMissing": "A(z) {{version}} verzió szövege még nincs meg. Alább az található, ami előtte volt.",
+      "openReleasePage": "A(z) {{version}} verzió oldalának megnyitása",
+      "newerCame": "Közben megjelent a DanyWhere {{version}}. Olvassa el az újdonságait, utána telepítse.",
+      "install": "{{version}} telepítése és újraindítás",
+      "later": "Később",
+      "skip": "Verzió kihagyása",
+      "loading": "Letöltés … {{percent}} %",
+      "loadingNoSize": "Letöltés …",
+      "keepDictating": "Bezárhatja, és diktálhat tovább. A DanyWhere csak akkor indul újra, ha minden letöltődött.",
+      "waits": "Letöltve. Éppen diktálás folyik: a DanyWhere újraindul, amint beszúrta a szöveget.",
+      "atNextStart": "Csak a következő indításkor",
+      "atQuit": "A(z) {{version}} verzió letöltődött, és a DanyWhere kilépésekor települ.",
+      "failed": "Nem települt.",
+      "keepsRunning": "A(z) {{installed}} verzió változatlanul fut tovább.",
+      "tryAgain": "Újra",
+      "password": "A rendszer telepítés közben kéri a jelszavát, mert a csomag a számítógép minden felhasználója számára települ.",
+      "portable": "Ez a példány telepítés nélkül fut (portable), és nem tudja saját magát lecserélni. Töltse le a telepítőt, és ugyanabba a mappába telepítse: a beállítások, a modellek és a felvételek megmaradnak.",
+      "downloadInstaller": "Telepítő letöltése",
+      "packageManager": "Ezt a példányt a rendszere tartja naprakészen, nem maga a DanyWhere. Amint a csomagkezelő felkínálja a(z) {{version}} verziót, az a rendszer következő frissítésével érkezik.",
+      "gotIt": "Értem",
+      "openReleases": "GitHub Releases megnyitása",
+      "installing": "A(z) {{version}} telepítése … A DanyWhere mindjárt újraindul."
+    },
+    "settings": {
+      "checks": {
+        "label": "Új verziók keresése",
+        "description": "Mikor nézi meg a DanyWhere, hogy van-e új verzió.",
+        "daily": "Indításkor és naponta egyszer",
+        "start": "Csak indításkor",
+        "never": "Soha"
+      },
+      "neverHint": "Az ablak alján bármikor megnézheti saját maga.",
+      "skipped": "Kihagyva: {{version}} verzió",
+      "showAgain": "Megjelenítés újra"
+    }
   }
 }

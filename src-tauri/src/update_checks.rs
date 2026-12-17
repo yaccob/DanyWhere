@@ -31,29 +31,38 @@ fn linux_self_update_possible(kind: Option<BundleKind>, has_tool: impl Fn(&str) 
     }
 }
 
+/// The bundle type the bundler stamped into this binary, `None` for one it
+/// didn't stamp (a source, AUR or other distro build).
 #[cfg(target_os = "linux")]
-fn self_update_possible() -> bool {
-    use std::os::unix::fs::PermissionsExt;
+fn linux_bundle_kind() -> Option<BundleKind> {
     use tauri::utils::config::BundleType;
     use tauri::utils::platform::bundle_type;
 
-    let kind = bundle_type().map(|b| match b {
+    bundle_type().map(|b| match b {
         BundleType::AppImage => BundleKind::AppImage,
         BundleType::Deb => BundleKind::Deb,
         BundleType::Rpm => BundleKind::Rpm,
         _ => BundleKind::Other,
-    });
-    let has_tool = |name: &str| {
-        let path = std::env::var_os("PATH").unwrap_or_default();
-        std::env::split_paths(&path)
-            .chain(["/usr/bin", "/bin", "/usr/sbin", "/sbin"].map(std::path::PathBuf::from))
-            .any(|dir| {
-                std::fs::metadata(dir.join(name))
-                    .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-                    .unwrap_or(false)
-            })
-    };
-    linux_self_update_possible(kind, has_tool)
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn linux_has_tool(name: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .chain(["/usr/bin", "/bin", "/usr/sbin", "/sbin"].map(std::path::PathBuf::from))
+        .any(|dir| {
+            std::fs::metadata(dir.join(name))
+                .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+                .unwrap_or(false)
+        })
+}
+
+#[cfg(target_os = "linux")]
+fn self_update_possible() -> bool {
+    linux_self_update_possible(linux_bundle_kind(), linux_has_tool)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -61,15 +70,17 @@ fn self_update_possible() -> bool {
     true
 }
 
-/// Whether installing asks the system for the password: a deb or an rpm
-/// on Linux, which install for every user of the computer.
+/// DanyWhere: whether the system asks for the password while the update
+/// installs: a deb or rpm on Linux, installed for every user of the
+/// computer. Pure so it can be tested on any OS.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn linux_asks_for_password(kind: Option<BundleKind>) -> bool {
+    matches!(kind, Some(BundleKind::Deb | BundleKind::Rpm))
+}
+
 #[cfg(target_os = "linux")]
 fn asks_for_password() -> bool {
-    use tauri::utils::config::BundleType;
-    matches!(
-        tauri::utils::platform::bundle_type(),
-        Some(BundleType::Deb | BundleType::Rpm)
-    )
+    linux_asks_for_password(linux_bundle_kind())
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -77,8 +88,8 @@ fn asks_for_password() -> bool {
     false
 }
 
-/// How this copy was packaged, as the core's rule of the way an update
-/// takes asks it (`danywhere_core::updates::UpdateWay::of`).
+/// DanyWhere: how this copy was installed, as far as updates are concerned,
+/// for the core's rule of the last step (`danywhere_core::updates::way`).
 pub fn packaging() -> danywhere_core::updates::way::Packaging {
     danywhere_core::updates::way::Packaging {
         switched_off_from_outside: danywhere_core::env_vars::env_flag_enabled(
@@ -135,5 +146,14 @@ mod tests {
         ));
         assert!(!linux_self_update_possible(Some(BundleKind::Other), all));
         assert!(!linux_self_update_possible(None, all));
+    }
+
+    #[test]
+    fn only_deb_and_rpm_ask_for_the_password() {
+        assert!(linux_asks_for_password(Some(BundleKind::Deb)));
+        assert!(linux_asks_for_password(Some(BundleKind::Rpm)));
+        assert!(!linux_asks_for_password(Some(BundleKind::AppImage)));
+        assert!(!linux_asks_for_password(Some(BundleKind::Other)));
+        assert!(!linux_asks_for_password(None));
     }
 }

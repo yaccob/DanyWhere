@@ -2675,17 +2675,12 @@
     "upToDate": "Đã cập nhật",
     "updateCheckingDisabled": "Đã tắt kiểm tra cập nhật",
     "downloading": "Đang tải... {{progress}}%",
-    "installing": "Đang cài đặt...",
     "preparing": "Đang chuẩn bị...",
     "updateWaitsForDictation": "Cài đặt sau khi đọc xong",
     "updateInstallsAtQuit": "Cài đặt khi thoát DanyWhere",
     "restarting": "Đang khởi động lại...",
     "checkForUpdates": "Kiểm tra cập nhật",
-    "portableUpdateTitle": "Cần cập nhật thủ công",
-    "portableUpdateMessage": "Bản cài đặt di động không thể cập nhật tự động. Hãy tải trình cài đặt phù hợp với hệ thống của bạn bên dưới, chạy nó và cài vào cùng thư mục — thư mục Data/ (cài đặt, mô hình, bản ghi) của bạn được giữ nguyên.",
-    "portableUpdateButton": "Tải trình cài đặt",
-    "portableUpdateBrowseMessage": "Bản cài đặt di động không thể cập nhật tự động. Hãy tải phiên bản mới nhất phù hợp với hệ thống của bạn từ GitHub Releases và cài vào cùng thư mục — thư mục Data/ (cài đặt, mô hình, bản ghi) của bạn được giữ nguyên.",
-    "portableUpdateBrowseButton": "Mở GitHub Releases"
+    "skippedHint": "Bạn đã bỏ qua phiên bản này. Nhấp để đọc có gì mới; trong Cập nhật, “Hiện lại” sẽ đề xuất lại."
   },
   "whatsNew": {
     "title": "Điểm mới trong DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Trung Quốc",
     "DE": "Đức",
     "US": "Hoa Kỳ"
+  },
+  "updates": {
+    "whatsNew": "Có gì mới?",
+    "remind": "Nhắc tôi sau một tuần",
+    "bar": {
+      "name": "Phiên bản mới",
+      "title": "DanyWhere {{version}} đã ra mắt",
+      "youHave": "Bạn đang dùng {{installed}}.",
+      "versionsSince": "Các phiên bản mới kể từ đó: {{count}}.",
+      "invitation": "Xem có gì mới và cài đặt khi bạn thấy tiện.",
+      "close": "Đóng thông báo"
+    },
+    "view": {
+      "titleOne": "Có gì mới trong DanyWhere {{version}}",
+      "titleMany": "Có gì mới kể từ phiên bản {{installed}} của bạn",
+      "descriptionOne": "Đã cài: {{installed}}.",
+      "descriptionMany": "Phiên bản: {{count}}, mới nhất ở trên cùng. Đã cài: {{installed}}.",
+      "version": "Phiên bản {{version}}",
+      "englishOnly": "Nội dung này chỉ có bằng tiếng Anh.",
+      "loadingNotes": "Đang tải nội dung mới …",
+      "notesUnavailable": "Hiện không thể tải nội dung mới.",
+      "notesMissing": "Chưa có nội dung cho phiên bản {{version}}.",
+      "installAnyway": "Bạn vẫn có thể cài đặt. Bạn cũng có thể đọc trên trang của phiên bản trên GitHub, hoặc ngay trong cửa sổ này sau khi cập nhật.",
+      "newestMissing": "Chưa có nội dung cho phiên bản {{version}}. Bên dưới là những gì trước đó.",
+      "openReleasePage": "Mở trang của phiên bản {{version}}",
+      "newerCame": "Trong lúc đó DanyWhere {{version}} đã ra mắt. Hãy đọc có gì mới trong đó, rồi cài đặt.",
+      "install": "Cài đặt {{version}} và khởi động lại",
+      "later": "Để sau",
+      "skip": "Bỏ qua phiên bản này",
+      "loading": "Đang tải xuống … {{percent}} %",
+      "loadingNoSize": "Đang tải xuống …",
+      "keepDictating": "Bạn có thể đóng cửa sổ này và tiếp tục đọc chính tả. DanyWhere chỉ khởi động lại khi mọi thứ đã tải xong.",
+      "waits": "Đã tải xong. Một bản đọc chính tả đang chạy: DanyWhere sẽ khởi động lại ngay khi văn bản được chèn vào.",
+      "atNextStart": "Chỉ ở lần khởi động tới",
+      "atQuit": "Phiên bản {{version}} đã được tải và sẽ được cài khi bạn thoát DanyWhere.",
+      "failed": "Chưa được cài đặt.",
+      "keepsRunning": "Phiên bản {{installed}} của bạn vẫn chạy như trước.",
+      "tryAgain": "Thử lại",
+      "password": "Hệ thống sẽ hỏi mật khẩu của bạn khi cài đặt, vì gói được cài cho mọi người dùng của máy tính này.",
+      "portable": "Bản này chạy không cần cài đặt (portable) và không thể tự thay thế. Hãy tải trình cài đặt và cài vào cùng thư mục: cài đặt, mô hình và bản ghi âm vẫn được giữ.",
+      "downloadInstaller": "Tải trình cài đặt",
+      "packageManager": "Hệ thống của bạn giữ bản này luôn mới, không phải bản thân DanyWhere. Ngay khi trình quản lý gói đưa ra {{version}}, bản đó sẽ đến cùng lần cập nhật hệ thống tiếp theo.",
+      "gotIt": "Đã hiểu",
+      "openReleases": "Mở GitHub Releases",
+      "installing": "Đang cài {{version}} … DanyWhere sẽ khởi động lại trong giây lát."
+    },
+    "settings": {
+      "checks": {
+        "label": "Kiểm tra phiên bản mới",
+        "description": "Khi nào DanyWhere kiểm tra xem có phiên bản mới hay không.",
+        "daily": "Khi khởi động và mỗi ngày một lần",
+        "start": "Chỉ khi khởi động",
+        "never": "Không bao giờ"
+      },
+      "neverHint": "Bạn luôn có thể tự kiểm tra ở cuối cửa sổ.",
+      "skipped": "Đã bỏ qua: phiên bản {{version}}",
+      "showAgain": "Hiện lại"
+    }
   }
 }

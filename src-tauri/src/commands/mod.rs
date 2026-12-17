@@ -26,7 +26,7 @@ pub mod system;
 pub mod text_output;
 pub mod transcription;
 pub mod transcription_settings;
-pub mod update_notes;
+pub mod update_notice;
 pub mod updates;
 pub mod user_files;
 pub mod word_lists;

@@ -56,7 +56,9 @@ const PLACES: [component: string, page: Page][] = [
   ["AppLanguageSelector", "appGeneral"],
   ["ThemeSelector", "appGeneral"],
   // Application settings › Updates
-  ["UpdateChecksToggle", "appUpdates"],
+  // One choice in place of the switch, and the version skipped.
+  ["UpdateChecksChoice", "appUpdates"],
+  ["SkippedUpdate", "appUpdates"],
   ["ShowWhatsNewOnUpdate", "appUpdates"],
   // Application settings › Storage
   ["RecordingStorageLimitSetting", "appStorage"],

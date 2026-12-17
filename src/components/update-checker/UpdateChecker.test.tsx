@@ -6,12 +6,12 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { useSettingsStore } from "@/stores/settingsStore";
+import type { InstallFailure, UpdateLoad } from "@/bindings";
 import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
-import type { InstallFailure, UpdateLoad } from "@/bindings";
 import { CHECK_EVERY_MS } from "./schedule";
 import UpdateChecker from "./UpdateChecker";
 
@@ -50,10 +50,25 @@ const looks = () =>
 
 const render = async (
   enabled: boolean | "daily" | "start" | "never" = true,
+  offer: { skipped?: boolean } = {},
 ) => {
   useSettingsStore.setState({ updateChecksLocked: false });
   const checks =
     enabled === true ? "daily" : enabled === false ? "never" : enabled;
+  // What the rules say of a version found (`get_update_offer`): it shows.
+  // Since the rules decide, the footer's word and the tray follow them.
+  mockIpc("plugin:app|version", () => "0.9.0");
+  mockCommand("getUpdateOffer", async (version) => ({
+    version,
+    shows: !offer.skipped,
+    skipped: offer.skipped ?? false,
+    announce_now: false,
+    reminded: false,
+  }));
+  mockCommand("getUpdateNotesShown", async () => ({
+    status: "error" as const,
+    error: "unreachable" as const,
+  }));
   await renderPage(<UpdateChecker />, {
     settings: settingsWith({
       app: { update_checks: checks },
@@ -224,11 +239,14 @@ describe("loading and installing in the backend", () => {
     await settle();
   };
 
-  test("the button asks the backend to load and install after the dictation", async () => {
+  test("the footer's word opens the view, whose button asks the backend for the version shown", async () => {
     looksAnswer(release("0.9.1"));
     await render();
     await press(screen.getByRole("button", { name: "Update available" }));
-    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    await press(
+      screen.getByRole("button", { name: "Install 0.9.1 and restart" }),
+    );
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", "0.9.1"]]);
     expect(
       ipcCalls().filter(
         (call) => call.cmd === "plugin:updater|download_and_install",
@@ -253,7 +271,7 @@ describe("loading and installing in the backend", () => {
     });
     expect(visibleText()).toContain("Installs after the dictation");
     await told({ state: "installing", version: "0.9.1" });
-    expect(visibleText()).toContain("Installing...");
+    expect(visibleText()).toContain("Restarting...");
     await told({ state: "restarting", version: "0.9.1" });
     expect(visibleText()).toContain("Restarting...");
     expect(rawTextIn()).toEqual([]);
@@ -282,29 +300,34 @@ describe("loading and installing in the backend", () => {
       failed_before: null,
     });
     expect(raisedNotices()).toEqual([]);
-    const button = screen.getByRole("button", {
-      name: "Installs when DanyWhere quits",
-    });
-    await press(button);
-    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    await press(
+      screen.getByRole("button", { name: "Installs when DanyWhere quits" }),
+    );
+    await press(
+      screen.getByRole("button", { name: "Install 0.9.1 and restart" }),
+    );
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", "0.9.1"]]);
   });
 
-  test("a version that waits after a try that failed says why, and a press tries again", async () => {
-    looksAnswer(release("0.9.1"));
-    await render();
-    await told({
+  test("a version ready since the last run shows with checks off too, and says why the Quit didn't install it", async () => {
+    looksAnswer(null);
+    mockCommand("getUpdateLoad", async () => ({
       state: "loaded",
       version: "0.9.1",
       when: "at_quit",
       failed_before: "package_installer",
-    });
+    }));
+    await render(false);
     expect(raisedNotices().slice(-1)[0]).toBe(
       "Update not installed | The system's package installer didn't install it: the password wasn't given, or the installer failed.",
     );
     await press(
       screen.getByRole("button", { name: "Installs when DanyWhere quits" }),
     );
-    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    await press(
+      screen.getByRole("button", { name: "Install 0.9.1 and restart" }),
+    );
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", "0.9.1"]]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -333,9 +356,29 @@ describe("loading and installing in the backend", () => {
         `Update not installed | ${sentence}`,
       );
     }
-    // The installed version goes on; the button tries again from the start.
+    // The installed version goes on; the view tries again from the start.
     await press(screen.getByRole("button", { name: "Update available" }));
-    expect(callsOf("loadUpdate")).toEqual([["after_dictation", null]]);
+    await press(screen.getByRole("button", { name: "Try again" }));
+    expect(callsOf("loadUpdate")).toEqual([["after_dictation", "0.9.1"]]);
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+describe("a skipped version", () => {
+  test("a look by hand says in a word that it was skipped, and how to see it again", async () => {
+    looksAnswer(release("0.9.1"));
+    await render(true, { skipped: true });
+    // A look of its own says nothing of it.
+    expect(visibleText()).toContain("Check for updates");
+    await press(screen.getByRole("button", { name: "Check for updates" }));
+    const word = screen.getByRole("button", {
+      name: "Skipped: version 0.9.1",
+    });
+    expect(word.getAttribute("title")).toBe(
+      "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again.",
+    );
+    await press(word);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -349,6 +392,7 @@ describe("the portable version's update button", () => {
   const buttonOpens = async (url: string) => {
     setOsType("windows");
     mockCommand("isPortable", async () => true);
+    mockCommand("getUpdateWay", async () => "downloads_installer" as const);
     looksAnswer({
       ...release("0.9.1"),
       rawJson: {
@@ -358,6 +402,8 @@ describe("the portable version's update button", () => {
     });
     await render();
     await press(screen.getByRole("button", { name: "Update available" }));
+    // The view of what is new has the portable copy's last step now; its
+    // button says what it does.
     const button =
       screen.queryByRole("button", { name: "Download installer" }) ??
       screen.getByRole("button", { name: "Open GitHub Releases" });

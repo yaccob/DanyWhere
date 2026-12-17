@@ -60,6 +60,12 @@ impl Quiet {
     /// shortcut's press only tapped (a secret recording dropped, or one
     /// released too soon).
     pub fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase, now: u64) {
+        // A recording begins: a short hold told before belongs to no
+        // recording any more and never swallows this one's end.
+        if from == DictationPhase::Idle && to != DictationPhase::Idle {
+            self.short_hold = false;
+            return;
+        }
         if to != DictationPhase::Idle || from == DictationPhase::Idle {
             return;
         }
@@ -203,17 +209,24 @@ impl Announcer {
         if !announced {
             return None;
         }
-        self.inner().open_at_next_opening = Some(found.clone());
+        // The next opening of the app makes up for a click only where a
+        // notification of the system went out: in the window in front the
+        // bar said it, and a notification refused can't be clicked.
+        let mut notified = false;
         if host.window_in_front() {
             log::info!("Update {found} announced in the window in front");
         } else {
             match host.notify(&SystemNotice::of(&found, &after.app_language)) {
-                Ok(()) => log::info!("Update {found} announced by the system's notification"),
+                Ok(()) => {
+                    notified = true;
+                    log::info!("Update {found} announced by the system's notification")
+                }
                 Err(error) => log::warn!(
                     "Update {found}: the system took no notification ({error}); the tray and the window show it"
                 ),
             }
         }
+        self.inner().open_at_next_opening = notified.then(|| found.clone());
         host.announced(&found);
         None
     }

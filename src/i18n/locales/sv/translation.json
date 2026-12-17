@@ -2675,17 +2675,12 @@
     "upToDate": "Uppdaterad",
     "updateCheckingDisabled": "Uppdateringskontroll inaktiverad",
     "downloading": "Laddar ner... {{progress}}%",
-    "installing": "Installerar...",
     "preparing": "Förbereder...",
     "updateWaitsForDictation": "Installeras efter dikteringen",
     "updateInstallsAtQuit": "Installeras när DanyWhere avslutas",
     "restarting": "Startar om...",
     "checkForUpdates": "Sök efter uppdateringar",
-    "portableUpdateTitle": "Manuell uppdatering krävs",
-    "portableUpdateMessage": "Portabla installationer kan inte uppdateras automatiskt. Ladda ner installeraren för ditt system nedan, kör den och installera i samma mapp — din Data/-mapp (inställningar, modeller, inspelningar) behålls.",
-    "portableUpdateButton": "Ladda ner installeraren",
-    "portableUpdateBrowseMessage": "Portabla installationer kan inte uppdateras automatiskt. Ladda ner den senaste versionen för ditt system från GitHub Releases och installera den i samma mapp — din Data/-mapp (inställningar, modeller, inspelningar) behålls.",
-    "portableUpdateBrowseButton": "Öppna GitHub Releases"
+    "skippedHint": "Du har hoppat över den här versionen. Klicka för att läsa vad som är nytt; under Uppdateringar erbjuder ”Visa den igen” den igen."
   },
   "whatsNew": {
     "title": "Nytt i DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Kina",
     "DE": "Tyskland",
     "US": "USA"
+  },
+  "updates": {
+    "whatsNew": "Vad är nytt?",
+    "remind": "Påminn mig om en vecka",
+    "bar": {
+      "name": "Ny version",
+      "title": "DanyWhere {{version}} är här",
+      "youHave": "Du har {{installed}}.",
+      "versionsSince": "Nya versioner sedan dess: {{count}}.",
+      "invitation": "Se vad som är nytt och installera när det passar dig.",
+      "close": "Stäng meddelandet"
+    },
+    "view": {
+      "titleOne": "Nytt i DanyWhere {{version}}",
+      "titleMany": "Nytt sedan din version {{installed}}",
+      "descriptionOne": "Installerad: {{installed}}.",
+      "descriptionMany": "Versioner: {{count}}, den senaste först. Installerad: {{installed}}.",
+      "version": "Version {{version}}",
+      "englishOnly": "Den här texten finns bara på engelska.",
+      "loadingNotes": "Laddar det som är nytt …",
+      "notesUnavailable": "Det som är nytt kan inte laddas just nu.",
+      "notesMissing": "Texten för version {{version}} finns inte än.",
+      "installAnyway": "Du kan installera ändå. Du kan också läsa den på versionens sida på GitHub, eller här i fönstret efter uppdateringen.",
+      "newestMissing": "Texten för version {{version}} finns inte än. Nedan står det som kom före.",
+      "openReleasePage": "Öppna sidan för version {{version}}",
+      "newerCame": "Under tiden har DanyWhere {{version}} kommit. Läs vad som är nytt i den och installera sedan.",
+      "install": "Installera {{version}} och starta om",
+      "later": "Senare",
+      "skip": "Hoppa över den här versionen",
+      "loading": "Laddar ner … {{percent}} %",
+      "loadingNoSize": "Laddar ner …",
+      "keepDictating": "Du kan stänga det här och fortsätta diktera. DanyWhere startar om först när allt är nedladdat.",
+      "waits": "Nedladdad. En diktering pågår: DanyWhere startar om så fort texten är infogad.",
+      "atNextStart": "Först vid nästa start",
+      "atQuit": "Version {{version}} är nedladdad och installeras när du avslutar DanyWhere.",
+      "failed": "Inte installerad.",
+      "keepsRunning": "Din version {{installed}} fortsätter att fungera som förut.",
+      "tryAgain": "Försök igen",
+      "password": "Systemet frågar efter ditt lösenord under installationen, eftersom paketet installeras för alla användare på den här datorn.",
+      "portable": "Den här kopian körs utan installation (portable) och kan inte ersätta sig själv. Ladda ner installationsprogrammet och installera i samma mapp: inställningar, modeller och inspelningar finns kvar.",
+      "downloadInstaller": "Ladda ner installationsprogrammet",
+      "packageManager": "Ditt system håller den här kopian uppdaterad, inte DanyWhere självt. Så snart pakethanteraren erbjuder {{version}} kommer den med systemets nästa uppdatering.",
+      "gotIt": "Uppfattat",
+      "openReleases": "Öppna GitHub Releases",
+      "installing": "Installerar {{version}} … DanyWhere startar om strax."
+    },
+    "settings": {
+      "checks": {
+        "label": "Sök efter nya versioner",
+        "description": "När DanyWhere tittar efter om det finns en ny version.",
+        "daily": "Vid start och en gång om dagen",
+        "start": "Bara vid start",
+        "never": "Aldrig"
+      },
+      "neverHint": "Du kan alltid titta själv längst ned i fönstret.",
+      "skipped": "Överhoppad: version {{version}}",
+      "showAgain": "Visa igen"
+    }
   }
 }

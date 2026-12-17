@@ -28,6 +28,7 @@ pub mod checks;
 pub mod install;
 pub mod notes;
 pub mod notice;
+pub mod shown;
 pub mod version;
 pub mod way;
 

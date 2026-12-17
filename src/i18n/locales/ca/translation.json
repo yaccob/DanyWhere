@@ -2675,17 +2675,12 @@
     "upToDate": "Actualitzat",
     "updateCheckingDisabled": "Comprovació d'actualitzacions desactivada",
     "downloading": "S'està baixant... {{progress}}%",
-    "installing": "S'està instal·lant...",
     "preparing": "S'està preparant...",
     "updateWaitsForDictation": "S'instal·la després del dictat",
     "updateInstallsAtQuit": "S'instal·la en sortir de DanyWhere",
     "restarting": "S'està reiniciant...",
     "checkForUpdates": "Comprova si hi ha actualitzacions",
-    "portableUpdateTitle": "Cal actualitzar manualment",
-    "portableUpdateMessage": "Les instal·lacions portables no es poden actualitzar automàticament. Baixa l'instal·lador per al vostre sistema a continuació, executeu-lo i instal·leu-lo a la mateixa carpeta. La carpeta Data/ (configuració, models i enregistraments) es conserva.",
-    "portableUpdateButton": "Baixa l'instal·lador",
-    "portableUpdateBrowseMessage": "Les instal·lacions portables no es poden actualitzar automàticament. Baixa l'última versió per al vostre sistema des de GitHub Releases i instal·leu-la a la mateixa carpeta. La carpeta Data/ (configuració, models i enregistraments) es conserva.",
-    "portableUpdateBrowseButton": "Obriu GitHub Releases"
+    "skippedHint": "Heu omès aquesta versió. Feu clic per llegir què hi ha de nou; a Actualitzacions, «Torna-la a mostrar» l'ofereix de nou."
   },
   "whatsNew": {
     "title": "Novetats del DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Xina",
     "DE": "Alemanya",
     "US": "Estats Units"
+  },
+  "updates": {
+    "whatsNew": "Què hi ha de nou?",
+    "remind": "Recorda-m'ho d'aquí a una setmana",
+    "bar": {
+      "name": "Versió nova",
+      "title": "Ja hi ha el DanyWhere {{version}}",
+      "youHave": "Teniu la {{installed}}.",
+      "versionsSince": "Versions noves des d'aleshores: {{count}}.",
+      "invitation": "Mireu què hi ha de nou i instal·leu quan us vagi bé.",
+      "close": "Tanca l'avís"
+    },
+    "view": {
+      "titleOne": "Novetats del DanyWhere {{version}}",
+      "titleMany": "Novetats des de la vostra versió {{installed}}",
+      "descriptionOne": "Instal·lada: {{installed}}.",
+      "descriptionMany": "Versions: {{count}}, la més recent primer. Instal·lada: {{installed}}.",
+      "version": "Versió {{version}}",
+      "englishOnly": "Aquest text només està disponible en anglès.",
+      "loadingNotes": "S'estan carregant les novetats …",
+      "notesUnavailable": "Ara mateix no es poden carregar les novetats.",
+      "notesMissing": "Encara no hi ha el text de la versió {{version}}.",
+      "installAnyway": "Podeu instal·lar igualment. També podeu llegir-ho a la pàgina de la versió a GitHub o aquí a la finestra després de l'actualització.",
+      "newestMissing": "Encara no hi ha el text de la versió {{version}}. A sota hi ha el que va abans.",
+      "openReleasePage": "Obre la pàgina de la versió {{version}}",
+      "newerCame": "Mentrestant ha sortit el DanyWhere {{version}}. Llegiu-ne les novetats i després instal·leu.",
+      "install": "Instal·la la {{version}} i reinicia",
+      "later": "Més tard",
+      "skip": "Omet aquesta versió",
+      "loading": "S'està baixant … {{percent}} %",
+      "loadingNoSize": "S'està baixant …",
+      "keepDictating": "Podeu tancar això i continuar dictant. El DanyWhere només es reinicia quan tot s'hagi baixat.",
+      "waits": "Baixada. Hi ha un dictat en curs: el DanyWhere es reinicia tan bon punt s'inserti el text.",
+      "atNextStart": "Només al proper inici",
+      "atQuit": "La versió {{version}} s'ha baixat i s'instal·larà quan tanqueu el DanyWhere.",
+      "failed": "No s'ha instal·lat.",
+      "keepsRunning": "La vostra versió {{installed}} continua funcionant com fins ara.",
+      "tryAgain": "Torna-ho a provar",
+      "password": "El sistema us demanarà la contrasenya durant la instal·lació, perquè el paquet s'instal·la per a tots els usuaris d'aquest ordinador.",
+      "portable": "Aquesta còpia funciona sense instal·lació (portable) i no es pot substituir ella mateixa. Baixeu l'instal·lador i instal·leu a la mateixa carpeta: es conserven la configuració, els models i els enregistraments.",
+      "downloadInstaller": "Baixa l'instal·lador",
+      "packageManager": "El vostre sistema manté al dia aquesta còpia, no el mateix DanyWhere. Quan el gestor de paquets ofereixi la {{version}}, arribarà amb la propera actualització del sistema.",
+      "gotIt": "Entès",
+      "openReleases": "Obriu GitHub Releases",
+      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment."
+    },
+    "settings": {
+      "checks": {
+        "label": "Cerca versions noves",
+        "description": "Quan el DanyWhere mira si hi ha una versió nova.",
+        "daily": "A l'inici i un cop al dia",
+        "start": "Només a l'inici",
+        "never": "Mai"
+      },
+      "neverHint": "Sempre podeu mirar-ho vosaltres mateixos a la part inferior de la finestra.",
+      "skipped": "Omesa: versió {{version}}",
+      "showAgain": "Mostra-ho de nou"
+    }
   }
 }

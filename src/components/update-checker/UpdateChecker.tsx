@@ -1,27 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { check } from "@tauri-apps/plugin-updater";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
-import { commands, events, type UpdateLoad } from "../../bindings";
+import { commands, events } from "../../bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
-import {
-  resolvePortableInstallerUrl,
-  PORTABLE_RELEASES_URL,
-} from "./portableInstaller";
+import { useUpdateStore } from "@/stores/updateStore";
 import { ASK_EVERY_MS, type CheckHistory, isCheckDue } from "./schedule";
+import { WhatsNewBeforeUpdate } from "./WhatsNewBeforeUpdate";
 import {
   describeUpdateFailure,
   failureReasonKey,
-  installFailure,
   type UpdateFailure,
 } from "./updateFailure";
-
-// DanyWhere: a failed install stays in the footer under this key until the
-// next try (`notify`).
-const INSTALL_FAILED_KEY = "update-install-failed";
 
 interface UpdateCheckerProps {
   className?: string;
@@ -32,24 +23,27 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   // Update checking state
   const [isChecking, setIsChecking] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  // DanyWhere: how far the backend is with loading and installing
-  // (`danywhere_core::updates::install`); asked when the window opens,
-  // told at each change, so a window opened again finds the loading.
-  const [load, setLoad] = useState<UpdateLoad>({ state: "idle" });
   const [showUpToDate, setShowUpToDate] = useState(false);
-  const [showPortableUpdateDialog, setShowPortableUpdateDialog] =
-    useState(false);
-  const [portableInstallerUrl, setPortableInstallerUrl] = useState<string>(
-    PORTABLE_RELEASES_URL,
-  );
-  // DanyWhere: whether latest.json named an address that isn't ours; the log
-  // hears of it only where the button would have opened it, in the portable
-  // version's dialog.
-  const installerNotOursRef = useRef(false);
+  // DanyWhere: the version found, what the rules say of it and the install
+  // the view of what is new runs (`updateStore`).
+  const found = useUpdateStore((s) => s.found);
+  const offer = useUpdateStore((s) => s.offer);
+  const install = useUpdateStore((s) => s.install);
+  const setFound = useUpdateStore((s) => s.setFound);
+  const refreshOffer = useUpdateStore((s) => s.refreshOffer);
+  const openView = useUpdateStore((s) => s.openView);
+  const follow = useUpdateStore((s) => s.follow);
+  // DanyWhere: how far the backend is with loading and installing, also
+  // where the view is closed (`install.ts`).
+  const isInstalling =
+    install.kind === "loading" ||
+    install.kind === "waiting_for_dictation" ||
+    install.kind === "installing";
+  const downloadProgress = install.kind === "loading" ? install.percent : null;
+  const installsAtQuit = install.kind === "at_quit";
   // DanyWhere: the last look's failure, shown quietly in the footer.
   const [checkFailure, setCheckFailure] = useState<UpdateFailure | null>(null);
   const notify = useNoticeStore((s) => s.notify);
-  const clearLocal = useNoticeStore((s) => s.clearLocal);
 
   const { settings, isLoading, updateChecksLocked } = useSettings();
   // Wait for the lock state too (null = not loaded yet), otherwise the first
@@ -70,6 +64,9 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   // found until the setting changes.
   const [lookedByHand, setLookedByHand] = useState(false);
   const footerActive = updateChecksEnabled || lookedByHand;
+  // DanyWhere: a look by hand that found a version the person skipped
+  // says so in a word, until the next look.
+  const [skippedFound, setSkippedFound] = useState<string | null>(null);
 
   const upToDateTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   // DanyWhere: when the last looks got an answer or failed (`schedule.ts`),
@@ -103,6 +100,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     if (!allowed || checkingRef.current) return;
     checkingRef.current = true;
     if (manual && !updateChecksEnabled) setLookedByHand(true);
+    setSkippedFound(null);
 
     try {
       setIsChecking(true);
@@ -116,22 +114,20 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       if (update) {
         setUpdateAvailable(true);
         setShowUpToDate(false);
-        // Portable installs can't self-update in place — the manual dialog links
-        // straight at the matching installer from this manifest instead.
-        // DanyWhere: only an address of DanyWhere's own releases; the log
-        // hears of another one, without it (`isOwnReleaseUrl`), once the
-        // portable version's dialog opens.
-        const installer = resolvePortableInstallerUrl(
-          update.rawJson,
-          platform(),
-          arch(),
-        );
-        setPortableInstallerUrl(installer.url);
-        installerNotOursRef.current = installer.notOurs;
-        reportVersion(update.version);
+        // DanyWhere: the rules say what it is to the person; the bar
+        // announces it once, the view shows what is new.
+        await setFound({ version: update.version, rawJson: update.rawJson });
+        const offerNow = useUpdateStore.getState().offer;
+        if (
+          manual &&
+          offerNow?.version === update.version &&
+          offerNow.skipped
+        ) {
+          setSkippedFound(update.version);
+        }
       } else {
         setUpdateAvailable(false);
-        reportVersion(null);
+        await setFound(null);
 
         if (manual) {
           setShowUpToDate(true);
@@ -181,7 +177,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       setUpdateAvailable(false);
       setShowUpToDate(false);
       setCheckFailure(null);
-      reportVersion(null);
+      void setFound(null);
       return;
     }
 
@@ -219,184 +215,93 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     };
   }, [canLookByHand]);
 
+  // DanyWhere: the backend's loading and installing, its announcements
+  // and the asks for the news (`updateStore.follow`).
+  useEffect(() => follow(), [follow]);
+
   const handleManualUpdateCheck = () => {
     if (!canLookByHand) return;
     checkRef.current(true);
   };
 
+  // DanyWhere: the footer's word shows the version while the rules let it
+  // show; a skipped one goes from the footer. The tray hears of every
+  // version found, skipped or not, and decides itself.
+  const shownVersion =
+    found && offer?.version === found.version && offer.shows
+      ? found.version
+      : null;
   useEffect(() => {
-    let alive = true;
-    commands
-      .getUpdateLoad()
-      .then((now) => {
-        // An app without the installer answers nothing.
-        if (alive && now) setLoad(now);
-      })
-      .catch((error) =>
-        console.error("Failed to ask how far the update is:", error),
-      );
-    const unlisten = events.updateLoadChanged.listen((event) => {
-      if (event.payload) setLoad(event.payload);
-    });
-    return () => {
-      alive = false;
-      unlisten.then((fn) => fn());
-    };
-  }, []);
+    if (!settingsLoaded) return;
+    reportVersion(found?.version ?? null);
+  }, [settingsLoaded, found]);
 
-  // DanyWhere: a failed load or install stays in the footer with its
-  // reason until the next try; the installed version runs on.
+  // DanyWhere: a choice stored elsewhere (the settings page took a skip
+  // back, the view put it off) is asked about at once.
+  const storedNotice = settings?.update_notice;
   useEffect(() => {
-    if (load.state !== "failed") return;
-    const failure = installFailure(load.reason, load.detail);
-    console.error("Failed to install update:", failure.raw);
-    notify({
-      title: t("footer.updateInstallFailed"),
-      detail: reasonSentence(failure),
-      key: INSTALL_FAILED_KEY,
-    });
-  }, [load]);
-
-  // DanyWhere: a version that waits for the Quit after a try that didn't
-  // install it (at the last Quit or this start) says why, as a failure
-  // does, and the next Quit tries again.
-  const failedBefore = load.state === "loaded" ? load.failed_before : null;
-  useEffect(() => {
-    if (!failedBefore) return;
-    notify({
-      title: t("footer.updateInstallFailed"),
-      detail: reasonSentence(installFailure(failedBefore, "")),
-      key: INSTALL_FAILED_KEY,
-    });
-  }, [failedBefore]);
-
-  const isInstalling =
-    load.state === "looking" ||
-    load.state === "loading" ||
-    load.state === "waiting_for_dictation" ||
-    load.state === "installing" ||
-    load.state === "restarting";
-  const downloadProgress =
-    load.state === "loading" && load.percent !== null ? load.percent : null;
-  const installsAtQuit = load.state === "loaded" && load.when === "at_quit";
-
-  const installUpdate = async () => {
-    if (!footerActive) return;
-
-    const portable = await commands.isPortable();
-    if (portable) {
-      if (installerNotOursRef.current) {
-        void commands.reportUpdateAddressNotOurs();
-      }
-      setShowPortableUpdateDialog(true);
-      return;
-    }
-
-    clearLocal(INSTALL_FAILED_KEY);
-    // DanyWhere: the backend loads while dictations go on and installs
-    // once none is at work; one at a time, whoever asks.
-    const result = await commands.loadUpdate("after_dictation", null);
-    if (result.status === "error") {
-      const failure = describeUpdateFailure(result.error);
-      console.error("Failed to install update:", failure.raw);
-      notify({
-        title: t("footer.updateInstallFailed"),
-        detail: reasonSentence(failure),
-        key: INSTALL_FAILED_KEY,
-      });
-    }
-  };
+    void refreshOffer();
+  }, [storedNotice, refreshOffer]);
 
   // Update status functions
   const getUpdateStatusText = () => {
+    if (install.kind === "loading") {
+      return install.percent !== null && install.percent < 100
+        ? t("footer.downloading", {
+            progress: install.percent.toString().padStart(3),
+          })
+        : t("footer.preparing");
+    }
+    if (install.kind === "waiting_for_dictation")
+      return t("footer.updateWaitsForDictation");
+    if (install.kind === "installing") return t("footer.restarting");
+    if (installsAtQuit) return t("footer.updateInstallsAtQuit");
     if (!footerActive) {
       return t("footer.updateCheckingDisabled");
     }
-    switch (load.state) {
-      case "looking":
-        return t("footer.preparing");
-      case "loading":
-        return downloadProgress !== null
-          ? t("footer.downloading", {
-              progress: downloadProgress.toString().padStart(3),
-            })
-          : t("footer.preparing");
-      case "waiting_for_dictation":
-        return load.installed
-          ? t("footer.restarting")
-          : t("footer.updateWaitsForDictation");
-      case "installing":
-        return t("footer.installing");
-      case "restarting":
-        return t("footer.restarting");
-    }
-    if (installsAtQuit) return t("footer.updateInstallsAtQuit");
     if (isChecking) return t("footer.checkingUpdates");
     if (showUpToDate) return t("footer.upToDate");
-    if (updateAvailable) return t("footer.updateAvailableShort");
+    if (updateAvailable && shownVersion)
+      return t("footer.updateAvailableShort");
+    if (skippedFound) {
+      return t("updates.settings.skipped", { version: skippedFound });
+    }
     if (checkFailure) return t("footer.updateCheckFailed");
     return t("footer.checkForUpdates");
   };
 
   const getUpdateStatusAction = () => {
+    // The view says how far it is and installs a version loaded for the
+    // Quit now.
+    if (installsAtQuit) return openView;
     if (!footerActive) return undefined;
-    if ((updateAvailable || installsAtQuit) && !isInstalling)
-      return installUpdate;
-    if (!isChecking && !isInstalling && !updateAvailable)
+    if (shownVersion && !isInstalling) return openView;
+    if (skippedFound && !isInstalling) return openView;
+    if (!isChecking && !isInstalling && !shownVersion)
       return handleManualUpdateCheck;
     return undefined;
   };
 
-  // DanyWhere: a failed look names its reason on hover, without a pop-up.
-  const statusTitle =
-    checkFailure && !updateAvailable && !isChecking && !isInstalling
+  // DanyWhere: a failed look names its reason on hover, without a pop-up;
+  // a skipped version how to see it again.
+  const statusTitle = skippedFound
+    ? t("footer.skippedHint")
+    : checkFailure && !shownVersion && !isChecking && !isInstalling
       ? reasonSentence(checkFailure)
       : undefined;
 
-  const isUpdateDisabled = !footerActive || isChecking || isInstalling;
+  const isUpdateDisabled =
+    isInstalling || (!installsAtQuit && (!footerActive || isChecking));
   const isUpdateClickable =
     !isUpdateDisabled &&
-    (updateAvailable || installsAtQuit || (!isChecking && !showUpToDate));
-
-  // When no installer could be resolved for this target the button falls back to
-  // the releases index, so the dialog has to say "browse" rather than "download".
-  const hasDirectInstaller = portableInstallerUrl !== PORTABLE_RELEASES_URL;
+    (installsAtQuit ||
+      shownVersion !== null ||
+      skippedFound !== null ||
+      (!isChecking && !showUpToDate));
 
   return (
     <>
-      {showPortableUpdateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop">
-          <div className="bg-background border border-line rounded-lg p-6 max-w-md w-full mx-4 space-y-4">
-            <h2 className="text-base font-semibold">
-              {t("footer.portableUpdateTitle")}
-            </h2>
-            <p className="text-sm text-ink-2">
-              {hasDirectInstaller
-                ? t("footer.portableUpdateMessage")
-                : t("footer.portableUpdateBrowseMessage")}
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button
-                className="px-3 py-1.5 text-sm rounded border border-line hover:bg-wash transition-colors"
-                onClick={() => setShowPortableUpdateDialog(false)}
-              >
-                {t("common.close")}
-              </button>
-              <button
-                className="px-3 py-1.5 text-sm rounded bg-logo-primary text-on-accent hover:bg-logo-primary/80 transition-colors"
-                onClick={() => {
-                  openUrl(portableInstallerUrl);
-                  setShowPortableUpdateDialog(false);
-                }}
-              >
-                {hasDirectInstaller
-                  ? t("footer.portableUpdateButton")
-                  : t("footer.portableUpdateBrowseButton")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <WhatsNewBeforeUpdate />
       <div className={`flex items-center gap-3 ${className}`}>
         {isUpdateClickable ? (
           <button
@@ -404,7 +309,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             disabled={isUpdateDisabled}
             title={statusTitle}
             className={`transition-colors disabled:opacity-50 tabular-nums ${
-              updateAvailable
+              shownVersion
                 ? "text-logo-primary hover:text-logo-primary font-medium"
                 : "text-ink-2 hover:text-text"
             }`}

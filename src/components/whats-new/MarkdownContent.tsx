@@ -174,7 +174,7 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
 
 /**
  * Notes of a newer version, which came from the net before the update
- * (`get_update_notes`): text and nothing more. Raw HTML is dropped as in
+ * (`get_update_notes_shown`): text and nothing more. Raw HTML is dropped as in
  * `MarkdownContent`, there are no pictures (a picture shows as its
  * description), a link is one only where it goes to our repository or our
  * manual (`isOurLink`), any other shows as its text, and an element this

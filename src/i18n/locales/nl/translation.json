@@ -2675,17 +2675,12 @@
     "upToDate": "Up-to-date",
     "updateCheckingDisabled": "Updatecontrole uitgeschakeld",
     "downloading": "Downloaden... {{progress}}%",
-    "installing": "Installeren...",
     "preparing": "Voorbereiden...",
     "updateWaitsForDictation": "Wordt na het dicteren geïnstalleerd",
     "updateInstallsAtQuit": "Wordt bij het afsluiten van DanyWhere geïnstalleerd",
     "restarting": "Opnieuw starten...",
     "checkForUpdates": "Controleren op updates",
-    "portableUpdateTitle": "Handmatige update vereist",
-    "portableUpdateMessage": "Draagbare (portable) installaties kunnen niet automatisch worden bijgewerkt. Download hieronder het installatiebestand voor je systeem, voer het uit en installeer in dezelfde map — je Data/-map (instellingen, modellen, opnames) blijft behouden.",
-    "portableUpdateButton": "Installatiebestand downloaden",
-    "portableUpdateBrowseMessage": "Draagbare (portable) installaties kunnen niet automatisch worden bijgewerkt. Download de nieuwste versie voor je systeem van GitHub Releases en installeer die in dezelfde map — je Data/-map (instellingen, modellen, opnames) blijft behouden.",
-    "portableUpdateBrowseButton": "GitHub Releases openen"
+    "skippedHint": "Je hebt deze versie overgeslagen. Klik om te lezen wat er nieuw is; onder Updates biedt „Toch weer tonen” haar opnieuw aan."
   },
   "whatsNew": {
     "title": "Nieuw in DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "China",
     "DE": "Duitsland",
     "US": "Verenigde Staten"
+  },
+  "updates": {
+    "whatsNew": "Wat is er nieuw?",
+    "remind": "Herinner me over een week",
+    "bar": {
+      "name": "Nieuwe versie",
+      "title": "DanyWhere {{version}} is er",
+      "youHave": "Je hebt {{installed}}.",
+      "versionsSince": "Nieuwe versies sindsdien: {{count}}.",
+      "invitation": "Bekijk wat er nieuw is en installeer wanneer het jou uitkomt.",
+      "close": "Melding sluiten"
+    },
+    "view": {
+      "titleOne": "Nieuw in DanyWhere {{version}}",
+      "titleMany": "Nieuw sinds je versie {{installed}}",
+      "descriptionOne": "Geïnstalleerd: {{installed}}.",
+      "descriptionMany": "Versies: {{count}}, de nieuwste eerst. Geïnstalleerd: {{installed}}.",
+      "version": "Versie {{version}}",
+      "englishOnly": "Deze tekst is alleen in het Engels beschikbaar.",
+      "loadingNotes": "Wat er nieuw is wordt geladen …",
+      "notesUnavailable": "Wat er nieuw is kan nu niet worden geladen.",
+      "notesMissing": "De tekst voor versie {{version}} is er nog niet.",
+      "installAnyway": "Je kunt toch installeren. Je kunt het ook lezen op de pagina van de versie op GitHub, of hier in het venster na de update.",
+      "newestMissing": "De tekst voor versie {{version}} is er nog niet. Hieronder staat wat daarvoor kwam.",
+      "openReleasePage": "Pagina van versie {{version}} openen",
+      "newerCame": "Ondertussen is DanyWhere {{version}} verschenen. Lees wat er nieuw is en installeer dan.",
+      "install": "{{version}} installeren en opnieuw starten",
+      "later": "Later",
+      "skip": "Deze versie overslaan",
+      "loading": "Downloaden … {{percent}} %",
+      "loadingNoSize": "Downloaden …",
+      "keepDictating": "Je kunt dit sluiten en gewoon doorgaan met dicteren. DanyWhere start pas opnieuw op als alles is gedownload.",
+      "waits": "Gedownload. Er loopt een dictaat: DanyWhere start opnieuw zodra de tekst is ingevoegd.",
+      "atNextStart": "Pas bij de volgende start",
+      "atQuit": "Versie {{version}} is gedownload en wordt geïnstalleerd zodra je DanyWhere afsluit.",
+      "failed": "Niet geïnstalleerd.",
+      "keepsRunning": "Je versie {{installed}} blijft gewoon werken.",
+      "tryAgain": "Opnieuw proberen",
+      "password": "Je systeem vraagt tijdens het installeren om je wachtwoord, omdat het pakket voor alle gebruikers van deze computer wordt geïnstalleerd.",
+      "portable": "Deze kopie draait zonder installatie (portable) en kan zichzelf niet vervangen. Download het installatieprogramma en installeer in dezelfde map: instellingen, modellen en opnamen blijven behouden.",
+      "downloadInstaller": "Installatieprogramma downloaden",
+      "packageManager": "Je systeem houdt deze kopie up-to-date, niet DanyWhere zelf. Zodra je pakketbeheerder {{version}} aanbiedt, komt die mee met de volgende update van je systeem.",
+      "gotIt": "Begrepen",
+      "openReleases": "GitHub Releases openen",
+      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw."
+    },
+    "settings": {
+      "checks": {
+        "label": "Controleren op nieuwe versies",
+        "description": "Wanneer DanyWhere kijkt of er een nieuwe versie is.",
+        "daily": "Bij het starten en eenmaal per dag",
+        "start": "Alleen bij het starten",
+        "never": "Nooit"
+      },
+      "neverHint": "Je kunt altijd zelf kijken onderaan het venster.",
+      "skipped": "Overgeslagen: versie {{version}}",
+      "showAgain": "Weer tonen"
+    }
   }
 }

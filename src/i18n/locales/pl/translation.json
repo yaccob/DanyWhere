@@ -2675,17 +2675,12 @@
     "upToDate": "Aktualne",
     "updateCheckingDisabled": "Sprawdzanie aktualizacji wyłączone",
     "downloading": "Pobieranie... {{progress}}%",
-    "installing": "Instalowanie...",
     "preparing": "Przygotowywanie...",
     "updateWaitsForDictation": "Zainstaluje się po dyktowaniu",
     "updateInstallsAtQuit": "Zainstaluje się przy zamykaniu DanyWhere",
     "restarting": "Ponowne uruchamianie...",
     "checkForUpdates": "Sprawdź aktualizacje",
-    "portableUpdateTitle": "Wymagana ręczna aktualizacja",
-    "portableUpdateMessage": "Instalacji przenośnych nie można aktualizować automatycznie. Pobierz poniżej instalator dla swojego systemu, uruchom go i zainstaluj w tym samym folderze — Twój folder Data/ (ustawienia, modele, nagrania) pozostaje na miejscu.",
-    "portableUpdateButton": "Pobierz instalator",
-    "portableUpdateBrowseMessage": "Instalacji przenośnych nie można aktualizować automatycznie. Pobierz najnowszą wersję dla swojego systemu z GitHub Releases i zainstaluj ją w tym samym folderze — Twój folder Data/ (ustawienia, modele, nagrania) pozostaje na miejscu.",
-    "portableUpdateBrowseButton": "Otwórz GitHub Releases"
+    "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
   "whatsNew": {
     "title": "Nowości w DanyWhere v{{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Chiny",
     "DE": "Niemcy",
     "US": "Stany Zjednoczone"
+  },
+  "updates": {
+    "whatsNew": "Co nowego?",
+    "remind": "Przypomnij za tydzień",
+    "bar": {
+      "name": "Nowa wersja",
+      "title": "Jest już DanyWhere {{version}}",
+      "youHave": "Masz wersję {{installed}}.",
+      "versionsSince": "Nowych wersji od tego czasu: {{count}}.",
+      "invitation": "Zobacz, co nowego, i zainstaluj, kiedy ci pasuje.",
+      "close": "Zamknij powiadomienie"
+    },
+    "view": {
+      "titleOne": "Nowości w DanyWhere {{version}}",
+      "titleMany": "Nowości od twojej wersji {{installed}}",
+      "descriptionOne": "Zainstalowana: {{installed}}.",
+      "descriptionMany": "Wersje: {{count}}, najnowsza na początku. Zainstalowana: {{installed}}.",
+      "version": "Wersja {{version}}",
+      "englishOnly": "Ten tekst jest dostępny tylko po angielsku.",
+      "loadingNotes": "Wczytywanie nowości …",
+      "notesUnavailable": "Nie można teraz wczytać nowości.",
+      "notesMissing": "Tekstu dla wersji {{version}} jeszcze nie ma.",
+      "installAnyway": "Mimo to możesz zainstalować. Możesz też przeczytać go na stronie wersji w serwisie GitHub albo tutaj w oknie po aktualizacji.",
+      "newestMissing": "Tekstu dla wersji {{version}} jeszcze nie ma. Poniżej jest to, co było wcześniej.",
+      "openReleasePage": "Otwórz stronę wersji {{version}}",
+      "newerCame": "W międzyczasie ukazał się DanyWhere {{version}}. Przeczytaj, co w nim nowego, i zainstaluj.",
+      "install": "Zainstaluj {{version}} i uruchom ponownie",
+      "later": "Później",
+      "skip": "Pomiń tę wersję",
+      "loading": "Pobieranie … {{percent}} %",
+      "loadingNoSize": "Pobieranie …",
+      "keepDictating": "Możesz to zamknąć i dalej dyktować. DanyWhere uruchomi się ponownie dopiero po pobraniu wszystkiego.",
+      "waits": "Pobrano. Trwa dyktowanie: DanyWhere uruchomi się ponownie, gdy tylko wstawi tekst.",
+      "atNextStart": "Dopiero przy następnym uruchomieniu",
+      "atQuit": "Wersja {{version}} została pobrana i zainstaluje się po zamknięciu DanyWhere.",
+      "failed": "Nie zainstalowano.",
+      "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
+      "tryAgain": "Spróbuj ponownie",
+      "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
+      "portable": "Ta kopia działa bez instalacji (portable) i nie może sama się zastąpić. Pobierz instalator i zainstaluj w tym samym folderze: ustawienia, modele i nagrania zostaną.",
+      "downloadInstaller": "Pobierz instalator",
+      "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",
+      "gotIt": "Rozumiem",
+      "openReleases": "Otwórz GitHub Releases",
+      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie."
+    },
+    "settings": {
+      "checks": {
+        "label": "Sprawdzaj nowe wersje",
+        "description": "Kiedy DanyWhere sprawdza, czy jest nowa wersja.",
+        "daily": "Przy uruchomieniu i raz dziennie",
+        "start": "Tylko przy uruchomieniu",
+        "never": "Nigdy"
+      },
+      "neverHint": "Zawsze możesz sprawdzić sam u dołu okna.",
+      "skipped": "Pominięta: wersja {{version}}",
+      "showAgain": "Pokaż ponownie"
+    }
   }
 }

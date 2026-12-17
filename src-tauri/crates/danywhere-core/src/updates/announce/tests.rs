@@ -500,3 +500,39 @@ fn nothing_is_announced_while_the_coordinator_works() {
         assert!(host.notified().is_empty(), "{phase:?}");
     }
 }
+
+#[test]
+fn the_app_opens_the_news_only_where_a_notification_of_the_system_went_out() {
+    // In the window in front: its bar said it, nothing to make up for.
+    let host = Host::new();
+    host.window_in_front.set(true);
+    let announcer = Announcer::default();
+    announcer.found(&host, Some("0.12.0"));
+    assert_eq!(host.announced(), ["0.12.0"]);
+    assert_eq!(announcer.app_opened(), None);
+    // The system took no notification: no click can come, the bar, the
+    // dot and the menu's line are the way.
+    let host = Host::new();
+    host.refuses.set(true);
+    let announcer = Announcer::default();
+    announcer.found(&host, Some("0.12.0"));
+    assert_eq!(host.announced(), ["0.12.0"]);
+    assert_eq!(announcer.app_opened(), None);
+}
+
+#[test]
+fn a_short_hold_told_without_its_end_doesnt_swallow_the_next_dictations_end() {
+    let host = Host::new();
+    let announcer = Announcer::default();
+    // Told while nothing records (its recording's end came first, or never).
+    announcer.held_too_short();
+    host.now.set(T + SECOND);
+    host.dictation(&announcer, 10 * SECOND);
+    let ended = T + 11 * SECOND;
+    host.now.set(ended + MINUTE - 1);
+    announcer.found(&host, Some("0.12.0"));
+    assert!(host.notified().is_empty(), "the dictation's end counts");
+    host.now.set(ended + MINUTE);
+    announcer.look(&host);
+    assert_eq!(host.notified(), ["0.12.0"]);
+}

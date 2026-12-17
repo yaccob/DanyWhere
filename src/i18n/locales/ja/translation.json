@@ -2675,17 +2675,12 @@
     "upToDate": "最新です",
     "updateCheckingDisabled": "アップデート確認無効",
     "downloading": "ダウンロード中… {{progress}}%",
-    "installing": "インストール中…",
     "preparing": "準備中…",
     "updateWaitsForDictation": "音声入力の後にインストール",
     "updateInstallsAtQuit": "DanyWhere の終了時にインストール",
     "restarting": "再起動中...",
     "checkForUpdates": "アップデートを確認",
-    "portableUpdateTitle": "手動での更新が必要です",
-    "portableUpdateMessage": "ポータブル版は自動的に更新できません。下のボタンからお使いのシステム向けのインストーラーをダウンロードし、実行して同じフォルダーにインストールしてください。Data フォルダー(設定、モデル、録音)はそのまま残ります。",
-    "portableUpdateButton": "インストーラーをダウンロード",
-    "portableUpdateBrowseMessage": "ポータブル版は自動的に更新できません。GitHub Releases からお使いのシステム向けの最新版をダウンロードし、同じフォルダーにインストールしてください。Data フォルダー(設定、モデル、録音)はそのまま残ります。",
-    "portableUpdateBrowseButton": "GitHub Releases を開く"
+    "skippedHint": "このバージョンはスキップされています。クリックすると新機能を読めます。「アップデート」の「もう一度表示」で再び提案されます。"
   },
   "whatsNew": {
     "title": "DanyWhere v{{version}} の新機能"
@@ -3029,5 +3024,63 @@
     "CN": "中国",
     "DE": "ドイツ",
     "US": "アメリカ合衆国"
+  },
+  "updates": {
+    "whatsNew": "新機能を見る",
+    "remind": "1週間後に通知",
+    "bar": {
+      "name": "新しいバージョン",
+      "title": "DanyWhere {{version}} が公開されました",
+      "youHave": "現在のバージョン: {{installed}}",
+      "versionsSince": "それ以降の新バージョン: {{count}}",
+      "invitation": "新機能を確認して、都合のよいときにインストールできます。",
+      "close": "通知を閉じる"
+    },
+    "view": {
+      "titleOne": "DanyWhere {{version}} の新機能",
+      "titleMany": "バージョン {{installed}} 以降の新機能",
+      "descriptionOne": "インストール済み: {{installed}}",
+      "descriptionMany": "バージョン数: {{count}}（新しい順）。インストール済み: {{installed}}",
+      "version": "バージョン {{version}}",
+      "englishOnly": "このテキストは英語のみです。",
+      "loadingNotes": "新機能を読み込み中…",
+      "notesUnavailable": "現在、新機能を読み込めません。",
+      "notesMissing": "バージョン {{version}} のテキストはまだありません。",
+      "installAnyway": "このままインストールすることもできます。GitHub のバージョンのページか、アップデート後にこのウィンドウでも読めます。",
+      "newestMissing": "バージョン {{version}} のテキストはまだありません。以下はそれ以前の内容です。",
+      "openReleasePage": "バージョン {{version}} のページを開く",
+      "newerCame": "その間に DanyWhere {{version}} が公開されました。新機能を読んでからインストールしてください。",
+      "install": "{{version}} をインストールして再起動",
+      "later": "あとで",
+      "skip": "このバージョンをスキップ",
+      "loading": "ダウンロード中… {{percent}}%",
+      "loadingNoSize": "ダウンロード中…",
+      "keepDictating": "このウィンドウを閉じて、そのまま音声入力を続けられます。再起動はすべてのダウンロードが終わってからです。",
+      "waits": "ダウンロードが完了しました。音声入力の実行中です。テキストが挿入され次第、DanyWhere が再起動します。",
+      "atNextStart": "次回の起動時のみ",
+      "atQuit": "バージョン {{version}} をダウンロードしました。DanyWhere を終了するときにインストールされます。",
+      "failed": "インストールできませんでした。",
+      "keepsRunning": "現在のバージョン {{installed}} は、これまでどおり動作します。",
+      "tryAgain": "再試行",
+      "password": "このパッケージはこのコンピューターのすべてのユーザー向けにインストールされるため、インストール中にパスワードの入力を求められます。",
+      "portable": "このコピーはインストール不要（ポータブル）で動作し、自分自身を置き換えられません。インストーラーをダウンロードして同じフォルダーにインストールしてください。設定、モデル、録音はそのまま残ります。",
+      "downloadInstaller": "インストーラーをダウンロード",
+      "packageManager": "このコピーは DanyWhere ではなく、お使いのシステムが最新の状態に保ちます。パッケージマネージャーが {{version}} を提供し次第、システムの次回アップデートで届きます。",
+      "gotIt": "了解",
+      "openReleases": "GitHub Releases を開く",
+      "installing": "{{version}} をインストールしています … まもなく DanyWhere が再起動します。"
+    },
+    "settings": {
+      "checks": {
+        "label": "新しいバージョンを確認",
+        "description": "DanyWhere が新しいバージョンを確認するタイミング。",
+        "daily": "起動時と1日1回",
+        "start": "起動時のみ",
+        "never": "しない"
+      },
+      "neverHint": "ウィンドウの下部から、いつでも自分で確認できます。",
+      "skipped": "スキップ済み: バージョン {{version}}",
+      "showAgain": "再び表示"
+    }
   }
 }

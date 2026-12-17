@@ -2675,17 +2675,12 @@
     "upToDate": "Posodobljeno",
     "updateCheckingDisabled": "Preverjanje posodobitev je izklopljeno",
     "downloading": "Prenašanje... {{progress}} %",
-    "installing": "Nameščanje...",
     "preparing": "Pripravljanje...",
     "updateWaitsForDictation": "Namesti se po nareku",
     "updateInstallsAtQuit": "Namesti se ob zaprtju DanyWhere",
     "restarting": "Ponovni zagon...",
     "checkForUpdates": "Preveri posodobitve",
-    "portableUpdateTitle": "Potrebna je ročna posodobitev",
-    "portableUpdateMessage": "Prenosnih namestitev ni mogoče posodobiti samodejno. Spodaj prenesite namestitveni program za svoj sistem, ga zaženite in namestite v isto mapo — vaša mapa Data/ (nastavitve, modeli, posnetki) ostane nespremenjena.",
-    "portableUpdateButton": "Prenesi namestitveni program",
-    "portableUpdateBrowseMessage": "Prenosnih namestitev ni mogoče posodobiti samodejno. Najnovejšo različico za svoj sistem prenesite s strani GitHub Releases in jo namestite v isto mapo — vaša mapa Data/ (nastavitve, modeli, posnetki) ostane nespremenjena.",
-    "portableUpdateBrowseButton": "Odpri GitHub Releases"
+    "skippedHint": "To različico ste izpustili. Kliknite, da preberete novosti; pod Posodobitve jo „Pokaži znova“ spet ponudi."
   },
   "whatsNew": {
     "title": "Novosti v aplikaciji DanyWhere {{version}}"
@@ -3029,5 +3024,63 @@
     "CN": "Kitajska",
     "DE": "Nemčija",
     "US": "Združene države Amerike"
+  },
+  "updates": {
+    "whatsNew": "Kaj je novega?",
+    "remind": "Opomni me čez en teden",
+    "bar": {
+      "name": "Nova različica",
+      "title": "DanyWhere {{version}} je tu",
+      "youHave": "Imate {{installed}}.",
+      "versionsSince": "Novih različic od takrat: {{count}}.",
+      "invitation": "Oglejte si novosti in namestite, kadar vam ustreza.",
+      "close": "Zapri obvestilo"
+    },
+    "view": {
+      "titleOne": "Novosti v DanyWhere {{version}}",
+      "titleMany": "Novosti od vaše različice {{installed}}",
+      "descriptionOne": "Nameščena: {{installed}}.",
+      "descriptionMany": "Različic: {{count}}, najnovejša prva. Nameščena: {{installed}}.",
+      "version": "Različica {{version}}",
+      "englishOnly": "To besedilo je na voljo samo v angleščini.",
+      "loadingNotes": "Nalaganje novosti …",
+      "notesUnavailable": "Novosti trenutno ni mogoče naložiti.",
+      "notesMissing": "Besedila za različico {{version}} še ni.",
+      "installAnyway": "Namestite lahko kljub temu. Preberete ga lahko tudi na strani različice na GitHubu ali tukaj v oknu po posodobitvi.",
+      "newestMissing": "Besedila za različico {{version}} še ni. Spodaj je tisto, kar je bilo pred njo.",
+      "openReleasePage": "Odpri stran različice {{version}}",
+      "newerCame": "Medtem je izšel DanyWhere {{version}}. Preberite, kaj je novega v njem, nato namestite.",
+      "install": "Namesti {{version}} in znova zaženi",
+      "later": "Pozneje",
+      "skip": "Preskoči to različico",
+      "loading": "Prenašanje … {{percent}} %",
+      "loadingNoSize": "Prenašanje …",
+      "keepDictating": "To lahko zaprete in nadaljujete z narekovanjem. DanyWhere se znova zažene šele, ko je vse preneseno.",
+      "waits": "Preneseno. Narekovanje poteka: DanyWhere se znova zažene, takoj ko vstavi besedilo.",
+      "atNextStart": "Šele ob naslednjem zagonu",
+      "atQuit": "Različica {{version}} je prenesena in se namesti, ko zaprete DanyWhere.",
+      "failed": "Ni nameščeno.",
+      "keepsRunning": "Vaša različica {{installed}} še naprej deluje kot doslej.",
+      "tryAgain": "Poskusi znova",
+      "password": "Sistem bo med namestitvijo zahteval vaše geslo, ker se paket namesti za vse uporabnike tega računalnika.",
+      "portable": "Ta kopija deluje brez namestitve (portable) in se ne more nadomestiti sama. Prenesite namestitveni program in namestite v isto mapo: nastavitve, modeli in posnetki ostanejo.",
+      "downloadInstaller": "Prenesi namestitveni program",
+      "packageManager": "To kopijo posodablja vaš sistem, ne DanyWhere sam. Takoj ko upravitelj paketov ponudi {{version}}, pride z naslednjo posodobitvijo sistema.",
+      "gotIt": "Razumem",
+      "openReleases": "Odpri GitHub Releases",
+      "installing": "Nameščanje {{version}} … DanyWhere se bo čez trenutek znova zagnal."
+    },
+    "settings": {
+      "checks": {
+        "label": "Iskanje novih različic",
+        "description": "Kdaj DanyWhere preveri, ali obstaja nova različica.",
+        "daily": "Ob zagonu in enkrat na dan",
+        "start": "Samo ob zagonu",
+        "never": "Nikoli"
+      },
+      "neverHint": "Vedno lahko preverite sami spodaj v oknu.",
+      "skipped": "Preskočena: različica {{version}}",
+      "showAgain": "Pokaži znova"
+    }
   }
 }
