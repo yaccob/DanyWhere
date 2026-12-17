@@ -1,32 +1,37 @@
-// DanyWhere: the app's zustand stores live as long as the test run; after
-// every test they go back to how they started, so no test sees another's
-// settings, notices or pending jump.
-import { useSettingsStore } from "@/stores/settingsStore";
-import { useModelStore } from "@/stores/modelStore";
-import { useLocalModelStore } from "@/stores/localModelStore";
-import { useNoticeStore } from "@/stores/noticeStore";
-import { useFieldKinds } from "@/components/settings/profiles/scope/fieldKinds";
-import { useDecoupleBar } from "@/components/settings/profiles/scope/decoupleBarStore";
-import { useSettingJump } from "@/components/settings/profiles/scope/settingJumpStore";
-import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+// DanyWhere: the app's zustand stores live as long as the test run, and all
+// test files share one process. After every test each store goes back to
+// how it started, so no test sees another's settings, notices, onboarding
+// progress or pending jump, whichever file ran before it.
+//
+// The preload (`src/test/setup.ts`) puts `tracking`'s `create` in the place of
+// zustand's `create` before any store is made, so every store the app makes
+// is reset, also one added later without being listed here.
+import type { create as zustandCreate, StateCreator } from "zustand";
 
-interface Resettable<S> {
-  getInitialState: () => S;
-  setState: (state: S, replace: true) => void;
+interface Resettable {
+  getInitialState: () => unknown;
+  setState: (state: unknown, replace: true) => void;
 }
 
-const reset = <S>(store: Resettable<S>) =>
-  store.setState(store.getInitialState(), true);
+const made = new Set<Resettable>();
+
+/** zustand's `create`, which also notes the store it made. Both forms:
+ * `create(initializer)` and the curried `create<T>()(initializer)`. */
+export const tracking = (realCreate: typeof zustandCreate) => {
+  const make = <T>(initializer: StateCreator<T, [], []>) => {
+    const store = realCreate<T>()(initializer);
+    made.add(store as unknown as Resettable);
+    return store;
+  };
+  return (<T>(initializer?: StateCreator<T, [], []>) =>
+    initializer === undefined
+      ? make
+      : make(initializer)) as unknown as typeof zustandCreate;
+};
+
+/** How many stores were made so far (`environment.test.tsx`). */
+export const storesMade = (): number => made.size;
 
 export const resetStores = (): void => {
-  reset(useSettingsStore);
-  reset(useModelStore);
-  reset(useLocalModelStore);
-  reset(useNoticeStore);
-  reset(useFieldKinds);
-  reset(useDecoupleBar);
-  reset(useSettingJump);
-  reset(usePostProcessSetupStore);
-  reset(useNavigationRequest);
+  for (const store of made) store.setState(store.getInitialState(), true);
 };
