@@ -41,6 +41,7 @@ AT = "[2026-12-09][04:01:00]"
 FRESH = {
     "settings": {
         "onboarding_completed": False,
+        "update_checks": "daily",
         "update_checks_enabled": True,
         "audio_feedback": True,
         "selected_model": "",
@@ -545,6 +546,9 @@ test("the setup is marked as finished in the settings, and the rest of them stay
   const stored = JSON.parse(settingsOf(outcome));
   assert.equal(stored.settings.onboarding_completed, true);
   // What would draw or sound by itself in a check is switched off.
+  // The setting the app reads; the switch beside it is the one a build
+  // from before read, which the app writes beside it for such a build.
+  assert.equal(stored.settings.update_checks, "never");
   assert.equal(stored.settings.update_checks_enabled, false);
   assert.equal(stored.settings.audio_feedback, false);
   assert.equal(stored.settings.selected_model, "");
@@ -557,7 +561,7 @@ test("the setup is marked as finished in the settings, and the rest of them stay
     "sk-secret-of-the-test",
   );
   assert.deepEqual(stored.other, { kept: true });
-  assert.equal(Object.keys(stored.settings).length, 9);
+  assert.equal(Object.keys(stored.settings).length, 10);
 });
 
 test("what the second start added to the log is kept apart", () => {

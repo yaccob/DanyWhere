@@ -1462,17 +1462,17 @@ async changeAppLanguageSetting(language: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
-async changeUpdateChecksSetting(enabled: boolean) : Promise<Result<null, string>> {
+async changeUpdateChecksSetting(checks: UpdateChecks) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_update_checks_setting", { enabled }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_update_checks_setting", { checks }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
-async changeShowWhatsNewOnUpdateSetting(enabled: boolean) : Promise<Result<null, string>> {
+async changeNewsAfterUpdateSetting(shown: boolean) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_show_whats_new_on_update_setting", { enabled }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_news_after_update_setting", { shown }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2771,7 +2771,26 @@ hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: nu
  * included, however it was delivered (user, 2026-11-15). Plays only
  * while `audio_feedback` is on. See `delivery::sound_after_dictation`.
  */
-done_sound?: boolean; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
+done_sound?: boolean; start_hidden?: boolean; autostart_enabled?: boolean; 
+/**
+ * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
+ * It replaced the switch `update_checks_enabled`: on is `daily`, off
+ * `never` (`migrations`).
+ */
+update_checks?: UpdateChecks; 
+/**
+ * DanyWhere: what is known of the newest version found: whether it was
+ * announced and how the person put it off (`updates::notice`).
+ */
+update_notice?: UpdateNotice; 
+/**
+ * DanyWhere: the news of the versions since the one whose news were
+ * seen show once after an update, for whoever didn't open them before
+ * it (`updates::after_update`). It replaced the switch
+ * `show_whats_new_on_update` and holds what it held: off, they don't
+ * show by themselves (`migrations`).
+ */
+news_after_update?: boolean; 
 /**
  * The app version whose What's New the user has already seen. Fresh installs
  * default to the current version (nothing is "new" to them). Existing users
@@ -6111,6 +6130,42 @@ text: string;
  */
 query: string }
 /**
+ * A version's note as it is shown.
+ */
+export type ReleaseNoteText = { 
+/**
+ * The language it is written in, as the notes name it.
+ */
+language: string; 
+/**
+ * The note, in Markdown.
+ */
+markdown: string; 
+/**
+ * It is the English note, as the app's language has none: the window
+ * says so above it.
+ */
+english_instead: boolean }
+/**
+ * The versions shown, newest first.
+ */
+export type ReleaseVersionsShown = { 
+/**
+ * The versions, newest first, each once.
+ */
+versions: string[]; 
+/**
+ * Folded, each with its headings: more than one is shown. One alone
+ * is open.
+ */
+folded: boolean; 
+/**
+ * The version offered, the newest of them, has a note of its own;
+ * where it hasn't, the versions shown are older ones only, and the
+ * window says so.
+ */
+newest_has_note: boolean }
+/**
  * What a History entry's job does again.
  */
 export type ReprocessMode = 
@@ -7394,6 +7449,126 @@ export type Unheard =
  * [`ContextCollection::clear`] ends either.
  */
 export type Unreadable = "set_aside" | "blocked"
+/**
+ * How often DanyWhere looks for an update.
+ */
+export type UpdateChecks = 
+/**
+ * At the start and once a day while it runs.
+ */
+"daily" | 
+/**
+ * Only at the start.
+ */
+"start" | 
+/**
+ * Never by itself; "Check for Updates…" still looks when asked.
+ */
+"never"
+/**
+ * What a choice of the person was.
+ */
+export type UpdateChoice = 
+/**
+ * "Later" or the cross.
+ */
+"later" | 
+/**
+ * "Remind me in a week".
+ */
+"remind_in_a_week" | 
+/**
+ * "Skip this version".
+ */
+"skip"
+/**
+ * What is known of the newest version found, kept in the settings.
+ */
+export type UpdateNotice = { 
+/**
+ * The newest version found that this is about; empty: none yet.
+ */
+version: string; 
+/**
+ * It was announced by itself.
+ */
+told: boolean; 
+/**
+ * It was announced a second time after "Remind me in a week".
+ */
+reminded: boolean; 
+/**
+ * What the person chose.
+ */
+put_off: UpdatePutOff }
+/**
+ * A version found as the person meets it.
+ */
+export type UpdateOffer = { 
+/**
+ * The version found.
+ */
+version: string; 
+/**
+ * The tray's dot, the menu's line and the window's word show it.
+ */
+shows: boolean; 
+/**
+ * It is skipped: shown only where skipping can be taken back.
+ */
+skipped: boolean; 
+/**
+ * Announce it now, by itself.
+ */
+announce_now: boolean; 
+/**
+ * It was announced a second time after "Remind me in a week": the
+ * window offers no reminder any more.
+ */
+reminded: boolean }
+/**
+ * What the person chose for the version announced.
+ */
+export type UpdatePutOff = 
+/**
+ * Nothing yet.
+ */
+{ kind: "open" } | 
+/**
+ * "Later" or the cross.
+ */
+{ kind: "later" } | 
+/**
+ * "Remind me in a week", chosen at this moment.
+ */
+{ kind: "remind"; chosen_at: number } | 
+/**
+ * "Skip this version".
+ */
+{ kind: "skipped" }
+/**
+ * The way an update found reaches this copy.
+ */
+export type UpdateWay = 
+/**
+ * DanyWhere downloads and installs it and starts again.
+ */
+"installs_itself" | 
+/**
+ * The same, and the system asks for the password on the way.
+ */
+"installs_with_password" | 
+/**
+ * The button downloads the new version's installer from DanyWhere's
+ * own releases; installed into the same folder, everything stays.
+ */
+"downloads_installer" | 
+/**
+ * The system's package manager brings it, once it offers it: a
+ * distribution's package, one built by somebody else, or updates
+ * switched off from outside. Nothing to press but "Got It".
+ */
+"by_package_manager"
 /**
  * The theme file's CSS after it was saved or deleted (`theme_file`),
  * `None` for the built-in styles alone; every window applies it

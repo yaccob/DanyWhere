@@ -1,3 +1,13 @@
 {
-  "about": "What became of the values of 0.11.0's file today. Every value not named here must be where it was, with the value it had."
+  "about": "What became of the values of 0.11.0's file today. Every value not named here must be where it was, with the value it had.",
+  "moved": {
+    "/update_checks_enabled": "/update_checks",
+    "/show_whats_new_on_update": "/news_after_update"
+  },
+  "changed": {
+    "/update_checks_enabled": {
+      "now": "never",
+      "why": "the switch \"Check for Updates\" became the choice update_checks: off is \"never\", on \"daily\" (settings::migrations)"
+    }
+  }
 }

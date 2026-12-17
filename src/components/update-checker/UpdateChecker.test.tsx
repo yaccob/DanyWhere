@@ -50,7 +50,9 @@ const looks = () =>
 const render = async (enabled = true) => {
   useSettingsStore.setState({ updateChecksLocked: false });
   await renderPage(<UpdateChecker />, {
-    settings: settingsWith({ app: { update_checks_enabled: enabled } }),
+    settings: settingsWith({
+      app: { update_checks: enabled ? "daily" : "never" },
+    }),
   });
 };
 

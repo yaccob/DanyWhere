@@ -76,10 +76,10 @@ pub fn forced_disabled() -> bool {
 
 /// Effective updater state: the user's stored preference, overridden to `false`
 /// while `DANYWHERE_DISABLE_UPDATER` is set. Callers deciding whether to actually
-/// check for updates must use this rather than reading `update_checks_enabled`
+/// check for updates must use this rather than reading `update_checks`
 /// directly, so the forced-off state never leaks into the persisted setting.
 pub fn effectively_enabled(settings: &danywhere_core::settings::AppSettings) -> bool {
-    settings.update_checks_enabled && !forced_disabled()
+    settings.update_checks.looks() && !forced_disabled()
 }
 
 #[cfg(test)]

@@ -778,7 +778,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_chinese_script_setting,
             commands::app_settings::change_app_language_setting,
             commands::app_settings::change_update_checks_setting,
-            commands::app_settings::change_show_whats_new_on_update_setting,
+            commands::app_settings::change_news_after_update_setting,
             commands::app_settings::change_whats_new_last_seen_version_setting,
             commands::shortcuts::change_keyboard_implementation_setting,
             commands::app_settings::change_show_tray_icon_setting,
@@ -959,7 +959,14 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,
             app_events::overlay::OverlayDictationInstruction,
-        ]);
+        ])
+        // The rules of updates that announce themselves (`danywhere_core::updates`),
+        // for the window's notice and notes, before a command hands them over.
+        .typ::<danywhere_core::updates::notice::UpdateOffer>()
+        .typ::<danywhere_core::updates::notice::UpdateChoice>()
+        .typ::<danywhere_core::updates::notes::ReleaseVersionsShown>()
+        .typ::<danywhere_core::updates::notes::ReleaseNoteText>()
+        .typ::<danywhere_core::updates::UpdateWay>();
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
     specta_builder

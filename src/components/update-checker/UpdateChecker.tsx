@@ -58,7 +58,8 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   // stored preference without persisting it, mirroring the backend's effective
   // updater state.
   const updateChecksEnabled =
-    (settings?.update_checks_enabled ?? false) && updateChecksLocked === false;
+    (settings?.update_checks ?? "never") !== "never" &&
+    updateChecksLocked === false;
 
   const upToDateTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const downloadedBytesRef = useRef(0);

@@ -561,7 +561,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             selected_model: settings.selected_model,
             downloaded_models,
             locale: settings.app_language,
-            update_checks_enabled: settings.update_checks_enabled,
+            update_checks_enabled: settings.update_checks.looks(),
             language,
             word_lists,
             profiles,

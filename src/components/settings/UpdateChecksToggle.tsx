@@ -15,13 +15,18 @@ export const UpdateChecksToggle: React.FC<UpdateChecksToggleProps> = ({
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating, updateChecksLocked } =
     useSettings();
-  const updateChecksEnabled = getSetting("update_checks_enabled") ?? true;
+  // Until the page offers the three choices: on is "daily", off "never",
+  // and "start" shows as on.
+  const updateChecksEnabled =
+    (getSetting("update_checks") ?? "daily") !== "never";
 
   return (
     <ToggleSwitch
       checked={updateChecksLocked ? false : updateChecksEnabled}
-      onChange={(enabled) => updateSetting("update_checks_enabled", enabled)}
-      isUpdating={isUpdating("update_checks_enabled")}
+      onChange={(enabled) =>
+        updateSetting("update_checks", enabled ? "daily" : "never")
+      }
+      isUpdating={isUpdating("update_checks")}
       disabled={updateChecksLocked !== false}
       label={t("settings.debug.updateChecks.label")}
       description={
