@@ -17,6 +17,9 @@ mod whisper_pieces;
 // DanyWhere: the piece being spoken, sent to the server before the
 // recording ends (`super::super::ahead`).
 mod ahead;
+// DanyWhere: a text nobody can have said in its recording's time counts as
+// nothing said (`danywhere_core::speech_pace`).
+mod beyond_speech;
 // DanyWhere: a recording that isn't to be cut and is longer than the
 // helper takes in one frame (`decode_policy::PieceLimits::SHARPLIGHT_LONGEST`).
 mod long_whole;

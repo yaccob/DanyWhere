@@ -184,7 +184,9 @@ fn a_stream_that_gives_no_text_shows_the_run_of_the_whole_recording() {
 
 #[test]
 fn a_final_text_much_longer_than_the_live_text_shows_whole() {
-    let long = "Heute prüfen wir den Plan. ".repeat(40);
+    // As long as a recording of a second can hold: these are 96 ms, which
+    // count as a second (`danywhere_core::speech_pace`).
+    let long = "Heute prüfen wir den Plan. ".repeat(2);
     let (test, fakes) = own_stream();
     let streams = test.runs.streams();
     streams.answer_finish(Some(&long));

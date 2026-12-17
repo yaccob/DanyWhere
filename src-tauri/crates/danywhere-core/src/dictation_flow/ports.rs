@@ -179,6 +179,15 @@ impl Recording {
             && self.voice_ms() < sound_ms + OWN_SOUND_ECHO_MS + LEAST_VOICE_BESIDE_OWN_SOUND_MS
     }
 
+    /// DanyWhere: whether the app's own sound, accounting for `of_sound`
+    /// milliseconds of its voice, was all that was heard in it: the sound
+    /// accounts for some of it, and less than
+    /// [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`] is left
+    /// ([`only_own_sound_in_dictation`]).
+    pub fn only_own_sound(&self, of_sound: usize) -> bool {
+        of_sound > 0 && !self.speech_beside_own_sound(Some(of_sound))
+    }
+
     /// DanyWhere: whether a voice was heard in a spoken instruction's
     /// section ([`speech`](Self::speech)) that isn't the app's own
     /// instruction sound, with `of_sound` as for
@@ -199,8 +208,48 @@ impl Recording {
     }
 }
 
+/// DanyWhere: where the app's own sound is looked for in a section, which
+/// decides how strictly what is left beside it counts as said
+/// ([`Transcribe::voice_of_own_sound`]; `danywhere-audio`'s `own_sound`
+/// holds a limit for each).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OwnSoundPlace {
+    /// The text section before a spoken instruction's key, and the
+    /// instruction's own section: a word made up there is the more
+    /// frequent harm.
+    Instruction,
+    /// An ordinary dictation, without an instruction's key: a word lost
+    /// there would be the whole dictation.
+    Dictation,
+}
+
+/// DanyWhere: whether an ordinary dictation's `recording` (no
+/// instruction's key) held nothing but the app's own start sound: its
+/// detector heard a voice, no more than the sound with its echo and a word
+/// can hold ([`Recording::could_be_only_own_sound`]), the sound accounts
+/// for some of it, and less than [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`] is
+/// left. Never without voice activity detection, nor where no sound plays
+/// or it wasn't found ([`own_sound_voice`]). Such a dictation is a pause:
+/// nothing of it is transcribed, and Whisper makes no word up from the
+/// sound.
+pub fn only_own_sound_in_dictation<P: Transcribe + ?Sized>(
+    ports: &P,
+    recording: &Recording,
+    settings: &AppSettings,
+) -> bool {
+    own_sound_voice(
+        ports,
+        recording,
+        crate::sound_type::SoundType::Start,
+        OwnSoundPlace::Dictation,
+        settings,
+    )
+    .is_some_and(|of_sound| recording.only_own_sound(of_sound))
+}
+
 /// DanyWhere: how many milliseconds of the voice in `recording` the app's
-/// own `sound` accounts for ([`Transcribe::voice_of_own_sound`]), asked
+/// own `sound` accounts for ([`Transcribe::voice_of_own_sound`]) at
+/// `place`, asked
 /// only where the sound could account for nearly all of it
 /// ([`Recording::could_be_only_own_sound`]): a section with more voice is
 /// speech whatever the sound did, and neither its file is decoded nor the
@@ -209,6 +258,7 @@ pub fn own_sound_voice<P: Transcribe + ?Sized>(
     ports: &P,
     recording: &Recording,
     sound: crate::sound_type::SoundType,
+    place: OwnSoundPlace,
     settings: &AppSettings,
 ) -> Option<usize> {
     if !recording.speech || !recording.timeline.judged_by_detector() {
@@ -218,7 +268,7 @@ pub fn own_sound_voice<P: Transcribe + ?Sized>(
     if !recording.could_be_only_own_sound(sound_ms) {
         return None;
     }
-    ports.voice_of_own_sound(&recording.samples, sound, settings)
+    ports.voice_of_own_sound(&recording.samples, sound, place, settings)
 }
 
 /// DanyWhere: how a recording failed before the user ended it, so what it
@@ -248,6 +298,16 @@ pub trait Transcribe {
     /// Tears down a live stream, so its channel doesn't leak and block the
     /// next one.
     fn cancel_stream(&self);
+    /// DanyWhere: ends the live side of a recording that isn't transcribed
+    /// (only the app's own sound was heard in it) as
+    /// [`cancel_stream`](Self::cancel_stream) does, and says what a server
+    /// got of it while it ran, for its preview or of the pieces sent while
+    /// it was spoken, for History's line "Sent"; `None`: nothing reached a
+    /// server.
+    fn drop_live(&self) -> Option<crate::history_versions::StepServer> {
+        self.cancel_stream();
+        None
+    }
     /// Transcribes `samples` with `settings`, the dictation's: the live
     /// decode's result when it has one, otherwise a batch run.
     /// `load_end_model`: first load the model of the profile the dictation
@@ -274,11 +334,13 @@ pub trait Transcribe {
     /// detector failed; the detector's word stands then
     /// ([`Recording::heard_beside_own_sound`]). The recording itself stays
     /// as it is. Asked only through [`own_sound_voice`], where
-    /// [`own_sound_ms`](Self::own_sound_ms) leaves it open.
+    /// [`own_sound_ms`](Self::own_sound_ms) leaves it open. `place`: where
+    /// the section lies, which decides how strictly what is left counts.
     fn voice_of_own_sound(
         &self,
         _samples: &[f32],
         _sound: crate::sound_type::SoundType,
+        _place: OwnSoundPlace,
         _settings: &AppSettings,
     ) -> Option<usize> {
         None

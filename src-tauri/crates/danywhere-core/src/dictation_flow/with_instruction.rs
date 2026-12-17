@@ -72,6 +72,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         ports,
         &said,
         crate::sound_type::SoundType::Instruction,
+        super::ports::OwnSoundPlace::Instruction,
         &snapshot.settings,
     ) {
         if !said.speech_beside_own_sound(Some(of_sound)) {
@@ -141,14 +142,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         }
         // DanyWhere: or in its parts, each by itself; a pause not at all.
         let transcription = if !heard_before.is_transcribed() {
-            Ok(Transcription {
-                text: String::new(),
-                language: None,
-                word_replacements: Vec::new(),
-                model_id: None,
-                takes_vocabulary: false,
-                server: None,
-            })
+            Ok(Transcription::nothing())
         } else {
             let (transcription, parts) = super::spoken_parts::transcribe(
                 ports,

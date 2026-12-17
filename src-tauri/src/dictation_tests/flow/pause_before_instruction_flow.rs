@@ -35,7 +35,7 @@ pub(super) fn section_with_voice(len: usize, voiced: usize) -> Recording {
 
 /// [`section_with_voice`], with `by_level`: no detector ran (voice activity
 /// detection off), and only the frames' level was noted.
-fn section(len: usize, voiced: usize, by_level: bool) -> Recording {
+pub(super) fn section(len: usize, voiced: usize, by_level: bool) -> Recording {
     let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     let voice_from = len / 2;
     let mut at = 0;
