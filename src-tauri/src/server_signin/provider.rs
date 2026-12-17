@@ -623,9 +623,7 @@ mod tests {
             .await;
             assert_eq!(answer, Err(ProviderError::Unreachable), "{status}");
         }
-        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let gone = format!("http://{}/token", free.local_addr().unwrap());
-        drop(free);
+        let gone = format!("{}/token", danywhere_core::test_ports::refused_url());
         assert_eq!(
             refresh(
                 &Client {

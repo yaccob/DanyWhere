@@ -929,10 +929,8 @@ fn the_link_tells_when_it_reaches_the_server_again() {
 fn a_piece_that_did_not_reach_the_server_has_the_link_ask() {
     let dir = tempfile::tempdir().unwrap();
     let file = offer_file(&dir);
-    // A port that was free a moment ago and has nobody listening.
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = format!("http://{}/v1", listener.local_addr().unwrap());
-    drop(listener);
+    // A port nobody listens on.
+    let address = format!("{}/v1", danywhere_core::test_ports::refused_url());
     let target = SharplightTarget::from_settings(&address, KEY);
     keep_offer_in(
         &file,

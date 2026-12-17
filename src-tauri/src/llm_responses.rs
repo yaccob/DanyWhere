@@ -1149,10 +1149,7 @@ mod tests {
     /// path and query.
     #[tokio::test]
     async fn a_request_that_doesn_t_get_through_logs_its_causes() {
-        let port = {
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
-            listener.local_addr().expect("its address").port()
-        };
+        let port = danywhere_core::test_ports::refused_address().port();
         danywhere_core::log_capture::start();
         let before = danywhere_core::log_capture::mine().len();
         let base = format!("http://127.0.0.1:{port}/private-path");
@@ -1369,9 +1366,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_unreachable_server_is_a_connect_error() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        drop(listener);
+        let address = danywhere_core::test_ports::refused_address();
         let error = send(
             &reqwest::Client::new(),
             &format!("http://{address}/v1"),

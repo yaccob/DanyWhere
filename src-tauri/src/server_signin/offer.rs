@@ -443,9 +443,7 @@ mod tests {
             fetch_offer(&http, &format!("{}/auth/v1", none.base)).await,
             Err(OfferError::NoOffer)
         );
-        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let gone = format!("http://{}/auth/v1", free.local_addr().unwrap());
-        drop(free);
+        let gone = format!("{}/auth/v1", danywhere_core::test_ports::refused_url());
         assert_eq!(
             fetch_offer(&http, &gone).await,
             Err(OfferError::Unreachable)

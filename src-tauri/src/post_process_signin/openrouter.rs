@@ -511,10 +511,7 @@ mod tests {
     #[tokio::test]
     async fn an_unreachable_openrouter_is_a_connect_error() {
         // A port nobody listens on.
-        let address = std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap();
+        let address = danywhere_core::test_ports::refused_address();
         let error = exchange_code(
             &reqwest::Client::new(),
             &format!("http://{address}"),
