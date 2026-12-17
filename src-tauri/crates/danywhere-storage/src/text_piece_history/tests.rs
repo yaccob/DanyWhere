@@ -56,6 +56,7 @@ fn pieces() -> EntryTextPieces {
             },
         ],
         spoken_from_ms: 1_797_000_010_000,
+        last_text: false,
     }
 }
 
@@ -164,6 +165,7 @@ fn a_table_made_before_its_ids_and_places_gets_them_and_keeps_its_rows() {
     assert_eq!(kept.pieces[0].piece_id, None);
     assert_eq!(kept.pieces[0].recording_place, None);
     assert_eq!(kept.pieces[0].text_place, None);
+    assert!(!kept.last_text, "a row from before went as text");
     // And keeps what new rows carry.
     history.record_entry_text_pieces(id, &pieces()).unwrap();
     assert_eq!(history.entry_text_pieces(id).unwrap(), pieces());
@@ -287,4 +289,21 @@ fn counting_pieces_on_a_top_without_an_ai_step_changes_nothing() {
     let before = HistoryManager::entry_with_conn(&history.get_connection().unwrap(), id).unwrap();
     let after = history.count_text_pieces_on_top(id, 2).unwrap();
     assert_eq!(after.versions, before.versions);
+}
+
+/// Pieces that went as the text worked on last come back so, for doing
+/// the entry again; others don't.
+#[test]
+fn pieces_that_went_as_the_text_worked_on_last_come_back_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = open_history(dir.path());
+    let id = saved(&history, "handy-1797000040.opus");
+    let last = EntryTextPieces {
+        last_text: true,
+        ..pieces()
+    };
+    history.record_entry_text_pieces(id, &last).unwrap();
+    assert_eq!(history.entry_text_pieces(id).unwrap(), last);
+    history.record_entry_text_pieces(id, &pieces()).unwrap();
+    assert!(!history.entry_text_pieces(id).unwrap().last_text);
 }

@@ -146,6 +146,7 @@ fn context_section(settings: &AppSettings) -> String {
             replaced: &[],
             earlier: &[],
             parts: &parts,
+            last_text: &[],
             pieces: &two_pieces(),
             instruction: None,
         },
@@ -198,6 +199,7 @@ fn form_of(
         replaced: &[],
         earlier,
         parts: if text.is_empty() { &[] } else { &spoken },
+        last_text: &[],
         pieces,
         instruction: said,
     };

@@ -35,6 +35,7 @@ fn form(
             replaced: &[],
             earlier: &[],
             parts: &parts,
+            last_text: &[],
             pieces: &[],
             instruction,
         },

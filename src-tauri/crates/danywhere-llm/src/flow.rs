@@ -526,7 +526,8 @@ async fn asked<M: Model>(
 /// piece, each by itself, where the dictation has text pieces
 /// (`ContextBlock::text_parts`), else what was dictated as one part; then
 /// the selection a spoken instruction reworks (`selected_text`); none for
-/// an instruction alone.
+/// an instruction alone. The text pieces worked on last
+/// (`TextPart::is_last_text`) aren't among them: [`last_text_of`].
 fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     let rework = request.context.and_then(|block| {
         block
@@ -543,11 +544,17 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
         .context
         .map_or(&[][..], |block| block.text_parts.as_slice());
     if !in_parts.is_empty() {
-        return in_parts
+        let in_parts: Vec<llm_request::Part<'a>> = in_parts
             .iter()
+            .filter(|part| !part.is_last_text())
             .map(danywhere_core::context_collection::TextPart::for_request)
             .chain(rework)
             .collect();
+        // The text pieces worked on last stand for the text, which is
+        // them joined: nothing else was dictated.
+        if !in_parts.is_empty() || !last_text_of(request).is_empty() {
+            return in_parts;
+        }
     }
     let spoken = (!is_blank_transcription(request.text)).then_some(llm_request::Part {
         kind: llm_request::PartKind::Spoken,
@@ -556,8 +563,21 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     spoken.into_iter().chain(rework).collect()
 }
 
+/// The text pieces worked on last that `request` carries
+/// (`TextPart::is_last_text`), for the section `last_text`.
+fn last_text_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
+    request
+        .context
+        .map_or(&[][..], |block| block.text_parts.as_slice())
+        .iter()
+        .filter(|part| part.is_last_text())
+        .map(danywhere_core::context_collection::TextPart::for_request)
+        .collect()
+}
+
 /// The word lists' terms `request` carries in its section `known_terms`,
-/// on every way: those near its text, its text pieces or the spoken
+/// on every way: those near its text, its text pieces, the disabled ones an
+/// instruction alone takes along ([`last_text_of`]) or the spoken
 /// instruction (`known_terms_choice`), so that a right name that only looks
 /// a little like an entry never meets that entry; none, and no section,
 /// where nothing is near one. The choice runs on a thread for blocking
@@ -573,6 +593,7 @@ async fn terms_for<M: Model>(
     }
     let texts: Vec<String> = parts_of(request)
         .iter()
+        .chain(last_text_of(request).iter())
         .map(|part| part.text.to_string())
         .chain(spoken_instruction.map(str::to_string))
         .collect();
@@ -624,7 +645,8 @@ async fn asked_in_the_form<M: Model>(
     let context = request.context;
     let provider_id = model.provider_id();
     let terms = terms_for(request, spoken_instruction, model).await;
-    let parts = parts_of(request);
+    let in_parts = parts_of(request);
+    let last_text = last_text_of(request);
     let pieces = pieces_of(request);
     let contents = llm_request::Contents {
         id: request.id,
@@ -632,10 +654,14 @@ async fn asked_in_the_form<M: Model>(
         terms: &terms,
         replaced: context.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: context.map_or(&[], |block| block.earlier.as_slice()),
-        parts: &parts,
+        parts: &in_parts,
+        last_text: &last_text,
         pieces: &pieces,
         instruction: spoken_instruction,
     };
+    // What the answer is counted and read by: the text's parts, or the
+    // text worked on last.
+    let parts = llm_request::answer_parts(&contents);
     let commanded = spoken_instruction.is_some();
     // DanyWhere: History's step names the prompts and the spoken
     // instruction's section as the request carried it.
@@ -857,7 +883,18 @@ async fn asked_in_its_own_form<M: Model>(
     model: &M,
     answer_limit: Option<u64>,
 ) -> Result<Answered, FailureReason> {
-    let transcription = request.text;
+    // DanyWhere: the text pieces worked on last, for a spoken instruction
+    // alone, go with the sentences of the fixed form's section `last_text`
+    // in the transcript's place (`llm_request::last_text_in_own_form`).
+    let last_text = last_text_of(request);
+    let in_own_form;
+    let transcription =
+        if spoken_instruction.is_some() && !last_text.is_empty() && parts_of(request).is_empty() {
+            in_own_form = llm_request::last_text_in_own_form(&last_text);
+            in_own_form.as_str()
+        } else {
+            request.text
+        };
     let context = request.context;
     let provider_id = model.provider_id();
     let terms = terms_for(request, spoken_instruction, model).await;

@@ -97,15 +97,18 @@ pub fn audio_at_server(audio: Option<&ServerSign>) -> bool {
 /// the server offers now (`offer`); `post_process`: whether it
 /// post-processes; `model_takes_vocabulary`: whether its speech model takes
 /// the word lists when it decodes on this computer
-/// (`ModelInfo::supports_vocabulary`). The app's port and the tests' ask
-/// this one function.
+/// (`ModelInfo::supports_vocabulary`); `server_takes_vocabulary`: whether
+/// the server in use gives them to it (a Sharplight server's map says so,
+/// `MapModel::takes_prompt`; never a DanyWhere server, whose runs get their
+/// language and nothing else). The app's port and the tests' ask this one
+/// function.
 ///
 /// The check is asked as it counts the run at its end: the server heard
 /// the transcript only where it writes it (`ServerSide::of`), never where
-/// only the live preview or a part went there ([`server_writes`]); and a
-/// model a server runs takes no word lists, since a server's run gets its
-/// language and nothing else. `shut_out`: the server lets the person in
-/// only after a sign-in or a key (`ServerSide::shut_out`).
+/// only the live preview or a part went there ([`server_writes`]); and the
+/// model takes the word lists as whoever writes the transcript gives them
+/// to it. `shut_out`: the server lets the person in only after a sign-in or
+/// a key (`ServerSide::shut_out`).
 pub fn text_of_run(
     settings: &AppSettings,
     offer: Option<ServerOffer>,
@@ -113,6 +116,7 @@ pub fn text_of_run(
     post_process: bool,
     audio: Option<&ServerSign>,
     model_takes_vocabulary: bool,
+    server_takes_vocabulary: bool,
 ) -> TextGoes {
     let writes = server_writes(audio);
     let server = ServerSide {
@@ -125,7 +129,11 @@ pub fn text_of_run(
         &server,
         Asked::Running {
             post_process,
-            takes_vocabulary: model_takes_vocabulary && !writes,
+            takes_vocabulary: if writes {
+                server_takes_vocabulary
+            } else {
+                model_takes_vocabulary
+            },
         },
     )
 }

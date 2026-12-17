@@ -1,0 +1,233 @@
+//! DanyWhere: disabled text (user, 2026-12-16: "Text soll liegen
+//! bleiben", in the word "deaktiviert"). A text piece a result went in
+//! with, into the field, onto the clipboard or kept in History, stays where
+//! it is, disabled ([`CollectedPiece::disabled`]), instead of going:
+//!
+//! - a dictation doesn't take it by itself any more
+//!   ([`ContextCollection::take_at_end`] reserves only new text), and the
+//!   numbers the overlay, the menu bar and the page show count only what
+//!   goes along with the next dictation;
+//! - a spoken instruction alone, with nothing dictated and no new text,
+//!   works on all of it again, in its order ([`TakenAtEnd::disabled`],
+//!   `dictation_flow::text_pieces::with_disabled_for_instruction`), as often
+//!   as the person likes; it stays disabled afterwards;
+//! - collecting new text removes it ([`ContextCollection::add_as`]); a
+//!   dictation under way keeps the copy it took, and the text it took goes
+//!   once its result is in rather than stay disabled beside the new text;
+//! - removing, clearing and moving treat it as any other piece; moved to
+//!   the context, or back, it is new again;
+//! - the page Pieces switches it on again ([`ContextCollection::enable`]),
+//!   and the next dictation takes it as new text;
+//! - it survives a restart: the file says so, a piece without the mark is
+//!   new.
+//!
+//! After a cancel, an error or a post-processing without a result the
+//! pieces stay new, as before.
+//!
+//! Whether the text stays at all and whether an instruction alone takes it
+//! again are still the person's to decide: both answers are [`AFTER_USE`],
+//! the one place to change them.
+//!
+//! [`TakenAtEnd::disabled`]: super::TakenAtEnd::disabled
+
+use super::{
+    refuse_if_blocked, tallies_of, CollectedPiece, CollectionError, ContextCollection,
+    PieceSummary, Role, Tallies,
+};
+
+/// What follows for text pieces a result went in with: the rule's two
+/// decisions, in one place ([`AFTER_USE`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AfterUse {
+    /// They stay, disabled (true), or go from the collection (false).
+    pub stays_disabled: bool,
+    /// A spoken instruction alone, with nothing dictated and no new text,
+    /// works on the disabled text again.
+    pub instruction_alone_takes_it: bool,
+}
+
+/// The rule as it is today (user, 2026-12-16): the text stays, disabled,
+/// and an instruction alone takes it again.
+pub const AFTER_USE: AfterUse = AfterUse {
+    stays_disabled: true,
+    instruction_alone_takes_it: true,
+};
+
+impl AfterUse {
+    /// Whether a dictation whose spoken instruction was `heard`, with
+    /// something said before the instruction's key or not (`said_before`:
+    /// speech the detector heard counts even where the model gave no
+    /// word, a pause doesn't) and new text pieces or not (`new_text`),
+    /// works on the disabled text.
+    pub fn instruction_takes_disabled(
+        self,
+        heard: bool,
+        said_before: bool,
+        new_text: bool,
+    ) -> bool {
+        self.instruction_alone_takes_it && heard && !said_before && !new_text
+    }
+}
+
+impl CollectedPiece {
+    /// Whether it is disabled text.
+    pub fn is_disabled_text(&self) -> bool {
+        self.role == Role::Text && self.disabled
+    }
+}
+
+/// What marking pieces as disabled changed: the pieces marked now, and how many
+/// of each role go along with the next dictation since.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MarkedDisabled {
+    Pieces {
+        marked: Vec<PieceSummary>,
+        left: Tallies,
+    },
+    Nothing {
+        left: Tallies,
+    },
+}
+
+impl ContextCollection {
+    /// Tells the collection how a dictation that took `taken` ended: their
+    /// reservation ends either way ([`ContextCollection::take_at_end`]);
+    /// where a result with them went in ([`super::Outcome::disables`]), the
+    /// pieces it took that are still new text pieces are disabled; one
+    /// collected meanwhile, moved to the context or removed stays as it
+    /// is. Otherwise nothing changes, and another dictation may take them.
+    ///
+    /// They are disabled from this run also where the file can't be
+    /// written (a full disk, a file that couldn't be read): the next
+    /// dictation would put them in a second time. The error says that the
+    /// file still holds them as new, for the next start.
+    pub fn dictation_over(
+        &self,
+        taken: &super::TextPieces,
+        outcome: super::Outcome,
+    ) -> Result<MarkedDisabled, CollectionError> {
+        self.dictation_over_by(taken, outcome, AFTER_USE)
+    }
+
+    /// [`ContextCollection::dictation_over`] by `rule`.
+    pub(crate) fn dictation_over_by(
+        &self,
+        taken: &super::TextPieces,
+        outcome: super::Outcome,
+        rule: AfterUse,
+    ) -> Result<MarkedDisabled, CollectionError> {
+        let mut state = self.lock();
+        for piece in taken.pieces() {
+            state.reserved.remove(&piece.id);
+        }
+        if !outcome.disables() {
+            return Ok(MarkedDisabled::Nothing {
+                left: tallies_of(&state.pieces),
+            });
+        }
+        let ids: Vec<String> = taken
+            .pieces()
+            .iter()
+            .map(|piece| piece.id.clone())
+            .collect();
+        mark(self, &mut state, &ids, rule)
+    }
+
+    /// Marks the text pieces with the ids `ids` as disabled once a text with
+    /// them went in later: History's entry of a dictation that gave its
+    /// pieces back (its insertion failed, it was cancelled after its entry
+    /// was kept), put in with "Paste Last Transcript", copied or inserted
+    /// by the service. Only those still new text pieces and not reserved by
+    /// a dictation under way; as [`ContextCollection::dictation_over`],
+    /// also where the file can't be written.
+    pub fn disable_after_use(&self, ids: &[String]) -> Result<MarkedDisabled, CollectionError> {
+        let mut state = self.lock();
+        let free: Vec<String> = ids
+            .iter()
+            .filter(|id| !state.reserved.contains(*id))
+            .cloned()
+            .collect();
+        mark(self, &mut state, &free, AFTER_USE)
+    }
+
+    /// Switches the disabled text piece with the id `id` on again, as the
+    /// page Pieces does: the next dictation takes it as new text. Returns
+    /// how many of each role go along since, or `None` where nothing
+    /// changed (a piece that is on, a context piece, no such piece).
+    pub fn enable(&self, id: &str) -> Result<Option<Tallies>, CollectionError> {
+        let mut state = self.lock();
+        let Some(piece) = state
+            .pieces
+            .iter_mut()
+            .find(|piece| piece.id == id && piece.is_disabled_text())
+        else {
+            return Ok(None);
+        };
+        piece.disabled = false;
+        if let Err(error) = refuse_if_blocked(&state).and_then(|()| self.store(&state)) {
+            if let Some(piece) = state.pieces.iter_mut().find(|piece| piece.id == id) {
+                piece.disabled = true;
+            }
+            return Err(error);
+        }
+        Ok(Some(tallies_of(&state.pieces)))
+    }
+}
+
+/// Disables the new text pieces with the ids `ids`, or removes them where
+/// `rule` says they go or where new text was collected since, which
+/// starts a new collection, and writes it.
+fn mark(
+    collection: &ContextCollection,
+    state: &mut super::State,
+    ids: &[String],
+    rule: AfterUse,
+) -> Result<MarkedDisabled, CollectionError> {
+    let hit = |piece: &CollectedPiece| {
+        piece.role == Role::Text && !piece.disabled && ids.contains(&piece.id)
+    };
+    // New text collected since the pieces were taken started a new
+    // collection: they go rather than stay disabled beside it. A piece
+    // collected before them and switched on meanwhile is no new text.
+    let taken_last = state
+        .pieces
+        .iter()
+        .filter(|piece| hit(piece))
+        .map(|piece| piece.taken_at_ms)
+        .max();
+    let newer = state.pieces.iter().any(|piece| {
+        piece.role == Role::Text
+            && !piece.disabled
+            && !ids.contains(&piece.id)
+            && taken_last.is_some_and(|last| piece.taken_at_ms > last)
+    });
+    let mut marked = Vec::new();
+    if rule.stays_disabled && !newer {
+        for piece in state.pieces.iter_mut().filter(|piece| hit(piece)) {
+            piece.disabled = true;
+            marked.push(piece.summary());
+        }
+    } else {
+        marked = state
+            .pieces
+            .iter()
+            .filter(|piece| hit(piece))
+            .map(CollectedPiece::summary)
+            .collect();
+        state.pieces.retain(|piece| !hit(piece));
+    }
+    if marked.is_empty() {
+        return Ok(MarkedDisabled::Nothing {
+            left: tallies_of(&state.pieces),
+        });
+    }
+    refuse_if_blocked(state)?;
+    collection.store(state)?;
+    Ok(MarkedDisabled::Pieces {
+        marked,
+        left: tallies_of(&state.pieces),
+    })
+}
+
+#[cfg(test)]
+mod tests;

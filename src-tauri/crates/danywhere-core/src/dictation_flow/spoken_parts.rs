@@ -22,6 +22,11 @@ pub(super) struct Spoken {
     /// Where each of the dictation's text pieces lies in its recording, in
     /// the order of its text pieces, for History.
     pub(super) places: Vec<PiecePlace>,
+    /// Whether what came before a spoken instruction's key was a pause and
+    /// wasn't transcribed (`HeardBefore::Pause`): a redo for another
+    /// profile doesn't transcribe it again by itself
+    /// (`profile_redo::MadeWith::pause`).
+    pub(super) pause: bool,
 }
 
 impl Spoken {
@@ -33,6 +38,7 @@ impl Spoken {
                 from_ms,
             }],
             places,
+            pause: false,
         }
     }
 
@@ -179,6 +185,7 @@ pub(super) fn transcribe<P: Transcribe + ?Sized>(
                 Spoken {
                     parts,
                     places: planned.places.clone(),
+                    pause: false,
                 },
             )
         }

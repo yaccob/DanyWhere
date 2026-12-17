@@ -658,3 +658,63 @@ describe("a text in parts", () => {
     ]);
   });
 });
+
+// ---- the text worked on last (`llm_request.rs`: an instruction alone with the
+// disabled text pieces) -------------------------------------------------------
+
+const LAST_RULE = "The text the speaker worked on last, before this command.";
+const LAST_END = "The last text ends here.";
+const NOTE = "Liste: Brot, Milch und Eier.";
+const LAST_PARTS = [
+  `<part number="1" kind="selected" from="Mail &amp; Kalender">\n${PASSAGE}\n</part>`,
+  `<part number="2" kind="selected" from="Notes">\n${NOTE}\n</part>`,
+].join("\n");
+const COMMAND = "Schreib eine höfliche Absage.";
+const lastTextStep: Partial<VersionStep> = {
+  ...formStep,
+  request: {
+    ...FORM_REQUEST,
+    user: [
+      section("last_text", "reference", LAST_RULE, LAST_PARTS, LAST_END),
+      section("spoken_instruction", "command", "The same command.", COMMAND),
+    ].join("\n\n"),
+  },
+};
+
+describe("the text worked on last", () => {
+  test("is named, and shows each piece with where it came from", async () => {
+    await shownWith(lastTextStep);
+    expect(sectionLines().slice(3)).toEqual([
+      `Disabled text pieces ${count(LAST_PARTS)} characters`,
+      `Spoken instruction ${count(COMMAND)} characters`,
+    ]);
+    expect(partLabels()).toEqual([
+      "Part 1 · Selected in Mail & Kalender",
+      "Part 2 · Selected in Notes",
+    ]);
+    expect(blocks()).toEqual([
+      FIRST_PROMPT,
+      SECOND_PROMPT,
+      FORM_TERMS,
+      PASSAGE,
+      NOTE,
+      COMMAND,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("in the user's language", async () => {
+    await switchTestLanguage("de");
+    line(entryWith(lastTextStep));
+    await press(
+      screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
+    );
+    expect(sectionLines()[3]).toBe(
+      `Deaktivierte Textbausteine ${count(LAST_PARTS)} Zeichen`,
+    );
+    expect(partLabels()).toEqual([
+      "Teil 1 · Markiert in Mail & Kalender",
+      "Teil 2 · Markiert in Notes",
+    ]);
+  });
+});

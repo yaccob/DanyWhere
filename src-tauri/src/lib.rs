@@ -861,6 +861,7 @@ pub fn run(cli_args: CliArgs) {
             commands::collected_context::get_selection_on_request,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
+            commands::collected_context::enable_collected_piece,
             commands::collected_context::remove_all_collected_context,
             commands::collected_context::place_collected_piece,
             commands::collected_context::clear_collected_role,

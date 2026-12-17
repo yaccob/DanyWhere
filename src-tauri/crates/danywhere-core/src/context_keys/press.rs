@@ -223,11 +223,12 @@ fn change(
             }
         }
         ContextKey::RemoveNewest => match listing::remove_newest(collection, host.events()) {
-            Ok(Removed::Pieces { removed, left }) => match removed.into_iter().next() {
+            Ok(Removed::Pieces { removed, .. }) => match removed.into_iter().next() {
+                // What is left of its role, the disabled text pieces too.
                 Some(piece) => CollectedNotice::Removed {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.of(piece.role).pieces),
+                    pieces: count(collection.count_of(piece.role)),
                     role: piece.role,
                 },
                 None => CollectedNotice::Empty,
@@ -239,8 +240,8 @@ fn change(
             }
         },
         ContextKey::RemoveAll => {
-            let before = collection.tallies();
-            let pieces = before.text.pieces + before.context.pieces;
+            // Every piece, the disabled text pieces too.
+            let pieces = collection.count_of(Role::Text) + collection.count_of(Role::Context);
             if pieces == 0 {
                 return CollectedNotice::Empty;
             }

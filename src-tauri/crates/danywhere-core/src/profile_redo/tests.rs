@@ -247,6 +247,7 @@ fn made_in_defaults(
         instruction_key,
         misheard: false,
         session: None,
+        pause: false,
     }
 }
 
@@ -1310,6 +1311,7 @@ fn only_the_last_dictation_is_remembered() {
         instruction_key: false,
         misheard: false,
         session: None,
+        pause: false,
     };
     let last = LastDictation::default();
     last.remember(made(41));
@@ -1329,6 +1331,7 @@ fn two_owners_remember_their_own_last_dictation() {
         instruction_key: false,
         misheard: false,
         session: None,
+        pause: false,
     };
     let one = LastDictation::default();
     let other = LastDictation::default();
@@ -1536,4 +1539,30 @@ fn a_new_installations_end_without_a_setup_stays_quiet_in_a_redo() {
         post_processes_in(&settings, &values, false, &press),
         "the first time it asks, and says it"
     );
+}
+
+/// DanyWhere: an instruction after a pause, whose pause wasn't transcribed
+/// (`MadeWith::pause`): the redo for a profile with another speech model
+/// doesn't hear the recording again, which would make a word of the pause;
+/// it post-processes what the entry has. Without the pause it hears it.
+#[test]
+fn a_pause_before_the_instruction_isnt_heard_again_by_the_redo() {
+    use testing::{FakeRedo, RedoCall};
+    let settings = choosing_mail(|mail| {
+        mail.selected_model = "whisper".to_string();
+    });
+    let e = entry(vec![
+        transcription(""),
+        test_version("Liebe Anna.", VersionAuthor::Ai),
+    ]);
+    for pause in [false, true] {
+        let made = made_in_defaults(&settings, e.id, end_with(false), true).with_pause(pause);
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        for_insert(&ports, &e, &settings, &|_| {});
+        let heard = ports
+            .take()
+            .iter()
+            .any(|call| matches!(call, RedoCall::Transcribe(_)));
+        assert_eq!(heard, !pause, "pause {pause}");
+    }
 }

@@ -196,13 +196,16 @@ export const postProcessFailureReason = (
 };
 
 /** The explanation's key for a dictation whose text pieces stayed collected
- * (`PostProcessFailure::notice_with_pieces_kept`): only what was spoken
- * went in, or nothing; else null. */
+ * (`PostProcessFailure::notice_with_pieces_kept`, `PiecesKept`): only what
+ * was spoken went in, or nothing, or an instruction alone worked on disabled
+ * text pieces, which stay disabled; else null. */
 const piecesKeptKey = (failure: Failure | null): string | null => {
   if (failure?.pieces_kept === "spoken_inserted")
     return "errors.postProcessFailedPiecesKept";
   if (failure?.pieces_kept === "nothing_inserted")
     return "errors.postProcessFailedNothingInserted";
+  if (failure?.pieces_kept === "stay_disabled")
+    return "errors.postProcessFailedPiecesStayDisabled";
   return null;
 };
 

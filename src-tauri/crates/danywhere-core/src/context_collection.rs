@@ -9,8 +9,9 @@
 //! appends (a text of white space only isn't added); removing takes the
 //! newest piece, one by its id, one role's or all; [`roles`] moves a piece
 //! between and within the roles. Context never expires: it stays, across
-//! restarts, until the person removes it; text pieces go once a result
-//! with them is in ([`ContextCollection::dictation_over`]). A request takes
+//! restarts, until the person removes it; text pieces stay too once a result
+//! with them is in, as disabled text, which no dictation takes by
+//! itself any more ([`disabled`], [`ContextCollection::dictation_over`]). A request takes
 //! the context with [`ContextCollection::context_pieces`], in order, as the
 //! [`ContextPiece`]s that go out.
 //!
@@ -84,6 +85,13 @@ pub struct CollectedPiece {
     /// text pieces is what it was.
     #[serde(default, skip_serializing_if = "Role::is_context")]
     pub role: Role,
+    /// A text piece a result already went in with: it stays until the
+    /// person removes it or collects new text, but no dictation takes it
+    /// by itself any more, only a spoken instruction alone works on it
+    /// again ([`disabled`]). Stored only where it is so, so a file without such
+    /// pieces is what it was, and a build before reads it as a new piece.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub disabled: bool,
     /// Fields a newer version wrote, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
@@ -96,8 +104,8 @@ pub struct CollectedPiece {
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     /// What is worked on and put in, together with what was spoken
-    /// ([`text::dictation_text`]); used up once a result with it is in
-    /// ([`ContextCollection::dictation_over`]).
+    /// ([`text::dictation_text`]); disabled once a result with it is in
+    /// ([`ContextCollection::dictation_over`], [`disabled`]).
     Text,
     /// What the language model should know besides; it stays until the
     /// person removes it.
@@ -117,6 +125,10 @@ impl Role {
     fn is_context(&self) -> bool {
         *self == Self::Context
     }
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 impl CollectedPiece {
@@ -145,6 +157,7 @@ impl std::fmt::Debug for CollectedPiece {
             )
             .field("taken_at_ms", &self.taken_at_ms)
             .field("role", &self.role)
+            .field("disabled", &self.disabled)
             .field("other_fields", &self.other.len())
             .finish()
     }
@@ -443,12 +456,24 @@ impl ContextCollection {
             window_title: new.window_title,
             taken_at_ms,
             role,
+            disabled: false,
             other: Map::new(),
         };
         let summary = piece.summary();
+        // New text starts a new collection: the disabled text goes
+        // (`disabled`); a dictation under way keeps what it took.
+        let before = (role == Role::Text).then(|| state.pieces.clone());
+        if before.is_some() {
+            state.pieces.retain(|piece| !piece.is_disabled_text());
+        }
         state.pieces.push(piece);
         if let Err(error) = self.store(&state) {
-            state.pieces.pop();
+            match before {
+                Some(before) => state.pieces = before,
+                None => {
+                    state.pieces.pop();
+                }
+            }
             return Err(error);
         }
         Ok(Added::Piece {
@@ -565,15 +590,26 @@ impl ContextCollection {
     }
 
     /// Whether the piece taken last of `role` has the text `text`
-    /// ([`Self::newest_is`] within one collection).
+    /// ([`Self::newest_is`] within one collection). Disabled text doesn't
+    /// count: the same text collected again is new text, which replaces it
+    /// ([`disabled`]).
     pub fn newest_is_in(&self, text: &str, role: Role) -> bool {
         self.lock()
             .pieces
             .iter()
             .enumerate()
-            .filter(|(_, piece)| piece.role == role)
+            .filter(|(_, piece)| piece.role == role && !piece.is_disabled_text())
             .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
             .is_some_and(|(_, piece)| piece.text == text)
+    }
+
+    /// How many pieces `role` holds, the disabled text pieces too.
+    pub fn count_of(&self, role: Role) -> usize {
+        self.lock()
+            .pieces
+            .iter()
+            .filter(|piece| piece.role == role)
+            .count()
     }
 
     /// Every piece of both roles, each role's in its order.
@@ -616,7 +652,9 @@ impl ContextCollection {
         let free: Vec<CollectedPiece> = state
             .pieces
             .iter()
-            .filter(|piece| piece.role == Role::Text && !state.reserved.contains(&piece.id))
+            .filter(|piece| {
+                piece.role == Role::Text && !piece.disabled && !state.reserved.contains(&piece.id)
+            })
             .cloned()
             .collect();
         tallies.text = tallies_of(&free).text;
@@ -640,12 +678,22 @@ impl ContextCollection {
         let text: Vec<CollectedPiece> = state
             .pieces
             .iter()
-            .filter(|piece| piece.role == Role::Text && !state.reserved.contains(&piece.id))
+            .filter(|piece| {
+                piece.role == Role::Text && !piece.disabled && !state.reserved.contains(&piece.id)
+            })
             .cloned()
             .collect();
         state
             .reserved
             .extend(text.iter().map(|piece| piece.id.clone()));
+        // The disabled text, for a spoken instruction alone, which
+        // works on it again (`disabled`); not reserved: it stays as it is.
+        let disabled: Vec<CollectedPiece> = state
+            .pieces
+            .iter()
+            .filter(|piece| piece.is_disabled_text())
+            .cloned()
+            .collect();
         TakenAtEnd {
             tally: tallies_of(&context).context,
             context: if with_context {
@@ -660,6 +708,7 @@ impl ContextCollection {
                 Vec::new()
             },
             text: TextPieces::of(text),
+            disabled: TextPieces::of(disabled),
         }
     }
 
@@ -726,6 +775,7 @@ pub trait CollectedPieces: Send + Sync {
             },
             tally: self.tally()?,
             text: TextPieces::default(),
+            disabled: TextPieces::default(),
         })
     }
 }
@@ -740,6 +790,9 @@ pub struct TakenAtEnd {
     pub tally: Tally,
     /// The text pieces it reserved.
     pub text: TextPieces,
+    /// The disabled text, in its order, which only a spoken
+    /// instruction alone works on again (`disabled`); not reserved.
+    pub disabled: TextPieces,
 }
 
 impl CollectedPieces for ContextCollection {
@@ -802,9 +855,11 @@ fn tally_of(pieces: &[CollectedPiece]) -> Tally {
     }
 }
 
+/// How many pieces of each role go along with the next dictation, with
+/// how many characters: the disabled text doesn't (`disabled`).
 fn tallies_of(pieces: &[CollectedPiece]) -> Tallies {
     let mut tallies = Tallies::default();
-    for piece in pieces {
+    for piece in pieces.iter().filter(|piece| !piece.is_disabled_text()) {
         let tally = match piece.role {
             Role::Text => &mut tallies.text,
             Role::Context => &mut tallies.context,
@@ -912,14 +967,16 @@ fn encode(
         .map_err(|_| CollectionError::NotWritten("the pieces can't be encoded".to_string()))
 }
 
+pub mod disabled;
 pub mod listing;
 pub mod roles;
 pub mod text;
 
+pub use disabled::{AfterUse, MarkedDisabled, AFTER_USE};
 pub use roles::Moved;
 pub use text::{
-    dictation_parts, dictation_text, join_as, join_parts, spoken_text, Outcome, PartKind,
-    SpokenPart, TextPart, TextPieces, BETWEEN_PARTS,
+    as_last_text, dictation_parts, dictation_text, join_as, join_parts, spoken_text, Outcome,
+    PartKind, SpokenPart, TextPart, TextPieces, BETWEEN_PARTS,
 };
 
 #[cfg(test)]

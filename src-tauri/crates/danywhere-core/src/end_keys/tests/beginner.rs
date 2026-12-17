@@ -38,9 +38,9 @@ fn snapshot(settings: &AppSettings, end: EndChoice, binding_id: &str) -> Dictati
         transcribed_with_end_values: false,
         streaming: false,
         session: 1,
+        recording_began_ms: 0,
         cancel_generation: 0,
         collected: &crate::context_collection::NoCollection,
-        recording_began_ms: 0,
     })
 }
 

@@ -86,7 +86,10 @@ fn nothing_heard() -> Transcription {
 /// Escape does), and its result goes nowhere.
 pub struct TextTranscription {
     recording: Recording,
-    /// `None`: the section was empty, nothing runs.
+    /// DanyWhere: what was heard in it; only speech, or a section no
+    /// detector judged, is transcribed.
+    heard: super::ports::HeardBefore,
+    /// `None`: the section holds no speech, nothing runs.
     task: Option<crate::runtime::JoinHandle<anyhow::Result<Transcription>>>,
     ready: Arc<AtomicBool>,
     /// Set when the result is thrown away, so its end isn't reported.
@@ -100,7 +103,8 @@ impl TextTranscription {
     /// the dictation's at the cut, which it runs with whatever the
     /// dictation's profile becomes meanwhile. `on_ready` runs once it
     /// finished, on its thread, unless the
-    /// result was thrown away by then; for an empty section, which isn't
+    /// result was thrown away by then; for a section without speech
+    /// ([`HeardBefore`](super::ports::HeardBefore)), which isn't
     /// transcribed (its live stream is ended instead), at once on this one.
     pub fn start<P>(
         ports: &P,
@@ -113,14 +117,28 @@ impl TextTranscription {
     {
         let ready = Arc::new(AtomicBool::new(false));
         let discarded = Arc::new(AtomicBool::new(false));
-        if recording.samples.is_empty() {
-            debug!("The text section has no audio; nothing to transcribe");
+        // DanyWhere: a pause before the instruction's key, or a noise in
+        // it, is no dictation: no model hears it, here, on a server or in
+        // the live decode. Its audio stays for History, as every
+        // dictation's does, so that "Transcribe Again" can still hear it.
+        let heard = recording.heard_before_instruction();
+        if let super::ports::HeardBefore::Pause { voice_ms } = heard {
+            log::info!(
+                "The text section before the instruction isn't transcribed: {} ms long, \
+                 {voice_ms} ms of voice heard, less than {} ms",
+                recording.samples.len() * 1000 / crate::piece_cuts::SAMPLE_RATE,
+                super::ports::LEAST_VOICE_MS
+            );
+        }
+        if !heard.is_transcribed() {
+            debug!("The text section has no speech; nothing to transcribe");
             // Ends a live stream, so its channel doesn't block the next one.
             ports.cancel_stream();
             ready.store(true, Ordering::Release);
             on_ready();
             return Self {
                 recording,
+                heard,
                 task: None,
                 ready,
                 discarded,
@@ -148,6 +166,7 @@ impl TextTranscription {
         };
         Self {
             recording,
+            heard,
             task: Some(task),
             ready,
             discarded,
@@ -157,6 +176,11 @@ impl TextTranscription {
     /// The text section's audio.
     pub fn recording(&self) -> &Recording {
         &self.recording
+    }
+
+    /// DanyWhere: what was heard in it ([`Recording::heard_before_instruction`]).
+    pub fn heard(&self) -> super::ports::HeardBefore {
+        self.heard
     }
 
     /// Whether its transcription has finished.

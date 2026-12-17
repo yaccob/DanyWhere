@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use crate::context_collection::tests::{assert_no_marker, piece, FakeFile, AT};
 use crate::context_collection::{
-    dictation_parts, dictation_text, join_parts, Added, CollectedPiece, ContextCollection, Outcome,
-    PartKind, Removed, Role, SpokenPart, Tally, TextPart, TextPieces,
+    dictation_parts, dictation_text, join_parts, Added, CollectedPiece, ContextCollection,
+    MarkedDisabled, Outcome, PartKind, Role, SpokenPart, Tally, TextPart, TextPieces,
 };
 
 /// When the recording of these tests starts, and when it ends.
@@ -36,6 +36,7 @@ fn text_piece(text: &str, at: i64) -> CollectedPiece {
         window_title: None,
         taken_at_ms: at,
         role: Role::Text,
+        disabled: false,
         other: Default::default(),
     }
 }
@@ -413,10 +414,10 @@ fn the_tally_per_role_counts_pieces_and_characters_and_what_shows_is_the_context
     );
 }
 
-// ---- used up ----------------------------------------------------------------
+// ---- disabled (`disabled`) -----------------------------------------------------
 
 #[test]
-fn inserted_or_copied_the_pieces_it_took_go_and_the_context_stays() {
+fn inserted_or_copied_the_pieces_it_took_are_disabled_and_the_context_stays() {
     for outcome in [Outcome::Inserted, Outcome::Copied, Outcome::Kept] {
         let file = FakeFile::default();
         let (collection, _) = file.load();
@@ -425,19 +426,23 @@ fn inserted_or_copied_the_pieces_it_took_go_and_the_context_stays() {
         let taken = collection.text_pieces();
         let gone = collection.dictation_over(&taken, outcome).unwrap();
         match gone {
-            Removed::Pieces { removed, left } => {
-                assert_eq!(removed.len(), 1, "{outcome:?}");
-                assert_eq!(removed[0].role, Role::Text, "{outcome:?}");
+            MarkedDisabled::Pieces { marked, left } => {
+                assert_eq!(marked.len(), 1, "{outcome:?}");
+                assert_eq!(marked[0].role, Role::Text, "{outcome:?}");
                 assert_eq!(left.text, Tally::default(), "{outcome:?}");
                 assert_eq!(left.context.pieces, 1, "{outcome:?}");
             }
-            Removed::Nothing { .. } => panic!("{outcome:?}: nothing went"),
+            MarkedDisabled::Nothing { .. } => panic!("{outcome:?}: nothing marked"),
         }
         assert_eq!(
             texts(&collection),
-            [("context".to_string(), Role::Context)],
-            "{outcome:?}"
+            [
+                ("context".to_string(), Role::Context),
+                ("text".to_string(), Role::Text)
+            ],
+            "{outcome:?}: the text stays"
         );
+        assert!(collection.text_pieces().is_empty(), "{outcome:?}");
         let again = file.load().0;
         assert_eq!(again.tallies().text.pieces, 0, "{outcome:?}: on the disk");
     }
@@ -457,7 +462,7 @@ fn after_a_cancel_an_error_or_no_result_of_post_processing_the_pieces_stay() {
         let taken = collection.text_pieces();
         assert!(matches!(
             collection.dictation_over(&taken, outcome).unwrap(),
-            Removed::Nothing { .. }
+            MarkedDisabled::Nothing { .. }
         ));
         assert_eq!(collection.tallies().text.pieces, 1, "{outcome:?}");
         assert_eq!(file.state().writes, writes, "{outcome:?}: nothing written");
@@ -541,23 +546,33 @@ fn a_piece_collected_while_the_result_is_put_in_stays() {
         .dictation_over(&taken, Outcome::Inserted)
         .unwrap()
     {
-        Removed::Pieces { removed, .. } => {
-            let ids: Vec<String> = removed.into_iter().map(|p| p.id).collect();
-            assert_eq!(ids, [first]);
+        MarkedDisabled::Pieces { marked, .. } => {
+            let ids: Vec<String> = marked.into_iter().map(|p| p.id).collect();
+            assert_eq!(ids, std::slice::from_ref(&first));
         }
-        Removed::Nothing { .. } => panic!("nothing went"),
+        MarkedDisabled::Nothing { .. } => panic!("nothing marked"),
     }
+    // The new text started a new collection: what the dictation took went
+    // (`disabled::mark`), rather than stay disabled beside it.
     let ids: Vec<String> = collection.pieces().into_iter().map(|p| p.id).collect();
-    assert_eq!(ids, [meanwhile, context]);
+    assert_eq!(ids, [meanwhile.clone(), context]);
+    // The next dictation takes the one collected meanwhile.
+    let next: Vec<String> = collection
+        .text_pieces()
+        .pieces()
+        .iter()
+        .map(|p| p.id.clone())
+        .collect();
+    assert_eq!(next, [meanwhile]);
 }
 
 #[test]
-fn a_piece_moved_to_the_context_or_removed_meanwhile_is_not_used_up_again() {
+fn a_piece_moved_to_the_context_or_removed_meanwhile_is_not_disabled() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     let moved = add(&collection, "moved", Role::Text, AT);
     let removed = add(&collection, "removed", Role::Text, AT + 1);
-    let kept = add(&collection, "used", Role::Text, AT + 2);
+    let kept = add(&collection, "disabled", Role::Text, AT + 2);
     let taken = collection.text_pieces();
     collection.move_to(&moved, Role::Context).unwrap();
     collection.remove(&removed).unwrap();
@@ -565,13 +580,20 @@ fn a_piece_moved_to_the_context_or_removed_meanwhile_is_not_used_up_again() {
         .dictation_over(&taken, Outcome::Inserted)
         .unwrap()
     {
-        Removed::Pieces { removed, .. } => {
-            let ids: Vec<String> = removed.into_iter().map(|p| p.id).collect();
+        MarkedDisabled::Pieces { marked, .. } => {
+            let ids: Vec<String> = marked.into_iter().map(|p| p.id).collect();
             assert_eq!(ids, [kept]);
         }
-        Removed::Nothing { .. } => panic!("nothing went"),
+        MarkedDisabled::Nothing { .. } => panic!("nothing marked"),
     }
-    assert_eq!(texts(&collection), [("moved".to_string(), Role::Context)]);
+    assert_eq!(
+        texts(&collection),
+        [
+            ("disabled".to_string(), Role::Text),
+            ("moved".to_string(), Role::Context)
+        ]
+    );
+    assert!(!collection.pieces()[1].disabled, "the moved one is new");
 }
 
 #[test]
@@ -585,19 +607,19 @@ fn a_dictation_without_text_pieces_changes_nothing_however_it_ends() {
         assert!(taken.is_empty());
         assert!(matches!(
             collection.dictation_over(&taken, outcome).unwrap(),
-            Removed::Nothing { .. }
+            MarkedDisabled::Nothing { .. }
         ));
         assert_eq!(file.state().writes, writes, "{outcome:?}");
         assert_eq!(collection.tally().pieces, 1, "{outcome:?}");
     }
 }
 
-/// Used up while the file can't be written (a full disk): they go from
-/// this run all the same, since their text is in and the next dictation
-/// would put them in a second time; the file still holds them for the
-/// next start, and the error says that it wasn't written.
+/// Disabled while the file can't be written (a full disk): they count
+/// as disabled in this run all the same, since their text is in and the next
+/// dictation would put them in a second time; the file still holds them as
+/// new for the next start, and the error says that it wasn't written.
 #[test]
-fn used_up_pieces_that_cant_be_written_go_for_this_run() {
+fn pieces_disabled_that_cant_be_written_are_disabled_for_this_run() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     add(&collection, "context", Role::Context, AT);
@@ -687,14 +709,14 @@ fn after_a_quit_the_file_holds_a_taken_piece_as_free() {
 }
 
 #[test]
-fn a_result_kept_in_history_uses_its_pieces_up() {
+fn a_result_kept_in_history_disables_its_pieces() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     add(&collection, "text", Role::Text, AT);
     let taken = collection.take_at_end(false).text;
     assert!(matches!(
         collection.dictation_over(&taken, Outcome::Kept).unwrap(),
-        Removed::Pieces { .. }
+        MarkedDisabled::Pieces { .. }
     ));
     assert_eq!(collection.tallies().text.pieces, 0);
 }
@@ -734,7 +756,7 @@ fn context_and_text_are_taken_under_one_lock_so_a_moved_piece_counts_once() {
 }
 
 #[test]
-fn pieces_added_while_a_dictation_uses_its_pieces_up_are_never_lost() {
+fn pieces_added_while_a_dictation_disables_its_pieces_are_never_lost() {
     for _ in 0..20 {
         let file = FakeFile::default();
         let (collection, _) = file.load();

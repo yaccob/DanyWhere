@@ -1008,6 +1008,63 @@ fn the_tray_shows_both_numbers_beside_the_icon_or_in_the_tooltip_and_nothing_at_
     }
 }
 
+/// `kept` as disabled text (`context_collection::disabled`).
+fn disabled(id: &str, text: &str, app: Option<&str>) -> crate::context_collection::CollectedPiece {
+    let mut piece = kept(id, text, app, Role::Text);
+    piece.disabled = true;
+    piece
+}
+
+/// Disabled text stays in the menu, in words that say so, a screen
+/// reader's too; the numbers beside the icon count only what goes along
+/// with the next dictation, and nothing shows there where nothing goes.
+#[test]
+fn the_tray_names_disabled_text_in_words_and_counts_only_what_goes_along() {
+    let strings = english();
+    let pieces = [
+        disabled("t1", "abcd", Some("Mail")),
+        kept("c1", "xy", Some("Safari"), Role::Context),
+    ];
+    let mac = tray_count(&pieces, KeyPlatform::Macos, &strings);
+    assert_eq!(mac.title.as_deref(), Some("0 · 1"));
+    assert_eq!(mac.text.line, "Text pieces disabled: 1 · 4 characters");
+    assert_eq!(mac.text.pieces.len(), 1);
+    assert_eq!(mac.text.pieces[0].label, "Text piece disabled: Mail · abcd");
+    assert!(mac.text.can_clear && mac.can_remove);
+    let windows = tray_count(&pieces, KeyPlatform::Windows, &strings);
+    assert_eq!(windows.tooltip.as_deref(), Some("Text: 0 · Context: 1"));
+    // Disabled text alone: nothing beside the icon, the menu still has it.
+    for platform in PLATFORMS {
+        let alone = tray_count(&pieces[..1], platform, &strings);
+        assert_eq!(alone.title, None, "{platform:?}");
+        assert_eq!(alone.tooltip, None, "{platform:?}");
+        assert_eq!(alone.text.pieces.len(), 1);
+        assert!(alone.can_remove && alone.text.can_clear);
+    }
+    // Beside new text (taken by a dictation while new text came): the line
+    // counts the new, each disabled piece says it is.
+    let mixed = [
+        disabled("t1", "abcd", Some("Mail")),
+        kept("t2", "efg", Some("Notes"), Role::Text),
+    ];
+    let shown = tray_count(&mixed, KeyPlatform::Linux, &strings);
+    assert_eq!(shown.title.as_deref(), Some("1 · 0"));
+    assert_eq!(shown.text.line, "Text: 1 · 3 characters");
+    assert_eq!(
+        shown.text.pieces[0].label,
+        "Text piece disabled: Mail · abcd"
+    );
+    assert_eq!(shown.text.pieces[1].label, "Text: Notes · efg");
+    // In German.
+    let german = crate::tray_i18n::get_tray_translations(Some("de".to_string()));
+    let de = tray_count(&pieces, KeyPlatform::Macos, &german);
+    assert_eq!(
+        de.text.pieces[0].label,
+        "Textbaustein deaktiviert: Mail · abcd"
+    );
+    assert_eq!(de.text.line, "Textbausteine deaktiviert: 1 · 4 Zeichen");
+}
+
 #[test]
 fn the_menu_lists_each_collections_pieces_with_their_beginning_and_the_rest_on_the_page() {
     let strings = english();
@@ -1445,7 +1502,14 @@ fn the_same_old_selection_is_compared_within_the_collection_the_key_fills() {
 
 /// A store with the pieces' shortcuts but without "Add to Text".
 fn store_before_add_to_text(change: impl FnOnce(&mut AppSettings)) -> serde_json::Value {
-    let mut s = crate::settings::get_default_settings();
+    store_before_add_to_text_of(crate::settings::get_default_settings(), change)
+}
+
+/// [`store_before_add_to_text`] made of `s`, a new installation's settings.
+fn store_before_add_to_text_of(
+    mut s: AppSettings,
+    change: impl FnOnce(&mut AppSettings),
+) -> serde_json::Value {
     crate::profiles::ensure_profiles(&mut s);
     s.bindings.remove(ADD_TEXT_BINDING);
     change(&mut s);
@@ -1460,17 +1524,31 @@ fn text_keys() -> String {
 
 #[test]
 fn a_store_from_before_gets_add_to_text_with_its_combination() {
-    let s = crate::settings::load(&MemoryFile::holding(store_before_add_to_text(|_| {})));
-    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, text_keys());
-    assert_eq!(s.bindings[ADD_TEXT_BINDING].default_binding, text_keys());
-    // "Add to Context" keeps its keys.
-    assert_eq!(s.bindings[ADD_BINDING].current_binding, add_keys());
-    for values in s
-        .default_values
-        .iter()
-        .chain(s.profiles.iter().map(|p| &p.values))
-    {
-        assert!(!values.bindings.contains_key(ADD_TEXT_BINDING));
+    // On each system, where a selection can be read there and where not.
+    for (platform, reads) in PLATFORMS.into_iter().flat_map(|p| [(p, true), (p, false)]) {
+        let facts = SystemFacts {
+            selection_on_request: Some(reads),
+            ..facts_on(platform)
+        };
+        let new = crate::settings::get_default_settings_for(&facts);
+        let stored = store_before_add_to_text_of(new, |_| {});
+        let s = crate::settings::loaded_for(&facts, stored);
+        let at = format!("{platform:?}, reads {reads}");
+        let keys = |factory: String| if reads { factory } else { String::new() };
+        let text_keys = keys(factory_add_text_keys(platform));
+        let add_text = &s.bindings[ADD_TEXT_BINDING];
+        assert_eq!(add_text.current_binding, text_keys, "{at}");
+        assert_eq!(add_text.default_binding, text_keys, "{at}");
+        // "Add to Context" keeps its keys.
+        let add_keys = keys(factory_add_keys(platform));
+        assert_eq!(s.bindings[ADD_BINDING].current_binding, add_keys, "{at}");
+        for values in s
+            .default_values
+            .iter()
+            .chain(s.profiles.iter().map(|p| &p.values))
+        {
+            assert!(!values.bindings.contains_key(ADD_TEXT_BINDING), "{at}");
+        }
     }
 }
 
@@ -1707,6 +1785,80 @@ fn removing_the_newest_counts_what_is_left_in_its_own_collection() {
             role: Role::Text,
         }
     );
+}
+
+/// Disables every text piece of `host`'s collection, as a dictation whose
+/// result went in does (`context_collection::disabled`).
+fn disable_text(host: &FakeHost) {
+    let collection = host.collection.as_ref().unwrap();
+    let taken = collection.take_at_end(false);
+    collection
+        .dictation_over(&taken.text, crate::context_collection::Outcome::Inserted)
+        .unwrap();
+}
+
+/// Disabled text pieces are pieces for the keys that remove: "Remove All
+/// Pieces" takes them too and counts them, "Remove Last Piece" counts them
+/// among what is left of its role.
+#[test]
+fn the_removing_keys_count_and_take_disabled_text_pieces() {
+    let host = FakeHost::new().answering(vec![
+        selected("t1", Some("Pages")),
+        selected("t2", Some("Pages")),
+        selected("c1", Some("Mail")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    // t2 goes; t1 is left, disabled.
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Pages".to_string()),
+            chars: 2,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    press(ContextKey::Add, &host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 2 }
+    );
+    assert!(host.pieces().is_empty());
+    // With disabled text alone, too.
+    let host = FakeHost::new().answering(vec![selected("t1", Some("Pages"))]);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 1 }
+    );
+    assert!(host.pieces().is_empty());
+}
+
+/// The same text collected again while it lies there disabled is new text,
+/// not one already added: it replaces the disabled one and goes along with
+/// the next dictation.
+#[test]
+fn the_same_text_collected_again_while_it_lies_disabled_is_new_text() {
+    let host = FakeHost::new().keeping_old_selections().answering(vec![
+        selected("Seite", Some("Chrome")),
+        selected("Seite", Some("Chrome")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    assert!(matches!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::Added {
+            role: Role::Text,
+            pieces: 1,
+            ..
+        }
+    ));
+    let pieces = host.pieces();
+    assert_eq!(pieces.len(), 1);
+    assert!(!pieces[0].disabled);
 }
 
 #[test]

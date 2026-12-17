@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     recording_place INTEGER,
     text_place INTEGER,
     text_checksum INTEGER,
+    last_text INTEGER,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -45,11 +46,14 @@ END;
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 4] = [
+const LATER_COLUMNS: [(&str, &str); 5] = [
     ("piece_id", "TEXT"),
     ("recording_place", "INTEGER"),
     ("text_place", "INTEGER"),
     ("text_checksum", "INTEGER"),
+    // Whether the pieces went as the text worked on last
+    // (`EntryTextPieces::last_text`); `NULL`: not, as before it was known.
+    ("last_text", "INTEGER"),
 ];
 
 /// Creates the table and its trigger where they are missing, and adds the
@@ -89,8 +93,8 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_place, text_place, text_checksum)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                      piece_id, recording_place, text_place, text_checksum, last_text)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 params![
                     id,
                     position as i64,
@@ -101,7 +105,8 @@ pub fn record_entry_text_pieces(
                     piece.piece_id,
                     piece.recording_place,
                     piece.text_place,
-                    piece.text_checksum
+                    piece.text_checksum,
+                    pieces.last_text.then_some(1_i64)
                 ],
             )?;
         }
@@ -114,10 +119,11 @@ pub fn record_entry_text_pieces(
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
         "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place,
-                text_checksum
+                text_checksum, last_text
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
+    let mut last_text = false;
     let pieces = stmt
         .query_map([id], |row| {
             Ok((
@@ -131,18 +137,22 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                     text_checksum: row.get(7)?,
                 },
                 row.get::<_, i64>(3)?,
+                row.get::<_, Option<i64>>(8)?
+                    .is_some_and(|value| value != 0),
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?
         .into_iter()
-        .map(|(piece, from)| {
+        .map(|(piece, from, last)| {
             spoken_from_ms = from;
+            last_text |= last;
             piece
         })
         .collect();
     Ok(EntryTextPieces {
         pieces,
         spoken_from_ms,
+        last_text,
     })
 }
 
