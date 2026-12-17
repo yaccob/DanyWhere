@@ -1184,6 +1184,8 @@ const showWithProviders = async (entries: HistoryEntry[]) => {
   answerHistory(entries);
   return renderPage(<HistorySettings />, {
     settings: settingsWith({
+      // The profile the versions name, still there under its name of then.
+      profiles: [{ id: "profile_1795300000001", name: "Arbeit" }],
       app: {
         post_process_providers: [ANTHROPIC],
       } as unknown as Partial<AppSettings>,

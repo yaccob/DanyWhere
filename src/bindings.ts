@@ -1344,7 +1344,8 @@ async getServerModels() : Promise<ServerModel[]> {
 },
 /**
  * DanyWhere: what the page Server says of the link to the server of the
- * kind the settings choose: where it stands and what the server offers.
+ * kind the settings choose: where it stands and what the server offers;
+ * the page Models asks it as well, so that it looks at the server too.
  */
 async getServerState() : Promise<ServerState> {
     return await TAURI_INVOKE("get_server_state");
@@ -1904,7 +1905,8 @@ async deleteModel(modelId: string) : Promise<Result<null, string>> {
 },
 /**
  * DanyWhere: who dictates with speech model `model_id` (the defaults and
- * the profiles with it as their own), so that deleting it can name them.
+ * the profiles with it as their own), so that deleting it can name them,
+ * and whether the server in use keeps the choice.
  */
 async speechModelUsers(modelId: string) : Promise<ModelUsers> {
     return await TAURI_INVOKE("speech_model_users", { modelId });
@@ -2368,6 +2370,19 @@ async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> 
 async countHistorySearchMatches(query: HistorySearchQuery) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("count_history_search_matches", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The profiles History's entries name, each once, with the name its newest
+ * entry keeps and when that was made, newest first: History's choice
+ * "Profile" lists those the settings no longer have as deleted.
+ */
+async getHistoryProfiles() : Promise<Result<KnownProfile[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_history_profiles") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4232,7 +4247,12 @@ title?: string;
  * profile that takes the app as the place of earlier dictations gets
  * its context from (`dictation_context::ContextScope::App`).
  */
-same_app?: string | null }
+same_app?: string | null; 
+/**
+ * DanyWhere: only entries whose dictation ended in this profile, by
+ * its id (History's choice "Profile"), or only those that keep none.
+ */
+profile?: ProfileFilter | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.
@@ -4557,6 +4577,16 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * DanyWhere: a profile History's entries name, for the choice "Profile":
+ * its id, the name its newest entry with a name keeps (empty where none
+ * has one), and when its newest entry was made.
+ */
+export type KnownProfile = { id: string; name: string; 
+/**
+ * The newest entry's time, in seconds since the Unix epoch.
+ */
+last_at: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
@@ -5635,6 +5665,24 @@ own_entries?: Partial<{ [key in string]: OwnEntries }> }
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */
 export type ProfileField = { name: string; kind: FieldKind }
+/**
+ * DanyWhere: History's choice "Profile" (way A of the design "Den Verlauf
+ * nach Profil filtern"; user, 2026-12-17): an entry counts for the profile
+ * its dictation ended in (`DictationRecord::profile`), by its id, never
+ * for one a later post-processing ran in. The defaults count by their id,
+ * `profiles::DEFAULT_PROFILE_ID`. A renamed profile keeps its entries; one
+ * read in again from a file has a new id and none of its predecessor's.
+ */
+export type ProfileFilter = 
+/**
+ * The entries whose dictation ended in the profile `id`.
+ */
+{ kind: "profile"; id: string } | 
+/**
+ * The entries that keep no profile: from before entries kept one
+ * (2026-12-06), and a transcribed file's.
+ */
+{ kind: "without" }
 /**
  * What the overlay shows about choosing the profile by application, as a
  * glyph before the profile's name: nothing while no application is assigned

@@ -325,6 +325,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
   "components/settings/ThemeSelector.tsx": { count: 1, tested: "here" },
   "components/settings/TypingTool.tsx": { count: 1, tested: "here" },
   "components/settings/WordLists.tsx": { count: 2, tested: "here" },
+  "components/settings/history/HistorySearchBar.tsx": {
+    count: 1,
+    tested: "components/settings/history/HistoryProfileFilter.test.tsx",
+  },
   "components/settings/application/ServerSettings.tsx": {
     count: 1,
     tested: "components/settings/application/ServerSettings.test.tsx",

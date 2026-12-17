@@ -20,7 +20,9 @@
 //! went ([`record_entry_delivered`]); a failed request of History's once
 //! it ended ([`add_failed_request`]). An entry whose failure was kept
 //! before `failed_requests` was reads as what the failure's reason tells
-//! (`FailedRequest::inferred`). History's search doesn't look into them.
+//! (`FailedRequest::inferred`). History's search looks into the profile
+//! alone, by its id, for its choice "Profile" (`history_query`), and into
+//! none of the others.
 
 use anyhow::Result;
 use rusqlite::{params, Connection};

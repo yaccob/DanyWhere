@@ -753,4 +753,127 @@ mod tests {
         assert!(!history.opened().0, "not made up for later");
         assert_eq!(history.keep_recordings_without_entry().unwrap(), vec![]);
     }
+
+    // ---- DanyWhere: the index of History's choice "Profile" -------------
+
+    /// A History in `dir` as a build before the choice "Profile" left it:
+    /// three entries of profile "Work", the middle one's `versions` a
+    /// post-processing's whole request, longer than many pages, and no
+    /// index of the profile; its ids.
+    fn history_without_profile_index(dir: &Path) -> Vec<i64> {
+        let history =
+            HistoryManager::open(dir, Arc::new(RecordingSink::default()), limit()).unwrap();
+        let mut ids = Vec::new();
+        for (n, versions) in [
+            ("1", "[]".to_string()),
+            ("2", format!("[\"{}\"]", "V".repeat(200_000))),
+            ("3", "[]".to_string()),
+        ] {
+            let entry = history
+                .save_entry(
+                    format!("handy-170000000{n}.opus"),
+                    format!("dictation {n}"),
+                    false,
+                    None,
+                    danywhere_core::history_entry::TranscribedWith::default(),
+                )
+                .unwrap();
+            let conn = history.get_connection().unwrap();
+            conn.execute(
+                "UPDATE transcription_history SET versions = ?1, \
+                 dictation_profile = '{\"id\":\"profile_1795300000001\",\"name\":\"Work\"}' \
+                 WHERE id = ?2",
+                rusqlite::params![versions, entry.id],
+            )
+            .unwrap();
+            ids.push(entry.id);
+        }
+        let conn = history.get_connection().unwrap();
+        conn.execute_batch("DROP INDEX IF EXISTS transcription_history_by_profile")
+            .unwrap();
+        ids
+    }
+
+    /// Breaks the chain of overflow pages that hold the long `versions`:
+    /// the first page of nothing but its `V`s points past the file's end.
+    fn break_an_overflow_page(db: &Path) {
+        let mut bytes = fs::read(db).unwrap();
+        let page_size = Connection::open(db)
+            .unwrap()
+            .pragma_query_value(None, "page_size", |row| row.get::<_, i64>(0))
+            .unwrap() as usize;
+        let page = bytes
+            .chunks(page_size)
+            .position(|page| page.len() == page_size && page[4..].iter().all(|b| *b == b'V'))
+            .expect("an overflow page of the long versions");
+        bytes[page * page_size..page * page_size + 4]
+            .copy_from_slice(&0x7fff_ffffu32.to_be_bytes());
+        fs::write(db, bytes).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_entry_leaves_history_open_where_the_profile_index_cant_be_made() {
+        let dir = tempfile::tempdir().unwrap();
+        let ids = history_without_profile_index(dir.path());
+        let db = dir.path().join("history.db");
+        break_an_overflow_page(&db);
+
+        let (history, start, notices) = recover(dir.path(), quick());
+
+        assert_eq!(start, HistoryStart::Opened, "the same file, opened");
+        assert_eq!(files_in(dir.path()), vec!["history.db", "recordings"]);
+        assert_eq!(notices.take(), vec![], "nothing set aside");
+        let conn = history.get_connection().unwrap();
+        for id in [ids[0], ids[2]] {
+            let entry = HistoryManager::entry_with_conn(&conn, id).expect("the others read");
+            assert_eq!(entry.id, id);
+        }
+        let new = history
+            .save_entry(
+                "handy-1700000009.opus".to_string(),
+                "a new dictation".to_string(),
+                false,
+                None,
+                danywhere_core::history_entry::TranscribedWith::default(),
+            )
+            .expect("a new one is saved");
+        assert!(HistoryManager::entry_with_conn(&conn, new.id).is_ok());
+        // Without its index the choice reads the rows: the damaged one may
+        // fail it, as an error and nothing worse.
+        let _ = crate::history_query::history_profiles(&history);
+        let _ = crate::history_query::search_count(
+            &history,
+            &danywhere_core::history_search::HistorySearchQuery {
+                profile: Some(danywhere_core::history_search::ProfileFilter::Profile {
+                    id: "profile_1795300000001".to_string(),
+                }),
+                ..Default::default()
+            },
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_history_that_cant_be_written_opens_without_the_profile_index() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let ids = history_without_profile_index(dir.path());
+        let db = dir.path().join("history.db");
+        fs::set_permissions(&db, fs::Permissions::from_mode(0o400)).unwrap();
+
+        let (history, start, notices) = recover(dir.path(), quick());
+
+        fs::set_permissions(&db, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(start, HistoryStart::Opened);
+        assert_eq!(notices.take(), vec![]);
+        assert_eq!(entries(&history), 3);
+        let conn = history.get_connection().unwrap();
+        assert!(HistoryManager::entry_with_conn(&conn, ids[1]).is_ok());
+        assert_eq!(
+            crate::history_query::history_profiles(&history)
+                .expect("read from the rows")
+                .len(),
+            1
+        );
+    }
 }

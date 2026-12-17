@@ -4,7 +4,9 @@
 // words; since V5 (2026-12-03) also the filters ★, ✨ and "with an
 // instruction", which the backend applies too. The app and the title are two
 // fields since sidecar qa 2026-12-08_1554 (part D): each looks at its own
-// part, and nothing at the line "App – Title" as a whole.
+// part, and nothing at the line "App – Title" as a whole. Beside the app
+// stands the choice "Profile" (`profileChoice.ts`), which narrows with the
+// fields and the filters.
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,6 +26,12 @@ import {
   type PatternField,
   type SearchFields,
 } from "./historySearch";
+import { Dropdown } from "../../ui/Dropdown";
+import {
+  choiceOfValue,
+  valueOfChoice,
+  type ProfileOption,
+} from "./profileChoice";
 
 const Toggle: React.FC<{
   active: boolean;
@@ -100,12 +108,16 @@ const Field: React.FC<{
 };
 
 /** The search fields; `invalid` marks the field whose regular expression
- * doesn't compile. */
+ * doesn't compile. `profiles`: the choice "Profile"'s entries after "All
+ * profiles"; `onProfilesOpen`: its list opens, so the profiles History
+ * knows are read again. */
 export const HistorySearchBar: React.FC<{
   fields: SearchFields;
   onChange: (fields: SearchFields) => void;
   invalid: PatternField | null;
-}> = ({ fields, onChange, invalid }) => {
+  profiles: ProfileOption[];
+  onProfilesOpen?: () => void;
+}> = ({ fields, onChange, invalid, profiles, onProfilesOpen }) => {
   const { t } = useTranslation();
   const set = (change: Partial<SearchFields>) =>
     onChange({ ...fields, ...change });
@@ -152,6 +164,19 @@ export const HistorySearchBar: React.FC<{
           title={t("settings.history.search.appTooltip")}
           invalid={invalid === "app"}
           icon={<AppWindow width={14} height={14} />}
+        />
+        <Dropdown
+          className="flex-[1_1_9rem] min-w-0"
+          compact
+          ariaLabel={t("settings.history.search.profile")}
+          options={[
+            { value: "", label: t("settings.history.search.profileAll") },
+            ...profiles.map(({ value, label }) => ({ value, label })),
+          ]}
+          selectedValue={valueOfChoice(fields.profile)}
+          onSelect={(value) => set({ profile: choiceOfValue(value) })}
+          onOpen={onProfilesOpen}
+          placeholder={t("settings.history.search.profile")}
         />
         <Field
           className="flex-[1_1_10rem]"
