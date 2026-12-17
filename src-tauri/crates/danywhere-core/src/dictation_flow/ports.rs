@@ -61,6 +61,20 @@ pub struct Recording {
 /// 200 ms and more.
 pub const LEAST_VOICE_MS: usize = 150;
 
+/// DanyWhere: the least voice left of a section once the app's own sound
+/// is taken out for it to count as said: [`LEAST_VOICE_MS`] less one
+/// detector frame (16 ms), which the fit takes of a word said into the
+/// sound. A quiet "Ja." the detector heard for 160 ms alone kept 144 ms
+/// beside the start sound; the start sound alone left at most 128 ms, and
+/// that only with a strong echo (2026-12-17).
+pub const LEAST_VOICE_BESIDE_OWN_SOUND_MS: usize = LEAST_VOICE_MS - 16;
+
+/// DanyWhere: how far past the app's own sound's end the voice it sets off
+/// in the detector may reach: the detector's memory and a room's echo.
+/// The sound accounts for at most its own length and this
+/// (`danywhere-audio`'s `own_sound::voice_of`).
+pub const OWN_SOUND_ECHO_MS: usize = 1_000;
+
 /// DanyWhere: what was heard in the text section before a spoken
 /// instruction's key ([`Recording::heard_before_instruction`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,18 +128,97 @@ impl Recording {
         if !judged && (self.speech || timeline.voiced_samples().is_some()) {
             return HeardBefore::NotJudged;
         }
-        let voiced = if self.speech {
-            timeline.voiced_samples().unwrap_or(0)
-        } else {
-            0
-        };
-        let voice_ms = voiced * 1000 / crate::piece_cuts::SAMPLE_RATE;
+        let voice_ms = self.voice_ms();
         if voice_ms >= LEAST_VOICE_MS {
             HeardBefore::Speech
         } else {
             HeardBefore::Pause { voice_ms }
         }
     }
+
+    /// DanyWhere: how many milliseconds of it the detector heard a voice in.
+    fn voice_ms(&self) -> usize {
+        let voiced = if self.speech {
+            self.timeline.voiced_samples().unwrap_or(0)
+        } else {
+            0
+        };
+        voiced * 1000 / crate::piece_cuts::SAMPLE_RATE
+    }
+
+    /// DanyWhere: [`heard_before_instruction`](Self::heard_before_instruction)
+    /// with `of_sound` milliseconds of its voice the app's own sound
+    /// accounts for ([`Transcribe::voice_of_own_sound`]; `None`: nothing
+    /// to take out): speech only where the voice left still holds
+    /// [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`]. The start sound from the loudspeaker alone held
+    /// up to a second of "voice" (2026-12-17), a short word holds 200 ms
+    /// and more of its own.
+    pub fn heard_beside_own_sound(&self, of_sound: Option<usize>) -> HeardBefore {
+        match (self.heard_before_instruction(), of_sound) {
+            (HeardBefore::Speech, Some(of_sound)) => {
+                let voice_ms = self.voice_ms().saturating_sub(of_sound);
+                if voice_ms >= LEAST_VOICE_BESIDE_OWN_SOUND_MS {
+                    HeardBefore::Speech
+                } else {
+                    HeardBefore::Pause { voice_ms }
+                }
+            }
+            (heard, _) => heard,
+        }
+    }
+
+    /// DanyWhere: whether the app's own sound, `sound_ms` long, could
+    /// account for so much of the voice heard in it that less than
+    /// [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`] is left: only where a detector
+    /// heard a voice, and less of it than the sound with its echo
+    /// ([`OWN_SOUND_ECHO_MS`]) and a word. Elsewhere the answer is clear
+    /// without looking for the sound.
+    pub fn could_be_only_own_sound(&self, sound_ms: usize) -> bool {
+        self.speech
+            && self.timeline.judged_by_detector()
+            && self.voice_ms() < sound_ms + OWN_SOUND_ECHO_MS + LEAST_VOICE_BESIDE_OWN_SOUND_MS
+    }
+
+    /// DanyWhere: whether a voice was heard in a spoken instruction's
+    /// section ([`speech`](Self::speech)) that isn't the app's own
+    /// instruction sound, with `of_sound` as for
+    /// [`heard_beside_own_sound`](Self::heard_beside_own_sound): where the
+    /// sound accounts for all but less than
+    /// [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`], only the
+    /// sound was heard, and Whisper would make an instruction up from it.
+    /// Without voice activity detection only a level judged it, and the
+    /// sound isn't asked about, as a pause isn't
+    /// ([`HeardBefore::NotJudged`]).
+    pub fn speech_beside_own_sound(&self, of_sound: Option<usize>) -> bool {
+        match of_sound {
+            Some(of_sound) if self.speech && self.timeline.judged_by_detector() => {
+                self.voice_ms().saturating_sub(of_sound) >= LEAST_VOICE_BESIDE_OWN_SOUND_MS
+            }
+            _ => self.speech,
+        }
+    }
+}
+
+/// DanyWhere: how many milliseconds of the voice in `recording` the app's
+/// own `sound` accounts for ([`Transcribe::voice_of_own_sound`]), asked
+/// only where the sound could account for nearly all of it
+/// ([`Recording::could_be_only_own_sound`]): a section with more voice is
+/// speech whatever the sound did, and neither its file is decoded nor the
+/// section filtered. `None`: not asked, or nothing to take out.
+pub fn own_sound_voice<P: Transcribe + ?Sized>(
+    ports: &P,
+    recording: &Recording,
+    sound: crate::sound_type::SoundType,
+    settings: &AppSettings,
+) -> Option<usize> {
+    if !recording.speech || !recording.timeline.judged_by_detector() {
+        return None;
+    }
+    let sound_ms = ports.own_sound_ms(sound, settings)?;
+    if !recording.could_be_only_own_sound(sound_ms) {
+        return None;
+    }
+    ports.voice_of_own_sound(&recording.samples, sound, settings)
 }
 
 /// DanyWhere: how a recording failed before the user ended it, so what it
@@ -171,6 +264,36 @@ pub trait Transcribe {
     /// section; `stop_recording` later gives the instruction. No sound, no
     /// change to the mute. `None`: no recording of `binding_id` to cut.
     fn split_recording(&self, binding_id: &str) -> Option<Recording>;
+    /// DanyWhere: how many milliseconds of the voice the recording's own
+    /// detector hears in `samples`, a section of this dictation's
+    /// recording, the app's own `sound` accounts for, as the dictation's
+    /// `settings` play it (its file and pitch): the microphone hears it
+    /// from the loudspeaker, and the detector takes a marimba stroke for a
+    /// voice (`danywhere-audio`'s `own_sound`). `None`: no such sound plays
+    /// (sounds off), its file can't be read, it wasn't heard, or the
+    /// detector failed; the detector's word stands then
+    /// ([`Recording::heard_beside_own_sound`]). The recording itself stays
+    /// as it is. Asked only through [`own_sound_voice`], where
+    /// [`own_sound_ms`](Self::own_sound_ms) leaves it open.
+    fn voice_of_own_sound(
+        &self,
+        _samples: &[f32],
+        _sound: crate::sound_type::SoundType,
+        _settings: &AppSettings,
+    ) -> Option<usize> {
+        None
+    }
+    /// DanyWhere: how long, in milliseconds, the app's own `sound` plays
+    /// as the dictation's `settings` play it, read without decoding it;
+    /// `None` where no such sound plays or its length can't be read, and
+    /// the sound is then never looked for.
+    fn own_sound_ms(
+        &self,
+        _sound: crate::sound_type::SoundType,
+        _settings: &AppSettings,
+    ) -> Option<usize> {
+        None
+    }
     /// DanyWhere: transcribes the text section of a cut recording as
     /// [`transcribe`](Self::transcribe) does (the live decode's result when
     /// it has one, which ended at the cut), but keeps the model loaded: the
@@ -763,6 +886,72 @@ mod tests {
         assert!(heard.is_transcribed());
         assert!(!heard.said(""), "the model wrote nothing");
         assert!(heard.said("Ja."));
+    }
+
+    /// The start sound from the loudspeaker held 640 ms of "voice": where
+    /// it accounts for all of it, or all but less than a word, it is a
+    /// pause; what is left of a word said into it stays speech, to the
+    /// millisecond of [`LEAST_VOICE_BESIDE_OWN_SOUND_MS`]. Without a sound to take out
+    /// (`None`), the detector's word stands.
+    #[test]
+    fn the_own_sound_taken_out_leaves_a_pause_or_the_word_said_into_it() {
+        let sound = section(81, 20..60, false);
+        assert_eq!(sound.heard_before_instruction(), HeardBefore::Speech);
+        for (of_sound, heard) in [
+            (Some(640), HeardBefore::Pause { voice_ms: 0 }),
+            (Some(700), HeardBefore::Pause { voice_ms: 0 }),
+            (Some(507), HeardBefore::Pause { voice_ms: 133 }),
+            // A word said into the sound loses a frame's voice to the fit.
+            (Some(506), HeardBefore::Speech),
+            (Some(491), HeardBefore::Speech),
+            (Some(0), HeardBefore::Speech),
+            (None, HeardBefore::Speech),
+        ] {
+            assert_eq!(
+                sound.heard_beside_own_sound(of_sound),
+                heard,
+                "{of_sound:?}"
+            );
+        }
+        // A pause stays one, and a section no detector judged isn't asked.
+        let click = section(81, 40..44, false);
+        assert_eq!(
+            click.heard_beside_own_sound(Some(0)),
+            HeardBefore::Pause { voice_ms: 64 }
+        );
+        let unjudged = section(81, 0..0, true);
+        assert_eq!(
+            unjudged.heard_beside_own_sound(Some(1_000)),
+            HeardBefore::NotJudged
+        );
+    }
+
+    /// The sound, 520 ms with its 1000 ms of echo, can account for a
+    /// section's voice only up to 1653 ms, less a word: from there on the
+    /// section is speech whatever the sound did, and it isn't looked for.
+    /// Nothing heard, or no detector, isn't looked for either.
+    #[test]
+    fn only_a_voice_the_sound_could_hold_is_looked_at() {
+        // 103 frames of 16 ms: 1648 ms; 104: 1664 ms.
+        assert!(section(300, 103..206, false).could_be_only_own_sound(520));
+        assert!(!section(300, 103..207, false).could_be_only_own_sound(520));
+        assert!(section(300, 103..207, false).could_be_only_own_sound(600));
+        assert!(!section(81, 0..0, false).could_be_only_own_sound(520));
+        assert!(!section(81, 20..40, true).could_be_only_own_sound(520));
+    }
+
+    /// The instruction's section with only its sound in it holds no
+    /// instruction; one said into the sound does.
+    #[test]
+    fn the_instruction_sound_alone_is_no_speech() {
+        let sound = section(81, 20..60, false);
+        assert!(sound.speech_beside_own_sound(None));
+        assert!(!sound.speech_beside_own_sound(Some(640)));
+        assert!(!sound.speech_beside_own_sound(Some(507)));
+        assert!(sound.speech_beside_own_sound(Some(506)));
+        let nothing = section(81, 0..0, false);
+        assert!(!nothing.speech_beside_own_sound(None));
+        assert!(!nothing.speech_beside_own_sound(Some(0)));
     }
 
     /// Speech the detector heard counts as said, whatever the model made of

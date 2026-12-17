@@ -405,8 +405,11 @@ impl Sink for CaptureSink {
         // judge any (its warm-up) count by their level, as without a
         // detector, but only where the first frame it judged was already
         // voice: else a short word right at the start, which only the
-        // prefill holds, would count as a pause, while the start sound
-        // from a loudspeaker followed by silence would count as a word.
+        // prefill holds, would count as a pause, while a click in the
+        // warm-up followed by silence would count as a word. (The start
+        // sound reaches the microphone only at the warm-up's end, 210 to
+        // 250 ms in, and the detector takes it for a voice for longer:
+        // the flow asks `own_sound` about it.)
         // The prefill's frames end with this one, one after the other.
         let onset_first = (frame_index + 1).checked_sub((kept.end - voice_from).div_ceil(frame));
         let unjudged =

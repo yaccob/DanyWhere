@@ -159,6 +159,15 @@ pub struct Script {
     /// DanyWhere: what cutting the recording for a spoken instruction gives
     /// (the text section); `None`: nothing to cut.
     pub split: Option<Recording>,
+    /// DanyWhere: how many milliseconds of a section's voice the app's
+    /// own sound accounts for (`Transcribe::voice_of_own_sound`), per
+    /// sound; a sound not named here gives `None`.
+    pub own_sound_voice: Vec<(danywhere_core::sound_type::SoundType, usize)>,
+    /// DanyWhere: how often `Transcribe::voice_of_own_sound` was asked.
+    pub own_sound_asked: usize,
+    /// DanyWhere: how long the app's own sounds play
+    /// (`Transcribe::own_sound_ms`): the marimba's half a second.
+    pub own_sound_ms: Option<usize>,
     /// The language the text section was transcribed in.
     pub text_language: Option<LanguageDecision>,
     /// Holds the text section's transcription until opened.
@@ -313,6 +322,9 @@ impl Default for Script {
             input_method_insert: inserted(),
             app_to_restart: None,
             split: None,
+            own_sound_voice: Vec::new(),
+            own_sound_asked: 0,
+            own_sound_ms: Some(520),
             text_language: None,
             hold_text_section: None,
             hold_transcription: None,
@@ -580,6 +592,12 @@ impl FakePorts {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
+    }
+
+    /// DanyWhere: how often the app's own sound was looked for in a
+    /// section (`Transcribe::voice_of_own_sound`).
+    pub fn own_sound_asked(&self) -> usize {
+        self.script().own_sound_asked
     }
 
     /// DanyWhere: how each dictation with text pieces ended for them, in
@@ -1016,6 +1034,29 @@ impl Transcribe for FakePorts {
     fn split_recording(&self, _binding_id: &str) -> Option<Recording> {
         self.record(Event::SplitRecording);
         self.script().split.clone()
+    }
+
+    fn voice_of_own_sound(
+        &self,
+        _samples: &[f32],
+        sound: danywhere_core::sound_type::SoundType,
+        _settings: &AppSettings,
+    ) -> Option<usize> {
+        let mut script = self.script();
+        script.own_sound_asked += 1;
+        script
+            .own_sound_voice
+            .iter()
+            .find(|(played, _)| *played == sound)
+            .map(|(_, left)| *left)
+    }
+
+    fn own_sound_ms(
+        &self,
+        _sound: danywhere_core::sound_type::SoundType,
+        _settings: &AppSettings,
+    ) -> Option<usize> {
+        self.script().own_sound_ms
     }
 
     /// The script's transcript, once its gate is open.

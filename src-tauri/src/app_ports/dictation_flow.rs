@@ -150,6 +150,32 @@ impl Transcribe for AppPorts {
         })
     }
 
+    fn voice_of_own_sound(
+        &self,
+        samples: &[f32],
+        sound: danywhere_core::sound_type::SoundType,
+        settings: &AppSettings,
+    ) -> Option<usize> {
+        let played = danywhere_audio::audio_feedback::played_samples(
+            &self.app.state::<AppPaths>(),
+            settings,
+            sound,
+        )?;
+        danywhere_audio::own_sound::voice_of(samples, &played)
+    }
+
+    fn own_sound_ms(
+        &self,
+        sound: danywhere_core::sound_type::SoundType,
+        settings: &AppSettings,
+    ) -> Option<usize> {
+        danywhere_audio::audio_feedback::played_length_ms(
+            &self.app.state::<AppPaths>(),
+            settings,
+            sound,
+        )
+    }
+
     fn transcribe_text_section(
         &self,
         samples: Vec<f32>,

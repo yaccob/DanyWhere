@@ -89,6 +89,10 @@ pub struct TextTranscription {
     /// DanyWhere: what was heard in it; only speech, or a section no
     /// detector judged, is transcribed.
     heard: super::ports::HeardBefore,
+    /// DanyWhere: whether [`heard`](Self::heard) is a pause only because
+    /// the app's own start sound was taken out: the detector took it for
+    /// speech.
+    pause_of_own_sound: bool,
     /// `None`: the section holds no speech, nothing runs.
     task: Option<crate::runtime::JoinHandle<anyhow::Result<Transcription>>>,
     ready: Arc<AtomicBool>,
@@ -121,7 +125,23 @@ impl TextTranscription {
         // it, is no dictation: no model hears it, here, on a server or in
         // the live decode. Its audio stays for History, as every
         // dictation's does, so that "Transcribe Again" can still hear it.
-        let heard = recording.heard_before_instruction();
+        // DanyWhere: the start sound from the loudspeaker is no voice: where
+        // the detector heard speech, it is asked how much of it the sound
+        // accounts for. Here, after the cut and the instruction's sound, so
+        // that neither waits for it.
+        let detector_heard = recording.heard_before_instruction();
+        let heard = match detector_heard {
+            super::ports::HeardBefore::Speech => {
+                recording.heard_beside_own_sound(super::ports::own_sound_voice(
+                    ports,
+                    &recording,
+                    crate::sound_type::SoundType::Start,
+                    &settings,
+                ))
+            }
+            heard => heard,
+        };
+        let pause_of_own_sound = heard != detector_heard;
         if let super::ports::HeardBefore::Pause { voice_ms } = heard {
             log::info!(
                 "The text section before the instruction isn't transcribed: {} ms long, \
@@ -139,6 +159,7 @@ impl TextTranscription {
             return Self {
                 recording,
                 heard,
+                pause_of_own_sound,
                 task: None,
                 ready,
                 discarded,
@@ -167,6 +188,7 @@ impl TextTranscription {
         Self {
             recording,
             heard,
+            pause_of_own_sound,
             task: Some(task),
             ready,
             discarded,
@@ -181,6 +203,12 @@ impl TextTranscription {
     /// DanyWhere: what was heard in it ([`Recording::heard_before_instruction`]).
     pub fn heard(&self) -> super::ports::HeardBefore {
         self.heard
+    }
+
+    /// DanyWhere: whether it is a pause only because the app's own start
+    /// sound was taken out of the voice the detector heard.
+    pub fn pause_of_own_sound(&self) -> bool {
+        self.pause_of_own_sound
     }
 
     /// Whether its transcription has finished.

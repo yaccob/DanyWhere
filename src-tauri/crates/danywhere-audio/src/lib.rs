@@ -23,6 +23,7 @@
 pub mod audio_feedback;
 pub mod audio_toolkit;
 pub mod helpers;
+pub mod own_sound;
 pub mod recorder;
 pub mod sound_file;
 pub mod test_audio;
