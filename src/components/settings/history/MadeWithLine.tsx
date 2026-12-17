@@ -7,14 +7,21 @@
 // dictation whose post-processing was asked for and gave nothing. The
 // provider, the model and what was sent are the line "Sent"'s
 // (`SentLine`). What a DanyWhere server had to do with the post-processing
-// stands here (user, 2026-12-08, "63: a").
+// stands here (user, 2026-12-08, "63: a"). The profile is named as it is
+// called today, with its name of then in brackets where that was another,
+// or as deleted; a click on it chooses it in History's choice "Profile",
+// only where it is the profile the dictation ended in, the one History's
+// choice goes by: a version post-processed later in another profile names
+// that one as text, since choosing it would hide the entry itself.
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Ban, CircleAlert, WandSparkles } from "lucide-react";
-import { profileDisplayName } from "@/lib/utils/profiles";
 import { placedStep } from "./computePlace";
 import { describeStep } from "./versions";
-import type { HistoryEntry } from "@/bindings";
+import type { HistoryEntry, StepProfile } from "@/bindings";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { profileNameNow } from "./profileChoice";
+import { useProfileWords } from "./useProfileChoice";
 import { madeWithOf, selectionPhraseKey, type MadeWithEntry } from "./madeWith";
 import { postProcessState } from "./sent";
 import { endedWith, noResultLine } from "./dictationRecord";
@@ -32,6 +39,9 @@ export interface MadeWithLineProps {
   entry: MadeWithLineEntry;
   /** The version the entry shows. */
   shown: number;
+  /** Chooses the profile named in History's choice "Profile"; without it
+   * the name is no button. */
+  onShowProfile?: (profile: StepProfile) => void;
 }
 
 const ICON = {
@@ -41,8 +51,44 @@ const ICON = {
   className: "inline-block align-[-2px] me-1.5",
 } as const;
 
-export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
+/** `parts` with " · " between them. */
+const joined = (parts: React.ReactNode[]): React.ReactNode =>
+  parts.map((part, index) => (
+    <React.Fragment key={index}>
+      {index > 0 && " · "}
+      {part}
+    </React.Fragment>
+  ));
+
+export const MadeWithLine: React.FC<MadeWithLineProps> = ({
+  entry,
+  shown,
+  onShowProfile,
+}) => {
   const { t } = useTranslation();
+  const words = useProfileWords();
+  const today = useSettingsStore((state) => state.settings?.profiles ?? null);
+  // DanyWhere: the profile, as it is called today; a button that chooses
+  // it where the entry stands under it (`chooses`).
+  const profilePart = (
+    profile: StepProfile,
+    chooses: boolean,
+  ): React.ReactNode => {
+    const text = t(`${KEYS}.profile`, {
+      profile: profileNameNow(profile, today, words),
+    });
+    if (!onShowProfile || !chooses) return text;
+    return (
+      <button
+        type="button"
+        onClick={() => onShowProfile(profile)}
+        title={t("settings.history.showProfileEntries")}
+        className="text-start hover:text-logo-primary cursor-pointer"
+      >
+        {text}
+      </button>
+    );
+  };
   const osType = useOsType();
   const state = postProcessState(entry, shown);
   const made = state === "made" ? madeWithOf(entry, shown) : null;
@@ -59,20 +105,11 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
           );
     // The profile and the end of the dictation, which say why it wasn't
     // post-processed.
-    const profile = record?.profile
-      ? [
-          t(`${KEYS}.profile`, {
-            profile: profileDisplayName(
-              record.profile,
-              t("tray.defaultSettings"),
-            ),
-          }),
-        ]
-      : [];
+    const profile = record?.profile ? [profilePart(record.profile, true)] : [];
     return (
       <p className="w-full text-xs text-ink-3">
         {state === "noResult" ? <CircleAlert {...ICON} /> : <Ban {...ICON} />}
-        {[head, ...profile, ...ended].join(" · ")}
+        {joined([head, ...profile, ...ended])}
       </p>
     );
   }
@@ -97,14 +134,7 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
   const parts = [
     withServer,
     ...(made.profile
-      ? [
-          t(`${KEYS}.profile`, {
-            profile: profileDisplayName(
-              made.profile,
-              t("tray.defaultSettings"),
-            ),
-          }),
-        ]
+      ? [profilePart(made.profile, made.profile.id === record?.profile?.id)]
       : []),
     ...ended,
   ];
@@ -118,7 +148,7 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({ entry, shown }) => {
       {/* DanyWhere (V5): the wand stays with the first line of the text
           when it wraps. */}
       <WandSparkles {...ICON} />
-      {parts.join(" · ")}
+      {joined(parts)}
     </p>
   );
 };

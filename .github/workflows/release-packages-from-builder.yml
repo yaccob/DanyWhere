@@ -35,7 +35,9 @@ name: "Release packages from a build machine"
 # only when `replace_published` says so; adding a platform it lacks needs no
 # switch. Afterwards the release commit's scripts/latest-json.ts, the one
 # writer of the updater's list, writes the list again and requires the
-# platforms' entries in it.
+# platforms' entries in it, and its scripts/release-notes-json.ts, which
+# checked the notes of every version before anything was fetched, puts them
+# beside it; a failure of that last upload only warns.
 on:
   workflow_dispatch:
     inputs:
@@ -115,6 +117,28 @@ jobs:
             --tauri-conf "$RUNNER_TEMP/release-commit/tauri.conf.json" \
             --out "$RUNNER_TEMP/plan.json"
 
+      # The notes of every version for the app to show before an update, as
+      # the release commit has them: its notes, their days and their writer
+      # (scripts/release-notes-json.ts), checked before anything is fetched,
+      # so that a missing note or day stops the run while nothing has changed
+      # yet. A release commit from before that writer has no such file, and
+      # its release gets none.
+      - name: Check the release commit's release notes
+        shell: bash
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$COMMIT:scripts/release-notes-json.ts" 2>/dev/null; then
+            echo "The release commit has no scripts/release-notes-json.ts; its release gets no release-notes.json"
+            exit 0
+          fi
+          tree="$RUNNER_TEMP/release-commit/tree"
+          mkdir -p "$tree"
+          git archive "$COMMIT" scripts src | tar -x -C "$tree"
+          version=$(jq -r .version "$RUNNER_TEMP/plan.json")
+          bun "$tree/scripts/release-notes-json.ts" --version "$version" --out "$RUNNER_TEMP/release-notes.json"
+
       - name: Check the release and take the Mac's signatures
         shell: bash
         env:
@@ -170,3 +194,33 @@ jobs:
           done < <(jq -r '.platforms[]' "$plan")
           bun "$RUNNER_TEMP/release-commit/latest-json.ts" --repo "$GITHUB_REPOSITORY" \
             --release-id "$release_id" --tag "$tag" --version "$version" "${require[@]}"
+
+      # The checked notes beside latest.json (see the check above). The
+      # packages and the list are in by now, so a failed upload doesn't turn
+      # the run red: it warns with the call that makes up for it. Another
+      # file in a published release is replaced only with replace_published.
+      - name: Upload the release notes of every version
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          REPLACE_PUBLISHED: ${{ inputs.replace_published }}
+        run: |
+          set -uo pipefail
+          tree="$RUNNER_TEMP/release-commit/tree"
+          if [ ! -f "$tree/scripts/release-notes-json.ts" ]; then
+            echo "The release commit has no scripts/release-notes-json.ts; no release-notes.json for it"
+            exit 0
+          fi
+          plan="$RUNNER_TEMP/plan.json"
+          tag=$(jq -r .tag "$plan")
+          version=$(jq -r .version "$plan")
+          release_id=$(jq -r .releaseId "$RUNNER_TEMP/release-state.json")
+          replace=()
+          if [ "$REPLACE_PUBLISHED" = true ]; then replace=(--replace-published); fi
+          if ! bun "$tree/scripts/release-notes-json.ts" --repo "$GITHUB_REPOSITORY" \
+            --release-id "$release_id" --tag "$tag" --version "$version" "${replace[@]}"; then
+            echo "::warning::release-notes.json is not in $tag as it should be (see above); its packages and the updater's list are in. Make up for it from the release commit $COMMIT with: bun scripts/release-notes-json.ts --repo $GITHUB_REPOSITORY --tag $tag --version $version"
+            exit 1
+          fi

@@ -33,7 +33,12 @@ import { useOsType } from "../../../hooks/useOsType";
 import { notify } from "@/stores/noticeStore";
 import { useModelStore } from "@/stores/modelStore";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
-import type { HistoryEntry, Result, SaveVersionMode } from "@/bindings";
+import type {
+  HistoryEntry,
+  Result,
+  SaveVersionMode,
+  StepProfile,
+} from "@/bindings";
 import type { ActiveJobStatus } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer } from "../../ui/AudioPlayer";
@@ -275,6 +280,9 @@ export interface HistoryEntryItemProps {
   // DanyWhere: shows the History of one window, or of one app.
   onShowWindow: ShowWindow;
   onShowApp: ShowApp;
+  // DanyWhere: chooses a profile in History's choice "Profile", from the
+  // line "How this version was made"; with the entry's time.
+  onShowProfile?: (profile: StepProfile, at: number) => void;
   // DanyWhere: what the search highlights in the text; in the app of the
   // window line; and in the line's title and the file name.
   highlight: TextMatcher | null;
@@ -350,6 +358,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   onOpen,
   onShowWindow,
   onShowApp,
+  onShowProfile,
   highlight,
   appHighlight,
   titleHighlight,
@@ -1027,7 +1036,15 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
             {/* DanyWhere: the post-processing of the version shown (user,
                 2026-11-29), or that it had none. */}
             {hasTranscription && !retrying && (
-              <MadeWithLine entry={entry} shown={shown} />
+              <MadeWithLine
+                entry={entry}
+                shown={shown}
+                onShowProfile={
+                  onShowProfile
+                    ? (profile) => onShowProfile(profile, entry.timestamp)
+                    : undefined
+                }
+              />
             )}
             {/* DanyWhere: the parts its text was made of, each with where
                 it came from, where its dictation had text pieces. */}

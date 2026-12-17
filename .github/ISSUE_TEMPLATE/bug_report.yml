@@ -1,0 +1,67 @@
+name: Bug Report
+description: Report a problem with DanyWhere
+title: "[BUG] "
+labels: ["bug"]
+# "Report a Problem" on DanyWhere's page About fills the fields below the
+# description through the address, each by its id
+# (src-tauri/crates/danywhere-core/src/problem_report.rs); a test compares the
+# ids. The description stays empty for the person.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read this report. Please search the [existing issues](https://github.com/yaccob/DanyWhere/issues), including closed ones, first.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you do, what happened, and what did you expect? Steps to reproduce help a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → About
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: e.g. macOS 15.6, aarch64; Windows 11 (build 26100), x86_64; Linux (ubuntu 26.04), x86_64
+  - type: input
+    id: installed
+    attributes:
+      label: Installed as
+      description: e.g. macOS app, setup program (NSIS), AppImage, deb package
+  - type: input
+    id: speech_model
+    attributes:
+      label: Speech model
+      description: e.g. Whisper large-v3-turbo; for a file of your own, "own file" and its family
+  - type: input
+    id: transcribed_by
+    attributes:
+      label: Transcribed by
+      description: e.g. this computer, on the GPU; DanyWhere's service; another server
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+  - type: input
+    id: last_notice
+    attributes:
+      label: Last notice
+  - type: input
+    id: accessibility
+    attributes:
+      label: Accessibility (macOS)
+      description: granted, not granted, or continuing without Accessibility
+  - type: input
+    id: display
+    attributes:
+      label: Display (Linux)
+      description: X11 or Wayland, and the desktop
+  - type: markdown
+    attributes:
+      value: |
+        **Log:** you can attach `danywhere.log` from the log folder (DanyWhere: Settings → About → Report a Problem → Show Log Folder). A log can hold paths with your user name, the addresses of the servers and providers you set up, the names of your devices and model files, and the identifiers of the apps you dictated into: look through it first.

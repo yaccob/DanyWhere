@@ -78,6 +78,7 @@ pub fn recognition_takes(
         }
         DictationPlace::WaitsInHistory { .. }
         | DictationPlace::NoServerNoFiles { .. }
+        | DictationPlace::NoServerDoesNotRunHere { .. }
         | DictationPlace::ServerDoesNotOfferNoFiles { .. } => None,
     }
 }

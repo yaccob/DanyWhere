@@ -86,6 +86,90 @@ const toOpenAi: TextSign = {
   along: { to: OPENAI, via: null },
 };
 
+const ANTHROPIC: Recipient = {
+  kind: "provider",
+  id: "anthropic",
+  name: "Anthropic",
+  seat: { kind: "country", code: "US" },
+};
+
+/** The dictation's text goes to OpenAI, a redo's beside it to Anthropic
+ * (`danywhere_core::server_sign::told`: the runs add up). */
+const toBoth: TextSign = {
+  ...toOpenAi,
+  others: [
+    {
+      receiver: { to: ANTHROPIC, via: null },
+      purpose: "post_processing",
+      fallback: false,
+    },
+  ],
+};
+
+describe("➤ of several runs at once", () => {
+  test("names the first receiver and counts the others, while the tooltip names each", async () => {
+    await recording(null, toBoth);
+    expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
+    expect(plane()!.querySelector(".splane-more")!.textContent).toBe("+1");
+    expect(visibleText()).toBe("OpenAI +1");
+    expect(plane()!.getAttribute("aria-label")).toBe(
+      "The text goes to OpenAI (United States) for post-processing. " +
+        "The text goes to Anthropic (United States) for post-processing.",
+    );
+    expect(document.querySelectorAll(".splane")).toHaveLength(1);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("counts the others in the app's language and names them in its tooltip", async () => {
+    await switchTestLanguage("de");
+    await recording(null, toBoth);
+    expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
+    expect(plane()!.querySelector(".splane-more")!.textContent).toBe("+1");
+    expect(plane()!.getAttribute("aria-label")).toContain("Anthropic");
+  });
+
+  test("counts two others behind the first name", async () => {
+    await recording(null, {
+      ...toBoth,
+      others: [
+        ...(toBoth.others ?? []),
+        {
+          receiver: { to: SERVICE, via: null },
+          purpose: "name_check",
+          fallback: false,
+        },
+      ],
+    });
+    expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
+    expect(plane()!.querySelector(".splane-more")!.textContent).toBe("+2");
+  });
+
+  test("shows no count for a single receiver", async () => {
+    await recording(null, toOpenAi);
+    expectSame(plane()!.querySelector(".splane-more"), null);
+  });
+
+  test("names a receiver once, also where it comes back with a server's", async () => {
+    await recording(null, {
+      ...toOpenAi,
+      others: [
+        {
+          receiver: { to: ANTHROPIC, via: null },
+          purpose: "name_check",
+          fallback: false,
+        },
+        {
+          receiver: { to: { ...OPENAI }, via: SERVICE },
+          purpose: "post_processing",
+          fallback: false,
+        },
+      ],
+    });
+    expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
+    expect(plane()!.querySelector(".splane-more")!.textContent).toBe("+1");
+  });
+});
+
 describe("➤, where the dictation's text goes", () => {
   test("shows with the receiver's name when a provider gets the text from here", async () => {
     await recording(null, toOpenAi);

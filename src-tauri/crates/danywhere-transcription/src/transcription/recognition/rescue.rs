@@ -171,7 +171,7 @@ impl TranscriptionManager {
                 let info = placed(&held.info, &loaded);
                 let limit = retry_limit(info.on_gpu, followed, pcm.len());
                 // The model is there now, also when a cancel ends it here.
-                *lock(&self.sharplight.held) = Some(Held {
+                self.sharplight.hold(Held {
                     model_id: held.model_id.clone(),
                     info,
                     spec: held.spec.clone(),

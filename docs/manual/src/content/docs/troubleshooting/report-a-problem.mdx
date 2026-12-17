@@ -1,0 +1,36 @@
+---
+title: Report a problem
+description: How to tell us about a problem from inside DanyWhere, what the report fills in for you, what never goes into it, and how to add the log.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+If something doesn't work and this manual doesn't help, tell us on GitHub. DanyWhere fills in what helps us find the cause, so you only describe what happened.
+
+<Steps>
+
+1. Open **About** in DanyWhere's settings and press **Report a Problem…**.
+
+2. The window shows every line that goes into the report: the version with its commit, the system and its architecture, how DanyWhere was installed, the speech model, who transcribed (this computer with the GPU or the CPU, DanyWhere's service, or another server), the code of the last error or warning DanyWhere showed since it started (also once it has gone), on a Mac whether DanyWhere has Accessibility, and on Linux X11 or Wayland and the desktop. Below them, **What goes out** shows the text exactly as it goes out, in English.
+
+3. Untick any line you'd rather not share. It disappears from the preview, and from what is opened and copied. The name of your graphics card is shown, but not in the report unless you tick it.
+
+4. Press **Open GitHub**. Your browser opens GitHub's form for a new issue with the lines filled in, each in its own field. Describe the problem in the empty field at the top: what you did, what happened, and what you expected. GitHub asks you to sign in first if you aren't. The lines are in the address of the page, so GitHub receives them as it opens; they become public only once you submit the form.
+
+</Steps>
+
+**Everybody can read the report once you submit it.** Issues in DanyWhere's repository are public, so don't write anything there you wouldn't show anybody.
+
+## What never goes into it
+
+The report never holds the text of a dictation, a window's title, a path, a host or computer name, an address, a key, or the names of your profiles and prompts. Of a speech model file of your own, it says only "own file" and its family, or which of DanyWhere's models it is another quantization of; of a distribution, a graphics card or a processor it doesn't know, only "another" one; of a server that isn't DanyWhere's service, only "another server". Of the last notice it gives the code, never the text the notice showed. Nothing leaves DanyWhere before you press **Open GitHub** or **Copy**, and DanyWhere itself sends nothing to GitHub: your browser opens the form with the lines in its address, so GitHub receives them as the page opens, and they become public once you submit the form.
+
+## Without a GitHub account, or without a browser
+
+No GitHub account? **Copy** puts the text of the preview on the clipboard, so you can give it to somebody who has an account, who can report the problem for you. Once you pressed **Open GitHub**, the window also shows the address, since DanyWhere can't always tell whether a browser opened (on Linux it often can't): if none did, copy it with **Copy Address** and open it in a browser yourself.
+
+## Add the log
+
+A log helps us most. **Show Log Folder** opens the folder; the newest lines are in `danywhere.log`, older ones in the files `danywhere_<date>_<time>.log` beside it. Drag the file into the issue on GitHub. A log can hold paths with your user name, the addresses of the servers and providers you set up, the names of your microphone, speakers, graphics card and model files, and the identifiers of the apps you dictated into. Look through it before you attach it, and remove what you don't want to share.

@@ -24,6 +24,7 @@ use danywhere_core::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
 use danywhere_core::settings::{AppSettings, Secret};
 
 use super::super::on_server::{attempt, warm_up, AtServer, Attempt, Dictation, WarmUp};
+use super::command_echo::{HEARD, TWO_SENTENCES};
 use super::{
     marker_block, post_process_settings, serve_once, settings_with_effort, POLISHED, SAID,
 };
@@ -220,6 +221,33 @@ fn a_model_of_the_servers_own_post_processes_the_dictation() {
     assert_eq!(processed.context_entry_ids, vec![1]);
     // Nothing went to the profile's provider.
     provider.check();
+}
+
+/// The server's own model, or the provider it hands the job on to,
+/// answers a dictation with only its spoken instruction (`reply_check`,
+/// rule 6): the text goes in as heard, with the notice of a failed
+/// post-processing.
+#[test]
+fn a_server_answering_with_the_instruction_leaves_the_text_as_heard() {
+    for setting in [model_setting(), ServerPostProcessing::Forward] {
+        let (url, provider) = Untouched::new();
+        let settings = settings_at(&url, setting.clone());
+        let server = connected();
+        server.answers(Ok(done(HEARD)));
+        let processed = process(&server, &settings, TWO_SENTENCES, Some(HEARD), None);
+        assert_eq!(processed.final_text, TWO_SENTENCES, "{setting:?}");
+        assert_eq!(processed.post_processed_text, None, "{setting:?}");
+        assert_eq!(
+            processed.post_process_failure,
+            Some(PostProcessFailure::new(
+                &settings,
+                FailureReason::ImplausibleReply
+            )),
+            "{setting:?}"
+        );
+        assert_eq!(server.ran().len(), 1, "{setting:?}");
+        provider.check();
+    }
 }
 
 #[test]

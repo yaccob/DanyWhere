@@ -855,6 +855,9 @@ pub enum Malformed {
     /// An answer without a schema has fewer paragraphs than parts and holds
     /// no trace of a selected part, the one at `at`.
     PartLeftOut { at: usize },
+    /// The entry at `at`, one per part, is the spoken instruction itself in
+    /// that part's place, whose text is lost (`reply_check`, rule 6).
+    CommandInPlace { at: usize },
 }
 
 /// `content` without the Markdown code fence around all of it, as models
@@ -881,6 +884,35 @@ pub fn read_answer(
     content: &str,
     parts: &[Part<'_>],
     commanded: bool,
+) -> Result<String, Malformed> {
+    read_entries(content, parts, commanded, None)
+}
+
+/// [`read_answer`] for a request with the spoken `instruction`, if any:
+/// an entry per part that is the instruction in its part's place fails it
+/// too ([`Malformed::CommandInPlace`]).
+pub fn read_answer_beside(
+    content: &str,
+    parts: &[Part<'_>],
+    instruction: Option<&str>,
+) -> Result<String, Malformed> {
+    read_entries(content, parts, instruction.is_some(), instruction)
+}
+
+/// The first of `entries`, one per part of `parts`, that is `instruction`
+/// in its part's place (`reply_check::is_command_in_place`).
+fn command_in_place(entries: &[&str], parts: &[Part<'_>], instruction: &str) -> Option<usize> {
+    entries.iter().zip(parts).position(|(entry, part)| {
+        crate::reply_check::is_command_in_place(entry, instruction, part.text)
+    })
+}
+
+/// [`read_answer`], and with `instruction` [`read_answer_beside`].
+fn read_entries(
+    content: &str,
+    parts: &[Part<'_>],
+    commanded: bool,
+    instruction: Option<&str>,
 ) -> Result<String, Malformed> {
     let content = crate::reply_check::strip_think_block(content);
     // Nothing came back: no text, not a list of the wrong form.
@@ -924,6 +956,9 @@ pub fn read_answer(
     let text = if per_part && parts.len() > 1 {
         if let Some((first, second)) = same_entries(&entries, parts) {
             return Err(Malformed::SameEntries { first, second });
+        }
+        if let Some(at) = instruction.and_then(|said| command_in_place(&entries, parts, said)) {
+            return Err(Malformed::CommandInPlace { at });
         }
         joined_as_parts(&entries, parts)
     } else {
@@ -1003,14 +1038,45 @@ pub fn read_text_answer(
     parts: &[Part<'_>],
     commanded: bool,
 ) -> Result<String, Malformed> {
+    read_text(content, parts, commanded, None)
+}
+
+/// [`read_text_answer`] for a request with the spoken `instruction`, if
+/// any: a list after all goes through [`read_answer_beside`], and an
+/// answer with a paragraph per part fails where one of them is the
+/// instruction in its part's place ([`Malformed::CommandInPlace`]).
+pub fn read_text_answer_beside(
+    content: &str,
+    parts: &[Part<'_>],
+    instruction: Option<&str>,
+) -> Result<String, Malformed> {
+    read_text(content, parts, instruction.is_some(), instruction)
+}
+
+/// [`read_text_answer`], and with `instruction` [`read_text_answer_beside`].
+fn read_text(
+    content: &str,
+    parts: &[Part<'_>],
+    commanded: bool,
+    instruction: Option<&str>,
+) -> Result<String, Malformed> {
     if parts.len() <= 1 {
         return Ok(restore_tags(content, parts));
     }
     let bare = strip_think(content);
     if is_a_list(without_fence(bare)) {
-        return read_answer(content, parts, commanded);
+        return read_entries(content, parts, commanded, instruction);
     }
     if commanded {
+        if let Some(said) = instruction {
+            let got = paragraph_texts(bare);
+            let got: Vec<&str> = got.iter().map(String::as_str).collect();
+            if got.len() == parts.len() {
+                if let Some(at) = command_in_place(&got, parts, said) {
+                    return Err(Malformed::CommandInPlace { at });
+                }
+            }
+        }
         return Ok(restore_tags(content, parts));
     }
     let counted: Vec<&Part<'_>> = parts.iter().filter(|part| !says_nothing(part)).collect();

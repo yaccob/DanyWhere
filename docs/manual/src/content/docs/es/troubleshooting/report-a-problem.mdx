@@ -1,0 +1,36 @@
+---
+title: Informar de un problema
+description: Cómo nos informas de un problema desde DanyWhere, qué rellena el informe por ti, qué nunca entra en él y cómo adjuntar el registro.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Si algo no funciona y este manual no te ayuda, cuéntanoslo en GitHub. DanyWhere rellena lo que nos ayuda a encontrar la causa; tú solo describes qué pasó.
+
+<Steps>
+
+1. Abre **Acerca de** en los ajustes de DanyWhere y pulsa **Informar de un problema…**.
+
+2. La ventana muestra cada línea que entra en el informe: la versión con su commit, el sistema y su arquitectura, cómo se instaló DanyWhere, el modelo de voz, quién transcribió (este ordenador con la GPU o la CPU, el servicio de DanyWhere u otro servidor), el código del último error o aviso que DanyWhere mostró desde que arrancó (también cuando ya ha desaparecido), en un Mac si DanyWhere tiene Accesibilidad, y en Linux X11 o Wayland y el escritorio. Debajo, **Qué se envía** muestra el texto exactamente como sale, en inglés.
+
+3. Desmarca cualquier línea que prefieras no compartir. Desaparece de la vista previa y de lo que se abre y se copia. El nombre de tu tarjeta gráfica se muestra, pero no entra en el informe salvo que lo marques.
+
+4. Pulsa **Abrir GitHub**. Tu navegador abre el formulario de GitHub para una issue nueva con las líneas rellenadas, cada una en su propio campo. Describe el problema en el campo vacío de arriba: qué hiciste, qué pasó y qué esperabas. Si no has iniciado sesión, GitHub te lo pide primero. Las líneas van en la dirección de la página, así que GitHub las recibe al abrirse; solo se hacen públicas cuando envías el formulario.
+
+</Steps>
+
+**Cualquiera puede leer el informe en cuanto lo envíes.** Las issues del repositorio de DanyWhere son públicas, así que no escribas ahí nada que no enseñarías a cualquiera.
+
+## Lo que nunca entra en él
+
+El informe nunca contiene el texto de un dictado, el título de una ventana, una ruta, un nombre de host o de ordenador, una dirección, una clave ni los nombres de tus perfiles y prompts. De un archivo de modelo de voz propio solo dice «own file» y su familia, o de qué modelo de DanyWhere es otra cuantización; de una distribución, una tarjeta gráfica o un procesador que no conoce, solo «another»; de un servidor que no es el servicio de DanyWhere, solo «another server». Del último aviso da el código, nunca el texto que mostró. Nada sale de DanyWhere antes de que pulses **Abrir GitHub** o **Copiar**, y DanyWhere no envía nada a GitHub por sí mismo: tu navegador abre el formulario con las líneas en su dirección, así que GitHub las recibe al abrirse la página, y se hacen públicas cuando envías el formulario.
+
+## Sin cuenta de GitHub o sin navegador
+
+¿No tienes cuenta de GitHub? **Copiar** pone el texto de la vista previa en el portapapeles, para que se lo des a alguien que tenga una cuenta y pueda informar del problema por ti. Una vez que pulsas **Abrir GitHub**, la ventana muestra también la dirección, porque DanyWhere no siempre puede saber si se abrió un navegador (en Linux a menudo no puede): si no se abrió ninguno, cópiala con **Copiar dirección** y ábrela tú en un navegador.
+
+## Adjuntar el registro
+
+Lo que más nos ayuda es un registro. **Mostrar carpeta de registros** abre la carpeta; las líneas más recientes están en `danywhere.log`, las anteriores en los archivos `danywhere_<fecha>_<hora>.log` a su lado. Arrastra el archivo a la issue en GitHub. Un registro puede contener rutas con tu nombre de usuario, las direcciones de los servidores y proveedores que configuraste, los nombres de tu micrófono, altavoces, tarjeta gráfica y archivos de modelo, y los identificadores de las aplicaciones en las que dictaste. Revísalo antes de adjuntarlo y quita lo que no quieras compartir.

@@ -319,6 +319,30 @@ pub fn keeps_selection_without_files(settings: &AppSettings, model_id: &str) -> 
             || crate::sharplight_server::sharplight_in_use(settings).is_some())
 }
 
+/// Whether deleting the files of the chosen model `model_id` keeps it
+/// chosen, for the server to hold: the start's rule
+/// ([`keeps_selection_without_files`]), unless the server's offer is known
+/// and doesn't have the model for whole recordings, where nothing would
+/// transcribe with it. While the offer isn't known (no session open, the
+/// server away for a moment) the choice stays. The question before the
+/// delete (`model_removal::speech_model_users`) and the delete itself
+/// (`model_removal::delete_model`) both ask this.
+pub fn keeps_selection_at_delete(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    model_id: &str,
+) -> bool {
+    let offer_lacks_it = || {
+        let Some(catalog_id) = crate::catalog::catalog_id(model_id) else {
+            return false;
+        };
+        link.filter(|link| link.wanted()).is_some_and(|link| {
+            link.offer().is_some() && !crate::speech_server::offers_whole(link, catalog_id)
+        })
+    };
+    keeps_selection_without_files(settings, model_id) && !offer_lacks_it()
+}
+
 /// The error of a transcription that couldn't run: its model has no files
 /// on this computer, and the server didn't take or didn't run the
 /// recording. The dictation's end says so (`ServerNeededForDictation`),

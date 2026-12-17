@@ -1,83 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
-import type { DictationPlace as Place, LineRecipient } from "@/bindings";
 import { useDictationLine } from "@/hooks/useDictationPlace";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
-import { reasonLabel } from "@/lib/serverNeeded";
+import { lineText, recipientText } from "@/lib/dictationLine";
 import { asSentence, inARow } from "@/lib/whereTextGoes";
-
-/** How the line names one who gets the text. */
-const recipientText = (recipient: LineRecipient, t: TFunction): string => {
-  switch (recipient.kind) {
-    case "named":
-      return recipient.name;
-    case "danywhere_service":
-      return t("tray.danywhereServerName");
-    case "via_danywhere_service":
-      return t("tray.viaServer", {
-        provider: recipient.provider,
-        server: t("tray.danywhereServerName"),
-      });
-    case "via_server":
-      return t("tray.viaServer", {
-        provider: recipient.provider,
-        server: recipient.server,
-      });
-    case "on_request":
-      return t("tray.onRequest", { to: recipientText(recipient.to, t) });
-  }
-};
-
-/** The line for `place` and whom the text goes to (`textTo`): the tray's
- * own texts and rule (`src-tauri/src/tray/place_line.rs`), so both say the
- * same. It says "local" only where nothing goes out. */
-export const lineText = (
-  place: Place,
-  textTo: LineRecipient[],
-  t: TFunction,
-): string => {
-  if (textTo.length === 0) return placeText(place, t);
-  const to = textTo.map((recipient) => recipientText(recipient, t)).join(", ");
-  switch (place.kind) {
-    case "local":
-      return t("tray.speechHereTextTo", { model: place.model, to });
-    case "local_server_down":
-      return t("tray.localServerDownTextTo", {
-        reason: reasonLabel(t, place.reason),
-        model: place.model,
-        to,
-      });
-    default:
-      return t("tray.lineTextTo", { line: placeText(place, t), to });
-  }
-};
-
-/** The line for `place` where the text stays here. */
-const placeText = (place: Place, t: TFunction): string => {
-  switch (place.kind) {
-    case "danywhere_server":
-      return t("tray.dictationOnDanywhereServer");
-    case "server":
-      return t("tray.serverTranscribes", { server: place.name });
-    case "local":
-      return t("tray.dictationLocal", { model: place.model });
-    case "local_server_down":
-      return t("tray.localServerDown", {
-        reason: reasonLabel(t, place.reason),
-        model: place.model,
-      });
-    case "server_does_not_offer_no_files":
-      return t("tray.serverDoesNotOfferNoFiles", { model: place.model });
-    case "waits_in_history":
-      return t("tray.waitsInHistory", {
-        reason: reasonLabel(t, place.reason),
-      });
-    case "no_server_no_files":
-      return t("tray.noServerNoFiles", { model: place.model });
-  }
-};
 
 /**
  * DanyWhere: where a dictation with the selected model is transcribed now,

@@ -1,11 +1,17 @@
 // DanyWhere (the user's 172 a and his words of 2026-12-07): an Intel Mac,
 // and a processor without AVX2, run no speech models; they dictate on a
-// server. The Models page offers them no model to download, says why and
-// leads to the page Server; the models already on such a computer stay
-// listed, so that the person can delete them.
-import { describe, expect, mock, test } from "bun:test";
+// server. The Models page offers them no model to download and says why in
+// its card at the top; the models already on such a computer stay listed,
+// so that the person can delete them. No button leads to the page Server
+// (the user's word of 2026-12-16): the footer's line does.
+import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
-import type { ModelInfo, RightPackage, SpeechHere } from "@/bindings";
+import type {
+  ModelInfo,
+  ModelPlaces,
+  RightPackage,
+  SpeechHere,
+} from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useModelStore } from "@/stores/modelStore";
 import { mockCommand, ok } from "@/test/bindings-mock";
@@ -23,7 +29,6 @@ const PARAKEET_REPO = "handy-computer/parakeet-ultra-gguf";
 const CANARY = "canary-180m-flash";
 const CANARY_REPO = "handy-computer/canary-180m-flash-gguf";
 
-const TITLE = "This computer turns speech into text on a server";
 const INTEL_MAC =
   "DanyWhere's speech models don't run on a Mac with an Intel processor.";
 const WITHOUT_AVX2 =
@@ -31,7 +36,16 @@ const WITHOUT_AVX2 =
 const KEEP =
   "The speech models already on this computer no longer run here. You can delete them.";
 const OPEN_SERVER = "Open Server Settings";
-const FOR_YOUR_LANGUAGES = "For your languages";
+const FOR_YOUR_LANGUAGES = "To download for your languages";
+
+/** What the backend says: this computer transcribes with Parakeet Ultra. */
+const LOCAL: ModelPlaces = {
+  place: { kind: "local", model: "Parakeet Ultra" },
+  text_to: [],
+  server: null,
+  not_offered: false,
+  server_only: [],
+};
 
 const catalogModel = (
   id: string,
@@ -61,10 +75,10 @@ const renderModels = async (
   mockCommand("getCurrentModel", () => ok(PARAKEET));
   mockCommand("getSpeechHere", async () => speechHere);
   mockCommand("getRightPackage", async () => rightPackage);
+  mockCommand("getModelPlaces", async () => LOCAL);
   await useModelStore.getState().initialize();
   await settle();
-  const openServer = mock(() => {});
-  const ui = <ModelsSettings onOpenServer={openServer} />;
+  const ui = <ModelsSettings />;
   const page = await renderPage(
     openManual ? (
       <OpenManualProvider value={openManual}>{ui}</OpenManualProvider>
@@ -79,7 +93,7 @@ const renderModels = async (
     },
   );
   await settle();
-  return { ...page, openServer };
+  return page;
 };
 
 const row = (id: string) =>
@@ -89,7 +103,6 @@ describe("the Models page on a computer that runs no speech models", () => {
   test("an Intel Mac: it says why, offers nothing to download and keeps the models here", async () => {
     await renderModels("intel_mac");
     const text = visibleText();
-    expect(text).toContain(TITLE);
     expect(text).toContain(INTEL_MAC);
     expect(text).toContain(KEEP);
     expect(text).not.toContain(FOR_YOUR_LANGUAGES);
@@ -104,16 +117,16 @@ describe("the Models page on a computer that runs no speech models", () => {
     expectSame(row(CANARY), null);
   });
 
-  test("its button leads to the page Server", async () => {
-    const { openServer } = await renderModels("intel_mac");
-    await press(screen.getByRole("button", { name: OPEN_SERVER }));
-    expect(openServer).toHaveBeenCalledTimes(1);
+  test("no button leads to the page Server", async () => {
+    await renderModels("intel_mac");
+    expectSame(screen.queryByRole("button", { name: OPEN_SERVER }), null);
   });
 
   test("where speech models run, the page is as before", async () => {
     await renderModels("yes");
     const text = visibleText();
-    expect(text).not.toContain(TITLE);
+    expect(text).not.toContain(INTEL_MAC);
+    expect(text).not.toContain(KEEP);
     expect(text).toContain(FOR_YOUR_LANGUAGES);
     expect(row(CANARY)).not.toBeNull();
   });
@@ -146,7 +159,6 @@ describe("the Models page in the package for another processor", () => {
     expect(text).toContain(ON_APPLE_SILICON);
     expect(text).toContain(SAME_FOLDERS);
     expect(text).not.toContain(INTEL_MAC);
-    expect(text).not.toContain(TITLE);
     // Nothing to download in this package, the models here stay listed.
     expectSame(row(CANARY), null);
     expect(row(PARAKEET)).not.toBeNull();

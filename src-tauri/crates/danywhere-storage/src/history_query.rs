@@ -5,12 +5,14 @@
 use std::borrow::Cow;
 
 use anyhow::Result;
-use rusqlite::{types::ValueRef, Connection, Row};
+use rusqlite::{types::ValueRef, Connection, OptionalExtension, Row};
 
 use super::history::{HistoryManager, PaginatedHistory};
 use danywhere_core::history_search::{
-    ran_with_instruction, result_post_processed, HistorySearchQuery, Search, Searched, MAX_PAGE,
+    ran_with_instruction, result_post_processed, HistorySearchQuery, KnownProfile, ProfileFilter,
+    Search, Searched, MAX_PAGE,
 };
+use danywhere_core::history_versions::StepProfile;
 
 /// The text of `column`, without copying it; `None` for NULL or a text that
 /// isn't UTF-8.
@@ -50,7 +52,75 @@ fn searched_row<'a>(row: &'a Row<'_>, search: &Search) -> rusqlite::Result<Searc
         saved: row.get("saved")?,
         post_processed,
         instructed,
+        profile: if search.reads_profile() {
+            profile_of_row(row)?
+        } else {
+            None
+        },
     })
+}
+
+/// DanyWhere: the profile column (`dictation_record_history`), whose id
+/// History's choice "Profile" goes by.
+const PROFILE_COLUMN: &str = crate::dictation_record_history::PROFILE_COLUMN;
+
+/// DanyWhere: the id of the profile a row's dictation ended in, in SQL:
+/// NULL where the row keeps none, or one an entry can't read
+/// ([`profile_of_row`] reads the same).
+fn profile_id_sql() -> String {
+    format!(
+        "CASE WHEN json_valid({PROFILE_COLUMN}) \
+         AND json_type({PROFILE_COLUMN}, '$.id') = 'text' \
+         AND json_type({PROFILE_COLUMN}, '$.name') = 'text' \
+         THEN json_extract({PROFILE_COLUMN}, '$.id') END"
+    )
+}
+
+/// DanyWhere: the index the choice "Profile" goes by instead of the rows:
+/// the profile's id as [`profile_id_sql`] writes it, word for word, and
+/// with it each entry's id, in order, so a page of one profile's entries
+/// reads its rows newest first and stops once it is full. The column lies
+/// behind `versions`, which holds a post-processing's whole request, so
+/// reading it from a row walks every page of that request; the index has
+/// it at hand. Made where it is missing, like the columns added without a
+/// migration: an older build keeps it up to date without knowing it.
+/// `IF NOT EXISTS` looks at the name only: whoever changes
+/// [`profile_id_sql`] gives the index a new name and drops the old one, or
+/// the queries no longer match it and read every row again.
+pub fn create_profile_index(conn: &Connection) -> Result<()> {
+    conn.execute(
+        &format!(
+            "CREATE INDEX IF NOT EXISTS transcription_history_by_profile \
+             ON transcription_history (({}))",
+            profile_id_sql()
+        ),
+        [],
+    )?;
+    Ok(())
+}
+
+/// DanyWhere: the name of the profile a row's dictation ended in, in SQL,
+/// guarded as [`profile_id_sql`] is: NULL where the row keeps none, or one
+/// an entry can't read, so no row's JSON is ever read unguarded.
+fn profile_name_sql() -> String {
+    format!(
+        "CASE WHEN json_valid({PROFILE_COLUMN}) \
+         AND json_type({PROFILE_COLUMN}, '$.id') = 'text' \
+         AND json_type({PROFILE_COLUMN}, '$.name') = 'text' \
+         THEN json_extract({PROFILE_COLUMN}, '$.name') END"
+    )
+}
+
+/// DanyWhere: the id of the profile a row's dictation ended in, as its
+/// entry reads it (`dictation_record_history::record_from_row`): `None`
+/// where it keeps none or one that can't be read.
+fn profile_of_row<'a>(row: &Row<'_>) -> rusqlite::Result<Option<Cow<'a, str>>> {
+    let Some(json) = text_ref(row, PROFILE_COLUMN)? else {
+        return Ok(None);
+    };
+    Ok(serde_json::from_str::<StepProfile>(json)
+        .ok()
+        .map(|profile| Cow::Owned(profile.id)))
 }
 
 /// One page of the entries `search` matches, newest first: at most `limit`
@@ -89,6 +159,17 @@ pub fn search_entries(
 /// way, without reading an entry of its own.
 pub fn count_matches(conn: &Connection, search: &Search) -> Result<u32> {
     let (sql, values) = candidates(search, None);
+    // DanyWhere: where the database applies every filter there is (the
+    // count beside the choice "Profile" or the "same app" filter), it
+    // counts the rows itself rather than hand each over.
+    if search.decided_by_database() {
+        let count = conn.query_row(
+            &format!("SELECT COUNT(*) FROM ({sql})"),
+            rusqlite::params_from_iter(values),
+            |row| row.get::<_, i64>(0),
+        )?;
+        return Ok(u32::try_from(count).unwrap_or(u32::MAX));
+    }
     let mut statement = conn.prepare(&sql)?;
     let mut rows = statement.query(rusqlite::params_from_iter(values))?;
     let mut count: u32 = 0;
@@ -105,6 +186,9 @@ pub fn count_matches(conn: &Connection, search: &Search) -> Result<u32> {
 fn candidates(search: &Search, cursor: Option<i64>) -> (String, Vec<rusqlite::types::Value>) {
     let mut conditions: Vec<&str> = Vec::new();
     let mut values: Vec<rusqlite::types::Value> = Vec::new();
+    let profile_is = format!("({}) = ?", profile_id_sql());
+    let profile_none = format!("({}) IS NULL", profile_id_sql());
+    let (profile_is, profile_none) = (profile_is.as_str(), profile_none.as_str());
     if let Some(cursor) = cursor {
         conditions.push("id < ?");
         values.push(cursor.into());
@@ -120,6 +204,15 @@ fn candidates(search: &Search, cursor: Option<i64>) -> (String, Vec<rusqlite::ty
         conditions.push("window_app_id = ?");
         values.push(app_id.to_string().into());
     }
+    // DanyWhere: and so is the choice "Profile".
+    match search.profile() {
+        Some(ProfileFilter::Profile { id }) => {
+            conditions.push(profile_is);
+            values.push(id.clone().into());
+        }
+        Some(ProfileFilter::Without) => conditions.push(profile_none),
+        None => {}
+    }
     // DanyWhere (V5): so is History's filter ★.
     if search.saved_only() {
         conditions.push("saved = 1");
@@ -134,6 +227,61 @@ fn candidates(search: &Search, cursor: Option<i64>) -> (String, Vec<rusqlite::ty
         HistoryManager::entry_columns()
     );
     (sql, values)
+}
+
+/// DanyWhere: the profiles History's entries name, for its choice
+/// "Profile": each id once, with the name its newest entry with a name
+/// keeps and when its newest entry was made; newest first. The ids and
+/// times come from the index and the rows' first columns; only the newest
+/// row of each id is read whole, for its name, and the next only where
+/// that one has none.
+pub fn known_profiles(conn: &Connection) -> Result<Vec<KnownProfile>> {
+    let mut ids = conn.prepare(&known_ids_sql())?;
+    let mut seen: Vec<(KnownProfile, i64)> = ids
+        .query_map([], |row| {
+            Ok((
+                KnownProfile {
+                    id: row.get(0)?,
+                    name: String::new(),
+                    last_at: row.get(2)?,
+                },
+                row.get::<_, i64>(1)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut names = conn.prepare(&known_name_sql())?;
+    for (known, _) in &mut seen {
+        // The name of its newest entry that has one.
+        known.name = names
+            .query_row([&known.id], |row| row.get::<_, String>(0))
+            .optional()?
+            .unwrap_or_default();
+    }
+    seen.sort_by_key(|(known, newest)| std::cmp::Reverse((known.last_at, *newest)));
+    Ok(seen.into_iter().map(|(known, _)| known).collect())
+}
+
+/// DanyWhere: [`known_profiles`]' query of each profile's id with its
+/// newest entry's id and time.
+fn known_ids_sql() -> String {
+    format!(
+        "SELECT pid, MAX(id), MAX(timestamp) FROM ( \
+             SELECT {} AS pid, id, timestamp FROM transcription_history \
+         ) WHERE pid IS NOT NULL GROUP BY pid",
+        profile_id_sql()
+    )
+}
+
+/// DanyWhere: [`known_profiles`]' query of the name of a profile's newest
+/// entry with one (`?1`: the profile's id).
+fn known_name_sql() -> String {
+    format!(
+        "SELECT name FROM ( \
+             SELECT {} AS pid, {} AS name, id FROM transcription_history \
+         ) WHERE pid = ?1 AND trim(name) <> '' ORDER BY id DESC LIMIT 1",
+        profile_id_sql(),
+        profile_name_sql()
+    )
 }
 
 /// Whether the entry `id` matches `search`, for an entry that changed while
@@ -171,6 +319,16 @@ pub fn search_count(
     let search = Search::new(query).map_err(|field| field.code().to_string())?;
     let conn = history.get_connection().map_err(|e| e.to_string())?;
     count_matches(&conn, &search).map_err(|e| e.to_string())
+}
+
+/// DanyWhere: the profiles History's entries name ([`known_profiles`]),
+/// for its choice "Profile". Reads the database: run it off the async
+/// threads. Errors: the database's message.
+pub fn history_profiles(
+    history: &HistoryManager,
+) -> std::result::Result<Vec<KnownProfile>, String> {
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    known_profiles(&conn).map_err(|e| e.to_string())
 }
 
 /// Whether the entry `id` matches `query`. Errors as for [`search_page`].
@@ -777,5 +935,518 @@ mod tests {
         let third = search_entries(&conn, &search, Some(derived), 1).expect("page 3");
         assert!(third.entries.is_empty());
         assert!(!third.has_more);
+    }
+
+    // ---- DanyWhere: History's choice "Profile" ---------------------------
+
+    const WORK: &str = "profile_1795300000001";
+    const MAIL: &str = "profile_1795300000002";
+    const MAIL_AGAIN: &str = "profile_1795300000003";
+    const OTHER_WORK: &str = "profile_1795300000004";
+
+    /// Keeps on entry `id` that its dictation ended in profile `id_of` named
+    /// `name`, as `record_entry_made` stores it.
+    fn ended_in(conn: &Connection, id: i64, profile_id: &str, name: &str) {
+        use danywhere_core::dictation_record::DictationRecord;
+        use danywhere_core::history_versions::StepProfile;
+        crate::dictation_record_history::record_entry_made(
+            conn,
+            id,
+            &DictationRecord {
+                profile: Some(StepProfile {
+                    id: profile_id.to_string(),
+                    name: name.to_string(),
+                }),
+                ..Default::default()
+            },
+        )
+        .expect("record the profile");
+    }
+
+    fn profile(id: &str) -> HistorySearchQuery {
+        HistorySearchQuery {
+            profile: Some(ProfileFilter::Profile { id: id.to_string() }),
+            ..Default::default()
+        }
+    }
+
+    fn without_profile() -> HistorySearchQuery {
+        HistorySearchQuery {
+            profile: Some(ProfileFilter::Without),
+            ..Default::default()
+        }
+    }
+
+    /// One entry of each row of the design's table, oldest first: from
+    /// before entries kept a profile; a transcribed file; a profile deleted
+    /// since ("Mail"); one renamed since ("Work", dictated as "Job"); the
+    /// deleted "Mail" read in again from a file, with a new id; one
+    /// dictated in "Work" and post-processed again in "Mail (read in)"; the
+    /// defaults.
+    struct Table {
+        old: i64,
+        file: i64,
+        deleted: i64,
+        renamed: i64,
+        read_in: i64,
+        post_processed: i64,
+        defaults: i64,
+    }
+
+    fn profile_history(conn: &Connection) -> Table {
+        let old = insert(
+            conn,
+            "from before",
+            Some(("com.apple.mail", "Mail", "Inbox")),
+        );
+        let file = insert_file(conn, "a lecture", "Lecture.mp3");
+        let deleted = insert(conn, "dear Anna", Some(("com.apple.mail", "Mail", "Inbox")));
+        ended_in(conn, deleted, MAIL, "Mail");
+        let renamed = insert(
+            conn,
+            "the build",
+            Some(("com.apple.Safari", "Safari", "CI")),
+        );
+        ended_in(conn, renamed, WORK, "Job");
+        let read_in = insert(conn, "dear Ben", Some(("com.apple.mail", "Mail", "Inbox")));
+        ended_in(conn, read_in, MAIL_AGAIN, "Mail");
+        let post_processed = insert(
+            conn,
+            "the release",
+            Some(("com.apple.mail", "Mail", "Inbox")),
+        );
+        ended_in(conn, post_processed, WORK, "Work");
+        set(
+            conn,
+            post_processed,
+            "versions",
+            &format!(
+                r#"[{{"text":"The release.","steps":[{{"by":"ai","at":1,"prompt_name":null,"profile":{{"id":"{MAIL_AGAIN}","name":"Mail"}}}}]}}]"#
+            ),
+        );
+        let defaults = insert(conn, "a note", Some(("com.apple.Notes", "Notes", "Ideas")));
+        ended_in(conn, defaults, DEFAULT_PROFILE_ID, "");
+        Table {
+            old,
+            file,
+            deleted,
+            renamed,
+            read_in,
+            post_processed,
+            defaults,
+        }
+    }
+
+    fn all_of(table: &Table) -> [i64; 7] {
+        [
+            table.old,
+            table.file,
+            table.deleted,
+            table.renamed,
+            table.read_in,
+            table.post_processed,
+            table.defaults,
+        ]
+    }
+
+    use danywhere_core::profiles::DEFAULT_PROFILE_ID;
+
+    #[test]
+    fn each_kind_of_entry_stands_under_the_profile_its_dictation_ended_in() {
+        let conn = database();
+        let table = profile_history(&conn);
+        let ids = all_of(&table);
+        // Old entries and a file's: only under "No profile".
+        assert_eq!(
+            filtered(&conn, without_profile(), &ids),
+            vec![table.file, table.old]
+        );
+        // A deleted profile: by its id, as History knows it.
+        assert_eq!(filtered(&conn, profile(MAIL), &ids), vec![table.deleted]);
+        // Renamed: the id finds the entry it made under its old name, and a
+        // post-processing in another profile leaves the entry where its
+        // dictation stands.
+        assert_eq!(
+            filtered(&conn, profile(WORK), &ids),
+            vec![table.post_processed, table.renamed]
+        );
+        // Read in again: a new id, only what was dictated since.
+        assert_eq!(
+            filtered(&conn, profile(MAIL_AGAIN), &ids),
+            vec![table.read_in]
+        );
+        // The defaults by their id.
+        assert_eq!(
+            filtered(&conn, profile(DEFAULT_PROFILE_ID), &ids),
+            vec![table.defaults]
+        );
+        // A profile no entry names finds nothing.
+        assert!(filtered(&conn, profile("profile_1795300000009"), &ids).is_empty());
+        // Without the choice, everything.
+        assert_eq!(
+            filtered(&conn, HistorySearchQuery::default(), &ids).len(),
+            7
+        );
+    }
+
+    #[test]
+    fn the_profile_combines_with_the_app_the_text_and_the_switches() {
+        let conn = database();
+        let table = profile_history(&conn);
+        let ids = all_of(&table);
+        let in_mail = HistorySearchQuery {
+            same_app: Some("com.apple.mail".to_string()),
+            ..profile(WORK)
+        };
+        assert_eq!(filtered(&conn, in_mail, &ids), vec![table.post_processed]);
+        let app_field = HistorySearchQuery {
+            app: "safari".to_string(),
+            ..profile(WORK)
+        };
+        assert_eq!(filtered(&conn, app_field, &ids), vec![table.renamed]);
+        let by_text = HistorySearchQuery {
+            text: "build".to_string(),
+            ..profile(WORK)
+        };
+        assert_eq!(filtered(&conn, by_text, &ids), vec![table.renamed]);
+        let text_elsewhere = HistorySearchQuery {
+            text: "dear".to_string(),
+            ..profile(WORK)
+        };
+        assert!(filtered(&conn, text_elsewhere, &ids).is_empty());
+        let processed = HistorySearchQuery {
+            post_processed: true,
+            ..profile(WORK)
+        };
+        assert_eq!(filtered(&conn, processed, &ids), vec![table.post_processed]);
+        set(&conn, table.renamed, "saved", "1");
+        set(&conn, table.deleted, "saved", "1");
+        let kept = HistorySearchQuery {
+            saved: true,
+            ..profile(WORK)
+        };
+        assert_eq!(filtered(&conn, kept, &ids), vec![table.renamed]);
+        set(&conn, table.old, "spoken_instruction", "make it short");
+        let instructed = HistorySearchQuery {
+            with_instruction: true,
+            ..without_profile()
+        };
+        assert_eq!(filtered(&conn, instructed, &ids), vec![table.old]);
+        let file_by_title = HistorySearchQuery {
+            title: "lecture".to_string(),
+            ..without_profile()
+        };
+        assert_eq!(filtered(&conn, file_by_title, &ids), vec![table.file]);
+    }
+
+    #[test]
+    fn two_profiles_of_the_same_name_keep_their_own_entries() {
+        let conn = database();
+        let first = insert(&conn, "one", None);
+        ended_in(&conn, first, WORK, "Work");
+        let second = insert(&conn, "two", None);
+        ended_in(&conn, second, OTHER_WORK, "Work");
+        let ids = [first, second];
+        assert_eq!(filtered(&conn, profile(WORK), &ids), vec![first]);
+        assert_eq!(filtered(&conn, profile(OTHER_WORK), &ids), vec![second]);
+        let known = known_profiles(&conn).expect("known");
+        let named: Vec<(&str, &str)> = known
+            .iter()
+            .map(|p| (p.id.as_str(), p.name.as_str()))
+            .collect();
+        assert_eq!(named, vec![(OTHER_WORK, "Work"), (WORK, "Work")]);
+    }
+
+    #[test]
+    fn a_new_dictation_joins_the_profile_shown() {
+        let conn = database();
+        let table = profile_history(&conn);
+        let search = compiled(&profile(WORK));
+        let new = insert(&conn, "the next build", None);
+        ended_in(&conn, new, WORK, "Work");
+        let other = insert(&conn, "dear Clara", None);
+        ended_in(&conn, other, MAIL_AGAIN, "Mail");
+        assert!(entry_matches(&conn, new, &search).expect("check"));
+        assert!(!entry_matches(&conn, other, &search).expect("check"));
+        assert!(!entry_matches(&conn, table.old, &search).expect("check"));
+        assert!(entry_matches(&conn, table.old, &compiled(&without_profile())).expect("check"));
+        let page = search_entries(&conn, &search, None, 30).expect("search");
+        let ids: Vec<i64> = page.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec![new, table.post_processed, table.renamed]);
+    }
+
+    #[test]
+    fn a_profile_deleted_while_it_is_shown_keeps_its_entries() {
+        // Deleting a profile changes the settings only; History keeps the
+        // entries, and the filter by its id still finds them.
+        let conn = database();
+        let table = profile_history(&conn);
+        let before = filtered(&conn, profile(WORK), &all_of(&table));
+        assert_eq!(before.len(), 2);
+        let known = known_profiles(&conn).expect("known");
+        assert!(known.iter().any(|p| p.id == WORK && p.name == "Work"));
+        assert_eq!(filtered(&conn, profile(WORK), &all_of(&table)), before);
+    }
+
+    #[test]
+    fn history_knows_each_profile_once_by_its_newest_name() {
+        let conn = database();
+        let table = profile_history(&conn);
+        conn.execute("UPDATE transcription_history SET timestamp = id * 10", [])
+            .expect("times");
+        let known = known_profiles(&conn).expect("known");
+        let listed: Vec<(&str, &str, i64)> = known
+            .iter()
+            .map(|p| (p.id.as_str(), p.name.as_str(), p.last_at))
+            .collect();
+        assert_eq!(
+            listed,
+            vec![
+                (DEFAULT_PROFILE_ID, "", table.defaults * 10),
+                (WORK, "Work", table.post_processed * 10),
+                (MAIL_AGAIN, "Mail", table.read_in * 10),
+                (MAIL, "Mail", table.deleted * 10),
+            ]
+        );
+        // A newer entry without a name (its profile was gone when it
+        // ended) keeps the name an older one knew.
+        let nameless = insert(&conn, "late", None);
+        set(&conn, nameless, "timestamp", "100000");
+        ended_in(&conn, nameless, MAIL, "");
+        let known = known_profiles(&conn).expect("known");
+        let mail = known.iter().find(|p| p.id == MAIL).expect("mail");
+        assert_eq!(mail.name, "Mail");
+        assert_eq!(known.first().map(|p| p.id.as_str()), Some(MAIL));
+    }
+
+    #[test]
+    fn an_unreadable_profile_counts_as_none() {
+        let conn = database();
+        let broken = insert(&conn, "broken", None);
+        set(&conn, broken, "dictation_profile", "{not json");
+        let no_id = insert(&conn, "no id", None);
+        set(&conn, no_id, "dictation_profile", r#"{"name":"Work"}"#);
+        let fine = insert(&conn, "fine", None);
+        ended_in(&conn, fine, WORK, "Work");
+        let ids = [broken, no_id, fine];
+        assert_eq!(
+            filtered(&conn, without_profile(), &ids),
+            vec![no_id, broken]
+        );
+        assert_eq!(filtered(&conn, profile(WORK), &ids), vec![fine]);
+        let known = known_profiles(&conn).expect("known");
+        assert_eq!(known.len(), 1);
+    }
+
+    #[test]
+    fn the_profile_counts_every_match_of_the_whole_history() {
+        let conn = database();
+        let mut work = 0;
+        let mut work_mail = 0;
+        for i in 0..250 {
+            let window = if i % 3 == 0 {
+                Some(("com.apple.mail", "Mail", "Inbox"))
+            } else {
+                Some(("com.apple.Safari", "Safari", "CI"))
+            };
+            let id = insert(&conn, &format!("entry {i}"), window);
+            if i % 4 == 0 {
+                ended_in(&conn, id, WORK, "Work");
+                work += 1;
+                if i % 3 == 0 {
+                    work_mail += 1;
+                }
+            } else if i % 4 == 1 {
+                ended_in(&conn, id, MAIL, "Mail");
+            }
+        }
+        assert_eq!(
+            count_matches(&conn, &compiled(&profile(WORK))).expect("count"),
+            work
+        );
+        assert_eq!(
+            count_matches(&conn, &compiled(&without_profile())).expect("count"),
+            124
+        );
+        let in_mail = HistorySearchQuery {
+            same_app: Some("com.apple.mail".to_string()),
+            ..profile(WORK)
+        };
+        assert_eq!(
+            count_matches(&conn, &compiled(&in_mail)).expect("count"),
+            work_mail
+        );
+        let mut paged = 0;
+        let mut cursor = None;
+        loop {
+            let page = search_entries(&conn, &compiled(&profile(WORK)), cursor, 30).expect("page");
+            paged += page.entries.len() as u32;
+            if !page.has_more {
+                break;
+            }
+            cursor = page.entries.last().map(|e| e.id);
+        }
+        assert_eq!(paged, work);
+    }
+
+    /// The plan SQLite makes for `sql`, one line per step.
+    fn plan_of(conn: &Connection, sql: &str, values: Vec<rusqlite::types::Value>) -> String {
+        let mut statement = conn
+            .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+            .expect("plan");
+        let rows = statement
+            .query_map(rusqlite::params_from_iter(values), |row| {
+                row.get::<_, String>(3)
+            })
+            .expect("plan rows");
+        rows.map(|row| row.expect("plan row"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn the_choice_reads_the_profile_index_not_the_rows() {
+        // An entry's profile lies behind `versions`, which can hold tens of
+        // kilobytes of request: the list of profiles and the count beside
+        // the choice read the index alone, and a page goes by it.
+        let conn = database();
+        let table = profile_history(&conn);
+        assert!(!all_of(&table).is_empty());
+        let known = plan_of(&conn, &known_ids_sql(), Vec::new());
+        assert!(
+            known.contains("USING INDEX transcription_history_by_profile"),
+            "{known}"
+        );
+        // The name of one profile is looked up by the index, newest first,
+        // never by a scan of every row.
+        let name = plan_of(&conn, &known_name_sql(), vec![WORK.to_string().into()]);
+        assert!(name.contains("transcription_history_by_profile"), "{name}");
+        assert!(!name.contains("SCAN transcription_history"), "{name}");
+        assert!(!name.contains("TEMP B-TREE"), "{name}");
+        let search = compiled(&profile(WORK));
+        let (sql, values) = candidates(&search, None);
+        let count = plan_of(
+            &conn,
+            &format!("SELECT COUNT(*) FROM ({sql})"),
+            values.clone(),
+        );
+        assert!(
+            count.contains("COVERING INDEX transcription_history_by_profile"),
+            "{count}"
+        );
+        // A page reads the index in the entries' order, with no sort.
+        let page = plan_of(&conn, &sql, values);
+        assert!(page.contains("transcription_history_by_profile"), "{page}");
+        assert!(!page.contains("TEMP B-TREE"), "{page}");
+        let (sql, values) = candidates(&compiled(&without_profile()), None);
+        let none = plan_of(&conn, &format!("SELECT COUNT(*) FROM ({sql})"), values);
+        assert!(
+            none.contains("COVERING INDEX transcription_history_by_profile"),
+            "{none}"
+        );
+    }
+
+    /// How long the choice "Profile" takes in a large History: 20,000
+    /// entries as post-processing leaves them, each with its ✨ step's whole
+    /// request in `versions` (20 to 40 KB a row, as a request with
+    /// earlier dictations and prompts is), a fifth in each of four profiles
+    /// and a fifth without one, in a database file on disk. Run with
+    /// `cargo test -p danywhere-storage --lib timing_of_the_profile --
+    /// --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn timing_of_the_profile_choice_in_a_large_history() {
+        use danywhere_core::history_versions::{
+            describe_ai_steps, stored_json, versions_of_new_entry, AiStepDetails, SentRequest,
+        };
+        let dir = tempfile::tempdir_in(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target"))
+            .expect("folder for the database");
+        let mut conn = Connection::open(dir.path().join("history.db")).expect("open db");
+        HistoryManager::apply_migrations(&mut conn).expect("migrate");
+        // Filled first and indexed after, as a History from before the
+        // index is at its first start with it.
+        conn.execute("DROP INDEX transcription_history_by_profile", [])
+            .expect("drop the index");
+        let long = "und dann habe ich gesagt dass wir das morgen machen können ".repeat(10);
+        let profiles = [WORK, MAIL, MAIL_AGAIN, OTHER_WORK];
+        let mut bytes = 0usize;
+        conn.execute_batch("BEGIN").unwrap();
+        for i in 0..20_000usize {
+            let text = format!("{i} {long}");
+            let processed = format!("{i} {long}.");
+            let id = insert(&conn, &text, Some(("com.apple.mail", "Mail", "Inbox")));
+            set(&conn, id, "post_processed_text", &processed);
+            let mut versions = versions_of_new_entry(&text, Some(&processed), Some(1_000), None);
+            // 20 to 40 KB of request: the earlier dictations, the prompts.
+            let size = 20_000 + (i * 7919) % 20_000;
+            describe_ai_steps(
+                &mut versions,
+                &AiStepDetails {
+                    request: Some(SentRequest {
+                        system: Some(long.repeat(size / long.len() / 2 + 1)),
+                        user: long.repeat(size / long.len() / 2 + 1),
+                        context_entry_ids: vec![1, 2, 3],
+                    }),
+                    ..Default::default()
+                },
+            );
+            let json = stored_json(&versions).expect("json");
+            bytes += json.len();
+            set(&conn, id, "versions", &json);
+            if i % 5 != 4 {
+                ended_in(&conn, id, profiles[i % 5], "Profile");
+            }
+        }
+        conn.execute_batch("COMMIT").unwrap();
+        println!("versions: {} MB in all", bytes / 1_000_000);
+        let time = |name: &str, run: &dyn Fn() -> usize| {
+            let start = std::time::Instant::now();
+            let n = run();
+            println!("{name}: {n} in {:?}", start.elapsed());
+        };
+        if std::env::var_os("WITHOUT_PROFILE_INDEX").is_none() {
+            time("making the index once", &|| {
+                create_profile_index(&conn).expect("index");
+                0
+            });
+        }
+        time("known profiles", &|| known_profiles(&conn).unwrap().len());
+        time("page of 30 in one profile", &|| {
+            search_entries(&conn, &compiled(&profile(MAIL)), None, 30)
+                .unwrap()
+                .entries
+                .len()
+        });
+        time("page of 30 without a profile", &|| {
+            search_entries(&conn, &compiled(&without_profile()), None, 30)
+                .unwrap()
+                .entries
+                .len()
+        });
+        time("count of one profile", &|| {
+            count_matches(&conn, &compiled(&profile(MAIL))).unwrap() as usize
+        });
+        time("count of a profile no entry names", &|| {
+            count_matches(&conn, &compiled(&profile("profile_1795300000009"))).unwrap() as usize
+        });
+        time("text in one profile, no match", &|| {
+            let q = HistorySearchQuery {
+                text: "zzzz".to_string(),
+                ..profile(MAIL)
+            };
+            search_entries(&conn, &compiled(&q), None, 30)
+                .unwrap()
+                .entries
+                .len()
+        });
+        time("text alone, no match", &|| {
+            search_entries(&conn, &compiled(&query("zzzz")), None, 30)
+                .unwrap()
+                .entries
+                .len()
+        });
+        time("count of everything", &|| {
+            count_matches(&conn, &compiled(&HistorySearchQuery::default())).unwrap() as usize
+        });
     }
 }

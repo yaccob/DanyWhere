@@ -121,12 +121,34 @@ pub struct FakeRedo {
     switched: Mutex<Option<AppSettings>>,
     /// DanyWhere: the server was to post-process and didn't, and the
     /// profile's provider takes it over from this computer: each
-    /// post-processing tells the overlay's ➤ where it is given a session to
-    /// tell (`RedoPorts::post_process`'s `way_back`), as the app does.
+    /// post-processing tells the overlay's ➤ of the redo's run
+    /// (`RedoPorts::post_process`'s `sign`), as the app does.
     pub server_falls_back: bool,
-    /// DanyWhere: the session each post-processing was to tell the way
-    /// back to, in order.
-    way_backs: Mutex<Vec<Option<u64>>>,
+    /// DanyWhere: the run each post-processing was to tell the way back
+    /// to, in order.
+    way_backs: Mutex<Vec<crate::server_sign::RedoSign>>,
+    /// DanyWhere: what happens while the recording is transcribed again
+    /// (the link breaks, say), once.
+    pub during_transcribe: Hook,
+    /// DanyWhere: what happens right before a post-processing runs (the
+    /// link breaks, a dictation ends), once.
+    pub before_post_process: Hook,
+    /// DanyWhere: the overlay's signs a test watches: each post-processing
+    /// that runs notes the signs told last at its moment
+    /// ([`FakeRedo::signs_at_requests`]).
+    watched: Mutex<Option<std::sync::Arc<crate::server_sign::told::testing::SignBoard>>>,
+    signs_at_requests: Mutex<Vec<Option<crate::server_sign::Signs>>>,
+}
+
+/// Something a test has happen once at a moment of a redo, with its ports.
+pub type Hook = Mutex<Option<Box<dyn FnOnce(&FakeRedo) + Send>>>;
+
+/// Runs `hook` once, if it is set.
+fn run_hook(hook: &Hook, ports: &FakeRedo) {
+    let hook = hook.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(hook) = hook {
+        hook(ports);
+    }
 }
 
 impl FakeRedo {
@@ -139,9 +161,25 @@ impl FakeRedo {
             .clone()
     }
 
-    /// The session each post-processing was to tell the way back to
+    /// The overlay's signs are told to `board` from now on, and each
+    /// post-processing that runs notes those told last at its moment.
+    pub fn watch(&self, board: std::sync::Arc<crate::server_sign::told::testing::SignBoard>) {
+        self.surface.tell_signs_to(board.clone());
+        *self.watched.lock().unwrap_or_else(PoisonError::into_inner) = Some(board);
+    }
+
+    /// The signs told last when each post-processing that runs went out,
+    /// in order ([`FakeRedo::watch`]).
+    pub fn signs_at_requests(&self) -> Vec<Option<crate::server_sign::Signs>> {
+        self.signs_at_requests
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The run each post-processing was to tell the way back to
     /// (`RedoPorts::post_process`), in order.
-    pub fn way_backs(&self) -> Vec<Option<u64>> {
+    pub fn way_backs(&self) -> Vec<crate::server_sign::RedoSign> {
         self.way_backs
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -180,6 +218,10 @@ impl FakeRedo {
             servers: Mutex::new(Vec::new()),
             server_falls_back: false,
             way_backs: Mutex::new(Vec::new()),
+            during_transcribe: Mutex::new(None),
+            before_post_process: Mutex::new(None),
+            watched: Mutex::new(None),
+            signs_at_requests: Mutex::new(Vec::new()),
             switch_while_transcribing: None,
             switched: Mutex::new(None),
             outcomes: Mutex::new(Vec::new()),
@@ -311,6 +353,19 @@ impl RedoPorts for FakeRedo {
             .filter(|made| made.entry_id == entry_id)
     }
 
+    fn recording_session(&self) -> u64 {
+        self.surface.state().sessions().current()
+    }
+
+    fn name_check_decided(
+        &self,
+        sign: crate::server_sign::RedoSign,
+        asks: bool,
+        written: Option<&crate::history_versions::StepServer>,
+    ) {
+        self.surface.sign_name_check(sign, asks, written);
+    }
+
     fn remember(&self, made: MadeWith) {
         self.push(RedoCall::Remember {
             entry_id: made.entry_id,
@@ -326,14 +381,26 @@ impl RedoPorts for FakeRedo {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
-        way_back: Option<u64>,
+        sign: crate::server_sign::RedoSign,
     ) -> ProcessedTranscription {
         self.way_backs
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .push(way_back);
-        if self.server_falls_back && post_process && way_back.is_some() {
-            self.surface.sign_fell_back();
+            .push(sign);
+        run_hook(&self.before_post_process, self);
+        let watched = self
+            .watched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(board) = watched.filter(|_| post_process) {
+            self.signs_at_requests
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(board.signs().last().cloned());
+        }
+        if self.server_falls_back && post_process {
+            self.surface.sign_fell_back(sign);
         }
         self.push(RedoCall::PostProcess {
             transcription: transcription.to_string(),
@@ -472,6 +539,7 @@ impl RedoPorts for FakeRedo {
             *self.switched.lock().unwrap_or_else(PoisonError::into_inner) = Some(switched.clone());
             self.surface.look_at_sign();
         }
+        run_hook(&self.during_transcribe, self);
         if self.transcription_fails {
             return Err(crate::sent_recording::RecordingSent::wrap(
                 anyhow::anyhow!("the server ran nothing"),

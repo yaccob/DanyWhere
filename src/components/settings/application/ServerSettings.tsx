@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useState } from "react";
+import { SERVER_LOOK_MS } from "@/lib/serverLook";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check, Eye, EyeOff, Info, Laptop, Server } from "lucide-react";
@@ -553,7 +554,7 @@ const LastDictation: React.FC = () => {
  * DanyWhere server with models of its own does, with the models its list
  * offers for that; it hands nothing on to a provider. */
 export const ServerSettings: React.FC<ServerSettingsProps> = ({
-  recheckMs = 2000,
+  recheckMs = SERVER_LOOK_MS,
 }) => {
   const { t, i18n } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();

@@ -336,3 +336,85 @@ fn a_short_word_with_content_is_no_filler() {
         );
     }
 }
+
+/// An entry per part that is the spoken instruction itself in its part's
+/// place fails the answer, with and without a schema; an entry that holds
+/// more, a part that holds the instruction as a sentence, or a request
+/// read without the instruction's text leave it as it was.
+#[test]
+fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
+    const SAID: &str = "Chaude Contemporá";
+    let parts = [
+        spoken("hier ist die nachricht"),
+        selected("Der Zug nach Linz fährt um acht Uhr ab. Bitte sei pünktlich."),
+    ];
+    for answer in [
+        r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá"]}"#,
+        r#"{"parts":["chaude contemporá.","Der Zug nach Linz fährt um acht Uhr ab."]}"#,
+    ] {
+        assert!(
+            matches!(
+                read_answer_beside(answer, &parts, Some(SAID)),
+                Err(Malformed::CommandInPlace { .. })
+            ),
+            "{answer}"
+        );
+        assert!(read_answer(answer, &parts, true).is_ok(), "{answer}");
+        // The same list as the answer of a model without a schema.
+        assert!(
+            matches!(
+                read_text_answer_beside(answer, &parts, Some(SAID)),
+                Err(Malformed::CommandInPlace { .. })
+            ),
+            "{answer}"
+        );
+    }
+    assert_eq!(
+        read_answer_beside(
+            r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá"]}"#,
+            &parts,
+            Some(SAID)
+        ),
+        Err(Malformed::CommandInPlace { at: 1 })
+    );
+    // A paragraph per part without a schema.
+    assert_eq!(
+        read_text_answer_beside(
+            "Hier ist die Nachricht:\n\nChaude Contemporá",
+            &parts,
+            Some(SAID)
+        ),
+        Err(Malformed::CommandInPlace { at: 1 })
+    );
+    // One entry for all with an instruction is the whole answer, which
+    // `reply_check` judges.
+    assert!(read_answer_beside(r#"{"parts":["Chaude Contemporá"]}"#, &parts, Some(SAID)).is_ok());
+    // More than the instruction, or other words.
+    for answer in [
+        r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá hat zu."]}"#,
+        r#"{"parts":["Hier ist die Nachricht:","Chaude contemporaine"]}"#,
+    ] {
+        assert!(
+            read_answer_beside(answer, &parts, Some(SAID)).is_ok(),
+            "{answer}"
+        );
+    }
+    // The part holds the instruction as a sentence of its own.
+    let holds = [
+        spoken("hier ist der name"),
+        selected("Das Café heißt so: Chaude Contemporá."),
+    ];
+    assert!(read_answer_beside(
+        r#"{"parts":["Hier ist der Name:","Chaude Contemporá"]}"#,
+        &holds,
+        Some(SAID)
+    )
+    .is_ok());
+    // Without an instruction nothing is compared.
+    assert!(read_answer_beside(
+        r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá"]}"#,
+        &parts,
+        None
+    )
+    .is_ok());
+}

@@ -769,6 +769,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_dictation_place,
             commands::transcription_settings::get_dictation_text_to,
             commands::transcription_settings::get_dictation_text_fallback,
+            commands::transcription_settings::get_model_places,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
@@ -880,6 +881,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history_view::get_history_entries_in_window,
             commands::history_view::count_history_entries_in_app,
             commands::history_view::count_history_search_matches,
+            commands::history_view::get_history_profiles,
             commands::history_view::get_history_entries_by_ids,
             commands::history_view::search_history_entries,
             commands::history_view::history_entry_matches_search,
@@ -904,6 +906,8 @@ pub fn run(cli_args: CliArgs) {
             commands::user_files::open_sound_file,
             // DanyWhere: the About page's open-source licenses.
             commands::app_settings::open_license_notices,
+            // DanyWhere: the About page's "Report a Problem".
+            commands::problem_report::get_problem_report,
         ])
         .events(collect_events![
             app_events::HistoryUpdatePayload,
@@ -1102,6 +1106,9 @@ pub fn run(cli_args: CliArgs) {
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
         .manage(app_ports::key_hints::KeyHints::default())
+        // DanyWhere: "Report a problem" reads the helper's devices on one
+        // thread at a time.
+        .manage(app_ports::problem_report::DevicesRead::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say

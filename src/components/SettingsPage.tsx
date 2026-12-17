@@ -120,12 +120,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         return <GeneralSettings />;
       case "models":
         return (
-          <ModelsSettings
-            onChangeLanguages={() => onNavigate(languages)}
-            onOpenServer={() =>
-              onNavigate({ kind: "application", page: "server" })
-            }
-          />
+          <ModelsSettings onChangeLanguages={() => onNavigate(languages)} />
         );
       case "postprocessing":
         return <PostProcessingSettings />;

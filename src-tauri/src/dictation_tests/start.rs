@@ -205,6 +205,7 @@ impl danywhere_core::server_sign::SignPort for AskedSign {
         settings: &AppSettings,
         _post_process: bool,
         _audio: Option<&danywhere_core::server_sign::ServerSign>,
+        _without_word_lists: bool,
     ) -> danywhere_core::words_go::TextGoes {
         self.0
             .lock()
@@ -215,6 +216,7 @@ impl danywhere_core::server_sign::SignPort for AskedSign {
     fn tell(&self, _signs: &danywhere_core::server_sign::Signs) -> bool {
         true
     }
+    fn show_profile(&self, _profile: Option<&danywhere_core::app_profiles::OverlayProfile>) {}
 }
 
 /// The reporter of a test: notes what the user would see and hear, and
@@ -238,6 +240,7 @@ impl StartReport for FakeReport {
         // dictation state, with the model of the settings the run has.
         danywhere_core::dictation_state::DictationState::default().dictation_profile(
             settings,
+            None,
             Some(run),
             &AskedSign(Arc::clone(&self.1)),
         );

@@ -367,7 +367,8 @@ pub fn get_server_models(app: AppHandle) -> Vec<danywhere_core::speech_server::S
 }
 
 /// DanyWhere: what the page Server says of the link to the server of the
-/// kind the settings choose: where it stands and what the server offers.
+/// kind the settings choose: where it stands and what the server offers;
+/// the page Models asks it as well, so that it looks at the server too.
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_state(app: AppHandle) -> ServerState {
@@ -375,10 +376,11 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
     match chosen_link(&app, &settings) {
         Some(link) => {
             // DanyWhere: a Sharplight server's link asks when the
-            // page Server or the onboarding opens or its window gets the
-            // focus again, and while it stays open only while the server
-            // isn't reached (`SharplightClient::look`). A window behind
-            // others, hidden in the tray or minimized looks at nothing.
+            // page Server, the page Models or the onboarding opens or its
+            // window gets the focus again, and while it stays open only
+            // while the server isn't reached (`SharplightClient::look`). A
+            // window behind others, hidden in the tray or minimized looks at
+            // nothing.
             let in_front = app.get_webview_window("main").is_some_and(|window| {
                 window.is_visible().unwrap_or(false)
                     && !window.is_minimized().unwrap_or(false)
@@ -427,6 +429,22 @@ pub fn get_dictation_text_fallback(
     app: AppHandle,
 ) -> Option<danywhere_core::words_go::LineRecipient> {
     crate::dictation_place::now(&app, &footer_settings(&app)).text_fallback
+}
+
+/// DanyWhere: what the page Models shows above and beside its list for a
+/// dictation in `scope` (`None`: the profile a dictation started now gets):
+/// the footer's line, the server in use with the models it writes text
+/// with, and why this computer transcribes
+/// (`danywhere_core::model_places`). The page asks again at each
+/// `DictationPlaceChanged`, which a change of the server's offer brings too.
+#[tauri::command]
+#[specta::specta]
+pub fn get_model_places(
+    app: AppHandle,
+    scope: Option<danywhere_core::profile_layers::Scope>,
+) -> crate::dictation_place::ModelPlaces {
+    let settings = crate::app_ports::word_list_check::settings_in(&app, scope.as_ref());
+    crate::dictation_place::model_places(&app, &settings)
 }
 
 /// The settings the footer answers with: a dictation into DanyWhere's own

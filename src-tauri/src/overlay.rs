@@ -1161,15 +1161,26 @@ pub fn set_dictation_profile(
     run: Option<danywhere_core::server_sign::SignRun<'_>>,
 ) {
     // Its pills take its profile's position and style from here on, and
-    // the sign of the server its audio goes to, if any, is told where an
-    // overlay shows; the profile goes only there.
+    // the signs of its run are told where an overlay shows; the profile
+    // goes only there, with a run through the board of signs, which shows
+    // the newest dictation's (`SignPort::show_profile`).
+    let with_run = run.is_some();
     if !crate::app_ports::dictation_state(app_handle).dictation_profile(
         look,
+        profile.as_ref(),
         run,
         &crate::dictation_place::sign_port(app_handle),
-    ) {
+    ) || with_run
+    {
         return;
     }
+    show_dictation_profile(app_handle, profile);
+}
+
+/// DanyWhere: the overlay shows `profile`: the newest dictation's on the
+/// board of signs, else the newest redo's
+/// (`danywhere_core::server_sign::SignPort::show_profile`).
+pub fn show_dictation_profile(app_handle: &AppHandle, profile: Option<OverlayProfile>) {
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         let _ = OverlayDictationProfile(profile).emit(&overlay_window);
     }

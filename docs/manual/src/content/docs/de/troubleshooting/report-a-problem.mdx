@@ -1,0 +1,36 @@
+---
+title: Ein Problem melden
+description: Wie du uns aus DanyWhere heraus ein Problem meldest, was der Bericht für dich ausfüllt, was nie hineinkommt und wie du das Log anhängst.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Geht etwas nicht, und hilft dieses Handbuch nicht weiter, dann sag es uns auf GitHub. DanyWhere füllt aus, was uns hilft, die Ursache zu finden; du beschreibst nur, was passiert ist.
+
+<Steps>
+
+1. Öffne in den Einstellungen von DanyWhere **Info** und drück **Problem melden …**.
+
+2. Das Fenster zeigt jede Zeile, die in den Bericht kommt: die Version mit ihrem Commit, das System und seine Architektur, wie DanyWhere installiert ist, das Sprachmodell, wer transkribiert hat (dieser Computer mit der GPU oder der CPU, der Dienst von DanyWhere oder ein anderer Server), den Code des letzten Fehlers oder der letzten Warnung, die DanyWhere seit dem Start gezeigt hat (auch wenn sie schon weg ist), auf einem Mac, ob DanyWhere die Bedienungshilfen hat, und unter Linux X11 oder Wayland und den Desktop. Darunter zeigt **Was hinausgeht** den Text genau so, wie er hinausgeht, auf Englisch.
+
+3. Nimm das Häkchen bei jeder Zeile weg, die du lieber nicht teilst. Sie verschwindet aus der Vorschau und aus dem, was geöffnet und kopiert wird. Der Name deiner Grafikkarte wird gezeigt, kommt aber nur in den Bericht, wenn du ihn ankreuzt.
+
+4. Drück **GitHub öffnen**. Dein Browser öffnet das Formular von GitHub für ein neues Issue, mit den Zeilen ausgefüllt, jede in ihrem eigenen Feld. Beschreib das Problem im leeren Feld oben: was du getan hast, was passiert ist und was du erwartet hast. Bist du nicht angemeldet, fragt GitHub zuerst danach. Die Zeilen stehen in der Adresse der Seite, GitHub bekommt sie also schon, wenn sie sich öffnet; öffentlich werden sie erst, wenn du das Formular absendest.
+
+</Steps>
+
+**Jeder kann den Bericht lesen, sobald du ihn absendest.** Die Issues im Repository von DanyWhere sind öffentlich; schreib dort also nichts, was du nicht jedem zeigen würdest.
+
+## Was nie hineinkommt
+
+Der Bericht enthält nie den Text eines Diktats, den Titel eines Fensters, einen Pfad, einen Host- oder Computernamen, eine Adresse, einen Schlüssel oder die Namen deiner Profile und Prompts. Von einer eigenen Datei eines Sprachmodells sagt er nur „own file“ und ihre Familie oder von welchem Modell von DanyWhere sie eine andere Quantisierung ist, von einer Distribution, einer Grafikkarte oder einem Prozessor, die er nicht kennt, nur „another“, von einem Server, der nicht der Dienst von DanyWhere ist, nur „another server“. Von der letzten Meldung gibt er den Code, nie den Text, den die Meldung zeigte. Nichts verlässt DanyWhere, bevor du **GitHub öffnen** oder **Kopieren** drückst, und DanyWhere selbst schickt nichts an GitHub: Dein Browser öffnet das Formular mit den Zeilen in seiner Adresse, GitHub bekommt sie also, wenn sich die Seite öffnet, und öffentlich werden sie, wenn du das Formular absendest.
+
+## Ohne GitHub-Konto oder ohne Browser
+
+Kein Konto bei GitHub? **Kopieren** legt den Text der Vorschau in die Zwischenablage, damit du ihn jemandem geben kannst, der ein Konto hat und das Problem für dich meldet. Sobald du **GitHub öffnen** gedrückt hast, zeigt das Fenster auch die Adresse, denn DanyWhere kann nicht immer erkennen, ob sich ein Browser geöffnet hat (unter Linux oft nicht): Hat sich keiner geöffnet, kopier sie mit **Adresse kopieren** und öffne sie selbst in einem Browser.
+
+## Das Log anhängen
+
+Am meisten hilft uns ein Log. **Log-Ordner zeigen** öffnet den Ordner; die neuesten Zeilen stehen in `danywhere.log`, ältere in den Dateien `danywhere_<Datum>_<Uhrzeit>.log` daneben. Zieh die Datei in das Issue auf GitHub. Ein Log kann Pfade mit deinem Benutzernamen enthalten, die Adressen der Server und Anbieter, die du eingerichtet hast, die Namen deines Mikrofons, deiner Lautsprecher, deiner Grafikkarte und deiner Modelldateien und die Kennungen der Apps, in die du diktiert hast. Sieh es durch, bevor du es anhängst, und entferne, was du nicht teilen willst.

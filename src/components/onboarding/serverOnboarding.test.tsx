@@ -27,6 +27,7 @@ import { modelInfo, settingsWith } from "@/test/fixtures";
 import { press, raisedNotices, renderPage } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { switchTestLanguage } from "@/test/i18n";
 import { useModelStore } from "@/stores/modelStore";
 import {
   answerLocalModel,
@@ -324,6 +325,17 @@ describe("onboarding › where speech becomes text", () => {
     expect(text).toContain(STAYS);
     expect(card(ON_SERVER)).not.toBeNull();
     expect(card(ON_COMPUTER)).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // German says what happens without an invitation in a whole clause, not
+  // with an "ohne" that reads as if a word were missing.
+  test("in German the server's card says what happens without an invitation", async () => {
+    await switchTestLanguage("de");
+    await renderFlow({ at: "where" });
+    expect(visibleText()).toContain(
+      "Anmeldung mit Google. Mit einer Einladung bist du sofort drin, ohne Einladung schalten wir dich erst frei.",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -932,7 +944,7 @@ describe("onboarding › Demo and Try it on the server's way", () => {
 describe("onboarding › Improve your texts on the server's way", () => {
   const Q1 = "1. Where may your texts go?";
   const SUB =
-    "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. Two short questions, and it's set up.";
+    "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. One to three short questions, and it's set up.";
   const SUB_SERVER =
     "A language model can smooth every dictation: punctuation, filler words, spoken commands, names. DanyWhere's server does it for you.";
   const WAITING_LINE =

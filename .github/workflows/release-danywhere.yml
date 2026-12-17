@@ -20,6 +20,11 @@ name: "Release (DanyWhere)"
 # release.yml is disabled in the repository settings; it has no such job and
 # would leave a release without the list.
 #
+# The first job also checks release-notes.json, the notes of every version
+# (scripts/release-notes-json.ts), before the draft is made, and stops the
+# release when a note or an older version's day is missing; it then puts the
+# file into the draft, and only warns when that upload fails.
+#
 # The Linux packages likewise come from the maintainers' own build machines
 # (ARM64 and x64), signed for the updater and uploaded from the maintainer's
 # Mac. The input `linux` says which Linux forms this workflow builds: all of
@@ -113,6 +118,24 @@ jobs:
           fi
           echo "README.md links to danywhere-v${VERSION}"
 
+      # Beside latest.json, the release carries the notes of every version
+      # for the app to show before an update (scripts/release-notes-json.ts).
+      # A note or a day missing stops the release here, before its draft is
+      # made or moved and before anything is built; the upload after the
+      # draft only puts the checked notes in.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Check the release notes of every version
+        shell: bash
+        env:
+          VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          bun scripts/release-notes-json.ts --version "$VERSION" --out "$RUNNER_TEMP/release-notes.json"
+
       # The draft may already exist: the local macOS release script creates it
       # when it runs first, and a re-run of this workflow reuses it. A reused
       # draft moves to the commit built here, so the tag lands on the commit
@@ -161,6 +184,23 @@ jobs:
             })
             core.info(`Created draft release ${tag} (id ${data.id})`)
             return data.id
+
+      # The notes were checked above; a failed upload doesn't stop the
+      # release, it warns with the call that makes up for it.
+      - name: Upload the release notes of every version
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.create-release.outputs.result }}
+          VERSION: ${{ steps.get-version.outputs.version }}
+        run: |
+          set -uo pipefail
+          if ! bun scripts/release-notes-json.ts --repo "$GITHUB_REPOSITORY" \
+            --release-id "$RELEASE_ID" --tag "danywhere-v$VERSION" --version "$VERSION"; then
+            echo "::warning::release-notes.json is not in danywhere-v$VERSION as it should be (see above); the release goes on without it. Make up for it from the release commit with: bun scripts/release-notes-json.ts --repo $GITHUB_REPOSITORY --tag danywhere-v$VERSION --version $VERSION"
+            exit 1
+          fi
 
   # macOS, a job of its own beside the other platforms, so that the updater's
   # list can be written as soon as both architectures are in (the job after

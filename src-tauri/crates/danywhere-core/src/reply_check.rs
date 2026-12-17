@@ -46,13 +46,26 @@
 //!    least [`RULE_ECHO_WORDS`], since shorter runs of them are answers
 //!    ("From now on", "No text").
 //!
-//! 6. **The command itself** ([`Implausible::CommandEcho`]), only for a
-//!    spoken instruction that went alone (`Material::alone`): the answer
-//!    is the instruction, word for word, without case and marks. With
-//!    nothing to work on, that is never the result. The instruction in
-//!    other words or another language is the request's to prevent
-//!    (`llm_request`), not a list of words', which would know only some
-//!    languages.
+//! 6. **The command itself** ([`Implausible::CommandEcho`]), for every
+//!    spoken instruction, alone or beside a dictated text, a selection, a
+//!    text piece or collected context: the answer is the instruction, word
+//!    for word, without case, marks and blanks. That is never the result,
+//!    unless what the model was given holds the instruction as the whole of
+//!    a text or as one or more sentences of it (the dictation, the
+//!    selection, a text part, a collected piece; not an earlier dictation):
+//!    then its words may be what was asked for. An instruction with its
+//!    result in it ("Schreib nur: Danke!") answers with a part of itself
+//!    and goes in, and so does an answer that holds the instruction beside
+//!    other text, since nothing of the text is lost there. An answer with
+//!    an entry per part, one of them the instruction in its part's place,
+//!    is the same failure ([`is_command_in_place`], asked by
+//!    `llm_request::read_answer_beside` and `read_text_answer_beside`). The
+//!    instruction in other words or another language is the request's to
+//!    prevent (`llm_request`), not a list of words', which would know only
+//!    some languages. A speech model writes a section after the
+//!    instruction's key that held only noise as words, and a model given
+//!    those words as the command may give them back in the place of the
+//!    text, which would replace a dictation with them.
 //!
 //! 7. **The word for no text** ([`Implausible::NoTextWord`]), only for a
 //!    spoken instruction that went alone: the whole answer is
@@ -62,8 +75,8 @@
 //!
 //! "The material" a length counts is the dictation, or the selection when
 //! nothing was dictated; a spoken instruction alone has none, so only rules
-//! 1, 2 and 5 apply to what it asks for, and a rework (an instruction with
-//! the selection) is checked by rules 1, 2, 3 and 5.
+//! 1, 2, 5, 6 and 7 apply to what it asks for, and a rework (an instruction
+//! with the selection) is checked by rules 1, 2, 3, 5 and 6.
 
 /// Material shorter than this, in words, makes a one-word answer, or one
 /// without letters, plausible ("Vielen Dank" → "Danke!", "Punkt" → ".").
@@ -111,8 +124,11 @@ pub struct Material<'a> {
     /// The selected text that went along, as context or to be reworked.
     pub selection: Option<&'a str>,
     /// The spoken instruction went alone: nothing dictated, no piece of
-    /// text or context, no selection (rule 6).
+    /// text or context, no selection (rule 7).
     pub alone: bool,
+    /// The context the request carried, if any: its text parts and its
+    /// collected pieces are what the model was given besides (rule 6).
+    pub context: Option<&'a crate::dictation_context::ContextBlock>,
 }
 
 /// Whether a request with `transcript`, `spoken_instruction` and `context`
@@ -169,15 +185,85 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
     if (2..=6).contains(&words) && echoes_the_frame(&normal, words) && !given.has_phrase(&normal) {
         return Err(Implausible::PromptEcho);
     }
-    if let Some(instruction) = material
+    if let Some(said) = material
         .spoken_instruction
-        .filter(|_| material.alone && material.transcript.trim().is_empty())
+        .map(normalized)
+        .filter(|said| !said.is_empty())
     {
-        if !normal.is_empty() && normal == normalized(instruction) {
+        // The whole answer; an entry of several parts is
+        // `is_command_in_place`'s, where the entries are read.
+        if normal == said && !given_as_a_sentence(material, &said) {
             return Err(Implausible::CommandEcho);
         }
     }
     Ok(reply)
+}
+
+/// Whether `entry`, the answer to one part of several whose text was
+/// `part`, is the spoken `instruction` itself (rule 6) in that part's
+/// place: word for word without case and marks, and `part` doesn't hold
+/// it as the whole text or as sentences of it.
+pub fn is_command_in_place(entry: &str, instruction: &str, part: &str) -> bool {
+    let said = normalized(instruction);
+    !said.is_empty() && normalized(entry) == said && !holds_as_sentences(part, &said)
+}
+
+/// Whether what the model was given to work on or to know (the dictation,
+/// the selection, each text part and each collected piece; earlier
+/// dictations aren't, since no command works on them) holds `said` (the
+/// instruction, [`normalized`]) as the whole of a text or as one or more
+/// sentences of it: then the instruction's words may be the result.
+fn given_as_a_sentence(material: &Material<'_>, said: &str) -> bool {
+    let block = material.context;
+    [material.transcript]
+        .into_iter()
+        .chain(material.selection)
+        .chain(block.into_iter().flat_map(|block| {
+            block
+                .selected_text
+                .as_deref()
+                .into_iter()
+                .chain(block.text_parts.iter().map(|part| part.text.as_str()))
+                .chain(block.pieces.iter().map(|piece| piece.text.as_str()))
+        }))
+        .any(|text| holds_as_sentences(text, said))
+}
+
+/// Whether a run of whole sentences of `text` is `said` ([`normalized`]).
+/// A sentence ends at a line's end, and at a closing mark
+/// (`context_collection::ends_a_sentence`'s, and an ellipsis) that no
+/// letter or digit follows right after, so a decimal point or a file
+/// name's dot inside a word ends none.
+fn holds_as_sentences(text: &str, said: &str) -> bool {
+    const CLOSING: &[char] = &[
+        '.', '!', '?', ':', ';', '…', '。', '！', '？', '：', '；', '．', '｡', '؟', '۔', '।', '॥',
+        '።', '፧', '։', '‼', '⁇', '⁈', '⁉',
+    ];
+    let mut sentences = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let next_is_word = chars.peek().is_some_and(|(_, next)| next.is_alphanumeric());
+        if c == '\n' || (CLOSING.contains(&c) && !next_is_word) {
+            sentences.push(normalized(&text[start..at]));
+            start = at + c.len_utf8();
+        }
+    }
+    sentences.push(normalized(&text[start..]));
+    sentences.retain(|sentence| !sentence.is_empty());
+    (0..sentences.len()).any(|first| {
+        let mut run = String::new();
+        for sentence in &sentences[first..] {
+            if !run.is_empty() {
+                run.push(' ');
+            }
+            run.push_str(sentence);
+            if run.len() >= said.len() {
+                return run == said;
+            }
+        }
+        false
+    })
 }
 
 /// Whether `reply` is the word for no text (`llm_request::NO_TEXT`) and
@@ -429,6 +515,7 @@ mod tests {
             spoken_instruction: None,
             selection,
             alone: false,
+            context: None,
         }
     }
 
@@ -439,6 +526,7 @@ mod tests {
             spoken_instruction: Some(instruction),
             selection: Some(selection),
             alone: false,
+            context: None,
         }
     }
 
@@ -523,6 +611,7 @@ mod tests {
                 spoken_instruction: Some("mach daraus einen Variablennamen in snake case"),
                 selection: None,
                 alone: false,
+                context: None,
             },
         );
         // The measured lone words of reworks go in now.
@@ -541,6 +630,7 @@ mod tests {
                     spoken_instruction: Some("  "),
                     selection: None,
                     alone: false,
+                    context: None,
                 },
             ),
             Implausible::LoneToken
@@ -812,6 +902,7 @@ mod tests {
                 spoken_instruction: Some("gib nur den Bezeichner aus"),
                 selection: None,
                 alone: false,
+                context: None,
             },
         );
         passes(
@@ -847,6 +938,7 @@ mod tests {
                 spoken_instruction: Some("schreib nur das Ergebnis"),
                 selection: None,
                 alone: false,
+                context: None,
             },
         );
         // JSON the instruction asked for.
@@ -862,6 +954,7 @@ mod tests {
                 spoken_instruction: Some("nenn mir ein Synonym für schnell, nur das Wort"),
                 selection: None,
                 alone: false,
+                context: None,
             },
         );
         // Scripts without spaces.
@@ -886,6 +979,7 @@ mod tests {
                 spoken_instruction: None,
                 selection: None,
                 alone: false,
+                context: None,
             },
         );
     }
@@ -902,6 +996,7 @@ mod tests {
             spoken_instruction: Some(SAID),
             selection: None,
             alone: true,
+            context: None,
         };
         for reply in [
             "Übersetze das bitte auf Englisch.",
@@ -918,22 +1013,270 @@ mod tests {
         ] {
             passes(reply, alone);
         }
-        // Not alone: collected pieces or a text went along.
+        // Beside a text the same answer is no text either, unless the
+        // text holds the instruction as a sentence of its own.
+        assert_eq!(
+            rejected(
+                SAID,
+                Material {
+                    transcript: "Bitte übersetze das.",
+                    alone: false,
+                    ..alone
+                },
+            ),
+            Implausible::CommandEcho
+        );
         passes(
             SAID,
             Material {
+                transcript: "Das ist mein Text. Übersetze das bitte auf Englisch.",
                 alone: false,
                 ..alone
             },
         );
+    }
+
+    /// The real dictation that lost its text: the section after the
+    /// instruction's key held only noise, the speech model wrote two words
+    /// from it, and the model answered with exactly those words.
+    const HEARD: &str = "Chaude Contemporá";
+    /// An invented dictation of two sentences.
+    const TWO_SENTENCES: &str =
+        "Der Zug nach Linz fährt um acht Uhr ab. Bitte sei zehn Minuten vorher am Bahnsteig.";
+
+    fn beside(transcript: &'static str, instruction: &'static str) -> Material<'static> {
+        Material {
+            transcript,
+            spoken_instruction: Some(instruction),
+            selection: None,
+            alone: false,
+            context: None,
+        }
+    }
+
+    /// Rule 6 beside something to work on: an answer, or a paragraph of
+    /// it, that is the instruction itself is no text, unless what the
+    /// model was given holds the instruction as a sentence (or the whole
+    /// text) of its own.
+    #[test]
+    fn an_instruction_beside_a_text_answered_with_itself_is_no_text() {
+        let material = beside(TWO_SENTENCES, HEARD);
+        for reply in [
+            HEARD,
+            "chaude contemporá",
+            "  „Chaude Contemporá.“ ",
+            r#"{"parts":["Chaude Contemporá"]}"#,
+        ] {
+            assert_eq!(
+                rejected(reply, material),
+                Implausible::CommandEcho,
+                "{reply:?}"
+            );
+        }
+        // Other words, another language, more or less than the instruction.
+        for reply in [
+            "Chaude contemporaine",
+            "Chaude Contemporá, sagt der Zug.",
+            "Chaude",
+            TWO_SENTENCES,
+            // Beside the text nothing of it is lost: the instruction may be
+            // a heading or a greeting the answer adds.
+            "Der Zug nach Linz fährt um acht Uhr ab.\n\nChaude Contemporá",
+        ] {
+            passes(reply, material);
+        }
+        let list = beside("milch brot und butter", "Einkaufsliste");
+        passes("Einkaufsliste\n\n- Milch\n- Brot\n- Butter", list);
+        assert_eq!(rejected("Einkaufsliste.", list), Implausible::CommandEcho);
+        // An instruction with its result in it answers with a part of it.
+        passes("Danke!", beside(TWO_SENTENCES, "Schreib nur: Danke!"));
+        // The text is the instruction's words, or holds them as a sentence,
+        // or as several sentences, or as the whole of a piece: the answer
+        // may be right.
+        for transcript in [
+            "Chaude Contemporá.",
+            "chaude, contemporá",
+            "Der Zug fährt um acht. Chaude Contemporá! Bis dann.",
+            "Er rief: Chaude Contemporá",
+            "Liste:\nChaude Contemporá\nCafé Central",
+        ] {
+            passes(HEARD, beside(transcript, HEARD));
+        }
         passes(
-            SAID,
+            "Mach es kürzer. Danke.",
+            beside(
+                "Bitte. Mach es kürzer. Danke. Bis morgen.",
+                "Mach es kürzer. Danke.",
+            ),
+        );
+        // A decimal point, an abbreviation's or a file name's dot ends no
+        // sentence: the words before it aren't one.
+        for (transcript, said) in [
+            (
+                "Wir brauchen Version 3.5 bis Freitag.",
+                "Wir brauchen Version 3",
+            ),
+            ("Öffne config.toml und sieh nach.", "Öffne config"),
+        ] {
+            assert_eq!(
+                rejected(said, beside(transcript, said)),
+                Implausible::CommandEcho,
+                "{transcript:?}"
+            );
+        }
+        // The words inside a sentence of the text aren't a sentence.
+        assert_eq!(
+            rejected(
+                "Mach es kürzer",
+                beside(
+                    "Ich sage dir, mach es kürzer und schick es ab.",
+                    "Mach es kürzer"
+                ),
+            ),
+            Implausible::CommandEcho
+        );
+        // A selection the instruction reworks: the same.
+        let rework = Material {
+            selection: Some(TWO_SENTENCES),
+            ..beside("", HEARD)
+        };
+        assert_eq!(rejected(HEARD, rework), Implausible::CommandEcho);
+        assert_eq!(
+            rejected(
+                HEARD,
+                Material {
+                    selection: Some("Chaude Contemporá ist ein Café."),
+                    ..rework
+                },
+            ),
+            Implausible::CommandEcho
+        );
+        passes(
+            HEARD,
             Material {
-                transcript: "Bitte übersetze das.",
-                ..alone
+                selection: Some("Ein Café. Chaude Contemporá"),
+                ..rework
             },
         );
     }
+
+    /// An entry in the place of one part of several.
+    #[test]
+    fn an_entry_that_is_the_instruction_in_its_part_s_place() {
+        assert!(is_command_in_place(
+            "Chaude Contemporá.",
+            HEARD,
+            TWO_SENTENCES
+        ));
+        assert!(is_command_in_place(
+            " chaude  contemporá ",
+            HEARD,
+            "hier ist die nachricht"
+        ));
+        // The part holds it as a sentence, or the entry is more or other.
+        assert!(!is_command_in_place(
+            HEARD,
+            HEARD,
+            "Das Café heißt so. Chaude Contemporá!"
+        ));
+        assert!(!is_command_in_place(
+            "Chaude Contemporá ist zu.",
+            HEARD,
+            TWO_SENTENCES
+        ));
+        assert!(!is_command_in_place(
+            "Chaude contemporaine",
+            HEARD,
+            TWO_SENTENCES
+        ));
+        assert!(!is_command_in_place("…", "", TWO_SENTENCES));
+        assert!(!is_command_in_place("", "!", TWO_SENTENCES));
+    }
+
+    /// Text parts and collected pieces count as what the model was given.
+    #[test]
+    fn the_text_parts_and_the_pieces_are_what_the_model_was_given() {
+        use crate::collected_context::ContextPiece;
+        use crate::context_collection::{PartKind, TextPart};
+        use crate::dictation_context::ContextBlock;
+        let parts = ContextBlock {
+            text_parts: vec![
+                TextPart {
+                    kind: PartKind::Spoken,
+                    text: "Hier ist der Satz:".to_string(),
+                },
+                TextPart {
+                    kind: PartKind::Piece {
+                        app: Some("Mail".to_string()),
+                    },
+                    text: TWO_SENTENCES.to_string(),
+                },
+            ],
+            ..ContextBlock::default()
+        };
+        let material = Material {
+            context: Some(&parts),
+            ..beside("", HEARD)
+        };
+        assert_eq!(rejected(HEARD, material), Implausible::CommandEcho);
+        let pieces = ContextBlock {
+            pieces: vec![ContextPiece {
+                text: TWO_SENTENCES.to_string(),
+                app: Some("Mail".to_string()),
+            }],
+            ..ContextBlock::default()
+        };
+        let material = Material {
+            context: Some(&pieces),
+            ..beside("", HEARD)
+        };
+        assert_eq!(rejected(HEARD, material), Implausible::CommandEcho);
+        // A piece that holds the instruction as a sentence of its own.
+        let holds = ContextBlock {
+            pieces: vec![ContextPiece {
+                text: "Wie heißt das Café? Chaude Contemporá.".to_string(),
+                app: None,
+            }],
+            ..ContextBlock::default()
+        };
+        passes(
+            HEARD,
+            Material {
+                context: Some(&holds),
+                ..beside("", HEARD)
+            },
+        );
+        let holds = ContextBlock {
+            text_parts: vec![TextPart {
+                kind: PartKind::Piece { app: None },
+                text: "Chaude Contemporá".to_string(),
+            }],
+            ..ContextBlock::default()
+        };
+        passes(
+            HEARD,
+            Material {
+                context: Some(&holds),
+                ..beside("", HEARD)
+            },
+        );
+        // Earlier dictations are no material: no command works on them.
+        let earlier = ContextBlock {
+            earlier: vec!["Chaude Contemporá.".to_string()],
+            ..ContextBlock::default()
+        };
+        assert_eq!(
+            rejected(
+                HEARD,
+                Material {
+                    context: Some(&earlier),
+                    ..beside(TWO_SENTENCES, HEARD)
+                },
+            ),
+            Implausible::CommandEcho
+        );
+    }
+
     /// The word an instruction alone answers with where it points to a
     /// text that isn't there ([`crate::llm_request::NO_TEXT`]), however it
     /// is wrapped, is no text; where anything went along it is a text.
@@ -944,6 +1287,7 @@ mod tests {
             spoken_instruction: Some("Übersetze das bitte auf Englisch."),
             selection: None,
             alone: true,
+            context: None,
         };
         for reply in [
             "NO_TEXT",
@@ -966,6 +1310,7 @@ mod tests {
             "NO_TEXT",
             Material {
                 alone: false,
+                context: None,
                 ..alone
             },
         );

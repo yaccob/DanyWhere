@@ -492,6 +492,8 @@ pub struct Fake {
     name_check_told: Mutex<Vec<(u64, bool)>>,
     /// [`FakePorts::ways_back`].
     ways_back: Arc<AtomicUsize>,
+    /// [`FakePorts::watch_signs`].
+    signs: Mutex<Option<SignWatch>>,
     /// [`FakePorts::notes_kept`].
     notes_kept: Mutex<Vec<(DictationNote, usize)>>,
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
@@ -580,6 +582,35 @@ impl EventSink for HistoryEvents {
 #[derive(Clone)]
 pub struct FakePorts(Arc<Fake>);
 
+/// DanyWhere: the overlay's board of signs a dictation's flow tells
+/// (`danywhere_core::server_sign::told`), asked on `board`, and the signs
+/// told last at each request that carries the dictation's text to
+/// somebody, by what it was for.
+/// What runs once the transcript is in.
+pub type AfterTranscript = Box<dyn FnOnce() + Send>;
+/// The signs told last when a request went out, by what it was for.
+pub type SignsAt = (&'static str, Option<danywhere_core::server_sign::Signs>);
+
+#[derive(Clone)]
+pub struct SignWatch {
+    pub told: Arc<danywhere_core::server_sign::SignTold>,
+    pub board: Arc<danywhere_core::server_sign::told::testing::SignBoard>,
+    /// The dictation's recording session.
+    pub session: u64,
+    /// Runs once the transcript is in, right after the board heard so (the
+    /// link breaks, say).
+    pub after_transcript: Arc<Mutex<Option<AfterTranscript>>>,
+    pub at_requests: Arc<Mutex<Vec<SignsAt>>>,
+}
+
+impl SignWatch {
+    /// Notes the signs told last for a request `what`.
+    pub fn request(&self, what: &'static str) {
+        let last = self.board.signs().last().cloned();
+        self.at_requests.lock().unwrap().push((what, last));
+    }
+}
+
 impl FakePorts {
     /// DanyWhere: these ports with `collection`, where a dictation's text
     /// pieces are given back or disabled.
@@ -648,6 +679,7 @@ impl FakePorts {
             text_told: Mutex::new(Vec::new()),
             name_check_told: Mutex::new(Vec::new()),
             ways_back: Arc::new(AtomicUsize::new(0)),
+            signs: Mutex::new(None),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
             checkpoints: Mutex::new(Vec::new()),
@@ -769,6 +801,16 @@ impl FakePorts {
     /// order.
     pub fn name_check_told(&self) -> Vec<(u64, bool)> {
         self.0.name_check_told.lock().unwrap().clone()
+    }
+
+    /// The overlay's board of signs this dictation's flow tells, and where
+    /// the signs at each request are noted ([`SignWatch`]).
+    pub fn watch_signs(&self, watch: SignWatch) {
+        *self.0.signs.lock().unwrap() = Some(watch);
+    }
+
+    fn sign_watch(&self) -> Option<SignWatch> {
+        self.0.signs.lock().unwrap().clone()
     }
 
     /// How often the profile's provider took a post-processing over from
@@ -1184,6 +1226,11 @@ impl PostProcess for FakePorts {
             .unwrap()
             .push(context.app.is_none().then_some(context.no_app));
         let pend = self.cancel_if(CancelAt::PostProcessing);
+        if post_process {
+            if let Some(watch) = self.sign_watch() {
+                watch.request("post-processing");
+            }
+        }
         // DanyWhere: the DanyWhere server the script gives the app.
         let server = self.0.script.lock().unwrap().server_session.clone();
         let port = self.0.script.lock().unwrap().server_port.clone();
@@ -1223,8 +1270,15 @@ impl PostProcess for FakePorts {
                 context,
                 Some({
                     let ways_back = Arc::clone(&self.0.ways_back);
+                    let watch = self.sign_watch();
                     Box::new(move || {
                         ways_back.fetch_add(1, Ordering::SeqCst);
+                        // As the app's way back tells it: ➤ names the
+                        // provider, whom the request goes to now.
+                        if let Some(watch) = &watch {
+                            watch.told.fell_back(watch.session, &*watch.board);
+                            watch.request("way back");
+                        }
                     })
                 }),
             )
@@ -1253,6 +1307,9 @@ impl CheckWordList for FakePorts {
     > + Send {
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
+        if let Some(watch) = self.sign_watch() {
+            watch.request("names check");
+        }
         let pend = self.cancel_if(CancelAt::WordListCheck);
         let at_server = matches!(asker, danywhere_core::word_list_check::Asker::Server { .. });
         let provider = self
@@ -1763,10 +1820,38 @@ impl Report for FakePorts {
             .lock()
             .unwrap()
             .push((session, post_process));
+        if let Some(watch) = self.sign_watch() {
+            watch.told.decide_text(session, post_process, &*watch.board);
+        }
     }
 
-    fn name_check_decided(&self, session: u64, asks: bool) {
+    fn name_check_decided(
+        &self,
+        session: u64,
+        asks: bool,
+        written: Option<&danywhere_core::history_versions::StepServer>,
+    ) {
         self.0.name_check_told.lock().unwrap().push((session, asks));
+        if let Some(watch) = self.sign_watch() {
+            watch
+                .told
+                .decide_name_check(session, asks, written, &*watch.board);
+            if let Some(then) = watch.after_transcript.lock().unwrap().take() {
+                then();
+            }
+        }
+    }
+
+    fn sign_held(&self, session: u64) {
+        if let Some(watch) = self.sign_watch() {
+            watch.told.hold(session);
+        }
+    }
+
+    fn sign_let_go(&self, session: u64) {
+        if let Some(watch) = self.sign_watch() {
+            watch.told.release(session, &*watch.board);
+        }
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

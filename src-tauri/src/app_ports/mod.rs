@@ -23,6 +23,8 @@ pub(crate) mod package_fit;
 // DanyWhere's own keys after a text (`danywhere_core::own_keys`).
 pub(crate) mod own_keys;
 pub(crate) mod platform;
+// What "Report a Problem" fills in (`danywhere_core::problem_report`).
+pub(crate) mod problem_report;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
 pub(crate) mod shortcut_startup;

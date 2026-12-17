@@ -148,8 +148,26 @@ impl Surface for FakeApp {
     ) {
         self.surface.set_dictation_profile(look, profile, run);
     }
-    fn sign_aside(&self, run: Option<crate::server_sign::SignRun<'_>>) {
-        self.surface.sign_aside(run);
+    fn redo_at_end_sign(
+        &self,
+        session: u64,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: crate::server_sign::SignRun<'_>,
+    ) -> Option<u64> {
+        self.surface.redo_at_end_sign(session, look, profile, run)
+    }
+    fn redo_sign(
+        &self,
+        session: u64,
+        outside: Option<&AppSettings>,
+        profile: Option<OverlayProfile>,
+        run: crate::server_sign::SignRun<'_>,
+    ) -> Option<u64> {
+        self.surface.redo_sign(session, outside, profile, run)
+    }
+    fn redo_sign_over(&self, run: u64) {
+        self.surface.redo_sign_over(run);
     }
     fn set_dictation_context(&self, sends: bool) {
         self.surface.set_dictation_context(sends);

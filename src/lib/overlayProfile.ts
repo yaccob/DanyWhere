@@ -225,9 +225,12 @@ export interface DictationSegment {
    * (`server_sign.rs`); false or left out: this computer transcribes. */
   server?: boolean;
   /** ➤: the text goes to somebody else than the server that gets the
-   * audio (`words_go/sign.rs`): the measured width of the receiver's name;
-   * null or left out: no ➤. */
+   * audio (`words_go/sign.rs`): the measured width of the first
+   * receiver's name; null or left out: no ➤. */
   text?: number | null;
+  /** The other receivers' count behind the first name ("+1", "+2"): its
+   * measured width; null or left out: one receiver alone. */
+  textMore?: number | null;
 }
 
 // DanyWhere: the text selected when a recording starts
@@ -400,8 +403,10 @@ const SERVER = 20; // .ssrv-glyph: 14px; .ssrv: 6px after it
 // with the receiver's name behind it while it fits.
 const TEXT = 20; // .splane-glyph: 14px; .splane: 6px after it
 const TEXT_NAME_GAP = 3; // .splane-name: 3px before it
-/** The pill cuts a longer receiver's name than this. */
+/** The pill cuts a longer receiver's name than this: the first one's, where
+ * several receive the text; the others' count behind it is never cut. */
 export const TEXT_NAME_MAX = 90;
+const TEXT_MORE_GAP = 3; // .splane-more: 3px before it
 /** What a cut receiver's name keeps at least, else it goes: about three
  * letters and the ellipsis. */
 export const TEXT_NAME_KEPT = 24;
@@ -462,7 +467,14 @@ const segmentChrome = (
     : 0) +
   (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0) +
   (s.server ? SERVER : 0) +
-  (hasText(s) ? TEXT + (textName > 0 ? TEXT_NAME_GAP + textName : 0) : 0);
+  (hasText(s)
+    ? TEXT +
+      (textName > 0
+        ? TEXT_NAME_GAP +
+          textName +
+          (s.textMore ? TEXT_MORE_GAP + s.textMore : 0)
+        : 0)
+    : 0);
 
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
@@ -510,8 +522,13 @@ function segmentLayout(
   const pieces = { length, textLength, contextCount };
   // The receiver's name: what is left once the profile's name is whole.
   const wanted = Math.min(s.text ?? 0, TEXT_NAME_MAX);
+  const more = s.textMore ? TEXT_MORE_GAP + s.textMore : 0;
   const room =
-    content - chromeOf(count, pieces) - Math.min(name, nameCap) - TEXT_NAME_GAP;
+    content -
+    chromeOf(count, pieces) -
+    Math.min(name, nameCap) -
+    TEXT_NAME_GAP -
+    more;
   const textNameMax = Math.min(wanted, room);
   const textName =
     segmented &&

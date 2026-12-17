@@ -707,8 +707,21 @@ impl Report for AppPorts {
         crate::dictation_place::text_decided(&self.app, session, post_process);
     }
 
-    fn name_check_decided(&self, session: u64, asks: bool) {
-        crate::dictation_place::name_check_decided(&self.app, session, asks);
+    fn name_check_decided(
+        &self,
+        session: u64,
+        asks: bool,
+        written: Option<&danywhere_core::history_versions::StepServer>,
+    ) {
+        crate::dictation_place::name_check_decided(&self.app, session, asks, written);
+    }
+
+    fn sign_held(&self, session: u64) {
+        crate::dictation_place::sign_held(&self.app, session);
+    }
+
+    fn sign_let_go(&self, session: u64) {
+        crate::dictation_place::sign_let_go(&self.app, session);
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

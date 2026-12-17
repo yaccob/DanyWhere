@@ -14,8 +14,10 @@ import DroppedModelsNotice from "./DroppedModelsNotice";
 import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
 import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
-import { useModelEntries } from "./modelEntries";
-import { ServerOnlyNotice } from "./ServerOnlyNotice";
+import { useChosenModel, useModelEntries } from "./modelEntries";
+import { InUseCard } from "./InUseCard";
+import { useFollowModelPlaces, useModelPlaces } from "./modelPlaces";
+import { reasonLabel } from "@/lib/serverNeeded";
 import { useSpeechHere } from "@/hooks/useSpeechHere";
 import { useRightPackage } from "@/hooks/useRightPackage";
 import { WrongPackageNotice } from "@/components/shared/WrongPackageNotice";
@@ -54,14 +56,16 @@ const Rescan: React.FC = () => {
 interface ModelsSettingsProps {
   /** Where the languages are changed (General). */
   onChangeLanguages?: () => void;
-  /** DanyWhere: opens the page Server, where no speech model runs here. */
-  onOpenServer?: () => void;
 }
 
-/** The Models page: onboarding's model table, filling the window. */
+/** The Models page: onboarding's model table, filling the window.
+ * DanyWhere (the user's choice of 2026-12-16, proposal A): a card says
+ * which model works now and where, and the list is ordered by the place a
+ * model runs: on the server in use, on this computer, or only after a
+ * download. No button leads to the server's settings; the footer's line
+ * does, as everywhere. */
 export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   onChangeLanguages,
-  onOpenServer,
 }) => {
   const { t } = useTranslation();
   const loading = useModelStore((s) => s.loading);
@@ -72,6 +76,14 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   // "this computer can't" (`package_fit`).
   const rightPackage = useRightPackage();
   const { facts, lists } = useModelEntries();
+  // DanyWhere: where the page's models run, followed while it shows.
+  const chosen = useChosenModel();
+  useFollowModelPlaces(!noSpeechReason, chosen);
+  const places = useModelPlaces((s) => s.places);
+  // The model the card's line is about: the one chosen when it was asked,
+  // so its name, line and reason change together.
+  const placesChosen = useModelPlaces((s) => s.chosen);
+  const infos = useModelStore((s) => s.models);
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
   // DanyWhere: a note also follows settings of other pages, such as
@@ -108,61 +120,140 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     </button>
   );
 
+  // DanyWhere: the server's group, headed by its name; below the heading,
+  // that nothing is downloaded, or why nobody knows what it offers.
+  const server = places?.server ?? null;
+  const serverName = server
+    ? server.own_service
+      ? t("settings.models.sections.onDanywhereServer")
+      : t("settings.models.sections.onServer", { name: server.name })
+    : "";
+  const serverNote = !server
+    ? undefined
+    : server.models
+      ? t("settings.models.noDownloadNeeded")
+      : server.down
+        ? t(
+            // Only where waiting helps does the list come back by itself.
+            server.down === "unreachable" || server.down === "busy"
+              ? "settings.models.serverModelsUnknown"
+              : "settings.models.serverDown",
+            { reason: reasonLabel(t, server.down) },
+          )
+        : undefined;
+  const serverSection = (rows: typeof lists.yours): TableSection[] =>
+    lists.server
+      ? [
+          {
+            key: "server",
+            label: serverName,
+            name: serverName,
+            rows,
+            note: serverNote,
+          },
+        ]
+      : [];
+  // On a computer that runs no speech models, the models here only wait to
+  // be deleted.
+  const yoursName = noSpeechReason
+    ? t("settings.models.sections.yoursStranded")
+    : t("settings.models.sections.yours");
+  const fitsName = t("settings.models.sections.fits");
+  const partialName = t("modelTable.missingLanguage");
+  const untestedName = t("settings.models.sections.untested");
+
   const offered: TableSection[] = searching
     ? [
+        ...serverSection(keep(lists.server ?? [])),
         {
           key: "yours",
-          label: t("settings.models.sections.yours"),
+          label: yoursName,
+          name: yoursName,
           rows: keep(lists.yours),
         },
         {
           key: "fits",
-          label: t("settings.models.sections.fits"),
+          label: fitsName,
+          name: fitsName,
           rows: keep(lists.fits),
         },
         {
           key: "partial",
-          label: t("modelTable.missingLanguage"),
+          label: partialName,
+          name: partialName,
           rows: keep(lists.partial),
         },
         {
           key: "untested",
-          label: t("settings.models.sections.untested"),
+          label: untestedName,
+          name: untestedName,
           rows: filters.query.trim() ? keep(lists.untested) : [],
           note: t("settings.models.untestedNote"),
         },
       ]
     : [
+        ...serverSection(lists.server ?? []),
         {
           key: "yours",
-          label: (
-            <>
-              {t("settings.models.sections.yours")}
-              <Rescan />
-            </>
-          ),
+          label: yoursName,
+          tools: noSpeechReason ? undefined : <Rescan />,
+          name: yoursName,
+          note: noSpeechReason
+            ? t("settings.models.serverOnlyHere")
+            : undefined,
           rows: more ? lists.yours : lists.yours.slice(0, YOURS_LIMIT),
           after: lists.yours.length ? (
             moreButton
           ) : (
-            <Note>{t("settings.models.emptyYours")}</Note>
+            <Note>
+              {t(
+                // With a server, nothing needs a download.
+                server
+                  ? "settings.models.emptyYoursWithServer"
+                  : "settings.models.emptyYours",
+              )}
+            </Note>
           ),
         },
         {
           key: "fits",
-          label: t("settings.models.sections.fits"),
+          label: fitsName,
+          name: fitsName,
+          note: t("settings.models.runsAfterDownload"),
           rows: lists.fits,
         },
         {
           key: "partial",
-          label: t("modelTable.missingLanguage"),
+          label: partialName,
+          name: partialName,
           rows: lists.partial,
         },
       ];
 
   const sections = noSpeechReason
-    ? offered.filter((s) => s.key === "yours")
+    ? offered.filter((s) => s.key === "server" || s.key === "yours")
     : offered;
+
+  // The card's model: its shown name, or its id where the list doesn't
+  // hold it.
+  const chosenInfo = infos.find((m) => m.id === placesChosen);
+  const chosenName = placesChosen
+    ? ((lists.server ?? [])
+        .concat(lists.yours, lists.fits, lists.partial, lists.untested)
+        .find((e) => e.id === placesChosen)?.name ??
+      chosenInfo?.name ??
+      placesChosen)
+    : null;
+  // Shown at rest: the server's group with lines or a note, "On this
+  // computer" (its empty note) except where nothing runs here, the rest
+  // with lines; a search hides empty groups.
+  const shownSections = sections.filter((s) =>
+    searching
+      ? s.rows.length > 0
+      : s.rows.length > 0 ||
+        (s.key === "server" && !!s.note) ||
+        (s.key === "yours" && !noSpeechReason),
+  );
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
@@ -196,19 +287,20 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           </button>
         )}
       </div>
-      {rightPackage ? (
+      {rightPackage && (
         <div className="mx-[12px] mb-[16px] flex-none">
           <WrongPackageNotice right={rightPackage} />
         </div>
-      ) : (
-        noSpeechReason && (
-          <div className="mx-[12px] mb-[16px] flex-none">
-            <ServerOnlyNotice
-              reason={t(noSpeechReason)}
-              onOpenServer={onOpenServer}
-            />
-          </div>
-        )
+      )}
+      {/* DanyWhere: which model works now, and where. */}
+      {places && (
+        <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
+          <InUseCard
+            places={places}
+            model={chosenName}
+            reason={noSpeechReason && !rightPackage ? t(noSpeechReason) : null}
+          />
+        </div>
       )}
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
@@ -225,10 +317,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         grading={facts}
         filters={filters}
         setFilters={setFilters}
-        // "Yours" always shows at rest; a search hides empty sections.
-        sections={sections.filter(
-          (s) => s.rows.length || (s.key === "yours" && !searching),
-        )}
+        sections={shownSections}
         renderRow={(e) => <ModelRow key={e.id} entry={e} />}
         actionsHead={<Legend tier={facts.tier} />}
         footer={

@@ -1,3 +1,4 @@
+use super::clock::LinkClock;
 use super::stub::{Answer, Stub};
 use super::*;
 use crate::server_client::ServerStatus;
@@ -20,9 +21,75 @@ fn client_at(stub: &Stub) -> SharplightClient {
     client
 }
 
-/// Waits until `told` holds, two seconds at most.
+/// How long a test waits for what is sure to come: a busy machine that
+/// wakes its threads late may take long, and only a failure waits for all
+/// of it.
+pub(super) const COMES_WITHIN: Duration = Duration::from_secs(30);
+
+/// Waits until `told` holds, [`COMES_WITHIN`] at most.
 pub(super) fn until(what: &str, told: impl Fn() -> bool) {
-    until_within(what, Duration::from_secs(2), told);
+    until_within(what, COMES_WITHIN, told);
+}
+
+/// Waits until the link on a clock the test moves waits for nothing but
+/// that clock, its target and wishes, with all that was handed to it taken
+/// in and told to whoever follows it on its runtime; gives the next moment
+/// it waits for on that clock.
+pub(super) fn settled(client: &SharplightClient) -> Option<Instant> {
+    let end = Instant::now() + COMES_WITHIN;
+    loop {
+        // Yielding, not sleeping: a sleep may wake long after the link
+        // rests, and a test passes many such moments.
+        let Some(rest) = client.resting() else {
+            assert!(Instant::now() < end, "the link never waits for its clock");
+            std::thread::yield_now();
+            continue;
+        };
+        client.others_had_their_turn();
+        if client.resting().as_ref() == Some(&rest) {
+            return rest.next;
+        }
+    }
+}
+
+/// Lets `long` pass on the link's clock, moment by moment that the link
+/// waits for, each taken in before the clock moves on.
+pub(super) fn pass(client: &SharplightClient, clock: &LinkClock, long: Duration) {
+    let end = clock.now() + long;
+    loop {
+        match settled(client) {
+            Some(next) if next <= end => clock.move_to(next),
+            _ => {
+                clock.move_to(end);
+                settled(client);
+                return;
+            }
+        }
+    }
+}
+
+/// Lets the link's clock pass, moment by moment that the link waits for,
+/// until `told` holds once the link took in the last one, `long` at most;
+/// gives how long that took on the link's clock.
+pub(super) fn pass_until(
+    client: &SharplightClient,
+    clock: &LinkClock,
+    what: &str,
+    long: Duration,
+    told: impl Fn() -> bool,
+) -> Duration {
+    let start = clock.now();
+    let end = start + long;
+    loop {
+        let next = settled(client);
+        if told() {
+            return clock.since(start);
+        }
+        match next {
+            Some(next) if next <= end => clock.move_to(next),
+            _ => panic!("never within {long:?} of the link's time: {what}"),
+        }
+    }
 }
 
 /// How long a test waits for what follows a port nobody listens on: Windows
@@ -224,7 +291,8 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
 fn whoever_asked_is_told_each_time_the_links_state_changes() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    let client = SharplightClient::start_polling_every(Duration::from_millis(50));
+    let every = Duration::from_secs(60);
+    let (client, clock) = SharplightClient::start_moved(Rhythm::every(every), None);
     let changes = Arc::new(Mutex::new(0_usize));
     {
         let changes = Arc::clone(&changes);
@@ -233,17 +301,25 @@ fn whoever_asked_is_told_each_time_the_links_state_changes() {
         });
     }
     let count = || *changes.lock().unwrap_or_else(PoisonError::into_inner);
-    std::thread::sleep(Duration::from_millis(200));
+    // The followers run on the core's runtime, beside the link's clock:
+    // what a change would have told them they hear within a moment of the
+    // computer's time.
+    let followers_had_their_moment = || std::thread::sleep(Duration::from_millis(200));
+    pass(&client, &clock, 10 * every);
+    followers_had_their_moment();
     assert_eq!(count(), 0, "no server is set, and nothing changed");
 
     // A server is set (connecting), and it answers (connected).
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     until("connected", || connected(&client));
     until("told of the server", || count() >= 1);
+    settled(&client);
+    followers_had_their_moment();
     // Polls that answer as before change no state.
-    std::thread::sleep(Duration::from_millis(100));
-    let there = count();
-    std::thread::sleep(Duration::from_millis(300));
+    let (there, asked) = (count(), models_asked(&stub));
+    pass(&client, &clock, 10 * every);
+    assert_eq!(models_asked(&stub), asked + 10, "polled every minute");
+    followers_had_their_moment();
     assert_eq!(count(), there, "a server that answers alike tells nothing");
 
     // It stops knowing the key.
@@ -251,6 +327,7 @@ fn whoever_asked_is_told_each_time_the_links_state_changes() {
         "/v1/models",
         vec![Answer::json(401, r#"{"error":{"code":"invalid_api_key"}}"#)],
     );
+    pass(&client, &clock, every);
     until("told of the refusal", || count() > there);
     let refused = count();
 
@@ -1467,61 +1544,64 @@ fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
     client
 }
 
+/// A link in `rhythm` on a clock the test moves, keeping nothing on disk,
+/// set to `stub` with the test key.
+fn moved_at(rhythm: Rhythm, stub: &Stub) -> (SharplightClient, LinkClock) {
+    let (client, clock) = SharplightClient::start_moved(rhythm, None);
+    (set_to(client, stub), clock)
+}
+
 /// A server the link doesn't reach is asked again soon, and then less and
-/// less often: in the app's rhythm, a thousand times faster, 5 s are 5 ms
-/// and the longest wait is five minutes.
+/// less often: in the app's rhythm, after 5 s first and every five minutes
+/// at the longest.
 #[test]
 fn a_link_that_reaches_no_server_asks_less_and_less_often() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
-    let client = set_to(
-        SharplightClient::start_with(Rhythm::APP.faster(1000)),
-        &stub,
-    );
+    let (client, clock) = moved_at(Rhythm::APP, &stub);
     until("down", || matches!(client.state(), LinkState::Down(_)));
-    std::thread::sleep(Duration::from_millis(500));
+    pass(&client, &clock, Duration::from_secs(8 * 60));
     let first_half = models_asked(&stub);
-    std::thread::sleep(Duration::from_millis(500));
+    pass(&client, &clock, Duration::from_secs(8 * 60));
     let second_half = models_asked(&stub) - first_half;
-    assert!(
-        (4..=9).contains(&first_half),
-        "asked {first_half} times in the first 8 minutes of the app's time; after 0, 5, 15, 35, 75, 155 and 315 s are 7"
+    assert_eq!(
+        first_half, 7,
+        "asked {first_half} times in the first 8 minutes; at 0, 5, 15, 35, 75, 155 and 315 s are 7"
     );
-    assert!(
-        second_half <= 3,
-        "asked {second_half} times in the next 8 minutes; after 615 and 915 s are 2"
+    assert_eq!(
+        second_half, 2,
+        "asked {second_half} times in the next 8 minutes; at 615 and 915 s are 2"
     );
 }
 
 /// A dictation about to use the server has the link ask first when its
-/// last ask is old, so the dictation finds a connection open and what the
-/// server offers now; after a fresh one it asks nothing.
+/// last ask is older than `fresh_for_use`, so the dictation finds a
+/// connection open and what the server offers now; after a fresh one it
+/// asks nothing.
 #[test]
 fn a_dictation_about_to_use_the_server_has_the_link_ask_when_its_last_ask_is_old() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    let rhythm = Rhythm {
-        fresh_for_use: Duration::from_millis(300),
-        gap: Duration::from_millis(20),
-        ..Rhythm::every(Duration::from_secs(60))
-    };
-    let client = set_to(SharplightClient::start_with(rhythm), &stub);
+    let (client, clock) = moved_at(Rhythm::APP, &stub);
     until("connected", || connected(&client));
     assert_eq!(models_asked(&stub), 1);
 
+    pass(&client, &clock, FRESH_FOR_USE - Duration::from_secs(1));
     client.before_use();
-    std::thread::sleep(Duration::from_millis(100));
+    settled(&client);
     assert_eq!(
         models_asked(&stub),
         1,
         "the last ask is fresh: nothing asked"
     );
 
-    std::thread::sleep(Duration::from_millis(300));
+    pass(&client, &clock, Duration::from_secs(1));
     client.before_use();
     until("asked before the dictation", || models_asked(&stub) == 2);
     client.before_use();
-    std::thread::sleep(Duration::from_millis(100));
+    pass(&client, &clock, FRESH_FOR_USE - Duration::from_secs(1));
+    client.before_use();
+    pass(&client, &clock, Duration::from_secs(60 * 60));
     assert_eq!(models_asked(&stub), 2, "asked a moment ago: nothing more");
 }
 
@@ -1531,23 +1611,21 @@ fn a_dictation_about_to_use_the_server_has_the_link_ask_when_its_last_ask_is_old
 fn the_same_server_set_again_asks_once_the_gap_is_over() {
     let stub = Stub::start();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    let rhythm = Rhythm {
-        gap: Duration::from_millis(300),
-        ..Rhythm::every(Duration::from_secs(60))
-    };
-    let client = set_to(SharplightClient::start_with(rhythm), &stub);
+    let (client, clock) = moved_at(Rhythm::APP, &stub);
     until("connected", || connected(&client));
     assert_eq!(models_asked(&stub), 1);
 
+    pass(&client, &clock, ASK_GAP - Duration::from_secs(1));
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
-    std::thread::sleep(Duration::from_millis(100));
+    pass(&client, &clock, Duration::from_secs(60 * 60));
     assert_eq!(models_asked(&stub), 1, "within the gap: nothing asked");
 
-    std::thread::sleep(Duration::from_millis(300));
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     until("the same server set again asks", || {
         models_asked(&stub) == 2
     });
+    settled(&client);
+    assert_eq!(models_asked(&stub), 2);
 }
 
 /// A task on the link's runtime gives what it gives.

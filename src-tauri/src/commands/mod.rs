@@ -15,6 +15,7 @@ pub mod post_process_mode;
 pub mod post_process_settings;
 pub mod post_process_setup;
 pub mod post_processing;
+pub mod problem_report;
 pub mod profile_values;
 pub mod profiles;
 pub mod server_offer;

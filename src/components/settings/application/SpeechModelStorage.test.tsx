@@ -29,7 +29,11 @@ const parakeet = (extra: Partial<ModelInfo> = {}) =>
 const canary = (extra: Partial<ModelInfo> = {}) =>
   modelInfo(CANARY, "Canary Flash", { size_mb: 650, ...extra });
 
-const NOBODY: ModelUsers = { defaults: false, profiles: [] };
+const NOBODY: ModelUsers = {
+  defaults: false,
+  profiles: [],
+  server_keeps: false,
+};
 
 interface Case {
   /** What the app lists as models, then after each delete. */
@@ -179,7 +183,11 @@ describe("Storage: deleting a speech model", () => {
       models: [whisper(), parakeet()],
       current: PARAKEET,
       users: {
-        [WHISPER]: { defaults: true, profiles: ["Work", "Mail"] },
+        [WHISPER]: {
+          defaults: true,
+          profiles: ["Work", "Mail"],
+          server_keeps: false,
+        },
       },
     });
     await press(button("Delete Whisper Turbo")!);
@@ -192,7 +200,9 @@ describe("Storage: deleting a speech model", () => {
     await renderStorage({
       models: [whisper(), parakeet()],
       current: PARAKEET,
-      users: { [WHISPER]: { defaults: false, profiles: ["Work"] } },
+      users: {
+        [WHISPER]: { defaults: false, profiles: ["Work"], server_keeps: false },
+      },
     });
     await press(button("Delete Whisper Turbo")!);
     expect(visibleText()).toContain(
@@ -204,11 +214,42 @@ describe("Storage: deleting a speech model", () => {
     await renderStorage({
       models: [whisper(), parakeet()],
       current: WHISPER,
-      users: { [WHISPER]: { defaults: true, profiles: [] } },
+      users: {
+        [WHISPER]: { defaults: true, profiles: [], server_keeps: false },
+      },
     });
     await press(button("Delete Whisper Turbo")!);
     expect(visibleText()).toContain(
       "Delete Whisper Turbo? It is the speech model in Defaults, and DanyWhere can’t transcribe until you pick another.",
+    );
+  });
+
+  test("the defaults' model, in use, kept for the server: the server goes on transcribing", async () => {
+    await renderStorage({
+      models: [whisper(), parakeet()],
+      current: WHISPER,
+      users: {
+        [WHISPER]: { defaults: true, profiles: [], server_keeps: true },
+      },
+    });
+    await press(button("Delete Whisper Turbo")!);
+    expect(visibleText()).toContain(
+      "Delete Whisper Turbo from this computer? It is the speech model in Defaults. The server keeps transcribing with it; if it doesn't answer, dictations wait in History.",
+    );
+    expect(visibleText()).not.toContain("can’t transcribe until");
+  });
+
+  test("in use by nobody named, kept for the server", async () => {
+    await renderStorage({
+      models: [whisper(), parakeet()],
+      current: WHISPER,
+      users: {
+        [WHISPER]: { defaults: false, profiles: [], server_keeps: true },
+      },
+    });
+    await press(button("Delete Whisper Turbo")!);
+    expect(visibleText()).toContain(
+      "Delete Whisper Turbo from this computer? The server keeps transcribing with it; if it doesn't answer, dictations wait in History.",
     );
   });
 
@@ -284,7 +325,13 @@ describe("Storage: deleting a speech model", () => {
     await renderStorage({
       models: [whisper(), parakeet()],
       current: PARAKEET,
-      users: { [WHISPER]: { defaults: true, profiles: ["Arbeit"] } },
+      users: {
+        [WHISPER]: {
+          defaults: true,
+          profiles: ["Arbeit"],
+          server_keeps: false,
+        },
+      },
     });
     await press(button("Whisper Turbo löschen")!);
     expect(visibleText()).toContain("„Arbeit“");
@@ -307,7 +354,9 @@ describe("Models page: the same question", () => {
   };
 
   test("a model another profile uses is named in its question", async () => {
-    await renderModels({ [WHISPER]: { defaults: false, profiles: ["Work"] } });
+    await renderModels({
+      [WHISPER]: { defaults: false, profiles: ["Work"], server_keeps: false },
+    });
     await press(button("Delete Whisper Turbo")!);
     expect(visibleText()).toContain(
       "Delete Whisper Turbo? It is the speech model in “Work”. It frees 1.5 GB.",

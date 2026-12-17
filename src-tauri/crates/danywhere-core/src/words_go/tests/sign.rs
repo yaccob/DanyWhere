@@ -42,6 +42,7 @@ impl SignPort for Overlay {
         settings: &AppSettings,
         post_process: bool,
         audio: Option<&ServerSign>,
+        without_word_lists: bool,
     ) -> TextGoes {
         // As the app asks it.
         crate::words_go::sign::text_of_run(
@@ -50,14 +51,15 @@ impl SignPort for Overlay {
             false,
             post_process,
             audio,
-            self.takes_vocabulary,
-            self.server_takes_vocabulary,
+            self.takes_vocabulary && !without_word_lists,
+            self.server_takes_vocabulary && !without_word_lists,
         )
     }
     fn tell(&self, signs: &Signs) -> bool {
         self.told.lock().unwrap().push(signs.clone());
         true
     }
+    fn show_profile(&self, _profile: Option<&crate::app_profiles::OverlayProfile>) {}
 }
 
 /// The rule's answer for `case` running with `post_process`.
@@ -167,29 +169,37 @@ fn words_go_the_overlays_sign_for_each_case_of_the_table() {
                 };
                 // The start, with the end it is expected to take.
                 told.begin(
+                    1,
                     SignRun::dictation(&case.settings, Some(expected_end)),
                     true,
+                    None,
                     &overlay,
                 );
                 check("at the start", rule(&case, at_server, expected_end));
                 // A change of profile at the end, to one that keeps
                 // everything here and back: the end hasn't decided yet.
                 let here = stays_here();
-                told.begin(SignRun::dictation(&here, None), true, &overlay);
+                told.begin(1, SignRun::dictation(&here, None), true, None, &overlay);
                 check("in a profile that keeps it here", TextGoes::default());
-                told.begin(SignRun::dictation(&case.settings, None), true, &overlay);
+                told.begin(
+                    1,
+                    SignRun::dictation(&case.settings, None),
+                    true,
+                    None,
+                    &overlay,
+                );
                 check("back in its profile", rule(&case, at_server, expected_end));
                 // Each kind of end.
                 for post_process in [true, false, expected_end] {
-                    told.decide_text(post_process, &overlay);
+                    told.decide_text(1, post_process, &overlay);
                     check(
                         &format!("at an end that post-processes: {post_process}"),
                         rule(&case, at_server, post_process),
                     );
                 }
                 // The way back from this computer, where the server didn't.
-                told.decide_text(true, &overlay);
-                told.fell_back(&overlay);
+                told.decide_text(1, true, &overlay);
+                told.fell_back(1, &overlay);
                 let back = fallen_back(&case.settings);
                 check("at the way back", back.clone());
                 if let Some(sent) = &overlay.text().sent {
@@ -313,7 +323,13 @@ fn words_go_the_names_check_after_a_preview_on_the_server_names_the_provider() {
         Some(crate::word_list_check::Asker::Provider)
     );
     let told = SignTold::default();
-    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    told.begin(
+        1,
+        SignRun::dictation(&settings, Some(false)),
+        true,
+        None,
+        &overlay,
+    );
     let sent = overlay.text().sent.expect("➤");
     assert_eq!(
         (sent.receiver.to, sent.purpose),
@@ -337,7 +353,13 @@ fn words_go_the_names_check_after_whisper_on_a_danywhere_server_names_the_provid
         true,
     );
     let told = SignTold::default();
-    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    told.begin(
+        1,
+        SignRun::dictation(&settings, Some(false)),
+        true,
+        None,
+        &overlay,
+    );
     let sent = overlay.text().sent.expect("➤");
     assert_eq!(
         (sent.receiver.to, sent.purpose),
@@ -361,7 +383,13 @@ fn words_go_no_names_check_after_whisper_at_a_server_that_takes_the_word_lists()
         )
     };
     let told = SignTold::default();
-    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    told.begin(
+        1,
+        SignRun::dictation(&settings, Some(false)),
+        true,
+        None,
+        &overlay,
+    );
     assert_eq!(overlay.text(), TextSign::default());
 }
 
@@ -377,6 +405,12 @@ fn words_go_no_names_check_after_whisper_here() {
         told: Mutex::new(Vec::new()),
     };
     let told = SignTold::default();
-    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    told.begin(
+        1,
+        SignRun::dictation(&settings, Some(false)),
+        true,
+        None,
+        &overlay,
+    );
     assert_eq!(overlay.text(), TextSign::default());
 }

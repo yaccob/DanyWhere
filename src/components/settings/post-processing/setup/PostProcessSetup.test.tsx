@@ -52,6 +52,8 @@ const NOT_KEPT =
   /^Only to a service that processes them and doesn't keep them\./;
 const NOWHERE = /^Nowhere\./;
 const NONE = /^None of these/;
+/** How many questions the intro promises: true for every way. */
+const INTRO_COUNT = "One to three short questions";
 
 // OpenRouter's card asks first whether there is an account; "Yes" is the
 // sign-in as before (the "No" path: OpenRouterSignUp.test.tsx).
@@ -148,6 +150,26 @@ describe("post-processing setup: the questions", () => {
       ["openrouter", BROWSER_PAGE, "free"],
     ]);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // The intro promises a number that holds on every way: "Nowhere" asks
+  // one question, "free services" or a subscription two, "doesn't keep
+  // them" without a subscription three.
+  test("the intro's number of questions holds for every way", async () => {
+    await renderSetup();
+    expect(visibleText()).toContain(
+      "One to three short questions, and everything is set up.",
+    );
+    const questions = () => screen.getAllByRole("radiogroup").length;
+    await press(radio(NOWHERE));
+    expect(questions()).toBe(1);
+    await press(radio(FREE));
+    expect(questions()).toBe(2);
+    await press(radio(NOT_KEPT));
+    await press(radio(/^ChatGPT/));
+    expect(questions()).toBe(2);
+    await press(radio(NONE));
+    expect(questions()).toBe(3);
   });
 
   test("texts that may not be kept, without a subscription: three questions", async () => {
@@ -1206,7 +1228,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     // Neither the questions nor "isn't set up yet" stand there as the state.
     expect(text).not.toContain(Q1);
     expect(text).not.toContain(NOT_SET_UP);
-    expect(text).not.toContain("Two short questions");
+    expect(text).not.toContain(INTRO_COUNT);
     expect(has("Later")).toBe(false);
     // Nothing of the provider's: no sample, nothing to disconnect.
     expect(has("Try it")).toBe(false);
@@ -1388,7 +1410,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       await renderWithServer(app);
       const text = visibleText();
       expect(text).toContain(Q1);
-      expect(text).toContain("Two short questions");
+      expect(text).toContain(INTRO_COUNT);
       expect(text).not.toContain("On the server");
       expect(text).not.toContain(NO_PROVIDER);
       expect(has("Later")).toBe(true);

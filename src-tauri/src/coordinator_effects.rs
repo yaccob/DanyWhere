@@ -169,6 +169,9 @@ impl EffectRunner for AppEffects {
         }
         if change.went_idle {
             crate::app_dictation_keys::dictation_went_idle(&self.app);
+            // DanyWhere: no dictation's signs stay on the overlay that
+            // nothing holds any more (`server_sign::told`).
+            crate::dictation_place::dictations_over(&self.app);
         }
         // DanyWhere: the tray shows the phase (`DictationPhase::tray`).
         if change.tray.is_some() {

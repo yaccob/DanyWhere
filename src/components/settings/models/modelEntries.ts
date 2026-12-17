@@ -8,7 +8,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { averageError, type Grading } from "@/lib/models/grading";
 import { downloadStateOf } from "@/lib/models/downloadState";
-import { serverIsSet } from "@/lib/serverIsSet";
+import { serverIds, useModelPlaces } from "./modelPlaces";
 import type { TableModel } from "@/components/shared/modelTable/context";
 import { toTableModel } from "@/components/shared/modelTable/tableModel";
 import { suggestedLanguages } from "@/lib/utils/languageSuggestions";
@@ -36,7 +36,12 @@ export type Facts = Grading & {
 };
 
 export interface Lists {
-  /** On disk: the one in use first, then best fit; custom and old last. */
+  /** DanyWhere: on the server in use, the chosen one first, then in the
+   * server's order (`modelPlaces.serverIds`), files here or not; `null`
+   * without a server in use. */
+  server: Entry[] | null;
+  /** On disk and not the server's: the one in use first, then best fit;
+   * custom and old last. */
   yours: Entry[];
   /** Curated, not on disk, hearing all your languages: the picks first. */
   fits: Entry[];
@@ -56,7 +61,11 @@ export const useModelEntries = () => {
   const langs = spoken?.length ? spoken : suggestedLanguages();
   const { groups, grading } = useModelCatalog(langs);
   const infos = useModelStore((s) => s.models);
+  const downloading = useModelStore((s) => s.downloadingModels);
+  const verifying = useModelStore((s) => s.verifyingModels);
   const current = useChosenModel();
+  const places = useModelPlaces((s) => s.places);
+  const runsHere = useModelPlaces((s) => s.runsHere);
 
   const entries = useMemo(
     () => infos.map((info) => toTableModel(info, t, i18n.language)),
@@ -90,23 +99,58 @@ export const useModelEntries = () => {
     // A download stays where it was pressed until it's done.
     const onDisk = (e: Entry) => !!infoById.get(e.id)?.is_downloaded;
     const byFit = (a: Entry, b: Entry) => facts.rankOf(a) - facts.rankOf(b);
+    const inFlight = (id: string) => id in downloading || id in verifying;
+    // DanyWhere: the server's models stand with the server, files here or
+    // not (proposal A).
+    const ids = serverIds(
+      places,
+      current,
+      (id) => !!infoById.get(id)?.is_downloaded,
+      runsHere,
+    );
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    const server = ids
+      ? ids.flatMap((id) => {
+          const entry = byId.get(id);
+          return entry ? [entry] : [];
+        })
+      : null;
+    const onServer = new Set(ids ?? []);
     const yours = entries
-      .filter(onDisk)
+      .filter((e) => onDisk(e) && !onServer.has(e.id))
       .sort(
         (a, b) =>
           Number(b.id === current) - Number(a.id === current) ||
           KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
           byFit(a, b),
       );
-    const rest = entries.filter((e) => !onDisk(e));
+    // A model the app lists only for a server is never one to download,
+    // except while its files come down: what loads stays in sight.
+    const serverOnly = new Set(places?.server_only ?? []);
+    const rest = entries.filter(
+      (e) =>
+        !onDisk(e) &&
+        !onServer.has(e.id) &&
+        (!serverOnly.has(e.id) || inFlight(e.id)),
+    );
     const curated = rest.filter((e) => e.kind === "curated").sort(byFit);
     return {
+      server,
       yours,
       fits: curated.filter((e) => !facts.missing(e.model).length),
       partial: curated.filter((e) => facts.missing(e.model).length > 0),
       untested: rest.filter((e) => e.kind !== "curated").sort(byFit),
     };
-  }, [entries, infos, current, facts]);
+  }, [
+    entries,
+    infos,
+    current,
+    facts,
+    places,
+    runsHere,
+    downloading,
+    verifying,
+  ]);
 
   return { facts, lists };
 };
@@ -126,8 +170,13 @@ const usePageState = create<PageState>(() => ({
 }));
 
 /** Where a model is: in use, on disk, on its way, or only in the catalog.
- * DanyWhere: "server" is the chosen model without files here while a
- * server is set, which dictates through the server. */
+ * DanyWhere: "server" is the chosen model of the server's group,
+ * "server_offered" another model of it, both without files here, or with
+ * files here on a computer that runs no speech models, where the server
+ * alone transcribes with them;
+ * "missing" the chosen model without files that no server takes now;
+ * "stranded" a model here on a computer that runs no speech models, which
+ * can only be deleted. */
 export type Place =
   | "active"
   | "loading"
@@ -135,29 +184,49 @@ export type Place =
   | "downloading"
   | "checking"
   | "server"
+  | "server_offered"
+  | "missing"
+  | "stranded"
   | "remote";
+
+/** Whether the model `id` stands in the server's group. */
+export const useOnServer = (id: string): boolean => {
+  const places = useModelPlaces((s) => s.places);
+  const chosen = useChosenModel();
+  const models = useModelStore((s) => s.models);
+  const runsHere = useModelPlaces((s) => s.runsHere);
+  const onDisk = (other: string) =>
+    !!models.find((m) => m.id === other)?.is_downloaded;
+  return !!serverIds(places, chosen, onDisk, runsHere)?.includes(id);
+};
 
 export const usePlace = (id: string): Place => {
   const switching = usePageState((s) => s.switching === id);
   const state = useModelStore((s) => downloadStateOf(s, id).state);
   const current = useChosenModel() === id;
-  const { getSetting } = useSettings();
-  const server = serverIsSet({
-    server_kind: getSetting("server_kind"),
-    server_enabled: getSetting("server_enabled"),
-    server_address: getSetting("server_address"),
-    sharplight_address: getSetting("sharplight_address"),
-  });
+  const onServer = useOnServer(id);
+  const runsHere = useModelPlaces((s) => s.runsHere);
   if (switching) return "loading";
   if (state === "checking" || state === "downloading") return state;
-  // A stale selection must never make a missing model look in use. DanyWhere:
-  // unless a server is set, through which the chosen model dictates without
-  // files here (branch feat/dictate-without-local-model).
-  if (state !== "ready") return current && server ? "server" : "remote";
-  return current ? "active" : "ready";
+  if (state === "ready") {
+    if (!runsHere) {
+      // Files here of a model the server writes with: chosen there.
+      if (onServer) return current ? "server" : "server_offered";
+      return "stranded";
+    }
+    return current ? "active" : "ready";
+  }
+  // A stale selection must never make a missing model look in use; the
+  // line says "Chosen" where nothing transcribes with it.
+  if (onServer) return current ? "server" : "server_offered";
+  return current ? "missing" : "remote";
 };
-
 export const useIsTarget = (id: string) => usePageState((s) => s.target === id);
+
+/** Chooses the model `id` in `scope` without downloading anything: a
+ * model on disk, or one the server in use writes text with. */
+export const chooseModel = (id: string, scope: Scope | null) =>
+  void select(id, scope);
 
 const select = async (id: string, scope: Scope | null) => {
   // A file is transcribing, so the model in use can't change.

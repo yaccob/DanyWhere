@@ -728,6 +728,28 @@ fn unloading_lets_the_helper_go_of_the_model() {
     assert_eq!(test.manager.holding_engine(), None);
 }
 
+/// DanyWhere: what the helper last ran the model on is still known once the
+/// model was let go (after five minutes out of the box), so "Report a
+/// problem" can say it while the app runs.
+#[test]
+fn the_helpers_last_backend_outlives_the_unload() {
+    let test = setup();
+    assert_eq!(test.manager.last_helper_backend(), None);
+    test.manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(
+        test.manager.last_helper_backend().as_deref(),
+        Some("sharplight-fake")
+    );
+
+    test.manager.unload_model().unwrap();
+
+    assert_eq!(test.manager.current_backend(), None);
+    assert_eq!(
+        test.manager.last_helper_backend().as_deref(),
+        Some("sharplight-fake")
+    );
+}
+
 #[test]
 fn an_unload_during_a_run_waits_for_the_run() {
     let test = setup();

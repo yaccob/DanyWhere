@@ -294,18 +294,44 @@ impl Notice {
     }
 }
 
-/// The active notices, newest first.
+/// The active notices, newest first, and, for a problem report, the code
+/// and source of the last error and the last warning raised, kept in memory
+/// only.
 #[derive(Default)]
-pub struct NoticeStore(Mutex<Vec<Notice>>);
+pub struct NoticeStore(Mutex<Vec<Notice>>, Mutex<KeptForReport>);
+
+/// The last error and warning raised, by code and source.
+#[derive(Default, Clone, Copy)]
+struct KeptForReport {
+    error: Option<(NoticeCode, NoticeSource)>,
+    warning: Option<(NoticeCode, NoticeSource)>,
+}
 
 impl NoticeStore {
     fn lock(&self) -> MutexGuard<'_, Vec<Notice>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn kept(&self) -> KeptForReport {
+        *self.1.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn keep_for_report(&self, notice: &Notice) {
+        if notice.code == NoticeCode::UpdateAvailable {
+            return;
+        }
+        let mut kept = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        let slot = match notice.level {
+            NoticeLevel::Error => &mut kept.error,
+            NoticeLevel::Warning => &mut kept.warning,
+        };
+        *slot = Some((notice.code, notice.source));
+    }
+
     /// Replaces the source's previous notice with `notice` and tells
     /// `events`.
     pub fn raise(&self, events: &dyn EventSink, notice: Notice) {
+        self.keep_for_report(&notice);
         let mut active = self.lock();
         insert(&mut active, notice.clone());
         publish(events, &active, Some(notice));
@@ -514,6 +540,33 @@ pub fn tray_headline(store: &NoticeStore) -> Option<Notice> {
     headline(&store.lock()).cloned()
 }
 
+/// DanyWhere: the notice "Report a problem" names
+/// (`problem_report`): of the notices still active the newest error, else
+/// the newest warning; where none is active, the newest error raised while
+/// the app runs, else the newest warning, kept after the notice ended or
+/// was dismissed. Never "Update available"; its code and source only, never
+/// its detail.
+pub fn for_report(store: &NoticeStore) -> Option<Notice> {
+    let active: Vec<(NoticeCode, NoticeSource, NoticeLevel)> = store
+        .lock()
+        .iter()
+        .filter(|notice| notice.code != NoticeCode::UpdateAvailable)
+        .map(|notice| (notice.code, notice.source, notice.level))
+        .collect();
+    let newest_at = |level: NoticeLevel| {
+        active
+            .iter()
+            .find(|(_, _, at)| *at == level)
+            .map(|(code, source, _)| (*code, *source))
+    };
+    let kept = store.kept();
+    newest_at(NoticeLevel::Error)
+        .or_else(|| newest_at(NoticeLevel::Warning))
+        .or(kept.error)
+        .or(kept.warning)
+        .map(|(code, source)| Notice::new(code, source))
+}
+
 /// The active notices, newest first.
 pub fn active(store: &NoticeStore) -> Vec<Notice> {
     store.lock().clone()
@@ -525,6 +578,98 @@ mod tests {
     use crate::events::testing::RecordingSink;
     use crate::surface::testing::{RecordingSurface, SurfaceCall};
     use std::sync::Arc;
+
+    // DanyWhere: "Report a problem" names the notice the problem is about: an error
+    // before a warning, never "Update available", and still after the
+    // notice ended or was dismissed; its code and source only.
+    #[test]
+    fn the_notice_for_a_report_is_the_newest_error_kept_after_it_ended() {
+        let (store, sink) = (NoticeStore::default(), RecordingSink::default());
+        assert_eq!(for_report(&store), None);
+
+        store.raise(&sink, dictation(NoticeCode::RecordingCutShort));
+        assert_eq!(
+            for_report(&store),
+            Some(dictation(NoticeCode::RecordingCutShort))
+        );
+
+        store.raise(
+            &sink,
+            dictation(NoticeCode::TranscriptionFailed).with_detail(Some("/home/anna".into())),
+        );
+        store.raise(
+            &sink,
+            Notice::new(NoticeCode::UpdateAvailable, NoticeSource::Update)
+                .with_detail(Some("0.12.0".into())),
+        );
+        store.raise(&sink, file(NoticeCode::FilePostProcessFailed));
+        assert_eq!(
+            for_report(&store),
+            Some(dictation(NoticeCode::TranscriptionFailed)),
+            "the error before the update and the later warning, without its detail"
+        );
+
+        // The next dictation that works ends the notice, and the warning
+        // goes too; the report keeps the error.
+        store.clear(&sink, NoticeSource::Dictation, None);
+        store.clear(&sink, NoticeSource::File, None);
+        assert_eq!(
+            for_report(&store),
+            Some(dictation(NoticeCode::TranscriptionFailed))
+        );
+
+        store.raise(&sink, file(NoticeCode::FileTranscriptionFailed));
+        assert_eq!(
+            for_report(&store),
+            Some(file(NoticeCode::FileTranscriptionFailed))
+        );
+    }
+
+    #[test]
+    fn an_update_alone_is_no_notice_for_a_report() {
+        let (store, sink) = (NoticeStore::default(), RecordingSink::default());
+        store.raise(
+            &sink,
+            Notice::new(NoticeCode::UpdateAvailable, NoticeSource::Update),
+        );
+        assert_eq!(for_report(&store), None);
+    }
+
+    // A notice still active comes before one kept: an error of days ago
+    // doesn't hide the warning of a moment ago.
+    #[test]
+    fn the_notice_for_a_report_is_an_active_one_before_one_kept() {
+        let (store, sink) = (NoticeStore::default(), RecordingSink::default());
+        store.raise(&sink, dictation(NoticeCode::TranscriptionFailed));
+        store.clear(&sink, NoticeSource::Dictation, None);
+        store.raise(&sink, file(NoticeCode::FilePostProcessFailed));
+        assert_eq!(
+            for_report(&store),
+            Some(file(NoticeCode::FilePostProcessFailed)),
+            "the warning still active, not the error that ended"
+        );
+
+        // Among the active ones an error comes before a warning, and the
+        // update is none of them.
+        store.raise(&sink, dictation(NoticeCode::RecordingCutShort));
+        store.raise(
+            &sink,
+            Notice::new(NoticeCode::UpdateAvailable, NoticeSource::Update),
+        );
+        store.raise(&sink, file(NoticeCode::FileTranscriptionFailed));
+        assert_eq!(
+            for_report(&store),
+            Some(file(NoticeCode::FileTranscriptionFailed))
+        );
+
+        // Once nothing is active, the kept error again.
+        store.clear(&sink, NoticeSource::File, None);
+        store.clear(&sink, NoticeSource::Dictation, None);
+        assert_eq!(
+            for_report(&store),
+            Some(file(NoticeCode::FileTranscriptionFailed))
+        );
+    }
 
     // DanyWhere: the overlay and the tray go through the `Surface` port
     // (step 1d2): a dictation notice replaces the overlay, any other
