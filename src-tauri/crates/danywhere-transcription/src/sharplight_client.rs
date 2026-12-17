@@ -354,7 +354,9 @@ pub trait BearerSource: Send + Sync {
     /// took for valid (its clock or the server's, a token the server took
     /// back): a new one, renewed now. Where another request's refusal of
     /// the same token renewed it meanwhile, that one: two refusals at once
-    /// renew once.
+    /// renew once. `token` itself, unchanged, where the sign-in it came
+    /// from is no longer the one in use (signed out, another server or
+    /// person): nothing is renewed, and the refusal stands.
     fn renew_refused(&self, token: &str) -> BearerFuture<'_>;
     /// Whether the sign-in has run its time or is gone, as the app knows it
     /// without any request (from the sign-in's dates).

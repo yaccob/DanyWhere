@@ -36,6 +36,9 @@ impl SharplightTarget {
     /// - A sign-in's token, refused the first time: the sign-in renews it
     ///   once (two refusals of the same token at once renew once,
     ///   [`renew_refused`]), and the request is asked again.
+    /// - A sign-in that is no longer the one the token came from (another
+    ///   server, another person, signed out) renews nothing, and the
+    ///   refusal stands: a token goes only to its own server.
     /// - The renewed token refused too: the refusal stands, as a 401 did
     ///   before, and the sign-in stays; nothing asks again in this request.
     ///
@@ -59,13 +62,17 @@ impl SharplightTarget {
             return Unauthorized::Stands;
         }
         let source = Arc::clone(source);
-        let token = token.to_string();
+        let refused = token.to_string();
         info!("The Sharplight server refused the sign-in's token (401); it is renewed once");
-        let renewal = tokio::spawn(async move { source.renew_refused(&token).await })
+        let renewal = tokio::spawn(async move { source.renew_refused(&refused).await })
             .await
             .unwrap_or(Err(BearerFault::Unreachable));
         match renewal {
-            Ok(token) => Unauthorized::AskAgain(token),
+            Ok(renewed) if renewed == token => {
+                info!("The refused token is of a sign-in no longer in use; the refusal stands");
+                Unauthorized::Stands
+            }
+            Ok(renewed) => Unauthorized::AskAgain(renewed),
             Err(fault) => {
                 info!("The sign-in's token couldn't be renewed after the refusal ({fault:?})");
                 Unauthorized::NoToken(fault)

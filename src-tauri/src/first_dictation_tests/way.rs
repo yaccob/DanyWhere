@@ -265,7 +265,17 @@ fn a_server_that_refuses_the_renewed_token_too_keeps_the_sign_in() {
     assert!(!entries[0].recording_not_saved, "with its recording");
     assert!(app.store().load().is_some(), "the sign-in stays");
     let renewed = service.tokens_handed_out() - handed_out;
-    assert!(renewed >= 1, "renewed");
+    // Two requests with a token went out, the piece and the link's ask
+    // for the dictation after its refusal: each renewed once, never more.
+    assert_eq!(renewed, 2, "one renewal per request refused");
+    let with_token = |path: &str| {
+        service
+            .seen_at(path)
+            .iter()
+            .filter(|request| request.headers.contains_key("authorization"))
+            .count()
+    };
+    assert_eq!(with_token("/v1/audio/transcriptions"), 2, "the piece twice");
     let asked = service.stub.seen().len();
     std::thread::sleep(std::time::Duration::from_millis(500));
     assert_eq!(

@@ -57,8 +57,11 @@ impl ServerPostProcess for SharplightPostProcess {
         let link = self.0.clone();
         let access = link.chat_access();
         Box::pin(async move {
-            let ends = tokio::time::Instant::now() + limit;
             let mut access = access.await.map_err(access_fault)?;
+            // The limit begins once the first token is there, as it did
+            // before a refused token was renewed: only a renewal after a 401
+            // lies within it.
+            let ends = tokio::time::Instant::now() + limit;
             let mut renewed = false;
             loop {
                 let left = ends.saturating_duration_since(tokio::time::Instant::now());
@@ -915,6 +918,8 @@ mod tests {
             renewal_fails: Mutex<Option<BearerFault>>,
             /// How long a renewal takes.
             renewal_takes: Mutex<Duration>,
+            /// How long the first token takes.
+            bearer_takes: Mutex<Duration>,
             on_renewal: Mutex<Option<OnRenewal>>,
         }
 
@@ -931,6 +936,7 @@ mod tests {
                     renewals: AtomicUsize::new(0),
                     renewal_fails: Mutex::new(None),
                     renewal_takes: Mutex::new(Duration::ZERO),
+                    bearer_takes: Mutex::new(Duration::ZERO),
                     on_renewal: Mutex::new(None),
                 })
             }
@@ -943,7 +949,11 @@ mod tests {
 
             fn bearer(&self) -> BearerFuture<'_> {
                 let held = self.held.lock().unwrap().clone();
-                Box::pin(async move { held.ok_or(BearerFault::Expired) })
+                let takes = *self.bearer_takes.lock().unwrap();
+                Box::pin(async move {
+                    tokio::time::sleep(takes).await;
+                    held.ok_or(BearerFault::Expired)
+                })
             }
 
             fn renew_refused(&self, token: &str) -> BearerFuture<'_> {
@@ -1102,6 +1112,26 @@ mod tests {
             let took = started.elapsed();
             assert!(answer.is_err(), "{answer:?}");
             assert!(took < limit + Duration::from_millis(500), "{took:?}");
+            assert_eq!(tokens(&stub), ["slt_1"]);
+        }
+
+        /// A first token that takes longer than the job's time limit costs
+        /// the job nothing, as before a refused token was renewed: the limit
+        /// begins once the token is there.
+        #[test]
+        fn a_slow_first_token_costs_the_job_nothing() {
+            let source = Renewing::new();
+            *source.bearer_takes.lock().unwrap() = Duration::from_millis(1200);
+            let (stub, link) = server(&[], signed_in(&source));
+            let done = block_on(SharplightPostProcess(link).run(
+                gemma(),
+                job(),
+                Duration::from_millis(800),
+            ));
+            assert_eq!(
+                done.map(|done| done.text),
+                Ok("Heute ist ein schöner Tag.".to_string())
+            );
             assert_eq!(tokens(&stub), ["slt_1"]);
         }
 

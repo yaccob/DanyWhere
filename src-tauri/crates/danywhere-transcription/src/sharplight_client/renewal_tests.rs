@@ -29,6 +29,9 @@ struct Renewing {
     renewals: AtomicUsize,
     /// Why a renewal gives no token, where it gives none.
     renewal_fails: Mutex<Option<BearerFault>>,
+    /// The sign-in the token came from is no longer in use: a renewal
+    /// gives the refused token back.
+    another_sign_in: std::sync::atomic::AtomicBool,
 }
 
 impl Renewing {
@@ -38,6 +41,7 @@ impl Renewing {
             issued: AtomicUsize::new(1),
             renewals: AtomicUsize::new(0),
             renewal_fails: Mutex::new(None),
+            another_sign_in: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -67,6 +71,10 @@ impl BearerSource for Renewing {
 
     fn renew_refused(&self, token: &str) -> BearerFuture<'_> {
         self.renewals.fetch_add(1, Ordering::SeqCst);
+        if self.another_sign_in.load(Ordering::SeqCst) {
+            let token = token.to_string();
+            return Box::pin(async move { Ok(token) });
+        }
         let answer = match *self.renewal_fails.lock().unwrap() {
             Some(fault) => Err(fault),
             None => {
@@ -268,6 +276,37 @@ fn a_403_is_no_reason_to_renew() {
     stays_at(&stub, "/v1/models", 1);
 }
 
+#[test]
+fn a_401_page_of_something_in_between_renews_nothing_for_the_model_list() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::html(401)]);
+    let source = Renewing::new();
+    let client = link_to(&stub, &source);
+    until("asked", || asked_once(&client));
+    assert_eq!(client.state(), LinkState::Down(Down::Unreachable));
+    assert_eq!(source.renewals(), 0);
+    assert_eq!(tokens_at(&stub, "/v1/models"), ["slt_1"]);
+}
+
+/// The sign-in the refused token came from is no longer the one in use
+/// (signed in elsewhere or as somebody else): the renewal gives nothing
+/// new, the refusal stands, and no other token goes to this server.
+#[test]
+fn a_refusal_after_the_sign_in_changed_stands_without_another_token() {
+    let stub = Stub::start();
+    refusing(&stub, "/v1/models", &["slt_1"], Answer::json(200, MODELS));
+    let source = Renewing::new();
+    source.another_sign_in.store(true, Ordering::SeqCst);
+    let client = link_to(&stub, &source);
+    until("asked", || asked_once(&client));
+    assert_eq!(
+        client.state(),
+        LinkState::Down(Down::Refused(Refused::Unauthorized))
+    );
+    assert_eq!(source.renewals(), 1);
+    stays_at(&stub, "/v1/models", 1);
+}
+
 // --- A piece of a dictation ------------------------------------------------
 
 /// A link connected to `stub` with `source`, whose model list takes every
@@ -334,6 +373,19 @@ fn a_piece_whose_renewal_fails_offline_goes_to_this_computer() {
     assert_eq!(tokens_at(&stub, PIECES), ["slt_1"]);
     assert_eq!(source.renewals(), 1);
     assert_eq!(source.held(), Some("slt_1".to_string()));
+}
+
+#[test]
+fn a_piece_answered_by_a_401_page_of_something_in_between_renews_nothing() {
+    let stub = Stub::start();
+    stub.answer(PIECES, vec![Answer::html(401)]);
+    let source = Renewing::new();
+    let (client, runs) = pieces_of(&stub, &source);
+    let outcome = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
+    assert!(outcome.is_err(), "{outcome:?}");
+    assert_eq!(tokens_at(&stub, PIECES), ["slt_1"]);
+    assert_eq!(source.renewals(), 0);
+    assert_eq!(client.refused_piece(), Some(ServerDown::Unreachable));
 }
 
 #[test]
