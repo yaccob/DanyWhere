@@ -129,7 +129,12 @@ fn tokens_at(stub: &Stub, path: &str) -> Vec<String> {
 /// A link in the app's rhythm, a thousand times faster: it asks by itself
 /// only where the app's link would, never in a fixed rhythm.
 fn link_to(stub: &Stub, source: &Arc<Renewing>) -> SharplightClient {
-    let client = SharplightClient::start_with(Rhythm::APP.faster(1000));
+    link_in(Rhythm::APP.faster(1000), stub, source)
+}
+
+/// [`link_to`] in `rhythm`.
+fn link_in(rhythm: Rhythm, stub: &Stub, source: &Arc<Renewing>) -> SharplightClient {
+    let client = SharplightClient::start_with(rhythm);
     client.set_target(SharplightTarget::signed_in(
         &stub.base(),
         Arc::clone(source) as Arc<dyn BearerSource>,
@@ -221,7 +226,9 @@ fn a_renewal_that_fails_says_why_and_not_that_the_server_refuses() {
         refusing(&stub, "/v1/models", &["slt_1"], Answer::json(200, MODELS));
         let source = Renewing::new();
         source.renewal_fails(fault);
-        let client = link_to(&stub, &source);
+        // A server not reached or busy is asked again in the retry rhythm,
+        // here after half a second: the first ask alone is looked at.
+        let client = link_in(Rhythm::APP.faster(10), &stub, &source);
         until("asked", || asked_once(&client));
         assert_eq!(client.state(), LinkState::Down(down), "{fault:?}");
         assert_eq!(fault_of(&client), Some(fault));
