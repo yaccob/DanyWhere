@@ -285,7 +285,13 @@ fn a_401_page_of_something_in_between_renews_nothing_for_the_model_list() {
     until("asked", || asked_once(&client));
     assert_eq!(client.state(), LinkState::Down(Down::Unreachable));
     assert_eq!(source.renewals(), 0);
-    assert_eq!(tokens_at(&stub, "/v1/models"), ["slt_1"]);
+    // A server not reached is asked again in the link's rhythm, a thousand
+    // times faster here, but never with another token.
+    let tokens = tokens_at(&stub, "/v1/models");
+    assert!(
+        !tokens.is_empty() && tokens.iter().all(|token| token == "slt_1"),
+        "{tokens:?}"
+    );
 }
 
 /// The sign-in the refused token came from is no longer the one in use
