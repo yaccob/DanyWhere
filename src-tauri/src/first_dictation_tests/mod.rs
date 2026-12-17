@@ -152,6 +152,11 @@ pub struct Inner {
     data: tempfile::TempDir,
     manager: OnceLock<Arc<TranscriptionManager>>,
     told_let_in: Arc<Mutex<u32>>,
+    /// How far (seconds) the computer's clock is ahead of the service's.
+    clock_off: Arc<std::sync::atomic::AtomicI64>,
+    /// How long (seconds) the computer slept: time the monotonic clock
+    /// didn't count, as on macOS and Linux.
+    slept: Arc<std::sync::atomic::AtomicI64>,
 }
 
 impl Inner {
@@ -214,8 +219,17 @@ impl App {
         let way = service::the_way();
         let store = Arc::new(MemoryStore::default());
         let service_clock = service.clock();
-        let clock: crate::server_signin::Clock = Arc::new(move || service_clock() + off);
-        let sign_ins = ServerSignIns::with_clock(store.clone(), clock);
+        let clock_off = Arc::new(std::sync::atomic::AtomicI64::new(off));
+        let ahead = clock_off.clone();
+        let clock: crate::server_signin::Clock =
+            Arc::new(move || service_clock() + ahead.load(std::sync::atomic::Ordering::SeqCst));
+        // Time goes by as the service's clock says, whatever the computer's
+        // clock is set to, less the time it slept.
+        let slept = Arc::new(std::sync::atomic::AtomicI64::new(0));
+        let (service_clock, asleep) = (service.clock(), slept.clone());
+        let elapsed: crate::server_signin::Clock =
+            Arc::new(move || service_clock() - asleep.load(std::sync::atomic::Ordering::SeqCst));
+        let sign_ins = ServerSignIns::with_clocks(store.clone(), clock, elapsed);
         let told_let_in = Arc::new(Mutex::new(0));
         let told = told_let_in.clone();
         sign_ins.when_let_in(move || *told.lock().unwrap_or_else(PoisonError::into_inner) += 1);
@@ -241,6 +255,8 @@ impl App {
             data: tempfile::tempdir().expect("a data folder"),
             manager: OnceLock::new(),
             told_let_in,
+            clock_off,
+            slept,
         });
         let _ = app_cell.set(Arc::downgrade(&inner));
         // The languages the onboarding's first screen asked for, and what
@@ -262,6 +278,23 @@ impl App {
 
     pub fn settings(&self) -> AppSettings {
         self.inner.settings()
+    }
+
+    /// The person sets the computer's clock to `off` seconds ahead of the
+    /// service's (behind where negative), while the app runs.
+    pub fn set_clock_off(&self, off: i64) {
+        self.inner
+            .clock_off
+            .store(off, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// The computer sleeps for `seconds`: the service's clock and the
+    /// computer's go on, the monotonic clock doesn't.
+    pub fn sleep(&self, seconds: i64) {
+        self.inner
+            .slept
+            .fetch_add(seconds, std::sync::atomic::Ordering::SeqCst);
+        self.inner.service.advance(seconds);
     }
 
     pub fn store(&self) -> &MemoryStore {

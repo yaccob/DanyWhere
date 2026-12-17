@@ -43,6 +43,14 @@ pub fn system_clock() -> Clock {
     std::sync::Arc::new(unix_now)
 }
 
+/// Seconds since this clock was made, on the system's monotonic clock:
+/// how long the sign-in has held a token, whatever the computer's clock is
+/// set to meanwhile.
+pub fn monotonic_clock() -> Clock {
+    let start = std::time::Instant::now();
+    std::sync::Arc::new(move || start.elapsed().as_secs() as i64)
+}
+
 /// Now, in seconds since the Unix epoch.
 pub(crate) fn unix_now() -> i64 {
     std::time::SystemTime::now()
