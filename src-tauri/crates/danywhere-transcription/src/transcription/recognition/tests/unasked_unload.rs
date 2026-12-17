@@ -195,11 +195,38 @@ impl Previewed {
             .manager
             .initiate_model_load(&self.test.settings.selected_model, true);
         self.test.manager.start_stream(self.test.settings.clone());
-        let waited = Instant::now();
-        while self.preview.running() == 0 && waited.elapsed() < Duration::from_secs(2) {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(self.preview.running(), 1, "the preview runs");
+        assert!(
+            wait_until(|| self.preview.running() == 1),
+            "the preview runs"
+        );
+    }
+
+    /// Returns once no load is under way: a load is a use, which puts the
+    /// watcher's look off to the next one (`make_up_for_owed_unload`), and
+    /// a dictation's load runs on a thread of its own.
+    fn load_done(&self) {
+        assert!(
+            wait_until(|| !*lock(&self.test.manager.is_loading)),
+            "the dictation's load is done"
+        );
+    }
+
+    /// The recording's live side is cancelled and returns once its worker
+    /// has ended: the worker notes a use (`touch_activity`) after its
+    /// preview began, and on a busy machine it may do so only after the
+    /// cancel, which puts the watcher's look off to the next one. Its guard
+    /// lets go of `active_stream_worker` last of all it does.
+    fn cancel_stream(&self) {
+        self.test.manager.cancel_stream();
+        assert!(
+            wait_until(|| self
+                .test
+                .manager
+                .active_stream_worker
+                .load(Ordering::Acquire)
+                == 0),
+            "the stream's worker ended"
+        );
     }
 
     /// The idle time is over at `now`, and the watcher looks: its decision
@@ -216,14 +243,16 @@ impl Previewed {
             let test = self.test.clone();
             move || test.manager.unload_if_idle(now)
         });
-        let waited = Instant::now();
-        while self.identifier.unloading() == 0 && waited.elapsed() < Duration::from_secs(2) {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(self.identifier.unloading(), 1, "the unloading has begun");
+        assert!(
+            wait_until(|| self.identifier.unloading() == 1),
+            "the unloading has begun"
+        );
         self.start_dictation();
         self.identifier.let_go();
         watcher.join().unwrap();
+        // The watcher let the dictation's model go; the dictation's start
+        // loads it again.
+        self.load_done();
     }
 
     /// The recording ends and its text is transcribed; the dictation is
@@ -284,20 +313,12 @@ fn an_idle_unload_due_while_the_preview_runs_follows_a_cancel() {
     it.due_as_a_dictation_starts(now);
     assert_eq!(it.preview.cut(), 0, "the preview went on");
 
-    it.test.manager.cancel_stream();
+    it.cancel_stream();
     it.test.manager.cancel_transcription();
     it.surface.set_phase(TrayIconState::Idle);
     assert_eq!(it.preview.running(), 0);
-    // The stream's thread may begin only after the cancel, on a busy
-    // machine: its use during the watcher's look puts the unload off to the
-    // next one.
-    for _ in 0..100 {
-        it.test.manager.unload_if_idle(now + 10_000);
-        if it.preview.unloads() > 0 {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    // The watcher's first look once the stream's worker has ended.
+    it.test.manager.unload_if_idle(now + 10_000);
     assert_eq!(it.preview.unloads(), 1, "the unload wasn't lost");
     assert_eq!(it.preview.cut(), 0);
 }
@@ -338,7 +359,7 @@ fn an_immediate_unload_waits_for_the_recording_that_runs() {
         "the recording's model stays"
     );
 
-    it.test.manager.cancel_stream();
+    it.cancel_stream();
     it.surface.set_phase(TrayIconState::Idle);
     it.test
         .manager
@@ -416,7 +437,7 @@ impl Previewed {
     /// The dictation's recording ends and the dictation is over, as when
     /// it is cancelled; its end asks for the immediate unload.
     fn dictation_over(&self) {
-        self.test.manager.cancel_stream();
+        self.cancel_stream();
         self.surface.set_phase(TrayIconState::Idle);
         self.test
             .manager
@@ -486,7 +507,7 @@ fn an_owed_unload_leaves_the_model_to_a_history_job_in_several_pieces() {
     it.test
         .manager
         .maybe_unload_immediately("another transcription");
-    it.test.manager.cancel_stream();
+    it.cancel_stream();
     it.surface.set_phase(TrayIconState::Idle);
     // Queued before the watcher's next look.
     it.test.manager.set_job_active(true);
