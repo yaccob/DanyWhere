@@ -64,6 +64,10 @@ struct World {
     /// The tokens of the server's that a request carried after they ran
     /// out, for the test to look at.
     ran_out: Vec<String>,
+    /// Tokens the server took back before they ran out: refused with 401.
+    taken_back: std::collections::HashSet<String>,
+    /// The server refuses every token it hands out (with 401).
+    refuses_every_token: bool,
 }
 
 /// The test service.
@@ -126,9 +130,29 @@ impl Service {
         self.world().let_in = true;
     }
 
+    /// The server no longer lets the person in (its exchange answers
+    /// `invalid_grant`), while the tokens it handed out still hold.
+    pub fn lock_out(&self) {
+        self.world().let_in = false;
+    }
+
     /// The provider refuses every renewal from now on.
     pub fn refuse_renewals(&self) {
         self.world().renewal_refused = true;
+    }
+
+    /// The server takes back every token it handed out so far, before it
+    /// runs out (a server started anew, a token withdrawn): a request with
+    /// one is refused with 401 although the app takes it for valid.
+    pub fn take_back_tokens(&self) {
+        let mut world = self.world();
+        let handed_out: Vec<String> = world.tokens.keys().cloned().collect();
+        world.taken_back.extend(handed_out);
+    }
+
+    /// The server refuses every token, also those it hands out from now on.
+    pub fn refuse_every_token(&self) {
+        self.world().refuses_every_token = true;
     }
 
     /// The server's tokens that a request carried after they ran out.
@@ -401,9 +425,11 @@ impl Service {
                     let mut world = world.lock().unwrap_or_else(PoisonError::into_inner);
                     let until = world.tokens.get(&bearer).copied();
                     if until.is_some_and(|until| until <= at) {
-                        world.ran_out.push(bearer);
+                        world.ran_out.push(bearer.clone());
                     }
                     until.is_some_and(|until| until > at)
+                        && !world.refuses_every_token
+                        && !world.taken_back.contains(&bearer)
                 };
                 if holds {
                     answer(request)

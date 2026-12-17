@@ -89,6 +89,11 @@ impl BearerSource for TokenNeverComes {
             Err(BearerFault::Unreachable)
         })
     }
+
+    /// No renewal of its own: the next token it gives.
+    fn renew_refused(&self, _token: &str) -> BearerFuture<'_> {
+        self.bearer()
+    }
 }
 
 /// A manager whose dictation's model is Parakeet Ultra (with its files here

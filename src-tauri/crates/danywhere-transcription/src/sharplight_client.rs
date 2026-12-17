@@ -47,6 +47,13 @@
 //!   in between ([`in_between`]: a hotel's or a company's sign-in page,
 //!   whatever its status) is a server that wasn't reached; else `429` and
 //!   `503` are a busy server;
+//! - a sign-in's token the server refuses with 401, although the app took
+//!   it for valid, is renewed once and the request asked again, the same
+//!   on every way with a token (the model list, a piece, a recording's
+//!   live words, a chat request; `renewal.rs`); two refusals at once renew
+//!   once; refused again, the refusal stands as any 401 does and the
+//!   sign-in stays; a page of something in between renews nothing, and a
+//!   key the person typed is never asked again;
 //! - a model that is busy is waited for as the server says, briefly
 //!   ([`danywhere_core::sharplight_server::wait_after_busy`]), and asked
 //!   once more; busy again, the run fails and this computer runs the piece,
@@ -107,16 +114,22 @@ use tokio::sync::watch;
 
 use crate::server_client::{Down, Hello, LinkState, ServerState};
 use form::{boundary_for, end_of_form, file_head, form_field, samples_of, wav_head};
+use model_list::ask_models;
 use piece::{fields_of, text_of, token_of, Piece};
+pub(crate) use renewal::Unauthorized;
 
 #[cfg(test)]
 mod answer_tests;
 mod form;
 mod known;
 mod live;
+mod model_list;
 mod piece;
 #[cfg(test)]
 mod reason_tests;
+mod renewal;
+#[cfg(test)]
+mod renewal_tests;
 mod spoken;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stub;
@@ -337,6 +350,14 @@ pub trait BearerSource: Send + Sync {
     fn identity(&self) -> String;
     /// A token for the next request, renewed first where it is due.
     fn bearer(&self) -> BearerFuture<'_>;
+    /// The server refused `token` (401), a token this source gave and still
+    /// took for valid (its clock or the server's, a token the server took
+    /// back): a new one, renewed now. Where another request's refusal of
+    /// the same token renewed it meanwhile, that one: two refusals at once
+    /// renew once. `token` itself, unchanged, where the sign-in it came
+    /// from is no longer the one in use (signed out, another server or
+    /// person): nothing is renewed, and the refusal stands.
+    fn renew_refused(&self, token: &str) -> BearerFuture<'_>;
     /// Whether the sign-in has run its time or is gone, as the app knows it
     /// without any request (from the sign-in's dates).
     fn ended(&self) -> bool {
@@ -489,6 +510,23 @@ pub struct ChatAccess {
     /// such a request on the link's runtime ([`SharplightClient::on_link`]),
     /// so that a connection it opens is the link's too.
     pub connections: reqwest::Client,
+    /// The server and the sign-in or key `bearer` was given for: a token
+    /// renewed for a refusal goes to this server only
+    /// ([`SharplightClient::chat_refused`]). `None` renews nothing.
+    made_for: Option<SharplightTarget>,
+}
+
+impl ChatAccess {
+    /// Access to the server at `base` with `bearer` over `connections`,
+    /// made for no target of the link's: a refusal of it renews nothing.
+    pub fn new(base: String, bearer: Option<String>, connections: reqwest::Client) -> Self {
+        Self {
+            base,
+            bearer,
+            connections,
+            made_for: None,
+        }
+    }
 }
 
 impl std::fmt::Debug for ChatAccess {
@@ -1187,7 +1225,63 @@ impl SharplightClient {
                 base: target.endpoint.base().to_string(),
                 bearer,
                 connections,
+                made_for: Some(target),
             })
+        }
+    }
+
+    /// What follows the server's 401 to a chat request made with `access`,
+    /// where `renewed` says that its token was renewed for a refusal
+    /// already ([`SharplightTarget::after_unauthorized`]): the access to ask
+    /// once more with, a sign-in's token renewed; `None` where the refusal
+    /// stands (a key the person typed, a second refusal, or a server or
+    /// sign-in the settings changed meanwhile: a token renewed goes only to
+    /// the server it was exchanged for, and only while the link still asks
+    /// that one); else why the sign-in gives no token. A sign-in that has
+    /// ended has the link ask once more, so that it says so, without
+    /// anything going to the server.
+    pub fn chat_refused(
+        &self,
+        access: &ChatAccess,
+        renewed: bool,
+    ) -> impl std::future::Future<Output = Result<Option<ChatAccess>, ChatAccessFault>> + Send + 'static
+    {
+        let link = self.clone();
+        let access = access.clone();
+        async move {
+            let Some(made_for) = access.made_for.clone() else {
+                return Ok(None);
+            };
+            let still_asked = |link: &SharplightClient| {
+                link.target().as_ref() == Some(&made_for) && made_for.endpoint.base() == access.base
+            };
+            if !still_asked(&link) {
+                info!("The Sharplight server or its sign-in changed since the chat request went");
+                return Ok(None);
+            }
+            match made_for
+                .after_unauthorized(access.bearer.as_deref(), renewed)
+                .await
+            {
+                Unauthorized::AskAgain(_) if !still_asked(&link) => {
+                    info!(
+                        "The Sharplight server or its sign-in changed during the renewal; \
+                         the renewed token goes nowhere"
+                    );
+                    Ok(None)
+                }
+                Unauthorized::AskAgain(token) => Ok(Some(ChatAccess {
+                    bearer: Some(token),
+                    ..access
+                })),
+                Unauthorized::Stands => Ok(None),
+                Unauthorized::NoToken(fault) => {
+                    if fault == BearerFault::Expired {
+                        link.wish(Duration::ZERO);
+                    }
+                    Err(ChatAccessFault::SignIn(fault))
+                }
+            }
         }
     }
 
@@ -1899,92 +1993,6 @@ async fn each_state(
     }
 }
 
-/// The models the server's model list gives, with the kind Sharplight
-/// gives each; else why the server isn't one to use. A server that is busy
-/// says so (429, a full server or its front's limit, and 503, a server
-/// that can't take more now), and a front whose server is gone (502, 504)
-/// is a server that doesn't answer: the link asks both again in its rhythm,
-/// and neither is "no Sharplight server". Something in between that
-/// answers in the server's place ([`in_between`]: a hotel's or a company's
-/// sign-in or block page) is a server that isn't reached, never a list
-/// without models nor a refused sign-in. `limit` holds for the
-/// token and the list together: a token whose renewal takes longer is a
-/// sign-in that isn't reached.
-async fn ask_models(
-    http: &reqwest::Client,
-    target: &SharplightTarget,
-    limit: Duration,
-) -> Result<Vec<ListedModel>, AskFailed> {
-    let ends = tokio::time::Instant::now() + limit;
-    let bearer = tokio::time::timeout_at(ends, target.bearer())
-        .await
-        .unwrap_or(Err(BearerFault::Unreachable))
-        .map_err(|fault| AskFailed {
-            down: down_of(fault),
-            fault: Some(fault),
-        })?;
-    list_models(http, target, bearer.as_deref(), ends)
-        .await
-        .map_err(|down| AskFailed { down, fault: None })
-}
-
-/// Why an ask gave no model list: why the server isn't one to use, and why
-/// the sign-in gave no token where that was it.
-struct AskFailed {
-    down: Down,
-    fault: Option<BearerFault>,
-}
-
-/// The server's model list, asked with `bearer`, until `ends`. A connection
-/// that was kept open and died meanwhile (the computer slept) says nothing
-/// of the server: the list is asked once more then, on a new one.
-async fn list_models(
-    http: &reqwest::Client,
-    target: &SharplightTarget,
-    bearer: Option<&str>,
-    ends: tokio::time::Instant,
-) -> Result<Vec<ListedModel>, Down> {
-    let ask = || {
-        authorized(http.get(target.endpoint.models()), bearer)
-            .timeout(ends.saturating_duration_since(tokio::time::Instant::now()))
-            .send()
-    };
-    let mut answer = ask().await;
-    if answer
-        .as_ref()
-        .is_err_and(|error| !error.is_builder() && !error.is_connect() && !error.is_timeout())
-    {
-        answer = ask().await;
-    }
-    let response = answer.map_err(|error| {
-        if error.is_builder() {
-            Down::Invalid
-        } else {
-            Down::Unreachable
-        }
-    })?;
-    match answered_by(&response) {
-        Answered::InBetween => return Err(Down::Unreachable),
-        Answered::Busy => return Err(Down::Busy),
-        Answered::Server => {}
-    }
-    match response.status().as_u16() {
-        401 | 403 => return Err(Down::Refused(Refused::Unauthorized)),
-        502 | 504 => return Err(Down::Unreachable),
-        200..=299 => {}
-        _ => return Err(Down::NotAServer),
-    }
-    let list: ModelList = response.json().await.map_err(|_| Down::NotAServer)?;
-    Ok(list
-        .data
-        .into_iter()
-        .map(|model| ListedModel {
-            name: model.id,
-            kind: model.sharplight.and_then(|about| about.kind),
-        })
-        .collect())
-}
-
 /// Who answered a request to a Sharplight server or to its sign-in, as far
 /// as its status and its kind tell: the one rule the model list, a piece,
 /// the sign-in's exchange and its renewal read alike.
@@ -2022,16 +2030,24 @@ pub fn answered_by(response: &reqwest::Response) -> Answered {
 /// or `511 Network Authentication Required`. A Sharplight server answers
 /// its API in JSON, its refusals too.
 pub fn in_between(response: &reqwest::Response) -> bool {
-    response.status().as_u16() == 511
-        || response
+    in_between_by(
+        response.status().as_u16(),
+        response
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|kind| {
-                kind.trim_start()
-                    .get(..9)
-                    .is_some_and(|start| start.eq_ignore_ascii_case("text/html"))
-            })
+            .and_then(|value| value.to_str().ok()),
+    )
+}
+
+/// [`in_between`] by an answer's status and its `Content-Type`, for a
+/// client other than reqwest (the live words' WebSocket handshake).
+pub(crate) fn in_between_by(status: u16, content_type: Option<&str>) -> bool {
+    status == 511
+        || content_type.is_some_and(|kind| {
+            kind.trim_start()
+                .get(..9)
+                .is_some_and(|start| start.eq_ignore_ascii_case("text/html"))
+        })
 }
 
 /// The map at `address`, without the app's key: it is no part of the API.
@@ -2061,26 +2077,6 @@ async fn ask_map(
         .map_err(|error| format!("cut short: {}", kind_of(&error)))?;
     let map = SpeechModelMap::parse(&bytes).map_err(|error| error.to_string())?;
     Ok((map, String::from_utf8_lossy(&bytes).into_owned()))
-}
-
-/// OpenAI's model list, as far as the app reads it.
-#[derive(Deserialize)]
-struct ModelList {
-    data: Vec<ModelEntry>,
-}
-
-#[derive(Deserialize)]
-struct ModelEntry {
-    id: String,
-    /// What Sharplight adds of its own: the model's kind.
-    #[serde(default)]
-    sharplight: Option<SharplightAbout>,
-}
-
-#[derive(Deserialize)]
-struct SharplightAbout {
-    #[serde(default)]
-    kind: Option<String>,
 }
 
 /// Why the link reaches no server, when a sign-in gives no token: a person

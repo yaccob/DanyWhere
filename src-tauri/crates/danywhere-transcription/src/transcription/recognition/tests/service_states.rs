@@ -80,6 +80,11 @@ impl BearerSource for SignIn {
         let answer = self.0.map(str::to_string);
         Box::pin(async move { answer })
     }
+
+    /// No renewal of its own: the next token it gives.
+    fn renew_refused(&self, _token: &str) -> BearerFuture<'_> {
+        self.bearer()
+    }
 }
 
 /// Where the server is.
