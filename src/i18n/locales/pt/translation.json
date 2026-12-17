@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Melhore seus textos",
-      "sub": "Um modelo de linguagem pode dar um acabamento em cada ditado: pontuação, vícios de linguagem, comandos falados, nomes. Duas perguntas rápidas e está configurado.",
+      "sub": "Um modelo de linguagem pode dar um acabamento em cada ditado: pontuação, vícios de linguagem, comandos falados, nomes. De uma a três perguntas rápidas e está configurado.",
       "subServer": "Um modelo de linguagem pode dar um acabamento em cada ditado: pontuação, vícios de linguagem, comandos falados, nomes. O servidor do DanyWhere faz isso por você.",
       "later": "Mais tarde",
       "laterHint": "Você encontra isso depois em Configurações básicas › Pós-Processamento.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Melhore seus textos",
-        "intro": "Duas perguntas rápidas e está tudo configurado. Você pode mudar suas respostas a qualquer momento.",
+        "intro": "De uma a três perguntas rápidas e está tudo configurado. Você pode mudar suas respostas a qualquer momento.",
         "later": "Mais tarde",
         "knowMyWay": "Já sei como funciona:",
         "allProviders": "Todos os provedores …",

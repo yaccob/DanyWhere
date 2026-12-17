@@ -216,7 +216,7 @@
       "server": {
         "name": "Op de server van DanyWhere",
         "line": "Niets te downloaden. Je opnames gaan naar de server van DanyWhere, die de tekst terugstuurt.",
-        "testers": "Meld je aan met Google. Met een uitnodiging ben je meteen binnen; zonder moeten we je eerst toelaten.",
+        "testers": "Meld je aan met Google. Met een uitnodiging ben je meteen binnen; zonder uitnodiging moeten we je eerst toelaten.",
         "missing": "De server van DanyWhere schrijft nog geen {{languages}}."
       },
       "local": {
@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Laat je teksten verbeteren",
-      "sub": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. Twee korte vragen en het is ingesteld.",
+      "sub": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. Eén tot drie korte vragen en het is ingesteld.",
       "subServer": "Een taalmodel kan elk dictaat gladstrijken: leestekens, stopwoorden, gedicteerde opdrachten, namen. De server van DanyWhere doet dat voor je.",
       "later": "Later",
       "laterHint": "Je vindt het later via Basisinstellingen › Naverwerking.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Laat je teksten verbeteren",
-        "intro": "Twee korte vragen en alles is ingesteld. Je kunt je antwoorden altijd wijzigen.",
+        "intro": "Eén tot drie korte vragen en alles is ingesteld. Je kunt je antwoorden altijd wijzigen.",
         "later": "Later",
         "knowMyWay": "Ik weet de weg:",
         "allProviders": "Alle providers …",

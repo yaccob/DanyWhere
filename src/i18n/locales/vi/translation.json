@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Cải thiện văn bản của bạn",
-      "sub": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Chỉ hai câu hỏi ngắn là thiết lập xong.",
+      "sub": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Chỉ một đến ba câu hỏi ngắn là thiết lập xong.",
       "subServer": "Mô hình ngôn ngữ có thể chuốt lại mọi bản đọc chính tả: dấu câu, từ đệm, lệnh đọc bằng lời, tên riêng. Máy chủ của DanyWhere làm việc đó cho bạn.",
       "later": "Để sau",
       "laterHint": "Bạn có thể tìm thấy mục này sau trong Cài đặt cơ bản › Xử lý sau.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Cải thiện văn bản của bạn",
-        "intro": "Hai câu hỏi ngắn là mọi thứ được thiết lập xong. Bạn có thể đổi câu trả lời bất cứ lúc nào.",
+        "intro": "Một đến ba câu hỏi ngắn là mọi thứ được thiết lập xong. Bạn có thể đổi câu trả lời bất cứ lúc nào.",
         "later": "Để sau",
         "knowMyWay": "Tôi đã rành việc này:",
         "allProviders": "Tất cả nhà cung cấp …",

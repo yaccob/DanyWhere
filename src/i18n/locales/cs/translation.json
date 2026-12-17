@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Vylepšete své texty",
-      "sub": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Dvě krátké otázky a je to nastavené.",
+      "sub": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Jedna až tři krátké otázky a je to nastavené.",
       "subServer": "Jazykový model může každý diktát uhladit: interpunkci, výplňová slova, diktované příkazy, jména. Server DanyWhere to udělá za vás.",
       "later": "Později",
       "laterHint": "Později to najdete v části Základní nastavení › Následné zpracování.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Vylepšete své texty",
-        "intro": "Dvě krátké otázky a vše je nastavené. Odpovědi můžete kdykoli změnit.",
+        "intro": "Jedna až tři krátké otázky a vše je nastavené. Odpovědi můžete kdykoli změnit.",
         "later": "Později",
         "knowMyWay": "Vyznám se v tom:",
         "allProviders": "Všichni poskytovatelé …",

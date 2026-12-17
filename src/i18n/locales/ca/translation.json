@@ -216,7 +216,7 @@
       "server": {
         "name": "Al servidor del DanyWhere",
         "line": "No cal baixar res. Les gravacions van al servidor del DanyWhere, que us retorna el text.",
-        "testers": "Inicieu la sessió amb Google. Amb una invitació hi entreu de seguida; sense, primer us hem de donar accés.",
+        "testers": "Inicieu la sessió amb Google. Amb una invitació hi entreu de seguida; sense invitació, primer us hem de donar accés.",
         "missing": "El servidor del DanyWhere encara no escriu en {{languages}}."
       },
       "local": {
@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Milloreu els vostres textos",
-      "sub": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. Dues preguntes curtes i ja estarà configurat.",
+      "sub": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. D'una a tres preguntes curtes i ja estarà configurat.",
       "subServer": "Un model de llenguatge pot polir cada dictat: puntuació, paraules de farciment, ordres dictades, noms. El servidor del DanyWhere ho fa per vosaltres.",
       "later": "Més tard",
       "laterHint": "Ho trobareu més tard a Configuració bàsica › Postprocessament.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Milloreu els vostres textos",
-        "intro": "Dues preguntes curtes i ja està tot configurat. Podeu canviar les respostes quan vulgueu.",
+        "intro": "D'una a tres preguntes curtes i ja està tot configurat. Podeu canviar les respostes quan vulgueu.",
         "later": "Més tard",
         "knowMyWay": "Ja sé com funciona:",
         "allProviders": "Tots els proveïdors …",

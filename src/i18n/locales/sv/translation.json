@@ -216,7 +216,7 @@
       "server": {
         "name": "På DanyWheres server",
         "line": "Inget att ladda ner. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten.",
-        "testers": "Logga in med Google. Med en inbjudan är du inne direkt; utan måste vi först släppa in dig.",
+        "testers": "Logga in med Google. Med en inbjudan är du inne direkt; utan inbjudan måste vi först släppa in dig.",
         "missing": "DanyWheres server skriver ännu inte {{languages}}."
       },
       "local": {
@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Få dina texter förbättrade",
-      "sub": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. Två korta frågor, sedan är det inställt.",
+      "sub": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. En till tre korta frågor, sedan är det inställt.",
       "subServer": "En språkmodell kan putsa varje diktering: skiljetecken, utfyllnadsord, dikterade kommandon, namn. DanyWheres server gör det åt dig.",
       "later": "Senare",
       "laterHint": "Du hittar det senare under Grundinställningar › Efterbearbetning.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Få dina texter förbättrade",
-        "intro": "Två korta frågor, sedan är allt inställt. Du kan ändra svaren när som helst.",
+        "intro": "En till tre korta frågor, sedan är allt inställt. Du kan ändra svaren när som helst.",
         "later": "Senare",
         "knowMyWay": "Jag kan det här:",
         "allProviders": "Alla leverantörer …",

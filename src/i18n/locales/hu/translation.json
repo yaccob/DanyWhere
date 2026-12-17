@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Szövegek javíttatása",
-      "sub": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. Két rövid kérdés, és már be is van állítva.",
+      "sub": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. Egy–három rövid kérdés, és már be is van állítva.",
       "subServer": "Egy nyelvi modell minden diktálást csiszolhat: írásjelek, töltelékszavak, kimondott parancsok, nevek. A DanyWhere szervere elvégzi ezt Ön helyett.",
       "later": "Később",
       "laterHint": "Később itt találja: Alapbeállítások › Utófeldolgozás.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Szövegek javíttatása",
-        "intro": "Két rövid kérdés, és minden be van állítva. A válaszait bármikor megváltoztathatja.",
+        "intro": "Egy–három rövid kérdés, és minden be van állítva. A válaszait bármikor megváltoztathatja.",
         "later": "Később",
         "knowMyWay": "Értek hozzá:",
         "allProviders": "Minden szolgáltató …",

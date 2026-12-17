@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Perbaiki teks Anda",
-      "sub": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Dua pertanyaan singkat, lalu semuanya siap.",
+      "sub": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Satu sampai tiga pertanyaan singkat, lalu semuanya siap.",
       "subServer": "Model bahasa dapat merapikan setiap dikte: tanda baca, kata pengisi, perintah lisan, nama. Server DanyWhere melakukannya untuk Anda.",
       "later": "Nanti",
       "laterHint": "Anda dapat menemukannya nanti di Pengaturan Dasar › Pascaproses.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Perbaiki Teks Anda",
-        "intro": "Dua pertanyaan singkat, lalu semuanya siap. Anda dapat mengubah jawaban kapan saja.",
+        "intro": "Satu sampai tiga pertanyaan singkat, lalu semuanya siap. Anda dapat mengubah jawaban kapan saja.",
         "later": "Nanti",
         "knowMyWay": "Saya sudah paham caranya:",
         "allProviders": "Semua penyedia …",

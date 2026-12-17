@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Metinlerinizi iyileştirin",
-      "sub": "Bir dil modeli her dikteyi toparlayabilir: noktalama işaretleri, dolgu kelimeleri, sesli komutlar, isimler. İki kısa soru, ardından her şey hazır.",
+      "sub": "Bir dil modeli her dikteyi toparlayabilir: noktalama işaretleri, dolgu kelimeleri, sesli komutlar, isimler. En fazla üç kısa soru, ardından her şey hazır.",
       "subServer": "Bir dil modeli her dikteyi toparlayabilir: noktalama işaretleri, dolgu kelimeleri, sesli komutlar, isimler. Bunu DanyWhere sunucusu sizin için yapar.",
       "later": "Daha sonra",
       "laterHint": "Bunu daha sonra Temel Ayarlar › Son İşlem altında bulabilirsiniz.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Metinlerinizi İyileştirin",
-        "intro": "İki kısa soru, ardından her şey hazır. Yanıtlarınızı istediğiniz zaman değiştirebilirsiniz.",
+        "intro": "En fazla üç kısa soru, ardından her şey hazır. Yanıtlarınızı istediğiniz zaman değiştirebilirsiniz.",
         "later": "Daha sonra",
         "knowMyWay": "Bu işlerden anlıyorum:",
         "allProviders": "Tüm sağlayıcılar …",

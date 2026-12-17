@@ -216,7 +216,7 @@
       "server": {
         "name": "Auf dem Server von DanyWhere",
         "line": "Nichts herunterzuladen. Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt.",
-        "testers": "Anmeldung mit Google. Mit einer Einladung bist du sofort drin, ohne müssen wir dich erst freischalten.",
+        "testers": "Anmeldung mit Google. Mit einer Einladung bist du sofort drin, ohne Einladung schalten wir dich erst frei.",
         "missing": "Der Server von DanyWhere schreibt {{languages}} noch nicht."
       },
       "local": {
@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Texte verbessern lassen",
-      "sub": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Zwei kurze Fragen, dann ist es eingerichtet.",
+      "sub": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Ein bis drei kurze Fragen, dann ist es eingerichtet.",
       "subServer": "Ein Sprachmodell kann jedes Diktat glätten: Satzzeichen, Füllwörter, Diktierbefehle, Namen. Der Server von DanyWhere erledigt das für dich.",
       "later": "Später",
       "laterHint": "Du findest es später unter Grundeinstellungen › Nachbearbeitung.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Texte verbessern lassen",
-        "intro": "Zwei kurze Fragen, dann ist alles eingerichtet. Du kannst die Antworten jederzeit ändern.",
+        "intro": "Ein bis drei kurze Fragen, dann ist alles eingerichtet. Du kannst die Antworten jederzeit ändern.",
         "later": "Später",
         "knowMyWay": "Ich kenne mich aus:",
         "allProviders": "Alle Anbieter …",

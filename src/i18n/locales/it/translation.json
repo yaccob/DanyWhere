@@ -216,7 +216,7 @@
       "server": {
         "name": "Sul server di DanyWhere",
         "line": "Niente da scaricare. Le tue registrazioni vanno al server di DanyWhere, che ti rimanda il testo.",
-        "testers": "Accedi con Google. Con un invito entri subito; senza, dobbiamo prima abilitarti.",
+        "testers": "Accedi con Google. Con un invito entri subito; senza invito dobbiamo prima abilitarti.",
         "missing": "Il server di DanyWhere non scrive ancora in {{languages}}."
       },
       "local": {
@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Migliora i tuoi testi",
-      "sub": "Un modello linguistico può rifinire ogni dettatura: punteggiatura, intercalari, comandi dettati, nomi. Due domande veloci ed è configurato.",
+      "sub": "Un modello linguistico può rifinire ogni dettatura: punteggiatura, intercalari, comandi dettati, nomi. Da una a tre domande veloci ed è configurato.",
       "subServer": "Un modello linguistico può rifinire ogni dettatura: punteggiatura, intercalari, comandi dettati, nomi. Il server di DanyWhere lo fa per te.",
       "later": "Più tardi",
       "laterHint": "Lo trovi più tardi in Impostazioni di base › Post-Elaborazione.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Migliora i tuoi testi",
-        "intro": "Due domande veloci e tutto è configurato. Puoi cambiare le risposte in qualsiasi momento.",
+        "intro": "Da una a tre domande veloci e tutto è configurato. Puoi cambiare le risposte in qualsiasi momento.",
         "later": "Più tardi",
         "knowMyWay": "So come fare:",
         "allProviders": "Tutti i provider …",

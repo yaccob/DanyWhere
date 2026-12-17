@@ -431,7 +431,7 @@
     },
     "postProcessSetup": {
       "title": "Izboljšajte svoja besedila",
-      "sub": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Dve kratki vprašanji in vse bo nastavljeno.",
+      "sub": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Od enega do treh kratkih vprašanj in vse bo nastavljeno.",
       "subServer": "Jezikovni model lahko izgladi vsak narek: ločila, mašila, izgovorjene ukaze, imena. Strežnik DanyWhere to opravi namesto vas.",
       "later": "Pozneje",
       "laterHint": "Nastavitev najdete pozneje pod Osnovne nastavitve › Naknadna obdelava.",
@@ -1622,7 +1622,7 @@
       },
       "setup": {
         "title": "Izboljšajte svoja besedila",
-        "intro": "Dve kratki vprašanji in vse je nastavljeno. Odgovore lahko kadar koli spremenite.",
+        "intro": "Od enega do treh kratkih vprašanj in vse je nastavljeno. Odgovore lahko kadar koli spremenite.",
         "later": "Pozneje",
         "knowMyWay": "Za izkušene:",
         "allProviders": "Vsi ponudniki …",
