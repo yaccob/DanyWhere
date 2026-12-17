@@ -24,8 +24,8 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::AbortHandle;
 
 use super::{
-    authorized, boundary_for, end_of_form, fields_of, file_head, form_field, kind_of, samples_of,
-    text_of, token_of, wav_head, SharplightClient, SharplightTarget,
+    authorized, boundary_for, end_of_form, fields_of, file_head, form_field, found_away, kind_of,
+    samples_of, text_of, token_of, wav_head, SharplightClient, SharplightTarget,
 };
 
 /// The body's next bytes.
@@ -142,8 +142,9 @@ impl RunAhead for SpokenPiece {
         let _ = self.body.send(Part::Last(end));
         let ended = || RunError::Failed("the piece's request ended without an answer".to_string());
         let answer = self.answer.take().ok_or_else(ended)?;
-        // The link finds the server unreachable meanwhile: no answer comes.
-        let lost = self.client.until_unreachable();
+        // The link finds the server unreachable meanwhile, or busy once this
+        // piece went unanswered within its wait: no answer comes.
+        let lost = self.client.until_given_up();
         self.client
             .wait_for(async move {
                 tokio::select! {
@@ -158,8 +159,8 @@ impl RunAhead for SpokenPiece {
                         }),
                     },
                     _ = cancels.changed() => Err(RunError::Cancelled),
-                    _ = lost => Err(RunError::Unreachable {
-                        reason: "the link to the Sharplight server found it unreachable".to_string(),
+                    away = lost => Err(RunError::Unreachable {
+                        reason: found_away(away),
                         sent: true,
                     }),
                 }
@@ -174,12 +175,12 @@ impl RunAhead for SpokenPiece {
     }
 
     /// The link asks at once, as after a piece that didn't reach the
-    /// server: where it finds the server away, this run and the piece sent
-    /// whole end ([`SharplightClient::until_unreachable`]); where it finds
-    /// it answering, both go on.
+    /// server: where it finds the server unreachable, or busy, this run and
+    /// the piece sent whole end ([`SharplightClient::until_given_up`]);
+    /// where it finds it answering, both go on.
     fn when_unanswered(&self) -> Box<dyn FnOnce() + Send> {
         let client = self.client.clone();
-        Box::new(move || client.piece_lost())
+        Box::new(move || client.piece_unanswered())
     }
 }
 
