@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Beállítások...",
     "checkUpdates": "Frissítések keresése...",
+    "updateLine": "Új verzió: {{version}} – Mi újság? …",
+    "updateAnnouncedTitle": "Megjelent a DanyWhere {{version}}",
+    "updateAnnouncedBody": "Kattintson ide, és nézze meg, mi az új.",
     "copyLastTranscript": "Utolsó átirat másolása",
     "unloadModel": "Modell kiürítése",
     "model": "Modell",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Modell kiürítve",
     "noModelDownloadRequired": "Nincs modell – letöltés szükséges",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Ismeretlen méret",
     "lockedWhileTranscribing": "Modellt akkor válthat, ha az Előzmények oldalon befejeződött az átírás."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "A frissítési szerver válaszát nem sikerült beolvasni.",
       "platform": "Az új verzió erre a rendszerre még nem érhető el.",
       "signature": "A letöltés aláírása nem egyezett, ezért semmi sem települt.",
+      "passwordRefused": "A jelszót nem adták meg, ezért semmi sem lett telepítve.",
+      "packageInstaller": "A rendszer csomagtelepítője nem telepítette: a jelszót nem adták meg, vagy a telepítés nem sikerült.",
+      "diskFull": "A lemez megtelt, ezért a frissítést nem sikerült menteni.",
       "other": "Váratlan hiba történt: {{error}}"
     },
     "upToDate": "Naprakész",
     "updateCheckingDisabled": "Frissítéskeresés kikapcsolva",
     "downloading": "Letöltés... {{progress}}%",
-    "installing": "Telepítés...",
     "preparing": "Előkészítés...",
+    "updateWaitsForDictation": "A diktálás után települ",
+    "updateInstallsAtQuit": "A DanyWhere bezárásakor települ",
+    "restarting": "Újraindítás...",
     "checkForUpdates": "Frissítések keresése",
-    "portableUpdateTitle": "Kézi frissítés szükséges",
-    "portableUpdateMessage": "A hordozható telepítések nem frissíthetők automatikusan. Töltse le lent a rendszeréhez való telepítőt, futtassa, és telepítsen ugyanabba a mappába — a Data/ mappa (beállítások, modellek, felvételek) megmarad.",
-    "portableUpdateButton": "Telepítő letöltése",
-    "portableUpdateBrowseMessage": "A hordozható telepítések nem frissíthetők automatikusan. Töltse le a rendszeréhez való legújabb verziót a GitHub Releases oldalról, és telepítse ugyanabba a mappába — a Data/ mappa (beállítások, modellek, felvételek) megmarad.",
-    "portableUpdateBrowseButton": "GitHub Releases megnyitása"
+    "skippedHint": "Ezt a verziót kihagytad. Kattints, hogy elolvasd, mi az új; a Frissítések alatt az „Újra mutasd” ismét felkínálja."
   },
   "whatsNew": {
     "title": "A DanyWhere v{{version}} újdonságai"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "A DanyWhere most nem tudja megnyitni az előzményeit: lehet, hogy egy másik program használja a(z) {{file}} fájlt, vagy a mappa nem írható. A diktálás működik, de az új diktálások csak akkor kerülnek az előzményekbe, ha azok megnyithatók. A DanyWhere magától újra megpróbálja.",
     "dictationInterruptedTitle": "Diktálás megszakítva",
     "dictationInterrupted": "Egy belső hiba leállította ezt a diktálást, a felvételét elvetettük. A DanyWhere kész a következőre; a részletek a naplófájlban vannak.",
+    "restartingForUpdateTitle": "Újraindítás a frissítéshez",
+    "restartingForUpdate": "A DanyWhere telepíti a frissítést, és mindjárt újraindul. Semmi sem lett felvéve: indítsa újra a diktálást, ha a DanyWhere visszatért.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoTextPieces": "A darabok elmentek az utasítással, de a válasz üresen jött vissza.",
     "instructionGaveNoTextNothing": "Nem volt min dolgozni: semmit nem diktált, és egy darab sem ment vele.",
@@ -3018,5 +3025,63 @@
     "CN": "Kína",
     "DE": "Németország",
     "US": "Egyesült Államok"
+  },
+  "updates": {
+    "whatsNew": "Mi az újdonság?",
+    "remind": "Emlékeztessen egy hét múlva",
+    "bar": {
+      "name": "Új verzió",
+      "title": "Megjelent a DanyWhere {{version}}",
+      "youHave": "Önnél a(z) {{installed}} van.",
+      "versionsSince": "Azóta megjelent új verziók: {{count}}.",
+      "invitation": "Nézze meg az újdonságokat, és telepítse, amikor Önnek megfelel.",
+      "close": "Értesítés bezárása"
+    },
+    "view": {
+      "titleOne": "A DanyWhere {{version}} újdonságai",
+      "titleMany": "Újdonságok az Ön {{installed}} verziója óta",
+      "descriptionOne": "Telepítve: {{installed}}.",
+      "descriptionMany": "Verziók: {{count}}, legújabb elöl. Telepítve: {{installed}}.",
+      "version": "{{version}} verzió",
+      "englishOnly": "Ez a szöveg csak angolul érhető el.",
+      "loadingNotes": "Az újdonságok betöltése …",
+      "notesUnavailable": "Az újdonságokat most nem lehet betölteni.",
+      "notesMissing": "A(z) {{version}} verzió szövege még nincs meg.",
+      "installAnyway": "Telepíthet így is. Elolvashatja a verzió GitHub-oldalán, vagy a frissítés után itt az ablakban.",
+      "newestMissing": "A(z) {{version}} verzió szövege még nincs meg. Alább az található, ami előtte volt.",
+      "openReleasePage": "A(z) {{version}} verzió oldalának megnyitása",
+      "newerCame": "Közben megjelent a DanyWhere {{version}}. Olvassa el az újdonságait, utána telepítse.",
+      "install": "{{version}} telepítése és újraindítás",
+      "later": "Később",
+      "skip": "Verzió kihagyása",
+      "loading": "Letöltés … {{percent}} %",
+      "loadingNoSize": "Letöltés …",
+      "keepDictating": "Bezárhatja, és diktálhat tovább. A DanyWhere csak akkor indul újra, ha minden letöltődött.",
+      "waits": "Letöltve. Éppen diktálás folyik: a DanyWhere újraindul, amint beszúrta a szöveget.",
+      "atNextStart": "Csak a következő indításkor",
+      "atQuit": "A(z) {{version}} verzió letöltődött, és a DanyWhere kilépésekor települ.",
+      "failed": "Nem települt.",
+      "keepsRunning": "A(z) {{installed}} verzió változatlanul fut tovább.",
+      "tryAgain": "Újra",
+      "password": "A rendszer telepítés közben kéri a jelszavát, mert a csomag a számítógép minden felhasználója számára települ.",
+      "portable": "Ez a példány telepítés nélkül fut (portable), és nem tudja saját magát lecserélni. Töltse le a telepítőt, és ugyanabba a mappába telepítse: a beállítások, a modellek és a felvételek megmaradnak.",
+      "downloadInstaller": "Telepítő letöltése",
+      "packageManager": "Ezt a példányt a rendszere tartja naprakészen, nem maga a DanyWhere. Amint a csomagkezelő felkínálja a(z) {{version}} verziót, az a rendszer következő frissítésével érkezik.",
+      "gotIt": "Értem",
+      "openReleases": "GitHub Releases megnyitása",
+      "installing": "A(z) {{version}} telepítése … A DanyWhere mindjárt újraindul."
+    },
+    "settings": {
+      "checks": {
+        "label": "Új verziók keresése",
+        "description": "Mikor nézi meg a DanyWhere, hogy van-e új verzió.",
+        "daily": "Indításkor és naponta egyszer",
+        "start": "Csak indításkor",
+        "never": "Soha"
+      },
+      "neverHint": "Az ablak alján bármikor megnézheti saját maga.",
+      "skipped": "Kihagyva: {{version}} verzió",
+      "showAgain": "Megjelenítés újra"
+    }
   }
 }

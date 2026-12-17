@@ -22,11 +22,17 @@ export interface CheckHistory {
 }
 
 /** Whether a look for updates is due at `now`. A clock set back before the
- * last look counts as due, so a wrong clock can't hold looks off for long. */
+ * last look counts as due, so a wrong clock can't hold looks off for long.
+ * DanyWhere: with the setting `start` ("only at the start") no look is due
+ * once one got its answer, as the core's `updates::checks::look_due` says;
+ * `never` looks only when asked, which this isn't for. */
 export const isCheckDue = (
   now: number,
   { lastSuccessAt, lastFailureAt }: CheckHistory,
+  checks: "daily" | "start" | "never" = "daily",
 ): boolean => {
+  if (checks === "never") return false;
+  if (checks === "start" && lastSuccessAt !== null) return false;
   const failedLast =
     lastFailureAt !== null &&
     (lastSuccessAt === null || lastFailureAt > lastSuccessAt);

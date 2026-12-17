@@ -29,12 +29,13 @@ pub fn dismiss_overlay_notice(app: AppHandle) {
     Surface::dismiss_overlay_notice(&AppSide::of(&app));
 }
 
-/// DanyWhere: what the window's look for updates found: the version waiting
-/// to be installed, or none (`notices::report_update`).
+/// DanyWhere: what the window's look for updates found: the newest
+/// version, or none; skipped or not, the announcer decides what shows and
+/// announces it once it may (`app_ports::update_announce::report`).
 #[tauri::command]
 #[specta::specta]
 pub fn report_update_available(app: AppHandle, version: Option<String>) {
-    notices::report_update(&AppSide::of(&app), version);
+    crate::app_ports::update_announce::report(&app, version);
 }
 
 /// DanyWhere: the update file named an installer for the portable version

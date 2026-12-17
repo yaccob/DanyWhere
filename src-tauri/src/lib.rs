@@ -292,6 +292,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // collection a press says that nothing was added or removed.
     app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
+    // What is new before an update, kept for the version it belongs to.
+    app_handle.manage(danywhere_core::update_notes::NotesKept::new());
     // DanyWhere: the theme the tray's icons follow, taken here on the main
     // thread and kept at each change (`tray::KeptTheme`).
     app_handle.manage(tray::KeptTheme::of_window(app_handle));
@@ -307,10 +309,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: the tray and the footer look again after each stored
     // change of the settings (`SettingsFile::changed`), which may change
     // where a dictation's words go.
+    // DanyWhere: a new version announced by itself, once, never during a
+    // dictation (`app_ports::update_announce`).
+    app_ports::update_announce::start(app_handle);
     app_handle.manage(tray::AfterChange::start({
         let app = app_handle.clone();
         move || tray::update_tray_menu(&app)
     }));
+    // DanyWhere: the work beside dictations that an update's restart waits
+    // for and holds off (`danywhere_core::updates::install::AppWork`).
+    app_handle.manage(danywhere_core::updates::install::AppWork::default());
+    app_handle.manage(app_ports::update_install::Quitting::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -406,6 +415,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 );
                 if opens_window {
                     app_ports::main_window::show_main_window(tray.app_handle());
+                    // DanyWhere: where the click on an update's
+                    // notification didn't come, its news open now.
+                    app_ports::update_announce::app_opened(tray.app_handle());
                 }
             });
     }
@@ -437,12 +449,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     ),
                 );
             }
+            // DanyWhere: looking by hand always works, also with the
+            // setting `never` (A232); only a copy whose updates are locked
+            // has no such line.
             "check_updates" => {
-                let settings = crate::settings_store::get_settings(app);
-                if update_checks::effectively_enabled(&settings) {
+                if !update_checks::forced_disabled() {
                     app_ports::main_window::show_main_window(app);
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
+            }
+            // DanyWhere: the top line of a new version: the window with
+            // what is new (`app_ports::update_announce`).
+            "update_news" => {
+                app_ports::update_announce::open_shown_news(app);
             }
             // DanyWhere: the same as the shortcut of that name, with what
             // the end shortcut appends, the sound and the notice; during a
@@ -476,7 +495,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 cancel_current_operation(app);
             }
             "quit" => {
-                app.exit(0);
+                // DanyWhere: an update waiting for the Quit is installed
+                // first (`app_ports::update_install::quit`).
+                app_ports::update_install::quit(app);
             }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
@@ -574,6 +595,27 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Create the recording overlay window (hidden by default)
     overlay::create_recording_overlay(app_handle);
+}
+
+/// DanyWhere: what the app does before its process ends: at
+/// `RunEvent::Exit`, and before an update's installer ends it without one
+/// (Windows, `app_ports::update_install`).
+pub(crate) fn end_of_app(app: &AppHandle) {
+    local_llm::shutdown();
+    // DanyWhere: an output a recording muted and a microphone
+    // level it raised go back before the process ends.
+    if let Some(recorder) = app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+    {
+        recorder.put_back_at_exit();
+    }
+    // DanyWhere: a browser's accessibility flag a press of "Add
+    // Selected Text" switched on goes off again.
+    app_ports::context_keys::put_back_at_exit(app);
+    // DanyWhere: a paste's pending restore would end with the
+    // process and leave the dictation on the clipboard.
+    danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));
+    // DanyWhere: the last change on disk, and a backup of it.
+    settings_store::finish(app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -756,6 +798,12 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_sharplight_address_setting,
             commands::server_sign_in::get_server_sign_in,
             commands::server_offer::get_server_offer,
+            commands::update_notice::get_update_offer,
+            commands::update_notice::choose_for_update,
+            commands::update_notice::take_back_update_skip,
+            commands::update_notice::get_update_way,
+            commands::update_notice::get_update_notes_shown,
+            commands::update_notice::update_news_seen,
             commands::server_offer::server_offer_shown,
             commands::server_offer::remove_models_once_on_server,
             commands::server_sign_in::start_server_sign_in,
@@ -778,7 +826,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_chinese_script_setting,
             commands::app_settings::change_app_language_setting,
             commands::app_settings::change_update_checks_setting,
-            commands::app_settings::change_show_whats_new_on_update_setting,
+            commands::app_settings::change_news_after_update_setting,
             commands::app_settings::change_whats_new_last_seen_version_setting,
             commands::shortcuts::change_keyboard_implementation_setting,
             commands::app_settings::change_show_tray_icon_setting,
@@ -901,6 +949,8 @@ pub fn run(cli_args: CliArgs) {
             commands::notices::dismiss_overlay_notice,
             commands::notices::report_update_available,
             commands::notices::report_update_address_not_ours,
+            commands::updates::load_update,
+            commands::updates::get_update_load,
             commands::post_processing::check_prompts_for_old_parts,
             commands::user_files::get_user_theme,
             commands::user_files::open_theme_file,
@@ -948,6 +998,9 @@ pub fn run(cli_args: CliArgs) {
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
+            app_events::UpdateAnnounced,
+            app_events::UpdateNewsAsked,
+            app_events::UpdateLoadChanged,
             shortcut::handy_keys::HandyKeysEvent,
             app_events::overlay::ShowOverlay,
             app_events::overlay::HideOverlay,
@@ -959,7 +1012,14 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,
             app_events::overlay::OverlayDictationInstruction,
-        ]);
+        ])
+        // The rules of updates that announce themselves (`danywhere_core::updates`),
+        // for the window's notice and notes, before a command hands them over.
+        .typ::<danywhere_core::updates::notice::UpdateOffer>()
+        .typ::<danywhere_core::updates::notice::UpdateChoice>()
+        .typ::<danywhere_core::updates::notes::ReleaseVersionsShown>()
+        .typ::<danywhere_core::updates::notes::ReleaseNoteText>()
+        .typ::<danywhere_core::updates::UpdateWay>();
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
     specta_builder
@@ -1061,6 +1121,9 @@ pub fn run(cli_args: CliArgs) {
                 #[cfg(target_os = "macos")]
                 tray::recreate_tray_icon(app);
                 app_ports::main_window::show_main_window(app);
+                // DanyWhere: where the click on an update's notification
+                // didn't come, its news open now.
+                app_ports::update_announce::app_opened(app);
             }
         }));
     }
@@ -1214,6 +1277,12 @@ pub fn run(cli_args: CliArgs) {
                 return Ok(());
             }
 
+            // DanyWhere: a version kept for the start after a Quit is
+            // installed first, before a window opens or a key is
+            // registered (`app_ports::update_install::at_start`), and the
+            // app starts again as it; else it waits as loaded.
+            app_ports::update_install::at_start(app.handle());
+
             // DanyWhere: the user's theme file, written if it is missing before
             // the first window loads it (theme_file.rs).
             theme_file::init(app.handle());
@@ -1346,6 +1415,9 @@ pub fn run(cli_args: CliArgs) {
             server_signin::app::install(&app_handle);
 
             initialize_core_logic(&app_handle);
+            // DanyWhere: loading and installing updates, after the
+            // coordinator and History's jobs it keeps out of the way of.
+            app_ports::update_install::manage(&app_handle);
 
             // DanyWhere: what opening the settings file found (a file set
             // aside, settings from a backup or the factory), as a notice.
@@ -1486,25 +1558,17 @@ pub fn run(cli_args: CliArgs) {
                 tray::recreate_tray_icon(app);
             }
             app_ports::main_window::show_main_window(app);
+            // DanyWhere: where the click on an update's notification didn't
+            // come (macOS activates the app instead), its news open now.
+            app_ports::update_announce::app_opened(app);
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
-            local_llm::shutdown();
-            // DanyWhere: an output a recording muted and a microphone
-            // level it raised go back before the process ends.
-            if let Some(recorder) =
-                app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
-            {
-                recorder.put_back_at_exit();
-            }
-            // DanyWhere: a browser's accessibility flag a press of "Add
-            // Selected Text" switched on goes off again.
-            app_ports::context_keys::put_back_at_exit(app);
-            // DanyWhere: a paste's pending restore would end with the
-            // process and leave the dictation on the clipboard.
-            danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));
-            // DanyWhere: the last change on disk, and a backup of it.
-            settings_store::finish(app);
+            // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
+            // here without the tray's Quit; what waits for the Quit is
+            // installed first (`app_ports::update_install::at_exit`).
+            app_ports::update_install::at_exit(app);
+            end_of_app(app);
         }
         // No transcription teardown on exit: the speech helper's processes
         // exit by themselves as soon as this process's end of their stdin

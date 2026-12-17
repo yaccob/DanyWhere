@@ -2,6 +2,9 @@
   "tray": {
     "settings": "設定...",
     "checkUpdates": "檢查更新...",
+    "updateLine": "新版本 {{version}}：有什麼新內容？…",
+    "updateAnnouncedTitle": "DanyWhere {{version}} 已推出",
+    "updateAnnouncedBody": "按一下這裡查看新內容。",
     "copyLastTranscript": "複製最新轉錄",
     "unloadModel": "卸載模型",
     "model": "模型",
@@ -572,6 +575,7 @@
     "modelUnloaded": "模型已卸載",
     "noModelDownloadRequired": "無模型 - 需要下載",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "大小未知",
     "lockedWhileTranscribing": "歷史紀錄中的轉錄完成後才能更換模型。"
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "無法讀取更新伺服器的回應。",
       "platform": "新版本尚未支援此系統。",
       "signature": "下載檔案的簽章不符，因此沒有安裝任何內容。",
+      "passwordRefused": "未輸入密碼，因此未安裝任何內容。",
+      "packageInstaller": "系統的套件安裝程式沒有安裝它：未輸入密碼，或安裝程式失敗。",
+      "diskFull": "磁碟已滿，因此無法儲存更新。",
       "other": "發生未預期的錯誤：{{error}}"
     },
     "upToDate": "已是最新版本",
     "updateCheckingDisabled": "更新檢查已停用",
     "downloading": "下載中... {{progress}}%",
-    "installing": "安裝中...",
     "preparing": "準備中...",
+    "updateWaitsForDictation": "聽寫結束後安裝",
+    "updateInstallsAtQuit": "結束 DanyWhere 時安裝",
+    "restarting": "正在重新啟動...",
     "checkForUpdates": "檢查更新",
-    "portableUpdateTitle": "需要手動更新",
-    "portableUpdateMessage": "可攜式安裝無法自動更新。請透過下方按鈕下載適用於你的系統的安裝程式，執行後安裝到相同資料夾，你的 Data/ 資料夾（設定、模型、錄音）會保留在原處。",
-    "portableUpdateButton": "下載安裝程式",
-    "portableUpdateBrowseMessage": "可攜式安裝無法自動更新。請從 GitHub Releases 下載適用於你的系統的最新版本，並安裝到相同資料夾，你的 Data/ 資料夾（設定、模型、錄音）會保留在原處。",
-    "portableUpdateBrowseButton": "開啟 GitHub Releases"
+    "skippedHint": "你已略過此版本。按一下查看新內容；在「更新」中，「再次顯示」會重新提供它。"
   },
   "whatsNew": {
     "title": "DanyWhere v{{version}} 新功能"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere 目前無法開啟歷史紀錄：可能有其他程式正在使用 {{file}}，或資料夾無法寫入。聽寫仍可使用，但在歷史紀錄能開啟之前，新的聽寫不會存入歷史紀錄。DanyWhere 會自動重試。",
     "dictationInterruptedTitle": "聽寫已中斷",
     "dictationInterrupted": "內部錯誤中止了這次聽寫，其錄音已捨棄。DanyWhere 已準備好下一次聽寫；詳情請見日誌檔。",
+    "restartingForUpdateTitle": "正在為更新重新啟動",
+    "restartingForUpdate": "DanyWhere 正在安裝更新，稍後將重新啟動。未錄製任何內容：DanyWhere 回來後請重新開始聽寫。",
     "instructionGaveNoTextTitle": "指令沒有傳回文字",
     "instructionGaveNoTextPieces": "片段已隨指令一併傳送，但傳回的回答是空的。",
     "instructionGaveNoTextNothing": "沒有可處理的內容：沒有聽寫任何內容，也沒有傳送任何片段。",
@@ -3018,5 +3025,63 @@
     "CN": "中國",
     "DE": "德國",
     "US": "美國"
+  },
+  "updates": {
+    "whatsNew": "有什麼新內容？",
+    "remind": "一週後提醒我",
+    "bar": {
+      "name": "新版本",
+      "title": "DanyWhere {{version}} 已推出",
+      "youHave": "您目前使用的是 {{installed}}。",
+      "versionsSince": "此後的新版本：{{count}}。",
+      "invitation": "看看有什麼新內容，在您方便時安裝。",
+      "close": "關閉通知"
+    },
+    "view": {
+      "titleOne": "DanyWhere {{version}} 的新內容",
+      "titleMany": "自您的版本 {{installed}} 以來的新內容",
+      "descriptionOne": "已安裝：{{installed}}。",
+      "descriptionMany": "共 {{count}} 個版本，最新的在前。已安裝：{{installed}}。",
+      "version": "版本 {{version}}",
+      "englishOnly": "此文字僅提供英文版。",
+      "loadingNotes": "正在載入新內容…",
+      "notesUnavailable": "目前無法載入新內容。",
+      "notesMissing": "版本 {{version}} 的說明文字還沒有。",
+      "installAnyway": "您仍可以安裝。也可以在 GitHub 上該版本的頁面閱讀，或在更新後於此視窗中閱讀。",
+      "newestMissing": "版本 {{version}} 的說明文字還沒有。下方是在它之前的內容。",
+      "openReleasePage": "開啟版本 {{version}} 的頁面",
+      "newerCame": "在此同時，DanyWhere {{version}} 已推出。請先閱讀其中的新內容，再安裝。",
+      "install": "安裝 {{version}} 並重新啟動",
+      "later": "稍後",
+      "skip": "略過此版本",
+      "loading": "正在下載… {{percent}}%",
+      "loadingNoSize": "正在下載…",
+      "keepDictating": "您可以關閉此視窗並繼續聽寫。全部下載完成後，DanyWhere 才會重新啟動。",
+      "waits": "已下載。正在進行聽寫：文字插入後 DanyWhere 會立即重新啟動。",
+      "atNextStart": "僅在下次啟動時",
+      "atQuit": "版本 {{version}} 已下載，將在您結束 DanyWhere 時安裝。",
+      "failed": "未能安裝。",
+      "keepsRunning": "您的版本 {{installed}} 會照常繼續執行。",
+      "tryAgain": "重試",
+      "password": "安裝時系統會要求輸入密碼，因為此安裝套件會為這台電腦的所有使用者安裝。",
+      "portable": "此副本不需安裝即可執行（可攜版），無法自行取代。請下載安裝程式並安裝到同一個資料夾：設定、模型和錄音都會保留。",
+      "downloadInstaller": "下載安裝程式",
+      "packageManager": "此副本由您的系統而非 DanyWhere 本身保持最新。一旦您的套件管理員提供 {{version}}，它會隨系統的下次更新一併到來。",
+      "gotIt": "知道了",
+      "openReleases": "開啟 GitHub Releases",
+      "installing": "正在安裝 {{version}} … DanyWhere 稍後將重新啟動。"
+    },
+    "settings": {
+      "checks": {
+        "label": "檢查新版本",
+        "description": "DanyWhere 何時檢查是否有新版本。",
+        "daily": "啟動時及每天一次",
+        "start": "僅在啟動時",
+        "never": "永不"
+      },
+      "neverHint": "您隨時可以在視窗底部自行檢查。",
+      "skipped": "已略過：版本 {{version}}",
+      "showAgain": "重新顯示"
+    }
   }
 }

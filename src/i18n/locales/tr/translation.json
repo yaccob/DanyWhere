@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Ayarlar...",
     "checkUpdates": "Güncellemeleri Kontrol Et...",
+    "updateLine": "Yeni sürüm {{version}}: Neler yeni? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} çıktı",
+    "updateAnnouncedBody": "Nelerin yeni olduğunu görmek için buraya tıklayın.",
     "copyLastTranscript": "Son Transkripti Kopyala",
     "unloadModel": "Modeli Boşalt",
     "model": "Model",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Model Boşaltıldı",
     "noModelDownloadRequired": "Model Yok – İndirme Gerekli",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Bilinmeyen boyut",
     "lockedWhileTranscribing": "Geçmiş'teki yazıya dökme bitince modeli değiştirebilirsiniz."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "Güncelleme sunucusunun yanıtı okunamadı.",
       "platform": "Yeni sürüm bu sistem için henüz mevcut değil.",
       "signature": "İndirilen dosyanın imzası eşleşmedi, bu yüzden hiçbir şey yüklenmedi.",
+      "passwordRefused": "Parola girilmedi, bu yüzden hiçbir şey yüklenmedi.",
+      "packageInstaller": "Sistemin paket yükleyicisi onu yüklemedi: parola girilmedi ya da yükleyici başarısız oldu.",
+      "diskFull": "Disk dolu, bu yüzden güncelleme kaydedilemedi.",
       "other": "Beklenmeyen bir hata oluştu: {{error}}"
     },
     "upToDate": "Güncel",
     "updateCheckingDisabled": "Güncelleme Kontrolü Devre Dışı",
     "downloading": "İndiriliyor... %{{progress}}",
-    "installing": "Yükleniyor...",
     "preparing": "Hazırlanıyor...",
+    "updateWaitsForDictation": "Dikteden sonra yüklenir",
+    "updateInstallsAtQuit": "DanyWhere kapanırken yüklenir",
+    "restarting": "Yeniden başlatılıyor...",
     "checkForUpdates": "Güncellemeleri kontrol et",
-    "portableUpdateTitle": "Manuel güncelleme gerekli",
-    "portableUpdateMessage": "Taşınabilir kurulumlar otomatik olarak güncellenemez. Aşağıdan sisteminize uygun yükleyiciyi indirin, çalıştırın ve aynı klasöre kurun — Data/ klasörünüz (ayarlar, modeller, kayıtlar) yerinde kalır.",
-    "portableUpdateButton": "Yükleyiciyi indir",
-    "portableUpdateBrowseMessage": "Taşınabilir kurulumlar otomatik olarak güncellenemez. Sisteminize uygun en son sürümü GitHub Releases’ten indirin ve aynı klasöre kurun — Data/ klasörünüz (ayarlar, modeller, kayıtlar) yerinde kalır.",
-    "portableUpdateBrowseButton": "GitHub Releases’i aç"
+    "skippedHint": "Bu sürümü atladınız. Yenilikleri okumak için tıklayın; Güncellemeler'de “Yeniden göster” onu tekrar sunar."
   },
   "whatsNew": {
     "title": "DanyWhere v{{version}} yenilikleri"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere şu anda geçmişini açamıyor: başka bir program {{file}} dosyasını kullanıyor olabilir ya da klasöre yazılamıyor olabilir. Dikte çalışıyor, ancak geçmiş açılana kadar yeni dikteler geçmişe kaydedilmez. DanyWhere kendiliğinden yeniden dener.",
     "dictationInterruptedTitle": "Dikte kesildi",
     "dictationInterrupted": "Dahili bir hata bu dikteyi durdurdu ve kaydı atıldı. DanyWhere bir sonraki için hazır; ayrıntılar log dosyasında.",
+    "restartingForUpdateTitle": "Güncelleme için yeniden başlatılıyor",
+    "restartingForUpdate": "DanyWhere güncellemesini yüklüyor ve birazdan yeniden başlayacak. Hiçbir şey kaydedilmedi: DanyWhere geri geldiğinde dikteyi yeniden başlatın.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoTextPieces": "Parçalar talimatla birlikte gönderildi, ancak yanıt boş döndü.",
     "instructionGaveNoTextNothing": "Üzerinde çalışılacak bir şey yoktu: hiçbir şey dikte edilmedi ve hiçbir parça gönderilmedi.",
@@ -3018,5 +3025,63 @@
     "CN": "Çin",
     "DE": "Almanya",
     "US": "Amerika Birleşik Devletleri"
+  },
+  "updates": {
+    "whatsNew": "Yenilikler neler?",
+    "remind": "Bir hafta sonra hatırlat",
+    "bar": {
+      "name": "Yeni sürüm",
+      "title": "DanyWhere {{version}} çıktı",
+      "youHave": "{{installed}} sürümünü kullanıyorsunuz.",
+      "versionsSince": "O zamandan beri çıkan yeni sürümler: {{count}}.",
+      "invitation": "Yeniliklere göz atın ve size uygun olduğunda yükleyin.",
+      "close": "Bildirimi kapat"
+    },
+    "view": {
+      "titleOne": "DanyWhere {{version}} sürümündeki yenilikler",
+      "titleMany": "{{installed}} sürümünüzden beri yenilikler",
+      "descriptionOne": "Yüklü: {{installed}}.",
+      "descriptionMany": "Sürümler: {{count}}, en yenisi başta. Yüklü: {{installed}}.",
+      "version": "Sürüm {{version}}",
+      "englishOnly": "Bu metin yalnızca İngilizce olarak mevcut.",
+      "loadingNotes": "Yenilikler yükleniyor …",
+      "notesUnavailable": "Yenilikler şu anda yüklenemiyor.",
+      "notesMissing": "{{version}} sürümünün metni henüz yok.",
+      "installAnyway": "Yine de yükleyebilirsiniz. Metni GitHub'daki sürüm sayfasında ya da güncellemeden sonra burada, pencerede de okuyabilirsiniz.",
+      "newestMissing": "{{version}} sürümünün metni henüz yok. Aşağıda ondan öncekiler var.",
+      "openReleasePage": "{{version}} sürümünün sayfasını aç",
+      "newerCame": "Bu arada DanyWhere {{version}} çıktı. İçindeki yenilikleri okuyun, sonra yükleyin.",
+      "install": "{{version}} sürümünü yükle ve yeniden başlat",
+      "later": "Sonra",
+      "skip": "Bu sürümü atla",
+      "loading": "İndiriliyor … %{{percent}}",
+      "loadingNoSize": "İndiriliyor …",
+      "keepDictating": "Bunu kapatıp dikte etmeye devam edebilirsiniz. DanyWhere yalnızca her şey indirildikten sonra yeniden başlar.",
+      "waits": "İndirildi. Bir dikte sürüyor: DanyWhere, metni eklenir eklenmez yeniden başlar.",
+      "atNextStart": "Yalnızca bir sonraki başlatmada",
+      "atQuit": "{{version}} sürümü indirildi ve DanyWhere'den çıktığınızda yüklenecek.",
+      "failed": "Yüklenmedi.",
+      "keepsRunning": "{{installed}} sürümünüz eskisi gibi çalışmaya devam ediyor.",
+      "tryAgain": "Tekrar dene",
+      "password": "Paket bu bilgisayarın tüm kullanıcıları için yüklendiğinden sistem, yükleme sırasında parolanızı soracak.",
+      "portable": "Bu kopya yüklemeden (portable) çalışır ve kendini değiştiremez. Yükleyiciyi indirin ve aynı klasöre yükleyin: ayarlar, modeller ve kayıtlar korunur.",
+      "downloadInstaller": "Yükleyiciyi indir",
+      "packageManager": "Bu kopyayı DanyWhere'in kendisi değil, sisteminiz güncel tutuyor. Paket yöneticiniz {{version}} sürümünü sunar sunmaz sistemin bir sonraki güncellemesiyle gelir.",
+      "gotIt": "Anladım",
+      "openReleases": "GitHub Releases’i aç",
+      "installing": "{{version}} yükleniyor … DanyWhere birazdan yeniden başlayacak."
+    },
+    "settings": {
+      "checks": {
+        "label": "Yeni sürümleri denetle",
+        "description": "DanyWhere'in yeni sürüm olup olmadığına ne zaman baktığı.",
+        "daily": "Başlangıçta ve günde bir kez",
+        "start": "Yalnızca başlangıçta",
+        "never": "Hiçbir zaman"
+      },
+      "neverHint": "Pencerenin altından her zaman kendiniz de bakabilirsiniz.",
+      "skipped": "Atlandı: {{version}} sürümü",
+      "showAgain": "Yine göster"
+    }
   }
 }

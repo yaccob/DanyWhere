@@ -1,0 +1,492 @@
+//! The workflow's types and their file form.
+//!
+//! Every struct keeps the fields it doesn't know in `extra` and writes them
+//! back, and an action, event or piece rule it doesn't know keeps its name
+//! (`Unknown`), so a workflow a newer app wrote reads, and writes again,
+//! as it was.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// The version of the file form.
+pub const FORMAT: u32 = 1;
+/// Rest: no recording runs. Every workflow has it; the other circles are
+/// the numbers its exits name.
+pub const REST: u32 = 0;
+/// The key of a press exit that takes any key no other press exit of its
+/// circle names (the press that interrupts a secret recording).
+pub const OTHER_KEY: &str = "other";
+/// The command `--toggle-transcription` (and SIGUSR2). It ends a recording
+/// as `start_keys::remote_toggle` says, which differs from DanyWhere's
+/// "end dictation" services (`start_keys::service_end`): those stay outside
+/// the workflow for now.
+pub const TOGGLE: &str = "toggle";
+/// The command `--toggle-post-process` (and SIGUSR1 on macOS).
+pub const TOGGLE_POST_PROCESS: &str = "toggle_post_process";
+
+/// Fields a struct doesn't know, kept as they were read.
+pub type Extra = BTreeMap<String, Value>;
+
+/// One workflow.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Workflow {
+    pub format: u32,
+    /// The hold time: how long a key is down before "time passed".
+    pub hold_ms: u64,
+    #[serde(default)]
+    pub defaults: Defaults,
+    #[serde(default)]
+    pub exits: Vec<Exit>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+/// The values every step works with unless it says otherwise; the
+/// profile's values (`ProfileValues`) are the rest of them.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct Defaults {
+    /// Whether a post-processing gets earlier dictations as context; out of
+    /// the box no (`end_keys::EndKey::default`).
+    #[serde(default)]
+    pub earlier_dictations: bool,
+    /// What becomes of the collected pieces, as the file has it: a value
+    /// left out is the factory's ([`Pieces::factory`]), and stays left out
+    /// when the workflow is written again.
+    #[serde(default)]
+    pub pieces: PiecesOverride,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+/// What becomes of the collected pieces, the text pieces and the context
+/// apart, as a dictation follows it: the factory's rules with the
+/// workflow's defaults and an exit's own changes laid over them
+/// ([`Workflow::pieces_of`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pieces {
+    pub text: PieceRule,
+    pub context: PieceRule,
+}
+
+impl Pieces {
+    /// As delivered: the text pieces go along and are disabled afterwards
+    /// (`context_collection::AFTER_USE`); the context goes along where a
+    /// dictation post-processes and stays as it is.
+    pub fn factory() -> Self {
+        Self {
+            text: PieceRule {
+                along: true,
+                after: After::Disabled,
+            },
+            context: PieceRule {
+                along: true,
+                after: After::Kept,
+            },
+        }
+    }
+
+    /// These rules with `changes` laid over them.
+    pub fn with(&self, changes: Option<&PiecesOverride>) -> Pieces {
+        let Some(changes) = changes else {
+            return self.clone();
+        };
+        Pieces {
+            text: self.text.with(changes.text.as_ref()),
+            context: self.context.with(changes.context.as_ref()),
+        }
+    }
+}
+
+/// Whether one kind of pieces goes along with a dictation, and what
+/// becomes of those that went once the dictation's text went in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PieceRule {
+    pub along: bool,
+    pub after: After,
+}
+
+impl PieceRule {
+    /// This rule with `change` laid over it.
+    pub fn with(&self, change: Option<&RuleOverride>) -> PieceRule {
+        let Some(change) = change else {
+            return self.clone();
+        };
+        PieceRule {
+            along: change.along.unwrap_or(self.along),
+            after: change.after.clone().unwrap_or_else(|| self.after.clone()),
+        }
+    }
+}
+
+/// What becomes of the pieces that went along ("deaktiviert", "gelöscht",
+/// "aktiv gelassen").
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(from = "String", into = "String")]
+pub enum After {
+    /// They stay, disabled: a dictation leaves them out.
+    Disabled,
+    /// They are removed. Only a person sets it.
+    Removed,
+    /// They stay as they are.
+    Kept,
+    Unknown(String),
+}
+
+/// Where an exit differs from the workflow's [`Pieces`].
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct PiecesOverride {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<RuleOverride>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<RuleOverride>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+impl PiecesOverride {
+    /// The factory's rules, every value written ([`Pieces::factory`]).
+    pub fn factory() -> Self {
+        let whole = |rule: PieceRule| RuleOverride {
+            along: Some(rule.along),
+            after: Some(rule.after),
+            extra: Extra::new(),
+        };
+        let factory = Pieces::factory();
+        Self {
+            text: Some(whole(factory.text)),
+            context: Some(whole(factory.context)),
+            extra: Extra::new(),
+        }
+    }
+
+    /// Whether every value is written, for the text pieces and the context.
+    pub fn is_whole(&self) -> bool {
+        [&self.text, &self.context].into_iter().all(|rule| {
+            rule.as_ref()
+                .is_some_and(|rule| rule.along.is_some() && rule.after.is_some())
+        })
+    }
+}
+
+/// Where an exit differs from one [`PieceRule`].
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct RuleOverride {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub along: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<After>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+/// The kind of an exit's event.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(from = "String", into = "String")]
+pub enum On {
+    /// `keys` went down ([`OTHER_KEY`]: any key no other press names).
+    Press,
+    /// `keys` went up.
+    Release,
+    /// `keys` have been down for the hold time (`ms` of the exit's own,
+    /// else the workflow's), counted from their press, whatever circles
+    /// came between.
+    Time,
+    /// The command `keys` came from outside ([`TOGGLE`],
+    /// [`TOGGLE_POST_PROCESS`]).
+    Command,
+    Unknown(String),
+}
+
+/// One exit of a circle.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Exit {
+    pub id: String,
+    pub from: u32,
+    pub on: On,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
+    /// A hold time of the exit's own ([`On::Time`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ms: Option<u64>,
+    pub to: u32,
+    #[serde(default)]
+    pub steps: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pieces: Option<PiecesOverride>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+/// What an action does; table 1a of the plan of the workflows.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(from = "String", into = "String")]
+pub enum Action {
+    /// A1: microphone, overlay, start sound.
+    StartRecording,
+    /// A2: only the microphone, nothing shows yet (a hold shortcut whose
+    /// short press reaches the app in front).
+    StartSecret,
+    /// A3: the secret recording shows.
+    RevealRecording,
+    /// A4: the recording goes, nothing recognized, nothing in History.
+    DiscardRecording,
+    /// A5: a key goes to the app in front as if DanyWhere weren't there
+    /// (`key`: the combination, or [`OTHER_KEY`] for the one that moved).
+    PassKey,
+    /// A6: the microphone closes.
+    StopRecording,
+    /// A7: speech becomes text.
+    Recognize,
+    /// A8: the text so far is recognized, the recording goes on as the
+    /// spoken instruction.
+    StartInstruction,
+    /// A9: the text goes to the language model (`prompt_id`,
+    /// `earlier_dictations`).
+    PostProcess,
+    /// A10: the same with the spoken instruction.
+    PostProcessWithInstruction,
+    /// A11: an entry in History.
+    History,
+    /// A12: the text goes into the app in front.
+    Insert,
+    /// A13: the text goes onto the clipboard instead.
+    Clipboard,
+    /// A14: `text` is appended.
+    TypeText,
+    /// A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
+    /// as "Append" writes it).
+    SendKey,
+    Unknown(String),
+}
+
+/// One step: an action and the parameters in which it differs from the
+/// defaults, or that it needs.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Step {
+    #[serde(rename = "do")]
+    pub action: Action,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_dictations: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+impl Step {
+    /// The action without parameters.
+    pub fn of(action: Action) -> Self {
+        Self {
+            action,
+            prompt_id: None,
+            earlier_dictations: None,
+            text: None,
+            key: None,
+            extra: Extra::new(),
+        }
+    }
+
+    /// [`Action::TypeText`] of `text`.
+    pub fn type_text(text: &str) -> Self {
+        Self {
+            text: Some(text.to_string()),
+            ..Self::of(Action::TypeText)
+        }
+    }
+
+    /// [`Action::SendKey`] or [`Action::PassKey`] of `key`.
+    pub fn with_key(action: Action, key: &str) -> Self {
+        Self {
+            key: Some(key.to_string()),
+            ..Self::of(action)
+        }
+    }
+}
+
+/// A workflow as it was read.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Stored {
+    /// Of a form this version knows: it can run.
+    Known(Workflow),
+    /// Of a newer form ([`Workflow::format`] past [`FORMAT`]): kept as it
+    /// was read and written back so, but never run, since its meaning may
+    /// have changed.
+    Newer(Value),
+    /// Of no form this version can read (no format, or a field of the
+    /// wrong kind): kept as it was read and written back so, never run, so
+    /// that nothing of it is lost; `reason` says why.
+    Unreadable { value: Value, reason: String },
+}
+
+impl Stored {
+    /// The stored workflow of file form `value`.
+    pub fn read(value: &Value) -> Self {
+        let format = value.get("format").and_then(Value::as_u64);
+        match format {
+            Some(newer) if newer > u64::from(FORMAT) => Self::Newer(value.clone()),
+            Some(_) => match Workflow::from_json(value) {
+                Ok(workflow) => Self::Known(workflow),
+                Err(reason) => Self::Unreadable {
+                    value: value.clone(),
+                    reason,
+                },
+            },
+            None => Self::Unreadable {
+                value: value.clone(),
+                reason: "workflow-unreadable:no format".to_string(),
+            },
+        }
+    }
+
+    /// Its file form: what was read, for one that can't run.
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::Known(workflow) => workflow.to_json(),
+            Self::Newer(value) | Self::Unreadable { value, .. } => value.clone(),
+        }
+    }
+
+    /// The workflow, where it can run.
+    pub fn runs(&self) -> Option<&Workflow> {
+        match self {
+            Self::Known(workflow) => Some(workflow),
+            _ => None,
+        }
+    }
+}
+
+impl Workflow {
+    /// An empty workflow: rest alone, the factory defaults.
+    pub fn new(hold_ms: u64) -> Self {
+        Self {
+            format: FORMAT,
+            hold_ms,
+            defaults: Defaults {
+                pieces: PiecesOverride::factory(),
+                ..Defaults::default()
+            },
+            exits: Vec::new(),
+            extra: Extra::new(),
+        }
+    }
+
+    /// The workflow in its file form.
+    pub fn to_json(&self) -> Value {
+        serde_json::to_value(self).unwrap_or(Value::Null)
+    }
+
+    /// The workflow of file form `value`, which this version can run; one
+    /// of a newer form is refused (`workflow-newer:<format>`, see
+    /// [`Stored::read`]).
+    pub fn from_json(value: &Value) -> Result<Self, String> {
+        let workflow: Workflow = serde_json::from_value(value.clone())
+            .map_err(|error| format!("workflow-unreadable:{error}"))?;
+        if workflow.format > FORMAT {
+            return Err(format!("workflow-newer:{}", workflow.format));
+        }
+        Ok(workflow)
+    }
+
+    /// Rest and every circle an exit leaves or reaches, rest first, the
+    /// others in the order the exits name them.
+    pub fn circle_numbers(&self) -> Vec<u32> {
+        let mut numbers = vec![REST];
+        for exit in &self.exits {
+            for nr in [exit.from, exit.to] {
+                if !numbers.contains(&nr) {
+                    numbers.push(nr);
+                }
+            }
+        }
+        numbers
+    }
+
+    /// The exits of circle `nr`, in their order.
+    pub fn exits_from(&self, nr: u32) -> impl Iterator<Item = &Exit> {
+        self.exits.iter().filter(move |exit| exit.from == nr)
+    }
+
+    /// The hold time of `exit`: its own, else the workflow's.
+    pub fn hold_ms_of(&self, exit: &Exit) -> u64 {
+        exit.ms.unwrap_or(self.hold_ms)
+    }
+
+    /// What becomes of the pieces where an exit says nothing of them: the
+    /// factory's rules with the workflow's defaults laid over them.
+    pub fn default_pieces(&self) -> Pieces {
+        Pieces::factory().with(Some(&self.defaults.pieces))
+    }
+
+    /// What becomes of the pieces when `exit` is taken: the workflow's
+    /// defaults with the exit's own changes laid over them.
+    pub fn pieces_of(&self, exit: &Exit) -> Pieces {
+        self.default_pieces().with(exit.pieces.as_ref())
+    }
+}
+
+/// The names in the file of an enum read through [`String`].
+macro_rules! named {
+    ($type:ident { $($variant:ident => $name:literal),* $(,)? }) => {
+        impl $type {
+            /// Its name in the file.
+            pub fn name(&self) -> &str {
+                match self {
+                    $(Self::$variant => $name,)*
+                    Self::Unknown(name) => name,
+                }
+            }
+        }
+
+        impl From<String> for $type {
+            fn from(name: String) -> Self {
+                match name.as_str() {
+                    $($name => Self::$variant,)*
+                    _ => Self::Unknown(name),
+                }
+            }
+        }
+
+        impl From<$type> for String {
+            fn from(value: $type) -> Self {
+                value.name().to_string()
+            }
+        }
+    };
+}
+
+named!(After {
+    Disabled => "disabled",
+    Removed => "removed",
+    Kept => "kept",
+});
+
+named!(On {
+    Press => "press",
+    Release => "release",
+    Time => "time",
+    Command => "command",
+});
+
+named!(Action {
+    StartRecording => "start_recording",
+    StartSecret => "start_secret",
+    RevealRecording => "reveal_recording",
+    DiscardRecording => "discard_recording",
+    PassKey => "pass_key",
+    StopRecording => "stop_recording",
+    Recognize => "recognize",
+    StartInstruction => "start_instruction",
+    PostProcess => "post_process",
+    PostProcessWithInstruction => "post_process_with_instruction",
+    History => "history",
+    Insert => "insert",
+    Clipboard => "clipboard",
+    TypeText => "type_text",
+    SendKey => "send_key",
+});

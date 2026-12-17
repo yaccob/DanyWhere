@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Indstillinger...",
     "checkUpdates": "Tjek for opdateringer...",
+    "updateLine": "Ny version {{version}}: Hvad er nyt? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} er klar",
+    "updateAnnouncedBody": "Klik her for at se, hvad der er nyt.",
     "copyLastTranscript": "Kopiér seneste transskription",
     "unloadModel": "Frigør model",
     "model": "Model",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Model frigjort",
     "noModelDownloadRequired": "Ingen model - download påkrævet",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Ukendt størrelse",
     "lockedWhileTranscribing": "Du kan skifte model, når transskriberingen i Historik er færdig."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "Opdateringsserverens svar kunne ikke læses.",
       "platform": "Den nye version findes endnu ikke til dette system.",
       "signature": "Downloadens signatur passede ikke, så intet blev installeret.",
+      "passwordRefused": "Adgangskoden blev ikke angivet, så intet blev installeret.",
+      "packageInstaller": "Systemets pakkeinstallation installerede den ikke: adgangskoden blev ikke angivet, eller installationen mislykkedes.",
+      "diskFull": "Disken er fuld, så opdateringen kunne ikke gemmes.",
       "other": "Noget uventet gik galt: {{error}}"
     },
     "upToDate": "Opdateret",
     "updateCheckingDisabled": "Tjek for opdateringer deaktiveret",
     "downloading": "Downloader... {{progress}}%",
-    "installing": "Installerer...",
     "preparing": "Forbereder...",
+    "updateWaitsForDictation": "Installeres efter dikteringen",
+    "updateInstallsAtQuit": "Installeres når DanyWhere lukkes",
+    "restarting": "Genstarter...",
     "checkForUpdates": "Tjek for opdateringer",
-    "portableUpdateTitle": "Manuel opdatering påkrævet",
-    "portableUpdateMessage": "Flytbare installationer kan ikke opdateres automatisk. Download installeren til dit system nedenfor, kør den, og installer i den samme mappe — din Data/-mappe (indstillinger, modeller, optagelser) bliver bevaret.",
-    "portableUpdateButton": "Download installer",
-    "portableUpdateBrowseMessage": "Flytbare installationer kan ikke opdateres automatisk. Download den nyeste version til dit system fra GitHub Releases, og installer den i den samme mappe — din Data/-mappe (indstillinger, modeller, optagelser) bliver bevaret.",
-    "portableUpdateBrowseButton": "Åbn GitHub Releases"
+    "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
   "whatsNew": {
     "title": "Nyt i DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere kan ikke åbne sin historik lige nu: Et andet program bruger måske {{file}}, eller der kan ikke skrives i mappen. Diktering virker, men nye dikteringer gemmes ikke i historikken, før den kan åbnes. DanyWhere prøver igen af sig selv.",
     "dictationInterruptedTitle": "Diktering afbrudt",
     "dictationInterrupted": "En intern fejl stoppede denne diktering, og optagelsen blev kasseret. DanyWhere er klar til den næste; logfilen har detaljerne.",
+    "restartingForUpdateTitle": "Genstarter for opdatering",
+    "restartingForUpdate": "DanyWhere installerer sin opdatering og starter igen om et øjeblik. Intet blev optaget: start dikteringen igen, når DanyWhere er tilbage.",
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoTextPieces": "Brikkerne blev sendt med instruktionen, men svaret kom tomt tilbage.",
     "instructionGaveNoTextNothing": "Der var intet at arbejde med: intet var dikteret, og ingen brikker blev sendt med.",
@@ -3018,5 +3025,63 @@
     "CN": "Kina",
     "DE": "Tyskland",
     "US": "USA"
+  },
+  "updates": {
+    "whatsNew": "Hvad er nyt?",
+    "remind": "Mind mig om det om en uge",
+    "bar": {
+      "name": "Ny version",
+      "title": "DanyWhere {{version}} er her",
+      "youHave": "Du har {{installed}}.",
+      "versionsSince": "Nye versioner siden da: {{count}}.",
+      "invitation": "Se, hvad der er nyt, og installer, når det passer dig.",
+      "close": "Luk beskeden"
+    },
+    "view": {
+      "titleOne": "Nyt i DanyWhere {{version}}",
+      "titleMany": "Nyt siden din version {{installed}}",
+      "descriptionOne": "Installeret: {{installed}}.",
+      "descriptionMany": "Versioner: {{count}}, den nyeste først. Installeret: {{installed}}.",
+      "version": "Version {{version}}",
+      "englishOnly": "Denne tekst findes kun på engelsk.",
+      "loadingNotes": "Indlæser, hvad der er nyt …",
+      "notesUnavailable": "Det, der er nyt, kan ikke indlæses lige nu.",
+      "notesMissing": "Teksten til version {{version}} findes ikke endnu.",
+      "installAnyway": "Du kan installere alligevel. Du kan også læse den på versionens side på GitHub eller her i vinduet efter opdateringen.",
+      "newestMissing": "Teksten til version {{version}} findes ikke endnu. Nedenfor står det, der kom før.",
+      "openReleasePage": "Åbn siden for version {{version}}",
+      "newerCame": "I mellemtiden er DanyWhere {{version}} udkommet. Læs, hvad der er nyt i den, og installer derefter.",
+      "install": "Installer {{version}} og genstart",
+      "later": "Senere",
+      "skip": "Spring denne version over",
+      "loading": "Downloader … {{percent}} %",
+      "loadingNoSize": "Downloader …",
+      "keepDictating": "Du kan lukke dette og blive ved med at diktere. DanyWhere genstarter først, når alt er downloadet.",
+      "waits": "Downloadet. En diktering kører: DanyWhere genstarter, så snart teksten er indsat.",
+      "atNextStart": "Først ved næste start",
+      "atQuit": "Version {{version}} er downloadet og installeres, når du afslutter DanyWhere.",
+      "failed": "Ikke installeret.",
+      "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
+      "tryAgain": "Prøv igen",
+      "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
+      "portable": "Denne kopi kører uden installation (portable) og kan ikke erstatte sig selv. Download installationsprogrammet, og installer i samme mappe: indstillinger, modeller og optagelser bevares.",
+      "downloadInstaller": "Download installationsprogrammet",
+      "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",
+      "gotIt": "Forstået",
+      "openReleases": "Åbn GitHub Releases",
+      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik."
+    },
+    "settings": {
+      "checks": {
+        "label": "Søg efter nye versioner",
+        "description": "Hvornår DanyWhere kigger efter, om der er en ny version.",
+        "daily": "Ved start og én gang om dagen",
+        "start": "Kun ved start",
+        "never": "Aldrig"
+      },
+      "neverHint": "Du kan altid selv kigge nederst i vinduet.",
+      "skipped": "Sprunget over: version {{version}}",
+      "showAgain": "Vis igen"
+    }
   }
 }

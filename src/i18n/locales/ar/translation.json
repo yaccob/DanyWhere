@@ -2,6 +2,9 @@
   "tray": {
     "settings": "الإعدادات...",
     "checkUpdates": "التحقق من وجود تحديثات...",
+    "updateLine": "إصدار جديد {{version}}: ما الجديد؟ …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} متاح الآن",
+    "updateAnnouncedBody": "انقر هنا لترى ما الجديد.",
     "copyLastTranscript": "نسخ آخر نص تم تفريغه",
     "unloadModel": "تفريغ النموذج",
     "model": "النموذج",
@@ -572,6 +575,7 @@
     "modelUnloaded": "تم إلغاء تحميل النموذج",
     "noModelDownloadRequired": "لا يوجد نموذج - التنزيل مطلوب",
     "downloadSpeed": "{{speed}} ميجابايت/ث",
+    "unknownSize": "الحجم غير معروف",
     "lockedWhileTranscribing": "يمكنك تغيير النموذج بعد انتهاء النسخ في السجل."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "تعذّرت قراءة رد خادم التحديثات.",
       "platform": "الإصدار الجديد غير متاح لهذا النظام بعد.",
       "signature": "لم يتطابق توقيع الملف الذي نُزِّل، لذا لم يُثبَّت أي شيء.",
+      "passwordRefused": "لم تُدخَل كلمة المرور، لذلك لم يُثبَّت شيء.",
+      "packageInstaller": "لم يثبّته مثبّت الحزم في النظام: لم تُدخَل كلمة المرور، أو فشل المثبّت.",
+      "diskFull": "القرص ممتلئ، لذلك تعذّر حفظ التحديث.",
       "other": "حدث خطأ غير متوقع: {{error}}"
     },
     "upToDate": "محدث",
     "updateCheckingDisabled": "تم تعطيل التحقق من التحديث",
     "downloading": "جاري التنزيل {{progress}}%...",
-    "installing": "جاري التثبيت...",
     "preparing": "جاري التحضير...",
+    "updateWaitsForDictation": "يُثبَّت بعد الإملاء",
+    "updateInstallsAtQuit": "يُثبَّت عند إنهاء DanyWhere",
+    "restarting": "إعادة التشغيل...",
     "checkForUpdates": "التحقق من وجود تحديثات",
-    "portableUpdateTitle": "التحديث اليدوي مطلوب",
-    "portableUpdateMessage": "لا يمكن تحديث التثبيتات المحمولة تلقائيًا. نزّل المثبّت المناسب لنظامك من الزر أدناه، شغّله، وثبّته في المجلد نفسه — يبقى مجلد Data/ (الإعدادات والنماذج والتسجيلات) في مكانه.",
-    "portableUpdateButton": "تنزيل المثبّت",
-    "portableUpdateBrowseMessage": "لا يمكن تحديث التثبيتات المحمولة تلقائيًا. نزّل أحدث إصدار مناسب لنظامك من GitHub Releases وثبّته في المجلد نفسه — يبقى مجلد Data/ (الإعدادات والنماذج والتسجيلات) في مكانه.",
-    "portableUpdateBrowseButton": "فتح GitHub Releases"
+    "skippedHint": "لقد تخطّيت هذا الإصدار. انقر لقراءة ما الجديد فيه؛ وفي «التحديثات» يعيد «اعرضه مجددًا» عرضه."
   },
   "whatsNew": {
     "title": "الجديد في DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "لا يستطيع DanyWhere فتح السجل الآن: ربما يستخدم برنامج آخر {{file}}، أو لا يمكن الكتابة في المجلد. الإملاء يعمل، لكن الإملاءات الجديدة لا تُحفظ في السجل حتى يُفتح. سيحاول DanyWhere مجددًا من تلقاء نفسه.",
     "dictationInterruptedTitle": "توقّف الإملاء",
     "dictationInterrupted": "أوقف خطأ داخلي هذا الإملاء، وتم تجاهل تسجيله. DanyWhere جاهز للإملاء التالي؛ التفاصيل في ملف السجل.",
+    "restartingForUpdateTitle": "إعادة التشغيل للتحديث",
+    "restartingForUpdate": "يثبّت DanyWhere تحديثه وسيُعاد تشغيله بعد لحظة. لم يُسجَّل شيء: ابدأ الإملاء مرة أخرى عندما يعود DanyWhere.",
     "instructionGaveNoTextTitle": "لم تُرجع التعليمات نصًا",
     "instructionGaveNoTextPieces": "أُرسلت القطع مع التعليمات، لكن الإجابة عادت فارغة.",
     "instructionGaveNoTextNothing": "لم يكن هناك ما يُعمل عليه: لم يُملَ شيء، ولم تُرسل أي قطع.",
@@ -3018,5 +3025,63 @@
     "CN": "الصين",
     "DE": "ألمانيا",
     "US": "الولايات المتحدة"
+  },
+  "updates": {
+    "whatsNew": "ما الجديد؟",
+    "remind": "ذكّرني بعد أسبوع",
+    "bar": {
+      "name": "إصدار جديد",
+      "title": "صدر DanyWhere {{version}}",
+      "youHave": "لديك الإصدار {{installed}}.",
+      "versionsSince": "إصدارات جديدة منذ ذلك الحين: {{count}}.",
+      "invitation": "اطّلع على الجديد وثبّت حين يناسبك.",
+      "close": "إغلاق الإشعار"
+    },
+    "view": {
+      "titleOne": "الجديد في DanyWhere {{version}}",
+      "titleMany": "الجديد منذ إصدارك {{installed}}",
+      "descriptionOne": "المثبّت: {{installed}}.",
+      "descriptionMany": "الإصدارات: {{count}}، الأحدث أولًا. المثبّت: {{installed}}.",
+      "version": "الإصدار {{version}}",
+      "englishOnly": "هذا النص متاح بالإنجليزية فقط.",
+      "loadingNotes": "جارٍ تحميل الجديد …",
+      "notesUnavailable": "تعذّر تحميل الجديد الآن.",
+      "notesMissing": "نص الإصدار {{version}} غير متوفر بعد.",
+      "installAnyway": "يمكنك التثبيت مع ذلك. ويمكنك أيضًا قراءته في صفحة الإصدار على GitHub، أو هنا في النافذة بعد التحديث.",
+      "newestMissing": "نص الإصدار {{version}} غير متوفر بعد. فيما يلي ما سبقه.",
+      "openReleasePage": "فتح صفحة الإصدار {{version}}",
+      "newerCame": "في هذه الأثناء صدر DanyWhere {{version}}. اقرأ الجديد فيه ثم ثبّت.",
+      "install": "تثبيت {{version}} وإعادة التشغيل",
+      "later": "لاحقًا",
+      "skip": "تخطّي هذا الإصدار",
+      "loading": "جارٍ التنزيل … {{percent}}%",
+      "loadingNoSize": "جارٍ التنزيل …",
+      "keepDictating": "يمكنك إغلاق هذه النافذة ومواصلة الإملاء. لا يُعاد تشغيل DanyWhere إلا بعد اكتمال التنزيل.",
+      "waits": "تم التنزيل. هناك إملاء قيد التنفيذ: يُعاد تشغيل DanyWhere فور إدراج نصه.",
+      "atNextStart": "عند التشغيل التالي فقط",
+      "atQuit": "تم تنزيل الإصدار {{version}} وسيُثبَّت عند إغلاقك DanyWhere.",
+      "failed": "لم يتم التثبيت.",
+      "keepsRunning": "يواصل إصدارك {{installed}} العمل كما كان.",
+      "tryAgain": "حاول مرة أخرى",
+      "password": "سيطلب نظامك كلمة المرور أثناء التثبيت، لأن الحزمة تُثبَّت لجميع مستخدمي هذا الكمبيوتر.",
+      "portable": "تعمل هذه النسخة دون تثبيت (portable) ولا تستطيع استبدال نفسها. نزّل المثبّت وثبّت في المجلد نفسه: تبقى الإعدادات والنماذج والتسجيلات.",
+      "downloadInstaller": "تنزيل المثبّت",
+      "packageManager": "نظامك هو من يُبقي هذه النسخة محدّثة، وليس DanyWhere نفسه. بمجرد أن يعرض مدير الحزم الإصدار {{version}}، يصل مع التحديث التالي لنظامك.",
+      "gotIt": "حسنًا",
+      "openReleases": "فتح GitHub Releases",
+      "installing": "جارٍ تثبيت {{version}} … سيُعاد تشغيل DanyWhere بعد لحظة."
+    },
+    "settings": {
+      "checks": {
+        "label": "البحث عن إصدارات جديدة",
+        "description": "متى يتحقق DanyWhere من وجود إصدار جديد.",
+        "daily": "عند التشغيل ومرة كل يوم",
+        "start": "عند التشغيل فقط",
+        "never": "أبدًا"
+      },
+      "neverHint": "يمكنك دائمًا التحقق بنفسك أسفل النافذة.",
+      "skipped": "تم التخطي: الإصدار {{version}}",
+      "showAgain": "إظهاره مجددًا"
+    }
   }
 }

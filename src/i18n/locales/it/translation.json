@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Impostazioni...",
     "checkUpdates": "Verifica aggiornamenti...",
+    "updateLine": "Nuova versione {{version}}: Novità? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} è disponibile",
+    "updateAnnouncedBody": "Fai clic qui per vedere le novità.",
     "copyLastTranscript": "Copia l'ultima trascrizione",
     "unloadModel": "Rilascia modello",
     "model": "Modello",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Modello Disattivato",
     "noModelDownloadRequired": "Nessun Modello - Download Richiesto",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Dimensione sconosciuta",
     "lockedWhileTranscribing": "Potrai cambiare modello al termine della trascrizione nella Cronologia."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "Non è stato possibile leggere la risposta del server degli aggiornamenti.",
       "platform": "La nuova versione non è ancora disponibile per questo sistema.",
       "signature": "La firma del download non corrispondeva, quindi non è stato installato nulla.",
+      "passwordRefused": "La password non è stata inserita, quindi non è stato installato nulla.",
+      "packageInstaller": "Il programma di installazione dei pacchetti del sistema non l'ha installata: la password non è stata inserita o l'installazione non è riuscita.",
+      "diskFull": "Il disco è pieno, quindi non è stato possibile salvare l'aggiornamento.",
       "other": "Si è verificato un errore imprevisto: {{error}}"
     },
     "upToDate": "Aggiornato",
     "updateCheckingDisabled": "Controllo Aggiornamenti Disabilitato",
     "downloading": "Download... {{progress}}%",
-    "installing": "Installazione...",
     "preparing": "Preparazione...",
+    "updateWaitsForDictation": "Si installa dopo la dettatura",
+    "updateInstallsAtQuit": "Si installa all'uscita da DanyWhere",
+    "restarting": "Riavvio in corso...",
     "checkForUpdates": "Controlla aggiornamenti",
-    "portableUpdateTitle": "Aggiornamento manuale necessario",
-    "portableUpdateMessage": "Le installazioni portatili non possono essere aggiornate automaticamente. Scarica qui sotto il programma di installazione per il tuo sistema, eseguilo e installalo nella stessa cartella: la cartella Data/ (impostazioni, modelli, registrazioni) viene mantenuta.",
-    "portableUpdateButton": "Scarica il programma di installazione",
-    "portableUpdateBrowseMessage": "Le installazioni portatili non possono essere aggiornate automaticamente. Scarica da GitHub Releases la versione più recente per il tuo sistema e installala nella stessa cartella: la cartella Data/ (impostazioni, modelli, registrazioni) viene mantenuta.",
-    "portableUpdateBrowseButton": "Apri i rilasci su GitHub"
+    "skippedHint": "Hai saltato questa versione. Fai clic per leggere le novità; in Aggiornamenti, «Mostrala di nuovo» la ripropone."
   },
   "whatsNew": {
     "title": "Novità in DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere non riesce ad aprire la cronologia in questo momento: forse un altro programma sta usando {{file}}, oppure non è possibile scrivere nella cartella. La dettatura funziona, ma le nuove dettature non vengono salvate nella cronologia finché non si apre. DanyWhere riproverà da solo.",
     "dictationInterruptedTitle": "Dettatura interrotta",
     "dictationInterrupted": "Un errore interno ha interrotto questa dettatura e la sua registrazione è stata scartata. DanyWhere è pronto per la prossima; i dettagli sono nel file di log.",
+    "restartingForUpdateTitle": "Riavvio per l'aggiornamento",
+    "restartingForUpdate": "DanyWhere sta installando l'aggiornamento e si riavvia tra un momento. Non è stato registrato nulla: ricomincia la dettatura quando DanyWhere è di nuovo pronto.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoTextPieces": "I pezzi sono stati inviati con l'istruzione, ma la risposta è tornata vuota.",
     "instructionGaveNoTextNothing": "Non c'era niente su cui lavorare: non è stato dettato nulla e non è stato inviato alcun pezzo.",
@@ -3018,5 +3025,63 @@
     "CN": "Cina",
     "DE": "Germania",
     "US": "Stati Uniti"
+  },
+  "updates": {
+    "whatsNew": "Cosa c'è di nuovo?",
+    "remind": "Ricordamelo tra una settimana",
+    "bar": {
+      "name": "Nuova versione",
+      "title": "DanyWhere {{version}} è disponibile",
+      "youHave": "Hai la {{installed}}.",
+      "versionsSince": "Nuove versioni da allora: {{count}}.",
+      "invitation": "Guarda le novità e installa quando ti fa comodo.",
+      "close": "Chiudi l'avviso"
+    },
+    "view": {
+      "titleOne": "Novità di DanyWhere {{version}}",
+      "titleMany": "Novità dalla tua versione {{installed}}",
+      "descriptionOne": "Installata: {{installed}}.",
+      "descriptionMany": "Versioni: {{count}}, la più recente per prima. Installata: {{installed}}.",
+      "version": "Versione {{version}}",
+      "englishOnly": "Questo testo è disponibile solo in inglese.",
+      "loadingNotes": "Caricamento delle novità …",
+      "notesUnavailable": "Al momento non è possibile caricare le novità.",
+      "notesMissing": "Il testo della versione {{version}} non c'è ancora.",
+      "installAnyway": "Puoi installare comunque. Puoi anche leggerlo sulla pagina della versione su GitHub, oppure qui nella finestra dopo l'aggiornamento.",
+      "newestMissing": "Il testo della versione {{version}} non c'è ancora. Sotto trovi quello che c'era prima.",
+      "openReleasePage": "Apri la pagina della versione {{version}}",
+      "newerCame": "Nel frattempo è uscito DanyWhere {{version}}. Leggi le novità, poi installa.",
+      "install": "Installa la {{version}} e riavvia",
+      "later": "Più tardi",
+      "skip": "Salta questa versione",
+      "loading": "Download in corso … {{percent}} %",
+      "loadingNoSize": "Download in corso …",
+      "keepDictating": "Puoi chiudere e continuare a dettare. DanyWhere si riavvia solo quando tutto è stato scaricato.",
+      "waits": "Scaricata. È in corso una dettatura: DanyWhere si riavvia non appena il suo testo è inserito.",
+      "atNextStart": "Solo al prossimo avvio",
+      "atQuit": "La versione {{version}} è stata scaricata e verrà installata quando chiuderai DanyWhere.",
+      "failed": "Non installata.",
+      "keepsRunning": "La tua versione {{installed}} continua a funzionare come prima.",
+      "tryAgain": "Riprova",
+      "password": "Durante l'installazione il sistema ti chiede la password, perché il pacchetto viene installato per tutti gli utenti di questo computer.",
+      "portable": "Questa copia funziona senza installazione (portable) e non può sostituirsi da sola. Scarica il programma di installazione e installa nella stessa cartella: impostazioni, modelli e registrazioni restano.",
+      "downloadInstaller": "Scarica il programma di installazione",
+      "packageManager": "È il tuo sistema a mantenere aggiornata questa copia, non DanyWhere. Appena il gestore di pacchetti offrirà la {{version}}, arriverà con il prossimo aggiornamento del sistema.",
+      "gotIt": "Ho capito",
+      "openReleases": "Apri i rilasci su GitHub",
+      "installing": "Installazione di {{version}} … DanyWhere si riavvia tra un attimo."
+    },
+    "settings": {
+      "checks": {
+        "label": "Cerca nuove versioni",
+        "description": "Quando DanyWhere controlla se c'è una nuova versione.",
+        "daily": "All'avvio e una volta al giorno",
+        "start": "Solo all'avvio",
+        "never": "Mai"
+      },
+      "neverHint": "Puoi sempre controllare tu stesso in fondo alla finestra.",
+      "skipped": "Saltata: versione {{version}}",
+      "showAgain": "Mostra di nuovo"
+    }
   }
 }

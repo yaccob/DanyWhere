@@ -93,6 +93,10 @@ impl Maker<'_> {
             "/spoken_languages" => json!([LANGUAGES[k - 1], "en"]),
             "/app_language" => json!("de"),
             "/whats_new_last_seen_version" => json!("0.7.4"),
+            "/update_notice/version" => json!("0.12.0"),
+            // The switch the app writes beside it for an older version is
+            // off only for `never` (`settings::stored_value`).
+            "/update_checks" => json!("never"),
             "/post_process_provider_id" => json!(["anthropic", "openrouter", "groq"][k - 1]),
             p if p.starts_with("/post_process_api_keys/") => self.key(),
             "/server_access_key" | "/sharplight_access_key" => self.key(),

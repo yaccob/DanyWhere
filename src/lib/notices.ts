@@ -285,6 +285,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.dictationInterruptedTitle",
     explanation: (t) => t("errors.dictationInterrupted"),
   },
+  // DanyWhere: a start refused while an update is installed and
+  // DanyWhere starts again (crates/danywhere-core/src/updates/install.rs).
+  RestartingForUpdate: {
+    title: "errors.restartingForUpdateTitle",
+    explanation: (t) => t("errors.restartingForUpdate"),
+  },
   // DanyWhere: a spoken instruction alone, nothing dictated, came to
   // nothing; the detail says whether pieces went along and, if none did,
   // the key "Add to Text" has (lib/instructionGaveNoText.ts).

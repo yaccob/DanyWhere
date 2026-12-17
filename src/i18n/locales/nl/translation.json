@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Instellingen...",
     "checkUpdates": "Controleren op updates...",
+    "updateLine": "Nieuwe versie {{version}}: Wat is er nieuw? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} is er",
+    "updateAnnouncedBody": "Klik hier om te zien wat er nieuw is.",
     "copyLastTranscript": "Laatste transcriptie kopiëren",
     "unloadModel": "Model ontladen",
     "model": "Model",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Model ontladen",
     "noModelDownloadRequired": "Geen model - Download vereist",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Onbekende grootte",
     "lockedWhileTranscribing": "Je kunt van model wisselen zodra het transcriberen in Geschiedenis klaar is."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "Het antwoord van de updateserver kon niet worden gelezen.",
       "platform": "De nieuwe versie is nog niet beschikbaar voor dit systeem.",
       "signature": "De handtekening van de download klopte niet, dus er is niets geïnstalleerd.",
+      "passwordRefused": "Het wachtwoord is niet opgegeven, dus er is niets geïnstalleerd.",
+      "packageInstaller": "Het pakketinstallatieprogramma van het systeem heeft het niet geïnstalleerd: het wachtwoord is niet ingevoerd, of de installatie is mislukt.",
+      "diskFull": "De schijf is vol, dus de update kon niet worden opgeslagen.",
       "other": "Er ging iets onverwachts mis: {{error}}"
     },
     "upToDate": "Up-to-date",
     "updateCheckingDisabled": "Updatecontrole uitgeschakeld",
     "downloading": "Downloaden... {{progress}}%",
-    "installing": "Installeren...",
     "preparing": "Voorbereiden...",
+    "updateWaitsForDictation": "Wordt na het dicteren geïnstalleerd",
+    "updateInstallsAtQuit": "Wordt bij het afsluiten van DanyWhere geïnstalleerd",
+    "restarting": "Opnieuw starten...",
     "checkForUpdates": "Controleren op updates",
-    "portableUpdateTitle": "Handmatige update vereist",
-    "portableUpdateMessage": "Draagbare (portable) installaties kunnen niet automatisch worden bijgewerkt. Download hieronder het installatiebestand voor je systeem, voer het uit en installeer in dezelfde map — je Data/-map (instellingen, modellen, opnames) blijft behouden.",
-    "portableUpdateButton": "Installatiebestand downloaden",
-    "portableUpdateBrowseMessage": "Draagbare (portable) installaties kunnen niet automatisch worden bijgewerkt. Download de nieuwste versie voor je systeem van GitHub Releases en installeer die in dezelfde map — je Data/-map (instellingen, modellen, opnames) blijft behouden.",
-    "portableUpdateBrowseButton": "GitHub Releases openen"
+    "skippedHint": "Je hebt deze versie overgeslagen. Klik om te lezen wat er nieuw is; onder Updates biedt „Toch weer tonen” haar opnieuw aan."
   },
   "whatsNew": {
     "title": "Nieuw in DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere kan zijn geschiedenis nu niet openen: misschien gebruikt een ander programma {{file}}, of er kan niet in de map worden geschreven. Dicteren werkt, maar nieuwe dictaten komen pas in de geschiedenis als die weer opent. DanyWhere probeert het vanzelf opnieuw.",
     "dictationInterruptedTitle": "Dictaat onderbroken",
     "dictationInterrupted": "Een interne fout heeft dit dictaat gestopt en de opname is weggegooid. DanyWhere is klaar voor het volgende; het logbestand bevat de details.",
+    "restartingForUpdateTitle": "Herstart voor update",
+    "restartingForUpdate": "DanyWhere installeert zijn update en start zo opnieuw. Er is niets opgenomen: begin het dicteren opnieuw zodra DanyWhere terug is.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoTextPieces": "De stukjes gingen mee met de instructie, maar het antwoord kwam leeg terug.",
     "instructionGaveNoTextNothing": "Er was niets om aan te werken: er was niets gedicteerd en er gingen geen stukjes mee.",
@@ -3018,5 +3025,63 @@
     "CN": "China",
     "DE": "Duitsland",
     "US": "Verenigde Staten"
+  },
+  "updates": {
+    "whatsNew": "Wat is er nieuw?",
+    "remind": "Herinner me over een week",
+    "bar": {
+      "name": "Nieuwe versie",
+      "title": "DanyWhere {{version}} is er",
+      "youHave": "Je hebt {{installed}}.",
+      "versionsSince": "Nieuwe versies sindsdien: {{count}}.",
+      "invitation": "Bekijk wat er nieuw is en installeer wanneer het jou uitkomt.",
+      "close": "Melding sluiten"
+    },
+    "view": {
+      "titleOne": "Nieuw in DanyWhere {{version}}",
+      "titleMany": "Nieuw sinds je versie {{installed}}",
+      "descriptionOne": "Geïnstalleerd: {{installed}}.",
+      "descriptionMany": "Versies: {{count}}, de nieuwste eerst. Geïnstalleerd: {{installed}}.",
+      "version": "Versie {{version}}",
+      "englishOnly": "Deze tekst is alleen in het Engels beschikbaar.",
+      "loadingNotes": "Wat er nieuw is wordt geladen …",
+      "notesUnavailable": "Wat er nieuw is kan nu niet worden geladen.",
+      "notesMissing": "De tekst voor versie {{version}} is er nog niet.",
+      "installAnyway": "Je kunt toch installeren. Je kunt het ook lezen op de pagina van de versie op GitHub, of hier in het venster na de update.",
+      "newestMissing": "De tekst voor versie {{version}} is er nog niet. Hieronder staat wat daarvoor kwam.",
+      "openReleasePage": "Pagina van versie {{version}} openen",
+      "newerCame": "Ondertussen is DanyWhere {{version}} verschenen. Lees wat er nieuw is en installeer dan.",
+      "install": "{{version}} installeren en opnieuw starten",
+      "later": "Later",
+      "skip": "Deze versie overslaan",
+      "loading": "Downloaden … {{percent}} %",
+      "loadingNoSize": "Downloaden …",
+      "keepDictating": "Je kunt dit sluiten en gewoon doorgaan met dicteren. DanyWhere start pas opnieuw op als alles is gedownload.",
+      "waits": "Gedownload. Er loopt een dictaat: DanyWhere start opnieuw zodra de tekst is ingevoegd.",
+      "atNextStart": "Pas bij de volgende start",
+      "atQuit": "Versie {{version}} is gedownload en wordt geïnstalleerd zodra je DanyWhere afsluit.",
+      "failed": "Niet geïnstalleerd.",
+      "keepsRunning": "Je versie {{installed}} blijft gewoon werken.",
+      "tryAgain": "Opnieuw proberen",
+      "password": "Je systeem vraagt tijdens het installeren om je wachtwoord, omdat het pakket voor alle gebruikers van deze computer wordt geïnstalleerd.",
+      "portable": "Deze kopie draait zonder installatie (portable) en kan zichzelf niet vervangen. Download het installatieprogramma en installeer in dezelfde map: instellingen, modellen en opnamen blijven behouden.",
+      "downloadInstaller": "Installatieprogramma downloaden",
+      "packageManager": "Je systeem houdt deze kopie up-to-date, niet DanyWhere zelf. Zodra je pakketbeheerder {{version}} aanbiedt, komt die mee met de volgende update van je systeem.",
+      "gotIt": "Begrepen",
+      "openReleases": "GitHub Releases openen",
+      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw."
+    },
+    "settings": {
+      "checks": {
+        "label": "Controleren op nieuwe versies",
+        "description": "Wanneer DanyWhere kijkt of er een nieuwe versie is.",
+        "daily": "Bij het starten en eenmaal per dag",
+        "start": "Alleen bij het starten",
+        "never": "Nooit"
+      },
+      "neverHint": "Je kunt altijd zelf kijken onderaan het venster.",
+      "skipped": "Overgeslagen: versie {{version}}",
+      "showAgain": "Weer tonen"
+    }
   }
 }

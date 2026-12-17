@@ -570,6 +570,10 @@ pub struct JobHost {
     pub notices: Arc<dyn NoticeBoard>,
     /// The post-processing with History as context.
     pub post_processing: Arc<dyn JobPostProcessing>,
+    /// DanyWhere: the work an update's restart waits for and holds off
+    /// (`danywhere_core::updates::install::AppWork`): a file being saved,
+    /// a job being queued.
+    pub work: danywhere_core::updates::install::AppWork,
 }
 
 pub struct TranscriptionJobManager {
@@ -594,6 +598,12 @@ impl TranscriptionJobManager {
         manager
     }
 
+    /// DanyWhere: a job runs or waits; an update's restart waits for them
+    /// (`danywhere_core::updates::install::DictationGate`).
+    pub fn at_work(&self) -> bool {
+        !self.lock().is_idle()
+    }
+
     fn lock(&self) -> MutexGuard<'_, Jobs> {
         self.jobs
             .lock()
@@ -603,6 +613,13 @@ impl TranscriptionJobManager {
     /// Decodes `path` into a recording, then adds it to History and queues
     /// it. The recording exists first, so no entry is ever without audio.
     pub fn transcribe_file(&self, path: PathBuf) -> Result<HistoryEntry> {
+        // DanyWhere: counted from its beginning, so that an update's
+        // restart doesn't cut the decoding and saving off.
+        let Some(_work) = self.host.work.begin() else {
+            return Err(anyhow!(
+                "DanyWhere is installing an update; add the file again once it started again"
+            ));
+        };
         // A malformed file may panic the decoder.
         let samples = catch_unwind(AssertUnwindSafe(|| decode_audio_file(&path))).unwrap_or_else(
             |payload| {
@@ -744,6 +761,16 @@ impl TranscriptionJobManager {
     /// Queues the entry's job, unless it already has one. `None` is a file,
     /// transcribed for the first time.
     fn queue(&self, entry_id: i64, work: Option<Work>) {
+        // DanyWhere: an update's restart holds new jobs off, rather than
+        // drop them from the queue when the process ends.
+        let Some(_work) = self.host.work.begin() else {
+            info!("Job for history entry {entry_id} not queued: an update is being installed");
+            self.host.notices.raise(Notice::new(
+                NoticeCode::RestartingForUpdate,
+                NoticeSource::File,
+            ));
+            return;
+        };
         {
             let mut jobs = self.lock();
             if !jobs.push(entry_id, work) {

@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Nastavení...",
     "checkUpdates": "Zkontrolovat aktualizace...",
+    "updateLine": "Nová verze {{version}}: Co je nového? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} je k dispozici",
+    "updateAnnouncedBody": "Klikněte sem a podívejte se, co je nového.",
     "copyLastTranscript": "Zkopírovat poslední přepis",
     "unloadModel": "Uvolnit model",
     "model": "Model",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Model uvolněn",
     "noModelDownloadRequired": "Žádný model - je nutné stáhnout",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Neznámá velikost",
     "lockedWhileTranscribing": "Model můžete změnit, až se dokončí přepis v Historii."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "Odpověď serveru aktualizací se nepodařilo přečíst.",
       "platform": "Nová verze pro tento systém zatím není k dispozici.",
       "signature": "Podpis staženého souboru nesouhlasil, proto se nic nenainstalovalo.",
+      "passwordRefused": "Heslo nebylo zadáno, proto se nic nenainstalovalo.",
+      "packageInstaller": "Instalátor balíčků systému ji nenainstaloval: heslo nebylo zadáno, nebo instalace selhala.",
+      "diskFull": "Disk je plný, proto se aktualizaci nepodařilo uložit.",
       "other": "Něco se nečekaně pokazilo: {{error}}"
     },
     "upToDate": "Vše aktuální",
     "updateCheckingDisabled": "Kontrola aktualizací vypnuta",
     "downloading": "Stahování... {{progress}}%",
-    "installing": "Instalace...",
     "preparing": "Příprava...",
+    "updateWaitsForDictation": "Nainstaluje se po diktátu",
+    "updateInstallsAtQuit": "Nainstaluje se při ukončení DanyWhere",
+    "restarting": "Restartuje se...",
     "checkForUpdates": "Zkontrolovat aktualizace",
-    "portableUpdateTitle": "Vyžadována ruční aktualizace",
-    "portableUpdateMessage": "Přenosné instalace nelze aktualizovat automaticky. Níže stáhněte instalátor pro svůj systém, spusťte jej a nainstalujte do stejné složky — vaše složka Data/ (nastavení, modely, nahrávky) zůstane na místě.",
-    "portableUpdateButton": "Stáhnout instalátor",
-    "portableUpdateBrowseMessage": "Přenosné instalace nelze aktualizovat automaticky. Stáhněte nejnovější verzi pro svůj systém z GitHub Releases a nainstalujte ji do stejné složky — vaše složka Data/ (nastavení, modely, nahrávky) zůstane na místě.",
-    "portableUpdateBrowseButton": "Otevřít GitHub Releases"
+    "skippedHint": "Tuto verzi jste vynechali. Kliknutím zobrazíte, co je nového; v části Aktualizace ji „Znovu zobrazit“ nabídne znovu."
   },
   "whatsNew": {
     "title": "Novinky v DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere teď nemůže otevřít svou historii: soubor {{file}} možná používá jiný program, nebo do složky nelze zapisovat. Diktování funguje, ale nová diktování se do historie neukládají, dokud ji nepůjde otevřít. DanyWhere to zkusí znovu sám.",
     "dictationInterruptedTitle": "Diktování přerušeno",
     "dictationInterrupted": "Interní chyba zastavila toto diktování a jeho nahrávka byla zahozena. DanyWhere je připraven na další; podrobnosti jsou v souboru logu.",
+    "restartingForUpdateTitle": "Restart kvůli aktualizaci",
+    "restartingForUpdate": "DanyWhere instaluje aktualizaci a za chvíli se znovu spustí. Nic nebylo nahráno: začněte diktát znovu, až bude DanyWhere zpět.",
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
     "instructionGaveNoTextPieces": "Kousky šly s pokynem, ale odpověď se vrátila prázdná.",
     "instructionGaveNoTextNothing": "Nebylo s čím pracovat: nic nebylo nadiktováno a žádné kousky nešly s ním.",
@@ -3018,5 +3025,63 @@
     "CN": "Čína",
     "DE": "Německo",
     "US": "Spojené státy"
+  },
+  "updates": {
+    "whatsNew": "Co je nového?",
+    "remind": "Připomenout za týden",
+    "bar": {
+      "name": "Nová verze",
+      "title": "DanyWhere {{version}} je tady",
+      "youHave": "Máte {{installed}}.",
+      "versionsSince": "Nových verzí od té doby: {{count}}.",
+      "invitation": "Podívejte se, co je nového, a nainstalujte, kdy se vám to hodí.",
+      "close": "Zavřít oznámení"
+    },
+    "view": {
+      "titleOne": "Novinky v DanyWhere {{version}}",
+      "titleMany": "Novinky od vaší verze {{installed}}",
+      "descriptionOne": "Nainstalováno: {{installed}}.",
+      "descriptionMany": "Verzí: {{count}}, nejnovější první. Nainstalováno: {{installed}}.",
+      "version": "Verze {{version}}",
+      "englishOnly": "Tento text je jen v angličtině.",
+      "loadingNotes": "Načítají se novinky …",
+      "notesUnavailable": "Novinky se teď nepodařilo načíst.",
+      "notesMissing": "Text k verzi {{version}} zatím není k dispozici.",
+      "installAnyway": "Nainstalovat můžete i tak. Přečíst si to můžete také na stránce verze na GitHubu, nebo tady v okně po aktualizaci.",
+      "newestMissing": "Text k verzi {{version}} zatím není k dispozici. Níže je to, co jí předcházelo.",
+      "openReleasePage": "Otevřít stránku verze {{version}}",
+      "newerCame": "Mezitím vyšel DanyWhere {{version}}. Přečtěte si, co je v něm nového, a pak nainstalujte.",
+      "install": "Nainstalovat {{version}} a restartovat",
+      "later": "Později",
+      "skip": "Přeskočit tuto verzi",
+      "loading": "Stahuje se … {{percent}} %",
+      "loadingNoSize": "Stahuje se …",
+      "keepDictating": "Toto okno můžete zavřít a diktovat dál. DanyWhere se restartuje, až se vše stáhne.",
+      "waits": "Staženo. Právě probíhá diktování: DanyWhere se restartuje, jakmile se vloží jeho text.",
+      "atNextStart": "Až při příštím spuštění",
+      "atQuit": "Verze {{version}} je stažená a nainstaluje se, až ukončíte DanyWhere.",
+      "failed": "Nenainstalováno.",
+      "keepsRunning": "Vaše verze {{installed}} běží dál jako dosud.",
+      "tryAgain": "Zkusit znovu",
+      "password": "Systém se při instalaci zeptá na heslo, protože se balíček instaluje pro všechny uživatele tohoto počítače.",
+      "portable": "Tato kopie běží bez instalace (portable) a nemůže se sama nahradit. Stáhněte instalační program a nainstalujte do stejné složky: nastavení, modely i nahrávky zůstanou.",
+      "downloadInstaller": "Stáhnout instalační program",
+      "packageManager": "Tuto kopii udržuje aktuální váš systém, ne DanyWhere samotný. Jakmile správce balíčků nabídne verzi {{version}}, přijde s další aktualizací systému.",
+      "gotIt": "Rozumím",
+      "openReleases": "Otevřít GitHub Releases",
+      "installing": "Instaluje se {{version}} … DanyWhere se za chvíli znovu spustí."
+    },
+    "settings": {
+      "checks": {
+        "label": "Hledat nové verze",
+        "description": "Kdy DanyWhere zjišťuje, zda je k dispozici nová verze.",
+        "daily": "Při spuštění a jednou denně",
+        "start": "Jen při spuštění",
+        "never": "Nikdy"
+      },
+      "neverHint": "Vždy se můžete podívat sami dole v okně.",
+      "skipped": "Přeskočeno: verze {{version}}",
+      "showAgain": "Znovu zobrazit"
+    }
   }
 }

@@ -31,7 +31,7 @@ import {
   ModelTableRow,
   ROLE_KEYS as PICK_ROLE_KEYS,
 } from "../../shared/modelTable/ModelTableRow";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore } from "../onboardingStore";
 import { useDownloadWords } from "../DownloadStatus";
@@ -88,6 +88,7 @@ export const Model: React.FC<ModelProps> = ({
   onChoose,
 }) => {
   const { t, i18n } = useTranslation();
+  const modelSize = useModelSize();
   const words = useDownloadWords();
   const speedWords = useSpeedWords();
   const { modelId, extraModelId, downloadId, set } = useOnboardingStore();
@@ -130,8 +131,7 @@ export const Model: React.FC<ModelProps> = ({
 
   const ui = i18n.language;
   const nameOf = (code: string) => languageName(code, ui);
-  const sizeOf = (m: CatalogModel) =>
-    formatModelSize(models.infoFor(m)?.size_mb);
+  const sizeOf = (m: CatalogModel) => modelSize(models.infoFor(m)?.size_mb);
   /** The offered models as the table shows them, by catalog id like the picks. */
   const entriesFor = (rows: ModelRow[]): TableModel[] =>
     rows.flatMap((row) => {

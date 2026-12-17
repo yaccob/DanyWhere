@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Settings...",
     "checkUpdates": "Check for Updates...",
+    "updateLine": "New Version {{version}}: What's New? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} is available",
+    "updateAnnouncedBody": "Click here to see what's new.",
     "copyLastTranscript": "Copy Last Transcript",
     "unloadModel": "Unload Model",
     "model": "Model",
@@ -572,6 +575,7 @@
     "modelUnloaded": "Model Unloaded",
     "noModelDownloadRequired": "No Model - Download Required",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "Unknown size",
     "lockedWhileTranscribing": "You can switch models once History finishes transcribing."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "The update server's answer couldn't be read.",
       "platform": "The new version isn't available for this system yet.",
       "signature": "The download's signature didn't match, so nothing was installed.",
+      "passwordRefused": "The password wasn't given, so nothing was installed.",
+      "packageInstaller": "The system's package installer didn't install it: the password wasn't given, or the installer failed.",
+      "diskFull": "The disk is full, so the update couldn't be saved.",
       "other": "Something unexpected went wrong: {{error}}"
     },
     "upToDate": "Up to date",
     "updateCheckingDisabled": "Update Checking Disabled",
     "downloading": "Downloading... {{progress}}%",
-    "installing": "Installing...",
     "preparing": "Preparing...",
+    "updateWaitsForDictation": "Installs after the dictation",
+    "updateInstallsAtQuit": "Installs when DanyWhere quits",
+    "restarting": "Restarting...",
     "checkForUpdates": "Check for updates",
-    "portableUpdateTitle": "Manual update required",
-    "portableUpdateMessage": "Portable installs cannot be updated automatically. Download the installer for your system below, run it, and install to the same folder — your Data/ folder (settings, models, recordings) is kept in place.",
-    "portableUpdateButton": "Download installer",
-    "portableUpdateBrowseMessage": "Portable installs cannot be updated automatically. Download the latest version for your system from GitHub Releases and install it to the same folder — your Data/ folder (settings, models, recordings) is kept in place.",
-    "portableUpdateBrowseButton": "Open GitHub Releases"
+    "skippedHint": "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again."
   },
   "whatsNew": {
     "title": "New in DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere can't open its History right now: another program may be using {{file}}, or the folder isn't writable. Dictating works, but new dictations aren't kept in History until it opens. DanyWhere tries again by itself.",
     "dictationInterruptedTitle": "Dictation Interrupted",
     "dictationInterrupted": "An internal error stopped this dictation, and its recording was dropped. DanyWhere is ready for the next one; the log file has the details.",
+    "restartingForUpdateTitle": "Restarting for Update",
+    "restartingForUpdate": "DanyWhere is installing its update and starts again in a moment. Nothing was recorded: start the dictation again once DanyWhere is back.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoTextPieces": "The pieces went along with the instruction, but the answer came back empty.",
     "instructionGaveNoTextNothing": "There was nothing to work on: nothing was dictated, and no pieces went along.",
@@ -3018,5 +3025,63 @@
     "CN": "China",
     "DE": "Germany",
     "US": "United States"
+  },
+  "updates": {
+    "whatsNew": "What's new?",
+    "remind": "Remind me in a week",
+    "bar": {
+      "name": "New version",
+      "title": "DanyWhere {{version}} is here",
+      "youHave": "You have {{installed}}.",
+      "versionsSince": "New versions since then: {{count}}.",
+      "invitation": "See what's new and install when it suits you.",
+      "close": "Close the notice"
+    },
+    "view": {
+      "titleOne": "New in DanyWhere {{version}}",
+      "titleMany": "New since your version {{installed}}",
+      "descriptionOne": "Installed: {{installed}}.",
+      "descriptionMany": "Versions: {{count}}, the newest first. Installed: {{installed}}.",
+      "version": "Version {{version}}",
+      "englishOnly": "This text is only available in English.",
+      "loadingNotes": "Loading what's new …",
+      "notesUnavailable": "What's new can't be loaded right now.",
+      "notesMissing": "The text for version {{version}} isn't there yet.",
+      "installAnyway": "You can install all the same. You can also read it on the version's page on GitHub, or here in the window after the update.",
+      "newestMissing": "The text for version {{version}} isn't there yet. Below is what came before it.",
+      "openReleasePage": "Open the page of version {{version}}",
+      "newerCame": "Meanwhile DanyWhere {{version}} came out. Read what's new in it, then install.",
+      "install": "Install {{version}} and restart",
+      "later": "Later",
+      "skip": "Skip this version",
+      "loading": "Downloading … {{percent}} %",
+      "loadingNoSize": "Downloading …",
+      "keepDictating": "You can close this and keep dictating. DanyWhere restarts only once everything is downloaded.",
+      "waits": "Downloaded. A dictation is running: DanyWhere restarts as soon as its text is in.",
+      "atNextStart": "Only at the next start",
+      "atQuit": "Version {{version}} is downloaded and is installed when you quit DanyWhere.",
+      "failed": "Not installed.",
+      "keepsRunning": "Your version {{installed}} keeps running as before.",
+      "tryAgain": "Try again",
+      "password": "Your system asks for your password while installing, since the package is installed for every user of this computer.",
+      "portable": "This copy runs without installation (portable) and can't replace itself. Download the installer and install into the same folder: settings, models and recordings stay.",
+      "downloadInstaller": "Download installer",
+      "packageManager": "Your system keeps this copy up to date, not DanyWhere itself. As soon as your package manager offers {{version}}, it comes with your system's next update.",
+      "gotIt": "Got it",
+      "openReleases": "Open GitHub Releases",
+      "installing": "Installing {{version}} … DanyWhere starts again in a moment."
+    },
+    "settings": {
+      "checks": {
+        "label": "Look for New Versions",
+        "description": "When DanyWhere looks whether there is a new version.",
+        "daily": "At start and once a day",
+        "start": "Only at start",
+        "never": "Never"
+      },
+      "neverHint": "You can always look yourself at the bottom of the window.",
+      "skipped": "Skipped: version {{version}}",
+      "showAgain": "Show it again"
+    }
   }
 }

@@ -1,7 +1,9 @@
 {
   "about": "What became of the values of 0.9.8's file today. Every value not named here must be where it was, with the value it had.",
   "moved": {
-    "/bindings/cycle_word_list": "/bindings/cycle_profile"
+    "/bindings/cycle_word_list": "/bindings/cycle_profile",
+    "/update_checks_enabled": "/update_checks",
+    "/show_whats_new_on_update": "/news_after_update"
   },
   "changed": {
     "/bindings/copy_last_transcript/name": {
@@ -23,6 +25,10 @@
     "/bindings/copy_last_transcript/default_binding": {
       "now": "",
       "why": "Linux reads a selection on request now (selection_request::reads_on_request): \"Add to Context\" has Alt+Shift+C out of the box there and \"End Without Inserting\" none; the factory combination is the app's, the keys the person set stay (context_keys::migrate)"
+    },
+    "/update_checks_enabled": {
+      "now": "never",
+      "why": "the switch \"Check for Updates\" became the choice update_checks: off is \"never\", on \"daily\" (settings::migrations)"
     }
   },
   "gone": {

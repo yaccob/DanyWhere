@@ -19,7 +19,7 @@ pub fn load(file: &dyn SettingsFile) -> AppSettings {
     super::with_change_lock(|| {
         let (settings, changed) = loaded(file.read());
         if changed {
-            file.write(serde_json::to_value(&settings).unwrap());
+            file.write(stored_value(&settings));
         }
         settings
     })
@@ -164,6 +164,33 @@ pub(super) fn apply_settings_migrations_with(
     // migration's explicit first-run-vs-upgrade decision.
     if settings_value.get("whats_new_last_seen_version").is_none() {
         settings.whats_new_last_seen_version = String::new();
+        updated = true;
+    }
+
+    // DanyWhere: the switches of updates gave way to `update_checks` and
+    // `news_after_update` (`updates`): on is `daily`, off `never`; the
+    // switch "Show What's New After Updates" keeps what it held. Read
+    // while the new key is missing: in a store from before, and after an
+    // older version, started in between, wrote the file anew without the
+    // keys it doesn't know. Every write keeps both switches beside the new
+    // settings for such a version (`stored_value`), and while the new keys
+    // are there, nothing reads them.
+    if settings_value.get("update_checks").is_none() {
+        if let Some(enabled) = settings_value
+            .get("update_checks_enabled")
+            .and_then(serde_json::Value::as_bool)
+        {
+            settings.update_checks = crate::updates::UpdateChecks::of_switch(enabled);
+        }
+        updated = true;
+    }
+    if settings_value.get("news_after_update").is_none() {
+        if let Some(shown) = settings_value
+            .get("show_whats_new_on_update")
+            .and_then(serde_json::Value::as_bool)
+        {
+            settings.news_after_update = shown;
+        }
         updated = true;
     }
 

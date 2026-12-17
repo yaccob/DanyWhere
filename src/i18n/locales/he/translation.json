@@ -2,6 +2,9 @@
   "tray": {
     "settings": "הגדרות...",
     "checkUpdates": "בדוק עדכונים...",
+    "updateLine": "גרסה חדשה {{version}}: מה חדש? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} זמינה",
+    "updateAnnouncedBody": "לחצו כאן כדי לראות מה חדש.",
     "copyLastTranscript": "העתק את התמלול האחרון",
     "unloadModel": "פרוק מודל",
     "model": "מודל",
@@ -572,6 +575,7 @@
     "modelUnloaded": "המודל נפרק",
     "noModelDownloadRequired": "אין מודל, נדרשת הורדה",
     "downloadSpeed": "{{speed}} MB/s",
+    "unknownSize": "גודל לא ידוע",
     "lockedWhileTranscribing": "אפשר יהיה להחליף מודל אחרי שהתמלול בהיסטוריה יסתיים."
   },
   "keyNames": {
@@ -2664,19 +2668,20 @@
       "server": "לא ניתן היה לקרוא את התשובה של שרת העדכונים.",
       "platform": "הגרסה החדשה עדיין לא זמינה למערכת הזו.",
       "signature": "החתימה של ההורדה לא תאמה, ולכן שום דבר לא הותקן.",
+      "passwordRefused": "הסיסמה לא הוזנה, ולכן לא הותקן דבר.",
+      "packageInstaller": "מתקין החבילות של המערכת לא התקין אותה: הסיסמה לא הוזנה, או שההתקנה נכשלה.",
+      "diskFull": "הדיסק מלא, ולכן לא ניתן היה לשמור את העדכון.",
       "other": "משהו לא צפוי השתבש: {{error}}"
     },
     "upToDate": "מעודכן",
     "updateCheckingDisabled": "בדיקת העדכונים כבויה",
     "downloading": "מוריד... {{progress}}%",
-    "installing": "מתקין...",
     "preparing": "מכין...",
+    "updateWaitsForDictation": "יותקן אחרי ההכתבה",
+    "updateInstallsAtQuit": "יותקן ביציאה מ-DanyWhere",
+    "restarting": "מופעל מחדש...",
     "checkForUpdates": "בדוק עדכונים",
-    "portableUpdateTitle": "נדרש עדכון ידני",
-    "portableUpdateMessage": "התקנות ניידות אינן מתעדכנות אוטומטית. הורד למטה את המתקין המתאים למערכת שלך, הפעל אותו והתקן לאותה תיקייה — תיקיית Data/ (הגדרות, מודלים, הקלטות) נשמרת במקומה.",
-    "portableUpdateButton": "הורדת המתקין",
-    "portableUpdateBrowseMessage": "התקנות ניידות אינן מתעדכנות אוטומטית. הורד את הגרסה האחרונה המתאימה למערכת שלך מ-GitHub Releases והתקן אותה לאותה תיקייה — תיקיית Data/ (הגדרות, מודלים, הקלטות) נשמרת במקומה.",
-    "portableUpdateBrowseButton": "פתח את GitHub Releases"
+    "skippedHint": "דילגת על הגרסה הזו. לחיצה מציגה מה חדש בה; תחת עדכונים, „להציג שוב” מציע אותה שוב."
   },
   "whatsNew": {
     "title": "חדש ב-DanyWhere v{{version}}"
@@ -2733,6 +2738,8 @@
     "historyUnavailable": "DanyWhere לא יכול לפתוח את ההיסטוריה כרגע: ייתכן שתוכנה אחרת משתמשת ב־{{file}}, או שאי אפשר לכתוב בתיקייה. ההכתבה עובדת, אבל הכתבות חדשות לא נשמרות בהיסטוריה עד שהיא תיפתח. DanyWhere ינסה שוב בעצמו.",
     "dictationInterruptedTitle": "ההכתבה הופסקה",
     "dictationInterrupted": "שגיאה פנימית עצרה את ההכתבה הזו, וההקלטה שלה נמחקה. DanyWhere מוכן להכתבה הבאה; הפרטים בקובץ הלוג.",
+    "restartingForUpdateTitle": "הפעלה מחדש לעדכון",
+    "restartingForUpdate": "DanyWhere מתקין את העדכון שלו ויופעל מחדש בעוד רגע. שום דבר לא הוקלט: התחילו את ההכתבה שוב כש-DanyWhere חוזר.",
     "instructionGaveNoTextTitle": "ההוראה לא החזירה טקסט",
     "instructionGaveNoTextPieces": "הפיסות נשלחו עם ההוראה, אבל התשובה חזרה ריקה.",
     "instructionGaveNoTextNothing": "לא היה על מה לעבוד: שום דבר לא הוכתב, ולא נשלחו פיסות.",
@@ -3018,5 +3025,63 @@
     "CN": "סין",
     "DE": "גרמניה",
     "US": "ארצות הברית"
+  },
+  "updates": {
+    "whatsNew": "מה חדש?",
+    "remind": "תזכיר לי בעוד שבוע",
+    "bar": {
+      "name": "גרסה חדשה",
+      "title": "DanyWhere {{version}} כאן",
+      "youHave": "יש לך את {{installed}}.",
+      "versionsSince": "גרסאות חדשות מאז: {{count}}.",
+      "invitation": "ראה מה חדש והתקן כשנוח לך.",
+      "close": "סגור את ההודעה"
+    },
+    "view": {
+      "titleOne": "חדש ב-DanyWhere {{version}}",
+      "titleMany": "חדש מאז הגרסה שלך {{installed}}",
+      "descriptionOne": "מותקנת: {{installed}}.",
+      "descriptionMany": "גרסאות: {{count}}, החדשה ביותר ראשונה. מותקנת: {{installed}}.",
+      "version": "גרסה {{version}}",
+      "englishOnly": "הטקסט הזה זמין באנגלית בלבד.",
+      "loadingNotes": "טוען מה חדש …",
+      "notesUnavailable": "אי אפשר לטעון כרגע מה חדש.",
+      "notesMissing": "הטקסט של גרסה {{version}} עוד לא קיים.",
+      "installAnyway": "אפשר להתקין בכל זאת. אפשר גם לקרוא אותו בעמוד הגרסה ב-GitHub, או כאן בחלון אחרי העדכון.",
+      "newestMissing": "הטקסט של גרסה {{version}} עוד לא קיים. למטה מופיע מה שהיה לפניה.",
+      "openReleasePage": "פתח את העמוד של גרסה {{version}}",
+      "newerCame": "בינתיים יצא DanyWhere {{version}}. קרא מה חדש בו ואז התקן.",
+      "install": "התקן את {{version}} והפעל מחדש",
+      "later": "מאוחר יותר",
+      "skip": "דלג על הגרסה הזו",
+      "loading": "מוריד … {{percent}}%",
+      "loadingNoSize": "מוריד …",
+      "keepDictating": "אפשר לסגור את זה ולהמשיך להכתיב. DanyWhere יופעל מחדש רק אחרי שהכול יורד.",
+      "waits": "ירד. הכתבה פועלת כרגע: DanyWhere יופעל מחדש ברגע שהטקסט שלה יוכנס.",
+      "atNextStart": "רק בהפעלה הבאה",
+      "atQuit": "גרסה {{version}} ירדה ותותקן כשתסגור את DanyWhere.",
+      "failed": "לא הותקנה.",
+      "keepsRunning": "הגרסה שלך {{installed}} ממשיכה לפעול כרגיל.",
+      "tryAgain": "נסה שוב",
+      "password": "המערכת תבקש את הסיסמה שלך בזמן ההתקנה, כי החבילה מותקנת לכל המשתמשים במחשב הזה.",
+      "portable": "העותק הזה פועל בלי התקנה (portable) ולא יכול להחליף את עצמו. הורד את המתקין והתקן באותה תיקייה: ההגדרות, המודלים וההקלטות נשארים.",
+      "downloadInstaller": "הורד את המתקין",
+      "packageManager": "המערכת שלך מעדכנת את העותק הזה, לא DanyWhere עצמו. ברגע שמנהל החבילות שלך יציע את {{version}}, היא תגיע עם העדכון הבא של המערכת.",
+      "gotIt": "הבנתי",
+      "openReleases": "פתח את GitHub Releases",
+      "installing": "מתקין את {{version}} … DanyWhere יופעל מחדש בעוד רגע."
+    },
+    "settings": {
+      "checks": {
+        "label": "חפש גרסאות חדשות",
+        "description": "מתי DanyWhere בודק אם יש גרסה חדשה.",
+        "daily": "בהפעלה ופעם ביום",
+        "start": "רק בהפעלה",
+        "never": "אף פעם"
+      },
+      "neverHint": "תמיד אפשר לבדוק בעצמך בתחתית החלון.",
+      "skipped": "דולגה: גרסה {{version}}",
+      "showAgain": "הצג שוב"
+    }
   }
 }
