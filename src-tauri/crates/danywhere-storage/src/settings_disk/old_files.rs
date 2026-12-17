@@ -501,6 +501,42 @@ fn what_the_app_writes_after_an_old_file_reads_the_same_again() {
     }
 }
 
+/// An older version opens what this one writes: every value it wrote that
+/// this one writes again has the kind of JSON value it had (a `null` stands
+/// for any), so that the older version's types read it; a value this one
+/// no longer writes reads as that version's default there, and one this
+/// one added is unknown to it, which serde passes over.
+#[test]
+fn an_older_version_reads_what_this_one_writes() {
+    on_linux();
+    let kind = |value: &Value| match value {
+        Value::Null => "null",
+        Value::Bool(_) => "bool",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+    };
+    for file in old_files() {
+        let version = &file.version;
+        let old = file.settings();
+        let (_dir, path) = file.copied();
+        let (disk, _) = open(&path);
+        disk.finish().unwrap();
+        let written = disk.read().unwrap();
+        let mut differ = Vec::new();
+        for (key, was) in old.as_object().unwrap() {
+            let Some(now) = written.get(key) else {
+                continue;
+            };
+            if !was.is_null() && !now.is_null() && kind(was) != kind(now) {
+                differ.push(format!("{key}: {} is now {}", kind(was), kind(now)));
+            }
+        }
+        assert!(differ.is_empty(), "{version}: {differ:?}");
+    }
+}
+
 /// The shortcut lists of a layer of `settings` (the flat values, the
 /// defaults' or a profile's), by their JSON.
 const KEY_LISTS: [&str; 4] = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];

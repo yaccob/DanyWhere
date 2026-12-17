@@ -13,7 +13,6 @@
 use crate::app_profiles::OverlayProfile;
 use crate::collected_pill::DictationPieces;
 use crate::notices::Notice;
-use crate::overlay_look::DictationSelection;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::tray_state::TrayIconState;
@@ -108,8 +107,6 @@ pub trait Surface: Send + Sync {
     fn redo_sign_over(&self, run: u64);
     /// Whether the dictation in progress sends context (speech bubble).
     fn set_dictation_context(&self, sends: bool);
-    /// The selection read for the dictation in progress.
-    fn set_dictation_selection(&self, selection: Option<DictationSelection>);
     /// How many keys typed during the dictation in progress wait for its
     /// text ("Forward typed keys", `typed_keys::Forwarding`); 0 shows none.
     fn set_waiting_keys(&self, keys: u32);
@@ -132,7 +129,6 @@ pub mod testing {
     use crate::collected_pill::DictationPieces;
     use crate::dictation_state::DictationState;
     use crate::notices::Notice;
-    use crate::overlay_look::DictationSelection;
     use crate::server_sign::{SignPort, SignRun};
     use crate::settings::AppSettings;
     use crate::tray_state::TrayIconState;
@@ -159,7 +155,6 @@ pub mod testing {
         DismissOverlayNotice,
         DictationProfile(Option<OverlayProfile>),
         DictationContext(bool),
-        DictationSelection(Option<DictationSelection>),
         WaitingKeys(u32),
         DictationPieces(Option<DictationPieces>),
         UpdateOverlayPosition,
@@ -453,9 +448,6 @@ pub mod testing {
         }
         fn set_dictation_context(&self, sends: bool) {
             self.push(SurfaceCall::DictationContext(sends));
-        }
-        fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
-            self.push(SurfaceCall::DictationSelection(selection));
         }
         fn set_waiting_keys(&self, keys: u32) {
             self.push(SurfaceCall::WaitingKeys(keys));

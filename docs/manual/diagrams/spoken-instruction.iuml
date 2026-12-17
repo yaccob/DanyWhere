@@ -40,8 +40,8 @@ end fork
 ' The block <spoken_instruction> after the active prompts, last before
 ' the transcript (prompt_frame.rs); an empty dictation with an instruction
 ' is post-processed too. With nothing dictated, the instruction works on the
-' collected pieces the end sends, or alone; a dictation reads no selection
-' (text_selection::LOOKED_AT_BY_DICTATION).
+' collected pieces the end sends, or alone; a dictation reads no selection,
+' a selected text goes along only as a piece (context_keys.rs).
 :$post;
 note right: $noteEmpty
 ' The end's "Append", then delivery and History as for every dictation

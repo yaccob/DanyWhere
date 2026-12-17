@@ -6,10 +6,8 @@
 //! spoken instruction ([`COLLECTED_CONTEXT_TEXT`]), and brings them in the
 //! message after the transcript, in `<collected_context>` tags, each in
 //! `<piece>` tags with its number and its application
-//! ([`COLLECTED_CONTEXT_LAYOUT`]). Nothing dictated and an instruction
-//! spoken, the frame says [`INSTRUCTION_ALONE_EMPTY_DICTATION_RULE`] in
-//! place of its rule for an empty dictation. The three texts were measured
-//! word for word: don't change them, not even their English.
+//! ([`COLLECTED_CONTEXT_LAYOUT`]). The texts were measured word for word:
+//! don't change them, not even their English.
 //!
 //! A request without pieces is what it was before they existed, byte for
 //! byte. A piece is the person's or somebody else's text: it goes into the
@@ -19,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dictation_context::ContextBlock;
 
-use crate::prompt_frame::{OUTPUT_PLACEHOLDER, SELECTED_TEXT_TAG, SPOKEN_INSTRUCTION_TAG};
+use crate::prompt_frame::{OUTPUT_PLACEHOLDER, SPOKEN_INSTRUCTION_TAG};
 
 /// One piece of collected context: its text, and the name of the
 /// application it was taken from, if that is known.
@@ -55,26 +53,27 @@ pub const COLLECTED_CONTEXT_TEXT: &str = "Collected context: the message below b
 /// [`tagged_pieces`] builds it, and a test holds the two together.
 pub const COLLECTED_CONTEXT_LAYOUT: &str = "<transcript>\n{the dictation, also when empty}\n</transcript>\n\n<collected_context>\n<piece number=\"1\" from=\"Safari\">\n{the text of the first piece}\n</piece>\n<piece number=\"2\" from=\"Mail\">\n{the text of the second piece}\n</piece>\n</collected_context>";
 
-/// What the frame says in place of its rule for an empty dictation
-/// (`prompt_frame::FRAME_EMPTY_DICTATION_RULE`) when nothing was dictated,
-/// an instruction was spoken and pieces go along. Measured word for word.
+/// What the frame before the fixed form (`llm_request`) said in place of
+/// its rule for an empty dictation when nothing was dictated, an
+/// instruction was spoken and pieces went along, measured word for word.
+/// No request carries it now; an answer that echoes it is no text
+/// (`reply_check`).
 pub const INSTRUCTION_ALONE_EMPTY_DICTATION_RULE: &str = "This time nothing was dictated, on purpose: carry out the spoken instruction and answer only with its result.";
 
 /// The tags a piece can't open or close: the pieces' own and every other
 /// block's.
-pub const TAGS_DEFUSED_IN_PIECE: [&str; 8] = [
+pub const TAGS_DEFUSED_IN_PIECE: [&str; 7] = [
     COLLECTED_CONTEXT_TAG,
     PIECE_TAG,
     "transcript",
     SPOKEN_INSTRUCTION_TAG,
-    SELECTED_TEXT_TAG,
     "context",
     "known_terms",
     "instructions",
 ];
 
 /// The tags the rest of a request that carries pieces (the transcript, the
-/// selection, the spoken instruction) can't open or close.
+/// spoken instruction) can't open or close.
 pub const PIECES_TAGS: [&str; 2] = [COLLECTED_CONTEXT_TAG, PIECE_TAG];
 
 /// Whether a request with `transcript` and `spoken_instruction` is an
@@ -239,27 +238,18 @@ fn empty_block() -> ContextBlock {
         system: String::new(),
         legacy: String::new(),
         entry_ids: Vec::new(),
-        selection: None,
-        selected_text: None,
-        selection_app: None,
         earlier: Vec::new(),
         word_replacements: Vec::new(),
         pieces: Vec::new(),
+        kept_selection: None,
     }
 }
 
-/// `block` without its earlier dictations: the selection's explanation
-/// alone where one goes along, as `dictation_context::context_from_parts`
-/// builds it without earlier dictations, or nothing.
+/// `block` without its earlier dictations.
 fn without_earlier(block: ContextBlock) -> ContextBlock {
-    let explanation = block
-        .selection
-        .filter(|_| block.selected_text.is_some())
-        .map(crate::prompt_frame::selected_text_block)
-        .unwrap_or_default();
     ContextBlock {
-        system: explanation.to_string(),
-        legacy: explanation.to_string(),
+        system: String::new(),
+        legacy: String::new(),
         entry_ids: Vec::new(),
         earlier: Vec::new(),
         word_replacements: Vec::new(),
@@ -268,10 +258,14 @@ fn without_earlier(block: ContextBlock) -> ContextBlock {
 }
 
 /// `dictation_context::context_found` with the query's pieces
-/// ([`with_pieces`]) and the parts of its text ([`with_text_parts`]), for a
-/// request with `transcript` and
+/// ([`with_pieces`]), the selection an entry from before kept last among
+/// them (`ContextQuery::kept_selection`, marked in
+/// `ContextBlock::kept_selection`), and the parts of its text
+/// ([`with_text_parts`]), for a request with `transcript` and
 /// `spoken_instruction`: the block that goes out, with earlier dictations or
-/// without.
+/// without. A kept selection an instruction alone reworks takes no earlier
+/// dictations along, as the build that kept it did
+/// (`EntryContextOutcome::Rework`).
 pub fn context_found_with_pieces(
     history: Option<&dyn crate::dictation_context::EarlierDictations>,
     settings: &crate::settings::AppSettings,
@@ -280,17 +274,48 @@ pub fn context_found_with_pieces(
     transcript: &str,
     spoken_instruction: Option<&str>,
 ) -> crate::dictation_context::ContextFound {
-    let found = crate::dictation_context::context_found(history, settings, prompt, query);
-    let block = with_pieces(
-        found.block,
-        query.pieces.clone(),
-        transcript,
-        spoken_instruction,
-    );
+    let kept = query
+        .kept_selection
+        .as_ref()
+        .map(|piece| crate::dictation_context::KeptSelection {
+            text: piece.text.clone(),
+            used: crate::text_selection::kept_selection_use(transcript, spoken_instruction),
+        });
+    let found = if kept.as_ref().is_some_and(|kept| kept.reworked().is_some()) {
+        crate::dictation_context::ContextFound {
+            block: None,
+            outcome: Some(crate::dictation_context::EntryContextOutcome::Rework),
+        }
+    } else {
+        crate::dictation_context::context_found(history, settings, prompt, query)
+    };
+    let pieces = query
+        .pieces
+        .iter()
+        .chain(&query.kept_selection)
+        .cloned()
+        .collect();
+    let block = with_pieces(found.block, pieces, transcript, spoken_instruction);
     crate::dictation_context::ContextFound {
-        block: with_text_parts(block, query.text_parts.clone()),
+        block: with_text_parts(block, query.text_parts.clone())
+            .map(|block| with_kept_selection(block, kept)),
         outcome: found.outcome,
     }
+}
+
+/// `block` with the selection an entry from before kept marked
+/// (`ContextBlock::kept_selection`), where it is the last of its pieces.
+pub fn with_kept_selection(
+    mut block: crate::dictation_context::ContextBlock,
+    kept: Option<crate::dictation_context::KeptSelection>,
+) -> crate::dictation_context::ContextBlock {
+    block.kept_selection = kept.filter(|kept| {
+        block
+            .pieces
+            .last()
+            .is_some_and(|piece| piece.text == kept.text)
+    });
+    block
 }
 
 /// The bytes of the pieces' texts, for the sizes of a request

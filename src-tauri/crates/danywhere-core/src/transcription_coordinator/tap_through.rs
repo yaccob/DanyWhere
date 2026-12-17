@@ -46,6 +46,15 @@ impl CoordinatorState {
         now: Instant,
     ) -> Option<Effect> {
         let own = |id: &String| *id == input.binding_id;
+        // A press an update's install held off: told at its hold, never
+        // at its tap; whatever comes next forgets it.
+        if let Some(held) = self.secret_held.take() {
+            if held == input.binding_id && phase == TapThroughPhase::Held {
+                return Some(Effect::TellStartHeld {
+                    binding_id: input.binding_id,
+                });
+            }
+        }
         match phase {
             TapThroughPhase::Pressed => match &self.stage {
                 Stage::Idle => {

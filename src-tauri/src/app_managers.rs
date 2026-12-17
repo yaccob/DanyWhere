@@ -951,6 +951,10 @@ pub fn job_host(
         surface: surface(app),
         notices: notice_board(app),
         post_processing: Arc::new(AppSide::of(app)),
+        work: app
+            .state::<danywhere_core::updates::install::AppWork>()
+            .inner()
+            .clone(),
     }
 }
 

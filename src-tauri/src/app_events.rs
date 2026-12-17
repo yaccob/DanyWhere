@@ -256,6 +256,29 @@ pub struct UserThemeChanged(pub Option<String>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CheckForUpdates;
 
+/// DanyWhere: a new version was announced by itself (the system's
+/// notification, or the window in front alone): the window shows its bar
+/// (`app_ports::update_announce`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UpdateAnnounced {
+    pub version: String,
+}
+
+/// DanyWhere: the person asked for the news of a new version (the
+/// notification's click, the tray's top line, or the next opening of the
+/// app where the click didn't come): the window, shown, opens them for
+/// this version (`app_ports::update_announce`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UpdateNewsAsked {
+    pub version: String,
+}
+
+/// DanyWhere: how far loading and installing an update are, at each
+/// change (`app_ports::update_install`); the command `get_update_load`
+/// answers the same at any time.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UpdateLoadChanged(pub danywhere_core::updates::install::UpdateLoad);
+
 /// A background transcription of one History entry.
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct TranscriptionJob {
@@ -580,6 +603,8 @@ mod tests {
         assert_eq!(ThemeChanged::NAME, "theme-changed");
         assert_eq!(UserThemeChanged::NAME, "user-theme-changed");
         assert_eq!(CheckForUpdates::NAME, "check-for-updates");
+        assert_eq!(UpdateAnnounced::NAME, "update-announced");
+        assert_eq!(UpdateNewsAsked::NAME, "update-news-asked");
         assert_eq!(
             crate::shortcut::handy_keys::HandyKeysEvent::NAME,
             "handy-keys-event"

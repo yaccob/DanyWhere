@@ -500,8 +500,8 @@ pub struct Cut<'a> {
     /// The overlay shows the live text now.
     pub use_streaming_overlay: bool,
     /// DanyWhere: the dictation sends context if it ends now, with the
-    /// instruction key's values: its pills show whether the selection goes
-    /// along (`selected_text`).
+    /// instruction key's values: its pills show whether earlier dictations
+    /// go along (the speech bubble).
     pub sends_context: bool,
     /// DanyWhere: the collected pieces go along if it ends now, with the
     /// instruction key's values: its pill's paperclip
@@ -544,8 +544,8 @@ where
         text_ready: false,
         heard: None,
     });
-    // DanyWhere: whether the selection goes along now, as the end would
-    // send it if the key ended the dictation; the stop decides again.
+    // DanyWhere: whether earlier dictations go along now, as the end would
+    // send them if the key ended the dictation; the stop decides again.
     ports.sends_context(cut.sends_context);
     ports.collected_context(cut.session, cut.sends_collected, None);
     // An instruction is always post-processed: ➤ says where to.

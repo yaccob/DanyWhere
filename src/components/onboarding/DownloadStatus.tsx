@@ -2,7 +2,8 @@ import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { DoneMark } from "@/components/shared/DoneMark";
 import { ProgressRing } from "@/components/shared/ProgressRing";
-import { BYTES_PER_MB, formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
+import { BYTES_PER_MB, formatDownloadSpeed } from "@/lib/utils/format";
 import { useOnboardingStore } from "./onboardingStore";
 import type { DownloadState, useOnboardingModels } from "./useOnboardingModels";
 import type { CatalogModel } from "@/lib/models/catalog";
@@ -12,15 +13,16 @@ type Downloading = Extract<DownloadState, { state: "downloading" }>;
 /** Formatters for a download's size, time left and speed. */
 export const useDownloadWords = () => {
   const { t, i18n } = useTranslation();
-  // At least a byte: formatModelSize calls 0 an unknown size.
-  const bytes = (n: number) => formatModelSize(Math.max(n, 1) / BYTES_PER_MB);
+  const modelSize = useModelSize();
+  // At least a byte: a size of 0 counts as unknown.
+  const bytes = (n: number) => modelSize(Math.max(n, 1) / BYTES_PER_MB);
   return {
     /** Never 100 before it's done. */
     percent: (d: Downloading) => Math.min(99, Math.floor(d.progress * 100)),
     /** Falls back to the catalog size until the download knows the total. */
     sizes: (d: Downloading, sizeMb: number | undefined) => ({
       done: bytes(d.downloaded),
-      total: d.total > 0 ? bytes(d.total) : formatModelSize(sizeMb),
+      total: d.total > 0 ? bytes(d.total) : modelSize(sizeMb),
     }),
     time: (etaSeconds: number | null) => {
       if (etaSeconds == null) return null;
@@ -35,7 +37,10 @@ export const useDownloadWords = () => {
       bytesPerSec == null
         ? null
         : t("modelSelector.downloadSpeed", {
-            speed: (bytesPerSec / BYTES_PER_MB).toFixed(1),
+            speed: formatDownloadSpeed(
+              bytesPerSec / BYTES_PER_MB,
+              i18n.language,
+            ),
           }),
   };
 };

@@ -72,7 +72,8 @@ const GAP = "\n\n";
 
 /** How the frame begins (`FRAME_TEXT`, and a rework's frame). */
 const FRAME_STARTS = ["You process the output of a speech recognition system."];
-/** Leads from the frame to the prompts (`INSTRUCTIONS_HEADING`). */
+/** Leads from the frame to the prompts (`INSTRUCTIONS_HEADING` up to
+ * 0.10.1). */
 const INSTRUCTIONS_HEADING = "Instructions:\n";
 /** How the context block begins (`build_context_block`). An earlier
  * dictation can't hold it: its `<context>` is written `< context>`. */

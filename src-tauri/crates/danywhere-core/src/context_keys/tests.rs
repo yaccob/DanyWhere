@@ -692,6 +692,9 @@ fn every_reason_for_no_text_has_its_notice_and_changes_nothing() {
         (NoAccessibility, NotTaken::NoAccessibility),
         (Unavailable, NotTaken::Unavailable),
         (AppChanged, NotTaken::AppChanged),
+        (NoPrimarySelection, NotTaken::NoPrimarySelection),
+        (RunsAsAdministrator, NotTaken::RunsAsAdministrator),
+        (CopyFirst, NotTaken::CopyFirst),
     ];
     let host = FakeHost::new().answering(vec![selected("Schon da", Some("Notes"))]);
     press(ContextKey::Add, &host);
@@ -1909,6 +1912,48 @@ fn a_store_from_before_gets_clear_text_and_clear_context_once_without_keys() {
     assert_eq!(keys_in(&again, CLEAR_TEXT_BINDING), all("ctrl+alt+t"));
     assert_eq!(keys_in(&again, REMOVE_ALL_BINDING), all("ctrl+alt+r"));
     assert_eq!(keys_in(&again, CLEAR_CONTEXT_BINDING), all(""));
+}
+
+#[test]
+fn a_text_from_the_clipboard_is_added_and_said_to_come_from_there() {
+    let copied = format!("{} copied", MARKERS[0]);
+    let from_clipboard = |text: &str| {
+        SelectionAnswer::FromClipboard(NewPiece {
+            text: text.to_string(),
+            app_name: None,
+            app_id: None,
+            window_title: None,
+        })
+    };
+    let host = FakeHost::new().answering(vec![from_clipboard(&copied), from_clipboard("Absatz")]);
+    let notice = press(ContextKey::Add, &host);
+    assert_eq!(
+        notice,
+        CollectedNotice::AddedFromClipboard {
+            chars: copied.chars().count() as u32,
+            pieces: 1,
+            role: Role::Context,
+        }
+    );
+    assert_eq!(host.shown(), vec![notice]);
+    // "Add to Text" takes it the same way, into its own collection.
+    assert_eq!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::AddedFromClipboard {
+            chars: 6,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    assert_eq!(host.texts(), [copied, "Absatz".to_string()]);
+    // White space only from the clipboard is nothing.
+    *host.answers.lock().unwrap() = vec![from_clipboard(" \n")];
+    assert_eq!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::NotTaken {
+            reason: NotTaken::NothingSelected
+        }
+    );
 }
 
 mod systems;

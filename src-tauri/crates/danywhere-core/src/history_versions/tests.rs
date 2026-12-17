@@ -944,7 +944,6 @@ pub fn details() -> AiStepDetails {
         provider: Some("anthropic".into()),
         model: Some("claude-sonnet-4-5".into()),
         instruction: Some("translate it into English".into()),
-        selection: None,
         request: Some(SentRequest {
             system: Some("The frame.\n\nInstructions:\nFix the grammar.".into()),
             user: "<transcript>\nraw\n</transcript>".into(),
@@ -952,6 +951,7 @@ pub fn details() -> AiStepDetails {
         }),
         server: None,
         text_pieces: 0,
+        selection: None,
     }
 }
 
@@ -1112,36 +1112,25 @@ fn an_ai_step_says_what_a_server_had_to_do_with_it() {
     assert!(!json.contains("\"server\""), "{json}");
 }
 
-// DanyWhere: the selected text an AI step ran with (`selected_text`).
+// DanyWhere: the selected text an AI step of a build before ran with. A
+// step of today never has one (`AiStepDetails` has no selection); a stack
+// that names one reads it again, and one without reads as none.
 #[test]
-fn an_ai_step_with_the_selection_says_so_and_older_stacks_read_as_before() {
-    use crate::prompt_frame::SelectionUse;
-    let mut with = step(Ai, 5);
-    with.describe(&AiStepDetails {
-        selection: Some(SelectionUse::Rework),
-        ..details()
-    });
-    assert_eq!(with.selection, Some(SelectionUse::Rework));
-    let json = stored_json(&[
-        HistoryVersion::transcription(""),
-        HistoryVersion::made_of("Polite.", with.clone()),
-    ])
-    .unwrap();
+fn an_ai_step_with_the_selection_of_a_build_before_reads_as_it_was_stored() {
+    use crate::text_selection::SelectionUse;
+    let old = r#"{"stack":[{"text":"","steps":[]},{"text":"Polite.","steps":[{"by":"ai","at":5,"selection":"rework"}]},{"text":"Clean.","steps":[{"by":"ai","at":6,"selection":"context"}]}]}"#;
+    let versions = stored("", old).versions();
+    assert_eq!(versions[1].steps[0].selection, Some(SelectionUse::Rework));
+    assert_eq!(versions[2].steps[0].selection, Some(SelectionUse::Context));
+    let json = stored_json(&versions).unwrap();
     assert!(json.contains("\"selection\":\"rework\""), "{json}");
-    assert_eq!(stored("", &json).versions()[1].steps, vec![with]);
-    // As context.
-    let mut context = step(Ai, 5);
-    context.describe(&AiStepDetails {
-        selection: Some(SelectionUse::Context),
-        ..details()
-    });
-    assert_eq!(context.selection, Some(SelectionUse::Context));
+    assert!(json.contains("\"selection\":\"context\""), "{json}");
     // Without one the column has no such key; older stacks read as none.
     let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
     assert!(!plain.contains("selection"), "{plain}");
-    let old =
+    let older =
         r#"{"stack":[{"text":"Clean.","steps":[{"by":"ai","at":5,"prompt_name":"E-Mail"}]}]}"#;
-    assert_eq!(stored("raw", old).versions()[0].steps[0].selection, None);
+    assert_eq!(stored("raw", older).versions()[0].steps[0].selection, None);
 }
 
 // DanyWhere (user, 2026-12-06): an AI step keeps the request it sent,

@@ -47,15 +47,6 @@
 //! A failure whose reason isn't known ([`FailureReason::Unknown`]) has no
 //! detail, and the frontend shows what it showed before; so does a detail it
 //! can't read (an older or newer one).
-//!
-//! DanyWhere (the selected text as context, 2026-11-30): a failed rework of
-//! the selected text inserts nothing and leaves the selection as it was, so
-//! its notice can't say the transcript went in as it is. Its detail carries
-//! `"rework": true` besides the reason ([`PostProcessFailure::rework_notice`];
-//! `{"rework": true}` alone for a reason not known). That goes with the old
-//! way: a dictation no longer reads the selection
-//! ([`crate::text_selection::LOOKED_AT_BY_DICTATION`]), so no rework fails,
-//! and the frontend reads the mark as nothing more than the reason.
 
 use std::sync::OnceLock;
 
@@ -409,17 +400,6 @@ impl PostProcessFailure {
     ) -> Notice {
         let mut detail = self.detail_fields();
         detail.insert("pieces_kept".to_string(), kept.word().into());
-        Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
-    }
-
-    /// DanyWhere: the notice `code` from `source` of a failed rework of the
-    /// selected text: nothing was inserted, the selection stays as it was.
-    /// Its detail is [`Self::notice_detail`] with `"rework": true` (only
-    /// that for a reason not known), which the frontend shows the rework's
-    /// text for.
-    pub fn rework_notice(&self, code: NoticeCode, source: NoticeSource) -> Notice {
-        let mut detail = self.detail_fields();
-        detail.insert("rework".to_string(), true.into());
         Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
 }
@@ -1680,33 +1660,6 @@ mod tests {
                 "model": "gemma4-12b-qat"
             })
         );
-    }
-
-    #[test]
-    fn a_failed_rework_says_so_in_its_detail_with_its_reason() {
-        let failure =
-            PostProcessFailure::new(&custom_settings("gemma4-12b-qat"), FailureReason::Timeout);
-        let notice = failure.rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
-        assert_eq!(notice.code, NoticeCode::PostProcessFailed);
-        let detail: Value =
-            serde_json::from_str(notice.detail.as_deref().expect("a detail")).unwrap();
-        let mut expected = detail_of(&failure);
-        expected["rework"] = json!(true);
-        assert_eq!(detail, expected);
-        assert_eq!(detail["reason"], json!("timeout"));
-        // A reason not known: the rework alone.
-        let unknown = PostProcessFailure::unknown()
-            .rework_notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
-        assert_eq!(
-            serde_json::from_str::<Value>(unknown.detail.as_deref().expect("a detail")).unwrap(),
-            json!({ "rework": true })
-        );
-        // Any other notice has no such key.
-        assert!(!failure
-            .notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation)
-            .detail
-            .unwrap()
-            .contains("rework"));
     }
 
     #[test]

@@ -1,4 +1,6 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
+import { formatDownloadSpeed } from "@/lib/utils/format";
 
 export interface ProgressData {
   id: string;
@@ -20,6 +22,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   size = "medium",
   showSpeed = false,
 }) => {
+  const { t, i18n } = useTranslation();
   const sizeClasses = {
     medium: "w-20 h-1.5",
     large: "w-24 h-2",
@@ -46,8 +49,11 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
         {showSpeed && (
           <div className="text-xs text-ink-2 tabular-nums min-w-fit">
             {item.speed !== undefined && item.speed > 0 ? (
-              // eslint-disable-next-line i18next/no-literal-string
-              <span>{item.speed.toFixed(1)}MB/s</span>
+              <span>
+                {t("modelSelector.downloadSpeed", {
+                  speed: formatDownloadSpeed(item.speed, i18n.language),
+                })}
+              </span>
             ) : (
               <span>Downloading...</span>
             )}

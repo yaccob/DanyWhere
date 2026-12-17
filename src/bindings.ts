@@ -1243,6 +1243,66 @@ async getServerOffer() : Promise<ServerOffer | null> {
     return await TAURI_INVOKE("get_server_offer");
 },
 /**
+ * What `found`, the version `latest.json` named, is to the person now:
+ * `None` where it is no update.
+ */
+async getUpdateOffer(found: string) : Promise<UpdateOffer | null> {
+    return await TAURI_INVOKE("get_update_offer", { found });
+},
+/**
+ * The person chose "Later" (or the cross), "Remind me in a week" or
+ * "Skip this version" for `found`.
+ */
+async chooseForUpdate(found: string, choice: UpdateChoice) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("choose_for_update", { found, choice }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The person took the skip of the version back (App Settings › Updates).
+ */
+async takeBackUpdateSkip() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("take_back_update_skip") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * How an update reaches this copy: the view's last step.
+ */
+async getUpdateWay() : Promise<UpdateWay> {
+    return await TAURI_INVOKE("get_update_way");
+},
+/**
+ * What the view of what is new shows before the update to `offered`, in
+ * `language`: the notes from the newest release, or why there are none.
+ */
+async getUpdateNotesShown(offered: string, language: string) : Promise<Result<UpdateNotesShown, NotesFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_update_notes_shown", { offered, language }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The view showed the news up to `opened`: they count as seen, so that
+ * they don't show once more after the update.
+ */
+async updateNewsSeen(opened: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_news_seen", { opened }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The offer is on screen: never again by itself.
  */
 async serverOfferShown() : Promise<Result<null, string>> {
@@ -1462,17 +1522,17 @@ async changeAppLanguageSetting(language: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
-async changeUpdateChecksSetting(enabled: boolean) : Promise<Result<null, string>> {
+async changeUpdateChecksSetting(checks: UpdateChecks) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_update_checks_setting", { enabled }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_update_checks_setting", { checks }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
-async changeShowWhatsNewOnUpdateSetting(enabled: boolean) : Promise<Result<null, string>> {
+async changeNewsAfterUpdateSetting(shown: boolean) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_show_whats_new_on_update_setting", { enabled }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_news_after_update_setting", { shown }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2150,6 +2210,16 @@ async getSelectionOnRequest() : Promise<boolean> {
     return await TAURI_INVOKE("get_selection_on_request");
 },
 /**
+ * DanyWhere's own window has `text` selected now. Linux's primary
+ * selection on Wayland names no owner, so this is how a request for "Add
+ * to Text" or "Add to Context" tells a selection in this window from
+ * another program's (`danywhere_platform::selected_text::OwnWindowSelection`).
+ * Kept as a hash; never logged.
+ */
+async noteOwnSelection(text: string) : Promise<void> {
+    await TAURI_INVOKE("note_own_selection", { text });
+},
+/**
  * Both collections, each in its order, with their tallies and why the
  * file couldn't be used, if it couldn't.
  */
@@ -2542,8 +2612,9 @@ async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
 /**
- * DanyWhere: what the window's look for updates found: the version waiting
- * to be installed, or none (`notices::report_update`).
+ * DanyWhere: what the window's look for updates found: the newest
+ * version, or none; skipped or not, the announcer decides what shows and
+ * announces it once it may (`app_ports::update_announce::report`).
  */
 async reportUpdateAvailable(version: string | null) : Promise<void> {
     await TAURI_INVOKE("report_update_available", { version });
@@ -2557,6 +2628,28 @@ async reportUpdateAvailable(version: string | null) : Promise<void> {
  */
 async reportUpdateAddressNotOurs() : Promise<void> {
     await TAURI_INVOKE("report_update_address_not_ours");
+},
+/**
+ * Loads the newest version and installs it `when`; `shown` is the version
+ * whose notes the person read, if the ask comes from them. A second ask
+ * while one runs only changes `when`. Refused where this copy doesn't
+ * install its updates itself (a package manager's, updates switched off
+ * from outside, the portable copy).
+ */
+async loadUpdate(when: InstallWhen, shown: string | null) : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("load_update", { when, shown }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * How far loading and installing are now; `UpdateLoadChanged` tells each
+ * change.
+ */
+async getUpdateLoad() : Promise<UpdateLoad> {
+    return await TAURI_INVOKE("get_update_load");
 },
 /**
  * At startup: raises the warning, or clears it. The frontend calls this
@@ -2652,7 +2745,6 @@ noticesChanged: NoticesChanged,
 overlayDictationContext: OverlayDictationContext,
 overlayDictationInstruction: OverlayDictationInstruction,
 overlayDictationProfile: OverlayDictationProfile,
-overlayDictationSelection: OverlayDictationSelection,
 overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
@@ -2672,6 +2764,9 @@ streamTextEvent: StreamTextEvent,
 themeChanged: ThemeChanged,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
+updateAnnounced: UpdateAnnounced,
+updateLoadChanged: UpdateLoadChanged,
+updateNewsAsked: UpdateNewsAsked,
 userThemeChanged: UserThemeChanged,
 waitingKeysChanged: WaitingKeysChanged
 }>({
@@ -2702,7 +2797,6 @@ noticesChanged: "notices-changed",
 overlayDictationContext: "overlay-dictation-context",
 overlayDictationInstruction: "overlay-dictation-instruction",
 overlayDictationProfile: "overlay-dictation-profile",
-overlayDictationSelection: "overlay-dictation-selection",
 overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
@@ -2722,6 +2816,9 @@ streamTextEvent: "stream-text-event",
 themeChanged: "theme-changed",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
+updateAnnounced: "update-announced",
+updateLoadChanged: "update-load-changed",
+updateNewsAsked: "update-news-asked",
 userThemeChanged: "user-theme-changed",
 waitingKeysChanged: "waiting-keys-changed"
 })
@@ -2763,7 +2860,26 @@ hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: nu
  * included, however it was delivered (user, 2026-11-15). Plays only
  * while `audio_feedback` is on. See `delivery::sound_after_dictation`.
  */
-done_sound?: boolean; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
+done_sound?: boolean; start_hidden?: boolean; autostart_enabled?: boolean; 
+/**
+ * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
+ * It replaced the switch `update_checks_enabled`: on is `daily`, off
+ * `never` (`migrations`).
+ */
+update_checks?: UpdateChecks; 
+/**
+ * DanyWhere: what is known of the newest version found: whether it was
+ * announced and how the person put it off (`updates::notice`).
+ */
+update_notice?: UpdateNotice; 
+/**
+ * DanyWhere: the news of the versions since the one whose news were
+ * seen show once after an update, for whoever didn't open them before
+ * it (`updates::after_update`). It replaced the switch
+ * `show_whats_new_on_update` and holds what it held: off, they don't
+ * show by themselves (`migrations`).
+ */
+news_after_update?: boolean; 
 /**
  * The app version whose What's New the user has already seen. Fresh installs
  * default to the current version (nothing is "new" to them). Existing users
@@ -3388,6 +3504,13 @@ export type CollectedNotice =
  */
 { kind: "added"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
+ * The application gave nothing, and a piece of `chars` characters
+ * was taken from the clipboard, which another program put there, and
+ * added to `role`'s collection; `pieces` there are in it now
+ * (`SelectionAnswer::FromClipboard`).
+ */
+{ kind: "added_from_clipboard"; chars: number; pieces: number; role: Role } | 
+/**
  * The newest piece, of `chars` characters from `app`, was removed from
  * `role`'s collection; `pieces` are left in it (0: it is empty).
  */
@@ -3485,7 +3608,9 @@ export type DeliveryWay =
  */
 "copied" | 
 /**
- * Left on the clipboard so the selection that went along stays.
+ * Left on the clipboard so the selection that went along stays: only
+ * an entry from a build that sent the selection along has it, and
+ * History still says so for it. No dictation goes this way now.
  */
 "selection_kept" | 
 /**
@@ -3696,19 +3821,6 @@ failed_requests?: FailedRequest[];
  */
 server_needed?: ServerNeeded | null }
 /**
- * DanyWhere: the text selected when the dictation in progress started
- * (`selected_text`), as the overlay shows it next to its speech bubble.
- */
-export type DictationSelection = { 
-/**
- * Its length in characters, before it was cut.
- */
-chars: number; 
-/**
- * It was cut to `text_selection::CHAR_LIMIT` characters.
- */
-truncated: boolean }
-/**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
  * started it to answer the service). It never inserts an earlier dictation
@@ -3916,8 +4028,10 @@ export type EntryContextOutcome =
  */
 { kind: "too_old"; scope: ContextScope; age_minutes: number; limit_minutes: number } | 
 /**
- * A spoken instruction reworked the selected text, which takes no
- * earlier dictations along.
+ * A spoken instruction reworked the selected text, which took no
+ * earlier dictations along: an entry from a build that sent the
+ * selection along, and the redo of such an entry's rework, which works
+ * on the selection it kept (`collected_context::context_found_with_pieces`).
  */
 { kind: "rework" }
 /**
@@ -4403,6 +4517,58 @@ added: boolean;
  * The input method is running and linked to DanyWhere.
  */
 connected: boolean }
+/**
+ * Why loading or installing an update failed, in the reasons a person can
+ * act on. The window says each in the words it has for a failed look
+ * (`footer.updateFailureReason.*`).
+ */
+export type InstallFailure = 
+/**
+ * No connection to the server, or it broke off.
+ */
+"offline" | 
+/**
+ * The server answered with an error or something that isn't an update.
+ */
+"server" | 
+/**
+ * The update names no package for this system.
+ */
+"platform" | 
+/**
+ * The package's signature doesn't match: it isn't installed.
+ */
+"signature" | 
+/**
+ * The system asked for the password and it was refused or the
+ * question was closed.
+ */
+"password_refused" | 
+/**
+ * The system's package installer (dpkg, rpm) didn't install it: the
+ * password wasn't given, or the installer failed with it.
+ */
+"package_installer" | 
+/**
+ * The disk is full.
+ */
+"disk_full" | 
+/**
+ * Anything else; the detail says what.
+ */
+"other"
+/**
+ * When a loaded update is installed.
+ */
+export type InstallWhen = 
+/**
+ * As soon as no dictation is at work, then DanyWhere starts again.
+ */
+"after_dictation" | 
+/**
+ * When the person quits DanyWhere; the next start is the new version.
+ */
+"at_quit"
 /**
  * How well a model follows spoken instructions in a language.
  */
@@ -5068,6 +5234,21 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  */
 "no_primary_selection" | 
 /**
+ * A password manager marked the selection as a password
+ * (`NoSelection::MarkedSecret`).
+ */
+"marked_secret" | 
+/**
+ * The program in front runs as administrator
+ * (`NoSelection::RunsAsAdministrator`).
+ */
+"runs_as_administrator" | 
+/**
+ * Nothing could be read here: copy first, then press again
+ * (`NoSelection::CopyFirst`).
+ */
+"copy_first" | 
+/**
  * The text is the newest piece already, from a reader whose
  * selections may be old (`SelectionOnRequest::keeps_old_selections`).
  */
@@ -5076,6 +5257,29 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  * A model on this computer with its note.
  */
 export type NotedModel = { model_id: string; note: ModelNote }
+/**
+ * Why there are no notes to show. Installing goes on without them.
+ */
+export type NotesFailure = 
+/**
+ * No answer, an error status other than 404, the time limit passed,
+ * a redirect to a host not GitHub's, or a page of something in between
+ * (a captive portal's sign-in) in the file's place.
+ */
+"unreachable" | 
+/**
+ * The release has no file of notes (404): the usual case while a
+ * release doesn't carry one yet.
+ */
+"missing" | 
+/**
+ * An answer that isn't a file of notes of a format this build knows.
+ */
+"unreadable" | 
+/**
+ * More than [`MAX_BYTES`], announced or sent.
+ */
+"too-large"
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -5169,6 +5373,12 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * (`transcription_coordinator`).
  */
 "DictationInterrupted" | 
+/**
+ * DanyWhere: a dictation's start was refused in the moment an update
+ * is installed and DanyWhere starts again
+ * (`updates::install`); nothing was recorded.
+ */
+"RestartingForUpdate" | 
 /**
  * DanyWhere: the recording broke off before the user ended it (the
  * microphone failed, or the recording couldn't be stopped), and
@@ -5432,10 +5642,6 @@ export type OverlayDictationInstruction = DictationInstruction | null
  * while the defaults apply.
  */
 export type OverlayDictationProfile = OverlayProfile | null
-/**
- * The text selected when the dictation in progress started; `None`: none.
- */
-export type OverlayDictationSelection = DictationSelection | null
 /**
  * DanyWhere: a notice on the overlay is over and gives the running
  * recording's overlay back (`danywhere_core::dictation_state::notice_return`):
@@ -5955,7 +6161,8 @@ app_name?: string | null;
 text: string; 
 /**
  * The end's "Append" text that followed it, in its syntax
- * (`append_text`); empty: none. A reworked selection takes none.
+ * (`append_text`); empty: none, as for an entry of a build before
+ * whose spoken instruction reworked a selection.
  * Always written, as the frontend's type has it.
  */
 append_text?: string; 
@@ -6067,6 +6274,42 @@ total_bytes: number;
  * automatically.
  */
 protected_bytes: number }
+/**
+ * A version's note as it is shown.
+ */
+export type ReleaseNoteText = { 
+/**
+ * The language it is written in, as the notes name it.
+ */
+language: string; 
+/**
+ * The note, in Markdown.
+ */
+markdown: string; 
+/**
+ * It is the English note, as the app's language has none: the window
+ * says so above it.
+ */
+english_instead: boolean }
+/**
+ * The versions shown, newest first.
+ */
+export type ReleaseVersionsShown = { 
+/**
+ * The versions, newest first, each once.
+ */
+versions: string[]; 
+/**
+ * Folded, each with its headings: more than one is shown. One alone
+ * is open.
+ */
+folded: boolean; 
+/**
+ * The version offered, the newest of them, has a note of its own;
+ * where it hasn't, the versions shown are older ones only, and the
+ * window says so.
+ */
+newest_has_note: boolean }
 /**
  * One line of the report, by the field of the issue form it fills.
  */
@@ -6265,16 +6508,18 @@ uncovered_bindings: string[];
  */
 recorder_blocked: boolean }
 /**
- * What a post-processing does with the selection.
+ * What a post-processing did with the selection, as History keeps it with
+ * the step (`history_versions`): a build before's, or a redo's of an entry
+ * that kept one ([`kept_selection_use`]). A dictation never sets it now.
  */
 export type SelectionUse = 
 /**
- * It goes along as context for the dictation.
+ * It went along as context for the dictation.
  */
 "context" | 
 /**
- * It is the text to work on: the dictation is a spoken instruction
- * alone, and the result replaces the selection.
+ * It was the text to work on: the dictation was a spoken instruction
+ * alone, and the result replaced the selection.
  */
 "rework"
 /**
@@ -6918,6 +7163,26 @@ export type ShowOverlay = string
  */
 export type ShowSettingsPage = { page: SettingsPage }
 /**
+ * One version as the view shows it.
+ */
+export type ShownVersion = { 
+/**
+ * Such as `0.10.1`.
+ */
+version: string; 
+/**
+ * The release's day, `2026-12-16`; empty where the notes name none.
+ */
+date: string; 
+/**
+ * The note, in Markdown.
+ */
+markdown: string; 
+/**
+ * The English note, as the app's language has none.
+ */
+english_instead: boolean }
+/**
  * Why a sign-in failed, as [`PostProcessSignInFinished`] tells the
  * frontend: a code, never the error's text (review of 2026-11-27, N5; the
  * error itself goes to the log, without the account's id or a key).
@@ -7375,6 +7640,206 @@ export type Unheard =
  */
 export type Unreadable = "set_aside" | "blocked"
 /**
+ * DanyWhere: a new version was announced by itself (the system's
+ * notification, or the window in front alone): the window shows its bar
+ * (`app_ports::update_announce`).
+ */
+export type UpdateAnnounced = { version: string }
+/**
+ * How often DanyWhere looks for an update.
+ */
+export type UpdateChecks = 
+/**
+ * At the start and once a day while it runs.
+ */
+"daily" | 
+/**
+ * Only at the start.
+ */
+"start" | 
+/**
+ * Never by itself; "Check for Updates…" still looks when asked.
+ */
+"never"
+/**
+ * What a choice of the person was.
+ */
+export type UpdateChoice = 
+/**
+ * "Later" or the cross.
+ */
+"later" | 
+/**
+ * "Remind me in a week".
+ */
+"remind_in_a_week" | 
+/**
+ * "Skip this version".
+ */
+"skip"
+/**
+ * How far loading and installing are, for the window and the tray.
+ */
+export type UpdateLoad = 
+/**
+ * Nothing asked yet, or the last look found nothing newer.
+ */
+{ state: "idle" } | 
+/**
+ * The updater asks which version is the newest.
+ */
+{ state: "looking" } | 
+/**
+ * The package of `version` comes in: `received_kb` so far, `percent`
+ * where the server said its size.
+ */
+{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+/**
+ * The package of `version` is here and checked; with
+ * [`InstallWhen::AtQuit`] it waits for the person's Quit.
+ * `failed_before`: why the last try to install it, at a Quit or a
+ * start, didn't.
+ */
+{ state: "loaded"; version: string; when: InstallWhen; failed_before: InstallFailure | null } | 
+/**
+ * It waits for the dictation at work to end: before installing, or
+ * (`installed`) before the restart.
+ */
+{ state: "waiting_for_dictation"; version: string; installed: boolean } | 
+/**
+ * The new version's files take the old one's place.
+ */
+{ state: "installing"; version: string } | 
+/**
+ * DanyWhere ends and starts again as `version`, or quits with it
+ * installed.
+ */
+{ state: "restarting"; version: string } | 
+/**
+ * The newest version is `found`, not `shown`, the one whose notes the
+ * person read before asking: nothing was loaded, so that the window
+ * shows what `found` brings before anything else is installed.
+ */
+{ state: "newer_than_shown"; shown: string; found: string } | 
+/**
+ * Loading or installing failed; the installed version runs on.
+ */
+{ state: "failed"; version: string | null; reason: InstallFailure; detail: string }
+/**
+ * DanyWhere: how far loading and installing an update are, at each
+ * change (`app_ports::update_install`); the command `get_update_load`
+ * answers the same at any time.
+ */
+export type UpdateLoadChanged = UpdateLoad
+/**
+ * DanyWhere: the person asked for the news of a new version (the
+ * notification's click, the tray's top line, or the next opening of the
+ * app where the click didn't come): the window, shown, opens them for
+ * this version (`app_ports::update_announce`).
+ */
+export type UpdateNewsAsked = { version: string }
+/**
+ * The view's versions, newest first.
+ */
+export type UpdateNotesShown = { versions: ShownVersion[]; 
+/**
+ * Folded, each with its headings: more than one version.
+ */
+folded: boolean; 
+/**
+ * The version offered has a note of its own; where it hasn't, the
+ * window says that its note isn't there yet.
+ */
+newest_has_note: boolean }
+/**
+ * What is known of the newest version found, kept in the settings.
+ */
+export type UpdateNotice = { 
+/**
+ * The newest version found that this is about; empty: none yet.
+ */
+version: string; 
+/**
+ * It was announced by itself.
+ */
+told: boolean; 
+/**
+ * It was announced a second time after "Remind me in a week".
+ */
+reminded: boolean; 
+/**
+ * What the person chose.
+ */
+put_off: UpdatePutOff }
+/**
+ * A version found as the person meets it.
+ */
+export type UpdateOffer = { 
+/**
+ * The version found.
+ */
+version: string; 
+/**
+ * The tray's dot, the menu's line and the window's word show it.
+ */
+shows: boolean; 
+/**
+ * It is skipped: shown only where skipping can be taken back.
+ */
+skipped: boolean; 
+/**
+ * Announce it now, by itself.
+ */
+announce_now: boolean; 
+/**
+ * It was announced a second time after "Remind me in a week": the
+ * window offers no reminder any more.
+ */
+reminded: boolean }
+/**
+ * What the person chose for the version announced.
+ */
+export type UpdatePutOff = 
+/**
+ * Nothing yet.
+ */
+{ kind: "open" } | 
+/**
+ * "Later" or the cross.
+ */
+{ kind: "later" } | 
+/**
+ * "Remind me in a week", chosen at this moment.
+ */
+{ kind: "remind"; chosen_at: number } | 
+/**
+ * "Skip this version".
+ */
+{ kind: "skipped" }
+/**
+ * The way an update found reaches this copy.
+ */
+export type UpdateWay = 
+/**
+ * DanyWhere downloads and installs it and starts again.
+ */
+"installs_itself" | 
+/**
+ * The same, and the system asks for the password on the way.
+ */
+"installs_with_password" | 
+/**
+ * The button downloads the new version's installer from DanyWhere's
+ * own releases; installed into the same folder, everything stays.
+ */
+"downloads_installer" | 
+/**
+ * The system's package manager brings it, once it offers it: a
+ * distribution's package, one built by somebody else, or updates
+ * switched off from outside. Nothing to press but "Got It".
+ */
+"by_package_manager"
+/**
  * The theme file's CSS after it was saved or deleted (`theme_file`),
  * `None` for the built-in styles alone; every window applies it
  * (`src/lib/loadUserTheme.ts`).
@@ -7450,9 +7915,11 @@ provider?: string | null;
  */
 instruction?: string | null; 
 /**
- * DanyWhere: for an AI step, the selected text it ran with, and what
- * for (`selected_text`); `None` without one, or before it was
- * recorded. Left out of the column when `None`.
+ * DanyWhere: for an AI step that sent a selection along, what for: a
+ * build before's, or a redo's of an entry that kept one, which sends it
+ * as its last piece (`dictation_context::KeptSelection`); `None`
+ * without one, and for every dictation of today, which reads no
+ * selection. Left out of the column when `None`.
  */
 selection?: SelectionUse | null; 
 /**

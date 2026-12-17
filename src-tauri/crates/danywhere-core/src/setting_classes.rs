@@ -91,8 +91,8 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // (`speech_here`).
     ("server_only_offer_seen", AppPage::Server),
     ("remove_models_on_server", AppPage::Server),
-    ("update_checks_enabled", AppPage::Updates),
-    ("show_whats_new_on_update", AppPage::Updates),
+    ("update_checks", AppPage::Updates),
+    ("news_after_update", AppPage::Updates),
     ("recording_storage_limit", AppPage::Storage),
     ("model_unload_timeout", AppPage::Storage),
     ("accessibility_skipped", AppPage::Accessibility),
@@ -146,6 +146,8 @@ pub const INTERNAL: &[&str] = &[
     "insert_service_shortcut_set",
     "dictation_service_shortcuts_written_at",
     "whats_new_last_seen_version",
+    // DanyWhere: what is known of the newest version found (`updates::notice`).
+    "update_notice",
     // The input method's setup guide was shown (`input_method`).
     "input_method_guide_seen",
     "history_box_height_newest",

@@ -265,7 +265,25 @@ fn flush_pending() {
 /// restore the snapshot, or — for ClipboardHandling::CopyToClipboard — replace
 /// the concealed promise with plain transcript text, so clipboard history and
 /// managers record it and it survives this transaction's window going away.
+///
+/// DanyWhere's own write: noted as such (`clipboard_copy::own_write`), so
+/// neither a copy that waits nor the selection's way out through the
+/// clipboard takes it for another program's.
 unsafe fn settle_clipboard(shared: &WinTxShared) {
+    // SAFETY: as the caller's.
+    // Leaving the transcript is content of DanyWhere's; else the snapshot
+    // goes back.
+    let kind = if shared.preserve_transcript {
+        crate::clipboard_copy::OwnWrite::Own
+    } else {
+        crate::clipboard_copy::OwnWrite::PutBack
+    };
+    crate::clipboard_copy::own_write_as(&*shared.host, kind, || unsafe {
+        settle_clipboard_now(shared)
+    });
+}
+
+unsafe fn settle_clipboard_now(shared: &WinTxShared) {
     if !shared.preserve_transcript {
         restore_snapshot(shared);
         return;
@@ -552,13 +570,22 @@ fn pump_thread(shared: Arc<WinTxShared>, ready: Sender<Result<(), String>>) {
         );
 
         let published = match snapshot_clipboard(hwnd, &shared) {
-            Ok(()) => match publish(hwnd) {
+            // DanyWhere's own writes, noted as such (`settle_clipboard`).
+            Ok(()) => match crate::clipboard_copy::own_write_as(
+                &*shared.host,
+                crate::clipboard_copy::OwnWrite::Pasted,
+                || publish(hwnd),
+            ) {
                 Ok(sequence) => Ok(sequence),
                 Err(e) => {
                     // publish may have emptied the clipboard before failing;
                     // put the snapshot back so the legacy fallback's own
                     // snapshot captures the user's clipboard, not an empty one.
-                    restore_snapshot(&shared);
+                    crate::clipboard_copy::own_write_as(
+                        &*shared.host,
+                        crate::clipboard_copy::OwnWrite::PutBack,
+                        || restore_snapshot(&shared),
+                    );
                     Err(e)
                 }
             },

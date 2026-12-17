@@ -4,7 +4,6 @@
 
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::notices::Notice;
-use danywhere_core::overlay_look::DictationSelection;
 use serde::Serialize;
 use specta::Type;
 
@@ -63,10 +62,6 @@ pub struct OverlayDictationContext(pub bool);
 #[derive(Clone, Debug, PartialEq, Serialize, Type, tauri_specta::Event)]
 pub struct OverlayDictationInstruction(pub Option<DictationInstruction>);
 
-/// The text selected when the dictation in progress started; `None`: none.
-#[derive(Clone, Debug, PartialEq, Serialize, Type, tauri_specta::Event)]
-pub struct OverlayDictationSelection(pub Option<DictationSelection>);
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,10 +85,6 @@ mod tests {
         assert_eq!(
             OverlayDictationInstruction::NAME,
             "overlay-dictation-instruction"
-        );
-        assert_eq!(
-            OverlayDictationSelection::NAME,
-            "overlay-dictation-selection"
         );
     }
 
@@ -142,14 +133,6 @@ mod tests {
             })))
             .unwrap(),
             json!({ "textReady": true, "heard": null })
-        );
-        assert_eq!(
-            serde_json::to_value(OverlayDictationSelection(Some(DictationSelection {
-                chars: 12,
-                truncated: false,
-            })))
-            .unwrap(),
-            json!({ "chars": 12, "truncated": false })
         );
     }
 }

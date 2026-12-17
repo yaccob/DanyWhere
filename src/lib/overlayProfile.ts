@@ -4,17 +4,12 @@
 // the text went, which word list is on). Pure, so `overlayProfile.test.ts`
 // can check it.
 
-import type {
-  DictationSelection,
-  OverlayProfile,
-  ProfileMode,
-} from "@/bindings";
+import type { OverlayProfile, ProfileMode } from "@/bindings";
 
-/** The state of the switch (`app_profiles::ProfileMode`), a profile as the
- * overlay shows it (`app_profiles::OverlayProfile`) and the selected text
- * as the overlay hears of it (`overlay_look::DictationSelection`), as the
- * overlay's events carry them. */
-export type { DictationSelection, OverlayProfile, ProfileMode };
+/** The state of the switch (`app_profiles::ProfileMode`) and a profile as
+ * the overlay shows it (`app_profiles::OverlayProfile`), as the overlay's
+ * events carry them. */
+export type { OverlayProfile, ProfileMode };
 
 export type ProfileGlyph = "window" | "lock" | "dot";
 
@@ -71,8 +66,6 @@ export function profileGlyph(
 export interface PillLayout {
   width: number;
   nameMax: number;
-  /** The selection's count fits after its glyph. */
-  count: boolean;
   /** The collected context pieces' length fits after their number. */
   length: boolean;
   /** With text pieces (`DictationSegment.textPieces`): whether their
@@ -110,20 +103,13 @@ export interface PillLayout {
 }
 
 /** A sign of a dictation's pill that gives way, whole, to the cloud. */
-export type GivenWay =
-  | "waiting"
-  | "selection"
-  | "context"
-  | "profile"
-  | "pieces"
-  | "text";
+export type GivenWay = "waiting" | "context" | "profile" | "pieces" | "text";
 
 /**
  * The order in which the signs give way to the cloud, and to the text
- * pieces' page, once the pieces' lengths, the selection's count, the
- * profile's name, the paperclip's number and the label are cut as far as
- * they go: the keys that wait, the selection's glyph, the speech
- * bubble, the profile (its glyph and what is left of its name), the
+ * pieces' page, once the pieces' lengths, the profile's name, the
+ * paperclip's number and the label are cut as far as they go: the keys
+ * that wait, the speech bubble, the profile (its glyph and what is left of its name), the
  * paperclip with its number, ➤ for the text; the cloud goes last of all,
  * since it says where the person's voice goes. The ✕ and the level never
  * give way. The receiver's name behind ➤ goes before any of them, as soon
@@ -131,7 +117,6 @@ export type GivenWay =
  */
 export const GIVE_WAY_TO_CLOUD: readonly GivenWay[] = [
   "waiting",
-  "selection",
   "context",
   "profile",
   "pieces",
@@ -149,7 +134,6 @@ function layout(
   return {
     width: Math.max(min, chrome + Math.min(nameWidth, max)),
     nameMax: max,
-    count: false,
     length: false,
   };
 }
@@ -207,9 +191,6 @@ export interface DictationSegment {
   glyph: boolean;
   /** The speech bubble: this dictation sends context. */
   context: boolean;
-  /** The text selected when the recording started: the measured width of
-   * its count; null or left out: nothing was selected. */
-  selection?: number | null;
   /** The keys that wait for the text ("Forward Typed Keys"): the measured
    * width of their number; null or left out: none wait. */
   waiting?: number | null;
@@ -233,56 +214,6 @@ export interface DictationSegment {
   textMore?: number | null;
 }
 
-// DanyWhere: the text selected when a recording starts
-// (`selected_text.rs`), sent along as context by the same "Send Context".
-
-/** The selection's glyph: crossed out while it doesn't go along. */
-export type SelectionGlyph = "selection" | "selection-off";
-
-/** How many characters of a selection go along at most
- * (`selected_text::CHAR_LIMIT`). */
-export const SELECTION_LIMIT = 8000;
-
-/**
- * The selection's glyph in a dictation's pill: plain while it goes along as
- * context, crossed out while the dictation doesn't send context; none when
- * nothing was selected.
- */
-export function selectionGlyph(
-  selection: DictationSelection | null,
-  goesAlong: boolean,
-): SelectionGlyph | null {
-  if (!selection) return null;
-  return goesAlong ? "selection" : "selection-off";
-}
-
-/**
- * The count after the glyph: the selection's length in the language's short
- * form ("342", "1.2K"); a selection cut to the limit counts as the limit and
- * more ("8K+").
- */
-export function selectionCount(
-  chars: number,
-  truncated: boolean,
-  lang: string,
-): string {
-  let format: Intl.NumberFormat;
-  try {
-    format = new Intl.NumberFormat(lang, {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-  } catch {
-    format = new Intl.NumberFormat("en", {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-  }
-  return truncated
-    ? `${format.format(SELECTION_LIMIT)}+`
-    : format.format(chars);
-}
-
 const SEPARATOR = 8; // .ssep: 1px and 7px after it
 const CONTEXT = 20; // .sctx: 14px and 6px after it
 
@@ -291,17 +222,11 @@ export function contextGlyph(sends: boolean): ContextGlyph | null {
   return sends ? "context" : null;
 }
 
-const SELECTION = 20; // .ssel-glyph: 14px; .ssel: 6px after it (or the count)
-const SELECTION_COUNT_GAP = 3; // .ssel-count: 3px before it
-
 /**
  * A pill keeps this much of a profile's name (all of a shorter one) before
- * it shows the selection's count; the count gives way first.
+ * it shows the pieces' lengths; the lengths give way first.
  */
 const NAME_KEPT = 40;
-
-const hasSelection = (s: DictationSegment) =>
-  s.selection !== undefined && s.selection !== null;
 
 // DanyWhere: "Forward Typed Keys" holds the keys typed while a dictation
 // runs until its text is in; the pill shows how many wait, after the bubble.
@@ -329,7 +254,7 @@ const hasWaiting = (s: DictationSegment) =>
   s.waiting !== undefined && s.waiting !== null;
 
 // DanyWhere: the collected context (`collected_pill.rs`): a paperclip with
-// how many pieces and their length, after the selection's glyph, plain
+// how many pieces and their length, after the speech bubble, plain
 // while they go along with the dictation, crossed out while they stay
 // behind; nothing without pieces.
 
@@ -370,10 +295,21 @@ export function piecesCount(pieces: number, lang: string): string {
   return format.format(pieces);
 }
 
-/** Their length in the language's short form, as the selection's
- * ("342", "1.2K"). */
+/** Their length in the language's short form ("342", "1.2K"). */
 export function piecesLength(chars: number, lang: string): string {
-  return selectionCount(chars, false, lang);
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(lang, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  } catch {
+    format = new Intl.NumberFormat("en", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  }
+  return format.format(chars);
 }
 
 const PIECES = 20; // .sclip-glyph: 14px; .sclip: 6px after it
@@ -418,7 +354,6 @@ const hasText = (s: DictationSegment) =>
 const hasSegment = (s: DictationSegment) =>
   s.named ||
   s.context ||
-  hasSelection(s) ||
   hasWaiting(s) ||
   hasPieces(s) ||
   hasTextPieces(s) ||
@@ -440,20 +375,15 @@ const ALL_PIECES: PiecesShown = {
 };
 
 /** The segment's width without the name, which `layout` adds; with or
- * without the selection's count, the pieces' lengths, the context's number
- * and the receiver's name behind ➤. The text pieces' sign always has its
- * number. */
+ * without the pieces' lengths, the context's number and the receiver's
+ * name behind ➤. The text pieces' sign always has its number. */
 const segmentChrome = (
   s: DictationSegment,
-  count = false,
   pieces: PiecesShown = { ...ALL_PIECES, length: false, textLength: false },
   textName = 0,
 ) =>
   (s.named ? segment(s.glyph) : SEPARATOR) +
   (s.context ? CONTEXT : 0) +
-  (hasSelection(s)
-    ? SELECTION + (count ? SELECTION_COUNT_GAP + (s.selection ?? 0) : 0)
-    : 0) +
   (s.textPieces
     ? TEXT_PIECES +
       TEXT_PIECES_COUNT_GAP +
@@ -479,8 +409,7 @@ const segmentChrome = (
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
  * of `content`. The pieces' lengths (the text's first, then the
- * context's), then the selection's count, show when they still leave the
- * name `NAME_KEPT` and fit; the lengths give way first. The receiver's
+ * context's) show when they still leave the name `NAME_KEPT` and fit. The receiver's
  * name behind ➤ takes only the room left after all of that and the whole
  * name, cut down to `TEXT_NAME_KEPT`, so it gives way before anything
  * else. Then the profile's name is cut, to nothing where it must, and only
@@ -498,19 +427,16 @@ function segmentLayout(
   min: number,
   segmented = true,
 ): PillLayout {
-  const chromeOf = (count: boolean, pieces: PiecesShown, textName = 0) =>
-    base + (segmented ? segmentChrome(s, count, pieces, textName) : 0);
+  const chromeOf = (pieces: PiecesShown, textName = 0) =>
+    base + (segmented ? segmentChrome(s, pieces, textName) : 0);
   const name = s.named ? nameWidth : 0;
-  const fits = (count: boolean, pieces: PiecesShown) =>
-    chromeOf(count, pieces) + Math.min(name, NAME_KEPT) <= content;
+  const fits = (pieces: PiecesShown) =>
+    chromeOf(pieces) + Math.min(name, NAME_KEPT) <= content;
   const none = { length: false, textLength: false, contextCount: true };
-  const count = segmented && hasSelection(s) && fits(true, none);
   const textLength =
-    segmented && hasTextPieces(s) && fits(count, { ...none, textLength: true });
+    segmented && hasTextPieces(s) && fits({ ...none, textLength: true });
   const length =
-    segmented &&
-    hasPieces(s) &&
-    fits(count, { ...none, textLength, length: true });
+    segmented && hasPieces(s) && fits({ ...none, textLength, length: true });
   // Beside the text pieces' sign, the context's number gives way last,
   // once the name is cut to nothing; the paperclip alone keeps it, as it
   // did before there were two collections.
@@ -518,27 +444,22 @@ function segmentLayout(
     !segmented ||
     !hasPieces(s) ||
     !hasTextPieces(s) ||
-    chromeOf(count, { length, textLength, contextCount: true }) <= content;
+    chromeOf({ length, textLength, contextCount: true }) <= content;
   const pieces = { length, textLength, contextCount };
   // The receiver's name: what is left once the profile's name is whole.
   const wanted = Math.min(s.text ?? 0, TEXT_NAME_MAX);
   const more = s.textMore ? TEXT_MORE_GAP + s.textMore : 0;
   const room =
-    content -
-    chromeOf(count, pieces) -
-    Math.min(name, nameCap) -
-    TEXT_NAME_GAP -
-    more;
+    content - chromeOf(pieces) - Math.min(name, nameCap) - TEXT_NAME_GAP - more;
   const textNameMax = Math.min(wanted, room);
   const textName =
     segmented &&
     hasText(s) &&
     wanted > 0 &&
     textNameMax >= Math.min(wanted, TEXT_NAME_KEPT);
-  const chrome = chromeOf(count, pieces, textName ? textNameMax : 0);
+  const chrome = chromeOf(pieces, textName ? textNameMax : 0);
   const shown: PillLayout = {
     ...layout(chrome, name, Math.min(nameCap, content - chrome), min),
-    count,
     length,
     ...(hasTextPieces(s) ? { textLength } : {}),
     ...(contextCount ? {} : { piecesCount: false }),
@@ -561,8 +482,6 @@ function without(
   switch (sign) {
     case "waiting":
       return [{ ...s, waiting: null }, hasWaiting(s)];
-    case "selection":
-      return [{ ...s, selection: null }, hasSelection(s)];
     case "context":
       return [{ ...s, context: false }, s.context];
     case "profile":

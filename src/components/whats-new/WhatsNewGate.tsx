@@ -15,7 +15,7 @@ export const WhatsNewGate: React.FC = () => {
   const dismissedVersionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (isLoading || !settings || !settings.show_whats_new_on_update) {
+    if (isLoading || !settings || !settings.news_after_update) {
       setIsOpen(false);
       setNote(null);
       return;
@@ -58,7 +58,7 @@ export const WhatsNewGate: React.FC = () => {
   }, [
     isLoading,
     settings,
-    settings?.show_whats_new_on_update,
+    settings?.news_after_update,
     settings?.whats_new_last_seen_version,
     language,
   ]);

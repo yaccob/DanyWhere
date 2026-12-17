@@ -6,7 +6,7 @@ import { Button } from "../../ui/Button";
 import { commands, type RetiredModel } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
 import { deleteRetiredModel } from "@/lib/models/retired";
-import { formatModelSize } from "@/lib/utils/format";
+import { useModelSize } from "@/hooks/useModelSize";
 
 /**
  * Offers a one-click cleanup of retired (ONNX) models that are still on disk
@@ -15,6 +15,7 @@ import { formatModelSize } from "@/lib/utils/format";
  */
 const RetiredModelsNotice: React.FC = () => {
   const { t } = useTranslation();
+  const modelSize = useModelSize();
   const { currentModel } = useModelStore();
   const [onDisk, setOnDisk] = useState<RetiredModel[]>([]);
   const [deleting, setDeleting] = useState(false);
@@ -27,7 +28,7 @@ const RetiredModelsNotice: React.FC = () => {
 
   if (retired.length === 0) return null;
 
-  const size = formatModelSize(
+  const size = modelSize(
     retired.reduce((sum, m) => sum + Number(m.size_mb), 0),
   );
 

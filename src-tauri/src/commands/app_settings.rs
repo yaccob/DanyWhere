@@ -137,7 +137,10 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
 
 #[tauri::command]
 #[specta::specta]
-pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub fn change_update_checks_setting(
+    app: AppHandle,
+    checks: danywhere_core::updates::UpdateChecks,
+) -> Result<(), String> {
     if crate::update_checks::forced_disabled() {
         return Err(
             "Update checks are disabled by system configuration (DANYWHERE_DISABLE_UPDATER)".into(),
@@ -145,12 +148,12 @@ pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(),
     }
 
     crate::settings_store::update_settings(&app, |settings| {
-        settings.update_checks_enabled = enabled;
+        settings.update_checks = checks;
         Ok(())
     })?;
 
     app.send(CoreEvent::SettingsChanged {
-        setting: "update_checks_enabled",
+        setting: "update_checks",
     });
 
     Ok(())
@@ -158,17 +161,14 @@ pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(),
 
 #[tauri::command]
 #[specta::specta]
-pub fn change_show_whats_new_on_update_setting(
-    app: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
+pub fn change_news_after_update_setting(app: AppHandle, shown: bool) -> Result<(), String> {
     crate::settings_store::update_settings(&app, |settings| {
-        settings.show_whats_new_on_update = enabled;
+        settings.news_after_update = shown;
         Ok(())
     })?;
 
     app.send(CoreEvent::SettingsChanged {
-        setting: "show_whats_new_on_update",
+        setting: "news_after_update",
     });
 
     Ok(())

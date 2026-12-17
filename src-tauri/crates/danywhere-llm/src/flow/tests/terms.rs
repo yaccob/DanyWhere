@@ -161,3 +161,51 @@ fn the_warm_up_reads_no_term_ahead() {
         assert!(system.contains("known_terms"), "{provider}: {system}");
     }
 }
+
+/// The selection an old entry kept, which its redo sends as its last
+/// piece: a term that stands only in it goes along where an instruction
+/// alone reworks it, as for a text piece; as context, like any piece of
+/// context, it brings none.
+#[test]
+fn a_term_in_a_kept_selection_an_instruction_reworks_goes_along() {
+    use danywhere_core::collected_context::ContextPiece;
+    use danywhere_core::dictation_context::{ContextBlock, KeptSelection};
+    use danywhere_core::text_selection::SelectionUse;
+    let terms = list();
+    let block = |used| ContextBlock {
+        pieces: vec![ContextPiece {
+            text: MISHEARD.to_string(),
+            app: Some("Mail".to_string()),
+        }],
+        kept_selection: Some(KeptSelection {
+            text: MISHEARD.to_string(),
+            used,
+        }),
+        ..ContextBlock::default()
+    };
+    let reworked = block(SelectionUse::Rework);
+    let request = Request {
+        known_terms: &terms,
+        instruction: Some("mach das höflicher"),
+        context: Some(&reworked),
+        ..dictation("")
+    };
+    let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
+    done(block_on(run(&request, &model)));
+    let (system, _) = structured(&model.asked(), 0);
+    assert!(
+        system.contains("<data>\nDanyWhere\nVelmora\n</data>"),
+        "{system}"
+    );
+    // As context beside a dictation that names none of them: none.
+    let as_context = block(SelectionUse::Context);
+    let request = Request {
+        known_terms: &terms,
+        context: Some(&as_context),
+        ..dictation(BEST_SIGN)
+    };
+    let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
+    done(block_on(run(&request, &model)));
+    let (system, _) = structured(&model.asked(), 0);
+    assert!(!system.contains("known_terms"), "{system}");
+}

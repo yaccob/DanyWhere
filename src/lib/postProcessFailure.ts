@@ -31,18 +31,14 @@ const parse = (detail?: string | null): Failure | null => {
     if (typeof value === "object" && value !== null && !Array.isArray(value)) {
       const fields = value as {
         reason?: unknown;
-        rework?: unknown;
         profile?: unknown;
         pieces_kept?: unknown;
       };
       if (typeof fields.reason === "string") return value as Failure;
-      // A failure whose reason isn't known may come as `{"rework": true}`
-      // alone (the old way's mark, which says nothing any more), with the
-      // profile of the entry's application, `{"profile": "…"}`, or with the
-      // mark of text pieces that stayed collected: no reason sentence, and
-      // no raw text.
+      // A failure whose reason isn't known may come with the profile of the
+      // entry's application, `{"profile": "…"}`, or with the mark of text
+      // pieces that stayed collected: no reason sentence, and no raw text.
       if (
-        fields.rework === true ||
         typeof fields.profile === "string" ||
         typeof fields.pieces_kept === "string"
       ) {

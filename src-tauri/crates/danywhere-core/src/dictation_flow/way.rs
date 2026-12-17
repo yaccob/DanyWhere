@@ -24,7 +24,6 @@ pub(super) fn delivery_way(
     match delivered {
         Err(()) => DeliveryWay::Failed,
         Ok(Delivered::ThroughInputMethod) => DeliveryWay::InputMethod,
-        Ok(Delivered::KeptForSelection) => DeliveryWay::SelectionKept,
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => DeliveryWay::Blocked,
         Ok(Delivered::AsBefore(PasteOutcome::Pasted)) => match insertion {
             Insertion::Paste => DeliveryWay::Pasted,

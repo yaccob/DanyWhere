@@ -16,7 +16,7 @@ use danywhere_core::server_protocol::{OfferedLlm, PostProcessOffer};
 const THANKS: &str = "write a short thank-you note";
 
 /// Every reason a post-processing fails for, but the two that
-/// `missing_selection::got_nothing_back` takes (an empty or implausible
+/// `nothing_back::got_nothing_back` takes (an empty or implausible
 /// reply, which keep `InstructionGaveNoText`). [`tested`] has a `match`
 /// without a wildcard: a new reason doesn't build until it says whether it
 /// belongs here, and then it goes into this list.

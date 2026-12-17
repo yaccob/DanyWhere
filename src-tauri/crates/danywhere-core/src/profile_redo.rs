@@ -264,26 +264,6 @@ fn instruction_of(entry: &HistoryEntry) -> Option<&str> {
     entry.spoken_instruction.as_deref()
 }
 
-/// DanyWhere: the query a redo post-processes `transcription` of `entry`
-/// with: its window and its selection when `with_context` (the target's
-/// end sends context), the selection reworked again when nothing was
-/// transcribed and the entry has a spoken instruction
-/// (`dictation_context::redo_query`).
-fn redo_query(
-    entry: &HistoryEntry,
-    transcription: &str,
-    replacements: Vec<WordReplacement>,
-    with_context: bool,
-) -> ContextQuery {
-    crate::dictation_context::redo_query(
-        entry,
-        replacements,
-        with_context,
-        transcription,
-        instruction_of(entry),
-    )
-}
-
 /// DanyWhere: the collected context a redo of `entry` sends where it
 /// post-processes: the pieces the entry keeps, those that went along with
 /// its dictation, when the target's `end` lets them go along; never those
@@ -998,11 +978,10 @@ fn post_process_again(
 ) -> Result<String, PostProcessFailure> {
     let (settings, end, profile_id, sign) = (target.settings, target.end, target.id, target.sign);
     let with_context = end.send_context;
-    // DanyWhere: the selection and the entry's collected context, as
-    // the target's end says.
-    let query = redo_query(
+    // DanyWhere: the entry's collected context, and the selection an entry
+    // from a build before kept, as the target's end says.
+    let query = crate::dictation_context::redo_query(
         entry,
-        transcription,
         entry.window_context.word_replacements.clone(),
         with_context,
     )
@@ -1031,6 +1010,8 @@ fn post_process_again(
         request.as_deref(),
         sign,
     );
+    let selection_went =
+        crate::dictation_context::kept_selection_went(&query, &processed.pieces_sent);
     // DanyWhere: whom a request that gave no text went to, for History's
     // line "Sent" (`failed_request`).
     keep_failed_request(ports, entry.id, &processed);
@@ -1075,7 +1056,7 @@ fn post_process_again(
     if let Err(e) = ports.record_context_outcome(entry.id, processed.context_outcome.as_ref()) {
         warn!("Failed to store what became of the entry's context: {e}");
     }
-    if processed.selection_sent.is_some() {
+    if selection_went {
         if let Err(e) = ports.mark_selection_sent(entry.id) {
             warn!("Failed to mark the entry's selection as sent: {e}");
         }
@@ -1231,9 +1212,8 @@ fn transcribe_again(
     // where the transcript alone went.
     let joined = text_pieces.text_with_parts(&parts);
     // DanyWhere: with the language the new transcription names.
-    let query = redo_query(
+    let query = crate::dictation_context::redo_query(
         entry,
-        &joined,
         transcription.word_replacements.clone(),
         with_context,
     )
@@ -1272,6 +1252,8 @@ fn transcribe_again(
         request.as_deref(),
         sign,
     );
+    let selection_went =
+        crate::dictation_context::kept_selection_went(&query, &processed.pieces_sent);
     keep_failed_request(ports, entry.id, &processed);
     // DanyWhere: the pieces its request carried, where it gave a text.
     let pieces_carried = if processed.post_processed_text.is_some() {
@@ -1313,7 +1295,7 @@ fn transcribe_again(
     if let Err(e) = ports.record_context_outcome(entry.id, processed.context_outcome.as_ref()) {
         warn!("Failed to store what became of the entry's context: {e}");
     }
-    if processed.selection_sent.is_some() {
+    if selection_went {
         if let Err(e) = ports.mark_selection_sent(entry.id) {
             warn!("Failed to mark the entry's selection as sent: {e}");
         }

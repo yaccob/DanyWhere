@@ -65,10 +65,22 @@ pub struct AppSettings {
     pub start_hidden: bool,
     #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
-    #[serde(default = "default_update_checks_enabled")]
-    pub update_checks_enabled: bool,
-    #[serde(default = "default_show_whats_new_on_update")]
-    pub show_whats_new_on_update: bool,
+    /// DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
+    /// It replaced the switch `update_checks_enabled`: on is `daily`, off
+    /// `never` (`migrations`).
+    #[serde(default)]
+    pub update_checks: crate::updates::UpdateChecks,
+    /// DanyWhere: what is known of the newest version found: whether it was
+    /// announced and how the person put it off (`updates::notice`).
+    #[serde(default)]
+    pub update_notice: crate::updates::UpdateNotice,
+    /// DanyWhere: the news of the versions since the one whose news were
+    /// seen show once after an update, for whoever didn't open them before
+    /// it (`updates::after_update`). It replaced the switch
+    /// `show_whats_new_on_update` and holds what it held: off, they don't
+    /// show by themselves (`migrations`).
+    #[serde(default = "default_news_after_update")]
+    pub news_after_update: bool,
     /// The app version whose What's New the user has already seen. Fresh installs
     /// default to the current version (nothing is "new" to them). Existing users
     /// upgrading from before this key existed are blanked by the migration so they
@@ -540,7 +552,30 @@ pub trait SettingsFile {
 /// (`profile_layers`).
 fn store(file: &dyn SettingsFile, mut settings: AppSettings) {
     let _ = crate::profile_layers::route_flat(&mut settings);
-    file.write(serde_json::to_value(&settings).unwrap());
+    file.write(stored_value(&settings));
+}
+
+/// `settings` as the file keeps them. DanyWhere: with the switches of
+/// updates of before beside the settings that replaced them
+/// (`update_checks_enabled`: off for `never`, else on;
+/// `show_whats_new_on_update`: `news_after_update`), so that a version
+/// before them, started in between, reads what the person chose; it writes
+/// the file anew without the settings it doesn't know, and the next start
+/// of this version reads the switches again (`migrations`). Nothing reads
+/// them while the new settings are there.
+fn stored_value(settings: &AppSettings) -> serde_json::Value {
+    let mut value = serde_json::to_value(settings).unwrap();
+    if let Some(map) = value.as_object_mut() {
+        map.insert(
+            "update_checks_enabled".into(),
+            settings.update_checks.looks().into(),
+        );
+        map.insert(
+            "show_whats_new_on_update".into(),
+            settings.news_after_update.into(),
+        );
+    }
+    value
 }
 
 /// DanyWhere: the lock of [`update`].

@@ -145,13 +145,21 @@ pub fn windows_marks() -> Vec<String> {
 /// The formats of [`WINDOWS_MARKS`] on the clipboard that keep its content
 /// out: the first whatever its value, the other two when they say 0 (a 1
 /// lets it in, as without the format). A value that can't be read counts as
-/// keeping it out. None when the clipboard can't be opened.
+/// keeping it out. Empty when the clipboard can't be opened, which
+/// [`marks_readable`] tells apart.
 #[cfg(windows)]
 pub fn marks() -> Vec<String> {
+    marks_readable().unwrap_or_default()
+}
+
+/// [`marks`], none where the clipboard can't be opened, so a reader that
+/// must not take a concealed copy takes nothing.
+#[cfg(windows)]
+pub fn marks_readable() -> Option<Vec<String>> {
     let Ok(open) = win::Open::new() else {
-        return Vec::new();
+        return None;
     };
-    WINDOWS_MARKS
+    let marks = WINDOWS_MARKS
         .iter()
         .filter(|(name, excluding)| {
             let Some(data) = open.data(win::format(name)) else {
@@ -168,7 +176,14 @@ pub fn marks() -> Vec<String> {
             }
         })
         .map(|(name, _)| name.to_string())
-        .collect()
+        .collect();
+    Some(marks)
+}
+
+/// [`marks`], which macOS and Linux always read.
+#[cfg(not(windows))]
+pub fn marks_readable() -> Option<Vec<String>> {
+    Some(marks())
 }
 
 /// Linux: none read on their own. Where the paste saves the whole clipboard,

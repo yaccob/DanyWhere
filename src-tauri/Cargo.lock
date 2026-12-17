@@ -1499,6 +1499,7 @@ name = "danywhere-llm"
 version = "0.11.0"
 dependencies = [
  "danywhere-core",
+ "flate2",
  "getrandom 0.3.4",
  "libc",
  "log",

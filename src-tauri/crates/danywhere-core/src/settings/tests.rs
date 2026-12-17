@@ -199,8 +199,8 @@ fn add_selected_text_has_the_shortcut_copy_last_had_where_a_selection_can_be_rea
     // keeps it.
     for (platform, keys, reads) in [
         (KeyPlatform::Macos, "ctrl+shift+c", true),
-        (KeyPlatform::Windows, "alt+shift+c", false),
-        (KeyPlatform::Linux, "alt+shift+c", false),
+        (KeyPlatform::Windows, "alt+shift+c", true),
+        (KeyPlatform::Linux, "alt+shift+c", true),
     ] {
         let at = format!("{platform:?}");
         assert_eq!(crate::selection_request::reads_on_request(platform), reads);
@@ -1279,6 +1279,8 @@ fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serd
         "chinese_script": "as_transcribed",
         "recording_storage_limit": "mb_500",
         "transcribe_accelerator": accelerator,
+        "update_checks": "daily",
+        "news_after_update": true,
         "post_process_prompt_order": [],
         "end_keys": settings.end_keys,
         "start_keys": settings.start_keys,
@@ -1780,10 +1782,7 @@ fn loading_an_empty_file_stores_the_factory_settings() {
     let file = MemoryFile::default();
     let settings = load(&file);
     assert_eq!(file.writes(), 1);
-    assert_eq!(
-        file.stored(),
-        Some(serde_json::to_value(&settings).unwrap())
-    );
+    assert_eq!(file.stored(), Some(stored_value(&settings)));
     load(&file);
     assert_eq!(file.writes(), 1, "the factory settings need no migration");
 }
@@ -1993,3 +1992,4 @@ fn the_live_preview_beside_the_model_is_on_from_the_factory() {
 }
 
 mod changed;
+mod updates;

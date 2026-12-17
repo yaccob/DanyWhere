@@ -2,7 +2,7 @@
 //! context count as sent as the request goes out, whatever becomes of it:
 //! a dictation cancelled while it is out, a redo or a job from History
 //! that fails or is cancelled afterwards (`SentAsContext`). A request that
-//! never found a connection sent none of them, nor the selection; and a
+//! never found a connection sent none of them, nor its pieces; and a
 //! post-processing asked for that asked nobody keeps that nobody got a
 //! request (`failed_request`).
 
@@ -13,7 +13,6 @@ use danywhere_core::dictation_context::{ContextBlock, SentAsContext};
 use danywhere_core::failed_request::Reached;
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_processing::ProcessedTranscription;
-use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::settings::AppSettings;
 
 use super::{marker_block, post_process_settings, serve_never, serve_once_with, NOWHERE};
@@ -47,12 +46,13 @@ impl Noted {
     }
 }
 
-/// The context block with a selection that goes along as context.
-fn with_selection() -> ContextBlock {
+/// The context block with a piece that goes along as context.
+fn with_a_piece() -> ContextBlock {
     ContextBlock {
-        selection: Some(SelectionUse::Context),
-        selected_text: Some("the selected text".to_string()),
-        selection_app: None,
+        pieces: vec![danywhere_core::collected_context::ContextPiece {
+            text: "a piece".to_string(),
+            app: Some("Notes".to_string()),
+        }],
         ..marker_block()
     }
 }
@@ -93,14 +93,14 @@ fn a_request_that_found_no_connection_sent_no_context() {
         &noted,
         &post_process_settings(NOWHERE),
         "hello",
-        Some(with_selection()),
+        Some(with_a_piece()),
     );
     assert_eq!(
         processed.post_process_failure.map(|failure| failure.reason),
         Some(FailureReason::Unreachable)
     );
     assert!(processed.context_entry_ids.is_empty());
-    assert_eq!(processed.selection_sent, None);
+    assert!(processed.pieces_sent.is_empty());
     assert!(noted.ids().is_empty(), "{:?}", noted.ids());
 }
 
@@ -115,11 +115,11 @@ fn a_request_the_provider_refused_sent_its_context_as_it_went() {
         &noted,
         &post_process_settings(&url),
         "hello",
-        Some(with_selection()),
+        Some(with_a_piece()),
     );
     assert!(processed.post_process_failure.is_some());
     assert_eq!(processed.context_entry_ids, vec![1]);
-    assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
+    assert_eq!(processed.pieces_sent, with_a_piece().pieces);
     // The provider answered: it surely got them.
     assert_eq!(noted.marks(), vec![(vec![1], Reached::Yes)]);
 }
@@ -181,16 +181,12 @@ fn context_given_to_the_local_model_stayed_on_this_computer() {
 #[test]
 fn what_the_local_model_read_is_kept_with_the_entry() {
     use super::super::on_server::AtServer;
-    // The local model answered: the entry keeps the earlier dictations,
-    // the selection and the pieces it read, as History's step names
-    // them, and no earlier entry counts as sent.
+    // The local model answered: the entry keeps the earlier dictations
+    // and the pieces it read, as History's step names them, and no
+    // earlier entry counts as sent.
     let block = ContextBlock {
         entry_ids: vec![1, 2],
-        pieces: vec![danywhere_core::collected_context::ContextPiece {
-            text: "a piece".to_string(),
-            app: Some("Notes".to_string()),
-        }],
-        ..with_selection()
+        ..with_a_piece()
     };
     let noted = Noted::default();
     let at_server = AtServer::default();
@@ -200,7 +196,6 @@ fn what_the_local_model_read_is_kept_with_the_entry() {
     let carried = super::super::carried_along(Some(&block), true, false, &at_server)
         .expect("kept with the entry");
     assert_eq!(carried.entry_ids, vec![1, 2]);
-    assert_eq!(carried.selection, Some(SelectionUse::Context));
     assert_eq!(carried.pieces, block.pieces);
     drop(super::super::ContextOnItsWay {
         noted: Some(&noted),

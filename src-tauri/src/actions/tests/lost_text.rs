@@ -1,6 +1,5 @@
-use super::{process_with_instruction, selection_block, serve_once, structured_settings, CURT};
+use super::{process_with_instruction, serve_once, structured_settings, two_parts_block, CURT};
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
-use danywhere_core::prompt_frame::SelectionUse;
 
 // DanyWhere: no text may be lost (`llm_request::read_answer`): an answer
 // whose list doesn't fit the request fails the post-processing, the text
@@ -16,7 +15,7 @@ fn completion_of(content: &str) -> &'static str {
 #[test]
 fn an_answer_that_would_lose_text_inserts_the_text_as_it_was_and_history_keeps_it() {
     const SAID_TOO: &str = "und mach beides höflicher";
-    let rework = || selection_block(SelectionUse::Rework, CURT);
+    let two_parts = || two_parts_block("und noch das", CURT);
     for (name, text, said, block, content, reason) in [
         (
             "an empty list",
@@ -38,7 +37,7 @@ fn an_answer_that_would_lose_text_inserts_the_text_as_it_was_and_history_keeps_i
             "an empty entry where the part had words",
             "und noch das",
             Some(SAID_TOO),
-            Some(rework()),
+            Some(two_parts()),
             r#"{"parts":["Und noch das, bitte.",""]}"#,
             FailureReason::ImplausibleReply,
         ),

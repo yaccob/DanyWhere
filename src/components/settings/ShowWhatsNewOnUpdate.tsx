@@ -14,15 +14,15 @@ export const ShowWhatsNewOnUpdate: React.FC<ShowWhatsNewOnUpdateProps> = ({
 }) => {
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
-  const enabled = getSetting("show_whats_new_on_update") ?? true;
+  const enabled = getSetting("news_after_update") ?? true;
 
   return (
     <ToggleSwitch
       checked={enabled}
       onChange={(nextEnabled) =>
-        updateSetting("show_whats_new_on_update", nextEnabled)
+        updateSetting("news_after_update", nextEnabled)
       }
-      isUpdating={isUpdating("show_whats_new_on_update")}
+      isUpdating={isUpdating("news_after_update")}
       label={t("settings.about.whatsNewUpdates.label")}
       description={t("settings.about.whatsNewUpdates.description")}
       descriptionMode={descriptionMode}

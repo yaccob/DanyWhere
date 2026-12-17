@@ -80,7 +80,10 @@ pub fn start(app: &AppHandle) {
             .map_err(|error| log::warn!("No data folder for the browser flags' note: {error}"))
             .ok()
     });
-    let reader = Arc::new(RequestedSelection::new(note));
+    // Windows takes the clipboard as a way out, watched from now on.
+    let reader = Arc::new(
+        RequestedSelection::new(note).watching_clipboard(crate::app_ports::platform::host(app)),
+    );
     let at_start = reader.clone();
     let _ = std::thread::Builder::new()
         .name("selection-put-back".into())
