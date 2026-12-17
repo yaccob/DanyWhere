@@ -1,8 +1,9 @@
 //! A sign-in's token the server refuses (401) while the app still took it
 //! for valid: renewed once and asked again, on every way a request with a
 //! token goes (the model list, which a dictation's start asks too, a piece,
-//! a recording's live words); refused again, the sign-in has ended. A key
-//! the person typed is never asked again.
+//! a recording's live words); refused again, the refusal stands as any 401
+//! did before, and the sign-in stays. A page of something in between renews
+//! nothing, and a key the person typed is never asked again.
 
 use super::stub::{Answer, Request, Stub};
 use super::tests::{connected, file_of, until, LIMIT, MODELS};
@@ -20,14 +21,12 @@ const PIECES: &str = "/v1/audio/transcriptions";
 
 /// A sign-in that holds one token, `slt_1` first, until a refusal renews
 /// it, as the app's sign-in does: a refusal of a token that is no longer
-/// the one held gives the one held, and a second refusal ends it.
+/// the one held gives the one held.
 struct Renewing {
     held: Mutex<Option<String>>,
     issued: AtomicUsize,
     /// How often a refusal asked for a renewal.
     renewals: AtomicUsize,
-    /// How often a second refusal ended the sign-in.
-    ends: AtomicUsize,
     /// Why a renewal gives no token, where it gives none.
     renewal_fails: Mutex<Option<BearerFault>>,
 }
@@ -38,7 +37,6 @@ impl Renewing {
             held: Mutex::new(Some("slt_1".to_string())),
             issued: AtomicUsize::new(1),
             renewals: AtomicUsize::new(0),
-            ends: AtomicUsize::new(0),
             renewal_fails: Mutex::new(None),
         })
     }
@@ -47,8 +45,9 @@ impl Renewing {
         self.renewals.load(Ordering::SeqCst)
     }
 
-    fn ends(&self) -> usize {
-        self.ends.load(Ordering::SeqCst)
+    /// The token the sign-in holds now: `None` once it has ended.
+    fn held(&self) -> Option<String> {
+        self.held.lock().unwrap().clone()
     }
 
     fn renewal_fails(&self, fault: BearerFault) {
@@ -80,15 +79,6 @@ impl BearerSource for Renewing {
             }
         };
         Box::pin(async move { answer })
-    }
-
-    fn refused_again(&self, token: &str) -> EndFuture<'_> {
-        let mut held = self.held.lock().unwrap();
-        if held.as_deref() == Some(token) {
-            *held = None;
-            self.ends.fetch_add(1, Ordering::SeqCst);
-        }
-        Box::pin(async {})
     }
 }
 
@@ -173,7 +163,7 @@ fn a_refused_token_is_renewed_once_and_the_model_list_asked_again() {
     until("connected", || connected(&client));
     assert_eq!(tokens_at(&stub, "/v1/models"), ["slt_1", "slt_2"]);
     assert_eq!(source.renewals(), 1);
-    assert_eq!(source.ends(), 0);
+    assert_eq!(source.held(), Some("slt_2".to_string()));
     assert_eq!(fault_of(&client), None);
 
     // A dictation's start asks with the renewed token, which is taken.
@@ -187,7 +177,7 @@ fn a_refused_token_is_renewed_once_and_the_model_list_asked_again() {
 }
 
 #[test]
-fn a_renewed_token_refused_again_ends_the_sign_in_and_nothing_asks_more() {
+fn a_renewed_token_refused_again_stands_as_a_401_did_and_keeps_the_sign_in() {
     let stub = Stub::start();
     refusing(
         &stub,
@@ -200,20 +190,16 @@ fn a_renewed_token_refused_again_ends_the_sign_in_and_nothing_asks_more() {
     until("asked", || asked_once(&client));
     assert_eq!(tokens_at(&stub, "/v1/models"), ["slt_1", "slt_2"]);
     assert_eq!(source.renewals(), 1);
-    assert_eq!(source.ends(), 1);
-    // The message the app has for an ended sign-in: sign in again.
-    assert_eq!(fault_of(&client), Some(BearerFault::Expired));
+    // What a 401 always said: the server refuses the app; the sign-in
+    // stays, with the renewed token, and nothing ends it.
     assert_eq!(
         client.state(),
         LinkState::Down(Down::Refused(Refused::Unauthorized))
     );
+    assert_eq!(fault_of(&client), None);
+    assert_eq!(source.held(), Some("slt_2".to_string()));
+    // No loop, nothing asked in the background.
     stays_at(&stub, "/v1/models", 2);
-
-    // A dictation's start asks the sign-in, which has ended: the server
-    // gets nothing.
-    client.before_use();
-    stays_at(&stub, "/v1/models", 2);
-    assert_eq!(source.renewals(), 1);
 }
 
 #[test]
@@ -233,7 +219,7 @@ fn a_renewal_that_fails_says_why_and_not_that_the_server_refuses() {
         assert_eq!(client.state(), LinkState::Down(down), "{fault:?}");
         assert_eq!(fault_of(&client), Some(fault));
         assert_eq!(source.renewals(), 1, "{fault:?}");
-        assert_eq!(source.ends(), 0, "{fault:?}");
+        assert_eq!(source.held(), Some("slt_1".to_string()), "{fault:?}");
         assert_eq!(tokens_at(&stub, "/v1/models"), ["slt_1"], "{fault:?}");
     }
 }
@@ -305,11 +291,11 @@ fn a_piece_refused_for_its_token_goes_once_more_with_the_renewed_one() {
     assert_eq!(text.map(|text| text.text), Ok("Hallo".to_string()));
     assert_eq!(tokens_at(&stub, PIECES), ["slt_1", "slt_2"]);
     assert_eq!(source.renewals(), 1);
-    assert_eq!(source.ends(), 0);
+    assert_eq!(source.held(), Some("slt_2".to_string()));
 }
 
 #[test]
-fn a_piece_refused_again_after_the_renewal_ends_the_sign_in_and_keeps_the_audio() {
+fn a_piece_refused_again_after_the_renewal_keeps_the_audio_and_the_sign_in() {
     let stub = Stub::start();
     refusing(&stub, PIECES, &["slt_1", "slt_2"], Answer::json(200, TEXT));
     let source = Renewing::new();
@@ -326,11 +312,11 @@ fn a_piece_refused_again_after_the_renewal_ends_the_sign_in_and_keeps_the_audio(
     assert!(started.elapsed() < LIMIT, "{:?}", started.elapsed());
     assert_eq!(tokens_at(&stub, PIECES), ["slt_1", "slt_2"]);
     assert_eq!(source.renewals(), 1);
-    assert_eq!(source.ends(), 1);
-    // The link asked for the dictation and found the sign-in ended.
-    until("ended", || fault_of(&client) == Some(BearerFault::Expired));
-    assert_eq!(client.refused_piece(), None);
-    assert_eq!(client.last_down(), Some(ServerDown::Unauthorized));
+    // The refusal stands as a 401 did: the piece's reason is the server's
+    // refusal, and the sign-in stays.
+    assert_eq!(client.refused_piece(), Some(ServerDown::Unauthorized));
+    assert_eq!(fault_of(&client), None);
+    assert!(source.held().is_some());
     stays_at(&stub, PIECES, 2);
 }
 
@@ -347,7 +333,7 @@ fn a_piece_whose_renewal_fails_offline_goes_to_this_computer() {
     }
     assert_eq!(tokens_at(&stub, PIECES), ["slt_1"]);
     assert_eq!(source.renewals(), 1);
-    assert_eq!(source.ends(), 0);
+    assert_eq!(source.held(), Some("slt_1".to_string()));
 }
 
 #[test]
@@ -419,8 +405,23 @@ fn a_live_stream_refused_for_its_token_opens_with_the_renewed_one() {
     assert_eq!(source.renewals(), 1);
 }
 
+/// A stream of the preview's model on `client`, whose words go to `got`.
+fn stream_on(
+    client: &SharplightClient,
+    got: &Arc<Mutex<Vec<StreamUpdate>>>,
+) -> Box<dyn danywhere_core::speech_engine::SpeechStream> {
+    let sink = {
+        let got = Arc::clone(got);
+        Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
+    };
+    client
+        .streams(PREVIEW)
+        .begin_stream(&german(), sink)
+        .expect("a stream")
+}
+
 #[test]
-fn a_live_stream_refused_again_shows_no_words_and_ends_the_sign_in() {
+fn a_live_stream_refused_again_shows_no_words_and_keeps_the_sign_in() {
     let stub = Stub::start();
     refusing(
         &stub,
@@ -436,18 +437,29 @@ fn a_live_stream_refused_again_shows_no_words_and_ends_the_sign_in() {
     let client = link_to(&stub, &source);
     until("connected", || connected(&client));
     let got = Arc::new(Mutex::new(Vec::new()));
-    let sink = {
-        let got = Arc::clone(&got);
-        Box::new(move |update: StreamUpdate| got.lock().unwrap().push(update))
-    };
-    let mut stream = client
-        .streams(PREVIEW)
-        .begin_stream(&german(), sink)
-        .expect("a stream");
+    let mut stream = stream_on(&client, &got);
     stream.feed(&[0.1; 320]);
     until("refused twice", || stub.seen_at(PIECES).len() == 2);
-    until("ended", || source.ends() == 1);
     stays_at(&stub, PIECES, 2);
     assert!(got.lock().unwrap().is_empty());
     assert_eq!(source.renewals(), 1);
+    assert_eq!(source.held(), Some("slt_2".to_string()));
+}
+
+#[test]
+fn a_live_handshake_answered_by_a_page_in_between_renews_nothing() {
+    let stub = Stub::start();
+    stub.answer(PIECES, vec![Answer::html(401)]);
+    let source = Renewing::new();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    let client = link_to(&stub, &source);
+    until("connected", || connected(&client));
+    let got = Arc::new(Mutex::new(Vec::new()));
+    let mut stream = stream_on(&client, &got);
+    stream.feed(&[0.1; 320]);
+    until("the handshake", || stub.seen_at(PIECES).len() == 1);
+    stays_at(&stub, PIECES, 1);
+    assert!(got.lock().unwrap().is_empty());
+    assert_eq!(source.renewals(), 0);
+    assert_eq!(source.held(), Some("slt_1".to_string()));
 }

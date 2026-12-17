@@ -16,9 +16,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::server_let_in::{LetInWatch, TokenAsked};
-use danywhere_transcription::sharplight_client::{
-    BearerFault, BearerFuture, BearerSource, EndFuture,
-};
+use danywhere_transcription::sharplight_client::{BearerFault, BearerFuture, BearerSource};
 
 use super::exchange::{self, Exchanged};
 use super::provider::{self, IdClaims, ProviderError};
@@ -238,33 +236,6 @@ impl Session {
         };
         self.follow(&result);
         result
-    }
-
-    /// The server refused `refused` too, the token renewed for a refusal a
-    /// moment ago: the sign-in has ended, as one the provider ended does,
-    /// and the person signs in again. Nothing ends where `refused` is no
-    /// longer the token held: a newer sign-in or renewal holds another.
-    pub async fn refused_again(&self, refused: &str) {
-        {
-            let mut held = self.held.lock().await;
-            if held
-                .token
-                .as_ref()
-                .is_none_or(|token| token.token != refused)
-            {
-                return;
-            }
-            log::warn!(
-                "The server refused the sign-in's renewed token too; the sign-in has ended, \
-                 and the person signs in again"
-            );
-            if let Err(error) = self.store.end() {
-                log::error!("Cannot forget the ended sign-in to the server: {error}");
-            }
-            *held = Held::default();
-            self.set_problem(Some(BearerFault::Expired));
-        }
-        self.follow(&Err(BearerFault::Expired));
     }
 
     async fn bearer_held(
@@ -513,11 +484,6 @@ impl BearerSource for SignedIn {
                 .renew_refused_at(&http, &token, self.session.now())
                 .await
         })
-    }
-
-    fn refused_again(&self, token: &str) -> EndFuture<'_> {
-        let token = token.to_string();
-        Box::pin(async move { self.session.refused_again(&token).await })
     }
 }
 
@@ -1142,47 +1108,44 @@ pub(crate) mod tests {
         assert_eq!((count(&world.renewals), count(&world.exchanges)), (1, 2));
     }
 
-    /// The renewed token refused too: the sign-in has ended, as one the
-    /// provider ended has, and nothing is asked any more until the person
-    /// signs in again.
+    /// A person the server no longer lets in, whose token was still valid:
+    /// the request is refused (401) and the exchange for a new token too
+    /// (400 `invalid_grant`). Not let in, as a first exchange that is
+    /// refused says: the sign-in stays, and the exchange is asked again
+    /// after the pause, as for any person not let in yet.
     #[tokio::test]
-    async fn a_renewed_token_refused_again_ends_the_sign_in() {
+    async fn a_person_locked_out_with_a_valid_token_is_not_let_in_and_stays_signed_in() {
         let now = 1_800_000_000;
         let mut world = world(now).await;
         let (session, store) = world.session();
         let http = reqwest::Client::new();
-        session.bearer_at(&http, now).await.unwrap();
-        let renewed = session.renew_refused_at(&http, "slt_1", now).await.unwrap();
-
-        // A refusal of a token no longer held ends nothing.
-        session.refused_again("slt_1").await;
-        assert!(store.load().is_some());
-        assert_eq!(session.problem(), None);
-
-        session.refused_again(&renewed).await;
-        assert_eq!(store.load(), None);
-        assert_eq!(session.problem(), Some(BearerFault::Expired));
+        assert_eq!(session.bearer_at(&http, now).await.unwrap(), "slt_1");
+        *world.exchange_answer.lock().unwrap() = (
+            "400 Bad Request".to_string(),
+            json!({"error": "invalid_grant"}),
+        );
+        assert_eq!(
+            session.renew_refused_at(&http, "slt_1", now).await,
+            Err(BearerFault::NotUnlocked)
+        );
+        assert_eq!(session.problem(), Some(BearerFault::NotUnlocked));
+        assert!(store.load().is_some(), "the sign-in stays");
+        assert!(!store.log.lock().unwrap().iter().any(|line| line == "end"));
+        // Within the pause nothing is asked; after it, the exchange again.
         assert_eq!(
             session.bearer_at(&http, now + 1).await,
-            Err(BearerFault::Expired)
+            Err(BearerFault::NotUnlocked)
+        );
+        assert_eq!(count(&world.exchanges), 2);
+        *world.exchange_answer.lock().unwrap() = (
+            "200 OK".to_string(),
+            json!({"access_token": "slt_", "expires_in": 900}),
         );
         assert_eq!(
-            session.renew_refused_at(&http, &renewed, now + 1).await,
-            Err(BearerFault::Expired)
+            session.bearer_at(&http, now + REFUSED_PAUSE).await,
+            Ok("slt_3".to_string())
         );
-        assert_eq!((count(&world.renewals), count(&world.exchanges)), (1, 2));
-        // Ended twice, by two requests refused at once: forgotten once.
-        session.refused_again(&renewed).await;
-        assert_eq!(
-            store
-                .log
-                .lock()
-                .unwrap()
-                .iter()
-                .filter(|line| *line == "end")
-                .count(),
-            1
-        );
+        assert_eq!(session.problem(), None);
     }
 
     /// A renewal that doesn't get through (the server's exchange is busy,

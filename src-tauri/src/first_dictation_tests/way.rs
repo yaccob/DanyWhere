@@ -230,11 +230,13 @@ fn a_token_the_server_took_back_is_renewed_once_and_the_dictation_goes_through()
     assert_eq!(app.server_state(), table(&["window", "connected"]));
 }
 
-/// The server refuses the renewed token too: that is the truth, the sign-in
-/// has ended. The recording waits in History, the notice says that the
-/// sign-in ended, and nothing asks the server again by itself.
+/// The server refuses the renewed token too: the refusal stands as a 401
+/// always did, and the sign-in stays (its exchange took the person a moment
+/// ago; signing in again wouldn't help). The recording waits in History
+/// with the notice a refused token always had, each request renews once at
+/// most, and nothing asks the server again by itself.
 #[test]
-fn a_server_that_refuses_the_renewed_token_too_ends_the_sign_in() {
+fn a_server_that_refuses_the_renewed_token_too_keeps_the_sign_in() {
     let service = Service::start(true);
     let app = App::new(&service);
     assert_eq!(sign_in(&app), None);
@@ -254,19 +256,16 @@ fn a_server_that_refuses_the_renewed_token_too_ends_the_sign_in() {
             .collect::<Vec<_>>(),
         [(
             NoticeCode::ServerNeededForDictation,
-            Some(ServerNeeded::SignInExpired.id().to_string())
+            Some(ServerNeeded::NotUnlocked.id().to_string())
         )]
     );
     let entries = dictated.entries();
     assert_eq!(entries.len(), 1, "the dictation waits in History");
     assert_eq!(entries[0].transcription_text, "");
     assert!(!entries[0].recording_not_saved, "with its recording");
-    assert_eq!(app.store().load(), None, "the sign-in has ended");
-    assert_eq!(
-        service.tokens_handed_out(),
-        handed_out + 1,
-        "renewed once, not in a loop"
-    );
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    let renewed = service.tokens_handed_out() - handed_out;
+    assert!(renewed >= 1, "renewed");
     let asked = service.stub.seen().len();
     std::thread::sleep(std::time::Duration::from_millis(500));
     assert_eq!(
@@ -274,11 +273,60 @@ fn a_server_that_refuses_the_renewed_token_too_ends_the_sign_in() {
         asked,
         "nothing asks in the background"
     );
-    assert_eq!(
+    assert_eq!(service.tokens_handed_out() - handed_out, renewed, "no loop");
+    assert_ne!(
         app.sign_in_state().problem,
         Some(ServerSignInFailure::Expired),
-        "the page offers to sign in again"
+        "nobody is asked to sign in again"
     );
+}
+
+/// The server no longer lets the person in, while the token it handed out
+/// still holds: the request is refused (401) and the renewal's exchange too
+/// (`invalid_grant`). Not let in, as a first sign-in that the server doesn't
+/// let in says: the sign-in stays, the recording waits in History, and once
+/// the server lets the person in again the next dictation goes through.
+#[test]
+fn a_person_locked_out_with_a_valid_token_is_not_let_in_and_stays_signed_in() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+
+    service.lock_out();
+    service.take_back_tokens();
+    let dictated = app.dictate(|| {});
+
+    assert_eq!(dictated.inserted(), Vec::<String>::new());
+    assert_eq!(
+        dictated
+            .notices()
+            .iter()
+            .map(|notice| (notice.code, notice.detail.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            NoticeCode::ServerNeededForDictation,
+            Some(ServerNeeded::NotUnlocked.id().to_string())
+        )]
+    );
+    assert_eq!(
+        dictated.entries().len(),
+        1,
+        "the dictation waits in History"
+    );
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    assert_eq!(
+        app.sign_in_state().problem,
+        Some(ServerSignInFailure::NotUnlocked)
+    );
+
+    // Let in again: a minute after the refusal the app asks the exchange
+    // once more, by itself, as for a person not let in yet.
+    service.let_in();
+    service.advance(crate::server_signin::session::REFUSED_PAUSE + 1);
+    assert!(app.connected(), "the link finds out by itself");
+    went_through(&app.dictate(|| {}));
 }
 
 /// The computer's clock is some minutes ahead of the server's or behind

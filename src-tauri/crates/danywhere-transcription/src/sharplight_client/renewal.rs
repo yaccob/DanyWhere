@@ -15,11 +15,14 @@ use super::{BearerFault, Credential, SharplightTarget};
 pub(crate) enum Unauthorized {
     /// Ask once more, with this token, renewed for the refusal.
     AskAgain(String),
-    /// The refusal stands: a key the person typed, never asked again.
+    /// The refusal stands, as any 401 did before there was a renewal: a
+    /// key the person typed, never asked again, or a renewed token the
+    /// server refused too. The sign-in stays: its exchange took the person
+    /// a moment ago, so signing in again wouldn't help, and a server out of
+    /// order or something in between would sign everybody out.
     Stands,
     /// The sign-in gives no token now: its renewal failed as the fault
-    /// says, or the renewed token was refused too and the sign-in has
-    /// ended (`Expired`).
+    /// says (not reached, busy, the person not let in).
     NoToken(BearerFault),
 }
 
@@ -32,12 +35,14 @@ impl SharplightTarget {
     /// - A key the person typed, or no key: the refusal stands, as before.
     /// - A sign-in's token, refused the first time: the sign-in renews it
     ///   once (two refusals of the same token at once renew once,
-    ///   [`BearerSource::renew_refused`]), and the request is asked again.
-    /// - The renewed token refused too: that is the truth, the sign-in has
-    ///   ended ([`BearerSource::refused_again`]), and nothing asks again.
+    ///   [`renew_refused`]), and the request is asked again.
+    /// - The renewed token refused too: the refusal stands, as a 401 did
+    ///   before, and the sign-in stays; nothing asks again in this request.
     ///
     /// The renewal runs on a task of its own, as [`bearer`](Self::bearer)
     /// does: whoever stops waiting doesn't end it halfway.
+    ///
+    /// [`renew_refused`]: super::BearerSource::renew_refused
     pub(crate) async fn after_unauthorized(
         &self,
         bearer: Option<&str>,
@@ -46,16 +51,15 @@ impl SharplightTarget {
         let (Credential::SignedIn { source, .. }, Some(token)) = (&self.credential, bearer) else {
             return Unauthorized::Stands;
         };
-        let source = Arc::clone(source);
-        let token = token.to_string();
         if renewed {
             warn!(
                 "The Sharplight server refused the sign-in's token again right after its \
-                 renewal; the sign-in has ended, and the person signs in again"
+                 renewal; the refusal stands, and the sign-in stays"
             );
-            let _ = tokio::spawn(async move { source.refused_again(&token).await }).await;
-            return Unauthorized::NoToken(BearerFault::Expired);
+            return Unauthorized::Stands;
         }
+        let source = Arc::clone(source);
+        let token = token.to_string();
         info!("The Sharplight server refused the sign-in's token (401); it is renewed once");
         let renewal = tokio::spawn(async move { source.renew_refused(&token).await })
             .await

@@ -437,10 +437,6 @@ impl crate::sharplight_client::BearerSource for LiveSignIn {
     fn renew_refused(&self, _token: &str) -> crate::sharplight_client::BearerFuture<'_> {
         self.bearer()
     }
-
-    fn refused_again(&self, _token: &str) -> crate::sharplight_client::EndFuture<'_> {
-        Box::pin(async {})
-    }
 }
 
 #[test]

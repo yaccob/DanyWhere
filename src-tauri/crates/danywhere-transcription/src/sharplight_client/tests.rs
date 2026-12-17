@@ -958,10 +958,6 @@ impl BearerSource for FakeSignIn {
     fn renew_refused(&self, _token: &str) -> BearerFuture<'_> {
         self.bearer()
     }
-
-    fn refused_again(&self, _token: &str) -> EndFuture<'_> {
-        Box::pin(async {})
-    }
 }
 
 /// A client polling every 50 ms, set to `stub` with the sign-in `source`.

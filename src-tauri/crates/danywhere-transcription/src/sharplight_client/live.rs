@@ -47,7 +47,8 @@ use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::{client_async_tls_with_config, MaybeTlsStream, WebSocketStream};
 
 use super::{
-    is_code, BearerFault, ErrorBody, ErrorDetail, SharplightClient, SharplightTarget, Unauthorized,
+    in_between_by, is_code, BearerFault, ErrorBody, ErrorDetail, SharplightClient,
+    SharplightTarget, Unauthorized,
 };
 
 #[cfg(test)]
@@ -181,6 +182,10 @@ enum Refusal {
     Unreachable,
     /// The server answered the handshake with `status` and maybe a code.
     Status(u16, Option<String>),
+    /// Something in between answered the handshake with `status` in the
+    /// server's place ([`in_between_by`]): no refusal of the server's, and
+    /// no reason to renew a token.
+    InBetween(u16),
     /// The handshake broke off.
     Broken,
     /// The sign-in gave no token.
@@ -194,6 +199,7 @@ impl std::fmt::Display for Refusal {
             Self::Unreachable => write!(f, "no connection"),
             Self::Status(status, Some(code)) => write!(f, "{status} {code}"),
             Self::Status(status, None) => write!(f, "{status}"),
+            Self::InBetween(status) => write!(f, "{status} from something in between"),
             Self::Broken => write!(f, "the handshake broke off"),
             Self::NoToken(fault) => write!(f, "the sign-in gives no token ({fault:?})"),
         }
@@ -265,7 +271,8 @@ async fn run(
 /// Opens a WebSocket to `address` with what `target` asks with now: a
 /// sign-in's token the server refuses (401) is renewed once and the
 /// WebSocket opened again with the new one
-/// ([`SharplightTarget::after_unauthorized`]).
+/// ([`SharplightTarget::after_unauthorized`]); a page of something in
+/// between renews nothing.
 async fn open_for(address: &str, target: &SharplightTarget) -> Result<Socket, Refusal> {
     let mut bearer = target.bearer().await.map_err(Refusal::NoToken)?;
     let mut renewed = false;
@@ -316,13 +323,21 @@ async fn open(address: &str, bearer: Option<&str>) -> Result<Socket, Refusal> {
     match client_async_tls_with_config(request, stream, None, None).await {
         Ok((socket, _)) => Ok(socket),
         Err(WsError::Http(response)) => {
+            let status = response.status().as_u16();
+            let kind = response
+                .headers()
+                .get("content-type")
+                .and_then(|value| value.to_str().ok());
+            if in_between_by(status, kind) {
+                return Err(Refusal::InBetween(status));
+            }
             let code = response
                 .body()
                 .as_deref()
                 .and_then(|body| serde_json::from_slice::<ErrorBody>(body).ok())
                 .and_then(|body| body.error.code)
                 .filter(|code| is_code(code));
-            Err(Refusal::Status(response.status().as_u16(), code))
+            Err(Refusal::Status(status, code))
         }
         Err(_) => Err(Refusal::Broken),
     }

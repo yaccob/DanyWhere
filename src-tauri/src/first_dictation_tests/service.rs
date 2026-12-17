@@ -130,6 +130,12 @@ impl Service {
         self.world().let_in = true;
     }
 
+    /// The server no longer lets the person in (its exchange answers
+    /// `invalid_grant`), while the tokens it handed out still hold.
+    pub fn lock_out(&self) {
+        self.world().let_in = false;
+    }
+
     /// The provider refuses every renewal from now on.
     pub fn refuse_renewals(&self) {
         self.world().renewal_refused = true;

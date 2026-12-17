@@ -51,8 +51,9 @@
 //!   it for valid, is renewed once and the request asked again, the same
 //!   on every way with a token (the model list, a piece, a recording's
 //!   live words, a chat request; `renewal.rs`); two refusals at once renew
-//!   once; refused again, the sign-in has ended, and nothing asks again by
-//!   itself; a key the person typed is never asked again;
+//!   once; refused again, the refusal stands as any 401 does and the
+//!   sign-in stays; a page of something in between renews nothing, and a
+//!   key the person typed is never asked again;
 //! - a model that is busy is waited for as the server says, briefly
 //!   ([`danywhere_core::sharplight_server::wait_after_busy`]), and asked
 //!   once more; busy again, the run fails and this computer runs the piece,
@@ -339,10 +340,6 @@ pub enum BearerFault {
 pub type BearerFuture<'a> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, BearerFault>> + Send + 'a>>;
 
-/// What [`BearerSource::refused_again`] gives: done once the sign-in has
-/// ended.
-pub type EndFuture<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>>;
-
 /// A sign-in from the app as the link uses it: a token for
 /// `Authorization: Bearer` that holds for a while yet, asked for before each
 /// request, since it lasts minutes only.
@@ -359,13 +356,6 @@ pub trait BearerSource: Send + Sync {
     /// the same token renewed it meanwhile, that one: two refusals at once
     /// renew once.
     fn renew_refused(&self, token: &str) -> BearerFuture<'_>;
-    /// The server refused `token` too, which [`renew_refused`] gave for a
-    /// refusal a moment ago: the sign-in has ended, and the person signs in
-    /// again. Nothing ends where `token` is no longer the one in use (a
-    /// newer sign-in, another renewal).
-    ///
-    /// [`renew_refused`]: Self::renew_refused
-    fn refused_again(&self, token: &str) -> EndFuture<'_>;
     /// Whether the sign-in has run its time or is gone, as the app knows it
     /// without any request (from the sign-in's dates).
     fn ended(&self) -> bool {
@@ -518,6 +508,23 @@ pub struct ChatAccess {
     /// such a request on the link's runtime ([`SharplightClient::on_link`]),
     /// so that a connection it opens is the link's too.
     pub connections: reqwest::Client,
+    /// The server and the sign-in or key `bearer` was given for: a token
+    /// renewed for a refusal goes to this server only
+    /// ([`SharplightClient::chat_refused`]). `None` renews nothing.
+    made_for: Option<SharplightTarget>,
+}
+
+impl ChatAccess {
+    /// Access to the server at `base` with `bearer` over `connections`,
+    /// made for no target of the link's: a refusal of it renews nothing.
+    pub fn new(base: String, bearer: Option<String>, connections: reqwest::Client) -> Self {
+        Self {
+            base,
+            bearer,
+            connections,
+            made_for: None,
+        }
+    }
 }
 
 impl std::fmt::Debug for ChatAccess {
@@ -1201,6 +1208,7 @@ impl SharplightClient {
                 base: target.endpoint.base().to_string(),
                 bearer,
                 connections,
+                made_for: Some(target),
             })
         }
     }
@@ -1209,24 +1217,42 @@ impl SharplightClient {
     /// where `renewed` says that its token was renewed for a refusal
     /// already ([`SharplightTarget::after_unauthorized`]): the access to ask
     /// once more with, a sign-in's token renewed; `None` where the refusal
-    /// stands, a key the person typed; else why the sign-in gives no token.
-    /// A sign-in that has ended has the link ask once more, so that it says
-    /// so, without anything going to the server.
+    /// stands (a key the person typed, a second refusal, or a server or
+    /// sign-in the settings changed meanwhile: a token renewed goes only to
+    /// the server it was exchanged for, and only while the link still asks
+    /// that one); else why the sign-in gives no token. A sign-in that has
+    /// ended has the link ask once more, so that it says so, without
+    /// anything going to the server.
     pub fn chat_refused(
         &self,
         access: &ChatAccess,
         renewed: bool,
     ) -> impl std::future::Future<Output = Result<Option<ChatAccess>, ChatAccessFault>> + Send + 'static
     {
-        let target = self.target();
         let link = self.clone();
         let access = access.clone();
         async move {
-            let target = target.ok_or(ChatAccessFault::NoServer)?;
-            match target
+            let Some(made_for) = access.made_for.clone() else {
+                return Ok(None);
+            };
+            let still_asked = |link: &SharplightClient| {
+                link.target().as_ref() == Some(&made_for) && made_for.endpoint.base() == access.base
+            };
+            if !still_asked(&link) {
+                info!("The Sharplight server or its sign-in changed since the chat request went");
+                return Ok(None);
+            }
+            match made_for
                 .after_unauthorized(access.bearer.as_deref(), renewed)
                 .await
             {
+                Unauthorized::AskAgain(_) if !still_asked(&link) => {
+                    info!(
+                        "The Sharplight server or its sign-in changed during the renewal; \
+                         the renewed token goes nowhere"
+                    );
+                    Ok(None)
+                }
                 Unauthorized::AskAgain(token) => Ok(Some(ChatAccess {
                     bearer: Some(token),
                     ..access
@@ -1987,16 +2013,24 @@ pub fn answered_by(response: &reqwest::Response) -> Answered {
 /// or `511 Network Authentication Required`. A Sharplight server answers
 /// its API in JSON, its refusals too.
 pub fn in_between(response: &reqwest::Response) -> bool {
-    response.status().as_u16() == 511
-        || response
+    in_between_by(
+        response.status().as_u16(),
+        response
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|kind| {
-                kind.trim_start()
-                    .get(..9)
-                    .is_some_and(|start| start.eq_ignore_ascii_case("text/html"))
-            })
+            .and_then(|value| value.to_str().ok()),
+    )
+}
+
+/// [`in_between`] by an answer's status and its `Content-Type`, for a
+/// client other than reqwest (the live words' WebSocket handshake).
+pub(crate) fn in_between_by(status: u16, content_type: Option<&str>) -> bool {
+    status == 511
+        || content_type.is_some_and(|kind| {
+            kind.trim_start()
+                .get(..9)
+                .is_some_and(|start| start.eq_ignore_ascii_case("text/html"))
+        })
 }
 
 /// The map at `address`, without the app's key: it is no part of the API.

@@ -26,7 +26,7 @@
 use super::*;
 use crate::sharplight_client::stub::{Answer, Stub};
 use crate::sharplight_client::{
-    keep_offer_in, BearerFault, BearerFuture, BearerSource, EndFuture, Rhythm, SharplightClient,
+    keep_offer_in, BearerFault, BearerFuture, BearerSource, Rhythm, SharplightClient,
     SharplightTarget, MODELS_LIMIT,
 };
 use danywhere_core::server_choice::ChosenServer;
@@ -93,10 +93,6 @@ impl BearerSource for TokenNeverComes {
     /// No renewal of its own: the next token it gives.
     fn renew_refused(&self, _token: &str) -> BearerFuture<'_> {
         self.bearer()
-    }
-
-    fn refused_again(&self, _token: &str) -> EndFuture<'_> {
-        Box::pin(async {})
     }
 }
 
