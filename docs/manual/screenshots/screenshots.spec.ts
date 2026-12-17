@@ -97,9 +97,10 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  // The first three of the six factory ends: the two with the hold
-  // shortcuts' combinations, then the one that starts a paragraph.
-  { name: "end-shortcuts", groupTitleKey: "settings.endKeys.title", rows: 3 },
+  // The group End Shortcuts with its one factory end, ⌃ Space tapped again,
+  // which post-processes (the chapter "Start, hold, instruction and end
+  // shortcuts").
+  { name: "end-shortcuts", groupTitleKey: "settings.endKeys.title" },
   // The card Instruction Shortcuts with its one factory entry, ⇥ (the
   // chapter "The spoken instruction").
   {
@@ -573,6 +574,49 @@ const fontsOfShot = async (page: Page): Promise<string[]> => {
   }
 };
 
+/** Characters Inter lacks, each drawn in the shot with a glyph Inter has,
+ * at a size of the line's: the separator between an end's steps, "▸"
+ * (U+25B8, `settings.endKeys.words.separator`), as Inter's "►" (U+25BA) at
+ * the small triangle's size. No open font among the dependencies has "▸",
+ * and the system's would end up in the picture. */
+const STAND_INS: { from: string; to: string; style: string }[] = [
+  {
+    from: "\u25B8",
+    to: "\u25BA",
+    style: "font-size: 0.6em; vertical-align: 0.12em",
+  },
+];
+
+/** Puts `STAND_INS` in place in the shot's text, once it is still. */
+const useStandIns = async (page: Page): Promise<void> => {
+  await page.evaluate(
+    ({ selector, standIns }) => {
+      for (const shot of document.querySelectorAll(selector)) {
+        const walker = document.createTreeWalker(shot, NodeFilter.SHOW_TEXT);
+        const nodes: Text[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          nodes.push(node as Text);
+        }
+        for (const node of nodes) {
+          const text = node.textContent ?? "";
+          const standIn = standIns.find(({ from }) => text.includes(from));
+          if (!standIn) continue;
+          const parts = text.split(standIn.from);
+          const replacement = parts.flatMap((part, index) => {
+            if (index === 0) return [document.createTextNode(part)];
+            const glyph = document.createElement("span");
+            glyph.textContent = standIn.to;
+            glyph.setAttribute("style", standIn.style);
+            return [glyph, document.createTextNode(part)];
+          });
+          node.replaceWith(...replacement);
+        }
+      }
+    },
+    { selector: SHOT_SELECTOR, standIns: STAND_INS },
+  );
+};
+
 /** Merges cairo's identical clip paths into one each (it writes one per
  * use), pointing every reference at the one kept. */
 const mergeClipPaths = (svg: string): string => {
@@ -687,6 +731,7 @@ for (const language of LANGUAGES_MADE) {
           shot.rows,
           setting,
         );
+        await useStandIns(page);
         // Open fonts only, on any machine (`boot.ts`).
         const fonts = await fontsOfShot(page);
         expect(fonts).toContain("Inter");

@@ -14,7 +14,7 @@ Transformer la parole en texte est un travail lourd pour un ordinateur, et un pe
 
 Il vous faut une adresse et une clé d'accès fournies par quelqu'un qui exploite un serveur DanyWhere. Les deux vont dans une page des paramètres, et rien d'autre ne change : vos profils, vos modèles vocaux et vos prompts restent les vôtres.
 
-Vos modèles vocaux restent eux aussi sur cet ordinateur. Le serveur transcrit avec le modèle que vous avez choisi, s'il le propose, et cet ordinateur prend le relais avec le même modèle quand le serveur ne peut pas. Un modèle vocal doit donc être téléchargé ici avant que vous dictiez avec lui, avec un serveur comme sans.
+Vos modèles vocaux restent eux aussi sur cet ordinateur. Le serveur transcrit avec le modèle que vous avez choisi, s'il le propose, et cet ordinateur prend le relais avec le même modèle quand le serveur ne peut pas. Un modèle vocal doit donc être téléchargé ici avant que vous dictiez avec lui, avec un serveur comme sans ; seulement avec le serveur de DanyWhere, choisi pendant la configuration, vous dictez avec un modèle du serveur qui n'est pas sur cet ordinateur, et quand le serveur ne peut pas, l'enregistrement attend dans l'Historique.
 
 ## Saisir le serveur
 
@@ -75,7 +75,7 @@ Tout ce chapitre vaut aussi pour un serveur Sharplight, avec ces différences :
 - **Connecté à …** nomme l'hôte du serveur, sans version.
 - Quand le serveur est occupé, la page dit **Le serveur est occupé pour le moment. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.**
 - Les listes de mots et **Traduire en anglais** ne passent qu'avec Whisper.
-- Un serveur Sharplight post-traite avec ses propres modèles, comme le décrit la section suivante. Il ne transmet rien à votre fournisseur : **Le fournisseur défini dans le profil, via le serveur** n'est donc pas proposé.
+- Un serveur Sharplight post-traite avec ses propres modèles, comme le décrit la section suivante. Dès qu'il vous donne accès, DanyWhere y choisit Gemma 4 26B, ou son premier modèle, sauf si vous avez choisi vous-même. Il ne transmet rien à votre fournisseur : **Le fournisseur défini dans le profil, via le serveur** n'est donc pas proposé.
 
 Une adresse qui commence par `http://` n'est pas chiffrée. Utilisez `https://` ou un VPN.
 
@@ -87,7 +87,7 @@ Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**
 
 | Choix | Qui post-traite | Ce qui quitte cet ordinateur |
 |---|---|---|
-| **Le fournisseur défini dans le profil, depuis cet ordinateur** | Votre propre fournisseur, comme sans serveur. C'est le réglage d'usine. | La dictée part vers votre fournisseur. |
+| **Le fournisseur défini dans le profil, depuis cet ordinateur** | Votre propre fournisseur, comme sans serveur. C'est le réglage d'usine, sauf avec un serveur Sharplight (voir plus haut). | La dictée part vers votre fournisseur. |
 | Un modèle du serveur, affiché comme **… sur le serveur** | Le serveur, avec ce modèle, dans tous les profils. | La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit. |
 | **Le fournisseur défini dans le profil, via le serveur** | Votre propre fournisseur, interrogé par le serveur. | La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur. |
 

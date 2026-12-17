@@ -31,6 +31,10 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     // Sharp previews (MANUAL_SCREENSHOTS_PREVIEW); the SVGs don't depend on it.
     deviceScaleFactor: 2,
+    // Glyphs at their fractional advances, as on a Mac: Chromium on Linux
+    // otherwise rounds them to whole pixels, and the text runs wider than in
+    // the pictures made on a Mac.
+    launchOptions: { args: ["--font-render-hinting=none"] },
   },
   webServer: {
     command: "bunx vite --config docs/manual/screenshots/vite.config.ts",

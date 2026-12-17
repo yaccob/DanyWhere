@@ -64,6 +64,8 @@ const EXAMPLE_SERVER: {
     text_models: [],
     post_process_models: [],
     post_process_forwards: [],
+    speech_models: null,
+    reason: null,
   },
 };
 
@@ -79,18 +81,19 @@ export const EXAMPLE_APPLICATIONS: ApplicationInfo[] = [
 ];
 
 /** macOS's factory start shortcut: ⌃ Space (`factory_start_keys_on` in
- * `src-tauri/src/start_keys.rs`). */
+ * `src-tauri/crates/danywhere-core/src/start_keys.rs`). */
 const factoryStartKeys = (): StartKey[] => [
   { id: "start", shortcut: "ctrl+space" },
 ];
 
 /** The id of the factory hold shortcut ⌃ Space (`HOLD_SPACE_ID` in
- * `src-tauri/src/start_keys.rs`). */
+ * `src-tauri/crates/danywhere-core/src/start_keys.rs`). */
 const HOLD_SPACE_ID = "hold_space";
 
-/** macOS's factory hold shortcuts, unnamed, so they show "⌃ Space held":
- * ⌃ Space appends a space, ⌃⇧ Space nothing, both with "Send Context"
- * (`factory_hold_keys_on` in `src-tauri/src/start_keys.rs`). */
+/** macOS's factory hold shortcut, unnamed, so it shows "⌃ Space held": ⌃
+ * Space appends a space and inserts at once, with "Send Context"
+ * (`factory_hold_keys_on` in
+ * `src-tauri/crates/danywhere-core/src/start_keys.rs`). */
 const factoryHoldKeys = (): EndKey[] => [
   {
     id: HOLD_SPACE_ID,
@@ -98,19 +101,15 @@ const factoryHoldKeys = (): EndKey[] => [
     shortcut: "ctrl+space",
     append_text: " ",
     send_context: true,
-  },
-  {
-    id: "hold_no_space",
-    name: "",
-    shortcut: "ctrl+shift+space",
-    append_text: "",
-    send_context: true,
+    post_processes: false,
+    prompt_id: "",
+    send_collected_context: true,
   },
 ];
 
 /** macOS's factory instruction shortcut ⇥, unnamed (so named "⇥"), appending a
  * space, with "Send Context" (`factory_instruction_keys_on` in
- * `src-tauri/src/instruction_keys.rs`). */
+ * `src-tauri/crates/danywhere-core/src/instruction_keys.rs`). */
 const factoryInstructionKeys = (): EndKey[] => [
   {
     id: "instruction_tab",
@@ -118,6 +117,9 @@ const factoryInstructionKeys = (): EndKey[] => [
     shortcut: "tab",
     append_text: " ",
     send_context: true,
+    post_processes: false,
+    prompt_id: "",
+    send_collected_context: true,
   },
 ];
 
@@ -151,57 +153,22 @@ export const EXAMPLE_PROFILES: ProfileSpec[] = [
   },
 ];
 
-/** The locale files, for the factory end shortcuts' names. */
-const LOCALES = import.meta.glob<{ default: Record<string, unknown> }>(
-  "../../../src/i18n/locales/*/translation.json",
-  { eager: true },
-);
-
-const localeOf = (language: string): Record<string, unknown> => {
-  const entry = Object.entries(LOCALES).find(([path]) =>
-    path.endsWith(`/locales/${language}/translation.json`),
-  );
-  if (!entry) throw new Error(`no locale file for ${language}`);
-  return entry[1].default;
-};
-
-type FactoryNames = Record<
-  "space" | "noSpace" | "paragraph" | "line" | "enter" | "shiftEnter",
-  string
->;
-
-/** `settings.endKeys.factoryNames` of a locale, English where it lacks one,
- * as build.rs gives the tray (`FactoryEndNames::for_locale`). */
-const factoryNames = (language: string): FactoryNames => {
-  const of = (tree: Record<string, unknown>) =>
-    ((tree.settings as Record<string, Record<string, unknown>> | undefined)
-      ?.endKeys?.factoryNames ?? {}) as Partial<FactoryNames>;
-  return { ...(of(localeOf("en")) as FactoryNames), ...of(localeOf(language)) };
-};
-
-/** macOS's six factory end shortcuts, named in `language` by what they do,
- * all with "Send Context": `MACOS_SIX` and `factory_end_keys_on` in
- * `src-tauri/src/end_keys.rs` (user, 2026-11-26, variant b; ↩ sends and ⌥↩
- * appends a paragraph since 22:35 that day). Keep the two in step. */
-export const factoryEndKeys = (language: string): EndKey[] => {
-  const names = factoryNames(language);
-  // (id, combination, Append, name)
-  const ends: [string, string, string, string][] = [
-    ["direct_space", "ctrl+space", " ", names.space],
-    ["direct_no_space", "ctrl+shift+space", "", names.noSpace],
-    ["direct_paragraph", "option+return", "\\n\\n", names.paragraph],
-    ["direct_line", "option+shift+return", "\\n", names.line],
-    ["direct_enter", "return", "{Enter}", names.enter],
-    ["direct_shift_enter", "shift+return", "{Shift+Enter}", names.shiftEnter],
-  ];
-  return ends.map(([id, shortcut, append_text, name]) => ({
-    id,
-    name,
-    shortcut,
-    append_text,
+/** macOS's factory end shortcut, unnamed (so named "⌃ Space"): a second
+ * tap of the start shortcut ⌃ Space post-processes and appends a space, with
+ * "Send Context" (`factory_end_keys_on` in
+ * `src-tauri/crates/danywhere-core/src/end_keys.rs`). Keep the two in step. */
+export const factoryEndKeys = (): EndKey[] => [
+  {
+    id: "press",
+    name: "",
+    shortcut: "ctrl+space",
+    append_text: " ",
     send_context: true,
-  }));
-};
+    post_processes: true,
+    prompt_id: "",
+    send_collected_context: true,
+  },
+];
 
 /** Post-processing set up with a made-up provider and model, so the pages
  * show the instruction shortcuts as taken (the manual explains them). */
@@ -314,7 +281,7 @@ export const freshMacSettings = (
       start_keys: factoryStartKeys(),
       hold_keys: factoryHoldKeys(),
       instruction_keys: factoryInstructionKeys(),
-      end_keys: factoryEndKeys(language),
+      end_keys: factoryEndKeys(),
     },
     app: {
       app_language: language,
@@ -382,6 +349,7 @@ const examplePieces = (language: string): CollectedContext => {
     taken_at_ms: at(minutes),
     chars: [...text].length,
     role,
+    disabled: false,
   });
   const text = [
     piece("a1b2c3d4e5f60718", texts.reply, "text", "Mail", null, 3),
