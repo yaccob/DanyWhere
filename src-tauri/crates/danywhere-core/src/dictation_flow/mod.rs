@@ -59,6 +59,7 @@ pub mod nothing_back;
 pub mod ports;
 // DanyWhere: the text pieces a dictation took, until it is over.
 mod into_field;
+mod only_own_sound;
 mod spoken_parts;
 mod text_pieces;
 use text_pieces::pieces_outcome;
@@ -66,7 +67,7 @@ mod way;
 pub(crate) use text_pieces::PiecesHeld;
 use way::delivery_way;
 
-use in_progress::{DictationInProgress, DictationNote, InProgressStage};
+use in_progress::{in_progress_from_now, DictationInProgress, DictationNote, InProgressStage};
 use ports::{Deliver, DictationPorts, History, InProgress, Overlay, Recording, Report, Session};
 
 /// How a dictation ended.
@@ -345,16 +346,17 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
     }
 
     let stop_recording_time = Instant::now();
-    if let Some(Recording {
-        samples,
-        // Read now: by the time transcribing ends, another take may
-        // have replaced it.
-        input_silent,
-        // DanyWhere: where its text pieces lie in it.
-        timeline,
-        ..
-    }) = ports.stop_recording(&binding_id)
-    {
+    if let Some(recording) = ports.stop_recording(&binding_id) {
+        let only_own_sound = only_own_sound::heard(&ports, &recording, &snapshot.settings);
+        let Recording {
+            samples,
+            // Read now: by the time transcribing ends, another take may
+            // have replaced it.
+            input_silent,
+            // DanyWhere: where its text pieces lie in it.
+            timeline,
+            ..
+        } = recording;
         // DanyWhere: read now, as `input_silent` is.
         let recording_fault = ports.recording_fault();
         debug!(
@@ -412,15 +414,19 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                 &samples,
                 &timeline,
             );
-            let (transcription_result, spoken) = spoken_parts::transcribe(
-                &ports,
-                samples,
-                &planned,
-                snapshot.recording_began_ms,
-                &snapshot.settings,
-                (snapshot.transcribed_with_end_values, true),
-                &|| ports.cancelled(),
-            );
+            let (transcription_result, spoken) = if only_own_sound {
+                only_own_sound::pause(&ports, &planned, snapshot.recording_began_ms)
+            } else {
+                spoken_parts::transcribe(
+                    &ports,
+                    samples,
+                    &planned,
+                    snapshot.recording_began_ms,
+                    &snapshot.settings,
+                    (snapshot.transcribed_with_end_values, true),
+                    &|| ports.cancelled(),
+                )
+            };
 
             // Await the saved and verified recording
             let wav_saved = recording_saved(saving).await;
@@ -508,14 +514,6 @@ async fn recording_saved(saving: RecordingSave) -> Result<(), String> {
             Err(e.to_string())
         }
     }
-}
-
-/// DanyWhere: shows the dictation whose recording `file_name` ended now on
-/// History's page, being transcribed (`in_progress`).
-fn in_progress_from_now<P: InProgress>(ports: &P, file_name: &str) -> DictationInProgress {
-    let recorded = DictationInProgress::recorded(file_name, chrono::Utc::now().timestamp());
-    ports.show_in_progress(&recorded);
-    recorded
 }
 
 /// A dictation's transcription, with what the rest of its end needs.

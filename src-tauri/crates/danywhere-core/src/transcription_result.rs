@@ -28,6 +28,18 @@ pub struct Transcription {
 }
 
 impl Transcription {
+    /// DanyWhere: no audio was run: no text, no language, no model.
+    pub fn nothing() -> Self {
+        Self {
+            text: String::new(),
+            language: None,
+            word_replacements: Vec::new(),
+            model_id: None,
+            takes_vocabulary: false,
+            server: None,
+        }
+    }
+
     /// DanyWhere: the runs of a recording cut into `parts` for its text
     /// pieces (`piece_cuts`) as one transcription: the text is what
     /// was spoken, the parts' texts joined with a space, as one dictation

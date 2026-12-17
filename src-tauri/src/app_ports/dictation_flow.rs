@@ -125,6 +125,10 @@ impl Transcribe for AppPorts {
         self.tm.cancel_stream();
     }
 
+    fn drop_live(&self) -> Option<danywhere_core::history_versions::StepServer> {
+        self.tm.drop_live()
+    }
+
     fn transcribe(
         &self,
         samples: Vec<f32>,
@@ -154,6 +158,7 @@ impl Transcribe for AppPorts {
         &self,
         samples: &[f32],
         sound: danywhere_core::sound_type::SoundType,
+        place: danywhere_core::dictation_flow::ports::OwnSoundPlace,
         settings: &AppSettings,
     ) -> Option<usize> {
         let played = danywhere_audio::audio_feedback::played_samples(
@@ -161,7 +166,7 @@ impl Transcribe for AppPorts {
             settings,
             sound,
         )?;
-        danywhere_audio::own_sound::voice_of(samples, &played)
+        danywhere_audio::own_sound::voice_of(samples, &played, place)
     }
 
     fn own_sound_ms(
