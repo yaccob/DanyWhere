@@ -19,6 +19,10 @@
     "/bindings/cycle_word_list/description": {
       "now": "Switches to the next profile.",
       "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
+    },
+    "/bindings/copy_last_transcript/default_binding": {
+      "now": "",
+      "why": "Linux reads a selection on request now (selection_request::reads_on_request): \"Add to Context\" has Alt+Shift+C out of the box there and \"End Without Inserting\" none; the factory combination is the app's, the keys the person set stay (context_keys::migrate)"
     }
   },
   "gone": {

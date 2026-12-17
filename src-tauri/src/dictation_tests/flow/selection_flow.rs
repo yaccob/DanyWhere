@@ -444,6 +444,8 @@ fn an_instruction_alone_with_nothing_to_work_on_says_so_and_names_the_key_that_a
                     Event::Raise(gave_no_text(serde_json::json!({
                         "reason": "nothing-to-work-on",
                         "key": add_key,
+                        // Whether this system adds a piece at all.
+                        "can_add": danywhere_core::settings::system_reads_selection(),
                     }))),
                     Event::Complete(TranscriptionOutcome::Empty, SAID),
                     Event::Finished,
@@ -501,6 +503,8 @@ fn pieces_the_end_does_not_send_leave_nothing_to_work_on() {
         vec![gave_no_text(serde_json::json!({
             "reason": "nothing-to-work-on",
             "key": "ctrl+shift+c",
+            // Whether this system adds a piece at all.
+            "can_add": danywhere_core::settings::system_reads_selection(),
         }))],
         "{events:#?}"
     );

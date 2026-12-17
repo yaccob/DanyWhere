@@ -1044,6 +1044,7 @@ async fn finish_transcribed<P: DictationPorts>(
                             == crate::post_process_failure::FailureReason::ImplausibleReply
                     }),
                 &snapshot.settings,
+                crate::settings::system_reads_selection(),
             );
             log::info!("The spoken instruction alone got nothing back ({said:?}).");
             ports.discard_selection();

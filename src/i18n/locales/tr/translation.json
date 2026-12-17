@@ -673,7 +673,8 @@
           "set": "Kısayol ayarlanamadı: {{error}}"
         },
         "noKeys": "Yok",
-        "notOnThisSystem": "Bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor."
+        "notOnThisSystem": "Bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
+        "notInThisSession": "Bu masaüstü oturumunda çalışmıyor: oturum, DanyWhere'in vurgulanan metni okumasına izin vermiyor (Wayland altında GNOME)."
       },
       "language": {
         "title": "Dil",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
+      "notInThisSession": "Parça eklemek bu masaüstü oturumunda çalışmıyor: oturum, DanyWhere'in vurguladığınız metni okumasına izin vermiyor. Wayland altında GNOME'da durum böyle; X11 altında ve KDE Plasma, Sway ile diğer Wayland masaüstlerinde çalışır.",
+      "linuxPrimary": "Linux'ta ekleme, en son vurguladığınız metni alır. Wayland altında bu metnin hangi uygulamadan geldiği anlaşılamaz: Hariç tutulan uygulamalar orada geçerli değildir ve yalnızca DanyWhere'in kendi penceresindeki seçim onun kendisi olarak tanınır. Parola yöneticinizin kopyaladığı bir parola asla alınmaz.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2926,7 +2929,8 @@
       "unavailable": "Parça ekleme burada henüz yok",
       "reading": "Seçim okunuyor …",
       "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti",
-      "noPrimarySelection": "Hiçbir şey okunamadı: bu masaüstü DanyWhere'in seçimi okumasına izin vermiyor",
+      "noPrimarySelection": "Hiçbir şey eklenmedi: bu masaüstü hiçbir uygulamanın seçimi okumasına izin vermiyor; yalnızca bir X11 oturumu veya başka bir masaüstü işe yarar",
+      "markedSecret": "Hiçbir şey eklenmedi: bir parola yöneticisi seçimi parola olarak işaretledi",
       "alreadyAdded": "Yeniden eklenmedi: bu metin zaten en yeni parça",
       "removedFromTextApp": "Metinden kaldırıldı ({{app}}): {{chars}} · {{pieces}} kaldı",
       "removedFromText": "Metinden kaldırıldı: {{chars}} · {{pieces}} kaldı",

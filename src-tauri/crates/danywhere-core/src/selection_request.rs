@@ -58,6 +58,10 @@ pub enum NoSelection {
     /// compositor without the primary selection or data-control,
     /// [`primary`]).
     NoPrimarySelection,
+    /// The selection, or the clipboard in its place, carries a password
+    /// manager's mark (`x-kde-passwordManagerHint: secret`, [`primary`]):
+    /// its text isn't read.
+    MarkedSecret,
 }
 
 /// What a request for the selection came to.
@@ -104,12 +108,12 @@ pub const ANSWER_LIMIT_MS: u64 = 6500;
 /// (`context_keys`), the settings and the first setup. Where it is no, the
 /// platform's [`SelectionOnRequest`] answers every request with
 /// [`NoSelection::Unavailable`] (`danywhere-platform`'s `selected_text`,
-/// whose test holds the two together). macOS reads through Accessibility;
-/// Windows reads nothing yet. Linux could take the primary selection
-/// ([`primary`]), but isn't asked yet: a password manager puts a copied
-/// password there too, and nothing tells it apart so far.
+/// whose test holds the two together). macOS reads through Accessibility,
+/// Linux takes the primary selection, on X11 and Wayland alike
+/// ([`primary`], which leaves out a password a password manager marked);
+/// Windows reads nothing yet.
 pub const fn reads_on_request(platform: KeyPlatform) -> bool {
-    matches!(platform, KeyPlatform::Macos)
+    matches!(platform, KeyPlatform::Macos | KeyPlatform::Linux)
 }
 
 /// A system that reads nothing: the answer is always
@@ -127,10 +131,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_macos_reads_a_selection_on_request() {
+    fn macos_and_linux_read_a_selection_on_request() {
         assert!(reads_on_request(KeyPlatform::Macos));
+        assert!(reads_on_request(KeyPlatform::Linux));
         assert!(!reads_on_request(KeyPlatform::Windows));
-        assert!(!reads_on_request(KeyPlatform::Linux));
     }
 
     #[test]

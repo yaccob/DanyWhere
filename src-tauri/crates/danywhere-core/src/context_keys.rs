@@ -9,7 +9,7 @@
 //! keys. A store from before gets the two once ([`migrate_clear_keys`]).
 //!
 //! Where a selection can be read on request
-//! ([`crate::selection_request::reads_on_request`]: macOS), "Add to
+//! ([`crate::selection_request::reads_on_request`]: macOS and Linux), "Add to
 //! Context" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
 //! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧T (T for
 //! text) or Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace,
@@ -120,8 +120,8 @@ pub fn factory_add_keys(platform: KeyPlatform) -> String {
 }
 
 /// "Add to Text"'s combination out of the box: T for text on macOS (⌃⇧T);
-/// Windows and Linux keep Alt+Shift+X until collecting is switched on
-/// there.
+/// Windows and Linux keep Alt+Shift+X, which the builds before had there
+/// (and Linux kept, without a combination, until it read a selection).
 pub fn factory_add_text_keys(platform: KeyPlatform) -> String {
     match platform {
         KeyPlatform::Macos => "ctrl+shift+t".to_string(),

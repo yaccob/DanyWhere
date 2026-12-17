@@ -54,6 +54,9 @@ pub enum NotTaken {
     AppChanged,
     /// The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
     NoPrimarySelection,
+    /// A password manager marked the selection as a password
+    /// (`NoSelection::MarkedSecret`).
+    MarkedSecret,
     /// The text is the newest piece already, from a reader whose
     /// selections may be old (`SelectionOnRequest::keeps_old_selections`).
     AlreadyAdded,
@@ -71,6 +74,7 @@ impl From<NoSelection> for NotTaken {
             NoSelection::Unavailable => Self::Unavailable,
             NoSelection::AppChanged => Self::AppChanged,
             NoSelection::NoPrimarySelection => Self::NoPrimarySelection,
+            NoSelection::MarkedSecret => Self::MarkedSecret,
         }
     }
 }

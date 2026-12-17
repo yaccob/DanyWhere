@@ -32,6 +32,21 @@ pub fn get_selection_on_request() -> bool {
     danywhere_core::settings::system_reads_selection()
 }
 
+/// DanyWhere's own window has `text` selected now. Linux's primary
+/// selection on Wayland names no owner, so this is how a request for "Add
+/// to Text" or "Add to Context" tells a selection in this window from
+/// another program's (`danywhere_platform::selected_text::OwnWindowSelection`).
+/// Kept as a hash; never logged.
+#[tauri::command]
+#[specta::specta]
+pub fn note_own_selection(app: AppHandle, text: String) {
+    if let Some(reader) =
+        app.try_state::<Arc<danywhere_platform::selected_text::RequestedSelection>>()
+    {
+        reader.note_own_window_selection(&text);
+    }
+}
+
 /// Both collections, each in its order, with their tallies and why the
 /// file couldn't be used, if it couldn't.
 #[tauri::command]

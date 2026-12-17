@@ -15,6 +15,7 @@ const REASON_KEYS: Record<NotTaken, string> = {
   unavailable: "overlay.collected.unavailable",
   app_changed: "overlay.collected.appChanged",
   no_primary_selection: "overlay.collected.noPrimarySelection",
+  marked_secret: "overlay.collected.markedSecret",
   already_added: "overlay.collected.alreadyAdded",
 };
 

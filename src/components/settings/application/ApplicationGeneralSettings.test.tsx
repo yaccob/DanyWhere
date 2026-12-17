@@ -292,6 +292,39 @@ describe("where no selection can be read", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  // Linux in a session without a primary selection to read (GNOME under
+  // Wayland): the reason names the session.
+  test("on Linux the reason is the desktop session's", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("linux");
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            copy_last_transcript: binding(
+              "copy_last_transcript",
+              "alt+shift+c",
+            ),
+            add_collected_context: binding("add_collected_context", "", {
+              default_binding: "",
+            }),
+          },
+        } as never,
+      }),
+    });
+    for (const name of PIECE_NAMES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, true]);
+    }
+    const session =
+      "Doesn't work in this desktop session: it doesn't let DanyWhere read the highlighted text (GNOME under Wayland).";
+    expect(visibleTexts().filter((text) => text === session)).toHaveLength(
+      PIECE_NAMES.length,
+    );
+    expect(visibleTexts()).not.toContain(NOT_HERE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("keys given by hand stay and show, switched off", async () => {
     mockCommand("getSelectionOnRequest", async () => false);
     setOsType("windows");

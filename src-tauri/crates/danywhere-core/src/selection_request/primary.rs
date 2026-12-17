@@ -7,30 +7,49 @@
 //! **What the primary selection can tell.** On X11 it has an owner, a
 //! window of the program that holds it, whose process can be asked
 //! (X-Resource), and the time it was taken; on Wayland nothing but its
-//! text. Neither says whether the person still sees it highlighted: it
-//! stays after a click elsewhere, until another text is highlighted. So the
-//! rule takes it as it is and says right after the press what it took (the
-//! application where it is known, and the length), and the same text as the
-//! newest piece isn't added again without saying so
-//! (`NotTaken::AlreadyAdded`, decided where the collection is,
-//! `context_keys::press`, for a reader whose
+//! text and the types it is offered as. Neither says whether the person
+//! still sees it highlighted: it stays after a click elsewhere, until
+//! another text is highlighted. So the rule takes it as it is and says
+//! right after the press what it took (the application where it is known,
+//! and the length), and the same text as the newest piece isn't added
+//! again without saying so (`NotTaken::AlreadyAdded`, decided where the
+//! collection is, `context_keys::press`, for a reader whose
 //! [`SelectionOnRequest::keeps_old_selections`](super::SelectionOnRequest::keeps_old_selections)).
+//!
+//! **Never a password.** A password manager that copies a password puts it
+//! into the primary selection too, and marks it with KDE's type
+//! `x-kde-passwordManagerHint` with the value `secret` (KeePassXC, among
+//! others). The platform asks for the offered types first and doesn't read
+//! the text of a selection, or a clipboard, that carries the mark
+//! ([`PrimaryRead::Secret`], [`ClipboardSince::Secret`]): the answer is
+//! [`NoSelection::MarkedSecret`].
 //!
 //! **Never DanyWhere's own text.** DanyWhere writes a dictation there for
 //! Shift+Insert and puts the earlier text back afterwards
-//! (`danywhere_platform::primary_selection`); whatever it wrote last is no
-//! selection ([`PrimaryPort::own_text`]): "nothing selected". A selection
-//! in DanyWhere's own window is DanyWhere's (`OwnApp`).
+//! (`danywhere_platform::primary_selection`). The dictation is no
+//! selection: "nothing selected". What it put back is the person's
+//! selection still, from the program it came from ([`Written::PutBack`]).
+//! What DanyWhere wrote is compared only where the owner isn't known to be
+//! another program ([`OwnerProcess::Other`]): a text the person selected
+//! in another program is theirs, also where it is the dictation's.
+//!
+//! **DanyWhere's own window.** A selection there is DanyWhere's
+//! (`OwnApp`): on X11 by its owner's process; on Wayland, which names no
+//! owner, by the window's own word of what is selected in it
+//! ([`PrimaryPort::own_window_selected`]). The applications excluded from
+//! context can be told only where the owner is named (X11 with a window
+//! manager); on Wayland a selection in an excluded application is taken,
+//! which the page "Pieces" and the manual say.
 //!
 //! **Where there is none to read.** A Wayland compositor without the
 //! primary selection, or without the data-control protocol a program needs
 //! to read it without a window in front of its own (GNOME's Mutter), gives
 //! [`PrimaryRead::NotOffered`]. Then the clipboard is taken instead only
 //! where it is certain that another program put it there since the last
-//! piece ([`ClipboardSince::Others`]); where that can't be told, nothing is
-//! taken and the answer says that nothing could be read
-//! (`NoSelection::NoPrimarySelection`). DanyWhere never presses a key to
-//! copy.
+//! piece ([`ClipboardSince::Others`]) and it carries no password's mark;
+//! where that can't be told, nothing is taken and the answer says that
+//! nothing could be read (`NoSelection::NoPrimarySelection`). DanyWhere
+//! never presses a key to copy.
 //!
 //! **Time.** The platform's read ends after [`READ_LIMIT`] whatever the
 //! selection's owner does; it runs on the thread of the collected context's
@@ -47,11 +66,24 @@ use crate::dictation_context;
 /// hangs costs no more than this.
 pub const READ_LIMIT: Duration = Duration::from_millis(500);
 
+/// Whose process holds the selection, as far as the system tells.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OwnerProcess {
+    /// The system doesn't say (Wayland; X11 without X-Resource and
+    /// `_NET_WM_PID`, or a program on another machine).
+    #[default]
+    Unknown,
+    /// DanyWhere's own process.
+    DanyWhere,
+    /// Another program's.
+    Other,
+}
+
 /// The program a selection came from, as far as the system tells.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Owner {
-    /// The selection belongs to DanyWhere's own process.
-    pub own_process: bool,
+    /// Whose process it is.
+    pub process: OwnerProcess,
     /// The application's name, where known.
     pub app_name: Option<String>,
     /// The application's identifier (X11: its `WM_CLASS` class), where
@@ -65,7 +97,7 @@ pub struct Owner {
 impl std::fmt::Debug for Owner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Owner")
-            .field("own_process", &self.own_process)
+            .field("process", &self.process)
             .field("app_name", &self.app_name)
             .field("app_id", &self.app_id)
             .field(
@@ -81,6 +113,9 @@ impl std::fmt::Debug for Owner {
 pub enum PrimaryRead {
     /// Its text, whole, with its owner as far as known.
     Text { text: String, owner: Owner },
+    /// Its owner offers it with a password manager's mark
+    /// (`x-kde-passwordManagerHint: secret`); its text wasn't read.
+    Secret,
     /// Nobody holds it, or it holds no text.
     Empty,
     /// Its owner didn't hand it over within [`READ_LIMIT`], or the read
@@ -102,6 +137,7 @@ impl std::fmt::Debug for PrimaryRead {
                 .field("chars", &text.chars().count())
                 .field("owner", owner)
                 .finish(),
+            Self::Secret => f.write_str("Secret"),
             Self::Empty => f.write_str("Empty"),
             Self::NoAnswer => f.write_str("NoAnswer"),
             Self::NotOffered => f.write_str("NotOffered"),
@@ -115,18 +151,41 @@ impl std::fmt::Debug for PrimaryRead {
 pub enum ClipboardSince {
     /// Another program, certainly: its text.
     Others(String),
+    /// Another program, with a password manager's mark; its text wasn't
+    /// read.
+    Secret,
     /// DanyWhere, or nobody.
     Own,
     /// Can't be told.
     Unknown,
 }
 
+/// What a text in the primary selection is of what DanyWhere wrote there
+/// itself last ([`PrimaryPort::written`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Written {
+    /// Not DanyWhere's: whatever it wrote last is another text, or it
+    /// wrote nothing.
+    Not,
+    /// The dictation DanyWhere put there for Shift+Insert.
+    Dictation,
+    /// The person's selection, which DanyWhere saved before a dictation and
+    /// put back after it, with the owner it had then.
+    PutBack(Owner),
+    /// The same, where it carried a password manager's mark when it was
+    /// saved: put back, it is still a password.
+    PutBackMarked,
+}
+
 /// What the rule needs of the platform.
 pub trait PrimaryPort {
     /// The primary selection now, within [`READ_LIMIT`].
     fn read(&self) -> PrimaryRead;
-    /// Whether `text` is what DanyWhere itself put there last.
-    fn own_text(&self, text: &str) -> bool;
+    /// What `text` is of what DanyWhere itself put there last.
+    fn written(&self, text: &str) -> Written;
+    /// Whether `text` is what DanyWhere's own window has selected, as the
+    /// window told: asked only where the selection's owner isn't named.
+    fn own_window_selected(&self, text: &str) -> bool;
     /// The clipboard, as far as it is certain who put it there. Asked only
     /// where the primary selection is [`PrimaryRead::NotOffered`].
     fn clipboard_since_last_piece(&self) -> ClipboardSince;
@@ -139,6 +198,7 @@ pub fn answer(port: &dyn PrimaryPort, excluded: &[String]) -> SelectionAnswer {
     let no = SelectionAnswer::None;
     let (text, owner) = match port.read() {
         PrimaryRead::Text { text, owner } => (text, owner),
+        PrimaryRead::Secret => return no(MarkedSecret),
         PrimaryRead::Empty => return no(NothingSelected),
         PrimaryRead::NoAnswer => return no(NotGivenAway),
         PrimaryRead::NoDisplay => return no(Unavailable),
@@ -152,14 +212,32 @@ pub fn answer(port: &dyn PrimaryPort, excluded: &[String]) -> SelectionAnswer {
                         window_title: None,
                     })
                 }
+                ClipboardSince::Secret => no(MarkedSecret),
                 _ => no(NoPrimarySelection),
             };
         }
     };
-    if !has_words(&text) || port.own_text(&text) {
+    if !has_words(&text) {
         return no(NothingSelected);
     }
-    if owner.own_process {
+    // Another program's selection is the person's, whatever DanyWhere
+    // wrote: it isn't compared.
+    let owner = if owner.process == OwnerProcess::Other {
+        owner
+    } else {
+        match port.written(&text) {
+            Written::Dictation => return no(NothingSelected),
+            Written::PutBack(before) => before,
+            Written::PutBackMarked => return no(MarkedSecret),
+            Written::Not => owner,
+        }
+    };
+    let own_window = match owner.process {
+        OwnerProcess::DanyWhere => true,
+        OwnerProcess::Unknown => port.own_window_selected(&text),
+        OwnerProcess::Other => false,
+    };
+    if own_window {
         return no(OwnApp);
     }
     let id = owner.app_id.as_deref().unwrap_or_default();
@@ -188,12 +266,15 @@ mod tests {
     use std::cell::Cell;
 
     /// A made-up session: what the primary selection holds, what DanyWhere
-    /// wrote there last and the clipboard; counts the clipboard's asks.
+    /// wrote there last (a dictation, or a selection it put back), what its
+    /// own window has selected and the clipboard; counts the asks.
     struct Session {
         read: PrimaryRead,
-        written: Option<&'static str>,
+        written: Option<(&'static str, Written)>,
+        own_window: Option<&'static str>,
         clipboard: ClipboardSince,
         clipboard_asked: Cell<u32>,
+        written_asked: Cell<u32>,
     }
 
     impl Session {
@@ -201,12 +282,25 @@ mod tests {
             Self {
                 read,
                 written: None,
+                own_window: None,
                 clipboard: ClipboardSince::Unknown,
                 clipboard_asked: Cell::new(0),
+                written_asked: Cell::new(0),
             }
         }
+        /// DanyWhere put the dictation `text` there for Shift+Insert.
         fn wrote(mut self, text: &'static str) -> Self {
-            self.written = Some(text);
+            self.written = Some((text, Written::Dictation));
+            self
+        }
+        /// DanyWhere put the person's `text` back, which `before` held.
+        fn put_back(mut self, text: &'static str, before: Owner) -> Self {
+            self.written = Some((text, Written::PutBack(before)));
+            self
+        }
+        /// DanyWhere's own window has `text` selected.
+        fn own_window(mut self, text: &'static str) -> Self {
+            self.own_window = Some(text);
             self
         }
         fn clipboard(mut self, since: ClipboardSince) -> Self {
@@ -219,8 +313,15 @@ mod tests {
         fn read(&self) -> PrimaryRead {
             self.read.clone()
         }
-        fn own_text(&self, text: &str) -> bool {
-            self.written == Some(text)
+        fn written(&self, text: &str) -> Written {
+            self.written_asked.set(self.written_asked.get() + 1);
+            match &self.written {
+                Some((wrote, what)) if *wrote == text => what.clone(),
+                _ => Written::Not,
+            }
+        }
+        fn own_window_selected(&self, text: &str) -> bool {
+            self.own_window == Some(text)
         }
         fn clipboard_since_last_piece(&self) -> ClipboardSince {
             self.clipboard_asked.set(self.clipboard_asked.get() + 1);
@@ -237,7 +338,7 @@ mod tests {
 
     fn terminal() -> Owner {
         Owner {
-            own_process: false,
+            process: OwnerProcess::Other,
             app_name: Some("kitty".into()),
             app_id: Some("kitty".into()),
             window_title: Some("~/notes".into()),
@@ -297,7 +398,7 @@ mod tests {
         for owner in [
             Owner::default(),
             Owner {
-                own_process: true,
+                process: OwnerProcess::DanyWhere,
                 ..Owner::default()
             },
         ] {
@@ -321,7 +422,7 @@ mod tests {
     #[test]
     fn a_selection_in_danywheres_own_window_is_its_own_app() {
         let own = Owner {
-            own_process: true,
+            process: OwnerProcess::DanyWhere,
             ..Owner::default()
         };
         let session = Session::holding(selected("settings text", own)).wrote("the dictation");
@@ -398,6 +499,121 @@ mod tests {
     fn without_a_display_nothing_is_read() {
         let session = Session::holding(PrimaryRead::NoDisplay);
         assert_eq!(answer(&session, &[]), none(NoSelection::Unavailable));
+    }
+
+    fn danywhere() -> Owner {
+        Owner {
+            process: OwnerProcess::DanyWhere,
+            ..Owner::default()
+        }
+    }
+
+    // Point 1: a password manager's mark is never a piece, and nothing of
+    // the clipboard is asked in its place.
+    #[test]
+    fn a_selection_marked_as_a_password_is_never_taken() {
+        let session =
+            Session::holding(PrimaryRead::Secret).clipboard(ClipboardSince::Others("x".into()));
+        assert_eq!(answer(&session, &[]), none(NoSelection::MarkedSecret));
+        assert_eq!(session.clipboard_asked.get(), 0);
+    }
+
+    // Point 1: the same for the clipboard where it stands in for the
+    // primary selection.
+    #[test]
+    fn a_clipboard_marked_as_a_password_is_never_taken() {
+        let session = Session::holding(PrimaryRead::NotOffered).clipboard(ClipboardSince::Secret);
+        assert_eq!(answer(&session, &[]), none(NoSelection::MarkedSecret));
+    }
+
+    // Point 2: what DanyWhere put back after a dictation is the person's
+    // selection, with the application it came from.
+    #[test]
+    fn a_selection_danywhere_put_back_is_the_persons_again() {
+        for now in [Owner::default(), danywhere()] {
+            let session =
+                Session::holding(selected("Text A", now.clone())).put_back("Text A", terminal());
+            assert_eq!(
+                answer(&session, &[]),
+                SelectionAnswer::Text(NewPiece {
+                    text: "Text A".into(),
+                    app_name: Some("kitty".into()),
+                    app_id: Some("kitty".into()),
+                    window_title: Some("~/notes".into()),
+                }),
+                "{now:?}"
+            );
+        }
+    }
+
+    // Point 2: put back, it keeps what its application was: excluded stays
+    // excluded, DanyWhere's own window stays its own, unknown stays unknown.
+    #[test]
+    fn a_selection_put_back_keeps_its_applications_rules() {
+        let session =
+            Session::holding(selected("Text A", danywhere())).put_back("Text A", terminal());
+        assert_eq!(
+            answer(&session, &["kitty".to_string()]),
+            none(NoSelection::ExcludedApp)
+        );
+        let session =
+            Session::holding(selected("Text A", danywhere())).put_back("Text A", danywhere());
+        assert_eq!(answer(&session, &[]), none(NoSelection::OwnApp));
+        let session = Session::holding(selected("Text A", Owner::default()))
+            .put_back("Text A", Owner::default());
+        assert!(matches!(answer(&session, &[]), SelectionAnswer::Text(_)));
+    }
+
+    // Point 1 with the paste: a password DanyWhere saved and put back
+    // around a dictation is still a password.
+    #[test]
+    fn a_password_put_back_is_still_a_password() {
+        for now in [Owner::default(), danywhere()] {
+            let mut session = Session::holding(selected("hunter2", now.clone()));
+            session.written = Some(("hunter2", Written::PutBackMarked));
+            assert_eq!(
+                answer(&session, &[]),
+                none(NoSelection::MarkedSecret),
+                "{now:?}"
+            );
+        }
+    }
+
+    // Point 2: where the owner is known to be another program, what
+    // DanyWhere wrote isn't compared: the person selected it.
+    #[test]
+    fn another_programs_selection_is_never_compared_with_danywheres_text() {
+        let session =
+            Session::holding(selected("the dictation", terminal())).wrote("the dictation");
+        assert!(matches!(answer(&session, &[]), SelectionAnswer::Text(_)));
+        assert_eq!(session.written_asked.get(), 0);
+    }
+
+    // Point 3: on Wayland, which names no owner, DanyWhere's own window
+    // says what it has selected.
+    #[test]
+    fn an_unnamed_selection_that_danywheres_window_has_selected_is_its_own() {
+        let session = Session::holding(selected("settings text", Owner::default()))
+            .own_window("settings text");
+        assert_eq!(answer(&session, &[]), none(NoSelection::OwnApp));
+        // Another text than the window's is taken.
+        let session =
+            Session::holding(selected("other text", Owner::default())).own_window("settings text");
+        assert!(matches!(answer(&session, &[]), SelectionAnswer::Text(_)));
+        // Where another program is named, the window's word doesn't count.
+        let session =
+            Session::holding(selected("settings text", terminal())).own_window("settings text");
+        assert!(matches!(answer(&session, &[]), SelectionAnswer::Text(_)));
+    }
+
+    // Point 3: without an owner, no excluded application can be told.
+    #[test]
+    fn an_unnamed_selection_is_taken_whatever_is_excluded() {
+        let session = Session::holding(selected("from somewhere", Owner::default()));
+        assert!(matches!(
+            answer(&session, &["kitty".to_string()]),
+            SelectionAnswer::Text(_)
+        ));
     }
 
     #[test]

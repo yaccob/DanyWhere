@@ -124,16 +124,69 @@ pub fn change_count() -> Option<i64> {
     i64::try_from(offer).ok()
 }
 
+/// What a read of the primary selection does with a text that carries a
+/// password manager's mark ([`super::linux_targets::marked_secret`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Marked {
+    /// Reads no such text: [`PrimaryRead::Secret`]. "Add to Text" and
+    /// "Add to Context".
+    Refuse,
+    /// Reads it all the same, saying that it was marked: the paste's
+    /// saving, which puts it back after the dictation.
+    Read,
+}
+
+/// What a read of the primary selection found, and whether its owner
+/// offered it with a password manager's mark.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PrimaryFound {
+    pub read: PrimaryRead,
+    pub marked: bool,
+}
+
+impl PrimaryFound {
+    fn unmarked(read: PrimaryRead) -> Self {
+        Self {
+            read,
+            marked: false,
+        }
+    }
+}
+
 /// The primary selection's text within `budget`, with its owner as far as
 /// the session tells: on Wayland through the data-control protocol
-/// (`wayland::primary`), else on X11 (`x11::primary`).
-pub fn primary(budget: &mut Budget) -> PrimaryRead {
+/// (`wayland::primary`), else on X11 (`x11::primary`). Both ask for the
+/// offered types first, and read no text with a password manager's mark
+/// where `marked` refuses it.
+pub fn primary(budget: &mut Budget, marked: Marked) -> PrimaryFound {
     if crate::utils::is_wayland() {
-        wayland::primary(budget)
+        wayland::primary(budget, marked)
     } else if std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty()) {
-        x11::primary::read(budget)
+        x11::primary::read(budget, marked)
     } else {
-        PrimaryRead::NoDisplay
+        PrimaryFound::unmarked(PrimaryRead::NoDisplay)
+    }
+}
+
+/// Wayland: puts `text` on the primary selection with a password manager's
+/// mark (`wayland::serve_marked_primary`); an error where the compositor
+/// has no data-control for it, or the session isn't Wayland's.
+pub fn serve_marked_primary(text: &str) -> Result<(), String> {
+    if !crate::utils::is_wayland() {
+        return Err("Not a Wayland session".into());
+    }
+    wayland::serve_marked_primary(text)
+}
+
+/// Whether this session has a primary selection a program can read
+/// without a window in front of its own: X11 always, Wayland where the
+/// compositor offers it through data-control (not GNOME's Mutter). Asks the
+/// compositor and waits for its answer; the caller bounds the wait.
+pub fn primary_offered() -> bool {
+    if crate::utils::is_wayland() {
+        wayland::primary_offered()
+    } else {
+        std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty())
     }
 }
 

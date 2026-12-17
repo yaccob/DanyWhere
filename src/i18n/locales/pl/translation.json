@@ -673,7 +673,8 @@
           "set": "Nie udało się ustawić skrótu: {{error}}"
         },
         "noKeys": "Brak",
-        "notOnThisSystem": "W tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu."
+        "notOnThisSystem": "W tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
+        "notInThisSession": "Nie działa w tej sesji pulpitu: nie pozwala ona DanyWhere odczytać zaznaczonego tekstu (GNOME pod Waylandem)."
       },
       "language": {
         "title": "Język",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
+      "notInThisSession": "Dodawanie kawałków nie działa w tej sesji pulpitu: nie pozwala ona DanyWhere odczytać zaznaczonego tekstu. Tak jest w GNOME pod Waylandem; pod X11 oraz w KDE Plasma, Sway i innych środowiskach Wayland to działa.",
+      "linuxPrimary": "W Linuksie dodawanie bierze tekst, który zaznaczono ostatnio. Pod Waylandem nie da się ustalić, z której aplikacji pochodzi ten tekst: Wykluczone aplikacje tam nie działają, a za własne uznawane jest tylko zaznaczenie we własnym oknie DanyWhere. Hasło skopiowane przez menedżera haseł nigdy nie jest brane.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2926,7 +2929,8 @@
       "unavailable": "Dodawanie kawałków nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",
       "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan",
-      "noPrimarySelection": "Nic nie odczytano: ten pulpit nie pozwala DanyWhere odczytać zaznaczenia",
+      "noPrimarySelection": "Nic nie dodano: ten pulpit nie pozwala żadnej aplikacji odczytać zaznaczenia; pomoże tylko sesja X11 lub inny pulpit",
+      "markedSecret": "Nic nie dodano: menedżer haseł oznaczył zaznaczenie jako hasło",
       "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem",
       "removedFromTextApp": "Usunięto z tekstu ({{app}}): {{chars}} · pozostało: {{pieces}}",
       "removedFromText": "Usunięto z tekstu: {{chars}} · pozostało: {{pieces}}",

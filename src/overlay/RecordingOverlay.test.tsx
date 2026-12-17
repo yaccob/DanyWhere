@@ -604,6 +604,7 @@ describe("the collected context's notice", () => {
       "unavailable",
       "app_changed",
       "no_primary_selection",
+      "marked_secret",
       "already_added",
     ];
     const said = new Set<string>();
@@ -630,10 +631,19 @@ describe("the collected context's notice", () => {
     expect(visibleText()).toBe("Reading the selection …");
   });
 
-  test("says when the desktop keeps no selection to read (Linux)", async () => {
+  // GNOME under Wayland: nothing in DanyWhere gets around it, and the
+  // notice names what does.
+  test("says when the desktop keeps no selection to read, and what helps (Linux)", async () => {
     await collected({ kind: "not_taken", reason: "no_primary_selection" });
     expect(visibleText()).toBe(
-      "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "Nothing added: this desktop lets no app read the selection; only an X11 session or another desktop helps",
+    );
+  });
+
+  test("says when a password manager marked the selection (Linux)", async () => {
+    await collected({ kind: "not_taken", reason: "marked_secret" });
+    expect(visibleText()).toBe(
+      "Nothing added: a password manager marked the selection as a password",
     );
   });
 

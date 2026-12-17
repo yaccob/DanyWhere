@@ -200,7 +200,7 @@ fn add_selected_text_has_the_shortcut_copy_last_had_where_a_selection_can_be_rea
     for (platform, keys, reads) in [
         (KeyPlatform::Macos, "ctrl+shift+c", true),
         (KeyPlatform::Windows, "alt+shift+c", false),
-        (KeyPlatform::Linux, "alt+shift+c", false),
+        (KeyPlatform::Linux, "alt+shift+c", true),
     ] {
         let at = format!("{platform:?}");
         assert_eq!(crate::selection_request::reads_on_request(platform), reads);

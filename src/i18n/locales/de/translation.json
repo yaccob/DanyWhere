@@ -673,7 +673,8 @@
           "set": "Tastenkürzel konnte nicht gesetzt werden: {{error}}"
         },
         "noKeys": "Keine",
-        "notOnThisSystem": "Geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen."
+        "notOnThisSystem": "Geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
+        "notInThisSession": "Geht in dieser Desktop-Sitzung nicht: Sie lässt DanyWhere den markierten Text nicht lesen (GNOME unter Wayland)."
       },
       "language": {
         "title": "Sprache",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
       "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
+      "notInThisSession": "Bausteine hinzufügen geht in dieser Desktop-Sitzung nicht: Sie lässt DanyWhere den markierten Text nicht lesen. So ist es bei GNOME unter Wayland; unter X11 und in KDE Plasma, Sway und anderen Wayland-Desktops geht es.",
+      "linuxPrimary": "Unter Linux nimmt das Hinzufügen den Text, den du zuletzt markiert hast. Unter Wayland lässt sich nicht erkennen, aus welcher App dieser Text kommt: Ausgenommene Apps gelten dort nicht, und nur eine Markierung in DanyWheres eigenem Fenster gilt als seine eigene. Ein Passwort, das dein Passwortmanager kopiert hat, wird nie genommen.",
       "setAside": "Deine Bausteine konnten nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Bausteine lässt sich nicht öffnen, daher kann jetzt kein Baustein hinzugefügt werden. „Alle entfernen“ löscht sie.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2926,7 +2929,8 @@
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",
       "appChanged": "Kein Baustein: eine andere App kam nach vorn",
-      "noPrimarySelection": "Kein Baustein: Dieser Desktop lässt DanyWhere die Markierung nicht lesen",
+      "noPrimarySelection": "Nichts hinzugefügt: Dieser Desktop lässt keine App die Markierung lesen; nur eine X11-Sitzung oder ein anderer Desktop hilft",
+      "markedSecret": "Kein Baustein: Ein Passwortmanager hat die Markierung als Passwort gekennzeichnet",
       "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste",
       "removedFromTextApp": "Aus dem Text entfernt ({{app}}): {{chars}} · {{pieces}} übrig",
       "removedFromText": "Aus dem Text entfernt: {{chars}} · {{pieces}} übrig",

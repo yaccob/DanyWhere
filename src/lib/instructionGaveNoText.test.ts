@@ -1,6 +1,8 @@
-// How a text gets into the pieces is said only where DanyWhere reads a
-// selection on request: on macOS (`selection_request::reads_on_request` in
-// the core). Run with `bun src/lib/instructionGaveNoText.test.ts`.
+// How a text gets into the pieces is said only where DanyWhere can add one:
+// the core says so in the detail (`can_add`, by what the system can read,
+// `SystemFacts::reads_selection`), whatever the system's name. A detail
+// without it, of an earlier build, says nothing of it. Run with
+// `bun src/lib/instructionGaveNoText.test.ts`.
 import assert from "node:assert/strict";
 import type { TFunction } from "i18next";
 import { instructionGaveNoText } from "./instructionGaveNoText";
@@ -8,17 +10,24 @@ import { instructionGaveNoText } from "./instructionGaveNoText";
 const t = ((key: string) => key) as unknown as TFunction;
 const NOTHING = "errors.instructionGaveNoTextNothing";
 
-for (const key of ["ctrl+shift+t", ""]) {
-  const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
-  for (const os of ["windows", "linux"]) {
-    assert.equal(instructionGaveNoText(t, detail, os), NOTHING, os);
+for (const key of ["ctrl+shift+t", "alt+shift+x", ""]) {
+  for (const os of ["windows", "linux", "macos"]) {
+    const told = (canAdd?: boolean) =>
+      instructionGaveNoText(
+        t,
+        JSON.stringify({ reason: "nothing-to-work-on", key, can_add: canAdd }),
+        os,
+      );
+    assert.equal(
+      told(true),
+      key
+        ? `${NOTHING} errors.instructionGaveNoTextAddPiece`
+        : `${NOTHING} errors.instructionGaveNoTextAddPieceNoKey`,
+      `${os} ${key}`,
+    );
+    assert.equal(told(false), NOTHING, `${os} ${key}`);
+    assert.equal(told(undefined), NOTHING, `${os} ${key}`);
   }
-  assert.equal(
-    instructionGaveNoText(t, detail, "macos"),
-    key
-      ? `${NOTHING} errors.instructionGaveNoTextAddPiece`
-      : `${NOTHING} errors.instructionGaveNoTextAddPieceNoKey`,
-  );
 }
 
 const pieces = JSON.stringify({ reason: "pieces-gave-nothing" });

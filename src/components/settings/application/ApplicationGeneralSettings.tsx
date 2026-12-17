@@ -14,6 +14,7 @@ import {
 } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
+import { useOsType } from "@/hooks/useOsType";
 
 /** DanyWhere: Application settings › General (qa 2026-11-19_1711 P11): how
  * the app starts and looks, and the shortcuts of the whole app. Formerly
@@ -23,6 +24,12 @@ export const ApplicationGeneralSettings: React.FC = () => {
   // Where no selection can be read, the shortcuts of the pieces do
   // nothing: switched off, with the reason (`selection_request`).
   const readsSelection = useSelectionOnRequest() !== false;
+  // Linux reads where the desktop session offers its selection (not
+  // GNOME under Wayland): the reason is the session's, not the system's.
+  const notHere =
+    useOsType() === "linux"
+      ? t("settings.general.shortcut.notInThisSession")
+      : t("settings.general.shortcut.notOnThisSystem");
   const bindings = useSettingsStore((state) => state.settings?.bindings);
   const listed = APP_BINDINGS.filter(
     (id) =>
@@ -51,7 +58,7 @@ export const ApplicationGeneralSettings: React.FC = () => {
             grouped={true}
             unavailable={
               !readsSelection && PIECE_BINDINGS.includes(id)
-                ? t("settings.general.shortcut.notOnThisSystem")
+                ? notHere
                 : undefined
             }
           />

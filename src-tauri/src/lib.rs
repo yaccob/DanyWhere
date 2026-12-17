@@ -860,6 +860,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
             commands::collected_context::get_selection_on_request,
+            commands::collected_context::note_own_selection,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::enable_collected_piece,
@@ -1117,9 +1118,19 @@ pub fn run(cli_args: CliArgs) {
             #[cfg(target_os = "linux")]
             {
                 let layer_shell = !headless_mode && overlay::layer_shell_found();
-                danywhere_core::settings::set_system_facts(settings_store::system_facts_here(
-                    layer_shell,
-                ));
+                let mut facts = settings_store::system_facts_here(layer_shell);
+                // Whether this session lets a request read the primary
+                // selection (not GNOME's Wayland): where it doesn't, the
+                // collected context's keys come without a combination and
+                // "End Without Inserting" keeps its own, until a start in a
+                // session that reads (`context_keys::migrate`). A one-shot
+                // run doesn't ask.
+                if !headless_mode {
+                    let offered = danywhere_platform::primary_selection::offered();
+                    facts.selection_on_request = Some(offered);
+                    log::info!("Primary selection readable on request: {offered}");
+                }
+                danywhere_core::settings::set_system_facts(facts);
                 log::info!("Overlay: layer shell found: {layer_shell}");
             }
             log::info!("DanyWhere {}", *build_info::VERSION_WITH_COMMIT);

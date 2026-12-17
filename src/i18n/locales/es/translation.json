@@ -673,7 +673,8 @@
           "set": "Error al configurar el atajo: {{error}}"
         },
         "noKeys": "Ninguno",
-        "notOnThisSystem": "Aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado."
+        "notOnThisSystem": "Aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
+        "notInThisSession": "No funciona en esta sesión de escritorio: no deja que DanyWhere lea el texto resaltado (GNOME con Wayland)."
       },
       "language": {
         "title": "Idioma",
@@ -2601,6 +2602,8 @@
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
       "emptyWithoutKeys": "Aún no hay piezas. Añadir al contexto no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
+      "notInThisSession": "Añadir piezas no funciona en esta sesión de escritorio: no deja que DanyWhere lea el texto que resaltaste. Así ocurre en GNOME con Wayland; con X11 y en KDE Plasma, Sway y otros escritorios Wayland funciona.",
+      "linuxPrimary": "En Linux, añadir toma el último texto que resaltaste. En Wayland no puede saber de qué app viene ese texto: las Apps excluidas no cuentan ahí, y solo una selección en la propia ventana de DanyWhere se reconoce como suya. Nunca se toma una contraseña que haya copiado tu gestor de contraseñas.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2926,7 +2929,8 @@
       "unavailable": "Añadir piezas aún no está disponible aquí",
       "reading": "Leyendo la selección …",
       "appChanged": "No se añadió nada: otra app pasó al frente",
-      "noPrimarySelection": "No se ha leído nada: este escritorio no deja a DanyWhere leer la selección",
+      "noPrimarySelection": "No se añadió nada: este escritorio no deja a ninguna app leer la selección; solo ayuda una sesión X11 u otro escritorio",
+      "markedSecret": "No se ha añadido nada: un gestor de contraseñas marcó la selección como contraseña",
       "alreadyAdded": "No se ha añadido otra vez: este texto ya es la pieza más reciente",
       "removedFromTextApp": "Quitada del texto ({{app}}): {{chars}} · quedan {{pieces}}",
       "removedFromText": "Quitada del texto: {{chars}} · quedan {{pieces}}",

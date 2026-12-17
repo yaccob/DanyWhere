@@ -10,6 +10,8 @@
 //! ```
 //!
 //! (`xclip` is needed.) Without an X server they fail, never pass.
+//! `scripts/ci/primary-selection-tests.sh` runs these and the Wayland ones
+//! below, each in a display of its own, as the `test` workflow does.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -18,11 +20,42 @@ use std::time::{Duration, Instant};
 use danywhere_core::selection_request::primary::READ_LIMIT;
 use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
-use crate::primary_selection::on_request;
+use crate::primary_selection::on_request as on_request_with;
+use crate::selected_text::OwnWindowSelection;
 
-/// A press of "Add to Context", as the app makes it.
+/// A press of "Add to Context", as the app makes it, with DanyWhere's own
+/// window holding no selection.
 fn press() -> SelectionAnswer {
     on_request(&[])
+}
+
+fn on_request(excluded: &[String]) -> SelectionAnswer {
+    on_request_with(excluded, &OwnWindowSelection::default())
+}
+
+/// One dictation with Shift+Insert, as the paste makes it: the selection
+/// saved, the dictation written, the selection put back.
+fn dictation(text: &str) {
+    let saved = crate::primary_selection::save();
+    crate::primary_selection::write(text).unwrap();
+    crate::primary_selection::restore(saved);
+}
+
+/// What DanyWhere knows of what it wrote after a new start: nothing. The
+/// selection itself stays as it is.
+fn forget_notes() {
+    *super::wrote() = super::Wrote::default();
+}
+
+/// Waits until `holds` says so, asking every 10 ms, and fails after
+/// five seconds: an offer is there once it can be read, never after a
+/// fixed time.
+fn wait_until(what: &str, holds: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !holds() {
+        assert!(Instant::now() < deadline, "never: {what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 fn text_of(answer: &SelectionAnswer) -> Option<&str> {
@@ -30,6 +63,175 @@ fn text_of(answer: &SelectionAnswer) -> Option<&str> {
         SelectionAnswer::Text(piece) => Some(piece.text.as_str()),
         SelectionAnswer::None(_) => None,
     }
+}
+
+/// The app as a press of the collected context's keys needs it, with
+/// the platform's own reader (`RequestedSelection`, which asks the
+/// primary selection only where the core says Linux reads one) and a
+/// collection in memory.
+struct PressHost {
+    reader: crate::selected_text::RequestedSelection,
+    collection: std::sync::Arc<danywhere_core::context_collection::ContextCollection>,
+    sink: danywhere_core::events::testing::RecordingSink,
+    shown: std::sync::Mutex<Vec<danywhere_core::context_keys::CollectedNotice>>,
+}
+
+#[derive(Clone, Default)]
+struct MemFile(std::sync::Arc<std::sync::Mutex<Option<Vec<u8>>>>);
+
+impl danywhere_core::context_collection::CollectionFile for MemFile {
+    fn read(&self) -> Result<Option<Vec<u8>>, String> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+    fn write(&self, bytes: &[u8]) -> Result<(), String> {
+        *self.0.lock().unwrap() = Some(bytes.to_vec());
+        Ok(())
+    }
+    fn remove(&self) -> Result<(), String> {
+        *self.0.lock().unwrap() = None;
+        Ok(())
+    }
+    fn set_aside(&self) -> Result<String, String> {
+        Err("not in these tests".to_string())
+    }
+    fn remove_set_aside(&self) -> Result<usize, String> {
+        Ok(0)
+    }
+    fn count_set_aside(&self) -> Result<usize, String> {
+        Ok(0)
+    }
+}
+
+impl PressHost {
+    fn new() -> Self {
+        let (collection, _) = danywhere_core::context_collection::ContextCollection::load(
+            Box::new(MemFile::default()),
+        );
+        Self {
+            reader: crate::selected_text::RequestedSelection::new(None),
+            collection: std::sync::Arc::new(collection),
+            sink: Default::default(),
+            shown: Default::default(),
+        }
+    }
+}
+
+impl danywhere_core::context_keys::ContextKeyHost for PressHost {
+    fn collection(
+        &self,
+    ) -> Option<std::sync::Arc<danywhere_core::context_collection::ContextCollection>> {
+        Some(self.collection.clone())
+    }
+    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
+        use danywhere_core::selection_request::SelectionOnRequest;
+        self.reader.read_now(&[], false, waiting)
+    }
+    fn keeps_old_selections(&self) -> bool {
+        use danywhere_core::selection_request::SelectionOnRequest;
+        self.reader.keeps_old_selections()
+    }
+    fn now_ms(&self) -> i64 {
+        1_797_000_000_000
+    }
+    fn events(&self) -> &dyn danywhere_core::events::EventSink {
+        &self.sink
+    }
+    fn overlay_busy(&self) -> bool {
+        false
+    }
+    fn show_collected_notice(
+        &self,
+        notice: &danywhere_core::context_keys::CollectedNotice,
+        _: Duration,
+    ) {
+        self.shown.lock().unwrap().push(notice.clone());
+    }
+}
+
+/// From the key to the piece: another program owns the selection, a
+/// press of "Add to Text" and one of "Add to Context" run as the app
+/// runs them, and each piece is there with the overlay's notice; with a
+/// password manager's mark nothing is added and the overlay says why.
+///
+/// `own` makes another program the owner of the primary selection with a
+/// text, with the mark where asked, until what it returns is dropped;
+/// `fresh` leaves nobody owning it.
+fn takes_a_selection_never_a_marked_password(
+    own: &dyn Fn(&str, bool) -> Box<dyn std::any::Any>,
+    fresh: &dyn Fn(),
+) {
+    use danywhere_core::context_collection::Role;
+    use danywhere_core::context_keys::press::{press as key_press, NotTaken};
+    use danywhere_core::context_keys::{CollectedNotice, ContextKey};
+    fresh();
+    let host = PressHost::new();
+
+    let plain = own("Ein markierter Absatz.", false);
+    let notice = key_press(ContextKey::AddToText, &host);
+    assert!(
+        matches!(
+            notice,
+            CollectedNotice::Added {
+                role: Role::Text,
+                pieces: 1,
+                chars: 22,
+                ..
+            }
+        ),
+        "{notice:?}"
+    );
+    drop(plain);
+    fresh();
+    let other = own("Eine Mail zum Verstehen.", false);
+    let notice = key_press(ContextKey::Add, &host);
+    assert!(
+        matches!(
+            notice,
+            CollectedNotice::Added {
+                role: Role::Context,
+                pieces: 1,
+                ..
+            }
+        ),
+        "{notice:?}"
+    );
+    drop(other);
+    let pieces: Vec<(String, Role)> = host
+        .collection
+        .pieces()
+        .into_iter()
+        .map(|piece| (piece.text, piece.role))
+        .collect();
+    assert_eq!(
+        pieces,
+        [
+            ("Ein markierter Absatz.".to_string(), Role::Text),
+            ("Eine Mail zum Verstehen.".to_string(), Role::Context),
+        ]
+    );
+
+    fresh();
+    let marked = own("hunter2", true);
+    for key in [ContextKey::AddToText, ContextKey::Add] {
+        let notice = key_press(key, &host);
+        assert_eq!(
+            notice,
+            CollectedNotice::NotTaken {
+                reason: NotTaken::MarkedSecret
+            },
+            "{key:?}"
+        );
+    }
+    drop(marked);
+    assert_eq!(host.collection.pieces().len(), 2);
+    assert!(host
+        .collection
+        .pieces()
+        .iter()
+        .all(|piece| piece.text != "hunter2"));
+    // Every press's notice went to the overlay.
+    assert_eq!(host.shown.lock().unwrap().len(), 4);
+    fresh();
 }
 
 mod x11 {
@@ -59,11 +261,9 @@ mod x11 {
             .write_all(text.as_bytes())
             .unwrap();
         assert!(child.wait().unwrap().success());
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while xclip_reads().as_deref() != Some(text) {
-            assert!(Instant::now() < deadline, "xclip never owned PRIMARY");
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        wait_until("xclip owns PRIMARY", || {
+            xclip_reads().as_deref() == Some(text)
+        });
     }
 
     fn xclip_reads() -> Option<String> {
@@ -193,19 +393,397 @@ mod x11 {
         assert_eq!(text_of(&press()), Some("danach markiert"));
     }
 
-    // Point 2 with the paste's own way: the earlier selection, saved and
-    // put back by DanyWhere around a Shift+Insert, was DanyWhere's write.
+    // Point 2: the person's selection, saved and put back by
+    // DanyWhere around a Shift+Insert, is still the person's, also once
+    // they select it again.
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
-    fn the_selection_danywhere_put_back_is_nothing_selected() {
+    fn the_selection_danywhere_put_back_is_still_the_persons() {
         fresh();
         xclip_selects("vorher markiert");
-        let saved = crate::primary_selection::read();
-        assert_eq!(saved.as_deref(), Some("vorher markiert"));
+        let saved = crate::primary_selection::save();
+        assert_eq!(saved.as_ref().map(|s| s.text()), Some("vorher markiert"));
         crate::primary_selection::write("Das Diktat").unwrap();
         crate::primary_selection::restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("vorher markiert"));
+        assert_eq!(text_of(&press()), Some("vorher markiert"));
+        xclip_selects("vorher markiert");
+        assert_eq!(text_of(&press()), Some("vorher markiert"));
+    }
+
+    // Point 2: a text another program owns is the person's, also where it
+    // is the dictation's text: the owner is known, nothing is compared.
+    #[test]
+    #[ignore = "needs an X server of its own and xclip"]
+    fn the_dictations_text_selected_in_another_program_is_taken() {
+        fresh();
+        crate::primary_selection::write("Das Diktat").unwrap();
         assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        xclip_selects("Das Diktat");
+        assert_eq!(text_of(&press()), Some("Das Diktat"));
+    }
+
+    // Point 1: a program of its own owns the selection with KeePassXC's
+    // mark: nothing is taken, and its text is never asked for. The same
+    // program without the mark gives its text.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn a_selection_with_a_password_managers_mark_is_never_read() {
+        fresh();
+        let marked = OwnerProgram::start("hunter2", true);
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        let asked = marked.asked();
+        assert!(asked.contains(&"TARGETS".to_string()), "{asked:?}");
+        assert!(
+            !asked.iter().any(|t| t == "UTF8_STRING" || t == "STRING"),
+            "the text was asked for: {asked:?}"
+        );
+        drop(marked);
+
+        fresh();
+        let plain = OwnerProgram::start("kein Passwort", false);
+        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        drop(plain);
+        fresh();
+    }
+
+    // Point 1 with the paste: a password saved and put back around a
+    // Shift+Insert is still not taken.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn a_password_put_back_after_a_dictation_is_not_taken() {
+        fresh();
+        let marked = OwnerProgram::start("hunter2", true);
+        let saved = crate::primary_selection::save();
+        assert_eq!(saved.as_ref().map(|s| s.text()), Some("hunter2"));
+        drop(marked);
+        crate::primary_selection::write("Das Diktat").unwrap();
+        crate::primary_selection::restore(saved);
+        assert_eq!(xclip_reads().as_deref(), Some("hunter2"));
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        fresh();
+    }
+
+    /// The window of the program that owns PRIMARY now.
+    fn owner_window() -> u32 {
+        let (conn, _) = connect();
+        conn.get_selection_owner(AtomEnum::PRIMARY.into())
+            .unwrap()
+            .reply()
+            .unwrap()
+            .owner
+    }
+
+    /// Names the owner's window as an application of its own: `WM_CLASS`.
+    fn name_owner(instance: &str, class: &str) {
+        let (conn, _) = connect();
+        conn.change_property8(
+            PropMode::REPLACE,
+            owner_window(),
+            AtomEnum::WM_CLASS,
+            AtomEnum::STRING,
+            format!("{instance}\0{class}\0").as_bytes(),
+        )
+        .unwrap();
+        conn.sync().unwrap();
+    }
+
+    // A selection made in another program keeps its application over two
+    // and three dictations: after the first, DanyWhere holds what it put
+    // back, and the next one saves that with what was noted of it.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn a_selection_keeps_its_application_over_two_and_three_dictations() {
+        for rounds in [2, 3] {
+            fresh();
+            let editor = OwnerProgram::start("im Editor markiert", false);
+            name_owner("kate", "Kate");
+            for round in 0..rounds {
+                dictation(&format!("Diktat {round}"));
+            }
+            drop(editor);
+            assert_eq!(xclip_reads().as_deref(), Some("im Editor markiert"));
+            let SelectionAnswer::Text(piece) = press() else {
+                panic!("no text after {rounds} dictations")
+            };
+            assert_eq!(piece.text, "im Editor markiert");
+            assert_eq!(piece.app_name.as_deref(), Some("Kate"), "{rounds}");
+            assert_eq!(
+                on_request(&["Kate".to_string()]),
+                SelectionAnswer::None(NoSelection::ExcludedApp),
+                "{rounds}"
+            );
+        }
+        fresh();
+    }
+
+    // A password stays a password over two and three dictations, and it
+    // is put back with its mark, so that a new start of DanyWhere, which
+    // knows nothing it wrote, doesn't take it either.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn a_password_stays_marked_over_two_and_three_dictations_and_a_new_start() {
+        for rounds in [2, 3] {
+            fresh();
+            let marked = OwnerProgram::start("hunter2", true);
+            for round in 0..rounds {
+                dictation(&format!("Diktat {round}"));
+            }
+            drop(marked);
+            assert_eq!(xclip_reads().as_deref(), Some("hunter2"));
+            assert_eq!(
+                press(),
+                SelectionAnswer::None(NoSelection::MarkedSecret),
+                "{rounds}"
+            );
+            forget_notes();
+            assert_eq!(
+                press(),
+                SelectionAnswer::None(NoSelection::MarkedSecret),
+                "{rounds}, without the notes"
+            );
+        }
+        fresh();
+    }
+
+    // Selected anew between the paste and the put-back: the new selection
+    // stays, and the next press takes it, not the one saved before.
+    #[test]
+    #[ignore = "needs an X server of its own and xclip"]
+    fn a_selection_made_before_the_put_back_stays() {
+        fresh();
+        xclip_selects("vorher markiert");
+        let saved = crate::primary_selection::save();
+        crate::primary_selection::write("Das Diktat").unwrap();
+        xclip_selects("neu markiert");
+        crate::primary_selection::restore(saved);
+        assert_eq!(xclip_reads().as_deref(), Some("neu markiert"));
+        assert_eq!(text_of(&press()), Some("neu markiert"));
+
+        // Nothing was selected before: the new selection isn't emptied.
+        fresh();
+        let saved = crate::primary_selection::save();
+        assert_eq!(saved, None);
+        crate::primary_selection::write("Das Diktat").unwrap();
+        xclip_selects("neu markiert");
+        crate::primary_selection::restore(saved);
+        assert_eq!(xclip_reads().as_deref(), Some("neu markiert"));
+        fresh();
+    }
+
+    /// Another program, this test binary started once more as
+    /// [`owner_program`], that owns PRIMARY with a text and, where
+    /// `marked`, KDE's password mark among its targets, and says which
+    /// targets it was asked for.
+    struct OwnerProgram {
+        child: std::process::Child,
+        asked: std::sync::mpsc::Receiver<String>,
+    }
+
+    impl OwnerProgram {
+        fn start(text: &str, marked: bool) -> Self {
+            use std::io::BufRead;
+            let mut child = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "primary_selection::tests::x11::owner_program",
+                    "--exact",
+                    "--include-ignored",
+                    "--nocapture",
+                    "--test-threads=1",
+                ])
+                .env(OWNER_TEXT, text)
+                .env(OWNER_MARKED, if marked { "1" } else { "0" })
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap();
+            let stdout = child.stdout.take().unwrap();
+            let (said, asked) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                for line in std::io::BufReader::new(stdout)
+                    .lines()
+                    .map_while(Result::ok)
+                {
+                    // libtest's own words may stand before the first.
+                    if let Some((_, rest)) = line.split_once("owner: ") {
+                        if said.send(rest.to_string()).is_err() {
+                            return;
+                        }
+                    }
+                }
+            });
+            let first = asked
+                .recv_timeout(Duration::from_secs(10))
+                .expect("the owner program started");
+            assert_eq!(first, "ready");
+            Self { child, asked }
+        }
+
+        /// The targets asked for so far: a last request for [`ASKED_END`]
+        /// follows them, and every line until its own is theirs.
+        fn asked(&self) -> Vec<String> {
+            let (conn, root) = connect();
+            let window = conn.generate_id().unwrap();
+            conn.create_window(
+                0,
+                window,
+                root,
+                0,
+                0,
+                1,
+                1,
+                0,
+                WindowClass::INPUT_ONLY,
+                0,
+                &CreateWindowAux::new(),
+            )
+            .unwrap();
+            let end = atom(&conn, ASKED_END);
+            conn.convert_selection(window, AtomEnum::PRIMARY.into(), end, end, CURRENT_TIME)
+                .unwrap();
+            conn.sync().unwrap();
+            let mut asked = Vec::new();
+            loop {
+                let line = self
+                    .asked
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("the owner program said what it was asked");
+                if line == ASKED_END {
+                    return asked;
+                }
+                asked.push(line);
+            }
+        }
+    }
+
+    impl Drop for OwnerProgram {
+        fn drop(&mut self) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+
+    const OWNER_TEXT: &str = "DANYWHERE_TEST_PRIMARY_OWNER_TEXT";
+    const OWNER_MARKED: &str = "DANYWHERE_TEST_PRIMARY_OWNER_MARKED";
+    /// The target [`OwnerProgram::asked`] asks for last.
+    const ASKED_END: &str = "DANYWHERE_TEST_ASKED_END";
+
+    /// The other program of [`OwnerProgram`]; without its variables it
+    /// does nothing.
+    #[test]
+    #[ignore = "the other program of the tests above"]
+    fn owner_program() {
+        use x11rb::protocol::xproto::{EventMask, SelectionNotifyEvent, SELECTION_NOTIFY_EVENT};
+        use x11rb::protocol::Event;
+        let (Ok(text), Ok(marked)) = (std::env::var(OWNER_TEXT), std::env::var(OWNER_MARKED))
+        else {
+            return;
+        };
+        let marked = marked == "1";
+        let (conn, root) = connect();
+        let window = conn.generate_id().unwrap();
+        conn.create_window(
+            0,
+            window,
+            root,
+            0,
+            0,
+            1,
+            1,
+            0,
+            WindowClass::INPUT_ONLY,
+            0,
+            &CreateWindowAux::new(),
+        )
+        .unwrap();
+        let (targets, utf8, hint) = (
+            atom(&conn, "TARGETS"),
+            atom(&conn, "UTF8_STRING"),
+            atom(&conn, "x-kde-passwordManagerHint"),
+        );
+        conn.set_selection_owner(window, AtomEnum::PRIMARY.into(), CURRENT_TIME)
+            .unwrap();
+        conn.sync().unwrap();
+        println!("owner: ready");
+        loop {
+            let Ok(Event::SelectionRequest(req)) = conn.wait_for_event() else {
+                continue;
+            };
+            let name = conn
+                .get_atom_name(req.target)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .name;
+            println!("owner: {}", String::from_utf8_lossy(&name));
+            let mut listed = vec![targets, utf8];
+            if marked {
+                listed.push(hint);
+            }
+            let property = if req.target == targets {
+                conn.change_property32(
+                    PropMode::REPLACE,
+                    req.requestor,
+                    req.property,
+                    AtomEnum::ATOM,
+                    &listed,
+                )
+                .unwrap();
+                req.property
+            } else if req.target == utf8 {
+                conn.change_property8(
+                    PropMode::REPLACE,
+                    req.requestor,
+                    req.property,
+                    utf8,
+                    text.as_bytes(),
+                )
+                .unwrap();
+                req.property
+            } else if req.target == hint && marked {
+                conn.change_property8(
+                    PropMode::REPLACE,
+                    req.requestor,
+                    req.property,
+                    hint,
+                    b"secret",
+                )
+                .unwrap();
+                req.property
+            } else {
+                NONE
+            };
+            let notify = SelectionNotifyEvent {
+                response_type: SELECTION_NOTIFY_EVENT,
+                sequence: 0,
+                time: req.time,
+                requestor: req.requestor,
+                selection: req.selection,
+                target: req.target,
+                property,
+            };
+            conn.send_event(false, req.requestor, EventMask::NO_EVENT, notify)
+                .unwrap();
+            conn.flush().unwrap();
+        }
+    }
+
+    // From the key to the piece, as `takes_a_selection_never_a_marked_password`
+    // says, with this test binary as the other program.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn a_press_takes_another_programs_selection_and_never_a_marked_password() {
+        takes_a_selection_never_a_marked_password(
+            &|text, marked| Box::new(OwnerProgram::start(text, marked)),
+            &fresh,
+        );
+    }
+
+    // An X server always has a primary selection to read.
+    #[test]
+    #[ignore = "needs an X server of its own"]
+    fn an_x_session_offers_the_primary_selection() {
+        assert!(crate::primary_selection::offered());
     }
 
     #[test]
@@ -247,26 +825,21 @@ mod x11 {
         let took = started.elapsed();
         assert_eq!(answer, SelectionAnswer::None(NoSelection::NotGivenAway));
         assert!(took >= READ_LIMIT / 2, "gave up after {took:?}");
-        assert!(
-            took < READ_LIMIT + Duration::from_millis(300),
-            "took {took:?}"
-        );
+        assert!(took < Duration::from_secs(2), "took {took:?}");
 
         let started = Instant::now();
         assert_eq!(crate::primary_selection::read(), None);
         let took = started.elapsed();
-        assert!(
-            took < READ_LIMIT + Duration::from_millis(300),
-            "took {took:?}"
-        );
+        assert!(took < Duration::from_secs(2), "took {took:?}");
         drop(conn);
         fresh();
     }
 }
 
 /// The same against a headless Wayland compositor with the data-control
-/// protocol (`sway` with `WLR_BACKENDS=headless`), where `wl-copy` is the
-/// other program and DanyWhere reads without a window of its own:
+/// protocol (`sway` with `WLR_BACKENDS=headless`), where `wl-copy`, or
+/// wl-clipboard-rs on a thread for an owner with two types, is the other
+/// program and DanyWhere reads without a window of its own:
 ///
 /// ```text
 /// WAYLAND_DISPLAY=<the compositor's> cargo test -p danywhere-platform --lib primary_selection::tests::wayland -- --include-ignored --test-threads=1
@@ -291,7 +864,13 @@ mod wayland {
             .write_all(text.as_bytes())
             .unwrap();
         assert!(child.wait().unwrap().success());
-        std::thread::sleep(Duration::from_millis(100));
+        if args.contains(&"--clear") {
+            wait_until("PRIMARY is empty", || reads().is_none());
+        } else {
+            wait_until("wl-copy's offer is there", || {
+                reads().as_deref() == Some(text)
+            });
+        }
     }
 
     fn selects(text: &str) {
@@ -315,10 +894,191 @@ mod wayland {
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn danywheres_own_transcript_is_nothing_selected() {
         crate::primary_selection::write("Das Diktat unter Wayland").unwrap();
-        std::thread::sleep(Duration::from_millis(100));
+        wait_until("the dictation is offered", || {
+            reads().as_deref() == Some("Das Diktat unter Wayland")
+        });
         assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
         selects("danach markiert");
         assert_eq!(text_of(&press()), Some("danach markiert"));
+    }
+
+    /// Another owner of the primary selection, as KeePassXC is one: its
+    /// text as plain text, and where `marked`, KDE's password mark beside
+    /// it. It serves on a thread of its own until another owner takes the
+    /// selection.
+    fn owns(text: &str, marked: bool) -> Box<dyn std::any::Any> {
+        use crate::clipboard_snapshot::linux_targets::{KDE_PASSWORD_HINT, KDE_SECRET};
+        use wl_clipboard_rs::copy::{ClipboardType, MimeSource, MimeType, Options, Source};
+        let mut sources = vec![MimeSource {
+            source: Source::Bytes(text.as_bytes().into()),
+            mime_type: MimeType::Specific("text/plain;charset=utf-8".to_string()),
+        }];
+        if marked {
+            sources.push(MimeSource {
+                source: Source::Bytes(KDE_SECRET.into()),
+                mime_type: MimeType::Specific(KDE_PASSWORD_HINT.to_string()),
+            });
+        }
+        let serving = std::thread::spawn(move || {
+            let mut options = Options::new();
+            options.clipboard(ClipboardType::Primary).foreground(true);
+            let _ = options.copy_multi(sources);
+        });
+        let text = text.to_string();
+        wait_until("the owner's offer is there", || {
+            reads().as_deref() == Some(text.as_str())
+        });
+        Box::new(serving)
+    }
+
+    fn empty() {
+        wl_copy(&["--primary", "--clear"], "");
+    }
+
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_selection_with_a_password_managers_mark_is_never_read() {
+        let _marked = owns("hunter2", true);
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        let _plain = owns("kein Passwort", false);
+        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        empty();
+    }
+
+    // From the key to the piece, as `takes_a_selection_never_a_marked_password`
+    // says, under Wayland.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_press_takes_another_programs_selection_and_never_a_marked_password() {
+        takes_a_selection_never_a_marked_password(&owns, &empty);
+    }
+
+    fn reads() -> Option<String> {
+        let out = Command::new("wl-paste")
+            .args(["--primary", "--no-newline"])
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
+
+    // A password stays a password over two and three dictations, and it
+    // is put back with its mark, so that a new start of DanyWhere, which
+    // knows nothing it wrote, doesn't take it either.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_password_stays_marked_over_two_and_three_dictations_and_a_new_start() {
+        for rounds in [2, 3] {
+            let _marked = owns("hunter2", true);
+            for round in 0..rounds {
+                dictation(&format!("Diktat {round}"));
+                wait_until("the password is back", || {
+                    reads().as_deref() == Some("hunter2")
+                });
+            }
+            assert_eq!(reads().as_deref(), Some("hunter2"));
+            assert_eq!(
+                press(),
+                SelectionAnswer::None(NoSelection::MarkedSecret),
+                "{rounds}"
+            );
+            forget_notes();
+            assert_eq!(
+                press(),
+                SelectionAnswer::None(NoSelection::MarkedSecret),
+                "{rounds}, without the notes"
+            );
+        }
+        // A text without the mark stays one over the same dictations.
+        let _plain = owns("kein Passwort", false);
+        for round in 0..3 {
+            dictation(&format!("Diktat {round}"));
+            wait_until("the text is back", || {
+                reads().as_deref() == Some("kein Passwort")
+            });
+        }
+        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        empty();
+    }
+
+    // Selected anew between the paste and the put-back: the new selection
+    // stays, and the next press takes it, not the one saved before.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_selection_made_before_the_put_back_stays() {
+        selects("vorher markiert");
+        let saved = crate::primary_selection::save();
+        crate::primary_selection::write("Das Diktat").unwrap();
+        wait_until("the dictation is offered", || {
+            reads().as_deref() == Some("Das Diktat")
+        });
+        selects("neu markiert");
+        crate::primary_selection::restore(saved);
+        assert_eq!(reads().as_deref(), Some("neu markiert"));
+        assert_eq!(text_of(&press()), Some("neu markiert"));
+        empty();
+    }
+
+    // DanyWhere's own window said what it has selected: that text is its
+    // own until a read brings another one; selected later in another
+    // program, the same text is the person's.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn the_own_windows_selection_is_forgotten_once_another_one_is_read() {
+        let own = OwnWindowSelection::default();
+        own.note("Ein Satz im Fenster");
+        selects("Ein Satz im Fenster");
+        assert_eq!(
+            on_request_with(&[], &own),
+            SelectionAnswer::None(NoSelection::OwnApp)
+        );
+        selects("im Editor markiert");
+        assert_eq!(
+            text_of(&on_request_with(&[], &own)),
+            Some("im Editor markiert")
+        );
+        selects("Ein Satz im Fenster");
+        assert_eq!(
+            text_of(&on_request_with(&[], &own)),
+            Some("Ein Satz im Fenster")
+        );
+        empty();
+    }
+
+    // A press while PRIMARY holds the dictation brought no other text of
+    // the person's: the window's word stays, so its selection is still
+    // DanyWhere's own once it is in PRIMARY again.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_press_on_the_dictation_keeps_the_own_windows_selection() {
+        let own = OwnWindowSelection::default();
+        own.note("Ein Satz im Fenster");
+        crate::primary_selection::write("Das Diktat im Fenster").unwrap();
+        wait_until("the dictation is offered", || {
+            reads().as_deref() == Some("Das Diktat im Fenster")
+        });
+        assert_eq!(
+            on_request_with(&[], &own),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
+        selects("Ein Satz im Fenster");
+        assert_eq!(
+            on_request_with(&[], &own),
+            SelectionAnswer::None(NoSelection::OwnApp)
+        );
+        empty();
+    }
+
+    // A compositor with data-control's primary selection says so, also
+    // with nothing selected.
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn a_compositor_with_data_control_offers_the_primary_selection() {
+        assert!(crate::primary_selection::offered());
+        empty();
+        assert!(crate::primary_selection::offered());
     }
 
     #[test]

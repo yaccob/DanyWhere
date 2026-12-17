@@ -21,6 +21,7 @@ import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { notify } from "@/stores/noticeStore";
 import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
+import { useOsType } from "@/hooks/useOsType";
 import { followPointer } from "@/lib/dragCancel";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import {
@@ -386,6 +387,9 @@ export const CollectedContextSettings: React.FC = () => {
   const { shown, setShown } = useCollection();
   const emptySentence = useEmptySentence();
   const readsSelection = useSelectionOnRequest() !== false;
+  // Linux takes the primary selection, which can't always say where it
+  // came from (`danywhere_core::selection_request::primary`).
+  const osType = useOsType();
   const requested = useCollectedPieceRequest((s) => s.piece);
   const asked = useCollectedPieceRequest((s) => s.pending);
   // The tray asks for the defaults' page (`PIECES_PAGE`): a profile's page
@@ -769,7 +773,14 @@ export const CollectedContextSettings: React.FC = () => {
           </p>
           {!readsSelection && (
             <p className="m-0 px-4 py-3 text-sm text-ink-3">
-              {t("settings.collectedContext.notOnThisSystem")}
+              {osType === "linux"
+                ? t("settings.collectedContext.notInThisSession")
+                : t("settings.collectedContext.notOnThisSystem")}
+            </p>
+          )}
+          {readsSelection && osType === "linux" && (
+            <p className="m-0 px-4 py-3 text-sm text-ink-3">
+              {t("settings.collectedContext.linuxPrimary")}
             </p>
           )}
           {shown && (
