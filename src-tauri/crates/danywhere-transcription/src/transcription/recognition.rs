@@ -106,6 +106,10 @@ pub(super) struct SharplightSide {
     /// The model the helper holds; `None` while a server holds the model, or
     /// nobody.
     held: Mutex<Option<Held>>,
+    /// DanyWhere: the backend the helper held the model on last, kept after
+    /// the model was let go, for as long as the app runs
+    /// ([`TranscriptionManager::last_helper_backend`]).
+    last_backend: Mutex<Option<String>>,
     /// The model a DanyWhere server holds; `None` while this computer holds
     /// it, or nobody.
     server: Mutex<Option<ServerHeld>>,
@@ -159,6 +163,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+impl SharplightSide {
+    /// The helper holds `held` now; its backend is what it last ran on.
+    fn hold(&self, held: Held) {
+        *lock(&self.last_backend) = Some(held.info.backend.clone());
+        *lock(&self.held) = Some(held);
+    }
+}
+
 impl TranscriptionManager {
     /// DanyWhere: from now on this thread's runs whose audio reaches a
     /// server are kept ([`Self::audio_at_server`]).
@@ -209,6 +221,14 @@ impl TranscriptionManager {
         if let Some(happens) = lock(&self.sharplight.after_load).as_mut() {
             happens();
         }
+    }
+
+    /// DanyWhere: the backend the helper held a model on last
+    /// (`sharplight-<provider>`), also once that model was let go; `None`
+    /// while the helper never held one since the app's start. "Report a
+    /// problem" says by it what dictations here ran on.
+    pub fn last_helper_backend(&self) -> Option<String> {
+        lock(&self.sharplight.last_backend).clone()
     }
 
     /// The loaded model, whichever engine holds it. A snapshot; never waits.

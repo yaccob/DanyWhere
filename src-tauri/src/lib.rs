@@ -905,6 +905,8 @@ pub fn run(cli_args: CliArgs) {
             commands::user_files::open_sound_file,
             // DanyWhere: the About page's open-source licenses.
             commands::app_settings::open_license_notices,
+            // DanyWhere: the About page's "Report a Problem".
+            commands::problem_report::get_problem_report,
         ])
         .events(collect_events![
             app_events::HistoryUpdatePayload,
@@ -1103,6 +1105,9 @@ pub fn run(cli_args: CliArgs) {
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
         .manage(app_ports::key_hints::KeyHints::default())
+        // DanyWhere: "Report a problem" reads the helper's devices on one
+        // thread at a time.
+        .manage(app_ports::problem_report::DevicesRead::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say

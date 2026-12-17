@@ -86,6 +86,11 @@ fn a_run_the_helper_breaks_off_twice_is_run_on_the_cpu_and_the_model_stays_there
         test.manager.current_backend().as_deref(),
         Some("sharplight-cpu")
     );
+    // DanyWhere: the CPU it fell back to is what it last ran on.
+    assert_eq!(
+        test.manager.last_helper_backend().as_deref(),
+        Some("sharplight-cpu")
+    );
     // The next dictation runs where the last one worked, at once.
     assert_eq!(test.dictate(1).unwrap(), RecordingRuns::TEXT);
     assert_eq!(test.runs.loads().len(), 3);

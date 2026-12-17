@@ -758,6 +758,24 @@ mod tests {
         assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
     }
 
+    /// "Report a problem" is opened in DanyWhere's own window, but names
+    /// the model of the profile the application one dictated into before
+    /// gets, not the profile in use.
+    #[test]
+    fn the_problem_report_answers_for_the_application_one_worked_in() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        let mut front = LastFront::default();
+        front.seen(&settings, Some("com.apple.mail".to_string()));
+        front.seen(&settings, None);
+        assert_eq!(
+            front
+                .settings_seen_from(&settings, crate::problem_report::SEEN_FROM)
+                .selected_model,
+            "whisper"
+        );
+    }
+
     /// A dictation started in DanyWhere's own window goes into that
     /// window, which no profile is assigned to: the footer there answers
     /// for the profile in use, the tray's menu for the application one

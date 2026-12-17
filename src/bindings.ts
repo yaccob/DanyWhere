@@ -2594,6 +2594,15 @@ async openLicenseNotices() : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The report's lines, gathered once each time the window opens it: the
+ * window takes lines out and joins what goes out itself, without asking
+ * again. Sends nothing anywhere: the window opens the address once the
+ * person presses its button.
+ */
+async getProblemReport() : Promise<ProblemReport> {
+    return await TAURI_INVOKE("get_problem_report");
 }
 }
 
@@ -5582,6 +5591,23 @@ export type PreviewUnavailable =
  * The helper keeps failing to start or to load the model.
  */
 "failing"
+/**
+ * The report as the window shows it and as it goes out. The window takes
+ * lines out and joins what is left, the lines' `text` with a line break
+ * and their `query` after [`ProblemReport::form_address`] each with `&`
+ * (`src/components/settings/about/reportText.ts`), so what it shows is
+ * what goes out at every moment and no line comes back by an answer that
+ * came late.
+ */
+export type ProblemReport = { 
+/**
+ * Every line there is, in the form's order.
+ */
+lines: ReportLine[]; 
+/**
+ * The issue form's address without a line.
+ */
+form_address: string }
 export type Profile = { id: string; 
 /**
  * Empty only in a store from before the defaults, where it was the
@@ -5993,6 +6019,31 @@ total_bytes: number;
  * automatically.
  */
 protected_bytes: number }
+/**
+ * One line of the report, by the field of the issue form it fills.
+ */
+export type ReportField = "version" | "system" | "installed" | "speech_model" | "transcribed_by" | "gpu" | "last_notice" | "accessibility" | "display"
+/**
+ * One line of the report.
+ */
+export type ReportLine = { field: ReportField; 
+/**
+ * Its value, in English, exactly as it goes out.
+ */
+value: string; 
+/**
+ * Whether it is in the report before the person chooses.
+ */
+included: boolean; 
+/**
+ * The line as the text has it, `Label: value`: what the preview shows
+ * and "Copy" puts on the clipboard.
+ */
+text: string; 
+/**
+ * The line as the address has it, `id=value` with the value encoded.
+ */
+query: string }
 /**
  * What a History entry's job does again.
  */
