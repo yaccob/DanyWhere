@@ -12,7 +12,7 @@ use danywhere_core::post_process_failure::FailureReason;
 const SAID: &str = "Übersetze das bitte auf Englisch.";
 const OWN: &str = "Fix this: ${output}";
 const WITH_ENTRIES: &str = "When it only points to a text that isn't there, your result is one empty entry.</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>";
-const AS_TEXT: &str = "When it only points to a text that isn't there, your result is empty.</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>";
+const AS_TEXT: &str = "When it only points to a text that isn't there, your whole answer is the word NO_TEXT.</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>";
 
 fn alone() -> Request<'static> {
     Request {
@@ -66,7 +66,9 @@ fn the_request_says_what_the_result_of_an_instruction_alone_is_on_every_way() {
     let _ = block_on(run_job(&job, &model));
     assert!(sent(&model).ends_with(WITH_ENTRIES), "{}", sent(&model));
     // A prompt with `${output}`, which brings its own form along: the
-    // sentences in the transcript's place.
+    // sentences in the transcript's place, with the word.
+    assert!(danywhere_core::llm_request::ALONE_IN_OWN_FORM
+        .ends_with("your whole answer is the word NO_TEXT."));
     let own = own_form();
     let request = Request {
         instructions: OWN,
@@ -167,4 +169,46 @@ fn with_something_to_work_on_or_in_other_words_the_answer_goes_in() {
         done_text(block_on(run(&alone(), &model))),
         "Translate this into English."
     );
+}
+
+/// The word an instruction alone answers with where it points to a text
+/// that isn't there counts as an empty answer on every way and goes in
+/// nowhere; where something went along, it is a text.
+#[test]
+fn the_word_for_no_text_is_an_empty_answer_on_every_way() {
+    for (provider, structured, answer) in [
+        ("openai", true, json("NO_TEXT")),
+        ("sharplight", true, json("NO_TEXT")),
+        (LOCAL_MODEL_PROVIDER_ID, true, json("NO_TEXT")),
+        ("anthropic", false, text("NO_TEXT")),
+        ("anthropic", false, text("```\nNO_TEXT\n```")),
+    ] {
+        let model = Scripted::new(provider, structured, vec![answer]);
+        assert_eq!(
+            failed(block_on(run(&alone(), &model))),
+            FailureReason::EmptyReply,
+            "{provider} {structured}"
+        );
+    }
+    let own = own_form();
+    let request = Request {
+        instructions: OWN,
+        prompts: &own,
+        ..alone()
+    };
+    for (structured, answer) in [(true, json_field("NO_TEXT")), (false, text("NO_TEXT."))] {
+        let model = Scripted::new("openai", structured, vec![answer]);
+        assert_eq!(
+            failed(block_on(run(&request, &model))),
+            FailureReason::EmptyReply,
+            "${{output}} {structured}"
+        );
+    }
+    let block = with_pieces(None, vec![piece()], "", Some(SAID));
+    let request = Request {
+        context: block.as_ref(),
+        ..alone()
+    };
+    let model = Scripted::new("anthropic", false, vec![text("NO_TEXT")]);
+    assert_eq!(done_text(block_on(run(&request, &model))), "NO_TEXT");
 }

@@ -433,6 +433,12 @@ pub fn checked(
         return Err(FailureReason::EmptyReply);
     };
     reply_check::check(&text, material).map_err(|why| {
+        // DanyWhere: the word a request asks for where an instruction
+        // alone points to a text that isn't there is an empty answer.
+        if why == reply_check::Implausible::NoTextWord {
+            warn!("Post-processing answered that there is no text to work on");
+            return FailureReason::EmptyReply;
+        }
         warn!("Post-processing answered with no text ({why:?}); keeping the transcript.");
         FailureReason::ImplausibleReply
     })

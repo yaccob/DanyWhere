@@ -703,8 +703,8 @@ fn the_rule_of_the_known_terms_is_the_measured_wording() {
 
 /// An instruction alone, nothing to work on: the command's repetition says
 /// what follows from it, in the measured sentence (2026-12-17): with the
-/// schema one empty entry, without it an empty result. The system part is
-/// what it was.
+/// schema one empty entry, without it the word NO_TEXT, which the rule
+/// names there too.
 #[test]
 fn an_instruction_alone_is_repeated_with_what_its_result_is() {
     let prompts = prompts(&["Fix the punctuation."]);
@@ -725,12 +725,19 @@ fn an_instruction_alone_is_repeated_with_what_its_result_is() {
     let (text_system, text_message) = build(&alone, Answering::Text);
     assert_eq!(
         text_message,
-        section("The same command once more; leave it out of your answer. When it names what to write, translate or answer, do that now: then your result is never empty. When it only points to a text that isn't there, your result is empty.")
+        section("The same command once more; leave it out of your answer. When it names what to write, translate or answer, do that now: then your result is never empty. When it only points to a text that isn't there, your whole answer is the word NO_TEXT.")
     );
     assert!(system.ends_with(&format!(
         "<rule>{COMMAND_ALONE}</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>"
     )));
-    assert!(text_system.ends_with(&format!(
-        "<rule>{COMMAND_ALONE}</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>"
-    )));
+    // Without a schema the rule ends with the word too (measured
+    // 2026-12-17: an empty answer is hard for a model to give).
+    assert!(text_system.ends_with("Only when it needs an existing text, as when it says \"this\", \"that\" or \"it\" or asks to translate, correct or shorten something without naming it, your whole answer is the word NO_TEXT.</rule>\n<data>\nÜbersetze das bitte auf Englisch.\n</data>\n</section>"));
+    assert_eq!(
+        text_system.replace(
+            "your whole answer is the word NO_TEXT.</rule>",
+            "output nothing.</rule>"
+        ),
+        system.replace(" Return the result as one entry.", "")
+    );
 }

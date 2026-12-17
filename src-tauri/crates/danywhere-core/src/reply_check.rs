@@ -54,6 +54,12 @@
 //!    (`llm_request`), not a list of words', which would know only some
 //!    languages.
 //!
+//! 7. **The word for no text** ([`Implausible::NoTextWord`]), only for a
+//!    spoken instruction that went alone: the whole answer is
+//!    `llm_request::NO_TEXT`, which a request without a schema asks for
+//!    where the instruction points to a text that isn't there. It is an
+//!    empty answer (`danywhere_llm::flow::checked`), checked first.
+//!
 //! "The material" a length counts is the dictation, or the selection when
 //! nothing was dictated; a spoken instruction alone has none, so only rules
 //! 1, 2 and 5 apply to what it asks for, and a rework (an instruction with
@@ -135,6 +141,9 @@ pub enum Implausible {
     LoneToken,
     PromptEcho,
     CommandEcho,
+    /// The word a request asks for where a spoken instruction alone points
+    /// to a text that isn't there (`llm_request::NO_TEXT`): an empty answer.
+    NoTextWord,
 }
 
 /// `reply`, a post-processing's answer to `material`, as it is to be
@@ -142,6 +151,9 @@ pub enum Implausible {
 /// is no text (the module's rules).
 pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible> {
     let reply = unwrapped(reply)?;
+    if material.alone && is_the_word_for_no_text(&reply) {
+        return Err(Implausible::NoTextWord);
+    }
     let given = Given::of(material);
     let normal = normalized(&reply);
     if is_placeholder(&reply, &normal) && !given.has_phrase(&normal) {
@@ -166,6 +178,26 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
         }
     }
     Ok(reply)
+}
+
+/// Whether `reply` is the word for no text (`llm_request::NO_TEXT`) and
+/// nothing else: in any case, with blanks, quotes, a code fence or a full
+/// stop around it.
+fn is_the_word_for_no_text(reply: &str) -> bool {
+    let mut text = reply.trim();
+    if let Some(fenced) = text.strip_prefix("```") {
+        // A fence's first line may name a language.
+        let body = fenced.split_once('\n').map_or(fenced, |(_, rest)| rest);
+        text = body.trim_end().strip_suffix("```").unwrap_or(body).trim();
+    }
+    let bare = text.trim_matches(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '"' | '\'' | '`' | '“' | '”' | '„' | '‘' | '’' | '«' | '»' | '.' | '。'
+            )
+    });
+    bare.eq_ignore_ascii_case(crate::llm_request::NO_TEXT)
 }
 
 /// The keys of the answer format (`prompt_frame::TRANSCRIPTION_FIELD`, and the
@@ -898,6 +930,42 @@ mod tests {
             SAID,
             Material {
                 transcript: "Bitte übersetze das.",
+                ..alone
+            },
+        );
+    }
+    /// The word an instruction alone answers with where it points to a
+    /// text that isn't there ([`crate::llm_request::NO_TEXT`]), however it
+    /// is wrapped, is no text; where anything went along it is a text.
+    #[test]
+    fn the_word_for_no_text_of_an_instruction_alone_is_no_text() {
+        let alone = Material {
+            transcript: "",
+            spoken_instruction: Some("Übersetze das bitte auf Englisch."),
+            selection: None,
+            alone: true,
+        };
+        for reply in [
+            "NO_TEXT",
+            "no_text",
+            "  NO_TEXT.\n",
+            "\"NO_TEXT\"",
+            "„NO_TEXT“",
+            "`NO_TEXT`",
+            "```\nNO_TEXT\n```",
+            "```text\nNO_TEXT\n```",
+            r#"{"parts":["NO_TEXT"]}"#,
+            r#"{"transcription":"NO_TEXT"}"#,
+        ] {
+            assert_eq!(rejected(reply, alone), Implausible::NoTextWord, "{reply:?}");
+        }
+        for reply in ["NO_TEXT, sorry.", "NO_TEXT: Good morning."] {
+            passes(reply, alone);
+        }
+        passes(
+            "NO_TEXT",
+            Material {
+                alone: false,
                 ..alone
             },
         );
