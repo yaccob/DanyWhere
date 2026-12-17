@@ -90,6 +90,51 @@ fn migrating_adds_columns_without_raising_the_version() {
     assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);
 }
 
+/// How many transactions `apply_migrations` commits on `conn`.
+fn commits_bringing_up_to_date(conn: &mut Connection) -> usize {
+    let commits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = commits.clone();
+    conn.commit_hook(Some(move || {
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        false
+    }))
+    .expect("a commit hook");
+    HistoryManager::apply_migrations(conn).expect("migrate");
+    conn.commit_hook(None::<fn() -> bool>)
+        .expect("no commit hook");
+    commits.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// DanyWhere: each transaction writes its journal and waits for the disk
+/// (on Windows `FlushFileBuffers`, many milliseconds), so a new database,
+/// as every test's History, or one from before many added columns gets
+/// its schema in three at most: the migrations, what lies beside them, and
+/// the profiles' index, whose failure may not undo the rest.
+#[test]
+fn bringing_a_database_up_to_date_commits_at_most_three_times() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let mut new = Connection::open(dir.path().join("new.db")).expect("a new database");
+    let commits = commits_bringing_up_to_date(&mut new);
+    assert!(commits <= 3, "a new database: {commits} commits");
+    for column in ADDED_COLUMNS {
+        assert!(HistoryManager::has_column(&new, column).expect("read table info"));
+    }
+
+    // One from before every column added outside the migrations.
+    let mut before = Connection::open(dir.path().join("before.db")).expect("an old database");
+    Migrations::new(MIGRATIONS.to_vec())
+        .to_latest(&mut before)
+        .expect("the migrations alone");
+    let commits = commits_bringing_up_to_date(&mut before);
+    assert!(commits <= 3, "a database from before: {commits} commits");
+    for column in ADDED_COLUMNS {
+        assert!(HistoryManager::has_column(&before, column).expect("read table info"));
+    }
+
+    // Up to date, nothing is written.
+    assert_eq!(commits_bringing_up_to_date(&mut new), 0);
+}
+
 #[test]
 fn a_database_from_a_newer_handy_still_opens() {
     let mut conn = Connection::open_in_memory().expect("open in-memory db");

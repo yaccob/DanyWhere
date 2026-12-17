@@ -86,9 +86,9 @@ pub(super) struct KeptHere {
 
 impl KeptHere {
     /// Why the model is held back here now, while it is.
-    fn held_back_now(&self) -> Option<ServerDown> {
+    fn held_back_now(&self, now: Instant) -> Option<ServerDown> {
         self.held_back
-            .filter(|(_, until)| *until > Instant::now())
+            .filter(|(_, until)| *until > now)
             .map(|(why, _)| why)
     }
 }
@@ -286,12 +286,12 @@ impl TranscriptionManager {
                 .and_then(|kept| kept.held_back)
                 .map(|(_, until)| until);
             match until {
-                Some(until) if until > Instant::now() => {
+                Some(until) if until > self.sharplight.pause_clock.now() => {
                     // One waits for all the news that comes meanwhile.
                     if self.sharplight.back_waits.swap(true, Ordering::SeqCst) {
                         return;
                     }
-                    std::thread::sleep(until.saturating_duration_since(Instant::now()));
+                    self.sharplight.pause_clock.sleep_until(until);
                     self.sharplight.back_waits.store(false, Ordering::SeqCst);
                 }
                 _ => break,
@@ -303,7 +303,12 @@ impl TranscriptionManager {
         }
         let back = lock(&self.sharplight.kept_here)
             .as_ref()
-            .is_none_or(|kept| kept.back_when_reached && kept.held_back_now().is_none());
+            .is_none_or(|kept| {
+                kept.back_when_reached
+                    && kept
+                        .held_back_now(self.sharplight.pause_clock.now())
+                        .is_none()
+            });
         if !back || server.link().last_down().is_some() {
             return;
         }
@@ -374,8 +379,12 @@ impl TranscriptionManager {
             part: ServerPart::Unreachable,
             back_when_reached: true,
             name: held.name.clone(),
-            held_back: (away == Some(ServerDown::Busy))
-                .then(|| (ServerDown::Busy, Instant::now() + self.back_after_refusal())),
+            held_back: (away == Some(ServerDown::Busy)).then(|| {
+                (
+                    ServerDown::Busy,
+                    self.sharplight.pause_clock.now() + self.back_after_refusal(),
+                )
+            }),
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
@@ -399,7 +408,7 @@ impl TranscriptionManager {
         }
         lock(&self.sharplight.kept_here)
             .as_ref()
-            .and_then(KeptHere::held_back_now)
+            .and_then(|kept| kept.held_back_now(self.sharplight.pause_clock.now()))
     }
 
     /// How long a model taken back from a server that refused it stays here.
@@ -412,6 +421,17 @@ impl TranscriptionManager {
     #[cfg(test)]
     pub(in crate::transcription) fn pause_after_refusal(&self, pause: Duration) {
         *lock(&self.sharplight.back_after_refusal) = Some(pause);
+    }
+
+    /// Tests: the pause after a refusal runs on a clock the test moves
+    /// through what this gives back, and lasts `pause` of it.
+    #[cfg(test)]
+    pub(in crate::transcription) fn pause_after_refusal_moved(
+        &self,
+        pause: Duration,
+    ) -> std::sync::Arc<super::pause_clock::MovedPause> {
+        self.pause_after_refusal(pause);
+        self.sharplight.pause_clock.move_by_hand()
     }
 
     /// A dictation starts: nothing of its audio has gone to a server yet,
@@ -690,7 +710,12 @@ impl TranscriptionManager {
             part == ServerPart::Unreachable || refused.is_some() || down.is_some();
         let held_back = refused
             .or(down.filter(|down| *down == ServerDown::Busy))
-            .map(|why| (why, Instant::now() + self.back_after_refusal()));
+            .map(|why| {
+                (
+                    why,
+                    self.sharplight.pause_clock.now() + self.back_after_refusal(),
+                )
+            });
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part,
             back_when_reached,

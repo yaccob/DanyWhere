@@ -350,3 +350,298 @@ fn the_recordings_frames_go_out_only_beside_a_preview_in_a_server() {
         }
     }
 }
+
+/// How long what was sent of a second while it was spoken is waited for
+/// alone: 3.3 s.
+fn wait() -> Duration {
+    super::super::super::ahead::answer_within(SECOND)
+}
+
+/// A dictation of a second whose upload while it was spoken answers after
+/// `ahead` and whose piece sent whole after `whole`: its text, and how long
+/// its end took.
+fn dictation(with: &WithServer, ahead: Duration, whole: Duration) -> (String, Duration) {
+    with.remote.answer_after(whole, ahead);
+    let mut session = live(with, true);
+    session.feed(vec![0.0; SECOND]);
+    let started = Instant::now();
+    let text = text_of(session, SECOND);
+    (text, started.elapsed())
+}
+
+/// After a dictation: nothing of the run that lost comes later, no run, no
+/// notice and no change of who holds the model.
+fn nothing_follows(with: &WithServer, runs: usize) {
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(with.remote.runs().len(), runs);
+    assert!(with.server_notices().is_empty());
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+}
+
+/// The answer to what was sent while it was spoken comes a moment after
+/// its wait ended (on a Mac, 2026-12-17: 3311 ms after a wait of 3309 ms,
+/// and the piece sent whole then took 8911 ms): it is taken as soon as it
+/// comes, and the piece sent whole is ended.
+#[test]
+fn an_answer_that_comes_after_its_wait_still_counts() {
+    let with = server_that_takes_it_while_spoken();
+    let (text, took) = dictation(
+        &with,
+        wait() + Duration::from_millis(200),
+        Duration::from_secs(5),
+    );
+    assert_eq!(text, RecordingRuns::AHEAD_TEXT);
+    assert!(took < wait() + Duration::from_secs(1), "{took:?}");
+    assert_eq!(
+        whole(&with),
+        vec![SECOND],
+        "the piece went out whole once as well, as a line that died needs: two requests"
+    );
+    assert_eq!(with.remote.cut_short(), 1, "the piece sent whole was ended");
+    nothing_follows(&with, 1);
+}
+
+/// An empty first answer says that nothing was heard, and doesn't wait for
+/// the other.
+#[test]
+fn an_empty_first_answer_wins_too() {
+    let with = server_that_takes_it_while_spoken();
+    with.remote.answer_ahead(Ok(RunText {
+        text: String::new(),
+        language: None,
+    }));
+    let (text, took) = dictation(
+        &with,
+        wait() + Duration::from_millis(200),
+        Duration::from_secs(5),
+    );
+    assert_eq!(text, "");
+    assert!(took < wait() + Duration::from_secs(1), "{took:?}");
+    assert_eq!(with.remote.cut_short(), 1);
+    nothing_follows(&with, 1);
+}
+
+/// Where the piece sent whole answers first, its text counts, and what was
+/// sent while it was spoken is ended.
+#[test]
+fn the_piece_sent_whole_counts_where_it_answers_first() {
+    let with = server_that_takes_it_while_spoken();
+    let (text, took) = dictation(
+        &with,
+        wait() + Duration::from_secs(5),
+        Duration::from_millis(100),
+    );
+    assert_eq!(text, SERVER_TEXT);
+    assert!(took < wait() + Duration::from_secs(1), "{took:?}");
+    assert_eq!(
+        with.remote.cut_short(),
+        1,
+        "the upload while spoken was ended"
+    );
+    nothing_follows(&with, 1);
+}
+
+/// What was sent while it was spoken fails: the piece sent whole counts,
+/// as it did when the upload failed and the piece went out whole after it.
+#[test]
+fn where_the_upload_while_spoken_fails_the_piece_sent_whole_counts() {
+    let with = server_that_takes_it_while_spoken();
+    with.remote
+        .answer_ahead(Err(RunError::Failed("the server answered 502".to_string())));
+    let (text, _) = dictation(
+        &with,
+        wait() + Duration::from_millis(100),
+        Duration::from_millis(500),
+    );
+    assert_eq!(text, SERVER_TEXT);
+    assert_eq!(with.remote.cut_short(), 0);
+}
+
+/// The piece sent whole fails while what was sent while it was spoken still
+/// has no answer: the failure counts at once and the upload is ended, as
+/// before, when the upload was dropped after its wait and only the piece
+/// sent whole was waited for. A busy server whose upload hangs costs no
+/// minute (the review of 2026-12-17: 60 s instead of 3.3 s).
+#[test]
+fn where_the_piece_sent_whole_fails_its_failure_counts_at_once() {
+    let failures = [
+        RunError::Failed("the Sharplight server answered 503".to_string()),
+        RunError::Unreachable {
+            reason: "connection refused".to_string(),
+            sent: false,
+        },
+    ];
+    for failure in failures {
+        let outcome = |hangs: bool| {
+            let with = server_that_takes_it_while_spoken();
+            with.remote.answer_run(Err(failure.clone()));
+            let ahead = if hangs {
+                Duration::from_secs(3600)
+            } else {
+                with.remote
+                    .answer_ahead(Err(RunError::Failed("the server answered 502".to_string())));
+                Duration::ZERO
+            };
+            let (text, took) = dictation(&with, ahead, Duration::ZERO);
+            if hangs {
+                assert!(
+                    took < wait() + Duration::from_millis(500),
+                    "{failure:?}: {took:?}"
+                );
+                assert_eq!(
+                    with.remote.cut_short(),
+                    1,
+                    "{failure:?}: the upload was ended"
+                );
+            }
+            (
+                text,
+                with.server_notices(),
+                with.test.manager.holding_engine(),
+                whole(&with),
+            )
+        };
+        assert_eq!(outcome(true), outcome(false), "{failure:?}");
+    }
+}
+
+/// Both fail: what follows is what followed before, when the upload while
+/// spoken failed within its wait and the piece sent whole failed.
+#[test]
+fn where_both_fail_all_goes_on_as_before() {
+    let failed = || Err(RunError::Failed("the server answered 502".to_string()));
+    let outcome = |late: bool| {
+        let with = server_that_takes_it_while_spoken();
+        with.remote.answer_ahead(failed());
+        with.remote.answer_run(failed());
+        let after = if late {
+            wait() + Duration::from_millis(100)
+        } else {
+            Duration::ZERO
+        };
+        let (text, _) = dictation(&with, after, Duration::from_millis(300));
+        (
+            text,
+            with.server_notices(),
+            with.test.manager.holding_engine(),
+            whole(&with),
+        )
+    };
+    assert_eq!(outcome(true), outcome(false));
+}
+
+/// A dictation whose upload while spoken answers in time sends one request.
+#[test]
+fn an_answer_in_time_is_one_request() {
+    let with = server_that_takes_it_while_spoken();
+    let (text, took) = dictation(&with, Duration::from_millis(300), Duration::ZERO);
+    assert_eq!(text, RecordingRuns::AHEAD_TEXT);
+    assert!(took < Duration::from_secs(1), "{took:?}");
+    assert!(whole(&with).is_empty());
+    assert_eq!(with.remote.cancels(), 0);
+}
+
+/// The person's cancel ends both.
+#[test]
+fn a_cancel_ends_both() {
+    let with = server_that_takes_it_while_spoken();
+    with.remote
+        .answer_after(Duration::from_secs(20), Duration::from_secs(20));
+    let mut session = live(&with, true);
+    session.feed(vec![0.0; SECOND]);
+    let started = Instant::now();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(wait() + Duration::from_millis(300));
+            with.test.manager.cancel_transcription();
+        });
+        assert!(matches!(
+            session.finish(SECOND),
+            Err(EngineError::Cancelled)
+        ));
+    });
+    let took = started.elapsed();
+    assert!(took < wait() + Duration::from_secs(2), "{took:?}");
+    assert_eq!(with.remote.cut_short(), 2, "both requests ended");
+    assert_eq!(whole(&with), vec![SECOND]);
+}
+
+/// Both requests carry the same request: language and word lists; the
+/// model is the one the engine holds for both. The step says the server
+/// wrote the text, as for one request.
+#[test]
+fn both_requests_ask_alike_and_history_names_the_server() {
+    let mut settings = settings_with_words(TURBO);
+    settings.overlay_style = OverlayStyle::Live;
+    settings.live_preview_beside_model = true;
+    let mut with = with_server_and(settings.clone());
+    with.link
+        .connected(vec![offered("whisper-large-v3-turbo", false, true)]);
+    with.remote.take_runs_ahead();
+    with.remote.answer_load(Ok(loaded_by_todays_helper(false)));
+    let preview = RecordingPreview::default();
+    preview.run_in_a_server();
+    with.test.manager.host.preview = Some(Arc::new(preview.clone()));
+    with.test.manager.load_model(&id(TURBO)).unwrap();
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    with.remote
+        .answer_after(Duration::from_millis(100), wait() + Duration::from_secs(5));
+
+    with.test.manager.start_stream(settings.clone());
+    assert!(wait_until(|| preview.languages().len() == 1));
+    let router = with.test.manager.stream_router();
+    danywhere_core::audio_stream::LiveFrames::feed(router.as_ref(), &vec![0.0; SECOND]);
+    assert!(wait_until(|| with
+        .remote
+        .ahead()
+        .first()
+        .is_some_and(|ahead| ahead.samples == SECOND)));
+    let transcription = with
+        .test
+        .manager
+        .transcribe_recording(vec![0.0; SECOND], &settings)
+        .expect("a text");
+
+    let runs = with.remote.runs();
+    assert_eq!(runs.len(), 1);
+    assert!(!runs[0].1.vocabulary.is_empty(), "{:?}", runs[0].1);
+    assert_eq!(
+        with.remote.ahead()[0].end,
+        AheadEnd::Finished(runs[0].1.clone())
+    );
+    assert_eq!(transcription.text, SERVER_TEXT);
+    let server = transcription.server.expect("the server's part");
+    assert!(server.sent, "{server:?}");
+    assert_eq!(server.name.as_deref(), Some(SERVER_NAME));
+}
+
+/// What a dictation of a second loses in time where the server refuses the
+/// connection: nothing waits.
+#[test]
+fn a_server_that_refuses_costs_no_time() {
+    let with = server_that_takes_it_while_spoken();
+    let refused = || {
+        Err(RunError::Unreachable {
+            reason: "connection refused".to_string(),
+            sent: false,
+        })
+    };
+    with.remote.answer_ahead(refused());
+    with.remote.answer_run(refused());
+    let (_, took) = dictation(&with, Duration::ZERO, Duration::ZERO);
+    assert!(took < Duration::from_millis(500), "{took:?}");
+}
+
+/// What a dictation of a second loses in time where the server takes the
+/// connection and never answers: the wait and a run's limit (60 s), as
+/// before, when the piece sent whole began after the wait and had the
+/// limit, and no more.
+#[test]
+fn a_server_that_never_answers_costs_what_it_did() {
+    let with = server_that_takes_it_while_spoken();
+    let never = Duration::from_secs(3600);
+    let (_, took) = dictation(&with, never, never);
+    let before = wait() + Duration::from_secs(60);
+    assert!(took >= before - Duration::from_millis(50), "{took:?}");
+    assert!(took < before + Duration::from_secs(1), "{took:?}");
+}

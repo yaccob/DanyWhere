@@ -208,6 +208,11 @@ impl ServerRecognition {
         self.engine.as_ref()
     }
 
+    /// [`engine`](Self::engine), for a run on a thread of its own.
+    pub fn shared_engine(&self) -> Arc<dyn RunEngine> {
+        self.engine.clone()
+    }
+
     /// What the app knows of the server, for the rules that ask it
     /// (`server_dictation`).
     pub fn link(&self) -> &dyn ServerLink {

@@ -56,8 +56,8 @@ pub const AFTER_USE: AfterUse = AfterUse {
 impl AfterUse {
     /// Whether a dictation whose spoken instruction was `heard`, with
     /// something said before the instruction's key or not (`said_before`:
-    /// speech the detector heard counts even where the model gave no
-    /// word, a pause doesn't) and new text pieces or not (`new_text`),
+    /// only where the model wrote a word of it, never in a pause,
+    /// `HeardBefore::said`) and new text pieces or not (`new_text`),
     /// works on the disabled text.
     pub fn instruction_takes_disabled(
         self,
