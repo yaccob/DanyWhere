@@ -77,6 +77,7 @@ use super::TranscriptionManager;
 mod helper;
 // What follows when the helper fails a load or a run
 // (`danywhere_core::helper_rescue`).
+mod pause_clock;
 mod rescue;
 // What a DanyWhere server or a Sharplight server has of it alone.
 mod server;
@@ -143,6 +144,8 @@ pub(super) struct SharplightSide {
     /// its piece, or was busy, stays here before it goes back
     /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).
     back_after_refusal: Mutex<Option<Duration>>,
+    /// The clock that pause runs on: the computer's, or one a test moves.
+    pause_clock: pause_clock::PauseClock,
     /// A thread waits for the end of that pause to give the model back
     /// (`TranscriptionManager::give_back_to_server`).
     back_waits: AtomicBool,

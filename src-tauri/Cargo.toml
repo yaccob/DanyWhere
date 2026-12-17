@@ -57,6 +57,19 @@ incremental = true # Compile your binary in smaller steps.
 [profile.dev.package.argon2]
 opt-level = 3
 
+# DanyWhere: the start sound's tests (`danywhere-audio`'s `own_sound`) play
+# hundreds of rooms, pitches and levels through the fit, the FFT and the
+# voice activity detection; unoptimized they took 70 to 85 s each, about
+# 6 s like this. Debug assertions and overflow checks stay on.
+[profile.dev.package.danywhere-audio]
+opt-level = 3
+
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.earshot]
+opt-level = 3
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
