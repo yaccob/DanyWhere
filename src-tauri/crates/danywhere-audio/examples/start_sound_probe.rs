@@ -240,7 +240,11 @@ fn main() {
                                     let mut audio = room(key_at + RATE, noise, 0x1357_9bdf);
                                     mix_in(&mut audio, &heard_sound, sound_at, level);
                                     let (heard, voice, _, text, _) = judge(&audio, key_at);
-                                    let of = danywhere_audio::own_sound::voice_of(&text, &pitched);
+                                    let of = danywhere_audio::own_sound::voice_of(
+                                        &text,
+                                        &pitched,
+                                        danywhere_audio::own_sound::Beside::Instruction,
+                                    );
                                     let after_ms = voice.saturating_sub(of.unwrap_or(0));
                                     let after = if heard == HeardBefore::Speech && after_ms < LEAST
                                     {
@@ -255,8 +259,12 @@ fn main() {
                                     let instr = instr_ms > 0;
                                     let instr_after = if instr {
                                         instr_ms.saturating_sub(
-                                            danywhere_audio::own_sound::voice_of(&said, &pitched)
-                                                .unwrap_or(0),
+                                            danywhere_audio::own_sound::voice_of(
+                                                &said,
+                                                &pitched,
+                                                danywhere_audio::own_sound::Beside::Instruction,
+                                            )
+                                            .unwrap_or(0),
                                         )
                                     } else {
                                         0
@@ -314,7 +322,11 @@ fn main() {
                             }
                             mix_in(&mut audio, &word, word_at, word_level);
                             let (heard, voice, _, text, _) = judge(&audio, key_at);
-                            let of = danywhere_audio::own_sound::voice_of(&text, looked_for);
+                            let of = danywhere_audio::own_sound::voice_of(
+                                &text,
+                                looked_for,
+                                danywhere_audio::own_sound::Beside::Instruction,
+                            );
                             let after_ms = voice.saturating_sub(of.unwrap_or(0));
                             let said = heard == HeardBefore::Speech;
                             let said_now = said && after_ms >= LEAST;

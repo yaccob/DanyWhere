@@ -161,7 +161,12 @@ impl Transcribe for AppPorts {
             settings,
             sound,
         )?;
-        danywhere_audio::own_sound::voice_of(samples, &played)
+        // Asked only beside a spoken instruction's key.
+        danywhere_audio::own_sound::voice_of(
+            samples,
+            &played,
+            danywhere_audio::own_sound::Beside::Instruction,
+        )
     }
 
     fn own_sound_ms(
