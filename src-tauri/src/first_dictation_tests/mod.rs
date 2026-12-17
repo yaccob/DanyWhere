@@ -332,6 +332,16 @@ impl App {
         })
     }
 
+    /// Waits until no ask of the link is under way or wished for
+    /// (`ServerLink::once_settled`); whether that came within [`STEP`].
+    fn link_settled(&self) -> bool {
+        let (told, settled) = std::sync::mpsc::channel();
+        self.inner.link.once_settled(Box::new(move || {
+            let _ = told.send(());
+        }));
+        settled.recv_timeout(STEP).is_ok()
+    }
+
     /// What `get_server_state` answers now (`ChosenLink::settings_state`).
     pub fn server_state(&self) -> Value {
         let credential = self.credential();
@@ -487,6 +497,12 @@ impl App {
         let speech = fake_microphone::speech(24_000);
         fake_microphone::play(&mic, &speech);
         assert!(ready.wait(), "the microphone delivers");
+        // The start asks the server where its last ask is older than the
+        // rhythm's `fresh_for_use`, which a slow machine reaches and a fast
+        // one doesn't. That ask has its answer before the person's time
+        // passes: moved on while the ask is on its way, the test's clock
+        // would have the server refuse a token that held when it went out.
+        assert!(self.link_settled(), "the start's ask is answered");
         meanwhile();
         let samples =
             fake_microphone::stop(&recorder, &mic, BINDING).expect("the recording's samples");
