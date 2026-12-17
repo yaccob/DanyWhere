@@ -261,7 +261,12 @@ impl EffectRunner for AppEffects {
     /// "never"; on Linux too, user 2026-11-28), the profile its
     /// registration follows: a press that came through just before a change
     /// cuts nothing.
-    fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
+    fn begin_instruction(
+        &mut self,
+        binding_id: &str,
+        instruction_id: &str,
+        pressed_at: std::time::Instant,
+    ) -> bool {
         let settings = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
@@ -286,6 +291,7 @@ impl EffectRunner for AppEffects {
             dictation,
             binding_id,
             instruction_id,
+            pressed_at,
         )
     }
 }

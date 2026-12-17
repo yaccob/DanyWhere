@@ -49,6 +49,9 @@ use ports::RecordingFault;
 // tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
 pub mod instruction;
+// DanyWhere: the section before an instruction's key pressed during or
+// shortly after the start sound counts as empty.
+pub mod after_start_sound;
 // DanyWhere: a dictation between the end of its recording and its entry.
 pub mod in_progress;
 // DanyWhere: the end of a dictation with a spoken instruction.

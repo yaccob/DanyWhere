@@ -271,13 +271,13 @@ impl StartReport for AppReport {
         crate::overlay::emit_recording_ready(&self.app);
     }
 
-    fn start_sound(&self, settings: &AppSettings) {
+    fn start_sound(&self, settings: &AppSettings) -> bool {
         // The helper returns immediately when feedback is disabled.
         play_feedback_sound_blocking(
             &self.app.state::<danywhere_core::app_paths::AppPaths>(),
             settings,
             SoundType::Start,
-        );
+        )
     }
 
     fn mute(&self) {

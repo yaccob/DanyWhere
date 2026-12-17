@@ -23,11 +23,11 @@ fn instruction_key(state: &mut CoordinatorState, is_pressed: bool, at: Instant) 
 }
 
 fn is_begin_instruction(effect: Option<Effect>, binding: &str) -> bool {
-    effect
-        == Some(Effect::BeginInstruction {
-            binding_id: binding.to_string(),
-            instruction_id: TAB.to_string(),
-        })
+    matches!(
+        effect,
+        Some(Effect::BeginInstruction { binding_id, instruction_id, .. })
+            if binding_id == binding && instruction_id == TAB
+    )
 }
 
 /// A tapped recording of [`START`] that went on to the instruction at

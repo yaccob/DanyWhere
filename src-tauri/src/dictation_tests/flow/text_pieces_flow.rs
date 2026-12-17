@@ -36,6 +36,11 @@ mod disabled_text_flow;
 #[path = "own_sound_flow.rs"]
 mod own_sound_flow;
 
+// DanyWhere: the instruction's key pressed during or shortly after the
+// start sound.
+#[path = "start_sound_time_flow.rs"]
+mod start_sound_time_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.
@@ -404,16 +409,33 @@ fn instruction_beside_own_sounds(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Option<String>) {
+    instruction_with(
+        collection,
+        Script {
+            split: Some(split),
+            recording: Some(said),
+            transcription: Ok(dictated.to_string()),
+            instruction: Ok(heard.to_string()),
+            own_sound_voice,
+            ..Script::default()
+        },
+        Instant::now(),
+        answer,
+        mode,
+    )
+}
+
+/// [`instruction_beside_own_sounds`] with its `script` whole and the
+/// instruction's key pressed at `pressed_at`.
+fn instruction_with(
+    collection: Arc<ContextCollection>,
+    script: Script,
+    pressed_at: Instant,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Option<String>) {
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
-    let ports = FakePorts::new(Script {
-        split: Some(split),
-        recording: Some(said),
-        transcription: Ok(dictated.to_string()),
-        instruction: Ok(heard.to_string()),
-        own_sound_voice,
-        ..Script::default()
-    })
-    .with_collection(collection.clone());
+    let ports = FakePorts::new(script).with_collection(collection.clone());
     let mut settings = at(&url, post_process_settings(&url));
     if let Some(mode) = mode {
         settings.post_process_mode = mode;
@@ -431,6 +453,7 @@ fn instruction_beside_own_sounds(
             session: 1,
             binding_id: START,
             key_id: "instruction_1795300000001",
+            pressed_at,
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context: false,
@@ -1294,6 +1317,7 @@ fn a_piece_collected_before_the_instruction_key_stands_where_it_was_spoken() {
             session: 1,
             binding_id: START,
             key_id: "instruction_1795300000001",
+            pressed_at: Instant::now(),
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context: false,
@@ -1398,6 +1422,7 @@ fn with_an_instruction_the_model_is_let_go_of_only_after_the_instruction() {
             session: 1,
             binding_id: START,
             key_id: "instruction_1795300000001",
+            pressed_at: Instant::now(),
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context: false,

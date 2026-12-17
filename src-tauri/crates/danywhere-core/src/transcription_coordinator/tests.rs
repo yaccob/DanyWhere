@@ -1176,7 +1176,7 @@ impl EffectRunner for FakeEffects {
         let _ = self.did.send(Did::Discard(binding_id.to_string()));
     }
 
-    fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str) -> bool {
+    fn begin_instruction(&mut self, binding_id: &str, instruction_id: &str, _: Instant) -> bool {
         let _ = self.did.send(Did::BeginInstruction {
             binding: binding_id.to_string(),
             instruction: instruction_id.to_string(),
