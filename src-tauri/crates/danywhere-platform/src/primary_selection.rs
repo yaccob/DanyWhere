@@ -6,8 +6,9 @@
 //!
 //! DanyWhere: one reader for every use ([`read_now`]): the paste's saving
 //! of the selection before it writes the transcript ([`read`]) and "Add
-//! Selected Text" ([`PrimaryOnRequest`], the core's
-//! `selection_request::primary`). It reads on X11 with a link of its own
+//! Selected Text" ([`on_request`], the core's
+//! `selection_request::primary`), which isn't asked yet
+//! (`selection_request::reads_on_request`). It reads on X11 with a link of its own
 //! and, on Wayland, through the data-control protocol (`clipboard_snapshot`),
 //! on a thread of its own that is given up after
 //! `selection_request::primary::READ_LIMIT`, so an owner that doesn't
@@ -32,6 +33,7 @@ use std::time::{Duration, Instant};
 use danywhere_core::selection_request::primary::{
     ClipboardSince, PrimaryPort, PrimaryRead, READ_LIMIT,
 };
+use danywhere_core::selection_request::SelectionAnswer;
 
 use crate::clipboard_snapshot::bounded::{run_within, OutOfTime};
 use crate::clipboard_snapshot::Limits;
@@ -114,6 +116,12 @@ fn hash_of(text: &str) -> u64 {
 pub fn is_own(text: &str) -> bool {
     let own = OWN_TEXT.load(Ordering::SeqCst);
     own != 0 && own == hash_of(text)
+}
+
+/// The answer to "Add to Context" and "Add to Text" on Linux: the primary selection, not
+/// from an application in `excluded`.
+pub fn on_request(excluded: &[String]) -> SelectionAnswer {
+    danywhere_core::selection_request::primary::answer(&PrimaryOnRequest, excluded)
 }
 
 /// "Add to Context" and "Add to Text" on Linux: the core's port over [`read_now`].

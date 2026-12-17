@@ -17,6 +17,8 @@ struct Overlay {
     /// The dictation's speech model takes the word lists when it decodes
     /// on this computer.
     takes_vocabulary: bool,
+    /// The server gives its model the word lists.
+    server_takes_vocabulary: bool,
     told: Mutex<Vec<Signs>>,
 }
 
@@ -49,6 +51,7 @@ impl SignPort for Overlay {
             post_process,
             audio,
             self.takes_vocabulary,
+            self.server_takes_vocabulary,
         )
     }
     fn tell(&self, signs: &Signs) -> bool {
@@ -149,6 +152,7 @@ fn words_go_the_overlays_sign_for_each_case_of_the_table() {
                     cloud: at_server.then(cloud),
                     server: case.server.clone(),
                     takes_vocabulary: false,
+                    server_takes_vocabulary: false,
                     told: Mutex::new(Vec::new()),
                 };
                 let told = SignTold::default();
@@ -278,6 +282,7 @@ fn overlay_of(cloud: ServerSign, offer: ServerOffer, takes_vocabulary: bool) -> 
             shut_out: false,
         },
         takes_vocabulary,
+        server_takes_vocabulary: false,
         told: Mutex::new(Vec::new()),
     }
 }
@@ -340,6 +345,26 @@ fn words_go_the_names_check_after_whisper_on_a_danywhere_server_names_the_provid
     );
 }
 
+/// Whisper on a Sharplight server that gives it the word lists is as on this
+/// computer: no check, no ➤.
+#[test]
+fn words_go_no_names_check_after_whisper_at_a_server_that_takes_the_word_lists() {
+    let settings = checked(on_other_sharplight(openai()));
+    let overlay = Overlay {
+        server_takes_vocabulary: true,
+        ..overlay_of(
+            ServerSign::Server {
+                name: "the server".to_string(),
+            },
+            offer("the server"),
+            true,
+        )
+    };
+    let told = SignTold::default();
+    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    assert_eq!(overlay.text(), TextSign::default());
+}
+
 /// The same Whisper on this computer takes the word lists: no check, no ➤.
 #[test]
 fn words_go_no_names_check_after_whisper_here() {
@@ -348,6 +373,7 @@ fn words_go_no_names_check_after_whisper_here() {
         cloud: None,
         server: ServerSide::default(),
         takes_vocabulary: true,
+        server_takes_vocabulary: false,
         told: Mutex::new(Vec::new()),
     };
     let told = SignTold::default();

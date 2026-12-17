@@ -104,11 +104,12 @@ pub const ANSWER_LIMIT_MS: u64 = 6500;
 /// (`context_keys`), the settings and the first setup. Where it is no, the
 /// platform's [`SelectionOnRequest`] answers every request with
 /// [`NoSelection::Unavailable`] (`danywhere-platform`'s `selected_text`,
-/// whose test holds the two together). macOS reads through Accessibility,
-/// Linux takes the primary selection ([`primary`]; a desktop that keeps it
-/// from DanyWhere says so at the press); Windows reads nothing yet.
+/// whose test holds the two together). macOS reads through Accessibility;
+/// Windows reads nothing yet. Linux could take the primary selection
+/// ([`primary`]), but isn't asked yet: a password manager puts a copied
+/// password there too, and nothing tells it apart so far.
 pub const fn reads_on_request(platform: KeyPlatform) -> bool {
-    matches!(platform, KeyPlatform::Macos | KeyPlatform::Linux)
+    matches!(platform, KeyPlatform::Macos)
 }
 
 /// A system that reads nothing: the answer is always
@@ -126,10 +127,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn macos_and_linux_read_a_selection_on_request_windows_not_yet() {
+    fn only_macos_reads_a_selection_on_request() {
         assert!(reads_on_request(KeyPlatform::Macos));
         assert!(!reads_on_request(KeyPlatform::Windows));
-        assert!(reads_on_request(KeyPlatform::Linux));
+        assert!(!reads_on_request(KeyPlatform::Linux));
     }
 
     #[test]

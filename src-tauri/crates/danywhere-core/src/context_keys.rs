@@ -9,7 +9,7 @@
 //! keys. A store from before gets the two once ([`migrate_clear_keys`]).
 //!
 //! Where a selection can be read on request
-//! ([`crate::selection_request::reads_on_request`]: macOS and Linux), "Add to
+//! ([`crate::selection_request::reads_on_request`]: macOS), "Add to
 //! Context" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
 //! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧T (T for
 //! text) or Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace,

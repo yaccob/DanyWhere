@@ -576,8 +576,8 @@ fn last_text_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
 }
 
 /// The word lists' terms `request` carries in its section `known_terms`,
-/// on every way: those near its text, its text pieces, the text pieces
-/// worked on last (`last_text`) or the spoken
+/// on every way: those near its text, its text pieces, the disabled ones an
+/// instruction alone takes along ([`last_text_of`]) or the spoken
 /// instruction (`known_terms_choice`), so that a right name that only looks
 /// a little like an entry never meets that entry; none, and no section,
 /// where nothing is near one. The choice runs on a thread for blocking

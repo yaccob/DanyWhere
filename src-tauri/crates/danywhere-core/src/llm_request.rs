@@ -105,13 +105,13 @@ const COMMAND_ON_TEXT: &str =
 const COMMAND_BESIDE: &str =
     " Use the context only where the command names it or cannot be carried out without it.";
 const COMMAND_ON_CONTEXT: &str = "There is no text to work on this time, on purpose. Carry out this command on the context: \"this\", \"that\" or \"it\" means the context, all of its pieces unless the command names one.";
-/// Measured anew (user, 2026-12-16): with the sentence before, "There is
+/// Measured anew (2026-12-16): with the sentence before, "There is
 /// no text to work on this time, on purpose. Carry out this command on its
 /// own.", Gemma 4 26B gave nothing back for a command of its own ("write a
 /// polite no") in 20 of 40 requests; with this one in 4.
 const COMMAND_ALONE: &str = "There is no text this time, on purpose. Carry out this command on its own. When it asks for something new, as to write a message, a list or an answer to a question of its own, write that: it is your result. Only when it needs an existing text, as when it says \"this\", \"that\" or \"it\" or asks to translate, correct or shorten something without naming it, output nothing.";
 /// The rule of the spoken command where the text pieces worked on last go
-/// along as [`names::LAST_TEXT`] (user, 2026-12-16: measured with Gemma 4
+/// along as [`names::LAST_TEXT`] (measured 2026-12-16 with Gemma 4
 /// 26B and 12B, 40 requests each; as `text`, a command of its own was
 /// carried out on the old text in 5 of 40).
 const COMMAND_ON_LAST_TEXT: &str = "There is no new text this time, on purpose. Carry out this command. Decide first whether it needs an existing text: it does when it says \"this\", \"that\" or \"it\", or asks to translate, correct, shorten, summarize, rework or answer something without naming it; then it means the data of the section last_text, all of it. When it asks for something new, as to write a message, a list or an answer to a question of its own, carry it out on its own as if the section last_text weren't there, and take no name, number or topic from it.";
