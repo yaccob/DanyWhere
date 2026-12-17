@@ -15,7 +15,7 @@ use danywhere_core::speech_server::ServerDown;
 use super::form::{boundary_for, multipart, wav_of};
 use super::{
     answered_by, authorized, down_of, in_between, is_code, kind_of, Answered, BearerFault,
-    ErrorBody, SharplightTarget, Transcript,
+    ErrorBody, SharplightTarget, Transcript, Unauthorized,
 };
 use crate::server_client::LinkState;
 
@@ -46,10 +46,15 @@ impl Piece {
     /// try that hangs without being refused can't be told from one whose
     /// audio went out.
     ///
+    /// A sign-in's token the server refuses (401) is renewed once and the
+    /// piece sent again with the new one; a key the person typed isn't
+    /// ([`SharplightTarget::after_unauthorized`]).
+    ///
     /// `refused` says why, where the server, the sign-in or something in
     /// between said at once that the piece isn't taken: a token the sign-in
-    /// doesn't give or the server refuses (401, 403), a server busy again
-    /// after the wait (429, 503), a page of something in between.
+    /// doesn't give or the server refuses (401, 403; a sign-in's after its
+    /// renewal), a server busy again after the wait (429, 503), a page of
+    /// something in between.
     pub(super) async fn send(
         &self,
         http: &reqwest::Client,
@@ -69,7 +74,7 @@ impl Piece {
         let refuse = |fault| {
             *refused.lock().unwrap_or_else(PoisonError::into_inner) = Some(fault);
         };
-        let bearer = match target.bearer().await {
+        let mut bearer = match target.bearer().await {
             Ok(bearer) => bearer,
             Err(fault) => {
                 if let Some(down) = LinkState::Down(down_of(fault)).server_down() {
@@ -81,6 +86,7 @@ impl Piece {
         unsent.store(false, Ordering::SeqCst);
         let mut connected_again = false;
         let mut asked_again = false;
+        let mut renewed = false;
         loop {
             let sent = authorized(http.post(&url), bearer.as_deref())
                 .header(
@@ -126,6 +132,22 @@ impl Piece {
                     .and_then(|value| value.trim().parse().ok());
                 tokio::time::sleep(wait_after_busy(seconds)).await;
                 continue;
+            }
+            if answered == Answered::Server && status == 401 {
+                match target.after_unauthorized(bearer.as_deref(), renewed).await {
+                    Unauthorized::AskAgain(token) => {
+                        bearer = Some(token);
+                        renewed = true;
+                        continue;
+                    }
+                    Unauthorized::NoToken(fault) => {
+                        if let Some(down) = LinkState::Down(down_of(fault)).server_down() {
+                            refuse(down);
+                        }
+                        return Err(renewal_error(fault));
+                    }
+                    Unauthorized::Stands => {}
+                }
             }
             if answered == Answered::InBetween {
                 refuse(ServerDown::Unreachable);
@@ -179,6 +201,22 @@ fn token_error(fault: BearerFault) -> RunError {
             sent: false,
         },
         other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
+    }
+}
+
+/// The error of a piece the server refused with 401 and whose sign-in gives
+/// no new token, as `fault` says: the audio reached the server, which took
+/// none of it.
+fn renewal_error(fault: BearerFault) -> RunError {
+    match fault {
+        BearerFault::Unreachable => RunError::Unreachable {
+            reason: "the server refused the sign-in's token, and its renewal wasn't reached"
+                .to_string(),
+            sent: true,
+        },
+        other => RunError::Failed(format!(
+            "the Sharplight server answered 401, and the sign-in gives no new token ({other:?})"
+        )),
     }
 }
 

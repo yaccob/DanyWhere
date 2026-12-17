@@ -945,6 +945,11 @@ impl BearerSource for FakeSignIn {
             Ok(format!("slt_{given}"))
         })
     }
+
+    /// No renewal of its own: the next token it gives.
+    fn renew_refused(&self, _token: &str) -> BearerFuture<'_> {
+        self.bearer()
+    }
 }
 
 /// A client polling every 50 ms, set to `stub` with the sign-in `source`.

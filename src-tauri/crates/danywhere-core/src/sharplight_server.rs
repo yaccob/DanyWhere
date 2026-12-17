@@ -395,6 +395,24 @@ pub fn server_fault(error: &str) -> Option<ServerJobError> {
     }
 }
 
+/// Whether `error`, a chat request's failure as the providers' client
+/// writes it (`STATUS_ERROR_PREFIX`, the status, the answer's text), is the
+/// server's 401 to the request's token or key, which a sign-in renews once.
+/// A page in HTML is something in between that answers in the server's
+/// place (a hotel's or a company's sign-in page), never the server, which
+/// answers its API in JSON, and renews nothing. The client's text keeps the
+/// answer's body but not its headers, so the body tells.
+pub fn refused_token(error: &str) -> bool {
+    if crate::post_process_failure::error_status(error) != Some(401) {
+        return false;
+    }
+    let body = error
+        .strip_prefix(crate::post_process_failure::STATUS_ERROR_PREFIX)
+        .and_then(|answer| answer.split_once(": "))
+        .map_or("", |(_, body)| body);
+    !body.trim_start().starts_with('<')
+}
+
 /// How the providers' client begins the text of a request that got no
 /// answer, the first and a retry (`danywhere_llm::client::attempts`).
 const TRANSPORT_ERROR_PREFIXES: [&str; 2] = ["HTTP request failed", "HTTP retry failed"];
@@ -403,6 +421,35 @@ const TRANSPORT_ERROR_PREFIXES: [&str; 2] = ["HTTP request failed", "HTTP retry 
 mod tests {
     use super::*;
     use crate::settings::get_default_settings;
+
+    #[test]
+    fn only_the_servers_401_is_a_refused_token() {
+        let prefix = crate::post_process_failure::STATUS_ERROR_PREFIX;
+        for (error, refused) in [
+            (
+                format!("{prefix}401 Unauthorized: {{\"error\":{{\"code\":\"invalid_api_key\"}}}}"),
+                true,
+            ),
+            (format!("{prefix}401 Unauthorized: "), true),
+            (format!("{prefix}401 Unauthorized"), true),
+            (
+                format!("{prefix}401 Unauthorized: \n <!DOCTYPE html><html>Sign in</html>"),
+                false,
+            ),
+            (
+                format!("{prefix}401 Unauthorized: <html><body/></html>"),
+                false,
+            ),
+            (format!("{prefix}403 Forbidden: {{}}"), false),
+            (
+                format!("{prefix}511 Network Authentication Required: {{}}"),
+                false,
+            ),
+            ("HTTP request failed: timed out".to_string(), false),
+        ] {
+            assert_eq!(refused_token(&error), refused, "{error}");
+        }
+    }
 
     fn names(listed: &[&str]) -> Vec<String> {
         listed.iter().map(|name| name.to_string()).collect()
