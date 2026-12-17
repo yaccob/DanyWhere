@@ -162,15 +162,15 @@ pub fn signed_in(app: &AppHandle) {
 }
 
 /// The person chose a speech model themselves (the tray, the page Server,
-/// `set_active_model`): it is noted as theirs, which the server's choice
-/// leaves alone while the server offers it, and a switch still due is off,
-/// so the choice stays. The page Models' choice goes through
+/// `set_active_model`): it is noted as theirs in the layer it comes from,
+/// which the server's choice leaves alone while the server offers it, and a
+/// switch still due is off, so the choice stays. The page Models' choice goes through
 /// `set_profile_value` and `server_model_choice::set_by_person`.
 pub fn chosen_by_person(app: &AppHandle) {
     let settings = crate::settings_store::get_settings(app);
     if !settings.server_model_switch_due
         && !settings.remove_models_on_server
-        && settings.speech_model_chosen_by_person == settings.selected_model
+        && danywhere_core::server_model_choice::noted_as_chosen(&settings)
     {
         return;
     }

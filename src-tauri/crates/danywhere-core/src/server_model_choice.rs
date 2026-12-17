@@ -155,12 +155,37 @@ fn server_writes_choice(settings: &AppSettings, map: &SpeechModelMap) -> bool {
             .all(|language| can_write(map, catalog_id, language))
 }
 
-/// Whether the model in use is the one the person chose themselves
-/// (`speech_model_chosen_by_person`) and the server behind `map` writes
-/// text with it, whichever languages it lacks. A store from before there
-/// was a note of it has none, and today's rule applies to it.
+/// The layer `selected_model` comes from now, by the key the note of the
+/// person's choices (`speech_models_chosen_by_person`) keeps it under: the
+/// profile in use where it holds a model of its own, else the defaults
+/// (`profiles::DEFAULT_PROFILE_ID`), as `profile_layers::route_flat` sends
+/// a change of it.
+fn layer_in_use(settings: &AppSettings) -> &str {
+    match crate::profiles::active_profile(settings) {
+        Some(profile) if profile.own.contains("selected_model") => profile.id.as_str(),
+        _ => crate::profiles::DEFAULT_PROFILE_ID,
+    }
+}
+
+/// The key `scope` is noted under in `speech_models_chosen_by_person`.
+fn layer_of(scope: &crate::profile_layers::Scope) -> &str {
+    match scope {
+        crate::profile_layers::Scope::Defaults => crate::profiles::DEFAULT_PROFILE_ID,
+        crate::profile_layers::Scope::Profile { id } => id.as_str(),
+    }
+}
+
+/// Whether the model in use is the one the person chose themselves in the
+/// layer it comes from (`speech_models_chosen_by_person`) and the server
+/// behind `map` writes text with it, whichever languages it lacks. A store
+/// from before there was a note of it has none, and today's rule applies
+/// to it.
 fn person_s_offered_choice(settings: &AppSettings, map: &SpeechModelMap) -> bool {
-    let chosen = settings.speech_model_chosen_by_person.as_str();
+    let chosen = settings
+        .speech_models_chosen_by_person
+        .get(layer_in_use(settings))
+        .map(String::as_str)
+        .unwrap_or_default();
     if chosen.is_empty() || chosen != settings.selected_model {
         return false;
     }
@@ -182,7 +207,7 @@ fn person_s_offered_choice(settings: &AppSettings, map: &SpeechModelMap) -> bool
 /// files here whatever the languages say, and another model the server
 /// writes his languages with (the coordinator's condition of 16:12). A
 /// model of the server's the person chose themselves
-/// (`speech_model_chosen_by_person`) stays as long as the server offers
+/// (`speech_models_chosen_by_person`, in the layer the model comes from) stays as long as the server offers
 /// it, also where it lacks one of the languages; a choice of the app's own,
 /// or one of a store from before that note, doesn't.
 ///
@@ -232,10 +257,11 @@ pub fn signed_in(settings: &mut AppSettings) {
 
 /// The person set `field` of `scope` to `value` by hand (the command
 /// `set_profile_value`, which the page Models writes its choice with). A
-/// speech model set so is the person's choice
-/// (`speech_model_chosen_by_person`) in whichever layer it lies; where it
-/// is the one in use now, it also ends a switch still due, as a choice from
-/// the tray does ([`chosen_by_person`]).
+/// speech model set so is the person's choice in that layer
+/// (`speech_models_chosen_by_person`), beside the choices of the other
+/// layers; a choice emptied is none. Where it is the one in use now, it
+/// also ends a switch still due, as a choice from the tray does
+/// ([`chosen_by_person`]).
 pub fn set_by_person(
     settings: &mut AppSettings,
     scope: &crate::profile_layers::Scope,
@@ -246,20 +272,40 @@ pub fn set_by_person(
         .then(|| value.as_str().map(str::to_string))
         .flatten();
     crate::profile_layers::set_value(settings, scope, field, value)?;
-    if let Some(model) = model.filter(|model| !model.is_empty()) {
-        if settings.selected_model == model {
-            chosen_by_person(settings);
-        } else {
-            settings.speech_model_chosen_by_person = model;
-        }
+    let Some(model) = model else {
+        return Ok(());
+    };
+    let layer = layer_of(scope).to_string();
+    if model.is_empty() {
+        settings.speech_models_chosen_by_person.remove(&layer);
+    } else if settings.selected_model == model && layer_in_use(settings) == layer {
+        chosen_by_person(settings);
+    } else {
+        settings.speech_models_chosen_by_person.insert(layer, model);
     }
     Ok(())
 }
 
+/// Whether the model in use is noted as the person's choice in the layer
+/// it comes from, so that [`chosen_by_person`] would note nothing new.
+pub fn noted_as_chosen(settings: &AppSettings) -> bool {
+    settings
+        .speech_models_chosen_by_person
+        .get(layer_in_use(settings))
+        .is_some_and(|chosen| *chosen == settings.selected_model)
+}
+
 /// The person chose the speech model in use (`selected_model`) themselves:
-/// it is theirs, and a switch still due is off.
+/// it is theirs in the layer it comes from, and a switch still due is off.
 pub fn chosen_by_person(settings: &mut AppSettings) {
-    settings.speech_model_chosen_by_person = settings.selected_model.clone();
+    let layer = layer_in_use(settings).to_string();
+    if settings.selected_model.is_empty() {
+        settings.speech_models_chosen_by_person.remove(&layer);
+    } else {
+        settings
+            .speech_models_chosen_by_person
+            .insert(layer, settings.selected_model.clone());
+    }
     settings.server_model_switch_due = false;
     // The offer's box deletes the models only for a switch to the server.
     settings.remove_models_on_server = false;
@@ -647,7 +693,10 @@ mod tests {
         // `selected_model` alone); then the languages became German and
         // Japanese: today's rule applies.
         let mut settings = on_the_server(&["de", "ja"], &app_id("parakeet-ultra"));
-        settings.speech_model_chosen_by_person = app_id("whisper-large-v3-turbo");
+        settings.speech_models_chosen_by_person.insert(
+            crate::profiles::DEFAULT_PROFILE_ID.to_string(),
+            app_id("whisper-large-v3-turbo"),
+        );
         assert_eq!(
             model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
             Some(app_id("Qwen3-ASR-1.7B"))
@@ -662,9 +711,9 @@ mod tests {
         stored
             .as_object_mut()
             .unwrap()
-            .remove("speech_model_chosen_by_person");
+            .remove("speech_models_chosen_by_person");
         let settings: AppSettings = serde_json::from_value(stored).unwrap();
-        assert_eq!(settings.speech_model_chosen_by_person, "");
+        assert!(settings.speech_models_chosen_by_person.is_empty());
         assert_eq!(
             model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
             Some(app_id("Qwen3-ASR-1.7B"))
@@ -699,8 +748,95 @@ mod tests {
         .expect("the profile's choice is stored");
         assert!(settings.server_model_switch_due);
         assert_eq!(
-            settings.speech_model_chosen_by_person,
-            app_id("parakeet-ultra")
+            settings.speech_models_chosen_by_person.get(WORK),
+            Some(&app_id("parakeet-ultra"))
+        );
+    }
+
+    const WORK: &str = "profile_1795300000001";
+    const HOME: &str = "profile_1795300000002";
+
+    fn with_profiles(settings: &mut AppSettings, ids: &[(&str, &str)]) {
+        for (id, name) in ids {
+            let profile = crate::profiles::profile_for_test(settings, id, name, |_| {});
+            settings.profiles.push(profile);
+        }
+    }
+
+    fn set_in(settings: &mut AppSettings, id: &str, catalog_id: &str) {
+        let scope = if id == crate::profiles::DEFAULT_PROFILE_ID {
+            crate::profile_layers::Scope::Defaults
+        } else {
+            crate::profile_layers::Scope::Profile { id: id.to_string() }
+        };
+        let model = if catalog_id.is_empty() {
+            String::new()
+        } else {
+            app_id(catalog_id)
+        };
+        set_by_person(
+            settings,
+            &scope,
+            "selected_model",
+            serde_json::Value::String(model),
+        )
+        .expect("the page's choice is stored");
+    }
+
+    #[test]
+    fn a_choice_in_another_profile_leaves_the_one_in_use_the_person_s() {
+        // The defaults are in use; the person clicks Parakeet Ultra there,
+        // then Whisper for the profile Work, which isn't in use.
+        let mut settings = on_the_server(&["de", "ja"], "");
+        with_profiles(&mut settings, &[(WORK, "Work")]);
+        clicked(&mut settings, "parakeet-ultra");
+        set_in(&mut settings, WORK, "whisper-large-v3-turbo");
+        assert_eq!(settings.selected_model, app_id("parakeet-ultra"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
+            None
+        );
+    }
+
+    #[test]
+    fn each_profile_keeps_the_person_s_choice_when_it_comes_into_use() {
+        let mut settings = on_the_server(&["de", "ja"], "");
+        with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
+        set_in(&mut settings, WORK, "parakeet-ultra");
+        set_in(&mut settings, HOME, "whisper-large-v3-turbo");
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        assert_eq!(settings.selected_model, app_id("parakeet-ultra"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
+            None
+        );
+    }
+
+    #[test]
+    fn a_profile_that_follows_the_defaults_asks_the_defaults_choice() {
+        // Work holds no model of its own: the defaults' choice is in use.
+        let mut settings = on_the_server(&["de", "ja"], "");
+        with_profiles(&mut settings, &[(WORK, "Work")]);
+        clicked(&mut settings, "parakeet-ultra");
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        assert_eq!(settings.selected_model, app_id("parakeet-ultra"));
+        assert_eq!(
+            model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
+            None
+        );
+    }
+
+    #[test]
+    fn a_choice_emptied_is_no_longer_the_person_s() {
+        // The person clicks Parakeet Ultra, then empties the choice; later
+        // the app writes Parakeet Ultra by itself (`choose_now`).
+        let mut settings = on_the_server(&["de", "ja"], "");
+        clicked(&mut settings, "parakeet-ultra");
+        set_in(&mut settings, crate::profiles::DEFAULT_PROFILE_ID, "");
+        settings.selected_model = app_id("parakeet-ultra");
+        assert_eq!(
+            model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
+            Some(app_id("Qwen3-ASR-1.7B"))
         );
     }
 }
