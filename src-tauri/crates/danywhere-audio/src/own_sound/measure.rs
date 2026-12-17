@@ -20,7 +20,7 @@ use super::scenes::{
     add, at_level, bundled, heard_in, louder, made_up_words, recorded, room, said, Room, KEY_AT,
     SOUND_AT,
 };
-use super::{at_pitch, rule, voice_by, Beside, Judge, Limits, Rule, RATE};
+use super::{at_pitch, rule, voice_by, Judge, Limits, OwnSoundPlace, Rule, RATE};
 use crate::audio_toolkit::decode_audio_file;
 use danywhere_core::dictation_flow::ports::HeardBefore;
 
@@ -28,14 +28,14 @@ use danywhere_core::dictation_flow::ports::HeardBefore;
 /// outside the bands the sound fills.
 fn rules() -> Vec<(&'static str, Rule)> {
     let free = |below_sound_db| Rule {
-        taps_after: rule(Beside::Instruction).taps_after,
+        taps_after: rule(OwnSoundPlace::Instruction).taps_after,
         judge: Judge::Free(Limits { below_sound_db }),
     };
     vec![
         (
             "first rule",
             Rule {
-                taps_after: rule(Beside::Instruction).taps_after,
+                taps_after: rule(OwnSoundPlace::Instruction).taps_after,
                 judge: Judge::Detector,
             },
         ),

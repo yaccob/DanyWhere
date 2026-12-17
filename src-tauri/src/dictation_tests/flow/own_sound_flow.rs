@@ -177,16 +177,29 @@ fn an_instruction_said_into_its_sound_stays_one() {
 
 /// A dictation without an instruction, `recording` its whole recording,
 /// with `of_sound` ms of its voice the start sound accounts for, where the
-/// model makes [`INVENTED`] up of whatever it gets. Its events.
-fn dictation_alone(recording: Recording, of_sound: Option<usize>) -> (FakePorts, Vec<Event>) {
-    let ports = FakePorts::new(Script {
+/// model makes [`INVENTED`] up of whatever it gets, ended with `end`, the
+/// transcription through `server` where one is named. Its ports.
+fn ordinary_script(
+    recording: Recording,
+    of_sound: Option<usize>,
+    said: &str,
+    server: Option<danywhere_core::history_versions::StepServer>,
+) -> Script {
+    Script {
         recording: Some(recording),
-        transcription: Ok(INVENTED.to_string()),
+        transcription: Ok(said.to_string()),
         own_sound_voice: of_sound
             .map(|of_sound| vec![(SoundType::Start, of_sound)])
             .unwrap_or_default(),
+        server,
         ..Script::default()
-    });
+    }
+}
+
+/// [`ordinary_script`] ended by tapping the start shortcut again, with the
+/// model here. Its ports and events.
+fn dictation_alone(recording: Recording, of_sound: Option<usize>) -> (FakePorts, Vec<Event>) {
+    let ports = FakePorts::new(ordinary_script(recording, of_sound, INVENTED, None));
     finish(&ports, snapshot_with(get_default_settings()));
     let events = ports.take_events();
     (ports, events)
@@ -198,18 +211,250 @@ fn transcribed(events: &[Event]) -> bool {
         .any(|event| matches!(event, Event::Transcribe { .. }))
 }
 
-/// A dictation without an instruction's key is as it was: the start
-/// sound isn't looked for in it, whatever the detector heard (a word, only
-/// the sound, a long dictation), and it is transcribed.
+/// How an ordinary dictation ends: tapped (the start shortcut again) and
+/// held (its hold shortcut released).
+fn ends(settings: &AppSettings) -> [(&'static str, EndChoice); 2] {
+    [
+        ("tapped", EndChoice::Start(FACTORY_START_ID.to_string())),
+        ("held", EndChoice::Held(settings.hold_keys[0].id.clone())),
+    ]
+}
+
+/// The ways it is transcribed: here, and through a server.
+fn ways() -> [(
+    &'static str,
+    Option<danywhere_core::history_versions::StepServer>,
+); 2] {
+    [
+        ("here", None),
+        (
+            "server",
+            Some(danywhere_core::history_versions::StepServer::ran(Some(
+                "Büro".to_string(),
+            ))),
+        ),
+    ]
+}
+
+/// An ordinary dictation in which nothing but the start sound was heard,
+/// held and tapped, here and through a server: nothing is transcribed and
+/// nothing goes in, as after a dictation in which nothing was said; what
+/// was sent ahead while it ran is dropped, and the recording stays in
+/// History with no text. It is asked as an ordinary dictation.
 #[test]
-fn a_dictation_without_an_instruction_is_transcribed_as_before() {
+fn the_start_sound_alone_in_a_dictation_puts_nothing_in() {
+    let settings = get_default_settings();
+    for (end_name, end) in ends(&settings) {
+        for (way, server) in ways() {
+            let case = format!("{end_name}, {way}");
+            let ports = FakePorts::new(ordinary_script(
+                section_with_voice(PAUSE, SOUND_FRAMES),
+                Some(SOUND_MS),
+                INVENTED,
+                server,
+            ));
+            finish(&ports, snapshot_of(settings.clone(), None, end.clone()));
+            let events = ports.take_events();
+            assert!(!transcribed(&events), "{case}: {events:?}");
+            assert!(
+                events
+                    .iter()
+                    .any(|event| matches!(event, Event::CancelStream)),
+                "{case}: what went ahead is dropped: {events:?}"
+            );
+            assert!(pasted(&events).is_empty(), "{case}: {events:?}");
+            assert_eq!(
+                ports.own_sound_places(),
+                [danywhere_core::dictation_flow::ports::OwnSoundPlace::Dictation],
+                "{case}"
+            );
+            let entries = ports.entries();
+            assert_eq!(entries.len(), 1, "{case}: the recording stays");
+            assert_eq!(entries[0].transcription_text, "", "{case}");
+        }
+    }
+}
+
+/// What a server got of such a dictation while it ran (its preview, a
+/// piece sent while it was spoken) stays said in History, although
+/// nothing was transcribed.
+#[test]
+fn what_went_ahead_to_a_server_stays_said_in_history() {
+    let ports = FakePorts::new(Script {
+        sent_ahead: Some(danywhere_core::history_versions::StepServer::ran(Some(
+            "Büro".to_string(),
+        ))),
+        ..ordinary_script(
+            section_with_voice(PAUSE, SOUND_FRAMES),
+            Some(SOUND_MS),
+            INVENTED,
+            None,
+        )
+    });
+    finish(&ports, snapshot_with(get_default_settings()));
+    let events = ports.take_events();
+    assert!(!transcribed(&events), "{events:?}");
+    let entry = &ports.entries()[0];
+    let named: Vec<_> = entry
+        .versions
+        .iter()
+        .flat_map(|version| version.steps.iter())
+        .filter_map(|step| step.server.as_ref())
+        .filter(|server| server.sent)
+        .map(|server| server.name.clone())
+        .chain(
+            entry
+                .recording_servers
+                .iter()
+                .map(|server| server.name.clone()),
+        )
+        .collect();
+    assert_eq!(named, [Some("Büro".to_string())], "{entry:?}");
+}
+
+/// Text and context pieces that wait while such a dictation ends: the same
+/// as after a dictation in which the detector heard nothing at all: no
+/// piece goes in or out, and every one stays enabled in the collection.
+#[test]
+fn the_start_sound_alone_leaves_the_pieces_as_a_dictation_without_sound_does() {
+    let settings = get_default_settings();
+    let outcome = |recording: Recording, end: EndChoice| {
+        let dir = tempfile::tempdir().unwrap();
+        let collection = collection_with(
+            dir.path(),
+            &[
+                (MAIL, Role::Text, BEGAN - 5_000),
+                (CONTEXT_MAIL, Role::Context, BEGAN - 4_000),
+            ],
+        );
+        let (url, requests) = llm_server(vec![("200 OK", REPLY)]);
+        let ports = FakePorts::new(ordinary_script(recording, Some(SOUND_MS), INVENTED, None))
+            .with_collection(collection.clone());
+        finish(
+            &ports,
+            taking(at(&url, settings.clone()), end, collection.as_ref()),
+        );
+        let request = requests.recv_timeout(Duration::from_millis(300)).is_ok();
+        let events = ports.take_events();
+        (
+            request,
+            pasted(&events),
+            left(&collection, Role::Text),
+            left(&collection, Role::Context),
+            ports.pieces_over().iter().any(|outcome| outcome.disables()),
+        )
+    };
+    for (end_name, end) in ends(&settings) {
+        let nothing_heard = outcome(
+            Recording {
+                samples: Vec::new(),
+                ..silent()
+            },
+            end.clone(),
+        );
+        assert_eq!(
+            nothing_heard,
+            (
+                false,
+                vec![],
+                vec![MAIL.to_string()],
+                vec![CONTEXT_MAIL.to_string()],
+                false
+            ),
+            "{end_name}: today, nothing heard"
+        );
+        let only_sound = outcome(section_with_voice(PAUSE, SOUND_FRAMES), end);
+        assert_eq!(only_sound, nothing_heard, "{end_name}");
+    }
+}
+
+/// A word said before, into or after the start sound leaves voice of its
+/// own beside it ("Ja.": 134 ms and more once the sound is out): it is
+/// transcribed and goes in, held and tapped, here and through a server.
+#[test]
+fn a_word_beside_the_start_sound_in_a_dictation_goes_in() {
+    let settings = get_default_settings();
+    for left_ms in [134, 144, 208] {
+        for (end_name, end) in ends(&settings) {
+            for (way, server) in ways() {
+                let case = format!("{left_ms} ms left, {end_name}, {way}");
+                let ports = FakePorts::new(ordinary_script(
+                    section_with_voice(PAUSE, SOUND_FRAMES),
+                    Some(SOUND_MS - left_ms),
+                    "Ja.",
+                    server,
+                ));
+                finish(&ports, snapshot_of(settings.clone(), None, end.clone()));
+                let events = ports.take_events();
+                assert!(transcribed(&events), "{case}: {events:?}");
+                assert_eq!(pasted(&events), ["Ja."], "{case}");
+            }
+        }
+    }
+}
+
+/// Where the sound can't be taken out the detector's word stands, as
+/// before: sounds switched off (its length unknown), a sound of the
+/// person's own or "Pop" that wasn't found in the section (`None`), or one
+/// that accounts for none of the voice (a short word with the sound
+/// elsewhere).
+#[test]
+fn without_the_start_sound_to_take_out_a_dictation_is_transcribed() {
+    for (case, of_sound, sound_ms) in [
+        ("sounds off", Some(SOUND_MS), None),
+        ("not found", None, Some(520)),
+        ("accounts for none", Some(0), Some(520)),
+    ] {
+        let ports = FakePorts::new(Script {
+            own_sound_ms: sound_ms,
+            ..ordinary_script(section_with_voice(PAUSE, 9), of_sound, "Ja.", None)
+        });
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        assert!(transcribed(&events), "{case}: {events:?}");
+        assert_eq!(pasted(&events), ["Ja."], "{case}");
+    }
+}
+
+/// A dictation with more voice than the sound, its echo and a word can
+/// hold isn't looked at, and one without voice activity detection
+/// (`NotJudged`) neither: both are transcribed as before.
+#[test]
+fn a_long_dictation_and_one_without_the_detector_arent_looked_at() {
     for recording in [
-        section_with_voice(PAUSE, SOUND_FRAMES),
         section_with_voice(10 * 16_000, 375),
+        super::pause_before_instruction_flow::section(PAUSE, SOUND_FRAMES, true),
     ] {
         let (ports, events) = dictation_alone(recording, Some(SOUND_MS));
         assert!(transcribed(&events), "{events:?}");
+        assert_eq!(pasted(&events), [INVENTED]);
         assert_eq!(ports.own_sound_asked(), 0);
+    }
+}
+
+/// Dictations one after the other: none inherits the answer of the one
+/// before. The sound alone, then "Ja." with voice of its own, then the
+/// sound alone again, then "Ja." again.
+#[test]
+fn dictations_one_after_the_other_each_have_their_own_answer() {
+    let ports = FakePorts::new(Script::default());
+    for (only_sound, of_sound) in [
+        (true, SOUND_MS),
+        (false, SOUND_MS - 208),
+        (true, SOUND_MS),
+        (false, SOUND_MS - 208),
+    ] {
+        ports.set_script(ordinary_script(
+            section_with_voice(PAUSE, SOUND_FRAMES),
+            Some(of_sound),
+            "Ja.",
+            None,
+        ));
+        finish(&ports, snapshot_with(get_default_settings()));
+        let events = ports.take_events();
+        assert_eq!(transcribed(&events), !only_sound, "{events:?}");
+        let expected: &[&str] = if only_sound { &[] } else { &["Ja."] };
+        assert_eq!(pasted(&events), expected);
     }
 }
 

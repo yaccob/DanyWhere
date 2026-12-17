@@ -165,6 +165,11 @@ pub struct Script {
     pub own_sound_voice: Vec<(danywhere_core::sound_type::SoundType, usize)>,
     /// DanyWhere: how often `Transcribe::voice_of_own_sound` was asked.
     pub own_sound_asked: usize,
+    /// DanyWhere: where it was asked each time, in order.
+    pub own_sound_places: Vec<danywhere_core::dictation_flow::ports::OwnSoundPlace>,
+    /// DanyWhere: what a server got of the recording while it ran, which
+    /// dropping its live side tells (`Transcribe::drop_live`).
+    pub sent_ahead: Option<danywhere_core::history_versions::StepServer>,
     /// DanyWhere: how long the app's own sounds play
     /// (`Transcribe::own_sound_ms`): the marimba's half a second.
     pub own_sound_ms: Option<usize>,
@@ -324,6 +329,8 @@ impl Default for Script {
             split: None,
             own_sound_voice: Vec::new(),
             own_sound_asked: 0,
+            own_sound_places: Vec::new(),
+            sent_ahead: None,
             own_sound_ms: Some(520),
             text_language: None,
             hold_text_section: None,
@@ -598,6 +605,11 @@ impl FakePorts {
     /// section (`Transcribe::voice_of_own_sound`).
     pub fn own_sound_asked(&self) -> usize {
         self.script().own_sound_asked
+    }
+
+    /// DanyWhere: where the app's own sound was looked for, in order.
+    pub fn own_sound_places(&self) -> Vec<danywhere_core::dictation_flow::ports::OwnSoundPlace> {
+        self.script().own_sound_places.clone()
     }
 
     /// DanyWhere: how each dictation with text pieces ended for them, in
@@ -944,6 +956,11 @@ impl Transcribe for FakePorts {
         self.record(Event::CancelStream);
     }
 
+    fn drop_live(&self) -> Option<danywhere_core::history_versions::StepServer> {
+        self.record(Event::CancelStream);
+        self.script().sent_ahead.clone()
+    }
+
     fn transcribe(
         &self,
         samples: Vec<f32>,
@@ -1040,10 +1057,12 @@ impl Transcribe for FakePorts {
         &self,
         _samples: &[f32],
         sound: danywhere_core::sound_type::SoundType,
+        place: danywhere_core::dictation_flow::ports::OwnSoundPlace,
         _settings: &AppSettings,
     ) -> Option<usize> {
         let mut script = self.script();
         script.own_sound_asked += 1;
+        script.own_sound_places.push(place);
         script
             .own_sound_voice
             .iter()

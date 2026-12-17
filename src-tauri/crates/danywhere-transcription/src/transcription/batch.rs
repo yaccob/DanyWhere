@@ -156,6 +156,22 @@ impl TranscriptionManager {
         heard
     }
 
+    /// DanyWhere: ends the recording's live side unused and transcribes
+    /// nothing, for a dictation in which only the app's own sound was heard
+    /// (`danywhere_core::dictation_flow::ports::only_own_sound_in_dictation`):
+    /// what a server got of it for its preview or of the pieces sent while
+    /// it was spoken still counts, for History's line "Sent". `None`:
+    /// nothing reached a server.
+    pub fn drop_live(&self) -> Option<StepServer> {
+        let live = self.end_live_unused();
+        let previewed = if live.previewed_by_server {
+            StepServer::heard_by_a_server(self.server_part_here(true))
+        } else {
+            None
+        };
+        with_sent_while_recording(previewed, live.sent_while_recording)
+    }
+
     /// DanyWhere: the recording's final text as the live overlay's last
     /// text, where the overlay showed its words while it ran
     /// (`danywhere_core::live_text_end`). Whatever showed them had words
@@ -274,15 +290,7 @@ impl TranscriptionManager {
         };
         // DanyWhere: and the pieces sent while the recording was spoken: a
         // server that got one got the recording, whoever wrote the text.
-        let server = match (server, sent_while_recording) {
-            (server, None) => server,
-            (Some(server), Some(spoken)) => Some(StepServer {
-                sent: true,
-                name: server.name.or(spoken.name),
-                ..server
-            }),
-            (None, Some(spoken)) => Some(spoken),
-        };
+        let server = with_sent_while_recording(server, sent_while_recording);
         let given = outcome.text.clone();
         let (mut final_result, mut word_replacements) = finish_text(outcome, settings);
         // DanyWhere: a text nobody can have said in the recording's time is
@@ -560,6 +568,24 @@ pub(super) fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
         audio_secs / compute_secs
     } else {
         0.0
+    }
+}
+
+/// DanyWhere: what a server had to do with a text, `server`, with the pieces
+/// sent while the recording was spoken, `spoken`: a server that got one got
+/// the recording, whoever wrote the text.
+fn with_sent_while_recording(
+    server: Option<StepServer>,
+    spoken: Option<StepServer>,
+) -> Option<StepServer> {
+    match (server, spoken) {
+        (server, None) => server,
+        (Some(server), Some(spoken)) => Some(StepServer {
+            sent: true,
+            name: server.name.or(spoken.name),
+            ..server
+        }),
+        (None, Some(spoken)) => Some(spoken),
     }
 }
 

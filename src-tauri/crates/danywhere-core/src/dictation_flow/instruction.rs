@@ -136,6 +136,7 @@ impl TextTranscription {
                     ports,
                     &recording,
                     crate::sound_type::SoundType::Start,
+                    super::ports::OwnSoundPlace::Instruction,
                     &settings,
                 ))
             }

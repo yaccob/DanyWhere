@@ -233,6 +233,17 @@ impl InProgressBoard {
     }
 }
 
+/// DanyWhere: shows the dictation whose recording `file_name` ended now on
+/// History's page, being transcribed (`in_progress`).
+pub(super) fn in_progress_from_now<P: super::ports::InProgress>(
+    ports: &P,
+    file_name: &str,
+) -> DictationInProgress {
+    let recorded = DictationInProgress::recorded(file_name, chrono::Utc::now().timestamp());
+    ports.show_in_progress(&recorded);
+    recorded
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

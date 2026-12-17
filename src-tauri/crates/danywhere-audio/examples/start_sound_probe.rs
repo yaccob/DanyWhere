@@ -243,7 +243,7 @@ fn main() {
                                     let of = danywhere_audio::own_sound::voice_of(
                                         &text,
                                         &pitched,
-                                        danywhere_audio::own_sound::Beside::Instruction,
+                                        danywhere_audio::own_sound::OwnSoundPlace::Instruction,
                                     );
                                     let after_ms = voice.saturating_sub(of.unwrap_or(0));
                                     let after = if heard == HeardBefore::Speech && after_ms < LEAST
@@ -262,7 +262,7 @@ fn main() {
                                             danywhere_audio::own_sound::voice_of(
                                                 &said,
                                                 &pitched,
-                                                danywhere_audio::own_sound::Beside::Instruction,
+                                                danywhere_audio::own_sound::OwnSoundPlace::Instruction,
                                             )
                                             .unwrap_or(0),
                                         )
@@ -325,7 +325,7 @@ fn main() {
                             let of = danywhere_audio::own_sound::voice_of(
                                 &text,
                                 looked_for,
-                                danywhere_audio::own_sound::Beside::Instruction,
+                                danywhere_audio::own_sound::OwnSoundPlace::Instruction,
                             );
                             let after_ms = voice.saturating_sub(of.unwrap_or(0));
                             let said = heard == HeardBefore::Speech;

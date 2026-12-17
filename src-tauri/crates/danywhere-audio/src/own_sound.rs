@@ -10,24 +10,24 @@
 //! anything but the sound is there: the energy outside the bands the
 //! sound fills ([`Limits`]), which the sound and its room leave almost
 //! empty and a voice's harmonics and consonants fill. The first rule (a
-//! filter of 16 ms, never released) took the
-//! fitted sound out and let the detector judge the rest; a room's echo,
-//! longer than the fit, stayed in the band of the sound's fundamental,
-//! and the detector took it for a voice (2026-12-17). The fit stays for
-//! where the sound was heard ([`HEARD_SHARE`]) and for a sound that
-//! fills every band (the Pop theme), which is judged as the first rule
-//! judged
-//! it. It is used for that decision only, and only beside a spoken
-//! instruction's key (the section before it and the instruction's own,
-//! [`Beside::Instruction`]); the recording stays as it is, in History
-//! too.
+//! filter of 16 ms, never released) took the fitted sound out and let the
+//! detector judge the rest; a room's echo, longer than the fit, stayed in
+//! the band of the sound's fundamental, and the detector took it for a
+//! voice (2026-12-17). The fit stays for where the sound was heard
+//! ([`HEARD_SHARE`]) and for a sound that fills every band (the Pop
+//! theme), which is judged as the first rule judged it. It is used for
+//! that decision only, beside a spoken instruction's key (the section
+//! before it and the instruction's own, [`OwnSoundPlace::Instruction`])
+//! and, with a stricter limit, for an ordinary dictation
+//! ([`OwnSoundPlace::Dictation`]); the recording stays as it is, in
+//! History too.
 //!
 //! What it can cost: a short word said quietly into the sound, 20 dB and
-//! more below it, may count as a pause right before an instruction (9 of
-//! 372 pieces of real words laid over the real sound, the first rule: 7),
-//! and a
-//! loud room or a quiet loudspeaker, whose noise lies above the limit,
-//! lets the sound alone count as said, as before the first rule.
+//! more below it, may count as a pause (9 of 372 pieces of real words laid
+//! over the real sound beside an instruction's key, 7 in an ordinary
+//! dictation; the first rule: 7), and a loud room or a quiet loudspeaker,
+//! whose noise lies above the limit, lets the sound alone count as said,
+//! as before the first rule.
 
 use std::path::Path;
 use std::sync::{mpsc, Arc};
@@ -164,9 +164,10 @@ pub(crate) enum Judge {
 /// the frames above a limit `below_sound_db` under the sound's loudest
 /// frame where it was found (16 ms, all frequencies), never above
 /// [`HIGHEST_LIMIT_DBFS`], [`LEAST_FRAMES`] of them over the section,
-/// not necessarily in a row. Nothing is taken out of the section first. The sound and its echo leave almost nothing
-/// there (more than 30 dB below the sound in real starts, 2026-12-17), a
-/// voice's harmonics and consonants reach far beyond them.
+/// not necessarily in a row. Nothing is taken out of the section first.
+/// The sound and its echo leave almost nothing there (more than 30 dB
+/// below the sound in real starts, 2026-12-17), a voice's harmonics and
+/// consonants reach far beyond them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Limits {
     pub below_sound_db: f32,
@@ -212,29 +213,23 @@ const LEAST_FREE_SHARE: f32 = 0.25;
 
 /// In an ordinary dictation, without an instruction's key: the strict
 /// setting. A word lost there would be the whole dictation; measured as
-/// above: 207 starts recognized, 7 words lost, as many as the first rule lost
+/// above: 209 starts recognized, 7 words lost, as many as the first rule lost
 /// beside the instruction's key.
 pub(crate) const IN_A_DICTATION: Limits = Limits {
     below_sound_db: 42.0,
 };
 
-/// Where a section is judged beside the app's own sound.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Beside {
-    /// The section before a spoken instruction's key, or the
-    /// instruction's own ([`BESIDE_INSTRUCTION`]).
-    Instruction,
-    /// An ordinary dictation ([`IN_A_DICTATION`]).
-    Dictation,
-}
+/// Where a section is judged beside the app's own sound: the core's
+/// place, one type for the flow that asks and the rule that answers.
+pub use danywhere_core::dictation_flow::ports::OwnSoundPlace;
 
 /// What [`voice_of`] does `beside`.
-pub(crate) fn rule(beside: Beside) -> Rule {
+pub(crate) fn rule(beside: OwnSoundPlace) -> Rule {
     Rule {
         taps_after: TAPS_AFTER,
         judge: Judge::Free(match beside {
-            Beside::Instruction => BESIDE_INSTRUCTION,
-            Beside::Dictation => IN_A_DICTATION,
+            OwnSoundPlace::Instruction => BESIDE_INSTRUCTION,
+            OwnSoundPlace::Dictation => IN_A_DICTATION,
         }),
     }
 }
@@ -242,12 +237,13 @@ pub(crate) fn rule(beside: Beside) -> Rule {
 /// How many milliseconds of the voice the recording's detector hears in
 /// `samples` the `sound` accounts for: all it hears in the part looked
 /// at (as far as the sound's length and [`AFTER`] reach), where nothing
-/// outside the sound's bands holds a voice ([`Limits`]), else `None`; where the sound leaves too
-/// little free to judge by ([`LEAST_FREE_SHARE`]), as the first rule judged it.
+/// outside the sound's bands holds a voice ([`Limits`]), else `None`;
+/// where the sound leaves too little free to judge by
+/// ([`LEAST_FREE_SHARE`]), as the first rule judged it.
 /// `None` too where there is nothing to look for, the sound wasn't heard
 /// ([`HEARD_SHARE`]: headphones, a muted or quiet loudspeaker) or the
 /// detector failed; the detector's word stands then.
-pub fn voice_of(samples: &[f32], sound: &[f32], beside: Beside) -> Option<usize> {
+pub fn voice_of(samples: &[f32], sound: &[f32], beside: OwnSoundPlace) -> Option<usize> {
     voice_by(samples, sound, rule(beside))
 }
 
@@ -264,8 +260,8 @@ pub(crate) fn voice_by(samples: &[f32], sound: &[f32], rule: Rule) -> Option<usi
         return None;
     }
     let most = (sound.len() + AFTER) * 1000 / RATE;
-    // What the first rule (a filter of 16 ms, never released) did: the detector on what is left once the fitted
-    // sound is out.
+    // What the first rule did: the detector on what is left once the
+    // fitted sound is out.
     let by_detector = || {
         Some(
             voice_in(samples)?
@@ -671,7 +667,7 @@ mod tests {
             recording.heard_beside_own_sound(voice_of(
                 &recording.samples,
                 &sound,
-                Beside::Instruction
+                OwnSoundPlace::Instruction
             )),
             HeardBefore::Speech
         );
@@ -695,7 +691,7 @@ mod tests {
                 let heard = recording.heard_beside_own_sound(voice_of(
                     &recording.samples,
                     &sound,
-                    Beside::Instruction,
+                    OwnSoundPlace::Instruction,
                 ));
                 if heard.is_transcribed() {
                     taken_for_speech.push((file, level));
@@ -714,14 +710,15 @@ mod tests {
 
     /// DanyWhere: the start sound with a room's echo, nothing said before
     /// the instruction's key: a pause. Measured on real starts
-    /// (2026-12-17): what the first rule's fit (16 ms, never released) left of the sound was the room's
-    /// echo in the band of the sound's fundamental, 16 to 18 dB below the
-    /// sound, the detector heard a voice in it, and from about −24 dBFS on
-    /// most such starts counted as said. Every theme's start sound at three
-    /// pitches, echoes of 100 and 300 ms and the measured room, −27 to −9
-    /// dBFS: the marimba, whose fault it was, counts as said in no more
-    /// than a few of them (the first rule: about half); the Pop theme fills every
-    /// band and is judged as the first rule judged it, never worse.
+    /// (2026-12-17): what the first rule's fit (16 ms, never released) left
+    /// of the sound was the room's echo in the band of the sound's
+    /// fundamental, 16 to 18 dB below the sound, the detector heard a voice
+    /// in it, and from about −24 dBFS on most such starts counted as said.
+    /// Every theme's start sound at three pitches, echoes of 100 and 300 ms
+    /// and the measured room, −27 to −9 dBFS: the marimba, whose fault it
+    /// was, counts as said in no more than a few of them (the first rule:
+    /// about half); the Pop theme fills every band and is judged as the
+    /// first rule judged it, never worse.
     #[test]
     fn the_start_sound_with_a_rooms_echo_is_no_dictation() {
         let before = Rule {
@@ -740,7 +737,8 @@ mod tests {
                 ] {
                     for level in [-27.0, -24.0, -21.0, -18.0, -15.0, -12.0, -9.0] {
                         let recording = scenes::the_sound_alone(&sound, room, level);
-                        let said = scenes::said(&recording, &sound, rule(Beside::Instruction));
+                        let said =
+                            scenes::said(&recording, &sound, rule(OwnSoundPlace::Instruction));
                         let said_before = scenes::said(&recording, &sound, before);
                         if file.starts_with("marimba") {
                             marimba.0 += 1;
@@ -790,7 +788,7 @@ mod tests {
             recording.heard_beside_own_sound(voice_of(
                 &recording.samples,
                 &sound,
-                Beside::Instruction
+                OwnSoundPlace::Instruction
             )),
             HeardBefore::Speech
         );
@@ -805,9 +803,9 @@ mod tests {
     fn a_word_long_after_the_sound_stays_said() {
         let mut lost = Vec::new();
         for (file, beside) in [
-            ("marimba_e4.wav", Beside::Instruction),
-            ("marimba_b4.wav", Beside::Instruction),
-            ("marimba_e4.wav", Beside::Dictation),
+            ("marimba_e4.wav", OwnSoundPlace::Instruction),
+            ("marimba_b4.wav", OwnSoundPlace::Instruction),
+            ("marimba_e4.wav", OwnSoundPlace::Dictation),
         ] {
             let sound = scenes::bundled(file);
             let sound_ms = sound.len() * 1000 / RATE;
@@ -884,7 +882,78 @@ mod tests {
                             0,
                         );
                         let recording = scenes::recorded(&heard, scenes::KEY_AT);
-                        if !scenes::said(&recording, &sound, rule(Beside::Instruction)) {
+                        if !scenes::said(&recording, &sound, rule(OwnSoundPlace::Instruction)) {
+                            lost.push(format!("{name} {word_level} {onset_ms} {sound_level}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(lost.is_empty(), "lost: {lost:?}");
+    }
+
+    /// DanyWhere: an ordinary dictation, without an instruction's key, in
+    /// which only the start sound was heard, in the measured room (240
+    /// echoes up to 350 ms, a quiet noise), the sound at −22 and −15 dBFS
+    /// five semitones below and above the factory pitch: only the sound, by
+    /// the strict place's limit, so nothing of it is transcribed
+    /// (`dictation_flow::ports::only_own_sound_in_dictation`).
+    #[test]
+    fn the_start_sound_alone_in_an_ordinary_dictation_is_no_dictation() {
+        let mut said = Vec::new();
+        for semitones in [-5.0, 5.0] {
+            let sound = at_pitch(&scenes::bundled("marimba_e4.wav"), semitones);
+            for level in [-22.0, -15.0] {
+                let recording = scenes::the_sound_alone(&sound, scenes::Room::Measured, level);
+                if !recording.speech {
+                    continue;
+                }
+                let only = voice_of(&recording.samples, &sound, OwnSoundPlace::Dictation)
+                    .is_some_and(|of_sound| recording.only_own_sound(of_sound));
+                if !only {
+                    said.push((semitones, level));
+                }
+            }
+        }
+        assert!(said.is_empty(), "taken for a dictation: {said:?}");
+    }
+
+    /// DanyWhere: the other side for an ordinary dictation: a made-up word
+    /// before, with and after the start sound in the measured room, at −25
+    /// and −15 dBFS beside the sound at −21 to −9 dBFS, is never only the
+    /// sound at the strict place, so it is transcribed.
+    #[test]
+    fn a_word_beside_the_start_sound_in_an_ordinary_dictation_stays_said() {
+        let sound = scenes::bundled("marimba_e4.wav");
+        let mut lost = Vec::new();
+        for (name, word) in scenes::made_up_words() {
+            for word_level in [-25.0, -15.0] {
+                let word = scenes::at_level(&word, word_level);
+                for onset_ms in [-150isize, 0, 150, 300] {
+                    let at = (scenes::SOUND_AT as isize + onset_ms * RATE as isize / 1000) as usize;
+                    let mut alone = scenes::room(scenes::KEY_AT, -70.0);
+                    scenes::add(&mut alone, &word, at);
+                    if scenes::recorded(&alone, scenes::KEY_AT).heard_before_instruction()
+                        != HeardBefore::Speech
+                    {
+                        continue;
+                    }
+                    for sound_level in [-21.0, -15.0, -9.0] {
+                        let mut heard = alone.clone();
+                        scenes::add(
+                            &mut heard,
+                            &scenes::heard_in(
+                                &sound,
+                                scenes::Room::Measured,
+                                sound_level,
+                                scenes::KEY_AT,
+                            ),
+                            0,
+                        );
+                        let recording = scenes::recorded(&heard, scenes::KEY_AT);
+                        let only = voice_of(&recording.samples, &sound, OwnSoundPlace::Dictation)
+                            .is_some_and(|of_sound| recording.only_own_sound(of_sound));
+                        if only {
                             lost.push(format!("{name} {word_level} {onset_ms} {sound_level}"));
                         }
                     }
@@ -905,7 +974,7 @@ mod tests {
                 if recording.speech_beside_own_sound(voice_of(
                     &recording.samples,
                     &sound,
-                    Beside::Instruction,
+                    OwnSoundPlace::Instruction,
                 )) {
                     taken_for_speech.push((file, level));
                 }
@@ -929,7 +998,7 @@ mod tests {
             let heard = recording.heard_beside_own_sound(voice_of(
                 &recording.samples,
                 &sound,
-                Beside::Instruction,
+                OwnSoundPlace::Instruction,
             ));
             assert!(!heard.is_transcribed(), "{semitones}: {heard:?}");
         }
@@ -940,18 +1009,18 @@ mod tests {
     #[test]
     fn nothing_is_looked_for_without_a_sound_or_found_in_noise() {
         assert_eq!(
-            voice_of(&room(8_000), &[0.0; 100], Beside::Instruction),
+            voice_of(&room(8_000), &[0.0; 100], OwnSoundPlace::Instruction),
             None
         );
         assert_eq!(
-            voice_of(&[], &bundled("pop_e4.wav"), Beside::Instruction),
+            voice_of(&[], &bundled("pop_e4.wav"), OwnSoundPlace::Instruction),
             None
         );
         assert_eq!(
             voice_of(
                 &room(60 * RATE),
                 &bundled("pop_e4.wav"),
-                Beside::Instruction
+                OwnSoundPlace::Instruction
             ),
             None
         );
@@ -967,10 +1036,10 @@ mod tests {
         let mut heard = room(60 * RATE);
         mix(&mut heard, &sound, 3_680, -20.0);
         let looked_at = SEARCH + sound.len() + AFTER;
-        let of_sound = voice_of(&heard, &sound, Beside::Instruction);
+        let of_sound = voice_of(&heard, &sound, OwnSoundPlace::Instruction);
         assert!(of_sound.is_some_and(|ms| ms > 0), "{of_sound:?}");
         assert_eq!(
-            voice_of(&heard[..looked_at], &sound, Beside::Instruction),
+            voice_of(&heard[..looked_at], &sound, OwnSoundPlace::Instruction),
             of_sound
         );
         let voice = sung(400);
@@ -978,7 +1047,7 @@ mod tests {
             let mut with_voice = heard.clone();
             mix(&mut with_voice, &voice, at, -20.0);
             assert_eq!(
-                voice_of(&with_voice, &sound, Beside::Instruction),
+                voice_of(&with_voice, &sound, OwnSoundPlace::Instruction),
                 of_sound,
                 "a voice at {at}"
             );
@@ -992,7 +1061,7 @@ mod tests {
             let sound = bundled(file);
             for level in LEVELS {
                 let (recording, _) = the_sound_alone(file, level);
-                if let Some(ms) = voice_of(&recording.samples, &sound, Beside::Instruction) {
+                if let Some(ms) = voice_of(&recording.samples, &sound, OwnSoundPlace::Instruction) {
                     assert!(
                         ms <= (sound.len() + AFTER) * 1000 / RATE,
                         "{file} {level}: {ms}"
@@ -1041,7 +1110,7 @@ mod tests {
             "the detector hears the made-up voice"
         );
         assert_eq!(
-            voice_of(&recording.samples, &sound, Beside::Instruction),
+            voice_of(&recording.samples, &sound, OwnSoundPlace::Instruction),
             None,
             "headphones: the sound isn't heard"
         );
@@ -1054,7 +1123,7 @@ mod tests {
                 recording.heard_beside_own_sound(voice_of(
                     &recording.samples,
                     &sound,
-                    Beside::Instruction
+                    OwnSoundPlace::Instruction
                 )),
                 HeardBefore::Speech,
                 "into the sound at {level}"
