@@ -72,6 +72,7 @@ const INTEL_MAC =
 const KEEP =
   "The speech models already on this computer no longer run here. You can delete them.";
 const OPEN_SERVER = "Open Server Settings";
+const MISSING_LANGUAGE = "Missing a language";
 
 const DANYWHERE_SERVICE: ServerGroup = {
   own_service: true,
@@ -93,6 +94,8 @@ interface Situation {
   /** The profile in use's own speech model; it takes the defaults' one
    * without. */
   activeProfileModel?: string;
+  /** The person's languages; English and German without. */
+  languages?: string[];
 }
 
 const places = (
@@ -199,7 +202,7 @@ const renderSituation = async (situation: Situation) => {
     settings: settingsWith({
       defaults: {
         selected_model: situation.chosen,
-        spoken_languages: ["en", "de"],
+        spoken_languages: situation.languages ?? ["en", "de"],
       },
       profiles: situation.activeProfile
         ? [
@@ -327,6 +330,23 @@ describe("the page Models in the five situations", () => {
     ).toBe(true);
     noServerButton();
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("b) a model of the server that lacks one of the languages says so before the click", async () => {
+    await renderSituation({ ...SITUATIONS.b, languages: ["de", "ja"] });
+    expect(groupOf(PARAKEET)).toBe(ON_DANYWHERE);
+    // Parakeet Ultra writes no Japanese; Qwen writes both.
+    expect(rowOf(PARAKEET).textContent).toContain(MISSING_LANGUAGE);
+    expect(rowOf(QWEN).textContent).not.toContain(MISSING_LANGUAGE);
+    // Chosen, it still says so beside its word.
+    expect(rowOf(PARAKEET).textContent).toContain("In use");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("b) with every language written, no line of the server's says one is missing", async () => {
+    await renderSituation(SITUATIONS.b);
+    expect(rowOf(PARAKEET).textContent).not.toContain(MISSING_LANGUAGE);
+    expect(rowOf(QWEN).textContent).not.toContain(MISSING_LANGUAGE);
   });
 
   test("b) with its files here too: it stands with the server, says so and can be deleted", async () => {
