@@ -112,6 +112,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, sends_context: bool)
             session: 1,
             binding_id: START,
             key_id: KEY,
+            pressed_at: Instant::now(),
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context,

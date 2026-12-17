@@ -48,6 +48,7 @@ use std::time::Instant;
 
 use log::debug;
 
+use super::after_start_sound::{self, StartSound};
 use super::ports::{Overlay, Recording, Report, Session, Transcribe};
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
@@ -90,8 +91,9 @@ pub struct TextTranscription {
     /// detector judged, is transcribed.
     heard: super::ports::HeardBefore,
     /// DanyWhere: whether [`heard`](Self::heard) is a pause only because
-    /// the app's own start sound was taken out: the detector took it for
-    /// speech.
+    /// of the app's own start sound: taken out, or its key came too soon
+    /// after it ([`after_start_sound`]); the detector took it for speech,
+    /// or none judged it.
     pause_of_own_sound: bool,
     /// `None`: the section holds no speech, nothing runs.
     task: Option<crate::runtime::JoinHandle<anyhow::Result<Transcription>>>,
@@ -110,10 +112,16 @@ impl TextTranscription {
     /// result was thrown away by then; for a section without speech
     /// ([`HeardBefore`](super::ports::HeardBefore)), which isn't
     /// transcribed (its live stream is ended instead), at once on this one.
+    ///
+    /// `key`: the start sound as the recording noted it at the cut, and
+    /// when the instruction's key was pressed; a section whose key came while
+    /// the sound played or shortly after it is a pause, whatever it sounds
+    /// like ([`after_start_sound::empty_by_time`]).
     pub fn start<P>(
         ports: &P,
         recording: Recording,
         settings: AppSettings,
+        key: (StartSound, Instant),
         on_ready: impl FnOnce() + Send + 'static,
     ) -> Self
     where
@@ -130,7 +138,32 @@ impl TextTranscription {
         // accounts for. Here, after the cut and the instruction's sound, so
         // that neither waits for it.
         let detector_heard = recording.heard_before_instruction();
+        // The sound's length is read here, never before the sound plays,
+        // and only where the time could decide.
+        let (sound, pressed_at) = key;
+        let empty_by_time = detector_heard.is_transcribed()
+            && sound != StartSound::NotPlayed
+            && after_start_sound::empty_by_time(
+                sound,
+                pressed_at,
+                ports
+                    .own_sound_ms(crate::sound_type::SoundType::Start, &settings)
+                    .map(|ms| std::time::Duration::from_millis(ms as u64)),
+            );
         let heard = match detector_heard {
+            // DanyWhere: the key came while the start sound played or
+            // shortly after it: nobody said a word in that time. Before the
+            // sound is looked for, so that nothing waits for its decoding.
+            _ if empty_by_time => {
+                log::info!(
+                    "The text section before the instruction isn't transcribed: its key \
+                     came while the start sound played or within {:?} after it",
+                    after_start_sound::EMPTY_WITHIN
+                );
+                super::ports::HeardBefore::Pause {
+                    voice_ms: recording.voice_ms(),
+                }
+            }
             super::ports::HeardBefore::Speech => {
                 recording.heard_beside_own_sound(super::ports::own_sound_voice(
                     ports,
@@ -143,7 +176,7 @@ impl TextTranscription {
             heard => heard,
         };
         let pause_of_own_sound = heard != detector_heard;
-        if let super::ports::HeardBefore::Pause { voice_ms } = heard {
+        if let (super::ports::HeardBefore::Pause { voice_ms }, false) = (heard, empty_by_time) {
             log::info!(
                 "The text section before the instruction isn't transcribed: {} ms long, \
                  {voice_ms} ms of voice heard, less than {} ms",
@@ -259,8 +292,8 @@ impl Drop for TextTranscription {
 /// ([`Transcribe::split_recording`]: no sound, no change to the mute, the
 /// microphone keeps recording the instruction) and starts transcribing its
 /// text section in the background ([`TextTranscription::start`]) with
-/// `settings`, the dictation's at the cut. Returns at once. `None`: no
-/// recording of `binding_id` to cut.
+/// `settings`, the dictation's at the cut. The key counts as pressed at the
+/// cut. Returns at once. `None`: no recording of `binding_id` to cut.
 pub fn split_dictation<P>(
     ports: &P,
     binding_id: &str,
@@ -270,12 +303,16 @@ pub fn split_dictation<P>(
 where
     P: Transcribe + Clone + Send + Sync + 'static,
 {
+    let pressed_at = Instant::now();
     let text = ports.split_recording(binding_id)?;
+    let key = (ports.start_sound(), pressed_at);
     debug!(
         "Recording for binding {binding_id} cut for a spoken instruction: {} samples of text",
         text.samples.len()
     );
-    Some(TextTranscription::start(ports, text, settings, on_ready))
+    Some(TextTranscription::start(
+        ports, text, settings, key, on_ready,
+    ))
 }
 
 /// Transcribes the instruction section `recording` in a batch run of its
@@ -452,6 +489,10 @@ pub struct Cut<'a> {
     pub binding_id: &'a str,
     /// The instruction key that was pressed.
     pub key_id: &'a str,
+    /// DanyWhere: when it was pressed, by the monotonic clock: the edge's
+    /// own moment, before the coordinator got to the cut
+    /// (`TranscriptionCoordinator::send_instruction_key`'s `at`).
+    pub pressed_at: Instant,
     /// The dictation's settings at the cut, its profile's values over the
     /// stored ones, which its text is transcribed with
     /// ([`TextTranscription::start`]).
@@ -491,6 +532,8 @@ where
         );
         return false;
     };
+    // DanyWhere: read right after the cut, before the instruction's sound.
+    let key = (ports.start_sound(), cut.pressed_at);
     log::info!(
         "The recording goes on to a spoken instruction (key {}): {} samples of text",
         cut.key_id,
@@ -524,7 +567,7 @@ where
             }
         }
     };
-    let text = TextTranscription::start(ports, text, cut.settings, on_ready);
+    let text = TextTranscription::start(ports, text, cut.settings, key, on_ready);
     slot.hold(PendingInstruction {
         session: cut.session,
         binding_id: cut.binding_id.to_string(),

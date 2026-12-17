@@ -10,6 +10,8 @@ use rodio::{
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -271,18 +273,20 @@ pub fn play_feedback_sound(paths: &AppPaths, settings: &AppSettings, sound_type:
     }
 }
 
-/// [`play_feedback_sound`], returning once the sound has played.
+/// [`play_feedback_sound`], returning once the sound has played. `true`:
+/// it played whole; `false`: sounds off, no file, or the device failed or
+/// stopped taking it.
 pub fn play_feedback_sound_blocking(
     paths: &AppPaths,
     settings: &AppSettings,
     sound_type: SoundType,
-) {
+) -> bool {
     if !settings.audio_feedback {
-        return;
+        return false;
     }
-    if let Some(sound) = resolve_sound(paths, settings, sound_type) {
-        play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
-    }
+    resolve_sound(paths, settings, sound_type).is_some_and(|sound| {
+        play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones)
+    })
 }
 
 /// DanyWhere: the samples (16 kHz mono) of `sound_type` as the
@@ -320,7 +324,7 @@ pub fn played_length_ms(
 /// whether feedback sounds are on or not.
 pub fn play_test_sound(paths: &AppPaths, settings: &AppSettings, sound_type: SoundType) {
     if let Some(sound) = resolve_sound(paths, settings, sound_type) {
-        play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
+        let _ = play_sound_blocking(&sound.path, SoundOutput::of(settings), sound.semitones);
     }
 }
 
@@ -348,6 +352,8 @@ struct SoundJob {
     output: SoundOutput,
     /// DanyWhere: how many semitones higher it plays (sound file).
     semitones: f32,
+    /// DanyWhere: set once it played whole, for a caller that waits for it.
+    played: Arc<AtomicBool>,
 }
 
 /// DanyWhere: every feedback sound goes through one queue, so sounds never
@@ -369,6 +375,7 @@ fn play_sound_async(path: PathBuf, output: SoundOutput, semitones: f32) {
         path,
         output,
         semitones,
+        played: Arc::default(),
     };
     let job = match sound_queue() {
         Some(queue) => match queue.enqueue(job) {
@@ -380,20 +387,26 @@ fn play_sound_async(path: PathBuf, output: SoundOutput, semitones: f32) {
     thread::spawn(move || play_sound_now(&job));
 }
 
-fn play_sound_blocking(path: &Path, output: SoundOutput, semitones: f32) {
+/// Plays a sound and returns once it ended; `true`: it played whole.
+fn play_sound_blocking(path: &Path, output: SoundOutput, semitones: f32) -> bool {
+    let played = Arc::new(AtomicBool::new(false));
     let job = SoundJob {
         path: path.to_path_buf(),
         output,
         semitones,
+        played: Arc::clone(&played),
     };
     let job = match sound_queue() {
         Some(queue) => match queue.play_and_wait(job) {
-            Ok(()) => return,
-            Err(job) => job,
+            Ok(()) => None,
+            Err(job) => Some(job),
         },
-        None => job,
+        None => Some(job),
     };
-    play_sound_now(&job);
+    if let Some(job) = job {
+        play_sound_now(&job);
+    }
+    played.load(Ordering::Acquire)
 }
 
 fn play_sound_now(job: &SoundJob) {
@@ -406,7 +419,7 @@ fn play_sound_now(job: &SoundJob) {
         SoundTimeLimit::FEEDBACK,
         job.semitones,
     ) {
-        Ok(SoundEnd::Played) => {}
+        Ok(SoundEnd::Played) => job.played.store(true, Ordering::Release),
         Ok(SoundEnd::GaveUp { waited }) => warn!(
             "Gave up on sound '{}' after {} ms: the output device stopped taking it",
             path.display(),
