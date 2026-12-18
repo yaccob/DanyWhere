@@ -753,7 +753,7 @@
       "shortcutHint": "Mantenir premuda aquesta combinació grava; deixar-la anar acaba la gravació d'aquesta manera.",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
       "holdOnly": "Només drecera de pulsació llarga: un toc breu no fa res.",
-      "holdOnlyTapThrough": "Només drecera de pulsació llarga: un toc breu arriba a l'app en primer pla com si DanyWhere no hi fos; mantinguda el temps de pulsació, grava.",
+      "holdOnlyTapThrough": "Només drecera de pulsació llarga: el micròfon s'encén tan bon punt la prems. Si només toques la tecla, arriba a l'app en primer pla, i el que s'ha gravat es descarta de seguida, sense desar-se ni enviar-se mai. Si la mantens el temps de pulsació, comença el dictat.",
       "alsoInstruction": "També drecera d'instrucció: durant una gravació canvia a la instrucció.",
       "add": "Afegeix una drecera de pulsació llarga",
       "addPressKeys": "Prem la combinació per a la nova drecera de pulsació llarga",

@@ -60,6 +60,9 @@ windows = { version = "0.61.3", features = [
 ] }
 
 [dev-dependencies]
+# The real recorder over its fake microphone, for the tests of a hold
+# shortcut's tapped key (`transcription/tapped_secret_tests.rs`).
+danywhere-audio = { path = "../danywhere-audio", features = ["test-support"] }
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 danywhere-storage = { path = "../danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }

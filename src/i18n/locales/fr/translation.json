@@ -753,7 +753,7 @@
       "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref ne fait rien.",
-      "holdOnlyTapThrough": "Raccourci de maintien uniquement : un appui bref parvient à l'app au premier plan comme si DanyWhere n'était pas là ; l'enregistrement commence après le délai de maintien.",
+      "holdOnlyTapThrough": "Raccourci de maintien uniquement : le microphone s'allume dès que vous appuyez. Si vous appuyez seulement brièvement, la touche va à l'app au premier plan, et ce qui a été capté est aussitôt supprimé, jamais conservé ni envoyé. Si vous la maintenez pendant le délai de maintien, la dictée commence.",
       "alsoInstruction": "Aussi raccourci d'instruction : pendant un enregistrement, il passe à l'instruction.",
       "add": "Ajouter un raccourci de maintien",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de maintien",

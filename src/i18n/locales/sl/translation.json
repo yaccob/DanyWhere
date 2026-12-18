@@ -753,7 +753,7 @@
       "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
       "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne naredi ničesar.",
-      "holdOnlyTapThrough": "Samo bližnjica za držanje: kratek pritisk doseže aplikacijo v ospredju, kot da DanyWhere ne bi bilo; držana čas držanja snema.",
+      "holdOnlyTapThrough": "Samo bližnjica za držanje: mikrofon se vklopi takoj, ko jo pritisnete. Če tipko le na kratko pritisnete, jo dobi aplikacija v ospredju, posneto pa se takoj zavrže in se nikoli ne shrani ali pošlje. Če jo držite čas držanja, se začne narekovanje.",
       "alsoInstruction": "Tudi bližnjica za navodilo: med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za držanje",
       "addPressKeys": "Pritisnite kombinacijo tipk nove bližnjice za držanje",
