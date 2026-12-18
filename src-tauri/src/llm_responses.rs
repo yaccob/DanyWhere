@@ -561,8 +561,8 @@ fn sanitized(url: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use danywhere_core::llm_test_server::{http_server, Length, Reply, Request};
+    use tokio::io::AsyncWriteExt;
 
     // --- canned streams ------------------------------------------------------
 
@@ -973,97 +973,20 @@ mod tests {
 
     // --- send, against a local server ------------------------------------------
 
-    struct Reply {
-        status: &'static str,
-        content_type: &'static str,
-        chunks: Vec<Vec<u8>>,
-        /// Keep the connection open without an answer this long.
-        hold: Duration,
-    }
-
     fn reply(status: &'static str, content_type: &'static str, chunks: Vec<String>) -> Reply {
-        Reply {
+        Reply::streamed(
             status,
             content_type,
-            chunks: chunks.into_iter().map(String::into_bytes).collect(),
-            hold: Duration::ZERO,
-        }
-    }
-
-    /// A request as the server got it: the head (request line and headers)
-    /// and the body.
-    #[derive(Clone, Debug)]
-    struct Seen {
-        head: String,
-        body: String,
-    }
-
-    impl Seen {
-        fn header(&self, name: &str) -> Option<String> {
-            self.head.lines().find_map(|line| {
-                let (key, value) = line.split_once(':')?;
-                key.trim()
-                    .eq_ignore_ascii_case(name)
-                    .then(|| value.trim().to_string())
-            })
-        }
+            chunks.into_iter().map(String::into_bytes).collect(),
+        )
     }
 
     /// Answers one request per reply, in turn: the body in its chunks, a
     /// few milliseconds apart, then closes the connection (no
-    /// Content-Length, so the body ends there).
-    async fn serve(replies: Vec<Reply>) -> (String, Arc<Mutex<Vec<Seen>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let kept = seen.clone();
-        tokio::spawn(async move {
-            for reply in replies {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            kept.lock().unwrap().push(Seen {
-                                head: text[..end].to_string(),
-                                body: text[end + 4..].to_string(),
-                            });
-                            break;
-                        }
-                    }
-                }
-                if !reply.hold.is_zero() {
-                    tokio::time::sleep(reply.hold).await;
-                    continue;
-                }
-                let head = format!(
-                    "HTTP/1.1 {}\r\nContent-Type: {}\r\nConnection: close\r\n\r\n",
-                    reply.status, reply.content_type
-                );
-                let _ = stream.write_all(head.as_bytes()).await;
-                for chunk in reply.chunks {
-                    let _ = stream.write_all(&chunk).await;
-                    let _ = stream.flush().await;
-                    tokio::time::sleep(Duration::from_millis(5)).await;
-                }
-            }
-        });
-        (format!("http://{address}/v1"), seen)
+    /// Content-Length, so the body ends there). Only a request below the
+    /// server's own path is answered (`llm_test_server::http_server`).
+    fn serve(replies: Vec<Reply>) -> (String, std::sync::mpsc::Receiver<Request>) {
+        http_server(replies)
     }
 
     fn headers() -> HeaderMap {
@@ -1078,8 +1001,7 @@ mod tests {
             "200 OK",
             "text/event-stream",
             vec![ok_stream()],
-        )])
-        .await;
+        )]);
         let schema = schema();
         let result = send(
             &reqwest::Client::new(),
@@ -1090,9 +1012,14 @@ mod tests {
         )
         .await;
         assert_eq!(result, Ok(TEXT.to_string()));
-        let seen = seen.lock().unwrap()[0].clone();
+        let seen = seen
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the request");
+        let path = base.split_once("//").unwrap().1;
+        let path = &path[path.find('/').unwrap()..];
         assert!(
-            seen.head.starts_with("POST /v1/responses HTTP/1.1"),
+            seen.head
+                .starts_with(&format!("POST {path}/responses HTTP/1.1")),
             "{}",
             seen.head
         );
@@ -1127,13 +1054,7 @@ mod tests {
             .chunks(7)
             .map(<[u8]>::to_vec)
             .collect();
-        let (base, _) = serve(vec![Reply {
-            status: "200 OK",
-            content_type: "text/event-stream",
-            chunks: pieces,
-            hold: Duration::ZERO,
-        }])
-        .await;
+        let (base, _) = serve(vec![Reply::streamed("200 OK", "text/event-stream", pieces)]);
         let result = send(
             &reqwest::Client::new(),
             &base,
@@ -1181,21 +1102,15 @@ mod tests {
     /// reqwest; its causes say why and stand in the log.
     #[tokio::test]
     async fn a_stream_that_breaks_off_logs_its_causes() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        tokio::spawn(async move {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let mut buffer = [0_u8; 8192];
-            let _ = stream.read(&mut buffer).await;
-            // More promised than sent: the connection ends inside the body.
-            let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\
-                        Content-Length: 100000\r\n\r\n";
-            let _ = stream.write_all(head.as_bytes()).await;
-            let _ = stream
-                .write_all(b"data: {\"type\":\"response.created\"}\n\n")
-                .await;
-            let _ = stream.flush().await;
-        });
+        // More promised than sent: the connection ends inside the body.
+        let (base, _) = serve(vec![Reply {
+            length: Length::Promised(100_000),
+            ..reply(
+                "200 OK",
+                "text/event-stream",
+                vec!["data: {\"type\":\"response.created\"}\n\n".to_string()],
+            )
+        }]);
         danywhere_core::log_capture::start();
         let before = danywhere_core::log_capture::mine().len();
         let result = send(
@@ -1203,7 +1118,7 @@ mod tests {
                 .no_proxy()
                 .build()
                 .expect("a client"),
-            &format!("http://{address}"),
+            &base,
             "t",
             &HeaderMap::new(),
             &request(None),
@@ -1226,8 +1141,7 @@ mod tests {
             "429 Too Many Requests",
             "application/json",
             vec![body.to_string()],
-        )])
-        .await;
+        )]);
         let result = send(
             &reqwest::Client::new(),
             &base,
@@ -1251,8 +1165,7 @@ mod tests {
             "403 Forbidden",
             "application/json",
             vec![body.to_string()],
-        )])
-        .await;
+        )]);
         let result = send(
             &reqwest::Client::new(),
             &base,
@@ -1269,6 +1182,93 @@ mod tests {
         );
     }
 
+    /// Host and port of a server's `base`.
+    fn host_of(base: &str) -> String {
+        let rest = base.strip_prefix("http://").expect("an http URL");
+        rest.split('/').next().unwrap_or_default().to_string()
+    }
+
+    #[tokio::test]
+    async fn a_request_meant_for_another_server_takes_none_of_its_replies() {
+        // Another test's client that asks its own server once more after
+        // that server stopped can reach this one where the system gave it
+        // the same port (Windows tries a refused connection for about two
+        // seconds): it may not take this test's reply.
+        let body = r#"{"detail":"Unsupported region"}"#;
+        let (base, _) = serve(vec![reply(
+            "403 Forbidden",
+            "application/json",
+            vec![body.to_string()],
+        )]);
+        let mut stray = tokio::net::TcpStream::connect(host_of(&base))
+            .await
+            .expect("connects");
+        let stray_body = r#"{"from":"another test"}"#;
+        stray
+            .write_all(
+                format!(
+                    "POST /responses HTTP/1.1\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{stray_body}",
+                    stray_body.len()
+                )
+                .as_bytes(),
+            )
+            .await
+            .expect("sends");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let result = tokio::time::timeout(
+            Duration::from_secs(10),
+            send(
+                &reqwest::Client::new(),
+                &base,
+                "t",
+                &HeaderMap::new(),
+                &request(None),
+            ),
+        )
+        .await;
+        assert_eq!(
+            result,
+            Ok(Err(format!(
+                "API request failed with status 403 Forbidden: {body}"
+            ))),
+            "{}",
+            danywhere_core::llm_test_server::seen_by_servers_of_this_thread()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_says_nothing_holds_no_request_up() {
+        let body = r#"{"detail":"Unsupported region"}"#;
+        let (base, _) = serve(vec![reply(
+            "403 Forbidden",
+            "application/json",
+            vec![body.to_string()],
+        )]);
+        let _silent = tokio::net::TcpStream::connect(host_of(&base))
+            .await
+            .expect("connects");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let result = tokio::time::timeout(
+            Duration::from_secs(10),
+            send(
+                &reqwest::Client::new(),
+                &base,
+                "t",
+                &HeaderMap::new(),
+                &request(None),
+            ),
+        )
+        .await;
+        assert_eq!(
+            result,
+            Ok(Err(format!(
+                "API request failed with status 403 Forbidden: {body}"
+            ))),
+            "{}",
+            danywhere_core::llm_test_server::seen_by_servers_of_this_thread()
+        );
+    }
+
     #[tokio::test]
     async fn a_failure_inside_the_stream_comes_back() {
         let stream = sse(&[
@@ -1276,7 +1276,7 @@ mod tests {
             delta("x"),
             failed("subscription_sharing_usage_limit_exceeded", "limit"),
         ]);
-        let (base, _) = serve(vec![reply("200 OK", "text/event-stream", vec![stream])]).await;
+        let (base, _) = serve(vec![reply("200 OK", "text/event-stream", vec![stream])]);
         let error = send(
             &reqwest::Client::new(),
             &base,
@@ -1295,7 +1295,7 @@ mod tests {
     #[tokio::test]
     async fn a_cut_off_stream_is_an_error() {
         let stream = sse(&[created(), delta("Halb")]);
-        let (base, _) = serve(vec![reply("200 OK", "text/event-stream", vec![stream])]).await;
+        let (base, _) = serve(vec![reply("200 OK", "text/event-stream", vec![stream])]);
         let error = send(
             &reqwest::Client::new(),
             &base,
@@ -1314,8 +1314,7 @@ mod tests {
             "200 OK",
             "application/json",
             vec![r#"{"output_text":"x"}"#.to_string()],
-        )])
-        .await;
+        )]);
         let error = send(
             &reqwest::Client::new(),
             &base,
@@ -1333,13 +1332,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_time_limit_ends_a_silent_request_as_a_timeout() {
-        let (base, _) = serve(vec![Reply {
-            status: "200 OK",
-            content_type: "text/event-stream",
-            chunks: Vec::new(),
-            hold: Duration::from_secs(10),
-        }])
-        .await;
+        let (base, _) = serve(vec![Reply::silent_for(Duration::from_secs(10))]);
         let mut timed = request(None);
         timed.timeout = Some(Duration::from_millis(500));
         let started = std::time::Instant::now();

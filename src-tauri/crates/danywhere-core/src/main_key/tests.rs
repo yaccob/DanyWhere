@@ -573,18 +573,30 @@ fn a_look_hands_on_only_the_releases_of_the_keys_it_read() {
 #[test]
 fn a_press_comes_after_the_releases_a_look_is_handing_on() {
     // The thread's look took ↩'s release out and hands it on while ↩ is
-    // pressed again: the press goes after it, never before.
+    // pressed again: the press goes after it, never before. The release is
+    // handed on only once the press waits for it, and the press waits
+    // longer than any busy machine holds a thread up, so no clock decides.
     let keys = Arc::new(FakeKeys::default());
-    let gate = gate(&keys);
+    let gate = MainKeyReleases {
+        handed_within: Duration::from_secs(600),
+        ..gate(&keys)
+    };
     let order = Arc::new(Mutex::new(Vec::new()));
     let (started_tx, started) = mpsc::channel();
     let t0 = Instant::now();
     keys.press(Key::Return);
     let slow = {
-        let order = order.clone();
+        let (order, waiting) = (order.clone(), gate.waiting.clone());
         Box::new(move |_| {
             let _ = started_tx.send(());
-            std::thread::sleep(ms(100));
+            let (lock, press_waits) = &*waiting;
+            // Bounded only for a press that doesn't wait at all, which then
+            // comes first and fails the test.
+            let _ = press_waits
+                .wait_timeout_while(lock.lock().unwrap(), Duration::from_secs(10), |waiting| {
+                    waiting.pressing == 0
+                })
+                .unwrap();
             order.lock().unwrap().push("release");
         }) as Release
     };

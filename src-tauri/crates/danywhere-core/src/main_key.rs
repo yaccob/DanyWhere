@@ -70,6 +70,10 @@ pub struct MainKeyReleases {
     waiting: Arc<(Mutex<Waiting>, Condvar)>,
     /// Tests look themselves ([`MainKeyReleases::look`]); no thread does.
     by_hand: bool,
+    /// How long a press waits for the releases being handed on:
+    /// [`RELEASES_HANDED_WITHIN`], longer only in a test that must not
+    /// depend on a busy machine's clock.
+    handed_within: Duration,
 }
 
 #[derive(Default)]
@@ -80,6 +84,9 @@ struct Waiting {
     swallowed: Vec<Swallowed>,
     /// How many releases a look took out and hands on right now.
     in_flight: usize,
+    /// How many presses wait for them, told on the condition variable, so
+    /// a test hands a release on only once a press waits for it.
+    pressing: usize,
     watching: bool,
 }
 
@@ -108,6 +115,7 @@ impl MainKeyReleases {
             keys,
             waiting: Arc::default(),
             by_hand: false,
+            handed_within: RELEASES_HANDED_WITHIN,
         }
     }
 
@@ -290,15 +298,19 @@ impl MainKeyReleases {
     }
 
     /// `waiting` once no look hands releases on any more, or
-    /// [`RELEASES_HANDED_WITHIN`] passed.
-    fn handed_on<'a>(&'a self, waiting: MutexGuard<'a, Waiting>) -> MutexGuard<'a, Waiting> {
-        let (waiting, timeout) = self
+    /// `handed_within` ([`RELEASES_HANDED_WITHIN`]) passed.
+    fn handed_on<'a>(&'a self, mut waiting: MutexGuard<'a, Waiting>) -> MutexGuard<'a, Waiting> {
+        if waiting.in_flight == 0 {
+            return waiting;
+        }
+        waiting.pressing += 1;
+        self.waiting.1.notify_all();
+        let (mut waiting, timeout) = self
             .waiting
             .1
-            .wait_timeout_while(waiting, RELEASES_HANDED_WITHIN, |waiting| {
-                waiting.in_flight > 0
-            })
+            .wait_timeout_while(waiting, self.handed_within, |waiting| waiting.in_flight > 0)
             .unwrap_or_else(PoisonError::into_inner);
+        waiting.pressing -= 1;
         if timeout.timed_out() {
             log::warn!(
                 "A press didn't wait any longer for {} release(s) being handed on",
