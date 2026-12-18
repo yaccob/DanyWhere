@@ -20,6 +20,47 @@
 //!                   (`AppWork`), which keeps an install back as a
 //!                   dictation does (`DictationGate`)
 //!
+//! and, for a dictation's run (`scripts/dictation-run.ts`), where a script
+//! can't press a real key or grant a permission:
+//!
+//!   skip_accessibility  onboarding's "Continue without Accessibility"
+//!                   (the command `skip_accessibility_permission`)
+//!   shortcuts       the page's `initialize_shortcuts` once the
+//!                   permissions are there, which a start leaves to the
+//!                   page where macOS doesn't grant the microphone
+//!   defaults        answers the defaults' values, the hold time and
+//!                   whether "Forward Typed Keys" is on as JSON (`values`,
+//!                   `hold_threshold_ms`, `forward_typed_keys`)
+//!   set <field> <json>  `set_profile_value` in the defaults, as a
+//!                   settings page changes a value
+//!   keys            answers what the shortcut backend registered now
+//!   key down|up <combination>  a press or release of the binding
+//!                   registered on that combination now, through the
+//!                   shortcut handler (`shortcut::door`; handy-keys is
+//!                   played in memory while the door is open)
+//!   phase           answers the coordinator's phase as JSON (`idle`,
+//!                   `phase`), so a case can tell the app is at rest
+//!   cancel          the coordinator's cancel, as Escape or the tray's
+//!                   Cancel hands it over
+//!   end_released_in_processing <combination>  a press of that
+//!                   combination, released as soon as the coordinator's
+//!                   phase is Processing (5 s at most); answers the phase
+//!                   the release came in as JSON (`phase`)
+//!   type <n>        n ordinary keys typed now, into "Forward Typed Keys"'
+//!                   sluice, which the door plays in memory
+//!                   (`shortcut::door::sluice`); counted, never named
+//!   end_typing <combination> <n>  a press of that combination, n keys
+//!                   typed once the coordinator's phase is past the
+//!                   recording (5 s at most), then its release; answers
+//!                   the phase they were typed in
+//!   paste memory|system  a dictation's paste noted in the state instead
+//!                   of sent (`memory`), or sent again
+//!   forward_typed_keys on|off  the application setting, as its switch
+//!                   sets it; answers whether it can work here
+//!
+//! The door's keys add lines of their own: `sluice` (`said`: each change
+//! of the sluice in memory) and `paste` (`part`, with numbers only).
+//!
 //! A line is one JSON object with `kind`, `pid` and `at_ms` (wall clock).
 //!
 //! The start that has the variable keeps the door's folder, the update
@@ -37,6 +78,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use danywhere_core::transcription_coordinator::{DictationPhase, TranscriptionCoordinator};
 use danywhere_core::updates::install::{AppWork, InstallWhen, UpdateLoad, WorkGuard};
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
@@ -154,12 +196,25 @@ pub(crate) fn update_file(app: &AppHandle) -> (Option<String>, Option<String>) {
 const EVERY: Duration = Duration::from_millis(200);
 
 /// A command of the try-out's script.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Command {
     Load(InstallWhen),
     Quit,
     Terminate,
     Work(bool),
+    SkipAccessibility,
+    Shortcuts,
+    Defaults,
+    Set { field: String, value: Value },
+    Keys,
+    Key { combination: String, down: bool },
+    Phase,
+    Cancel,
+    EndReleasedInProcessing { combination: String },
+    Type { keys: usize },
+    EndTyping { combination: String, keys: usize },
+    PasteInMemory(bool),
+    ForwardTypedKeys(bool),
 }
 
 /// Reads one command; white space around it and between its words is
@@ -173,7 +228,48 @@ pub(crate) fn parse(text: &str) -> Result<Command, String> {
         ["terminate"] => Ok(Command::Terminate),
         ["work", "on"] => Ok(Command::Work(true)),
         ["work", "off"] => Ok(Command::Work(false)),
+        ["skip_accessibility"] => Ok(Command::SkipAccessibility),
+        ["shortcuts"] => Ok(Command::Shortcuts),
+        ["defaults"] => Ok(Command::Defaults),
+        ["keys"] => Ok(Command::Keys),
+        ["phase"] => Ok(Command::Phase),
+        ["cancel"] => Ok(Command::Cancel),
+        ["end_released_in_processing", combination] => Ok(Command::EndReleasedInProcessing {
+            combination: (*combination).to_string(),
+        }),
+        ["type", keys] => Ok(Command::Type { keys: count(keys)? }),
+        ["end_typing", combination, keys] => Ok(Command::EndTyping {
+            combination: (*combination).to_string(),
+            keys: count(keys)?,
+        }),
+        ["paste", "memory"] => Ok(Command::PasteInMemory(true)),
+        ["paste", "system"] => Ok(Command::PasteInMemory(false)),
+        ["forward_typed_keys", "on"] => Ok(Command::ForwardTypedKeys(true)),
+        ["forward_typed_keys", "off"] => Ok(Command::ForwardTypedKeys(false)),
+        ["key", edge @ ("down" | "up"), combination] => Ok(Command::Key {
+            combination: (*combination).to_string(),
+            down: *edge == "down",
+        }),
+        ["set", field, _, ..] => {
+            // The value is the rest of the text after the field, spaces and all.
+            let rest = text.trim_start().strip_prefix("set").unwrap_or_default();
+            let rest = rest.trim_start().strip_prefix(*field).unwrap_or_default();
+            let value = serde_json::from_str(rest.trim())
+                .map_err(|error| format!("set {field}: no JSON value: {error}"))?;
+            Ok(Command::Set {
+                field: (*field).to_string(),
+                value,
+            })
+        }
         _ => Err(format!("unknown command {text:?}")),
+    }
+}
+
+/// A number of keys, 1 to 100.
+fn count(text: &str) -> Result<usize, String> {
+    match text.parse::<usize>() {
+        Ok(n) if (1..=100).contains(&n) => Ok(n),
+        _ => Err(format!("{text:?} is no number of keys from 1 to 100")),
     }
 }
 
@@ -250,6 +346,12 @@ pub(crate) fn open(app: &AppHandle, update_dir: &Path) {
     let Some(dir) = values.drive.clone() else {
         return;
     };
+    // The keys follow the backend from its first registration on.
+    let noted_in = dir.clone();
+    crate::shortcut::door::open(
+        app,
+        std::sync::Arc::new(move |kind: &str, fields: Value| record_in(&noted_in, kind, fields)),
+    );
     let inbox = dir.join("in");
     if let Err(error) = std::fs::create_dir_all(&inbox) {
         warn!("Updates: the try-out's door can't open {inbox:?}: {error}");
@@ -328,6 +430,71 @@ fn parent_pid() -> Option<u32> {
 /// Runs one command; what it answered, or why it couldn't.
 fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Result<String, String> {
     match command {
+        Command::SkipAccessibility => {
+            let reset = crate::commands::skip_accessibility_permission(app.clone());
+            Ok(format!("without Accessibility; reset: {reset:?}"))
+        }
+        Command::Shortcuts => crate::commands::initialize_shortcuts(app.clone())
+            .map(|()| "shortcuts initialized".into()),
+        Command::Defaults => {
+            let settings = crate::settings_store::get_settings(app);
+            Ok(json!({
+                "hold_threshold_ms": settings.hold_threshold_ms,
+                "forward_typed_keys": settings.forward_typed_keys,
+                "values": danywhere_core::profiles::default_values(&settings),
+            })
+            .to_string())
+        }
+        Command::Set { field, value } => crate::commands::profile_values::set_profile_value(
+            app.clone(),
+            danywhere_core::profile_layers::Scope::Defaults,
+            field.clone(),
+            value,
+        )
+        .map(|()| format!("{field} set in the defaults")),
+        Command::Keys => Ok(crate::shortcut::door::listed(app)),
+        Command::Key { combination, down } => crate::shortcut::door::key(app, &combination, down),
+        Command::Phase => app
+            .try_state::<TranscriptionCoordinator>()
+            .map(|coordinator| phase_answer(coordinator.phase()))
+            .ok_or_else(|| "no coordinator yet".to_string()),
+        Command::Cancel => {
+            let coordinator = app
+                .try_state::<TranscriptionCoordinator>()
+                .ok_or("no coordinator yet")?;
+            // Every way to cancel hands the coordinator this command.
+            coordinator.cancel();
+            Ok("cancel sent".into())
+        }
+        Command::EndReleasedInProcessing { combination } => {
+            end_released_in_processing(app, &combination)
+        }
+        Command::Type { keys } => crate::shortcut::door::type_keys(app, keys),
+        Command::EndTyping { combination, keys } => {
+            let coordinator = app
+                .try_state::<TranscriptionCoordinator>()
+                .ok_or("no coordinator yet")?;
+            let pressed = crate::shortcut::door::key(app, &combination, true)?;
+            let seen = past_the_recording(&coordinator);
+            let typed = crate::shortcut::door::type_keys(app, keys);
+            let released = crate::shortcut::door::key(app, &combination, false);
+            Ok(json!({
+                "pressed": pressed,
+                "typed": typed,
+                "released": released,
+                "phase": format!("{seen:?}"),
+            })
+            .to_string())
+        }
+        Command::PasteInMemory(in_memory) => {
+            crate::shortcut::door::set_paste_in_memory(app, in_memory)
+        }
+        Command::ForwardTypedKeys(on) => {
+            crate::commands::text_output::change_forward_typed_keys_setting(app.clone(), on)?;
+            let availability =
+                crate::commands::text_output::get_forward_typed_keys_availability(app.clone());
+            Ok(json!({ "on": on, "availability": availability }).to_string())
+        }
         Command::Load(when) => {
             // The same command the window calls.
             crate::commands::updates::load_update(app.clone(), when, None)
@@ -355,6 +522,56 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
             "no work to end".into()
         }),
     }
+}
+
+/// How long `end_released_in_processing` waits for the phase Processing.
+const PROCESSING_WITHIN: Duration = Duration::from_secs(5);
+
+/// The door's `end_released_in_processing`: presses `combination`, and
+/// releases it as soon as the coordinator's phase is Processing, or once
+/// that is past or didn't come within [`PROCESSING_WITHIN`]; the phase the
+/// release came in.
+fn end_released_in_processing(app: &AppHandle, combination: &str) -> Result<String, String> {
+    let coordinator = app
+        .try_state::<TranscriptionCoordinator>()
+        .ok_or("no coordinator yet")?;
+    let pressed = crate::shortcut::door::key(app, combination, true)?;
+    let seen = past_the_recording(&coordinator);
+    let released = crate::shortcut::door::key(app, combination, false);
+    Ok(json!({
+        "pressed": pressed,
+        "released": released,
+        "phase": format!("{seen:?}"),
+        "processing": matches!(seen, DictationPhase::Processing { .. }),
+    })
+    .to_string())
+}
+
+/// The coordinator's phase once it is past the recording an end's press
+/// ended (Recording still, or Starting: the end hasn't reached it yet), or
+/// after [`PROCESSING_WITHIN`].
+fn past_the_recording(coordinator: &TranscriptionCoordinator) -> DictationPhase {
+    let until = std::time::Instant::now() + PROCESSING_WITHIN;
+    let mut seen = coordinator.phase();
+    while matches!(
+        seen,
+        DictationPhase::Recording { .. } | DictationPhase::Starting
+    ) && std::time::Instant::now() < until
+    {
+        std::thread::sleep(Duration::from_millis(1));
+        seen = coordinator.phase();
+    }
+    seen
+}
+
+/// The answer to `phase`: whether the app is at rest, and the phase as
+/// the log writes it.
+fn phase_answer(phase: DictationPhase) -> String {
+    json!({
+        "idle": phase == DictationPhase::Idle,
+        "phase": format!("{phase:?}"),
+    })
+    .to_string()
 }
 
 /// The app menu's Quit, as a press of ⌘Q sends it: from AppKit's run loop,
@@ -403,8 +620,123 @@ mod tests {
     }
 
     #[test]
+    fn the_phase_says_whether_the_app_is_at_rest() {
+        use danywhere_core::transcription_coordinator::DictationPhase;
+        let idle: Value = serde_json::from_str(&phase_answer(DictationPhase::Idle)).unwrap();
+        assert_eq!(idle, json!({ "idle": true, "phase": "Idle" }));
+        let recording: Value = serde_json::from_str(&phase_answer(DictationPhase::Recording {
+            locked: true,
+            shown: true,
+        }))
+        .unwrap();
+        assert_eq!(recording["idle"], json!(false));
+        assert_eq!(
+            recording["phase"],
+            json!("Recording { locked: true, shown: true }")
+        );
+        let inserting: Value =
+            serde_json::from_str(&phase_answer(DictationPhase::Inserting)).unwrap();
+        assert_eq!(inserting["idle"], json!(false));
+    }
+
+    #[test]
+    fn the_dictation_run_s_commands_are_read() {
+        assert_eq!(
+            parse("skip_accessibility\n"),
+            Ok(Command::SkipAccessibility)
+        );
+        assert_eq!(parse(" shortcuts"), Ok(Command::Shortcuts));
+        assert_eq!(parse("defaults"), Ok(Command::Defaults));
+        assert_eq!(parse("keys"), Ok(Command::Keys));
+        assert_eq!(parse("phase\n"), Ok(Command::Phase));
+        assert_eq!(parse(" cancel "), Ok(Command::Cancel));
+        assert_eq!(
+            parse("key down ctrl+space\n"),
+            Ok(Command::Key {
+                combination: "ctrl+space".into(),
+                down: true
+            })
+        );
+        assert_eq!(
+            parse("key  up\tescape"),
+            Ok(Command::Key {
+                combination: "escape".into(),
+                down: false
+            })
+        );
+        assert_eq!(
+            parse("set hold_keys [{\"id\": \"alone\", \"shortcut\": \"ctrl+alt+h\"}]\n"),
+            Ok(Command::Set {
+                field: "hold_keys".into(),
+                value: json!([{ "id": "alone", "shortcut": "ctrl+alt+h" }]),
+            })
+        );
+        assert_eq!(
+            parse("set hold_threshold_ms 300"),
+            Ok(Command::Set {
+                field: "hold_threshold_ms".into(),
+                value: json!(300),
+            })
+        );
+    }
+
+    #[test]
+    fn the_typed_keys_commands_are_read() {
+        assert_eq!(parse("type 3\n"), Ok(Command::Type { keys: 3 }));
+        assert_eq!(
+            parse(" end_typing  ctrl+alt+e 2"),
+            Ok(Command::EndTyping {
+                combination: "ctrl+alt+e".into(),
+                keys: 2
+            })
+        );
+        assert_eq!(
+            parse("end_released_in_processing ctrl+space"),
+            Ok(Command::EndReleasedInProcessing {
+                combination: "ctrl+space".into()
+            })
+        );
+        assert_eq!(parse("paste memory"), Ok(Command::PasteInMemory(true)));
+        assert_eq!(parse("paste system"), Ok(Command::PasteInMemory(false)));
+        assert_eq!(
+            parse("forward_typed_keys on"),
+            Ok(Command::ForwardTypedKeys(true))
+        );
+        assert_eq!(
+            parse("forward_typed_keys off"),
+            Ok(Command::ForwardTypedKeys(false))
+        );
+    }
+
+    #[test]
     fn anything_else_is_refused() {
-        for text in ["", "load", "load later", "quit now", "LOAD NOW", "work"] {
+        for text in [
+            "",
+            "load",
+            "load later",
+            "quit now",
+            "LOAD NOW",
+            "work",
+            "key",
+            "key down",
+            "key press ctrl+space",
+            "key down ctrl + space",
+            "set",
+            "set hold_keys",
+            "set hold_keys [",
+            "keys now",
+            "type",
+            "type 0",
+            "type 101",
+            "type two",
+            "end_typing ctrl+alt+e",
+            "end_typing ctrl+alt+e -1",
+            "end_released_in_processing",
+            "paste",
+            "paste clipboard",
+            "forward_typed_keys",
+            "forward_typed_keys yes",
+        ] {
             assert!(parse(text).is_err(), "{text:?} was taken");
         }
     }
