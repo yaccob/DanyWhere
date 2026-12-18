@@ -473,6 +473,8 @@ pub struct Fake {
     name_check_told: Mutex<Vec<(u64, bool)>>,
     /// [`FakePorts::ways_back`].
     ways_back: Arc<AtomicUsize>,
+    /// The turn the steps of a dictation's end run in, as the app's.
+    delivery_turn: danywhere_core::end_run::DeliveryTurn,
     /// [`FakePorts::watch_signs`].
     signs: Mutex<Option<SignWatch>>,
     /// [`FakePorts::notes_kept`].
@@ -664,6 +666,7 @@ impl FakePorts {
             text_told: Mutex::new(Vec::new()),
             name_check_told: Mutex::new(Vec::new()),
             ways_back: Arc::new(AtomicUsize::new(0)),
+            delivery_turn: danywhere_core::end_run::DeliveryTurn::default(),
             signs: Mutex::new(None),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
@@ -1746,6 +1749,10 @@ impl Deliver for FakePorts {
             .insertion_place
             .clone()
             .unwrap_or_else(danywhere_core::insertion_place::InsertionPlace::not_known)
+    }
+
+    fn delivery_turn(&self) -> Option<&danywhere_core::end_run::DeliveryTurn> {
+        Some(&self.0.delivery_turn)
     }
 
     fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {

@@ -48,8 +48,7 @@ use std::fmt;
 
 use super::keys::can_press;
 use super::model::{
-    Action, Exit, On, PiecesOverride, RuleOverride, Step, Workflow, OTHER_KEY, REST, TOGGLE,
-    TOGGLE_POST_PROCESS,
+    Action, Exit, On, PiecesOverride, Step, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{EndChoice, EndKey};
@@ -452,44 +451,13 @@ impl<'a> Lists<'a> {
         instruction: bool,
         asked: bool,
     ) -> (Vec<Step>, Option<PiecesOverride>) {
-        let mode = self.values.post_process_mode;
-        let post_process = if instruction {
-            Some(Action::PostProcessWithInstruction)
-        } else {
-            mode.post_processes(asked || end.post_processes)
-                .then_some(Action::PostProcess)
-        };
-        let mut steps = vec![Step::of(Action::StopRecording), Step::of(Action::Recognize)];
-        let mut pieces = None;
-        if let Some(action) = post_process {
-            // The end's prompt only with its box "Post-process"
-            // (`end_steps::steps_of`).
-            let prompt = end.prompt_id.trim();
-            steps.push(Step {
-                prompt_id: (end.post_processes && !prompt.is_empty()).then(|| prompt.to_string()),
-                earlier_dictations: end.send_context.then_some(true),
-                ..Step::of(action)
-            });
-            if !end.send_collected_context {
-                pieces = Some(PiecesOverride {
-                    context: Some(RuleOverride {
-                        along: Some(false),
-                        ..RuleOverride::default()
-                    }),
-                    ..PiecesOverride::default()
-                });
-            }
-        }
-        steps.push(Step::of(Action::History));
-        steps.push(Step::of(Action::Insert));
-        let append = crate::append_text::for_value(&end.append_text);
-        if !append.text.is_empty() {
-            steps.push(Step::type_text(&append.text));
-        }
-        for key in append.keys {
-            steps.push(Step::with_key(Action::SendKey, &key.name(self.platform)));
-        }
-        (steps, pieces)
+        crate::end_steps::steps_of(
+            end,
+            self.values.post_process_mode,
+            instruction,
+            asked,
+            self.platform,
+        )
     }
 
     fn hold_end(&self, hold_id: &str) -> EndKey {

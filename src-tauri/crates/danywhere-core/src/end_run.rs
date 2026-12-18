@@ -1,0 +1,376 @@
+//! DanyWhere: the end of a dictation as steps that run one by one, in the
+//! order the workflow's exit holds them (stage W6 of the workflows): the
+//! steps that take the recognized, post-processed text where it goes
+//! (`workflow::Action`: insert, onto the clipboard, type a text, send a
+//! key), not the steps before them, which the flow runs as it always did.
+//!
+//! [`plan`] reads those steps into parts ([`Part`]): each the dictation's
+//! text where its step stands, then a text typed after it, then key presses.
+//! Today's order (insert, the appended text, the keys, `end_steps`) is one
+//! part, which the flow hands the platform as one paste with the end's
+//! "Append" value, exactly as before. A freer order is several parts: a key
+//! before the text (Tab, then the text) is a part of its own before the
+//! text's, and a text between two keys starts a new part after the first
+//! key.
+//!
+//! [`run`] runs the parts through [`PartPorts`] and holds the one rule for
+//! failures: **once a part didn't happen, nothing after it runs.** A key
+//! after an insertion that failed, was blocked or went somewhere other than
+//! the application in front (the clipboard, the "Insert Last Dictation"
+//! service, History only) is never sent, since an Enter into a chat without
+//! the text is worse than no Enter; and the text doesn't go in after a key
+//! before it that failed, since it would land in the wrong field. Where the
+//! text doesn't go into the application in front, the parts without it
+//! don't run either: their texts go with the text (`Plan::text_with`), their
+//! keys nowhere. That is so where the settings don't insert (without
+//! Accessibility, pasting off) and where the exit's own step puts the text
+//! on the clipboard instead of inserting it ([`Goes::Clipboard`]): such an
+//! exit types nothing into the application in front, before the text or
+//! after it.
+//!
+//! An exit without a step that inserts the text or puts it on the clipboard
+//! (only History, say) is no plan with parts: its text stays in History
+//! only, as a dictation whose settings neither paste nor copy keeps it, and
+//! counts as delivered there, not as a failed paste. A waiting "Insert Last
+//! Dictation" call doesn't get it either, nor does a clipboard step's text:
+//! the exit said where the text goes.
+//!
+//! Escape after the text went in stops what would still follow it
+//! ([`PartPorts::cancelled`]).
+//!
+//! The parts of one dictation run in one turn ([`DeliveryTurn`]): a second
+//! dictation that ends meanwhile waits for it, so its steps never come
+//! between them.
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use crate::append_text::{Append, AppendKey, KeyPlatform};
+use crate::workflow::{Action, Step};
+
+/// Where a part puts the dictation's text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Goes {
+    /// Into the application in front (`Action::Insert`), as the settings
+    /// insert it: pasted, through the input method, or, where DanyWhere
+    /// doesn't paste, on the clipboard or waiting for the service.
+    Insert,
+    /// Onto the clipboard instead (`Action::Clipboard`).
+    Clipboard,
+}
+
+/// One part of a dictation's delivery: the dictation's text where `text`
+/// says (`None`: not in this part), then `typed`, then `keys`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Part {
+    pub text: Option<Goes>,
+    pub typed: String,
+    pub keys: Vec<AppendKey>,
+}
+
+impl Part {
+    /// What the part types and presses after the text, as an "Append" value
+    /// (`append_text`) with `platform`'s key names.
+    pub fn value(&self, platform: KeyPlatform) -> String {
+        crate::append_text::compose(&self.typed, &self.keys, platform)
+    }
+
+    /// What the part types and presses after the text.
+    pub fn append(&self) -> Append {
+        Append {
+            text: self.typed.clone(),
+            keys: self.keys.clone(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.text.is_none() && self.typed.is_empty() && self.keys.is_empty()
+    }
+}
+
+/// The parts of a delivery, in their order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Plan {
+    pub parts: Vec<Part>,
+}
+
+impl Plan {
+    /// The part with the dictation's text, alone, as every end of the
+    /// settings has it: one paste of the text and its "Append" value.
+    pub fn one_part(&self) -> Option<&Part> {
+        match self.parts.as_slice() {
+            [part] if part.text.is_some() => Some(part),
+            _ => None,
+        }
+    }
+
+    /// The part that puts the dictation's text somewhere, if one does.
+    pub fn text_part(&self) -> Option<&Part> {
+        self.parts.iter().find(|part| part.text.is_some())
+    }
+
+    /// `text` with every text the plan types, in their order around it:
+    /// what goes where the text doesn't go into the application in front
+    /// (the clipboard, the "Insert Last Dictation" service). Keys have no
+    /// place there. For one part, `text` and its appended text, as before.
+    pub fn text_with(&self, text: &str) -> String {
+        let mut whole = String::new();
+        for part in &self.parts {
+            if part.text.is_some() {
+                whole.push_str(text);
+            }
+            whole.push_str(&part.typed);
+        }
+        whole
+    }
+
+    /// Everything typed and pressed after the dictation's text, in order,
+    /// as History keeps it (`RecordedDelivery::append_text`); a key before
+    /// the text has no place there.
+    pub fn after_text(&self) -> Vec<Part> {
+        self.parts
+            .iter()
+            .skip_while(|part| part.text.is_none())
+            .cloned()
+            .collect()
+    }
+}
+
+/// Why a plan isn't run: the workflow's checks (`workflow::checks`) refuse
+/// such an exit already, and the delivery refuses it itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refused {
+    /// An action this version doesn't know (`unknown-step`).
+    UnknownStep(String),
+    /// A key that doesn't read as one DanyWhere sends.
+    UnknownKey(String),
+    /// A key in an exit that inserts nothing, or that puts the text on the
+    /// clipboard (`step-needs`, `Need::Inserted`).
+    KeyWithoutInsert,
+    /// A text typed in an exit that puts the text nowhere
+    /// (`Need::Delivered`).
+    TextWithoutDelivery,
+    /// The text inserted twice, or inserted and put on the clipboard
+    /// (`Need::InsertOrClipboard`).
+    TwoDeliveries,
+}
+
+/// The key `name` stands for (`Enter`, `Shift+Enter`, `Cmd+Enter`, as
+/// "Append" writes it).
+fn key_of(name: &str) -> Option<AppendKey> {
+    let read = crate::append_text::for_value(&format!("{{{}}}", name.trim()));
+    match (read.text.is_empty(), read.keys.as_slice()) {
+        (true, [key]) => Some(*key),
+        _ => None,
+    }
+}
+
+/// The parts of `steps`, an exit's steps; the steps that don't deliver
+/// (stop, recognize, post-process, History, …) are left to the flow.
+pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
+    let inserts = steps.iter().any(|step| step.action == Action::Insert);
+    let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
+    let mut parts = Vec::new();
+    let mut part = Part::default();
+    let mut delivered = false;
+    for step in steps {
+        match &step.action {
+            Action::Insert | Action::Clipboard => {
+                if delivered {
+                    return Err(Refused::TwoDeliveries);
+                }
+                delivered = true;
+                if !part.is_empty() {
+                    parts.push(std::mem::take(&mut part));
+                }
+                part.text = Some(if step.action == Action::Insert {
+                    Goes::Insert
+                } else {
+                    Goes::Clipboard
+                });
+            }
+            Action::TypeText => {
+                if !inserts && !clipboard {
+                    return Err(Refused::TextWithoutDelivery);
+                }
+                if !part.keys.is_empty() {
+                    parts.push(std::mem::take(&mut part));
+                }
+                part.typed
+                    .push_str(step.text.as_deref().unwrap_or_default());
+            }
+            Action::SendKey => {
+                if !inserts || clipboard {
+                    return Err(Refused::KeyWithoutInsert);
+                }
+                let name = step.key.as_deref().unwrap_or_default();
+                part.keys
+                    .push(key_of(name).ok_or_else(|| Refused::UnknownKey(name.to_string()))?);
+            }
+            Action::Unknown(name) => return Err(Refused::UnknownStep(name.clone())),
+            _ => {}
+        }
+    }
+    if !part.is_empty() {
+        parts.push(part);
+    }
+    Ok(Plan { parts })
+}
+
+/// Where a part with the dictation's text put it ([`PartPorts::deliver`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Went {
+    /// Into the application in front: what follows may go there too.
+    IntoApp,
+    /// Somewhere else, as the settings or the step say: the clipboard, the
+    /// service, History only. Nothing more is typed or pressed.
+    Elsewhere,
+    /// It failed, was blocked or may only have arrived: nothing after it.
+    Failed,
+}
+
+/// What [`run`] needs of a dictation's delivery.
+pub trait PartPorts {
+    /// Whether a text goes into the application in front, by a paste or
+    /// through the input method with key presses after it; else the parts
+    /// without the dictation's text don't run.
+    fn goes_into_app(&self) -> bool;
+    /// Puts the dictation's text where `part.text` says, with what `part`
+    /// types and presses after it.
+    fn deliver(&mut self, part: &Part) -> Went;
+    /// Types and presses what `part` holds, without the dictation's text,
+    /// into the application in front.
+    fn append(&mut self, part: &Part) -> Result<(), String>;
+    /// Escape came for this dictation: once its text is in, nothing more
+    /// is typed or pressed. Before the text it changes nothing, as Escape
+    /// while a paste runs never did.
+    fn cancelled(&self) -> bool {
+        false
+    }
+}
+
+/// How far a [`run`] came.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ran {
+    /// The parts that happened, in order, by their index in the plan: the
+    /// part with the text where the text went somewhere ([`Went::IntoApp`]
+    /// or [`Went::Elsewhere`]), a part without it where its text and keys
+    /// went out. A part that was tried and failed isn't among them.
+    pub parts: Vec<usize>,
+    /// The part after which nothing ran, and why; `None`: the plan ran
+    /// to its end.
+    pub stopped: Option<(usize, Stop)>,
+}
+
+/// Why a [`run`] stopped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stop {
+    /// The text went elsewhere than into the application in front.
+    TextElsewhere,
+    /// The text didn't go in.
+    TextFailed,
+    /// A part before the text failed; the text didn't go in.
+    BeforeTextFailed(String),
+    /// A part after the text failed.
+    AfterTextFailed(String),
+    /// Escape came after the text went in.
+    Cancelled,
+}
+
+/// Runs `plan`'s parts through `ports`, one after the other, as long as
+/// each happened (the module's rule).
+pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
+    // A text put on the clipboard by the exit's own step goes with the
+    // texts typed around it there; nothing goes into the application.
+    let into_app = ports.goes_into_app()
+        && plan
+            .text_part()
+            .is_none_or(|part| part.text == Some(Goes::Insert));
+    let mut ran = Ran {
+        parts: Vec::new(),
+        stopped: None,
+    };
+    let mut text_went = false;
+    for (index, part) in plan.parts.iter().enumerate() {
+        if part.text.is_some() {
+            text_went = true;
+            match ports.deliver(part) {
+                Went::IntoApp => ran.parts.push(index),
+                Went::Elsewhere => {
+                    ran.parts.push(index);
+                    ran.stopped = Some((index, Stop::TextElsewhere));
+                    break;
+                }
+                Went::Failed => {
+                    ran.stopped = Some((index, Stop::TextFailed));
+                    break;
+                }
+            }
+        } else if into_app {
+            if text_went && ports.cancelled() {
+                ran.stopped = Some((index, Stop::Cancelled));
+                break;
+            }
+            if let Err(error) = ports.append(part) {
+                log::warn!(
+                    "A step of the dictation's end failed ({error}); the steps after it don't run"
+                );
+                ran.stopped = Some((
+                    index,
+                    if text_went {
+                        Stop::AfterTextFailed(error)
+                    } else {
+                        Stop::BeforeTextFailed(error)
+                    },
+                ));
+                break;
+            }
+            ran.parts.push(index);
+        }
+    }
+    ran
+}
+
+/// How long a dictation's delivery waits for an earlier one's to end.
+pub const TURN_WAIT: Duration = Duration::from_secs(10);
+
+/// The turn deliveries take, one per app (`dictation_state::DictationState`,
+/// handed over by `Deliver::delivery_turn`): no domain data, only the order
+/// of the paste threads.
+#[derive(Debug, Default)]
+pub struct DeliveryTurn(Mutex<()>);
+
+impl DeliveryTurn {
+    /// Runs `deliver` in this turn, so the steps of two dictations never
+    /// mix; after [`TURN_WAIT`] without it, it runs all the same and the
+    /// log says so (a delivery that hangs mustn't hold every later one).
+    pub fn take<R>(&self, deliver: impl FnOnce() -> R) -> R {
+        self.take_within(TURN_WAIT, deliver)
+    }
+
+    fn take_within<R>(&self, wait: Duration, deliver: impl FnOnce() -> R) -> R {
+        let until = Instant::now() + wait;
+        loop {
+            match self.0.try_lock() {
+                Ok(_turn) => return deliver(),
+                Err(std::sync::TryLockError::Poisoned(poisoned)) => {
+                    let _turn = poisoned.into_inner();
+                    return deliver();
+                }
+                Err(std::sync::TryLockError::WouldBlock) if Instant::now() >= until => {
+                    log::warn!(
+                        "An earlier dictation's delivery still runs after {} ms; this one's steps go now and may come between its steps",
+                        wait.as_millis()
+                    );
+                    return deliver();
+                }
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -6175,7 +6175,9 @@ text: string;
 /**
  * The end's "Append" text that followed it, in its syntax
  * (`append_text`); empty: none, as for an entry of a build before
- * whose spoken instruction reworked a selection.
+ * whose spoken instruction reworked a selection. Of an exit whose
+ * steps run in a freer order (`end_run`), what happened after the
+ * text, in order; a key or a text before the text isn't kept here.
  * Always written, as the frontend's type has it.
  */
 append_text?: string; 
