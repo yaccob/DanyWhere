@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Begépelt billentyűk utólagos küldése",
-        "description": "A diktálás felvétele és feldolgozása közben lenyomott billentyűk a szöveg után érkeznek meg az alkalmazásba, abban a sorrendben, ahogy begépelted őket. A DanyWhere saját billentyűparancsai, egy egérkattintás és az ablakváltás azonnal hatnak; amit a váltás előtt gépeltél, az elhagyott ablakba kerül. Alapértelmezetten bekapcsolva.",
+        "description": "A diktálás felvétele és feldolgozása közben lenyomott billentyűk a szöveg és az után érkeznek meg az alkalmazásba, amit a diktálást befejező billentyűparancs hozzáfűz, abban a sorrendben, ahogy begépelted őket. A DanyWhere saját billentyűparancsai, egy egérkattintás és az ablakváltás azonnal hatnak; amit a váltás előtt gépeltél, az elhagyott ablakba kerül. Alapértelmezetten bekapcsolva.",
         "unavailable": {
           "needsAccessibility": "Csak kisegítő lehetőségekkel: nélkülük a DanyWhere nem látja a begépelt billentyűket.",
           "needsKeyboardLibrary": "Csak ezzel: „{{option}}”.",

@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Poslat napsané klávesy potom",
-        "description": "Klávesy, které stisknete během nahrávání a zpracování diktátu, dorazí do aplikace až po jeho textu, v pořadí, v jakém jste je napsali. Zkratky DanyWhere, kliknutí myší a přepnutí okna působí hned; co jste napsali před přepnutím, jde do okna, které opouštíte. Ve výchozím stavu zapnuto.",
+        "description": "Klávesy, které stisknete během nahrávání a zpracování diktátu, dorazí do aplikace až po jeho textu a po tom, co připojí zkratka, která ho ukončí, v pořadí, v jakém jste je napsali. Zkratky DanyWhere, kliknutí myší a přepnutí okna působí hned; co jste napsali před přepnutím, jde do okna, které opouštíte. Ve výchozím stavu zapnuto.",
         "unavailable": {
           "needsAccessibility": "Jen se zpřístupněním: bez něj DanyWhere nevidí klávesy, které píšete.",
           "needsKeyboardLibrary": "Jen s volbou „{{option}}“.",

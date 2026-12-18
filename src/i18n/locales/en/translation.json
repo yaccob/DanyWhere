@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Forward Typed Keys",
-        "description": "Keys you type while a dictation records and is processed reach the app after its text, in the order you typed them. DanyWhere's own shortcuts, a mouse click and switching windows act at once; what you typed before switching goes to the window you left. On out of the box.",
+        "description": "Keys you type while a dictation records and is processed reach the app after its text and whatever the shortcut that ends it appends, in the order you typed them. DanyWhere's own shortcuts, a mouse click and switching windows act at once; what you typed before switching goes to the window you left. On out of the box.",
         "unavailable": {
           "needsAccessibility": "Only with Accessibility: without it, DanyWhere doesn't see the keys you type.",
           "needsKeyboardLibrary": "Only with “{{option}}”.",

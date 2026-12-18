@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Reenviar teclas digitadas",
-        "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou. Ativado por padrão.",
+        "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto e do que o atalho que o encerra acrescenta, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou. Ativado por padrão.",
         "unavailable": {
           "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
           "needsKeyboardLibrary": "Só com “{{option}}”.",

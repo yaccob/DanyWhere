@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Gửi các phím đã gõ sau",
-        "description": "Các phím bạn nhấn trong khi bài đọc chính tả được ghi và xử lý sẽ đến ứng dụng sau văn bản của nó, theo đúng thứ tự bạn đã gõ. Phím tắt riêng của DanyWhere, một cú nhấp chuột và việc chuyển cửa sổ có tác dụng ngay; những gì bạn gõ trước khi chuyển sẽ vào cửa sổ bạn rời đi. Bật theo mặc định.",
+        "description": "Các phím bạn nhấn trong khi bài đọc chính tả được ghi và xử lý sẽ đến ứng dụng sau văn bản của nó và những gì phím tắt kết thúc nó thêm vào, theo đúng thứ tự bạn đã gõ. Phím tắt riêng của DanyWhere, một cú nhấp chuột và việc chuyển cửa sổ có tác dụng ngay; những gì bạn gõ trước khi chuyển sẽ vào cửa sổ bạn rời đi. Bật theo mặc định.",
         "unavailable": {
           "needsAccessibility": "Chỉ khi có Trợ năng: thiếu nó, DanyWhere không thấy các phím bạn gõ.",
           "needsKeyboardLibrary": "Chỉ với “{{option}}”.",

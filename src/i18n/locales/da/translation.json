@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Send tastede taster bagefter",
-        "description": "Taster, du trykker på, mens en diktering optages og behandles, når frem til appen efter dens tekst, i den rækkefølge du tastede dem. DanyWheres egne genveje, et museklik og et vinduesskift virker med det samme; det, du tastede før skiftet, går til det vindue, du forlader. Slået til fra start.",
+        "description": "Taster, du trykker på, mens en diktering optages og behandles, når frem til appen efter dens tekst og det, som genvejen, der afslutter den, tilføjer, i den rækkefølge du tastede dem. DanyWheres egne genveje, et museklik og et vinduesskift virker med det samme; det, du tastede før skiftet, går til det vindue, du forlader. Slået til fra start.",
         "unavailable": {
           "needsAccessibility": "Kun med Tilgængelighed: uden den ser DanyWhere ikke de taster, du trykker på.",
           "needsKeyboardLibrary": "Kun med »{{option}}«.",

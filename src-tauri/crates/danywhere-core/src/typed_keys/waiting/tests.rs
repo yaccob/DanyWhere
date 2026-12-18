@@ -156,7 +156,10 @@ fn the_end_of_the_dictation_ends_at_zero_at_once() {
     run.start_dictation();
     let library = Library::answering(&[Some(4)]);
     run.turns(&library, 1);
-    assert_eq!(run.phase(RecordingPhase::Stopped, true), KeeperAction::Mark);
+    assert_eq!(
+        run.phase(RecordingPhase::Stopped, true),
+        KeeperAction::Nothing
+    );
     // Transcribing and post-processing: the keys still wait.
     run.turns(&library, 3);
     assert_eq!(told(&run.surface), vec![2]);

@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Reenviar les tecles premudes",
-        "description": "Les tecles que prems mentre es grava i es processa un dictat arriben a l'aplicació després del seu text, en l'ordre en què les vas prémer. Les dreceres de DanyWhere, un clic del ratolí i un canvi de finestra actuen de seguida; el que vas escriure abans del canvi va a la finestra que deixes. Activat de fàbrica.",
+        "description": "Les tecles que prems mentre es grava i es processa un dictat arriben a l'aplicació després del seu text i del que hi afegeix la drecera que l'acaba, en l'ordre en què les vas prémer. Les dreceres de DanyWhere, un clic del ratolí i un canvi de finestra actuen de seguida; el que vas escriure abans del canvi va a la finestra que deixes. Activat de fàbrica.",
         "unavailable": {
           "needsAccessibility": "Només amb Accessibilitat: sense, DanyWhere no veu les tecles que prems.",
           "needsKeyboardLibrary": "Només amb «{{option}}».",

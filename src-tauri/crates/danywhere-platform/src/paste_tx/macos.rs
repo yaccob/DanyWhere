@@ -116,6 +116,12 @@ struct MacPending {
 /// settles it before snapshotting (see `flush_pending`).
 static PENDING: Mutex<Option<Arc<Mutex<MacPending>>>> = Mutex::new(None);
 
+/// DanyWhere: whether a transaction still holds the clipboard
+/// (`paste_tx::settled_within`).
+pub(super) fn pending() -> bool {
+    PENDING.lock().map(|slot| slot.is_some()).unwrap_or(false)
+}
+
 /// Settles a transaction exactly once: sends the owed auto-submit Enter and
 /// restores the previous clipboard, guarded so we never clobber a newer copy.
 /// Must run on the main thread. Uses the already-locked enigo when called
