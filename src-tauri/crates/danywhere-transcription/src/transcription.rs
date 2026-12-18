@@ -32,6 +32,8 @@ mod preview;
 mod recognition;
 mod run_setup;
 mod stream;
+#[cfg(test)]
+mod tapped_secret_tests;
 mod text;
 // DanyWhere: an unload nobody asked for, put off while a recording runs.
 pub(crate) mod unasked_unload;
