@@ -745,7 +745,7 @@ impl CoordinatorState {
                     };
                     let id = id.clone();
                     // A key-up still in its grace window belongs to this recording.
-                    self.pending_release = None;
+                    self.let_pending_release_go();
                     return Some(self.begin_processing_with(id, input.hotkey_string, end));
                 }
                 Stage::Processing => {}
@@ -854,6 +854,8 @@ impl CoordinatorState {
                 )
             }
             Stage::Processing => {
+                self.follow
+                    .edge_outside(&pending.hotkey_string, false, pending.released_at);
                 self.finish_pending_hold(&pending);
                 None
             }
@@ -952,7 +954,7 @@ impl CoordinatorState {
     /// processing it stays busy until the flow ends.
     fn on_cancel(&mut self) -> Effect {
         self.follow.rest();
-        self.pending_release = None;
+        self.let_pending_release_go();
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
         self.pending_press = None;
@@ -1000,7 +1002,7 @@ impl CoordinatorState {
         let binding_id = self.recording_binding()?.to_string();
         self.follow.rest();
         // A key-up still in its grace window belongs to this recording.
-        self.pending_release = None;
+        self.let_pending_release_go();
         let end = end
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
             .unwrap_or_else(|| EndChoice::Start(binding_id.clone()));
@@ -1044,7 +1046,7 @@ impl CoordinatorState {
             None => EndChoice::Key(end_id.to_string()),
         };
         // A key-up still in its grace window belongs to this recording.
-        self.pending_release = None;
+        self.let_pending_release_go();
         Some(self.begin_processing_with(binding_id, "end-key".to_string(), end))
     }
 
@@ -1173,7 +1175,7 @@ impl CoordinatorState {
         self.stage = Stage::Idle;
         self.hold = None;
         self.held_back = None;
-        self.pending_release = None;
+        self.let_pending_release_go();
         self.instruction = None;
         Effect::Discard { binding_id }
     }
