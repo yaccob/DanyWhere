@@ -138,11 +138,36 @@ DanyWhere says why where it knows:
 
 ## Updates
 
-DanyWhere looks for a new version every time it starts. When there is one, the footer of its window says **Update available**: click it, and DanyWhere downloads the update, installs it and restarts. **Check for Updates...** in the tray menu looks right away.
+DanyWhere looks for a new version by itself, when it starts and then once a day. When it finds one, it tells you once, and never in the middle of a dictation: it waits until no dictation has run for a minute. Then your system shows a notification, **DanyWhere … is available**, unless DanyWhere's window is in front, and the window shows a bar at its top, **DanyWhere … is here**. Until you decide, the tray icon has a dot, the tray menu starts with **New Version …: What's New? …**, and the footer of the window says **Update available**. Where your desktop shows no notifications, the bar, the dot and the menu line are there all the same.
 
-With the deb or rpm package, Linux asks for your password first. A portable installation on Windows shows **Manual update required** instead and offers the installer; install into the same folder, and your settings, models and History stay.
+### Read what's new, then install
 
-After an update, **New in DanyWhere v…** tells you what has changed: in German if DanyWhere's menus are in German, in English otherwise. Under **App Settings › Updates**, **Check for Updates** and **Show What's New** turn the two off.
+**What's new?** in the bar, a click on the notification, the tray menu's top line and **Update available** in the footer all open the same view: what changed since your version, in every version in between, the newest first. A text that isn't written in DanyWhere's language shows in English and says **This text is only available in English.**
+
+**Install … and restart** downloads the new version, installs it and starts DanyWhere again. While it downloads, you can close the view and keep dictating. DanyWhere installs only once no dictation is running; if one runs when the download is done, it waits until its text is in. **Only at the next start** keeps your version running and installs the new one when you quit DanyWhere. If DanyWhere ends without being quit, say because the computer shut down, its next start installs the new version first; a deb or rpm package, which needs your password, waits for you to install it from the view.
+
+Press a dictation shortcut in the moment DanyWhere restarts, and nothing is recorded: the overlay says **Restarting for Update**, and you start again once DanyWhere is back. If installing fails, your version keeps running, the view says why, and **Try again** tries once more.
+
+### Put it off
+
+- **Later**, or the ✕ of the bar: DanyWhere doesn't announce this version again by itself. The dot, the menu line and **Update available** stay, so you can open it whenever you like.
+- **Remind me in a week**: DanyWhere announces it once more seven days later.
+- **Skip this version**: the dot, the menu line and **Update available** go too, until a newer version comes out. While you skip it, **App Settings › Updates** says **Skipped: version …**, and **Show it again** brings it back.
+
+### How often DanyWhere looks
+
+**App Settings › Updates › Look for New Versions** has three choices: **At start and once a day**, which a new installation has, **Only at start** and **Never**. **Check for updates** in the footer and **Check for Updates...** in the tray menu look right away. With **Never**, the footer says **Update Checking Disabled**, and only **Check for Updates...** in the tray menu looks; what it finds shows in the footer and in the tray, but nothing announces itself.
+
+### Copies that update another way
+
+- **deb or rpm on Linux.** Your system asks for your password while the update installs.
+- **Homebrew on a Mac.** DanyWhere updates itself as any other copy does. The view also shows `brew upgrade --cask yaccob/tap/danywhere`, with **Copy command**, for when you'd rather update in the Terminal.
+- **Portable installation on Windows.** It can't replace itself. **Download installer** fetches the installer of the new version; install into the same folder, and your settings, models and recordings stay.
+- **A copy your system's package manager keeps up to date,** such as one a Linux distribution builds itself or the Nix package. DanyWhere still tells you about a new version and shows what's new, but doesn't install it: the view says your system brings it with its next update, and **Got it** closes it. Where the package switches looking off altogether, **Look for New Versions** stays at **Never** and the tray menu has no **Check for Updates...**.
+
+### After an update
+
+The first start of a new version shows what's new once, **New in DanyWhere v…**, for every version since the one whose news you last read. If you read them in the view before installing, they don't show again. **Show What's New** under **App Settings › Updates** turns this off; the view before an update still shows what's new when you open it.
 
 ## Next
 

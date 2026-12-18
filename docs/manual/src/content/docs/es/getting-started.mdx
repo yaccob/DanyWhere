@@ -138,11 +138,36 @@ DanyWhere dice por qué cuando lo sabe:
 
 ## Actualizaciones
 
-DanyWhere busca una versión nueva cada vez que se inicia. Si la hay, el pie de su ventana dice **Actualización disponible**: haz clic, y DanyWhere descarga la actualización, la instala y se reinicia. **Buscar actualizaciones...** en el menú de la bandeja busca al momento.
+DanyWhere busca por sí mismo si hay una versión nueva: al iniciarse y después una vez al día. Cuando encuentra una, te avisa una sola vez, y nunca en medio de un dictado: espera a que pase un minuto sin ningún dictado. Entonces tu sistema muestra una notificación, **DanyWhere … ya está aquí**, salvo que la ventana de DanyWhere esté delante, y en la parte superior de la ventana aparece un aviso con el mismo título. Hasta que decidas, el icono de la bandeja lleva un punto, el menú de la bandeja empieza con **Nueva versión …: ¿Qué hay de nuevo? …** y el pie de la ventana dice **Actualización disponible**. Si tu escritorio no muestra notificaciones, el aviso, el punto y la línea del menú están ahí igualmente.
 
-Con el paquete deb o rpm, Linux te pide antes tu contraseña. Una instalación portátil en Windows muestra en su lugar **Actualización manual necesaria** y ofrece el instalador; instálalo en la misma carpeta, y tu configuración, tus modelos y tu historial se conservan.
+### Lee las novedades y luego instala
 
-Tras una actualización, **Nuevo en DanyWhere v…** te cuenta qué ha cambiado: en alemán si los menús de DanyWhere están en alemán, y si no, en inglés. En **Configuración de la aplicación › Actualizaciones**, **Buscar actualizaciones** y **Mostrar novedades** desactivan ambas cosas.
+**¿Qué hay de nuevo?** en el aviso, un clic en la notificación, la primera línea del menú de la bandeja y **Actualización disponible** en el pie abren la misma vista: lo que ha cambiado desde tu versión, en cada versión intermedia, la más reciente primero. Un texto que no está escrito en el idioma de DanyWhere aparece en inglés y dice **Este texto solo está disponible en inglés.**
+
+**Instalar … y reiniciar** descarga la versión nueva, la instala y reinicia DanyWhere. Mientras se descarga, puedes cerrar la vista y seguir dictando. DanyWhere solo instala cuando no hay ningún dictado en curso; si hay uno cuando termina la descarga, espera a que se inserte su texto. **Solo en el próximo inicio** deja tu versión funcionando e instala la nueva cuando cierras DanyWhere. Si DanyWhere termina sin que lo cierres, por ejemplo porque el equipo se apaga, su próximo inicio instala primero la versión nueva; un paquete deb o rpm, que necesita tu contraseña, espera a que lo instales desde la vista.
+
+Si pulsas un atajo de dictado justo mientras DanyWhere se reinicia, no se graba nada: el overlay dice **Reinicio por actualización**, y vuelves a empezar cuando DanyWhere vuelva. Si la instalación falla, tu versión sigue funcionando, la vista dice por qué, y **Reintentar** lo intenta otra vez.
+
+### Dejarlo para después
+
+- **Más tarde**, o la ✕ del aviso: DanyWhere no vuelve a anunciar esta versión por sí mismo. El punto, la línea del menú y **Actualización disponible** se quedan, así que puedes abrirla cuando quieras.
+- **Recordármelo en una semana**: DanyWhere la anuncia otra vez siete días después.
+- **Omitir esta versión**: también desaparecen el punto, la línea del menú y **Actualización disponible**, hasta que salga una versión más nueva. Mientras la omites, **Configuración de la aplicación › Actualizaciones** dice **Omitida: versión …**, y **Mostrar de nuevo** la recupera.
+
+### Con qué frecuencia busca DanyWhere
+
+**Configuración de la aplicación › Actualizaciones › Buscar nuevas versiones** tiene tres opciones: **Al iniciar y una vez al día**, la de una instalación nueva, **Solo al iniciar** y **Nunca**. **Buscar actualizaciones** en el pie y **Buscar actualizaciones...** en el menú de la bandeja buscan al momento. Con **Nunca**, el pie dice **Búsqueda de actualizaciones deshabilitada** y solo **Buscar actualizaciones...** en el menú de la bandeja busca; lo que encuentra aparece en la ventana y en la bandeja, pero nada se anuncia por sí mismo.
+
+### Copias que se actualizan de otra forma
+
+- **deb o rpm en Linux.** Tu sistema te pide la contraseña mientras se instala la actualización.
+- **Homebrew en un Mac.** DanyWhere se actualiza solo, como cualquier otra copia. La vista muestra además `brew upgrade --cask yaccob/tap/danywhere`, con **Copiar comando**, por si prefieres actualizar en la Terminal.
+- **Instalación portátil en Windows.** No puede reemplazarse a sí misma. **Descargar instalador** trae el instalador de la versión nueva; instálalo en la misma carpeta, y se conservan tus ajustes, tus modelos y tus grabaciones.
+- **Una copia que mantiene al día el gestor de paquetes de tu sistema,** como una que compila una distribución de Linux o el paquete de Nix. DanyWhere te avisa igualmente de una versión nueva y muestra sus novedades, pero no la instala: la vista dice que llegará con la próxima actualización de tu sistema, y **Entendido** la cierra. Si el paquete desactiva del todo la búsqueda, **Buscar nuevas versiones** se queda en **Nunca** y el menú de la bandeja no tiene **Buscar actualizaciones...**.
+
+### Después de una actualización
+
+El primer inicio de una versión nueva muestra una vez las novedades, **Nuevo en DanyWhere v…**, de cada versión desde aquella cuyas novedades leíste por última vez. Si ya las leíste en la vista antes de instalar, no vuelven a aparecer. **Mostrar novedades** en **Configuración de la aplicación › Actualizaciones** lo desactiva; la vista antes de una actualización sigue mostrando las novedades cuando la abres.
 
 ## Siguiente
 
