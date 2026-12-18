@@ -90,6 +90,18 @@ assert.deepEqual(close.problems, [
   "dark: the keycaps' levels are 1.3 apart, 2.5 keep them apart without colour",
   "dark: a keycap's text has a contrast of 1.2, 4.5 reads",
 ]);
+// The named colours are measured as the hex ones: black ink on a black
+// cap is told, white on white too.
+assert.deepEqual(
+  palettesFrom('{ "light": { "capHeld": "black", "capHeldInk": "black" } }')
+    .problems,
+  ["light: a keycap's text has a contrast of 1.0, 4.5 reads"],
+);
+assert.deepEqual(
+  palettesFrom('{ "light": { "capUp": "white", "capUpInk": "white" } }')
+    .problems,
+  ["light: a keycap's text has a contrast of 1.0, 4.5 reads"],
+);
 
 // The file is read each time: a change shows at the next picture.
 let text: string | null = null;

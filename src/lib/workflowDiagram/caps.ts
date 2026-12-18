@@ -204,10 +204,11 @@ export function drawCaps(
   return out;
 }
 
-/** WCAG's relative luminance of "#rrggbb" or "#rgb". */
+/** WCAG's relative luminance of "#rrggbb", "#rgb", "white" or "black". */
 export function luminance(colour: string): number {
   let hex = colour.replace("#", "");
   if (colour === "white") hex = "ffffff";
+  if (colour === "black") hex = "000000";
   if (hex.length === 3) hex = [...hex].map((c) => c + c).join("");
   const [r, g, b] = [0, 2, 4].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
