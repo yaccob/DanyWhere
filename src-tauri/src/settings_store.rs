@@ -155,7 +155,9 @@ impl SettingsFile for AppSettingsFile<'_> {
         Some(&self.0.state::<SettingsFileSlot>().inner().marks)
     }
 
-    /// The tray and the footer look again (`tray::AfterChange`).
+    /// The tray and the footer look again (`tray::AfterChange`), and the
+    /// workflows of the keys are worked out there, before a press asks for
+    /// them (`shortcut::profile_sync::work_out_workflows`).
     fn changed(&self) {
         if let Some(after) = self.0.try_state::<Arc<crate::tray::AfterChange>>() {
             after.poke();

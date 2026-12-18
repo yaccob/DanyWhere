@@ -1,0 +1,1036 @@
+//! DanyWhere: the run of the workflow inside the coordinator (W5): the
+//! [`Position`] in the workflow of the profile whose keys apply now
+//! ([`EffectRunner::workflow`](super::EffectRunner::workflow), kept since
+//! the last change of the settings, never worked out at a press), moved by
+//! [`run::step`] with every key the coordinator takes as it takes it: a
+//! press once the debounce let it through, a release once its grace ran
+//! out (an X11 repeat within it reaches neither), a command from outside,
+//! an end or instruction shortcut, and the library's reports on a
+//! tap-through press. What the coordinator decides outside the workflow
+//! (`workflow.rs`, "Outside the workflow") puts the run at rest: a cancel,
+//! a start or a cut that failed, an end of the overlay or a service; a
+//! start of a service, and a press remembered while a dictation is at work,
+//! leave it out of step until the coordinator is idle again.
+//!
+//! A profile that changes and changes back with no key or command between
+//! puts the run back where it was (`before_switch`): the circle of the
+//! other workflow may not hold all a circle meant (a key's hold time
+//! running towards a hold), and the way there and back would lose it.
+//!
+//! An end the run decides in the workflow of another profile than the one
+//! the recording began in is said in the ids of that one
+//! (`end_keys::as_begun`), as is a command's end the app read in the
+//! profile in use ([`Follow::end_as_begun`]): the dictation's end follows
+//! the key into the profile it ends in by those ids
+//! (`end_keys::followed`), and an id the other profile has on another key
+//! never stands for it.
+//!
+//! A run that decided otherwise than the coordinator (see below) rules no
+//! more until the coordinator is at rest: its own rules decide then, so a
+//! key the run took another way never leaves a recording without an end.
+//!
+//! After each step of the coordinator, what the exits the run took come to
+//! ([`decide::decisions`]) is held against the effects the coordinator ran:
+//! the same starts under the same binding, cuts, discards, reveals and
+//! ends, an end with the same [`EndChoice`] unless the profile changed
+//! during the recording (then the end follows its key, `end_keys::followed`,
+//! after the coordinator), and both at rest or both recording. Where they
+//! differ the log says so, with ids only. A workflow with an error never
+//! runs here either.
+//!
+//! Where the run rules ([`Follow::ruling`]: a workflow that runs, followed
+//! in step), the coordinator carries out what it decided: whether a press
+//! at rest starts and under which binding ([`Follow::starts`]), a key's
+//! press during a recording (`press_as_ruled`), the release of the key
+//! that holds the recording once its grace ran out (`release_as_ruled`),
+//! an end shortcut's end ([`Follow::ruled_end`]) and an instruction key's
+//! cut and send ([`Follow::ruled_instruction`]); its own rules decide only
+//! where the run doesn't rule, and for what lies outside the workflow. A
+//! command from outside ends with the end the app read from the workflow's
+//! command exits and always ends, so its toggles stay paired.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use log::info;
+
+use super::Effect;
+use crate::end_keys::EndChoice;
+use crate::workflow::decide::{decisions, Decision};
+use crate::workflow::run::{next_due, step, Event, Position};
+use crate::workflow::{meaning_of, same_state, Kept, Origin, Phase, REST};
+
+/// Before the first moment the run counts from, so that a key's stamp a
+/// little before the first event still counts.
+const BEFORE_FIRST: Duration = Duration::from_secs(3600);
+
+/// One thing a step of the coordinator did, in the words both sides share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Done {
+    Start(String),
+    Secret(String),
+    Reveal,
+    Discard,
+    Instruction(String),
+    Stop(EndChoice),
+}
+
+/// The run and what it decided since the coordinator's last step.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Follow {
+    kept: Option<Arc<Kept>>,
+    position: Position,
+    t0: Option<Instant>,
+    /// The profile whose keys apply changed since the recording began.
+    switched: bool,
+    /// Where the run was before the profile changed, in the workflow it
+    /// was in, as long as no key or command moved it since: a change back
+    /// to that workflow, over any others, goes back there, so a meaning one workflow
+    /// can't hold (a key's hold time running towards a hold, say, which
+    /// the other's circle of the same keys down doesn't time) isn't lost
+    /// on the way there and back.
+    before_switch: Option<(Arc<Kept>, Position)>,
+    /// The workflow the recording began in: an end the run decided in
+    /// another one's ids is said in its ids, as the dictation's end takes
+    /// it (`end_keys::as_begun`).
+    began: Option<Arc<Kept>>,
+    /// The coordinator went where the workflow doesn't follow; until idle.
+    lost: bool,
+    /// The coordinator decided this step outside the workflow.
+    outside: bool,
+    /// The release of the key an instruction came as, while it waits out
+    /// its grace: its combination and when it went up.
+    waiting: Option<(String, Instant)>,
+    decided: Vec<Done>,
+    done: Vec<Done>,
+    /// Steps in which the two sides differed.
+    pub(super) differed: u32,
+    /// The last difference, for a test to show.
+    pub(super) last_difference: Option<String>,
+}
+
+impl Follow {
+    /// The run is in the workflow `kept` from now on: the one of the
+    /// profile whose keys apply now. A recording goes on in the circle
+    /// that means the same there (`workflow::same_state`); where there is
+    /// none, the run is out of step until rest.
+    #[cfg(test)]
+    pub(super) fn offer(&mut self, kept: Option<Arc<Kept>>) {
+        self.offer_at(kept, None);
+    }
+
+    /// `offer` at a key's edge at `at`: the coordinator hears of a
+    /// change of the profile only there, so the hold times that passed by
+    /// then pass in the workflow the recording began in first (a key held
+    /// past its hold time is a hold there, whichever profile it is let go
+    /// of in, A239, 4).
+    pub(super) fn offer_at(&mut self, kept: Option<Arc<Kept>>, at: Option<Instant>) {
+        let kept = kept.filter(|kept| kept.runs);
+        let same = match (&self.kept, &kept) {
+            (Some(old), Some(new)) => {
+                Arc::ptr_eq(old, new) || old.made.workflow == new.made.workflow
+            }
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return;
+        }
+        // Back to the workflow it was in before the last change, with no
+        // key or command since: back where it was there, the hold times
+        // that passed meanwhile passing there.
+        let is_back = self.before_switch.as_ref().is_some_and(|(before, _)| {
+            self.position.circle != REST
+                && kept.as_ref().is_some_and(|new| {
+                    Arc::ptr_eq(before, new) || before.made.workflow == new.made.workflow
+                })
+        });
+        if let Some((before, position)) = self.before_switch.take_if(|_| is_back) {
+            self.position = position;
+            self.kept = Some(before);
+            if let Some(at) = at {
+                self.run(Event::Tick, at);
+            }
+            return;
+        }
+        if let (Some(at), true) = (at, self.position.circle != REST) {
+            self.run(Event::Tick, at);
+        }
+        if self.position.circle != REST {
+            self.switched = true;
+            if let (None, Some(old)) = (&self.before_switch, &self.kept) {
+                self.before_switch = Some((old.clone(), self.position.clone()));
+            }
+            let moved = match (&self.kept, &kept) {
+                (Some(old), Some(new)) => {
+                    same_state(&old.made.workflow, &self.position, &new.made.workflow)
+                }
+                _ => None,
+            };
+            match moved {
+                Some(position) => self.position = position,
+                None => self.lost = true,
+            }
+        }
+        // A key no exit of the new workflow names isn't registered with
+        // its keys: its release never comes, and its next press is a new
+        // one, not a repeat.
+        if let Some(new) = &kept {
+            let workflow = &new.made.workflow;
+            self.position
+                .held
+                .retain(|held| crate::workflow::run::names_key(workflow, &held.keys));
+        }
+        self.kept = kept;
+    }
+
+    fn ms(&mut self, at: Instant) -> u64 {
+        let t0 = *self
+            .t0
+            .get_or_insert_with(|| at.checked_sub(BEFORE_FIRST).unwrap_or(at));
+        at.saturating_duration_since(t0).as_millis() as u64
+    }
+
+    fn run(&mut self, event: Event, at: Instant) {
+        let now = self.ms(at);
+        let Some(kept) = self.kept.clone() else {
+            return;
+        };
+        if event != Event::Tick {
+            self.before_switch = None;
+        }
+        let ran = step(&kept.made.workflow, &self.position, event, now);
+        if let Some(refused) = ran.refused {
+            info!("The workflow's exit {} has a step unknown here", refused.id);
+        }
+        match decisions(&kept.made, &ran.taken) {
+            Ok(decided) => {
+                for done in decided.into_iter().filter_map(done_of) {
+                    let done = self.as_begun(&kept, done);
+                    if matches!(done, Done::Start(_) | Done::Secret(_)) {
+                        self.began = Some(kept.clone());
+                    }
+                    self.decided.push(done);
+                }
+            }
+            Err(unnamed) => info!("The workflow's exit {} stands for no entry", unnamed.exit),
+        }
+        self.position = ran.position;
+    }
+
+    /// `end`, read in the workflow of the profile whose keys apply now (a
+    /// command's from outside, `workflow::commands::remote`), in the ids of
+    /// the profile the recording began in, as [`Self::as_begun`] says the
+    /// run's own; as it is where no end there follows into it.
+    pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
+        match (&self.began, &self.kept) {
+            (Some(began), Some(kept)) if !Arc::ptr_eq(began, kept) => {
+                crate::end_keys::as_begun(&began.values, &kept.values, &end).unwrap_or(end)
+            }
+            _ => end,
+        }
+    }
+
+    /// An end the run decided in `kept`, the workflow of the profile whose
+    /// keys apply now, in the ids of the profile the recording began in,
+    /// which the dictation's end follows into the profile it ends in
+    /// (`end_keys::followed`, by `app_profiles::settle_at_end`): so that an
+    /// id the other profile has on another key never stands for this one
+    /// (A239, 4). Where no end there follows into it, the run rules no
+    /// more until rest and the coordinator's own rules decide.
+    fn as_begun(&mut self, kept: &Arc<Kept>, done: Done) -> Done {
+        let (Done::Stop(end), Some(began)) = (&done, &self.began) else {
+            return done;
+        };
+        if Arc::ptr_eq(began, kept) {
+            return done;
+        }
+        match crate::end_keys::as_begun(&began.values, &kept.values, end) {
+            Some(end) => Done::Stop(end),
+            None => {
+                info!("The workflow's end names no end of the profile the recording began in");
+                self.lost = true;
+                done
+            }
+        }
+    }
+
+    /// What the run decided in this step of the coordinator, where it is
+    /// the one to decide: a workflow that runs, followed in step, nothing
+    /// decided outside it so far.
+    pub(super) fn ruling(&self) -> Option<&[Done]> {
+        (self.kept.is_some() && !self.lost && !self.outside).then_some(self.decided.as_slice())
+    }
+
+    /// The end the run decided in this step: `Some(None)` where it rules
+    /// and decided none, `None` where it doesn't rule.
+    pub(super) fn ruled_end(&self) -> Option<Option<EndChoice>> {
+        self.ruling().map(|ruled| {
+            ruled.iter().find_map(|done| match done {
+                Done::Stop(end) => Some(end.clone()),
+                _ => None,
+            })
+        })
+    }
+
+    /// The instruction the run cut to in this step, as [`Self::ruled_end`].
+    pub(super) fn ruled_instruction(&self) -> Option<Option<String>> {
+        self.ruling().map(|ruled| {
+            ruled.iter().find_map(|done| match done {
+                Done::Instruction(id) => Some(id.clone()),
+                _ => None,
+            })
+        })
+    }
+
+    /// The binding a press at rest starts under, secretly or not, as the
+    /// run decided it; nothing where it decided no start. Where the run
+    /// doesn't rule, `binding_id`, the coordinator's own rule.
+    pub(super) fn starts(&self, secretly: bool, binding_id: &str) -> Option<String> {
+        let Some(ruled) = self.ruling() else {
+            return Some(binding_id.to_string());
+        };
+        ruled.iter().find_map(|done| match done {
+            Done::Start(id) if !secretly => Some(id.clone()),
+            Done::Secret(id) if secretly => Some(id.clone()),
+            _ => None,
+        })
+    }
+
+    /// A combination went down.
+    pub(super) fn press(&mut self, keys: &str, at: Instant) {
+        crate::workflow::run::forget_unheard_release(&mut self.position, keys, false);
+        self.run(Event::Press(keys), at);
+    }
+
+    /// A combination went up.
+    pub(super) fn release(&mut self, keys: &str, at: Instant) {
+        self.run(Event::Release(keys), at);
+    }
+
+    /// A command from outside: the workflow's name for it, by the end the
+    /// app chose for it (`workflow::commands::remote`).
+    /// The app read it in the profile in use (`signal_handle`), which
+    /// isn't the run's where a held key keeps the keys in the profile it
+    /// began in (`app_profiles::HeldKey`): then the coordinator decides it
+    /// outside the run, which goes to rest where it ends a recording.
+    pub(super) fn command(&mut self, binding_id: &str, end: &EndChoice, at: Instant) {
+        match self.command_of(binding_id, end) {
+            Some(name) => self.run(Event::Command(name), at),
+            None if self.position.circle != REST => self.rest(),
+            None => self.lose(),
+        }
+    }
+
+    /// The command of the workflow that starts under `binding_id` and ends
+    /// with `end` (`workflow::commands::toggle`).
+    fn command_of(&self, binding_id: &str, end: &EndChoice) -> Option<&'static str> {
+        let kept = self.kept.as_ref()?;
+        [
+            crate::workflow::TOGGLE,
+            crate::workflow::TOGGLE_POST_PROCESS,
+        ]
+        .into_iter()
+        .find(|name| {
+            crate::workflow::commands::toggle(&kept.made, name)
+                .is_some_and(|toggle| toggle.binding_id == binding_id && toggle.end == *end)
+        })
+    }
+
+    /// The press of an end shortcut, or of an instruction shortcut's edge:
+    /// the combination its entry's exit presses. An end shortcut's release
+    /// never reaches the coordinator, so it goes up with its press.
+    pub(super) fn entry_key(&mut self, origin: &Origin, pressed: bool, at: Instant) {
+        let Some(kept) = self.kept.clone() else {
+            return;
+        };
+        let keys = kept
+            .made
+            .workflow
+            .exits
+            .iter()
+            .filter(|exit| exit.from != REST && exit.on == crate::workflow::On::Press)
+            .find(|exit| kept.made.origins.get(&exit.id) == Some(origin))
+            .and_then(|exit| exit.keys.clone());
+        let Some(keys) = keys else {
+            // No exit stands for that entry: the coordinator decides it.
+            self.outside = true;
+            return;
+        };
+        if pressed {
+            crate::workflow::run::forget_unheard_release(&mut self.position, &keys, true);
+            self.press(&keys, at);
+        }
+        if !pressed || matches!(origin, Origin::Ends(_)) {
+            self.release(&keys, at);
+        }
+    }
+
+    /// The keyboard library reports the hold of a tap-through press: its
+    /// hold time passed, by the library's clock.
+    pub(super) fn held(&mut self, at: Instant) {
+        let due = self
+            .kept
+            .as_ref()
+            .and_then(|kept| next_due(&kept.made.workflow, &self.position));
+        let now = self.ms(at);
+        let at = match due {
+            Some(due) if due > now => at + Duration::from_millis(due - now),
+            _ => at,
+        };
+        self.run(Event::Tick, at);
+    }
+
+    /// The coordinator decided outside the workflow and is at rest: the
+    /// keys stay down.
+    pub(super) fn rest(&mut self) {
+        self.position.circle = REST;
+        self.switched = false;
+        self.before_switch = None;
+        self.began = None;
+        self.outside = true;
+        self.waiting = None;
+    }
+
+    /// The coordinator went where the workflow doesn't follow.
+    pub(super) fn lose(&mut self) {
+        self.lost = true;
+    }
+
+    /// The coordinator ran `effect`.
+    pub(super) fn saw(&mut self, effect: &Effect) {
+        let done = match effect {
+            Effect::Start { binding_id, .. } => Done::Start(binding_id.clone()),
+            Effect::StartSecret { binding_id, .. } => Done::Secret(binding_id.clone()),
+            Effect::Reveal { .. } => Done::Reveal,
+            Effect::Discard { .. } | Effect::DiscardSecret { .. } => Done::Discard,
+            Effect::BeginInstruction { instruction_id, .. } => {
+                Done::Instruction(instruction_id.clone())
+            }
+            Effect::Stop { end, .. } => Done::Stop(end.clone()),
+            Effect::Cancel(_) | Effect::TellStartHeld { .. } => return,
+        };
+        self.done.push(done);
+    }
+
+    /// After a step of the coordinator, whose state is `recording` or not:
+    /// holds what the run decided against what the coordinator did, and
+    /// says in the log where they differ.
+    pub(super) fn settle(&mut self, recording: bool) {
+        let decided = without_reveal_before_stop(std::mem::take(&mut self.decided));
+        let done = without_reveal_before_stop(std::mem::take(&mut self.done));
+        if self.kept.is_none() {
+            return;
+        }
+        if !self.lost && !std::mem::take(&mut self.outside) {
+            let alike = |a: &Done, b: &Done| match (a, b) {
+                (Done::Stop(_), Done::Stop(_)) if self.switched => true,
+                _ => a == b,
+            };
+            let same_things =
+                decided.len() == done.len() && decided.iter().zip(&done).all(|(a, b)| alike(a, b));
+            let at_rest = self.position.circle == REST
+                || self.kept.as_ref().is_some_and(|kept| {
+                    meaning_of(&kept.made.workflow, &self.position).phase == Phase::Idle
+                });
+            if !same_things || at_rest == recording {
+                self.differed += 1;
+                let difference = format!(
+                    "coordinator {done:?} ({}), workflow {decided:?} (circle {})",
+                    if recording { "recording" } else { "at rest" },
+                    self.position.circle
+                );
+                info!("The workflow would have decided otherwise: {difference}");
+                self.last_difference = Some(difference);
+                // Out of step: the coordinator's own rules decide until
+                // it is at rest again, so a key the run took otherwise
+                // never leaves a recording without a way to end.
+                self.lost = true;
+            }
+        }
+        self.outside = false;
+        if !recording {
+            self.lost = false;
+            self.position.circle = REST;
+            self.switched = false;
+            self.before_switch = None;
+            self.began = None;
+            self.waiting = None;
+        } else if self.position.circle == REST {
+            self.switched = false;
+        }
+    }
+}
+
+/// A decision in the words both sides share; a key handed on is the
+/// library's and the app's, not the coordinator's.
+fn done_of(decision: Decision) -> Option<Done> {
+    Some(match decision {
+        Decision::Start { binding_id } => Done::Start(binding_id),
+        Decision::StartSecret { binding_id } => Done::Secret(binding_id),
+        Decision::Reveal => Done::Reveal,
+        Decision::Discard => Done::Discard,
+        Decision::Instruction { id } => Done::Instruction(id),
+        Decision::Stop(end) => Done::Stop(end),
+        Decision::PassKey(_) => return None,
+    })
+}
+
+/// A stop of a secret recording shows it first in the workflow; the
+/// coordinator's stop does both (`coordinator_effects`).
+fn without_reveal_before_stop(decided: Vec<Done>) -> Vec<Done> {
+    let mut kept: Vec<Done> = Vec::with_capacity(decided.len());
+    for done in decided {
+        if matches!(done, Done::Stop(_)) && kept.last() == Some(&Done::Reveal) {
+            kept.pop();
+        }
+        kept.push(done);
+    }
+    kept
+}
+
+impl super::CoordinatorState {
+    /// The run takes `input` as the coordinator takes it, once the grace
+    /// and the debounce let it through (`on_input`).
+    pub(super) fn follow_input(&mut self, input: &super::InputEvent, now: Instant) {
+        if self.stage == super::Stage::Processing {
+            // A press remembered while a dictation is at work.
+            self.follow.lose();
+            return;
+        }
+        if let Some(end) = &input.external {
+            self.follow.command(&input.binding_id, end, now);
+        } else if input.is_pressed {
+            self.follow.press(&input.hotkey_string, now);
+        } else if self.instruction.as_ref().is_some_and(|press| {
+            press.via.as_deref() == Some(input.binding_id.as_str())
+                && !press.locked
+                && press.released_at.is_none()
+        }) {
+            // It waits out its grace ([`super::InstructionPress::released_at`]).
+            self.follow.waiting = Some((input.hotkey_string.clone(), now));
+        } else {
+            self.follow.release(&input.hotkey_string, now);
+        }
+    }
+
+    /// A key's press during a recording, carried out as the workflow's run
+    /// decided it ([`Follow::ruling`]): an end with the end its exit stands
+    /// for, the cut to an instruction, or nothing. `None` where the run
+    /// doesn't rule (no workflow that runs, out of step): the coordinator's
+    /// own rules decide then. The way out of a key lock (`key_lock`) lies
+    /// outside the workflow: where the run decided nothing, it still ends.
+    pub(super) fn press_as_ruled(
+        &mut self,
+        input: &super::InputEvent,
+        now: Instant,
+    ) -> Option<Option<Effect>> {
+        let (super::Stage::Recording(id) | super::Stage::Instruction(id)) = &self.stage else {
+            return None;
+        };
+        if input.external.is_some() || !input.is_pressed {
+            return None;
+        }
+        let id = id.clone();
+        let in_instruction = matches!(self.stage, super::Stage::Instruction(_));
+        let ruled = self.follow.ruling()?;
+        let end = ruled.iter().find_map(|done| match done {
+            Done::Stop(end) => Some(end.clone()),
+            _ => None,
+        });
+        let instruction = ruled.iter().find_map(|done| match done {
+            Done::Instruction(id) => Some(id.clone()),
+            _ => None,
+        });
+        if let Some(end) = end {
+            // A key-up still in its grace window belongs to this recording.
+            self.pending_release = None;
+            return Some(Some(self.begin_processing_with(
+                id,
+                input.hotkey_string.clone(),
+                end,
+            )));
+        }
+        if let (Some(instruction_id), false) = (instruction, in_instruction) {
+            return Some(self.begin_instruction(
+                &instruction_id,
+                &input.hotkey_string,
+                Some(input.binding_id.clone()),
+                now,
+                input.hold_threshold,
+            ));
+        }
+        let held = id == input.binding_id && !self.is_locked();
+        let instruction_key = input.roles.instruction.is_some();
+        if input.roles.way_out && !held && !instruction_key {
+            self.follow.rest();
+            self.pending_release = None;
+            return Some(Some(self.begin_processing_with(
+                id,
+                input.hotkey_string.clone(),
+                EndChoice::InsertOnly,
+            )));
+        }
+        Some(None)
+    }
+
+    /// The release of the key that holds the recording `binding_id`, once
+    /// its grace ran out, carried out as the workflow's run decided it: an
+    /// end with the end its exit stands for, the recording dropped (a hold
+    /// shortcut alone released too soon), or nothing, and then the
+    /// recording outlives its key. `None` where the run doesn't rule.
+    pub(super) fn release_as_ruled(
+        &mut self,
+        binding_id: &str,
+        hotkey_string: &str,
+    ) -> Option<Option<Effect>> {
+        let ruled = self.follow.ruling()?;
+        let end = ruled.iter().find_map(|done| match done {
+            Done::Stop(end) => Some(end.clone()),
+            _ => None,
+        });
+        let discard = ruled.contains(&Done::Discard);
+        if let Some(end) = end {
+            return Some(Some(self.begin_processing_with(
+                binding_id.to_string(),
+                hotkey_string.to_string(),
+                end,
+            )));
+        }
+        if discard {
+            return Some(Some(self.discard(binding_id.to_string())));
+        }
+        if let Some(hold) = &mut self.hold {
+            hold.locked = true;
+        }
+        Some(None)
+    }
+
+    /// The release of the key an instruction came as was a repeat's: the
+    /// key is still down.
+    pub(super) fn follow_repeat(&mut self) {
+        self.follow.waiting = None;
+    }
+
+    /// After a step: the run held against what the coordinator did.
+    pub(super) fn settle_follow(&mut self) {
+        let recording = matches!(
+            self.stage,
+            super::Stage::Recording(_) | super::Stage::Instruction(_)
+        );
+        self.follow.settle(recording);
+    }
+
+    /// That release waited out its grace.
+    pub(super) fn follow_waiting_release(&mut self) {
+        if let Some((keys, at)) = self.follow.waiting.take() {
+            self.follow.release(&keys, at);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::append_text::KeyPlatform;
+    use crate::profiles::ProfileValues;
+    use crate::settings::{get_default_settings_for, KeyboardImplementation, SystemFacts};
+
+    fn factory() -> Arc<Kept> {
+        let facts = SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        };
+        let values = ProfileValues::from_settings(&get_default_settings_for(&facts));
+        Arc::new(crate::workflow::make(
+            &values,
+            300,
+            KeyPlatform::Macos,
+            KeyboardImplementation::HandyKeys,
+        ))
+    }
+
+    fn start(binding_id: &str) -> Effect {
+        Effect::Start {
+            binding_id: binding_id.to_string(),
+            hotkey_string: "ctrl+space".to_string(),
+        }
+    }
+
+    #[test]
+    fn a_press_decided_alike_counts_no_difference_and_another_does() {
+        let mut follow = Follow::default();
+        follow.offer(Some(factory()));
+        let t0 = Instant::now();
+        follow.press("ctrl+space", t0);
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        assert_eq!(follow.differed, 0, "{:?}", follow.last_difference);
+        // The coordinator ends the recording at the release of a tap,
+        // where the workflow locks it.
+        follow.release("ctrl+space", t0 + Duration::from_millis(100));
+        follow.saw(&Effect::Stop {
+            binding_id: "start_key:start".to_string(),
+            hotkey_string: "ctrl+space".to_string(),
+            end: EndChoice::Key("press".to_string()),
+        });
+        follow.settle(false);
+        assert_eq!(follow.differed, 1);
+        let difference = follow.last_difference.clone().unwrap_or_default();
+        assert!(difference.contains("Stop(Key(\"press\"))"), "{difference}");
+        // Both at rest again: the next press is followed afresh.
+        follow.press("ctrl+space", t0 + Duration::from_millis(900));
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        assert_eq!(follow.differed, 1, "{:?}", follow.last_difference);
+    }
+
+    #[test]
+    fn a_workflow_with_an_error_is_not_followed() {
+        let mut kept = Arc::try_unwrap(factory()).unwrap();
+        kept.runs = false;
+        let mut follow = Follow::default();
+        follow.offer(Some(Arc::new(kept)));
+        follow.press("ctrl+space", Instant::now());
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        assert_eq!(follow.differed, 0);
+        assert!(follow.kept.is_none());
+    }
+
+    fn key(
+        combo: &str,
+        is_pressed: bool,
+        at: Instant,
+        roles: crate::start_keys::Roles,
+    ) -> super::super::InputEvent {
+        super::super::InputEvent {
+            binding_id: "start_key:start".to_string(),
+            hotkey_string: combo.to_string(),
+            is_pressed,
+            hold_threshold: Duration::from_millis(300),
+            external: None,
+            received_at: at,
+            roles,
+        }
+    }
+
+    /// One step of the coordinator as `handle_step` takes it: the run
+    /// sees the effect, then is held against it.
+    fn took(
+        state: &mut super::super::CoordinatorState,
+        effects: &mut Vec<Effect>,
+        step: impl FnOnce(&mut super::super::CoordinatorState) -> Option<Effect>,
+    ) {
+        if let Some(effect) = step(state) {
+            state.follow.saw(&effect);
+            effects.push(effect);
+        }
+        state.settle_follow();
+    }
+
+    #[test]
+    fn a_press_during_a_recording_ends_as_the_workflow_decided_not_as_its_roles_say() {
+        // The coordinator carries out what the workflow's run decided for a
+        // press during a recording: roles that name another end (a list
+        // that says otherwise than the workflow) don't decide.
+        let kept = factory();
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        let mut state = super::super::CoordinatorState::new();
+        let t0 = Instant::now();
+        let mut effects = Vec::new();
+        state.follow.offer(Some(kept.clone()));
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, t0, roles.clone()), t0)
+        });
+        let up = t0 + Duration::from_millis(100);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", false, up, Default::default()), up)
+        });
+        took(&mut state, &mut effects, |state| state.on_grace_expired());
+        let mut other = roles.clone();
+        other.end = Some("not_the_workflow_s".to_string());
+        let again = t0 + Duration::from_millis(1000);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, again, other), again)
+        });
+        let ends: Vec<_> = effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::Stop { end, .. } => Some(end.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            ends,
+            vec![EndChoice::Key("press".to_string())],
+            "{effects:?}"
+        );
+        assert_eq!(
+            state.follow.differed, 0,
+            "{:?}",
+            state.follow.last_difference
+        );
+    }
+
+    #[test]
+    fn a_hold_key_s_release_ends_as_the_workflow_decided_not_as_its_roles_say() {
+        // Held past the hold time and let go: the end is the one the
+        // workflow's exit for that release stands for, not the hold
+        // shortcut the press's roles named.
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let mut roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        assert!(roles.hold.is_some(), "{roles:?}");
+        roles.hold = Some("not_the_workflow_s".to_string());
+        let mut state = super::super::CoordinatorState::new();
+        state.follow.offer(Some(factory()));
+        let t0 = Instant::now();
+        let mut effects = Vec::new();
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, t0, roles), t0)
+        });
+        let up = t0 + Duration::from_millis(900);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", false, up, Default::default()), up)
+        });
+        took(&mut state, &mut effects, |state| state.on_grace_expired());
+        let ends: Vec<_> = effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::Stop { end, .. } => Some(end.clone()),
+                _ => None,
+            })
+            .collect();
+        let hold_id = crate::start_keys::roles_for(&values, "ctrl+space", true).hold;
+        assert_eq!(
+            ends,
+            vec![EndChoice::Held(hold_id.unwrap_or_default())],
+            "{effects:?}"
+        );
+        assert_eq!(
+            state.follow.differed, 0,
+            "{:?}",
+            state.follow.last_difference
+        );
+    }
+
+    #[test]
+    fn a_press_at_rest_starts_only_where_the_workflow_starts() {
+        // Roles that call a key a start shortcut (a list that says
+        // otherwise than the workflow) start nothing where no exit of the
+        // workflow starts on its press; a key the workflow starts on starts.
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        let mut state = super::super::CoordinatorState::new();
+        state.follow.offer(Some(factory()));
+        let t0 = Instant::now();
+        let mut effects = Vec::new();
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("f20", true, t0, roles.clone()), t0)
+        });
+        assert!(effects.is_empty(), "{effects:?}");
+        let up = t0 + Duration::from_millis(100);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("f20", false, up, Default::default()), up)
+        });
+        took(&mut state, &mut effects, |state| state.on_grace_expired());
+        assert!(effects.is_empty(), "{effects:?}");
+        let again = t0 + Duration::from_millis(1000);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, again, roles), again)
+        });
+        assert!(
+            matches!(effects.as_slice(), [Effect::Start { binding_id, .. }] if binding_id == "start_key:start"),
+            "{effects:?}"
+        );
+        assert_eq!(
+            state.follow.differed, 0,
+            "{:?}",
+            state.follow.last_difference
+        );
+    }
+
+    /// The factory's workflow in which the exit of an end shortcut's press
+    /// from the circle a tapped recording is in stands for another end:
+    /// the end shortcut's id, its combination and that workflow.
+    fn with_end_standing_for_another() -> (String, Arc<Kept>) {
+        let mut kept = Arc::try_unwrap(factory()).unwrap();
+        let mut found = None;
+        for exit in &kept.made.workflow.exits {
+            let Some(Origin::Ends(EndChoice::Key(id))) = kept.made.origins.get(&exit.id) else {
+                continue;
+            };
+            let elsewhere = kept.made.workflow.exits.iter().any(|other| {
+                other.from != exit.from
+                    && other.from != REST
+                    && kept.made.origins.get(&other.id) == kept.made.origins.get(&exit.id)
+            });
+            if exit.from != REST && elsewhere {
+                found = Some((
+                    exit.id.clone(),
+                    id.clone(),
+                    exit.keys.clone().unwrap_or_default(),
+                ));
+                break;
+            }
+        }
+        let (exit_id, end_id, keys) = found.expect("an end shortcut with exits from two circles");
+        // Every exit on that key's press from the circle of `exit_id`.
+        let from = kept
+            .made
+            .workflow
+            .exits
+            .iter()
+            .find(|exit| exit.id == exit_id)
+            .map(|exit| exit.from)
+            .unwrap_or_default();
+        let same: Vec<String> = kept
+            .made
+            .workflow
+            .exits
+            .iter()
+            .filter(|exit| exit.from == from && exit.keys.as_deref() == Some(keys.as_str()))
+            .map(|exit| exit.id.clone())
+            .collect();
+        for id in same {
+            kept.made
+                .origins
+                .insert(id, Origin::Ends(EndChoice::Key("another_end".to_string())));
+        }
+        (end_id, Arc::new(kept))
+    }
+
+    #[test]
+    fn an_end_shortcut_ends_as_the_workflow_s_exit_stands_for() {
+        let (end_id, kept) = with_end_standing_for_another();
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        let mut state = super::super::CoordinatorState::new();
+        state.follow.offer(Some(kept));
+        let t0 = Instant::now();
+        let mut effects = Vec::new();
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, t0, roles), t0)
+        });
+        let up = t0 + Duration::from_millis(100);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", false, up, Default::default()), up)
+        });
+        took(&mut state, &mut effects, |state| state.on_grace_expired());
+        took(&mut state, &mut effects, |state| state.on_end_key(&end_id));
+        let ends: Vec<_> = effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::Stop { end, .. } => Some(end.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            ends,
+            vec![EndChoice::Key("another_end".to_string())],
+            "{end_id}: {effects:?}"
+        );
+    }
+
+    #[test]
+    fn an_instruction_key_held_sends_as_the_workflow_s_exit_stands_for() {
+        // The factory's workflow, in which the release of the instruction
+        // key on Tab stands for another instruction's end.
+        let mut kept = Arc::try_unwrap(factory()).unwrap();
+        let cut = kept.made.workflow.exits.iter().find_map(|exit| {
+            match kept.made.origins.get(&exit.id) {
+                Some(Origin::Instructs { id }) if exit.keys.as_deref() == Some("tab") => {
+                    Some(id.clone())
+                }
+                _ => None,
+            }
+        });
+        let instruction_id = cut.expect("an instruction key on Tab");
+        for origin in kept.made.origins.values_mut() {
+            if *origin == Origin::Ends(EndChoice::Instruction(instruction_id.clone())) {
+                *origin = Origin::Ends(EndChoice::Instruction("another".to_string()));
+            }
+        }
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        let mut state = super::super::CoordinatorState::new();
+        state.follow.offer(Some(Arc::new(kept)));
+        let t0 = Instant::now();
+        let threshold = Duration::from_millis(300);
+        let mut effects = Vec::new();
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", true, t0, roles), t0)
+        });
+        let up = t0 + Duration::from_millis(100);
+        took(&mut state, &mut effects, |state| {
+            state.on_input(key("ctrl+space", false, up, Default::default()), up)
+        });
+        took(&mut state, &mut effects, |state| state.on_grace_expired());
+        let down = t0 + Duration::from_millis(1000);
+        took(&mut state, &mut effects, |state| {
+            state.on_instruction_key(&instruction_id, "tab", true, down, threshold)
+        });
+        let up = t0 + Duration::from_millis(1600);
+        took(&mut state, &mut effects, |state| {
+            state.on_instruction_key(&instruction_id, "tab", false, up, threshold)
+        });
+        let ends: Vec<_> = effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::Stop { end, .. } => Some(end.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            ends,
+            vec![EndChoice::Instruction("another".to_string())],
+            "{effects:?}"
+        );
+    }
+
+    #[test]
+    fn without_a_workflow_that_runs_the_roles_decide() {
+        let mut kept = Arc::try_unwrap(factory()).unwrap();
+        kept.runs = false;
+        let values = ProfileValues::from_settings(&get_default_settings_for(&SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        }));
+        let roles = crate::start_keys::roles_for(&values, "ctrl+space", true);
+        let mut state = super::super::CoordinatorState::new();
+        state.follow.offer(Some(Arc::new(kept)));
+        let t0 = Instant::now();
+        let mut effects = Vec::new();
+        effects.extend(state.on_input(key("ctrl+space", true, t0, roles.clone()), t0));
+        let up = t0 + Duration::from_millis(100);
+        effects.extend(state.on_input(key("ctrl+space", false, up, Default::default()), up));
+        effects.extend(state.on_grace_expired());
+        let mut other = roles;
+        other.end = Some("from_the_lists".to_string());
+        let again = t0 + Duration::from_millis(1000);
+        effects.extend(state.on_input(key("ctrl+space", true, again, other), again));
+        assert!(
+            effects.iter().any(|effect| matches!(
+                effect,
+                Effect::Stop { end: EndChoice::Key(id), .. } if id == "from_the_lists"
+            )),
+            "{effects:?}"
+        );
+    }
+}

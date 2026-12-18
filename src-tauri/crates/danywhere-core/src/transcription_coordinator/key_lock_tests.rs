@@ -108,10 +108,10 @@ fn an_instruction_keys_release_heard_of_late_is_a_tap_too() {
     run.next(4);
     let down = Instant::now();
     run.coordinator
-        .send_instruction_key("tab", true, threshold, down);
+        .send_instruction_key("tab", "tab", true, threshold, down);
     std::thread::sleep(ms(400));
     run.coordinator
-        .send_instruction_key("tab", false, threshold, down + ms(80));
+        .send_instruction_key("tab", "tab", false, threshold, down + ms(80));
     let did = run.next(1);
     assert!(
         !did.iter().any(|did| matches!(did, Did::Stop { .. })),

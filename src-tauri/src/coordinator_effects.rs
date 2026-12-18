@@ -14,16 +14,22 @@ use crate::app_events::RecordingStateEvent;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::dictation_start::{SecretStart, StartOutcome};
 use danywhere_core::end_keys::EndChoice;
+use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
     Cancelling, DictationPhase, EffectRunner, PhaseChange, RecordingPhase, TranscriptionCoordinator,
 };
+use danywhere_core::workflow::Kept;
 
 /// The coordinator with the app as its executor. A function, not an
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
 /// the core crate, the app can't add inherent methods to it (E0116).
 pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
-    TranscriptionCoordinator::with_runner(AppEffects { app, secret: None })
+    TranscriptionCoordinator::with_runner(AppEffects {
+        app,
+        secret: None,
+        keys_now: None,
+    })
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
@@ -38,9 +44,36 @@ struct AppEffects {
     /// A hold shortcut's dictation started secretly, until its press is a
     /// hold (revealed) or a tap (dropped).
     secret: Option<SecretStart>,
+    /// The settings the keys follow now and their workflow, as the step
+    /// of a key's edge read them first ([`EffectRunner::workflow`]), for
+    /// its press's roles in the same step.
+    keys_now: Option<(AppSettings, Arc<Kept>)>,
 }
 
 impl AppEffects {
+    /// DanyWhere: the settings the keys follow now (the profile that
+    /// applies now, or the one a held key's recording began in,
+    /// `app_profiles::HeldKey`) and their workflow, kept since the last
+    /// change of the settings.
+    fn read_keys_now(&self) -> (AppSettings, Arc<Kept>) {
+        let settings = crate::settings_store::get_settings(&self.app);
+        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+            &settings,
+            &danywhere_platform::window_capture::SystemFrontmost,
+        );
+        let now = crate::app_ports::held_key::keys_settings(
+            &self.app,
+            &settings,
+            danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref()),
+        );
+        let kept = crate::shortcut::profile_sync::kept_workflows(&self.app).of(
+            &now,
+            danywhere_core::append_text::KeyPlatform::current(),
+            now.keyboard_implementation,
+        );
+        (now, kept)
+    }
+
     /// DanyWhere: drops a secret recording without a trace: no sound, no
     /// overlay, no History entry, nothing on disk; the recorder discards
     /// what it collected. A secret start left behind ends its profile.
@@ -56,10 +89,18 @@ impl AppEffects {
 
 impl EffectRunner for AppEffects {
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
-        start(&self.app, binding_id, hotkey)
+        let started = start(&self.app, binding_id, hotkey);
+        // DanyWhere: a key that holds the recording keeps its profile's
+        // keys while it means nothing in the profile in front (A239, 4);
+        // after the start, which doesn't wait for it.
+        if started {
+            crate::app_ports::held_key::key_holds(&self.app, hotkey);
+        }
+        started
     }
 
     fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice) {
+        crate::app_ports::held_key::key_let_go(&self.app);
         // DanyWhere: a stop from elsewhere (the remote control, a service)
         // while the recording is still secret: it shows first, so the stop
         // ends a dictation like any other and its flow tells the coordinator
@@ -73,6 +114,7 @@ impl EffectRunner for AppEffects {
 
     fn discard(&mut self, binding_id: &str) {
         debug!("Discarding the recording of '{binding_id}'");
+        crate::app_ports::held_key::key_let_go(&self.app);
         if self.secret.is_some() {
             self.drop_secret_silently();
             return;
@@ -91,6 +133,7 @@ impl EffectRunner for AppEffects {
     /// DanyWhere: a cancel handed in from anywhere (`app_ports::cancel`):
     /// the coordinator found `cancelling`; the clean-up runs here only.
     fn cancel(&mut self, cancelling: &Cancelling) {
+        crate::app_ports::held_key::key_let_go(&self.app);
         crate::app_ports::cancel::clean_up(
             &self.app,
             crate::app_ports::cancel::CleanUp::Cancel(*cancelling),
@@ -101,7 +144,7 @@ impl EffectRunner for AppEffects {
     /// (`app_ports::dictation_start::start_secret`). It counts as begun even
     /// when the microphone failed: the failure is told at the reveal, so a
     /// tapped key never raises a notice.
-    fn start_secret(&mut self, binding_id: &str, _hotkey: &str) -> bool {
+    fn start_secret(&mut self, binding_id: &str, hotkey: &str) -> bool {
         if self.secret.is_some() {
             debug!("A secret start was left behind; dropped");
             self.drop_secret_silently();
@@ -109,6 +152,7 @@ impl EffectRunner for AppEffects {
         self.secret = Some(crate::app_ports::dictation_start::start_secret(
             &self.app, binding_id,
         ));
+        crate::app_ports::held_key::key_holds(&self.app, hotkey);
         true
     }
 
@@ -144,6 +188,7 @@ impl EffectRunner for AppEffects {
     /// without a trace.
     fn discard_secret(&mut self, binding_id: &str) {
         debug!("Tap of '{binding_id}': its secret recording is dropped");
+        crate::app_ports::held_key::key_let_go(&self.app);
         self.drop_secret_silently();
     }
 
@@ -159,6 +204,11 @@ impl EffectRunner for AppEffects {
         let change = PhaseChange::between(from, to);
         if let Some(locked) = change.locked {
             crate::app_dictation_keys::recording_locked_changed(&self.app, locked);
+            // DanyWhere: a locked recording no longer holds on its start
+            // or hold shortcut; an instruction key that cut it still does.
+            if locked {
+                crate::app_ports::held_key::key_locked(&self.app);
+            }
         }
         if let Some(shown) = change.recording_shown {
             if shown {
@@ -169,6 +219,7 @@ impl EffectRunner for AppEffects {
             crate::shortcut::handy_keys::set_tap_through_paused(&self.app, shown);
         }
         if change.went_idle {
+            crate::app_ports::held_key::key_let_go(&self.app);
             crate::app_dictation_keys::dictation_went_idle(&self.app);
             // DanyWhere: an update waiting for the dictation's end goes on.
             crate::app_ports::update_install::dictation_ended(&self.app);
@@ -185,6 +236,9 @@ impl EffectRunner for AppEffects {
     }
 
     fn phase(&mut self, phase: RecordingPhase) {
+        if phase == RecordingPhase::StartFailed {
+            crate::app_ports::held_key::key_let_go(&self.app);
+        }
         // DanyWhere: "Forward typed keys" holds from the start, marks the
         // end and lets go on a cancel (`shortcut::typed_keys`).
         if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
@@ -219,11 +273,7 @@ impl EffectRunner for AppEffects {
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
-        let settings = crate::settings_store::get_settings(&self.app);
-        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-            &settings,
-            &danywhere_platform::window_capture::SystemFrontmost,
-        );
+        let (now, kept) = self.keys_now.take().unwrap_or_else(|| self.read_keys_now());
         Roles {
             // DanyWhere: while another app holds the keys and an end
             // shortcut doesn't get through, a start shortcut ends too.
@@ -231,8 +281,17 @@ impl EffectRunner for AppEffects {
                 &crate::app_ports::secure_input::uncovered(&self.app),
                 binding_id,
             ),
-            ..danywhere_core::start_keys::roles_now(&settings, frontmost.as_deref(), binding_id)
+            // DanyWhere: as the workflow of the profile whose keys apply
+            // now (`app_profiles::HeldKey`) has it, kept since the last
+            // change of the settings (`workflow::roles`).
+            ..danywhere_core::workflow::roles::roles(&kept, &now, binding_id)
         }
+    }
+
+    fn workflow(&mut self) -> Option<Arc<Kept>> {
+        let (now, kept) = self.read_keys_now();
+        self.keys_now = Some((now, Arc::clone(&kept)));
+        Some(kept)
     }
 
     fn recording_cancelled(&mut self) {
@@ -314,6 +373,19 @@ impl EffectRunner for AppEffects {
             instruction_id,
             pressed_at,
         )
+    }
+
+    /// DanyWhere: the instruction key's release still reaches the dictation
+    /// where the application in front changes to a profile in which it means
+    /// nothing (A239, 4).
+    fn instruction_key_holds(&mut self, instruction_id: &str) {
+        crate::app_ports::held_key::instruction_key_holds(&self.app, instruction_id);
+    }
+
+    /// DanyWhere: a tapped instruction key holds the recording no longer:
+    /// the keys follow the profile in front again (A239, 4).
+    fn instruction_key_let_go(&mut self) {
+        crate::app_ports::held_key::instruction_key_let_go(&self.app);
     }
 }
 

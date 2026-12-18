@@ -10,15 +10,22 @@
 //!   where the key's release discards, or starts secretly);
 //! - during a recording, besides those, every other key its circles press,
 //!   but not on Linux, where nothing is registered during a recording; a
-//!   start or hold shortcut that isn't registered here isn't registered
-//!   during a recording either (where an end shortcut has its very
-//!   combination, today registers the end there; the workflow's exit is
-//!   the start or hold shortcut's, whose press ends with that end's values
-//!   all the same, `start_keys::roles_for`);
+//!   start or hold shortcut that isn't registered here is registered during
+//!   a recording only where its press there ends the recording or goes on to
+//!   the instruction: as the end or instruction key with its very
+//!   combination, which today registers then (the user's decision A239, 1;
+//!   the workflow's exit is the start or hold shortcut's, whose press ends
+//!   with that end's values, `start_keys::roles_for`);
 //! - and there, too, a key that goes on to the instruction with the
 //!   modifiers of every key that holds a recording added, where no other
 //!   registration has that combination already
 //!   (`instruction_keys::bindings_while_holding_on`).
+//!
+//! A combination the keyboard library refuses ([`library_takes`]: Tauri's
+//! plugin takes no side of a modifier, no Fn, no modifiers alone) counts as
+//! not registered, as today (A239, 3); `shortcut::profile_sync` still asks
+//! the library for it ([`recording_bindings`]), which refuses it and says
+//! so, as for any binding.
 //!
 //! A press exit whose key isn't registered on this system stays in the
 //! workflow, since a profile goes from one computer to another; the checks
@@ -29,7 +36,9 @@ use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::registration::key_registration;
 use crate::key_combo::{Hotkey, Modifiers};
-use crate::settings::KeyboardImplementation;
+use crate::key_sides::identical_press;
+use crate::profiles::ProfileValues;
+use crate::settings::{KeyboardImplementation, ShortcutBinding};
 
 /// One combination the system registers in a circle, and the exit its press
 /// takes there.
@@ -176,13 +185,21 @@ fn registers_in_recording(
                 .is_some_and(|other| crate::key_sides::identical_press(other, keys))
     });
     match at_rest.next() {
-        Some(rest) => registers_at_rest(workflow, rest, platform, library),
+        // A start or hold shortcut this system doesn't register whose
+        // press ends the recording or goes on to the instruction here, as
+        // an end or instruction key with its combination: registered
+        // during the recording as that key, as today (A239, 1).
+        Some(rest) if !registers_at_rest(workflow, rest, platform, library) => {
+            platform != KeyPlatform::Linux && !exit.steps.is_empty()
+        }
+        Some(_) => true,
         None => platform != KeyPlatform::Linux,
     }
 }
 
-/// Whether the press `exit` is registered on `platform` with `library`.
-pub(super) fn registers(
+/// Whether the press `exit` is asked of `library` on `platform`, whether
+/// the library then takes it or not.
+fn asks(
     workflow: &Workflow,
     exit: &Exit,
     platform: KeyPlatform,
@@ -195,11 +212,41 @@ pub(super) fn registers(
     }
 }
 
+/// Whether the press `exit` is registered on `platform` with `library`:
+/// asked of the library, which takes it ([`library_takes`]; a combination
+/// it refuses counts as not registered, as today, A239, 3).
+pub(super) fn registers(
+    workflow: &Workflow,
+    exit: &Exit,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> bool {
+    asks(workflow, exit, platform, library)
+        && exit
+            .keys
+            .as_deref()
+            .is_some_and(|keys| library_takes(keys, library))
+}
+
 /// The combinations to register in `circle` of `workflow` on `platform`
 /// with `library`, with the exit each press takes: its press exits that are
 /// registered here, then, in a recording, the keys that go on to the
-/// instruction with each holding key's modifiers.
+/// instruction with each holding key's modifiers; none the library refuses.
 pub fn registered_in(
+    workflow: &Workflow,
+    circle: u32,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<Registration> {
+    asked_in(workflow, circle, platform, library)
+        .into_iter()
+        .filter(|registered| library_takes(&registered.combo, library))
+        .collect()
+}
+
+/// The combinations asked of the keyboard library in `circle`, with the
+/// exit each press takes there.
+fn asked_in(
     workflow: &Workflow,
     circle: u32,
     platform: KeyPlatform,
@@ -207,7 +254,7 @@ pub fn registered_in(
 ) -> Vec<Registration> {
     let mut registered: Vec<Registration> = workflow
         .exits_from(circle)
-        .filter(|exit| exit.on == On::Press && registers(workflow, exit, platform, library))
+        .filter(|exit| exit.on == On::Press && asks(workflow, exit, platform, library))
         .map(|exit| Registration {
             combo: exit.keys.clone().unwrap_or_default(),
             exit: exit.id.clone(),
@@ -253,4 +300,106 @@ pub fn registered_in(
         }
     }
     registered
+}
+
+/// Whether `library` takes `combination` at all: Tauri's plugin by its
+/// rule (a main key, no Fn, no side of a modifier), handy-keys what
+/// parses (`shortcut::tauri_impl::register_shortcut`,
+/// `handy_keys::do_register`); no library takes none.
+pub fn library_takes(combination: &str, library: KeyboardImplementation) -> bool {
+    match library {
+        KeyboardImplementation::Tauri => {
+            crate::key_combo::rules::check_for_tauri(combination).is_ok()
+        }
+        KeyboardImplementation::HandyKeys => {
+            crate::key_combo::rules::check_for_handy_keys(combination).is_ok()
+        }
+        KeyboardImplementation::None => false,
+    }
+}
+
+/// The bindings of the lists of `values` that can end a recording or go
+/// on to its instruction, in the order [`recording_bindings`] names them,
+/// each combination once; none on Linux. What `shortcut::profile_sync`
+/// registers during a recording where the workflow has an error and so
+/// doesn't run: the keys as the lists have them, so that none is dead.
+pub fn list_bindings(values: &ProfileValues, platform: KeyPlatform) -> Vec<ShortcutBinding> {
+    if platform == KeyPlatform::Linux {
+        return Vec::new();
+    }
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for binding in named_bindings(values, platform) {
+        let combo = &binding.current_binding;
+        if bindings
+            .iter()
+            .all(|other| !crate::key_sides::same_press(&other.current_binding, combo))
+        {
+            bindings.push(binding);
+        }
+    }
+    bindings
+}
+
+/// The bindings of the lists of `values` that can be registered during a
+/// recording: the ends, the instruction keys while the profile takes them
+/// (`instruction_keys::taken`), and those with each hold shortcut's
+/// modifiers.
+fn named_bindings(values: &ProfileValues, platform: KeyPlatform) -> Vec<ShortcutBinding> {
+    let instruction_keys: &[crate::end_keys::EndKey] = if values.post_process_mode.allows() {
+        &values.instruction_keys
+    } else {
+        &[]
+    };
+    let mut named = crate::end_keys::bindings_to_register(&values.end_keys);
+    named.extend(crate::instruction_keys::bindings_to_register(
+        instruction_keys,
+    ));
+    named.extend(crate::instruction_keys::bindings_while_holding_on(
+        instruction_keys,
+        &values.hold_keys,
+        platform,
+    ));
+    named
+}
+
+/// The bindings `shortcut::profile_sync` asks the keyboard library for
+/// during a recording, besides the start and hold shortcuts it registers
+/// all along: every combination a circle of a recording registers in
+/// `workflow` that rest doesn't, under the binding of the lists of
+/// `values` that has it (an end, an instruction key, an instruction key
+/// with a hold shortcut's modifiers, in that order, each combination
+/// once), also where the library then refuses it, so that the backend
+/// says so as it does for any binding. The lists name the bindings; which
+/// combinations are registered is the workflow's.
+pub fn recording_bindings(
+    values: &ProfileValues,
+    workflow: &Workflow,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<ShortcutBinding> {
+    let at_rest = asked_in(workflow, REST, platform, library);
+    let mut combos: Vec<String> = Vec::new();
+    for circle in workflow.circle_numbers() {
+        if circle == REST {
+            continue;
+        }
+        for registered in asked_in(workflow, circle, platform, library) {
+            let new = |combo: &String| !identical_press(combo, &registered.combo);
+            if at_rest.iter().all(|rest| new(&rest.combo)) && combos.iter().all(new) {
+                combos.push(registered.combo);
+            }
+        }
+    }
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for binding in named_bindings(values, platform) {
+        let combo = &binding.current_binding;
+        let wanted = combos.iter().any(|other| identical_press(other, combo));
+        let taken = bindings
+            .iter()
+            .any(|other| crate::key_sides::same_press(&other.current_binding, combo));
+        if wanted && !taken {
+            bindings.push(binding);
+        }
+    }
+    bindings
 }

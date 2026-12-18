@@ -37,6 +37,7 @@ fn pressed(run: &Running, own: &OwnKeys, shortcut: Shortcut, combination: &str) 
             Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
             Shortcut::Instruction => run.coordinator.send_instruction_key(
                 INSTRUCT,
+                INSTRUCT,
                 is_pressed,
                 Duration::from_millis(400),
                 Instant::now(),
@@ -230,6 +231,7 @@ fn handed_on(
         Shortcut::End if is_pressed => run.coordinator.finish_with_end_key(SEND),
         Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
         Shortcut::Instruction => run.coordinator.send_instruction_key(
+            INSTRUCT,
             INSTRUCT,
             is_pressed,
             Duration::from_millis(400),

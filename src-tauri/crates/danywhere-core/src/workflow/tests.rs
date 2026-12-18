@@ -3,13 +3,19 @@
 //! witness from outside.
 
 mod checks;
+mod commands;
+mod decide;
+mod ends;
 mod file_form;
 mod from_lists;
-mod random_lists;
+mod kept;
+pub(crate) mod random_lists;
+mod registration;
+mod roles;
 mod run;
 pub(crate) mod sequences;
 mod settings_files;
-mod users_keys;
+pub(crate) mod users_keys;
 
 use super::*;
 

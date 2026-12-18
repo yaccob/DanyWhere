@@ -5,7 +5,7 @@
 
 use log::{debug, error, warn};
 use std::time::Instant;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use danywhere_core::key_combo::accelerator::accelerator;
@@ -100,6 +100,11 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
 
     // Clone binding.id for use in the closure
     let binding_id_for_closure = binding.id.clone();
+    // DanyWhere: macOS's system shortcuts report a release with the first
+    // key that goes up; the handler waits for the main key, which it reads
+    // by the combination as DanyWhere stores it, not as Tauri spells it
+    // (`control+KeyD`), which the core can't read (`main_key`).
+    let combination_for_closure = binding.current_binding.clone();
 
     app.global_shortcut()
         .on_shortcut(shortcut, move |app_handle, scut, event| {
@@ -123,6 +128,7 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                     &shortcut_string,
                     is_pressed,
                     at,
+                    Some(&combination_for_closure),
                 );
             }
         })
@@ -160,6 +166,11 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
         error!("unregister_tauri_shortcut error: {}", error_msg);
         error_msg
     })?;
+    // DanyWhere: nothing more is reported of a press of it, so its main
+    // key no longer belongs to it (`main_key`).
+    if let Some(releases) = app.try_state::<danywhere_core::main_key::MainKeyReleases>() {
+        releases.let_go(&binding.current_binding);
+    }
 
     Ok(())
 }

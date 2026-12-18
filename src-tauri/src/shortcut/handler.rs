@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 use crate::actions::ACTION_MAP;
 use crate::settings_store::get_settings;
 use danywhere_audio::recorder::AudioRecordingManager;
+use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::own_keys::{Edge, Heard, Release};
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
@@ -21,6 +22,8 @@ use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 /// - Handling the cancel binding (only fires when recording)
 /// - Routing start and hold shortcuts to the coordinator, which decides
 ///   per press from the lists the combination is in (`start_keys`)
+/// - Holding a release of one of Tauri's shortcuts back until the
+///   combination's main key goes up (`danywhere_core::main_key`)
 ///
 /// # Arguments
 /// * `app` - The Tauri app handle
@@ -29,31 +32,94 @@ use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 /// * `is_pressed` - Whether this is a key press (true) or release (false)
 /// * `at` - When the key went down or up, which a busy main thread can hear
 ///   of late (`danywhere_platform::hotkey_time`)
+/// * `waits_for_main_key` - The combination as DanyWhere stores it
+///   (`ShortcutBinding::current_binding`), where the backend may report its
+///   release before its main key goes up: Tauri's shortcuts. `None` for
+///   handy-keys, which reports it only then itself.
 pub fn handle_shortcut_event(
     app: &AppHandle,
     binding_id: &str,
     hotkey_string: &str,
     is_pressed: bool,
     at: Instant,
+    waits_for_main_key: Option<&str>,
 ) {
     // DanyWhere: a key DanyWhere sent after a dictation's text (`own_keys`)
     // is nobody's shortcut. A release its modifiers hid is handed on as it
     // is now once the person let go.
     let edge = if is_pressed { Edge::Down } else { Edge::Up };
     let release = (!is_pressed).then(|| {
-        let (app, binding_id, hotkey_string) = (
+        let (app, binding_id, hotkey_string, combination) = (
             app.clone(),
             binding_id.to_string(),
             hotkey_string.to_string(),
+            waits_for_main_key.map(str::to_string),
         );
         Box::new(move || {
-            hand_on_shortcut_event(&app, &binding_id, &hotkey_string, false, Instant::now())
+            release_with_main_key(
+                &app,
+                &binding_id,
+                &hotkey_string,
+                combination.as_deref(),
+                Instant::now(),
+            )
         }) as Release
     });
     if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
         return;
     }
-    hand_on_shortcut_event(app, binding_id, hotkey_string, is_pressed, at);
+    if !is_pressed {
+        release_with_main_key(app, binding_id, hotkey_string, waits_for_main_key, at);
+        return;
+    }
+    // DanyWhere: a press on a main key another combination holds, or held
+    // on since its combination's release was reported, is no new press; its
+    // release ends the combination the key belongs to (`main_key`).
+    let goes_on = match waits_for_main_key {
+        Some(combination) => app.try_state::<MainKeyReleases>().is_none_or(|releases| {
+            let (handle, binding, hotkey) = (
+                app.clone(),
+                binding_id.to_string(),
+                hotkey_string.to_string(),
+            );
+            releases.pressed(
+                combination,
+                at,
+                Box::new(move |at| hand_on_shortcut_event(&handle, &binding, &hotkey, false, at)),
+            )
+        }),
+        None => true,
+    };
+    if goes_on {
+        hand_on_shortcut_event(app, binding_id, hotkey_string, true, at);
+    }
+}
+
+/// DanyWhere: the person's release of `binding_id`, handed on when the main
+/// key of `combination` goes up, with that moment
+/// (`danywhere_core::main_key`): a lifted modifier alone ends nothing.
+/// Without a combination, at once.
+fn release_with_main_key(
+    app: &AppHandle,
+    binding_id: &str,
+    hotkey_string: &str,
+    combination: Option<&str>,
+    at: Instant,
+) {
+    let (Some(combination), Some(releases)) = (combination, app.try_state::<MainKeyReleases>())
+    else {
+        return hand_on_shortcut_event(app, binding_id, hotkey_string, false, at);
+    };
+    let (handle, binding, hotkey) = (
+        app.clone(),
+        binding_id.to_string(),
+        hotkey_string.to_string(),
+    );
+    releases.released(
+        combination,
+        at,
+        Box::new(move |at| hand_on_shortcut_event(&handle, &binding, &hotkey, false, at)),
+    );
 }
 
 /// [`handle_shortcut_event`] for an edge that is the person's.
@@ -84,6 +150,7 @@ fn hand_on_shortcut_event(
         match app.try_state::<TranscriptionCoordinator>() {
             Some(coordinator) => coordinator.send_instruction_key(
                 instruction_id,
+                hotkey_string,
                 is_pressed,
                 std::time::Duration::from_millis(get_settings(app).hold_threshold_ms),
                 at,
@@ -138,7 +205,9 @@ fn hand_on_shortcut_event(
 
 /// DanyWhere: a report of handy-keys on a hold shortcut registered
 /// tap-through (`key_combo::registration`): the library decided tap or
-/// hold, the coordinator follows it.
+/// hold, the coordinator follows it. The library keeps such a press by its
+/// key and reports it released only when that key goes up; a lifted
+/// modifier decides nothing.
 pub fn handle_tap_through_event(
     app: &AppHandle,
     binding_id: &str,

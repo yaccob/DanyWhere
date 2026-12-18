@@ -321,11 +321,19 @@ pub fn roles_for(values: &ProfileValues, keys: &str, instruction_taken: bool) ->
 /// with `frontmost_app` in front (`None` when the profile isn't chosen by
 /// application).
 pub fn roles_now(settings: &AppSettings, frontmost_app: Option<&str>, binding_id: &str) -> Roles {
-    let now = crate::app_profiles::settings_now(settings, frontmost_app);
-    roles_of(
-        &ProfileValues::from_settings(&now),
+    roles_in(
+        &crate::app_profiles::settings_now(settings, frontmost_app),
         binding_id,
-        crate::instruction_keys::taken(&now),
+    )
+}
+
+/// What `binding_id` is in the settings the keys follow now, `now`
+/// (`app_profiles::HeldKey::keys_settings`).
+pub fn roles_in(now: &AppSettings, binding_id: &str) -> Roles {
+    roles_of(
+        &ProfileValues::from_settings(now),
+        binding_id,
+        crate::instruction_keys::taken(now),
     )
 }
 
