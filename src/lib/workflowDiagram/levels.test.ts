@@ -23,10 +23,7 @@ import {
 } from "./testdata/drawingModel";
 
 const model = JSON.parse(
-  readFileSync(
-    join(import.meta.dir, "testdata/issue-86-modell-berichtigt.json"),
-    "utf8",
-  ),
+  readFileSync(join(import.meta.dir, "testdata/users-keys-model.json"), "utf8"),
 ) as DrawingModel;
 const drawn = await draw(
   {

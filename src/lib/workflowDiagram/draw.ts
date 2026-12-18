@@ -1,7 +1,7 @@
 /**
  * The drawer of the workflow diagram, the one of the approved drawing
- * (`core.js` of `issue-177-B.svg`, and the user's keys drawn again from the
- * model in main as `issue-296-B.svg`): it numbers the states of an unfolded
+ * (the first approved drawing's `core.js`, and the user's keys drawn again from the
+ * model in main as `users-keys.svg`): it numbers the states of an unfolded
  * workflow, merges equal ones, names each event by the key that moves,
  * lays the picture out with ELK and draws it as SVG.
  *

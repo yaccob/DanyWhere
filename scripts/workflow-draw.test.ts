@@ -19,9 +19,9 @@ import widths from "../src/lib/workflowDiagram/widths.json";
 import { drawCommand, WORDS } from "./workflow-draw";
 
 const lib = join(import.meta.dir, "../src/lib/workflowDiagram");
-const MODEL = join(lib, "testdata/issue-86-modell-berichtigt.json");
+const MODEL = join(lib, "testdata/users-keys-model.json");
 const model = JSON.parse(readFileSync(MODEL, "utf8")) as Pattern;
-const approved = readFileSync(join(lib, "testdata/issue-296-B.svg"), "utf8");
+const approved = readFileSync(join(lib, "testdata/users-keys.svg"), "utf8");
 const START = "⌃ Leertaste,Leertaste,⇧ Leertaste,↩,⌃↩,⌃⇧↩";
 const FOOTER =
   "Tasten für die ganze App, in jedem Kreis: ⌃⇧C Zum Kontext · " +
@@ -41,7 +41,7 @@ const words = await drawCommand([
   "--footer",
   FOOTER,
 ]);
-assert.ok(words.svg === approved, "issue-296-B.svg byte for byte");
+assert.ok(words.svg === approved, "users-keys.svg byte for byte");
 assert.deepEqual(words.problems, []);
 
 // Keycaps named as the app names them on Windows in English, the actions

@@ -1,6 +1,6 @@
 // The drawer gives the approved picture of the user's keys byte for byte
-// (`issue-296-B.svg`, drawn on 2026-12-18 from the model in main,
-// `issue-86-modell-berichtigt.json`), with the drawing's own German words.
+// (`users-keys.svg`, drawn on 2026-12-18 from the model in main,
+// `users-keys-model.json`), with the drawing's own German words.
 // Run with: bun src/lib/workflowDiagram/draw.test.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,9 +18,9 @@ import {
 
 const here = import.meta.dir;
 const model = JSON.parse(
-  readFileSync(join(here, "testdata/issue-86-modell-berichtigt.json"), "utf8"),
+  readFileSync(join(here, "testdata/users-keys-model.json"), "utf8"),
 ) as DrawingModel;
-const approved = readFileSync(join(here, "testdata/issue-296-B.svg"), "utf8");
+const approved = readFileSync(join(here, "testdata/users-keys.svg"), "utf8");
 
 const input = {
   graph: drawingGraph(model),

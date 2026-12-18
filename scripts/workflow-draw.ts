@@ -43,7 +43,7 @@ const HELP = `Draw a workflow with the app's drawer: its model in, SVG out.
   bun scripts/workflow-draw.ts <model.json> [options] > picture.svg
 
 The model is a pattern (states "zustaende" and edges "kanten", as
-src/lib/workflowDiagram/testdata/issue-86-modell-berichtigt.json) or the
+src/lib/workflowDiagram/testdata/users-keys-model.json) or the
 drawer's own graph ({"states": [{"held": [...]}], "trans": [{"from",
 "on": "press"|"release"|"time", "key", "to" (null: rest), "text",
 "steps"?, "other"?, "muted"?}]}).

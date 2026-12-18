@@ -1,5 +1,5 @@
 /**
- * The approved picture of the user's keys (`issue-86-modell-berichtigt.json`,
+ * The approved picture of the user's keys (`users-keys-model.json`,
  * drawn again on 2026-12-18 from the model in main, `users_keys_model.txt`)
  * as its tests draw it: the pattern's format read by `../pattern.ts`, with
  * the drawing's own German words, its order of keys out of a circle and the

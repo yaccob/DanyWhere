@@ -1,7 +1,7 @@
 /**
  * A pattern's model as the drawer's graph: the format the pictures of the
  * user's keys and every pattern beside them are written in
- * (`testdata/issue-86-modell-berichtigt.json`: one state per circle, named
+ * (`testdata/users-keys-model.json`: one state per circle, named
  * with the combinations down, one edge per box), so that a pattern draws
  * with the drawer the app draws with (`scripts/workflow-draw.ts`). The app
  * unfolds a workflow in the program instead.
