@@ -38,8 +38,8 @@ pub fn llm_server(
 /// the same port (Windows tries a refused connection for about two
 /// seconds), and would otherwise take this test's answer and leave its
 /// request waiting. Each connection is read on a thread of its own, so one
-/// that says nothing holds no other up. Once the last answer is given it
-/// stops listening, so a request past the answers finds nobody.
+/// that says nothing holds no other up. It closes its listener before it
+/// gives its last answer, so a request past the answers finds nobody.
 pub fn http_server(replies: Vec<Reply>) -> (String, std::sync::mpsc::Receiver<Request>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let url = serve(
@@ -156,6 +156,7 @@ fn serve(replies: Vec<Reply>, requests: Box<dyn Fn(Request) + Send>) -> String {
     });
     if done.load(Ordering::SeqCst) {
         // Without answers it never listens, so a request finds nobody.
+        seen.listening.close(listener);
         seen.note("has no answer and doesn't listen".to_string());
         return url;
     }
@@ -177,6 +178,7 @@ fn serve(replies: Vec<Reply>, requests: Box<dyn Fn(Request) + Send>) -> String {
                 Err(error) => seen.note(format!("connection {number} failed: {error}")),
             }
         }
+        seen.listening.close(listener);
         seen.note("stopped listening".to_string());
     });
     url
@@ -198,7 +200,9 @@ struct Server {
     path: String,
     address: std::net::SocketAddr,
     answers: std::sync::Mutex<Answers>,
-    /// Every answer is given: the listener stops at its next connection.
+    /// Every answer is given: the listener closes at its next connection,
+    /// which the connection that took the last answer makes
+    /// ([`Server::stop_listening`]).
     done: std::sync::Arc<std::sync::atomic::AtomicBool>,
     seen: Seen,
 }
@@ -268,7 +272,7 @@ impl Server {
             ));
             return;
         }
-        let (answer_number, reply) = {
+        let (answer_number, reply, last) = {
             let mut answers = self
                 .answers
                 .lock()
@@ -284,14 +288,20 @@ impl Server {
                 head: text[..end].to_string(),
                 body: text[end + 4..].to_string(),
             });
-            if answers.left.is_empty() {
+            let last = answers.left.is_empty();
+            if last {
                 self.done.store(true, std::sync::atomic::Ordering::SeqCst);
             }
-            (answers.given, reply)
+            (answers.given, reply, last)
         };
         self.seen.note(format!(
             "request {answer_number} on connection {number}: {about}"
         ));
+        if last {
+            // Closed before the last answer goes out, so a request that
+            // follows it finds nobody.
+            self.stop_listening();
+        }
         let status = reply.status;
         let written = if reply.hold.is_zero() {
             write_reply(&mut stream, reply)
@@ -309,11 +319,33 @@ impl Server {
                 .seen
                 .note(format!("answer {answer_number} failed: {error}")),
         }
-        drop(stream);
-        if self.done.load(std::sync::atomic::Ordering::SeqCst) {
-            // Wakes the listener, which then stops.
-            let _ = std::net::TcpStream::connect(self.address);
+    }
+
+    /// Wakes the listener, which then sees every answer given and closes,
+    /// and waits until it has. The call goes out only while the listener is
+    /// open, under the lock it is closed under, so it reaches this server
+    /// and never another that got the port after it closed.
+    fn stop_listening(&self) {
+        let listening = &self.seen.listening;
+        let mut closed = listening.lock();
+        if *closed {
+            return;
         }
+        let call = match std::net::TcpStream::connect(self.address) {
+            Ok(call) => call,
+            Err(error) => {
+                self.seen
+                    .note(format!("could not wake the listener: {error}"));
+                return;
+            }
+        };
+        while !*closed {
+            closed = listening
+                .changed
+                .wait(closed)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        drop(call);
     }
 
     /// Whether the request with request line `line` is meant for this
@@ -359,11 +391,44 @@ fn write_reply(stream: &mut std::net::TcpStream, reply: Reply) -> std::io::Resul
     Ok(())
 }
 
-/// What one test server saw, each line with the time since it began.
+/// What one test server saw, each line with the time since it began, and
+/// whether it still listens.
 #[derive(Clone)]
 struct Seen {
     since: std::time::Instant,
     lines: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    listening: std::sync::Arc<Listening>,
+}
+
+/// Whether a test server's listener is still open. It is closed only under
+/// this lock, so whoever holds the lock and finds it open may call it and
+/// reaches this server, never another that got its port since.
+#[derive(Default)]
+struct Listening {
+    closed: std::sync::Mutex<bool>,
+    changed: std::sync::Condvar,
+}
+
+impl Listening {
+    fn lock(&self) -> std::sync::MutexGuard<'_, bool> {
+        self.closed
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Closes `listener`, which is this server's.
+    fn close(&self, listener: std::net::TcpListener) {
+        let mut closed = self.lock();
+        drop(listener);
+        *closed = true;
+        self.changed.notify_all();
+    }
+
+    /// For this module's tests, which ask the server rather than its port.
+    #[cfg(test)]
+    fn is_closed(&self) -> bool {
+        *self.lock()
+    }
 }
 
 std::thread_local! {
@@ -378,6 +443,7 @@ impl Seen {
         let seen = Self {
             since: std::time::Instant::now(),
             lines: std::sync::Arc::default(),
+            listening: std::sync::Arc::default(),
         };
         SERVERS.with(|servers| servers.borrow_mut().push((url.to_string(), seen.clone())));
         seen
@@ -517,37 +583,74 @@ mod tests {
         );
     }
 
+    /// Whether the server at `url`, started on this thread, closed its
+    /// listener. Asked of the server itself, not of its port: once closed,
+    /// the port may be another test's server's.
+    fn listener_closed(url: &str) -> bool {
+        SERVERS.with(|servers| {
+            servers
+                .borrow()
+                .iter()
+                .find(|(own, _)| own == url)
+                .expect("a server of this thread")
+                .1
+                .listening
+                .is_closed()
+        })
+    }
+
     #[test]
     fn after_its_last_answer_the_server_takes_no_connection() {
         // As before: a request past the answers finds nobody, so a test
-        // that gave too few answers sees its flow fail.
+        // that gave too few answers sees its flow fail. The server has
+        // closed its listener by the time its last answer is in.
         let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
         let (host, path) = parts(&url);
         let own_answer = answer(post(&host, &format!("{path}/chat/completions"), "{}"));
         assert!(own_answer.contains("polished"), "{own_answer}");
         requests.recv_timeout(Duration::from_secs(1)).unwrap();
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
-        loop {
-            match TcpStream::connect(&host) {
-                Err(_) => break,
-                Ok(stream) => {
-                    // Still listening a moment, or the connection is
-                    // dropped unanswered.
-                    let after = answer(stream);
-                    assert!(!after.contains("polished"), "{after}");
-                }
-            }
-            assert!(std::time::Instant::now() < deadline, "still listening");
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        assert!(
+            listener_closed(&url),
+            "still listening\n{}",
+            seen_by_servers_of_this_thread()
+        );
+    }
+
+    #[test]
+    fn before_its_last_answer_the_server_still_listens() {
+        // The case that must not be caught: a server with an answer left
+        // still listens after the one before.
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
+        let (host, path) = parts(&url);
+        let own_answer = answer(post(&host, &format!("{path}/chat/completions"), "{}"));
+        assert!(own_answer.contains("polished"), "{own_answer}");
+        requests.recv_timeout(Duration::from_secs(1)).unwrap();
+        assert!(!listener_closed(&url));
+        let second = answer(post(&host, &format!("{path}/chat/completions"), "{}"));
+        assert!(second.contains("polished"), "{second}");
+        assert!(listener_closed(&url));
+    }
+
+    #[test]
+    fn a_held_last_answer_closes_the_listener_before_it_ends() {
+        // A last answer that holds the connection without a reply closes
+        // the listener as well before the connection ends.
+        let (url, _requests) = http_server(vec![Reply::silent_for(Duration::from_millis(50))]);
+        let (host, path) = parts(&url);
+        let after = answer(post(&host, &format!("{path}/x"), "{}"));
+        assert!(!after.contains("200 OK"), "{after}");
+        assert!(
+            listener_closed(&url),
+            "{}",
+            seen_by_servers_of_this_thread()
+        );
     }
 
     #[test]
     fn without_answers_the_server_takes_no_connection() {
         let (url, requests) = llm_server(vec![]);
-        let (host, _) = parts(&url);
-        assert!(TcpStream::connect(&host).is_err());
-        assert!(requests.recv_timeout(Duration::from_secs(1)).is_err());
+        assert!(listener_closed(&url));
+        assert!(requests.try_recv().is_err());
     }
 
     #[test]
