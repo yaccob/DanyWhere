@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-server"
-version = "0.11.0"
+version = "0.11.1"
 description = "DanyWhere Server: speech recognition for the app over one session per dictation, without a window"
 authors = ["yaccob"]
 edition = "2021"
