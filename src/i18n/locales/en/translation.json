@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Update not installed",
     "updateFailureReason": {
       "offline": "DanyWhere couldn't reach the update server. Is this computer online?",
+      "stalled": "The download stopped: nothing more came from the update server, so nothing was installed.",
       "server": "The update server's answer couldn't be read.",
       "platform": "The new version isn't available for this system yet.",
       "signature": "The download's signature didn't match, so nothing was installed.",

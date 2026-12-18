@@ -675,6 +675,7 @@ fn each_failure_leaves_the_installed_version_and_says_why() {
     let cases = [
         ("no connection", InstallFailure::Offline, "find"),
         ("signature", InstallFailure::Signature, "load"),
+        ("stalled", InstallFailure::Stalled, "load"),
         ("disk full", InstallFailure::DiskFull, "load"),
         (
             "password refused",
@@ -827,6 +828,69 @@ fn nothing_newer_loads_nothing() {
 }
 
 #[test]
+fn a_loading_that_stalls_half_way_fails_and_a_new_try_loads_it_from_the_start() {
+    // Half the package came, then the updater gave up on a silent line.
+    let run = run(Script {
+        chunks: vec![(1024 * 1024, Some(4 * 1024 * 1024)); 2],
+        loaded: Err(failure(InstallFailure::Stalled)),
+        ..Script::default()
+    });
+    run.installer.begin(InstallWhen::AtQuit, Some(SHOWN.into()));
+    let failed = run.until("failed", |l| matches!(l, UpdateLoad::Failed { .. }));
+    assert_eq!(
+        failed,
+        UpdateLoad::Failed {
+            version: Some(SHOWN.into()),
+            reason: InstallFailure::Stalled,
+            detail: "Stalled from the updater".into(),
+        }
+    );
+    // The window saw it at half, then the failure: no longer "loading".
+    let told = run.told();
+    let half = told.iter().position(|l| {
+        matches!(
+            l,
+            UpdateLoad::Loading {
+                percent: Some(50),
+                ..
+            }
+        )
+    });
+    assert!(half.is_some(), "{told:?}");
+    assert_eq!(told.last(), Some(&failed));
+    assert!(!failed.under_way(), "a new ask may begin");
+    run.stays(&failed);
+    // Nothing half-loaded waits for the Quit or a restart.
+    assert!(
+        run.remembered().iter().all(Option::is_none),
+        "no wish kept for the Quit: {:?}",
+        run.remembered()
+    );
+    assert!(!run.calls().iter().any(|c| c.starts_with("install")));
+    assert!(!run.board.starts_held(), "dictations go on");
+    // Trying again looks and loads anew, and this time it comes whole.
+    {
+        let mut script = run.script.lock().unwrap();
+        script.chunks = vec![(1024 * 1024, Some(4 * 1024 * 1024)); 4];
+        script.loaded = Ok(());
+    }
+    assert_eq!(
+        run.installer.begin(InstallWhen::AtQuit, Some(SHOWN.into())),
+        Begun::Started
+    );
+    run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    assert_eq!(
+        run.calls(),
+        vec![
+            "find".to_string(),
+            format!("load {SHOWN}"),
+            "find".to_string(),
+            format!("load {SHOWN}"),
+        ]
+    );
+}
+
+#[test]
 fn the_window_reads_each_state_by_its_name() {
     let json = |load: UpdateLoad| serde_json::to_value(load).unwrap();
     assert_eq!(json(UpdateLoad::Idle), serde_json::json!({"state": "idle"}));
@@ -845,6 +909,10 @@ fn the_window_reads_each_state_by_its_name() {
             detail: "x".into()
         }),
         serde_json::json!({"state": "failed", "version": null, "reason": "password_refused", "detail": "x"})
+    );
+    assert_eq!(
+        serde_json::to_value(InstallFailure::Stalled).unwrap(),
+        serde_json::json!("stalled")
     );
 }
 

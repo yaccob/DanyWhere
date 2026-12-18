@@ -4541,6 +4541,12 @@ export type InstallFailure =
  */
 "offline" | 
 /**
+ * The connection stayed open, but nothing more came over it for
+ * longer than a working line ever stays silent: nothing was
+ * installed, and a new try loads it again.
+ */
+"stalled" | 
+/**
  * The server answered with an error or something that isn't an update.
  */
 "server" | 

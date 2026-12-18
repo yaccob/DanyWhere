@@ -60,6 +60,10 @@ pub enum InstallWhen {
 pub enum InstallFailure {
     /// No connection to the server, or it broke off.
     Offline,
+    /// The connection stayed open, but nothing more came over it for
+    /// longer than a working line ever stays silent: nothing was
+    /// installed, and a new try loads it again.
+    Stalled,
     /// The server answered with an error or something that isn't an update.
     Server,
     /// The update names no package for this system.

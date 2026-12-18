@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Aktualizace nebyla nainstalována",
     "updateFailureReason": {
       "offline": "DanyWhere se nepodařilo spojit se serverem aktualizací. Je tento počítač online?",
+      "stalled": "Stahování se zastavilo: ze serveru aktualizací už nic nepřišlo, proto se nic nenainstalovalo.",
       "server": "Odpověď serveru aktualizací se nepodařilo přečíst.",
       "platform": "Nová verze pro tento systém zatím není k dispozici.",
       "signature": "Podpis staženého souboru nesouhlasil, proto se nic nenainstalovalo.",

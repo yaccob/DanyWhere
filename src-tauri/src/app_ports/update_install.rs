@@ -49,6 +49,10 @@ pub(crate) fn failure_of(error: &tauri_plugin_updater::Error) -> Failure {
 pub(crate) fn failure_on(error: &tauri_plugin_updater::Error, macos: bool) -> Failure {
     use tauri_plugin_updater::Error as E;
     let reason = match error {
+        // Nothing more came on an open connection for `SILENCE_LIMIT`. Its
+        // error is wrapped as a decode error while the body is read, so
+        // this comes first.
+        E::Reqwest(error) if error.is_timeout() => InstallFailure::Stalled,
         // Something answered, but not with an update: a server's error, or
         // a sign-in page of a hotel's network, as a failed look says it.
         E::Reqwest(error) if error.is_decode() || error.is_status() => InstallFailure::Server,
@@ -93,6 +97,30 @@ pub(crate) fn io_failure(error: &io::Error) -> Failure {
         _ => InstallFailure::Other,
     };
     Failure::new(reason, error.to_string())
+}
+
+/// How long a request of the updater may go without a single byte
+/// arriving before it fails as stalled ([`InstallFailure::Stalled`]). It
+/// limits the silence, never the whole download: a slow line that still
+/// moves goes on as long as it needs. A working line is never silent this
+/// long: even at 56 kbit/s a segment of 1.4 kB comes every quarter of a
+/// second, and the longest pause a working TCP connection makes, its
+/// retransmissions after losses doubling from one second (1 + 2 + 4 + 8 +
+/// 16 = 31 s for the same segment lost five times running), and a change
+/// of Wi-Fi or mobile cell (seconds) stay well below it. What gets past it
+/// is a server or a proxy that holds the connection open and sends
+/// nothing more; reqwest's TCP keepalive only ends a connection whose
+/// other end is gone.
+pub(crate) const SILENCE_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The updater's requests, the look at the update file and the package's
+/// loading, with `limit` for the time without a byte (reqwest's
+/// `read_timeout`, which starts again with each read).
+pub(crate) fn within_silence(
+    builder: tauri_plugin_updater::UpdaterBuilder,
+    limit: std::time::Duration,
+) -> tauri_plugin_updater::UpdaterBuilder {
+    builder.configure_client(move |client| client.read_timeout(limit))
 }
 
 /// What is kept beside a package that waits for the Quit: the wish, and
@@ -301,6 +329,7 @@ impl PluginPackage {
             crate::end_of_app(&app);
             app.cleanup_before_exit();
         });
+        let builder = within_silence(builder, SILENCE_LIMIT);
         #[cfg(debug_assertions)]
         let builder = try_out::builder(builder)?;
         builder.build()
@@ -360,7 +389,7 @@ impl PluginPackage {
             Err(error) => error,
         };
         info!("Updates: the kept {version} needs a look to be checked ({error})");
-        let mut builder = self.app.updater_builder();
+        let mut builder = within_silence(self.app.updater_builder(), SILENCE_LIMIT);
         #[cfg(debug_assertions)]
         {
             builder = try_out::builder(builder).map_err(|error| failure_of(&error))?;

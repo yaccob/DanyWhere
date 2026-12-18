@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "A frissítés nem települt",
     "updateFailureReason": {
       "offline": "A DanyWhere nem érte el a frissítési szervert. Van internetkapcsolata ennek a gépnek?",
+      "stalled": "A letöltés megakadt: a frissítési kiszolgálóról nem érkezett több adat, ezért semmi sem lett telepítve.",
       "server": "A frissítési szerver válaszát nem sikerült beolvasni.",
       "platform": "Az új verzió erre a rendszerre még nem érhető el.",
       "signature": "A letöltés aláírása nem egyezett, ezért semmi sem települt.",

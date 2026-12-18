@@ -104,7 +104,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
     try {
       setIsChecking(true);
-      const update = await check();
+      const update = await check({ timeout: LOOK_WITHIN_MS });
       historyRef.current = {
         ...historyRef.current,
         lastSuccessAt: Date.now(),
@@ -337,5 +337,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     </>
   );
 };
+
+/** A look at the update file (a few kB) that hasn't ended within a minute
+ * fails, so it never keeps the next look from beginning: a server that
+ * holds the connection open and sends nothing ends nothing by itself. */
+const LOOK_WITHIN_MS = 60_000;
 
 export default UpdateChecker;
