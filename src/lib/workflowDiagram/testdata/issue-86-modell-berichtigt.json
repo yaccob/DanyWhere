@@ -1,0 +1,2026 @@
+{
+ "zeiten": {
+  "Haltezeit": 300
+ },
+ "quelle": "src-tauri/crates/danywhere-core/src/workflow/tests/users_keys_model.txt (main), gelesen wie sein Bild Tasten liest (main296.py), gleiche Kreise zusammengelegt (gen174.py)",
+ "ausserhalb": {
+  "Ecke": "esc: abbrechen, in jedem Kreis",
+  "Tasten für die ganze App, in jedem Kreis": {
+   "⌃⇧C": "Zum Kontext",
+   "⌃⇧V": "Letzte Transkription einfügen",
+   "⌃⇧L": "Profil wechseln",
+   "⌃⇧A": "Profil nach Anwendung wählen"
+  }
+ },
+ "zustaende": [
+  {
+   "nr": 0,
+   "name": "Ruhe, nichts gehalten",
+   "tabelle": 0
+  },
+  {
+   "nr": 1,
+   "name": "Aufnahme, ⌃ Leertaste gehalten, 300 ms laufen",
+   "tabelle": 3
+  },
+  {
+   "nr": 2,
+   "name": "Mikrofon heimlich an, ⌃↩ gehalten, 300 ms laufen",
+   "tabelle": 1
+  },
+  {
+   "nr": 3,
+   "name": "Mikrofon heimlich an, ↩ gehalten, 300 ms laufen",
+   "tabelle": 4
+  },
+  {
+   "nr": 4,
+   "name": "Mikrofon heimlich an, Leertaste gehalten, 300 ms laufen",
+   "tabelle": 6
+  },
+  {
+   "nr": 5,
+   "name": "Mikrofon heimlich an, ⇧ Leertaste gehalten, 300 ms laufen",
+   "tabelle": 5
+  },
+  {
+   "nr": 6,
+   "name": "Mikrofon heimlich an, ⌃⇧↩ gehalten, 300 ms laufen",
+   "tabelle": 2
+  },
+  {
+   "nr": 7,
+   "name": "Aufnahme, ⌃ Leertaste lang gehalten",
+   "tabelle": 11
+  },
+  {
+   "nr": 8,
+   "name": "Anweisung, ⌃ Leertaste gehalten, 300 ms laufen; ⌃⇥ gehalten, 300 ms laufen",
+   "tabelle": 9
+  },
+  {
+   "nr": 9,
+   "name": "Aufnahme, nichts gehalten",
+   "tabelle": 10
+  },
+  {
+   "nr": 10,
+   "name": "Aufnahme, ⌃↩ lang gehalten",
+   "tabelle": 7
+  },
+  {
+   "nr": 11,
+   "name": "Aufnahme, ↩ lang gehalten",
+   "tabelle": 12
+  },
+  {
+   "nr": 12,
+   "name": "Aufnahme, Leertaste lang gehalten",
+   "tabelle": 14
+  },
+  {
+   "nr": 13,
+   "name": "Aufnahme, ⇧ Leertaste lang gehalten",
+   "tabelle": 13
+  },
+  {
+   "nr": 14,
+   "name": "Aufnahme, ⌃⇧↩ lang gehalten",
+   "tabelle": 8
+  },
+  {
+   "nr": 15,
+   "name": "Anweisung, ⌃ Leertaste lang gehalten; ⌃⇥ gehalten, 300 ms laufen",
+   "tabelle": 19
+  },
+  {
+   "nr": 16,
+   "name": "Anweisung, ⌃ Leertaste gehalten, 300 ms laufen",
+   "tabelle": 18
+  },
+  {
+   "nr": 17,
+   "name": "Anweisung, ⌃↩ lang gehalten; ⌃⇥ gehalten, 300 ms laufen",
+   "tabelle": 15
+  },
+  {
+   "nr": 18,
+   "name": "Anweisung, ↩ lang gehalten; ⇥ gehalten, 300 ms laufen",
+   "tabelle": 21
+  },
+  {
+   "nr": 19,
+   "name": "Anweisung, Leertaste lang gehalten; ⇥ gehalten, 300 ms laufen",
+   "tabelle": 23
+  },
+  {
+   "nr": 20,
+   "name": "Anweisung, ⇧ Leertaste lang gehalten; ⇧⇥ gehalten, 300 ms laufen",
+   "tabelle": 22
+  },
+  {
+   "nr": 21,
+   "name": "Anweisung, ⌃⇧↩ lang gehalten; ⌃⇧⇥ gehalten, 300 ms laufen",
+   "tabelle": 16
+  },
+  {
+   "nr": 22,
+   "name": "Anweisung, ⌃ Leertaste lang gehalten; ⌃⇥ lang gehalten",
+   "tabelle": 31
+  },
+  {
+   "nr": 23,
+   "name": "Anweisung, ⌃ Leertaste lang gehalten",
+   "tabelle": 30
+  },
+  {
+   "nr": 24,
+   "name": "Anweisung, ⌃⇥ gehalten, 300 ms laufen",
+   "tabelle": 17
+  },
+  {
+   "nr": 25,
+   "name": "Anweisung, ⌃↩ lang gehalten; ⌃⇥ lang gehalten",
+   "tabelle": 25
+  },
+  {
+   "nr": 26,
+   "name": "Anweisung, ⌃↩ lang gehalten",
+   "tabelle": 24
+  },
+  {
+   "nr": 27,
+   "name": "Anweisung, ⇥ gehalten, 300 ms laufen",
+   "tabelle": 17
+  },
+  {
+   "nr": 28,
+   "name": "Anweisung, ↩ lang gehalten",
+   "tabelle": 32
+  },
+  {
+   "nr": 29,
+   "name": "Anweisung, ↩ lang gehalten; ⇥ lang gehalten",
+   "tabelle": 33
+  },
+  {
+   "nr": 30,
+   "name": "Anweisung, Leertaste lang gehalten; ⇥ lang gehalten",
+   "tabelle": 37
+  },
+  {
+   "nr": 31,
+   "name": "Anweisung, Leertaste lang gehalten",
+   "tabelle": 36
+  },
+  {
+   "nr": 32,
+   "name": "Anweisung, ⇧⇥ gehalten, 300 ms laufen",
+   "tabelle": 17
+  },
+  {
+   "nr": 33,
+   "name": "Anweisung, ⇧ Leertaste lang gehalten",
+   "tabelle": 34
+  },
+  {
+   "nr": 34,
+   "name": "Anweisung, ⇧ Leertaste lang gehalten; ⇧⇥ lang gehalten",
+   "tabelle": 35
+  },
+  {
+   "nr": 35,
+   "name": "Anweisung, ⌃⇧⇥ gehalten, 300 ms laufen",
+   "tabelle": 17
+  },
+  {
+   "nr": 36,
+   "name": "Anweisung, ⌃⇧↩ lang gehalten; ⌃⇧⇥ lang gehalten",
+   "tabelle": 27
+  },
+  {
+   "nr": 37,
+   "name": "Anweisung, ⌃⇧↩ lang gehalten",
+   "tabelle": 26
+  },
+  {
+   "nr": 38,
+   "name": "Anweisung, ⌃⇥ lang gehalten",
+   "tabelle": 29
+  },
+  {
+   "nr": 39,
+   "name": "Anweisung, nichts gehalten",
+   "tabelle": 28
+  },
+  {
+   "nr": 40,
+   "name": "Anweisung, ⇥ lang gehalten",
+   "tabelle": 29
+  },
+  {
+   "nr": 41,
+   "name": "Anweisung, ⇧⇥ lang gehalten",
+   "tabelle": 29
+  },
+  {
+   "nr": 42,
+   "name": "Anweisung, ⌃⇧⇥ lang gehalten",
+   "tabelle": 29
+  }
+ ],
+ "kanten": [
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "⌃ Leertaste",
+   "nach": 1,
+   "ereignis": "⌃ Leertaste drücken",
+   "kurz": "Aufnahme starten",
+   "aktionen": [
+    "Aufnahme starten (für Text)"
+   ]
+  },
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 4,
+   "ereignis": "Leertaste drücken",
+   "kurz": "Mikrofon an",
+   "aktionen": [
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 5,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "Mikrofon an",
+   "aktionen": [
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 3,
+   "ereignis": "↩ drücken",
+   "kurz": "Mikrofon an",
+   "aktionen": [
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "⌃↩",
+   "nach": 2,
+   "ereignis": "⌃↩ drücken",
+   "kurz": "Mikrofon an",
+   "aktionen": [
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 0,
+   "art": "druecken",
+   "taste": "⌃⇧↩",
+   "nach": 6,
+   "ereignis": "⌃⇧↩ drücken",
+   "kurz": "Mikrofon an",
+   "aktionen": [
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 1,
+   "art": "zeit",
+   "taste": "⌃ Leertaste",
+   "nach": 7,
+   "ereignis": "⌃ Leertaste festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 1,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 9,
+   "ereignis": "⌃ Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 1,
+   "art": "druecken",
+   "taste": "⌃⇥",
+   "nach": 8,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 2,
+   "art": "druecken",
+   "taste": "⌃ Leertaste",
+   "nach": 1,
+   "ereignis": "Leertaste drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Aufnahme starten",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⌃↩ an das Programm vorne",
+    "Aufnahme starten (für Text)"
+   ]
+  },
+  {
+   "von": 2,
+   "art": "zeit",
+   "taste": "⌃↩",
+   "nach": 10,
+   "ereignis": "⌃↩ festhalten",
+   "kurz": "Aufnahme zeigen",
+   "aktionen": [
+    "Aufnahme zeigen"
+   ]
+  },
+  {
+   "von": 2,
+   "art": "loslassen",
+   "taste": "⌃↩",
+   "nach": 0,
+   "ereignis": "⌃↩ loslassen",
+   "kurz": "Mikrofon aus, Taste durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⌃↩ an das Programm vorne"
+   ]
+  },
+  {
+   "von": 2,
+   "art": "druecken",
+   "taste": "eine andere Taste",
+   "nach": 0,
+   "ereignis": "andere Taste drücken",
+   "kurz": "Mikrofon aus, beide Tasten durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⌃↩ an das Programm vorne",
+    "die andere Taste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "druecken",
+   "taste": "⌃ Leertaste",
+   "nach": 1,
+   "ereignis": "⌃ Leertaste drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Aufnahme starten",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "↩ an das Programm vorne",
+    "Aufnahme starten (für Text)"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 4,
+   "ereignis": "Leertaste drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "↩ an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 5,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "↩ an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "zeit",
+   "taste": "↩",
+   "nach": 11,
+   "ereignis": "↩ festhalten",
+   "kurz": "Aufnahme zeigen",
+   "aktionen": [
+    "Aufnahme zeigen"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "loslassen",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ loslassen",
+   "kurz": "Mikrofon aus, Taste durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "↩ an das Programm vorne"
+   ]
+  },
+  {
+   "von": 3,
+   "art": "druecken",
+   "taste": "eine andere Taste",
+   "nach": 0,
+   "ereignis": "andere Taste drücken",
+   "kurz": "Mikrofon aus, beide Tasten durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "↩ an das Programm vorne",
+    "die andere Taste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "zeit",
+   "taste": "Leertaste",
+   "nach": 12,
+   "ereignis": "Leertaste festhalten",
+   "kurz": "Aufnahme zeigen",
+   "aktionen": [
+    "Aufnahme zeigen"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "loslassen",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "Mikrofon aus, Taste durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "Leertaste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 3,
+   "ereignis": "↩ drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "Leertaste an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "druecken",
+   "taste": "⌃↩",
+   "nach": 2,
+   "ereignis": "⌃↩ drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "Leertaste an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "druecken",
+   "taste": "⌃⇧↩",
+   "nach": 6,
+   "ereignis": "⌃⇧↩ drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "Leertaste an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 4,
+   "art": "druecken",
+   "taste": "eine andere Taste",
+   "nach": 0,
+   "ereignis": "andere Taste drücken",
+   "kurz": "Mikrofon aus, beide Tasten durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "Leertaste an das Programm vorne",
+    "die andere Taste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 5,
+   "art": "zeit",
+   "taste": "⇧ Leertaste",
+   "nach": 13,
+   "ereignis": "⇧ Leertaste festhalten",
+   "kurz": "Aufnahme zeigen",
+   "aktionen": [
+    "Aufnahme zeigen"
+   ]
+  },
+  {
+   "von": 5,
+   "art": "loslassen",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste loslassen",
+   "kurz": "Mikrofon aus, Taste durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⇧ Leertaste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 5,
+   "art": "druecken",
+   "taste": "⌃⇧↩",
+   "nach": 6,
+   "ereignis": "⌃↩ drücken",
+   "kurz": "Mikrofon aus, Taste durchlassen, Mikrofon an",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⇧ Leertaste an das Programm vorne",
+    "Aufnahme heimlich starten (nur Mikrofon)"
+   ]
+  },
+  {
+   "von": 5,
+   "art": "druecken",
+   "taste": "eine andere Taste",
+   "nach": 0,
+   "ereignis": "andere Taste drücken",
+   "kurz": "Mikrofon aus, beide Tasten durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⇧ Leertaste an das Programm vorne",
+    "die andere Taste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 6,
+   "art": "zeit",
+   "taste": "⌃⇧↩",
+   "nach": 14,
+   "ereignis": "⌃⇧↩ festhalten",
+   "kurz": "Aufnahme zeigen",
+   "aktionen": [
+    "Aufnahme zeigen"
+   ]
+  },
+  {
+   "von": 6,
+   "art": "loslassen",
+   "taste": "⌃⇧↩",
+   "nach": 0,
+   "ereignis": "⌃⇧↩ loslassen",
+   "kurz": "Mikrofon aus, Taste durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⌃⇧↩ an das Programm vorne"
+   ]
+  },
+  {
+   "von": 6,
+   "art": "druecken",
+   "taste": "eine andere Taste",
+   "nach": 0,
+   "ereignis": "andere Taste drücken",
+   "kurz": "Mikrofon aus, beide Tasten durchlassen",
+   "aktionen": [
+    "Aufnahme verwerfen",
+    "⌃⇧↩ an das Programm vorne",
+    "die andere Taste an das Programm vorne"
+   ]
+  },
+  {
+   "von": 7,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 0,
+   "ereignis": "⌃ Leertaste loslassen",
+   "kurz": "einfügen, Leerzeichen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 7,
+   "art": "druecken",
+   "taste": "⌃⇥",
+   "nach": 15,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 8,
+   "art": "zeit",
+   "taste": "⌃ Leertaste",
+   "nach": 15,
+   "ereignis": "⌃ Leertaste festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 8,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 24,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 8,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 16,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 9,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 9,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 9,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 9,
+   "art": "druecken",
+   "taste": "⇥",
+   "nach": 27,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 9,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 10,
+   "art": "loslassen",
+   "taste": "⌃↩",
+   "nach": 0,
+   "ereignis": "⌃↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 10,
+   "art": "druecken",
+   "taste": "⌃⇥",
+   "nach": 17,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 11,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 11,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 11,
+   "art": "loslassen",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Absatz",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Absatz)"
+   ]
+  },
+  {
+   "von": 11,
+   "art": "druecken",
+   "taste": "⇥",
+   "nach": 18,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 12,
+   "art": "loslassen",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 12,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 12,
+   "art": "druecken",
+   "taste": "⇥",
+   "nach": 19,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 12,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 13,
+   "art": "loslassen",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 13,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 13,
+   "art": "druecken",
+   "taste": "⇧⇥",
+   "nach": 20,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 14,
+   "art": "loslassen",
+   "taste": "⌃⇧↩",
+   "nach": 0,
+   "ereignis": "⌃⇧↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 14,
+   "art": "druecken",
+   "taste": "⌃⇧⇥",
+   "nach": 21,
+   "ereignis": "⇥ drücken",
+   "kurz": "zur Anweisung",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Aufnahme starten (für Anweisung)"
+   ]
+  },
+  {
+   "von": 15,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 24,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 15,
+   "art": "zeit",
+   "taste": "⌃⇥",
+   "nach": 22,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 15,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 23,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 16,
+   "art": "zeit",
+   "taste": "⌃ Leertaste",
+   "nach": 23,
+   "ereignis": "⌃ Leertaste festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 16,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 39,
+   "ereignis": "⌃ Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 17,
+   "art": "loslassen",
+   "taste": "⌃↩",
+   "nach": 24,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 17,
+   "art": "zeit",
+   "taste": "⌃⇥",
+   "nach": 25,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 17,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 26,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 18,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 18,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 18,
+   "art": "loslassen",
+   "taste": "↩",
+   "nach": 27,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 18,
+   "art": "zeit",
+   "taste": "⇥",
+   "nach": 29,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 18,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 28,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 19,
+   "art": "loslassen",
+   "taste": "Leertaste",
+   "nach": 27,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 19,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 19,
+   "art": "zeit",
+   "taste": "⇥",
+   "nach": 30,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 19,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 31,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 19,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 20,
+   "art": "loslassen",
+   "taste": "⇧ Leertaste",
+   "nach": 32,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 20,
+   "art": "zeit",
+   "taste": "⇧⇥",
+   "nach": 34,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 20,
+   "art": "loslassen",
+   "taste": "⇧⇥",
+   "nach": 33,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 20,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 21,
+   "art": "loslassen",
+   "taste": "⌃⇧↩",
+   "nach": 35,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 21,
+   "art": "zeit",
+   "taste": "⌃⇧⇥",
+   "nach": 36,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 21,
+   "art": "loslassen",
+   "taste": "⌃⇧⇥",
+   "nach": 37,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 22,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 38,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 22,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 23,
+   "art": "loslassen",
+   "taste": "⌃ Leertaste",
+   "nach": 0,
+   "ereignis": "⌃ Leertaste loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 24,
+   "art": "zeit",
+   "taste": "⌃⇥",
+   "nach": 38,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 24,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 39,
+   "ereignis": "⌃⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 25,
+   "art": "loslassen",
+   "taste": "⌃↩",
+   "nach": 38,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 25,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 26,
+   "art": "loslassen",
+   "taste": "⌃↩",
+   "nach": 0,
+   "ereignis": "⌃↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 27,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 27,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 27,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 27,
+   "art": "zeit",
+   "taste": "⇥",
+   "nach": 40,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 27,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 39,
+   "ereignis": "⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 27,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 28,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 28,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 28,
+   "art": "loslassen",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Absatz",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Absatz)"
+   ]
+  },
+  {
+   "von": 29,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 29,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 29,
+   "art": "loslassen",
+   "taste": "↩",
+   "nach": 40,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 29,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 30,
+   "art": "loslassen",
+   "taste": "Leertaste",
+   "nach": 40,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 30,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 30,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 30,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 31,
+   "art": "loslassen",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 31,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 31,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 32,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 32,
+   "art": "zeit",
+   "taste": "⇧⇥",
+   "nach": 41,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 32,
+   "art": "loslassen",
+   "taste": "⇧⇥",
+   "nach": 39,
+   "ereignis": "⇧⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 32,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 33,
+   "art": "loslassen",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 33,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 34,
+   "art": "loslassen",
+   "taste": "⇧ Leertaste",
+   "nach": 41,
+   "ereignis": "Leertaste loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 34,
+   "art": "loslassen",
+   "taste": "⇧⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 34,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 35,
+   "art": "zeit",
+   "taste": "⌃⇧⇥",
+   "nach": 42,
+   "ereignis": "⇥ festhalten",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 35,
+   "art": "loslassen",
+   "taste": "⌃⇧⇥",
+   "nach": 39,
+   "ereignis": "⌃⇧⇥ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 36,
+   "art": "loslassen",
+   "taste": "⌃⇧↩",
+   "nach": 42,
+   "ereignis": "↩ loslassen",
+   "kurz": "",
+   "aktionen": []
+  },
+  {
+   "von": 36,
+   "art": "loslassen",
+   "taste": "⌃⇧⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 37,
+   "art": "loslassen",
+   "taste": "⌃⇧↩",
+   "nach": 0,
+   "ereignis": "⌃⇧↩ loslassen",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 38,
+   "art": "loslassen",
+   "taste": "⌃⇥",
+   "nach": 0,
+   "ereignis": "⌃⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 39,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 39,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 39,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 39,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 40,
+   "art": "druecken",
+   "taste": "Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 40,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "⇧ Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 40,
+   "art": "druecken",
+   "taste": "↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (Enter)"
+   ]
+  },
+  {
+   "von": 40,
+   "art": "loslassen",
+   "taste": "⇥",
+   "nach": 0,
+   "ereignis": "⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 40,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "⇧↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 41,
+   "art": "druecken",
+   "taste": "⇧ Leertaste",
+   "nach": 0,
+   "ereignis": "Leertaste drücken",
+   "kurz": "nachbearbeiten, einfügen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen"
+   ]
+  },
+  {
+   "von": 41,
+   "art": "loslassen",
+   "taste": "⇧⇥",
+   "nach": 0,
+   "ereignis": "⇧⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  },
+  {
+   "von": 41,
+   "art": "druecken",
+   "taste": "⇧↩",
+   "nach": 0,
+   "ereignis": "↩ drücken",
+   "kurz": "nachbearbeiten, einfügen, ⇧Enter",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Taste senden (⇧Enter)"
+   ]
+  },
+  {
+   "von": 42,
+   "art": "loslassen",
+   "taste": "⌃⇧⇥",
+   "nach": 0,
+   "ereignis": "⌃⇧⇥ loslassen",
+   "kurz": "nachbearbeiten, einfügen, Leerzeichen",
+   "aktionen": [
+    "Aufnahme beenden",
+    "Erkennen",
+    "Nachbearbeiten (mit Anweisung)",
+    "In den Verlauf",
+    "Einfügen",
+    "Text schreiben (Leerzeichen)"
+   ]
+  }
+ ]
+}
