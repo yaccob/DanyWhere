@@ -11,12 +11,14 @@
     "dialog:default",
     "macos-permissions:default",
     "fs:read-files",
+    "fs:allow-exists",
     "fs:allow-resource-read-recursive",
     {
       "identifier": "fs:scope",
       "allow": [
         { "path": "$APPDATA/recordings/**/*" },
-        { "path": "$APPDATA/recording-playback/**/*" }
+        { "path": "$APPDATA/recording-playback/**/*" },
+        { "path": "$APPDATA/workflow-colors.json" }
       ]
     }
   ]
