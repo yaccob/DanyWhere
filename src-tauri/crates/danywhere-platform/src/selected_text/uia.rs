@@ -11,9 +11,11 @@
 //! own.
 //!
 //! Each request runs on a thread of its own in COM's multithreaded
-//! apartment, with UI Automation's connection and call timeouts lowered
-//! ([`CONNECTION_TIMEOUT_MS`], [`TRANSACTION_TIMEOUT_MS`]), and the caller
-//! gives it up after its limit (`within`). A browser or an Electron
+//! apartment, which is kept for the process, and asks the one UI
+//! Automation client the process makes ([`Client`]), with its connection
+//! and call timeouts lowered ([`CONNECTION_TIMEOUT_MS`],
+//! [`TRANSACTION_TIMEOUT_MS`]); a call that ran out of time is asked once
+//! more, and the caller gives the request up after its limit (`within`). A browser or an Electron
 //! application builds its tree once a UI Automation client asks: the rule
 //! waits for it. A password field (`IsPassword`) is never read, and one
 //! whose mark can't be read counts as one. A window of a program run as
@@ -31,10 +33,12 @@ use danywhere_core::selection_request::patience::AskedApps;
 use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
 use super::edit_range::{cut, is_edit_class, line_breaks_of};
-use windows::core::{w, Interface, PCWSTR, PWSTR};
+use super::once_more::once_more_after_timeout;
+use windows::core::{w, Interface, HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HWND, LPARAM, MAX_PATH, WPARAM};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+    CoCreateInstance, CoIncrementMTAUsage, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
+    COINIT_MULTITHREADED,
 };
 use windows::Win32::System::DataExchange::GetClipboardOwner;
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -48,7 +52,7 @@ use windows::Win32::UI::Accessibility::{
     CUIAutomation, CUIAutomation8, IUIAutomation, IUIAutomation2, IUIAutomationElement,
     IUIAutomationTextPattern, IUIAutomationTextPattern2, IUIAutomationTreeWalker,
     IUIAutomationValuePattern, SupportedTextSelection_None, UIA_TextPattern2Id, UIA_TextPatternId,
-    UIA_ValuePatternId,
+    UIA_ValuePatternId, UIA_E_TIMEOUT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GetAncestor, GetClassNameW, GetForegroundWindow, GetWindowTextLengthW,
@@ -84,7 +88,11 @@ pub(super) fn read(
 struct Com;
 
 impl Com {
+    /// COM's multithreaded apartment on this thread, kept for the rest of
+    /// the process besides, so that the client made in it ([`Client`])
+    /// outlives every thread that asks it.
     fn start() -> Option<Self> {
+        keep_mta();
         // SAFETY: initializes COM for the calling thread; balanced by Drop.
         let started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         if started.is_err() {
@@ -102,14 +110,107 @@ impl Drop for Com {
     }
 }
 
+/// Keeps COM's multithreaded apartment for the rest of the process, once.
+fn keep_mta() {
+    static KEPT: std::sync::Once = std::sync::Once::new();
+    KEPT.call_once(|| {
+        // SAFETY: a call without arguments; its cookie is never handed back,
+        // so the apartment stays until the process ends.
+        if let Err(error) = unsafe { CoIncrementMTAUsage() } {
+            log::warn!("Selection: COM's apartment can't be kept: {error}");
+        }
+    });
+}
+
+/// UI Automation's client with its control view's walker: one for the
+/// whole process, made at the first request that gets both and never let
+/// go of. A client made and let go of on each request's thread, while
+/// another thread made its own, failed now and then with `E_FAIL` from its
+/// first call (the walker's creation, `ElementFromHandle`), so that a
+/// selection wasn't read; the client and its walker are free-threaded, and
+/// every thread that asks them is in the multithreaded apartment they were
+/// made in, which [`keep_mta`] keeps.
+struct Client {
+    automation: IUIAutomation,
+    walker: IUIAutomationTreeWalker,
+}
+
+// SAFETY: UI Automation's client objects are free-threaded; they are used
+// only from threads in the multithreaded apartment they were made in.
+unsafe impl Send for Client {}
+// SAFETY: as for Send; their methods may be called from several threads.
+unsafe impl Sync for Client {}
+
+/// The process's client, once one was made with its walker.
+static CLIENT: Mutex<Option<Client>> = Mutex::new(None);
+
+/// The process's client and its walker, made now where there is none yet;
+/// a walker that couldn't be made is tried again at the next request.
+fn shared_client() -> Option<(IUIAutomation, Result<IUIAutomationTreeWalker, HRESULT>)> {
+    let mut kept = CLIENT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(client) = kept.as_ref() {
+        return Some((client.automation.clone(), Ok(client.walker.clone())));
+    }
+    let (automation, walker) = new_client()?;
+    if let Ok(walker) = &walker {
+        *kept = Some(Client {
+            automation: automation.clone(),
+            walker: walker.clone(),
+        });
+    }
+    Some((automation, walker))
+}
+
+/// A new client, with UI Automation's timeouts lowered, and its
+/// walker or the code the walker's creation failed with.
+fn new_client() -> Option<(IUIAutomation, Result<IUIAutomationTreeWalker, HRESULT>)> {
+    // SAFETY: COM is initialized on this thread.
+    let automation: IUIAutomation = unsafe {
+        CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)
+            .or_else(|_| CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER))
+    }
+    .map_err(|error| log::warn!("Selection: UI Automation could not be started: {error}"))
+    .ok()?;
+    if let Ok(two) = automation.cast::<IUIAutomation2>() {
+        // SAFETY: plain setters on a live object.
+        unsafe {
+            let _ = two.SetConnectionTimeout(CONNECTION_TIMEOUT_MS);
+            let _ = two.SetTransactionTimeout(TRANSACTION_TIMEOUT_MS);
+        }
+    }
+    // SAFETY: a getter on a live object.
+    let walker = unsafe { automation.ControlViewWalker() }.map_err(|error| error.code());
+    if let Err(code) = walker {
+        log::warn!("Selection: UI Automation's walker could not be made: {code:?}");
+    }
+    Some((automation, walker))
+}
+
 /// UI Automation as the core's port. Its fields drop in order, COM last.
 pub(super) struct UiaPort<'a> {
     automation: IUIAutomation,
-    walker: Option<IUIAutomationTreeWalker>,
+    /// The control view's walker, or the code its creation failed with.
+    walker: Result<IUIAutomationTreeWalker, HRESULT>,
     clipboard: &'a dyn Fn() -> Clipboard,
     /// The start of the port's clock.
     began: Instant,
     _com: Com,
+}
+
+/// Why an element has no parent for the rule: the parent lies in another
+/// process (the desktop above an application's window), or UI Automation
+/// failed with its code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ParentMiss {
+    /// The walker couldn't be made.
+    NoWalker(windows::core::HRESULT),
+    /// `GetParentElement` failed.
+    Asked(windows::core::HRESULT),
+    /// The parent's process couldn't be read.
+    Process(windows::core::HRESULT),
+    OtherProcess,
 }
 
 /// An element and the process it belongs to; its parents are asked up to
@@ -123,23 +224,7 @@ pub(super) struct Element {
 impl<'a> UiaPort<'a> {
     pub(super) fn new(clipboard: &'a dyn Fn() -> Clipboard) -> Option<Self> {
         let com = Com::start()?;
-        // SAFETY: COM is initialized on this thread; the objects are used
-        // on it only.
-        let automation: IUIAutomation = unsafe {
-            CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)
-                .or_else(|_| CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER))
-        }
-        .map_err(|error| log::warn!("Selection: UI Automation could not be started: {error}"))
-        .ok()?;
-        if let Ok(two) = automation.cast::<IUIAutomation2>() {
-            // SAFETY: plain setters on a live object.
-            unsafe {
-                let _ = two.SetConnectionTimeout(CONNECTION_TIMEOUT_MS);
-                let _ = two.SetTransactionTimeout(TRANSACTION_TIMEOUT_MS);
-            }
-        }
-        // SAFETY: a getter on a live object.
-        let walker = unsafe { automation.ControlViewWalker() }.ok();
+        let (automation, walker) = shared_client()?;
         Some(Self {
             automation,
             walker,
@@ -153,7 +238,7 @@ impl<'a> UiaPort<'a> {
     /// top-level window of the nearest window handle on its way up; none
     /// where that can't be told.
     pub(super) fn in_window(&self, element: &IUIAutomationElement, window: HWND) -> Option<bool> {
-        let walker = self.walker.as_ref()?;
+        let walker = self.walker.as_ref().ok()?;
         if window.is_invalid() {
             return Some(false);
         }
@@ -162,24 +247,57 @@ impl<'a> UiaPort<'a> {
         unsafe {
             let mut current = element.clone();
             for _ in 0..UP_TO_A_WINDOW {
-                if let Ok(handle) = current.CurrentNativeWindowHandle() {
+                if let Ok(handle) = asked(|| current.CurrentNativeWindowHandle()) {
                     if !handle.is_invalid() {
                         return Some(GetAncestor(handle, GA_ROOT) == window);
                     }
                 }
-                current = walker.GetParentElement(&current).ok()?;
+                current = asked(|| walker.GetParentElement(&current)).ok()?;
             }
             None
         }
     }
 
-    /// The element of the window `hwnd` (the tests' own window).
+    /// The element's parent, up to its window, or why there is none.
+    pub(super) fn parent_of(&self, element: &Element) -> Result<Element, ParentMiss> {
+        let walker = self
+            .walker
+            .as_ref()
+            .map_err(|code| ParentMiss::NoWalker(*code))?;
+        // SAFETY: calls on live objects of this thread.
+        let parent = asked(|| unsafe { walker.GetParentElement(&element.element) })
+            .map_err(|error| ParentMiss::Asked(error.code()))?;
+        let owner = asked(|| unsafe { parent.CurrentProcessId() })
+            .map_err(|error| ParentMiss::Process(error.code()))?;
+        // Above the application's window lies the desktop, another
+        // process's.
+        if owner != element.pid {
+            return Err(ParentMiss::OtherProcess);
+        }
+        Ok(Element {
+            element: parent,
+            pid: element.pid,
+        })
+    }
+
+    /// The element of the window `hwnd` (the tests' own window), or
+    /// which call failed with which code after how long.
     #[cfg(test)]
-    pub(super) fn element_of(&self, hwnd: HWND) -> Option<Element> {
+    pub(super) fn element_of(&self, hwnd: HWND) -> Result<Element, String> {
+        let began = Instant::now();
+        let failed = |call: &str, error: windows::core::Error| {
+            format!(
+                "{call}: {:#010x} after {} ms",
+                error.code().0,
+                began.elapsed().as_millis()
+            )
+        };
         // SAFETY: a call on a live object with a window handle.
-        let element = unsafe { self.automation.ElementFromHandle(hwnd) }.ok()?;
-        let pid = unsafe { element.CurrentProcessId() }.ok()?;
-        Some(Element { element, pid })
+        let element = asked(|| unsafe { self.automation.ElementFromHandle(hwnd) })
+            .map_err(|error| failed("ElementFromHandle", error))?;
+        let pid = asked(|| unsafe { element.CurrentProcessId() })
+            .map_err(|error| failed("CurrentProcessId", error))?;
+        Ok(Element { element, pid })
     }
 }
 
@@ -229,8 +347,8 @@ impl AutomationPort for UiaPort<'_> {
 
     fn focused(&self, front: &FrontWindow) -> Option<Element> {
         // SAFETY: calls on live objects of this thread.
-        let element = unsafe { self.automation.GetFocusedElement() }.ok()?;
-        let owner = unsafe { element.CurrentProcessId() }.ok()?;
+        let element = asked(|| unsafe { self.automation.GetFocusedElement() }).ok()?;
+        let owner = asked(|| unsafe { element.CurrentProcessId() }).ok()?;
         // The focus counts inside the window checked only, never in another
         // one that came to the front meanwhile; a web view's or a UWP app's
         // content runs in a process of its own inside it (WebView2,
@@ -247,21 +365,19 @@ impl AutomationPort for UiaPort<'_> {
     }
 
     fn parent(&self, element: &Element) -> Option<Element> {
-        let walker = self.walker.as_ref()?;
-        // SAFETY: calls on live objects of this thread.
-        let parent = unsafe { walker.GetParentElement(&element.element) }.ok()?;
-        let owner = unsafe { parent.CurrentProcessId() }.ok()?;
-        // Above the application's window lies the desktop, another
-        // process's.
-        (owner == element.pid).then_some(Element {
-            element: parent,
-            pid: element.pid,
-        })
+        match self.parent_of(element) {
+            Ok(parent) => Some(parent),
+            Err(ParentMiss::OtherProcess) => None,
+            Err(miss) => {
+                log::debug!("Selection: no parent: {miss:?}");
+                None
+            }
+        }
     }
 
     fn is_password(&self, element: &Element) -> bool {
         // SAFETY: a getter on a live object.
-        match unsafe { element.element.CurrentIsPassword() } {
+        match asked(|| unsafe { element.element.CurrentIsPassword() }) {
             Ok(password) => password.as_bool(),
             // A mark that can't be read: as if it were one.
             Err(_) => true,
@@ -289,18 +405,44 @@ impl AutomationPort for UiaPort<'_> {
     }
 }
 
+/// A UI Automation call into an application, asked once more where it ran
+/// out of time (`UIA_E_TIMEOUT`): on a busy computer the first call into
+/// an application, or one while its thread is held up, ends so now and
+/// then, and the same call asked again answers.
+fn asked<T>(call: impl FnMut() -> windows::core::Result<T>) -> windows::core::Result<T> {
+    once_more_after_timeout(
+        |error: &windows::core::Error| {
+            let timed_out = error.code() == HRESULT(UIA_E_TIMEOUT as i32);
+            if timed_out {
+                before_asking_again();
+            }
+            timed_out
+        },
+        call,
+    )
+}
+
+/// Right before a call that ran out of time is asked once more: nothing
+/// in the app; a test lets go of the window it held up then
+/// (`tests::before_asking_again`).
+#[cfg(not(test))]
+fn before_asking_again() {}
+
+#[cfg(test)]
+use tests::before_asking_again;
+
 /// The element's text pattern, the first or the second version.
 fn text_pattern(element: &IUIAutomationElement) -> Option<IUIAutomationTextPattern> {
     // SAFETY: getters on a live object.
     unsafe {
-        element
-            .GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
+        asked(|| element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId))
             .ok()
             .or_else(|| {
-                element
-                    .GetCurrentPatternAs::<IUIAutomationTextPattern2>(UIA_TextPattern2Id)
-                    .ok()
-                    .and_then(|two| two.cast::<IUIAutomationTextPattern>().ok())
+                asked(|| {
+                    element.GetCurrentPatternAs::<IUIAutomationTextPattern2>(UIA_TextPattern2Id)
+                })
+                .ok()
+                .and_then(|two| two.cast::<IUIAutomationTextPattern>().ok())
             })
     }
 }
@@ -313,24 +455,23 @@ fn text_selection(element: &IUIAutomationElement) -> TextRead {
     };
     // SAFETY: calls on live objects of this thread.
     unsafe {
-        if pattern
-            .SupportedTextSelection()
+        if asked(|| pattern.SupportedTextSelection())
             .is_ok_and(|kind| kind == SupportedTextSelection_None)
         {
             return TextRead::NoAnswer;
         }
-        let Ok(ranges) = pattern.GetSelection() else {
+        let Ok(ranges) = asked(|| pattern.GetSelection()) else {
             return TextRead::NoAnswer;
         };
-        let Ok(count) = ranges.Length() else {
+        let Ok(count) = asked(|| ranges.Length()) else {
             return TextRead::NoAnswer;
         };
         let mut parts = Vec::new();
         for at in 0..count {
-            let Ok(range) = ranges.GetElement(at) else {
+            let Ok(range) = asked(|| ranges.GetElement(at)) else {
                 return TextRead::NoAnswer;
             };
-            let Ok(text) = range.GetText(-1) else {
+            let Ok(text) = asked(|| range.GetText(-1)) else {
                 return TextRead::NoAnswer;
             };
             if !text.is_empty() {
@@ -351,7 +492,7 @@ fn edit_selection(element: &IUIAutomationElement) -> TextRead {
     // SAFETY: calls on live objects of this thread and a message that
     // reads two numbers, with a time limit.
     unsafe {
-        let Ok(window) = element.CurrentNativeWindowHandle() else {
+        let Ok(window) = asked(|| element.CurrentNativeWindowHandle()) else {
             return TextRead::NoAnswer;
         };
         let class = class_of(window);
@@ -359,11 +500,11 @@ fn edit_selection(element: &IUIAutomationElement) -> TextRead {
             return TextRead::NoAnswer;
         }
         let Ok(value) =
-            element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+            asked(|| element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId))
         else {
             return TextRead::NoAnswer;
         };
-        let Ok(value) = value.CurrentValue() else {
+        let Ok(value) = asked(|| value.CurrentValue()) else {
             return TextRead::NoAnswer;
         };
         let mut range = 0usize;
