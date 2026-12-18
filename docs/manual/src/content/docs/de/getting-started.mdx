@@ -138,11 +138,36 @@ DanyWhere sagt, warum, wo es den Grund kennt:
 
 ## Updates
 
-DanyWhere sucht bei jedem Start nach einer neuen Version. Gibt es eine, steht unten in seinem Fenster **Update verfügbar**: Klick darauf, und DanyWhere lädt das Update herunter, installiert es und startet neu. **Nach Updates suchen...** im Menü des Trays sucht sofort.
+DanyWhere sieht selbst nach, ob es eine neue Version gibt: beim Start und danach einmal am Tag. Findet es eine, sagt es dir das einmal, und nie mitten in einem Diktat: Es wartet, bis eine Minute lang kein Diktat lief. Dann zeigt dein System eine Mitteilung, **DanyWhere … ist da**, außer das Fenster von DanyWhere ist vorn, und oben im Fenster erscheint ein Hinweis, ebenfalls **DanyWhere … ist da**. Bis du dich entscheidest, trägt das Symbol im Tray einen Punkt, das Menü des Trays beginnt mit **Neue Version …: Was ist neu? …**, und unten im Fenster steht **Update verfügbar**. Zeigt dein Desktop keine Mitteilungen, sind Hinweis, Punkt und Menüzeile trotzdem da.
 
-Mit dem deb- oder rpm-Paket fragt Linux vorher nach deinem Passwort. Eine portable Installation unter Windows zeigt stattdessen **Manuelles Update erforderlich** und bietet den Installer an; installier ihn in denselben Ordner, dann bleiben deine Einstellungen, Modelle und dein Verlauf erhalten.
+### Erst lesen, was neu ist, dann installieren
 
-Nach einem Update erzählt **Neu in DanyWhere v…**, was sich geändert hat: auf Deutsch, wenn die Menüs von DanyWhere deutsch sind, sonst auf Englisch. Unter **App-Einstellungen › Updates** schalten **Nach Updates suchen** und **Neuerungen anzeigen** beides ab.
+**Was ist neu?** im Hinweis, ein Klick auf die Mitteilung, die oberste Zeile im Menü des Trays und **Update verfügbar** unten im Fenster öffnen alle dieselbe Ansicht: was sich seit deiner Version geändert hat, in jeder Version dazwischen, die neueste zuerst. Ein Text, den es in der Sprache von DanyWhere nicht gibt, steht auf Englisch da, mit dem Satz **Diesen Text gibt es nur auf Englisch.**
+
+**… installieren und neu starten** lädt die neue Version, installiert sie und startet DanyWhere neu. Während sie lädt, kannst du die Ansicht schließen und weiter diktieren. Installiert wird erst, wenn kein Diktat läuft; läuft eins, wenn der Download fertig ist, wartet DanyWhere, bis sein Text eingefügt ist. **Erst beim nächsten Start** lässt deine Version weiterlaufen und installiert die neue, wenn du DanyWhere beendest. Endet DanyWhere, ohne dass du es beendest, etwa weil der Computer herunterfährt, installiert der nächste Start zuerst die neue Version; ein deb- oder rpm-Paket, das dein Passwort braucht, wartet, bis du es in der Ansicht installierst.
+
+Drückst du gerade beim Neustart eine Diktat-Taste, wird nichts aufgenommen: Das Overlay zeigt **Neustart für Update**, und du startest noch einmal, sobald DanyWhere wieder da ist. Scheitert die Installation, läuft deine Version weiter, die Ansicht sagt, warum, und **Noch einmal versuchen** versucht es erneut.
+
+### Aufschieben
+
+- **Später** oder das ✕ des Hinweises: DanyWhere meldet diese Version nicht mehr von selbst. Punkt, Menüzeile und **Update verfügbar** bleiben, du kannst sie also jederzeit öffnen.
+- **In einer Woche erinnern**: DanyWhere meldet sie sieben Tage später noch einmal.
+- **Diese Version auslassen**: Auch Punkt, Menüzeile und **Update verfügbar** verschwinden, bis eine neuere Version erscheint. Solange du sie auslässt, steht unter **App-Einstellungen › Updates** **Ausgelassen: Version …**, und **Doch wieder zeigen** holt sie zurück.
+
+### Wie oft DanyWhere nachsieht
+
+**App-Einstellungen › Updates › Nach neuen Versionen sehen** hat drei Möglichkeiten: **Beim Start und täglich**, das hat eine neue Installation, **Nur beim Start** und **Nie**. **Nach Updates suchen** unten im Fenster und **Nach Updates suchen...** im Menü des Trays sehen sofort nach. Mit **Nie** steht unten im Fenster **Update-Prüfung deaktiviert**, und nur noch **Nach Updates suchen...** im Menü des Trays sieht nach; was es findet, zeigen Fenster und Tray, aber nichts meldet sich von selbst.
+
+### Kopien, die anders aktuell bleiben
+
+- **deb oder rpm unter Linux.** Dein System fragt beim Installieren nach deinem Passwort.
+- **Homebrew auf dem Mac.** DanyWhere aktualisiert sich selbst wie jede andere Kopie. Die Ansicht zeigt zusätzlich `brew upgrade --cask yaccob/tap/danywhere` mit **Befehl kopieren**, falls du lieber im Terminal aktualisierst.
+- **Portable Installation unter Windows.** Sie kann sich nicht selbst ersetzen. **Installationsprogramm laden** holt das Installationsprogramm der neuen Version; installier es in denselben Ordner, dann bleiben Einstellungen, Modelle und Aufnahmen erhalten.
+- **Eine Kopie, die die Paketverwaltung deines Systems aktuell hält,** etwa eine, die eine Linux-Distribution selbst baut, oder das Nix-Paket. DanyWhere sagt dir trotzdem, dass es eine neue Version gibt, und zeigt, was neu ist, installiert sie aber nicht: Die Ansicht sagt, dass sie mit dem nächsten Update deines Systems kommt, und **Verstanden** schließt sie. Schaltet das Paket das Nachsehen ganz ab, bleibt **Nach neuen Versionen sehen** auf **Nie**, und im Menü des Trays fehlt **Nach Updates suchen...**.
+
+### Nach einem Update
+
+Der erste Start einer neuen Version zeigt einmal, was neu ist, **Neu in DanyWhere v…**, für jede Version seit der, deren Neuerungen du zuletzt gelesen hast. Hast du sie schon vor der Installation in der Ansicht gelesen, kommen sie nicht noch einmal. **Neuerungen anzeigen** unter **App-Einstellungen › Updates** schaltet das ab; die Ansicht vor einem Update zeigt trotzdem, was neu ist, wenn du sie öffnest.
 
 ## Weiter
 

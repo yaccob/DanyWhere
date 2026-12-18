@@ -138,11 +138,36 @@ DanyWhere dit pourquoi quand il le sait :
 
 ## Mises à jour
 
-DanyWhere cherche une nouvelle version à chaque lancement. S'il y en a une, le pied de sa fenêtre indique **Mise à jour disponible** : cliquez dessus, et DanyWhere télécharge la mise à jour, l'installe et redémarre. **Rechercher des mises à jour...** dans le menu de la barre système vérifie tout de suite.
+DanyWhere vérifie de lui-même s'il existe une nouvelle version : à son démarrage, puis une fois par jour. Quand il en trouve une, il vous le dit une seule fois, et jamais au milieu d'une dictée : il attend qu'une minute passe sans dictée. Votre système affiche alors une notification, **DanyWhere … est disponible**, sauf si la fenêtre de DanyWhere est au premier plan, et un avis apparaît en haut de la fenêtre, sous le même titre. Tant que vous n'avez pas décidé, l'icône de la barre système porte un point, son menu commence par **Nouvelle version … : Quoi de neuf ? …**, et le pied de la fenêtre indique **Mise à jour disponible**. Si votre bureau n'affiche pas de notifications, l'avis, le point et la ligne du menu sont là quand même.
 
-Avec le paquet deb ou rpm, Linux vous demande d'abord votre mot de passe. Une installation portable sous Windows affiche à la place **Mise à jour manuelle requise** et propose le programme d'installation ; installez-le dans le même dossier, et vos réglages, vos modèles et votre historique sont conservés.
+### Lire les nouveautés, puis installer
 
-Après une mise à jour, **Nouveautés de DanyWhere v…** vous dit ce qui a changé : en allemand si les menus de DanyWhere sont en allemand, sinon en anglais. Sous **Paramètres de l'application › Mises à jour**, **Vérifier les mises à jour** et **Afficher les nouveautés** désactivent l'un et l'autre.
+**Quoi de neuf ?** dans l'avis, un clic sur la notification, la première ligne du menu de la barre système et **Mise à jour disponible** dans le pied ouvrent tous la même vue : ce qui a changé depuis votre version, dans chaque version intermédiaire, la plus récente en premier. Un texte qui n'existe pas dans la langue de DanyWhere s'affiche en anglais et l'indique : **Ce texte n’existe qu’en anglais.**
+
+**Installer la … et redémarrer** télécharge la nouvelle version, l'installe et redémarre DanyWhere. Pendant le téléchargement, vous pouvez fermer la vue et continuer à dicter. DanyWhere n'installe que lorsqu'aucune dictée n'est en cours ; s'il y en a une quand le téléchargement se termine, il attend que son texte soit inséré. **Au prochain démarrage seulement** laisse tourner votre version et installe la nouvelle quand vous quittez DanyWhere. Si DanyWhere s'arrête sans que vous le quittiez, par exemple parce que l'ordinateur s'éteint, son prochain démarrage installe d'abord la nouvelle version ; un paquet deb ou rpm, qui demande votre mot de passe, attend que vous l'installiez depuis la vue.
+
+Si vous appuyez sur un raccourci de dictée au moment où DanyWhere redémarre, rien n'est enregistré : l'overlay affiche **Redémarrage pour la mise à jour**, et vous recommencez dès que DanyWhere est de retour. Si l'installation échoue, votre version continue de fonctionner, la vue dit pourquoi, et **Réessayer** tente une nouvelle fois.
+
+### Remettre à plus tard
+
+- **Plus tard**, ou le ✕ de l'avis : DanyWhere n'annonce plus cette version de lui-même. Le point, la ligne du menu et **Mise à jour disponible** restent, vous pouvez donc l'ouvrir quand vous voulez.
+- **Me le rappeler dans une semaine** : DanyWhere l'annonce une nouvelle fois sept jours plus tard.
+- **Ignorer cette version** : le point, la ligne du menu et **Mise à jour disponible** disparaissent aussi, jusqu'à la sortie d'une version plus récente. Tant que vous l'ignorez, **Paramètres de l'application › Mises à jour** indique **Ignorée : version …**, et **Afficher de nouveau** la fait revenir.
+
+### À quelle fréquence DanyWhere vérifie
+
+**Paramètres de l'application › Mises à jour › Rechercher les nouvelles versions** propose trois choix : **Au démarrage et une fois par jour**, celui d'une nouvelle installation, **Au démarrage uniquement** et **Jamais**. **Rechercher des mises à jour** dans le pied et **Rechercher des mises à jour...** dans le menu de la barre système vérifient tout de suite. Avec **Jamais**, le pied indique **Vérification des mises à jour désactivée**, et seul **Rechercher des mises à jour...** dans le menu de la barre système vérifie ; ce qu'il trouve s'affiche dans la fenêtre et dans la barre système, mais rien ne s'annonce de lui-même.
+
+### Les copies mises à jour autrement
+
+- **deb ou rpm sous Linux.** Votre système demande votre mot de passe pendant l'installation de la mise à jour.
+- **Homebrew sur Mac.** DanyWhere se met à jour lui-même, comme toute autre copie. La vue affiche en plus `brew upgrade --cask yaccob/tap/danywhere`, avec **Copier la commande**, si vous préférez mettre à jour dans le Terminal.
+- **Installation portable sous Windows.** Elle ne peut pas se remplacer elle-même. **Télécharger l’installateur** récupère l'installateur de la nouvelle version ; installez-le dans le même dossier, et vos réglages, vos modèles et vos enregistrements sont conservés.
+- **Une copie que le gestionnaire de paquets de votre système tient à jour,** comme celle qu'une distribution Linux compile elle-même ou le paquet Nix. DanyWhere vous signale quand même une nouvelle version et montre ses nouveautés, mais ne l'installe pas : la vue indique qu'elle arrivera avec la prochaine mise à jour de votre système, et **Compris** la ferme. Si le paquet désactive complètement la vérification, **Rechercher les nouvelles versions** reste sur **Jamais** et le menu de la barre système n'a pas **Rechercher des mises à jour...**.
+
+### Après une mise à jour
+
+Le premier démarrage d'une nouvelle version montre une fois ses nouveautés, **Nouveautés de DanyWhere v…**, pour chaque version depuis celle dont vous avez lu les nouveautés en dernier. Si vous les avez déjà lues dans la vue avant d'installer, elles ne reviennent pas. **Afficher les nouveautés** sous **Paramètres de l'application › Mises à jour** désactive cela ; la vue avant une mise à jour montre toujours les nouveautés quand vous l'ouvrez.
 
 ## Ensuite
 
