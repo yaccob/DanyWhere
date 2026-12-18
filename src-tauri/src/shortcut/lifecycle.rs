@@ -85,6 +85,11 @@ impl ShortcutHost for AppHost<'_> {
     }
 
     fn handy_keys_running(&self) -> bool {
+        // DanyWhere: a debug build's door's keys in handy-keys' place count.
+        #[cfg(debug_assertions)]
+        if super::door::handy_keys_started(self.0) {
+            return true;
+        }
         self.0.try_state::<handy_keys::HandyKeysState>().is_some()
     }
 

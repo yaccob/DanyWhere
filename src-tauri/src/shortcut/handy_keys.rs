@@ -537,23 +537,7 @@ impl ShortcutBackend for HandyKeysState {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        // DanyWhere: a start or hold shortcut registers as this computer
-        // allows (`key_combo::registration`): tap-through, or not at all.
-        let registration = key_registration(
-            &binding.id,
-            &binding.current_binding,
-            KeyPlatform::current(),
-            KeyboardImplementation::HandyKeys,
-        );
-        if let Some(refusal) = registration.refusal() {
-            debug!(
-                "Not registering '{}' ({}): {refusal}",
-                binding.id, binding.current_binding
-            );
-            return Err(refusal.to_string());
-        }
-        let tap_through = (registration == KeyRegistration::TapThrough)
-            .then(|| Duration::from_millis(get_settings(&self.app).hold_threshold_ms));
+        let tap_through = tap_through_of(&self.app, binding)?;
         register_through(
             &self.command_sender,
             &binding.id,
@@ -566,6 +550,31 @@ impl ShortcutBackend for HandyKeysState {
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
         unregister_through(&self.command_sender, &binding.id, MANAGER_ANSWERS_WITHIN)
     }
+}
+
+/// DanyWhere: how `binding` registers with handy-keys on this computer
+/// (`key_combo::registration`): as a tap-through hotkey with the hold time
+/// (`Some`), plainly (`None`), or not at all (the refusal). The door's keys
+/// in memory go by it too (`door::memory`).
+pub(crate) fn tap_through_of(
+    app: &AppHandle,
+    binding: &ShortcutBinding,
+) -> Result<Option<Duration>, String> {
+    let registration = key_registration(
+        &binding.id,
+        &binding.current_binding,
+        KeyPlatform::current(),
+        KeyboardImplementation::HandyKeys,
+    );
+    if let Some(refusal) = registration.refusal() {
+        debug!(
+            "Not registering '{}' ({}): {refusal}",
+            binding.id, binding.current_binding
+        );
+        return Err(refusal.to_string());
+    }
+    Ok((registration == KeyRegistration::TapThrough)
+        .then(|| Duration::from_millis(get_settings(app).hold_threshold_ms)))
 }
 
 /// DanyWhere: how long a registration waits for handy-keys' thread to
@@ -790,11 +799,20 @@ pub(crate) fn set_tap_through_paused(app: &AppHandle, paused: bool) {
     if let Some(state) = app.try_state::<HandyKeysState>() {
         state.tell(ManagerCommand::SetTapThroughPaused(paused));
     }
+    #[cfg(debug_assertions)]
+    super::door::set_tap_through_paused(app, paused);
 }
 
 /// DanyWhere: hands "Forward typed keys"' request to the manager thread;
 /// whether a manager runs to take it.
 pub(crate) fn sluice(app: &AppHandle, op: SluiceOp) -> bool {
+    // DanyWhere: a debug build's door plays the sluice in memory
+    // (`door::sluice`).
+    #[cfg(debug_assertions)]
+    let op = match super::door::sluice_op_or_back(app, op) {
+        Some(op) => op,
+        None => return true,
+    };
     match app.try_state::<HandyKeysState>() {
         Some(state) => {
             state.tell(ManagerCommand::Sluice(op));
@@ -810,6 +828,8 @@ pub(crate) fn hold_time_changed(app: &AppHandle, ms: u64) {
     if let Some(state) = app.try_state::<HandyKeysState>() {
         state.tell(ManagerCommand::SetHoldTime(Duration::from_millis(ms)));
     }
+    #[cfg(debug_assertions)]
+    super::door::hold_time_changed(app, Duration::from_millis(ms));
 }
 
 /// DanyWhere: starts the manager; `register` registers the start shortcuts
@@ -819,17 +839,28 @@ pub(super) fn start(
     app: &AppHandle,
     register: &mut dyn FnMut(&dyn ShortcutBackend),
 ) -> Result<(), String> {
-    let state = HandyKeysState::new(app.clone())?;
-    register(&state);
-    app.manage(state);
-    // DanyWhere: "Forward typed keys" holds keys through this manager.
+    // DanyWhere: a debug build's door plays handy-keys in memory, with no
+    // event tap and so without Accessibility (`door::memory`).
+    #[cfg(debug_assertions)]
+    let in_memory = super::door::start_handy_keys(app, register);
+    #[cfg(not(debug_assertions))]
+    let in_memory = false;
+    if !in_memory {
+        let state = HandyKeysState::new(app.clone())?;
+        register(&state);
+        app.manage(state);
+    }
+    // DanyWhere: "Forward typed keys" holds keys through this manager (or
+    // the door's sluice in memory, `door::sluice`).
     if app
         .try_state::<Arc<super::typed_keys::AppTypedKeys>>()
         .is_none()
     {
         app.manage(super::typed_keys::AppTypedKeys::start(app));
     }
-    info!("handy-keys shortcuts initialized");
+    if !in_memory {
+        info!("handy-keys shortcuts initialized");
+    }
     Ok(())
 }
 

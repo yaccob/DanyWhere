@@ -20,6 +20,9 @@
 //! other, which the main thread never waits for.
 
 pub(crate) mod backend;
+/// The debug builds' door's keys (`app_ports::update_install::drive`).
+#[cfg(debug_assertions)]
+pub(crate) mod door;
 mod handler;
 pub mod handy_keys;
 mod lifecycle;

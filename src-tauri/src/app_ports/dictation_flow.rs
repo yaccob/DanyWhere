@@ -477,6 +477,18 @@ impl Deliver for AppPorts {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String> {
+        // DanyWhere: a debug build's door notes the paste instead
+        // (`shortcut::door::paste_noted`).
+        #[cfg(debug_assertions)]
+        if crate::shortcut::door::paste_noted(
+            &self.app,
+            crate::shortcut::door::Pasted::Text {
+                chars: text.chars().count(),
+                append_chars: append_text.chars().count(),
+            },
+        ) {
+            return Ok(PasteOutcome::Pasted);
+        }
         utils::paste_with_values(text, super::platform::host(&self.app), values, append_text)
     }
 
@@ -486,6 +498,15 @@ impl Deliver for AppPorts {
         append_text: &str,
         window: Option<danywhere_core::own_keys::FrontWindow>,
     ) -> Result<PasteOutcome, String> {
+        #[cfg(debug_assertions)]
+        if crate::shortcut::door::paste_noted(
+            &self.app,
+            crate::shortcut::door::Pasted::Append {
+                chars: append_text.chars().count(),
+            },
+        ) {
+            return Ok(PasteOutcome::Pasted);
+        }
         danywhere_platform::clipboard::paste_append_with_values(
             super::platform::host(&self.app),
             values,
@@ -556,6 +577,13 @@ impl Deliver for AppPorts {
         keys: Vec<AppendKey>,
         window: Option<danywhere_core::own_keys::FrontWindow>,
     ) -> Result<(), String> {
+        #[cfg(debug_assertions)]
+        if crate::shortcut::door::paste_noted(
+            &self.app,
+            crate::shortcut::door::Pasted::Keys { count: keys.len() },
+        ) {
+            return Ok(());
+        }
         danywhere_platform::clipboard::press_keys(&super::platform::host(&self.app), keys, window)
     }
 
