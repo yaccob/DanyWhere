@@ -556,7 +556,7 @@ mod platform {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -569,7 +569,7 @@ mod tests {
 
     /// The pinned fork's source, as Cargo checked it out: the revision
     /// Cargo.lock names, in Cargo's git checkouts.
-    fn pinned_handy_keys() -> std::path::PathBuf {
+    pub(crate) fn pinned_handy_keys() -> std::path::PathBuf {
         let workspace = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let lock = std::fs::read_to_string(workspace.join("Cargo.lock")).expect("Cargo.lock");
         let source = lock

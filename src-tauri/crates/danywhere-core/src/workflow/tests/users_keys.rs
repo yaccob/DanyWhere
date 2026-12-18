@@ -64,7 +64,7 @@ fn end(id: &str, shortcut: &str, append_text: &str, post_processes: bool) -> End
 /// holds; Space, ⇧Space, ↩, ⌃↩ and ⌃⇧↩ hold (their short press goes to
 /// the app in front); Space, ⇧Space, ↩ and ⇧↩ end a running recording;
 /// ⇥ goes on to the instruction; every key but ⌃Space held post-processes.
-fn users_keys() -> ProfileValues {
+pub(crate) fn users_keys() -> ProfileValues {
     let mut values = ProfileValues::from_settings(&crate::settings::get_default_settings());
     values.post_process_mode = PostProcessMode::WithInstructionKey;
     values.start_keys = vec![StartKey {

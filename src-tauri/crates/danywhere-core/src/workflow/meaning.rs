@@ -4,7 +4,8 @@
 //! (`shortcut::profile_sync`, `choose_at_end`). Numbers hold only within one
 //! workflow; a meaning holds in each: where the recording is (secret, of the
 //! text, of the instruction), which keys are down, and for which of them
-//! the hold time still runs, whether the recording runs free or is held.
+//! the hold time still runs, whether the recording runs free or is held,
+//! and by which key, at once or once the other keys down went up.
 
 use super::checks::{phases_of, Phase};
 use super::keys::same_key;
@@ -22,6 +23,13 @@ pub struct Meaning {
     pub held: Vec<String>,
     /// The keys down whose hold time still runs.
     pub timing: Vec<String>,
+    /// The keys down whose release ends the recording there: a key that
+    /// holds it, not one only down in a recording that runs free.
+    pub ending: Vec<String>,
+    /// The keys down whose release ends the recording once the other keys
+    /// down went up: a key that holds it behind an instruction key, say,
+    /// not one that was down before a command started it.
+    pub holding: Vec<String>,
 }
 
 impl Meaning {
@@ -33,12 +41,63 @@ impl Meaning {
         };
         self.phase == other.phase
             && alike(&self.held, &other.held)
+            && alike(&self.ending, &other.ending)
+            && alike(&self.holding, &other.holding)
             && (!with_timing || alike(&self.timing, &other.timing))
     }
 }
 
+/// Whether the release of `keys` in `circle` ends the recording.
+fn ends_at_release(workflow: &Workflow, circle: u32, keys: &str) -> bool {
+    workflow.exits_from(circle).any(|exit| {
+        exit.on == super::On::Release
+            && exit.to == REST
+            && exit
+                .keys
+                .as_deref()
+                .is_some_and(|named| same_key(named, keys))
+    })
+}
+
+/// Of `keys` down in `circle`, those whose release ends the recording once
+/// the others went up, one after the other in their order, as far as the
+/// workflow goes on their releases (no hold time passes meanwhile).
+fn holding_at_end(workflow: &Workflow, circle: u32, keys: &[&str]) -> Vec<String> {
+    let after_release = |circle: u32, keys: &str| {
+        workflow
+            .exits_from(circle)
+            .find(|exit| {
+                exit.on == super::On::Release
+                    && exit
+                        .keys
+                        .as_deref()
+                        .is_some_and(|named| same_key(named, keys))
+            })
+            .map(|exit| exit.to)
+    };
+    keys.iter()
+        .enumerate()
+        .filter(|(index, key)| {
+            let mut at = circle;
+            for (other, others) in keys.iter().enumerate() {
+                if other == *index {
+                    continue;
+                }
+                match after_release(at, others) {
+                    Some(REST) => return false,
+                    Some(next) => at = next,
+                    None => {}
+                }
+            }
+            after_release(at, key) == Some(REST)
+        })
+        .map(|(_, key)| key.to_string())
+        .collect()
+}
+
 /// What `position` means in `workflow`: its circle's phase, its keys down,
-/// and those whose hold time runs there (the circle waits for it).
+/// those whose hold time runs there (the circle waits for it), and those
+/// whose release ends the recording.
 pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
     let phases = phases_of(workflow);
     let phase = phases
@@ -72,6 +131,26 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
             .map(|held| held.named.clone())
             .collect(),
         timing,
+        ending: position
+            .held
+            .iter()
+            .filter(|held| ends_at_release(workflow, position.circle, &held.keys))
+            .map(|held| held.named.clone())
+            .collect(),
+        holding: {
+            let keys: Vec<&str> = position
+                .held
+                .iter()
+                .map(|held| held.keys.as_str())
+                .collect();
+            let holding = holding_at_end(workflow, position.circle, &keys);
+            position
+                .held
+                .iter()
+                .filter(|held| holding.contains(&held.keys))
+                .map(|held| held.named.clone())
+                .collect()
+        },
     }
 }
 
@@ -114,6 +193,13 @@ pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option
                         })
                         .map(str::to_string)
                         .collect(),
+                    ending: state
+                        .keys()
+                        .into_iter()
+                        .filter(|keys| ends_at_release(to, state.circle, keys))
+                        .map(str::to_string)
+                        .collect(),
+                    holding: holding_at_end(to, state.circle, &state.keys()),
                 },
             ))
         })

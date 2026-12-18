@@ -19,7 +19,7 @@ fn instruction(instruction_id: &str) -> EndChoice {
 
 /// The instruction key's edge at `at`.
 fn instruction_key(state: &mut CoordinatorState, is_pressed: bool, at: Instant) -> Option<Effect> {
-    state.on_instruction_key(TAB, is_pressed, at, THRESHOLD)
+    state.on_instruction_key(TAB, TAB, is_pressed, at, THRESHOLD)
 }
 
 fn is_begin_instruction(effect: Option<Effect>, binding: &str) -> bool {
@@ -503,4 +503,164 @@ fn the_hold_keys_release_waiting_out_its_grace_and_the_recordings_own_both_resol
     assert_end(state.on_grace_expired(), START, instruction(TAB));
     assert!(state.on_grace_expired().is_none());
     assert_eq!(state.stage, Stage::Processing);
+}
+
+#[test]
+fn a_held_instruction_key_let_go_after_the_profile_changed_sends() {
+    // A239, 4: the key counts, not its id. The instruction key cut the
+    // recording as `tab`; the application in front changed, and the same
+    // key is `tab_there` in the profile that applies now, so its release
+    // comes under that id. Held past the threshold, it sends, with the
+    // end of the key that cut (`end_keys::followed` takes it on into the
+    // profile switched to at the end).
+    let mut state = CoordinatorState::new();
+    let t0 = Instant::now();
+    instructing(&mut state, t0);
+    assert_end(
+        state.on_instruction_key(
+            "tab_there",
+            TAB,
+            false,
+            t0 + ms(1000) + THRESHOLD,
+            THRESHOLD,
+        ),
+        START,
+        instruction(TAB),
+    );
+    assert_eq!(state.stage, Stage::Processing);
+}
+
+#[test]
+fn another_instruction_key_let_go_during_the_instruction_does_nothing() {
+    // Pressed during the instruction, a second instruction key means
+    // nothing, and so does its release: only the key that cut sends.
+    let mut state = CoordinatorState::new();
+    let t0 = Instant::now();
+    instructing(&mut state, t0);
+    assert!(state
+        .on_instruction_key("other", "f19", true, t0 + ms(1100), THRESHOLD)
+        .is_none());
+    assert!(state
+        .on_instruction_key(
+            "other",
+            "f19",
+            false,
+            t0 + ms(1000) + THRESHOLD * 2,
+            THRESHOLD
+        )
+        .is_none());
+    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
+    assert_end(
+        instruction_key(&mut state, false, t0 + ms(1000) + THRESHOLD * 3),
+        START,
+        instruction(TAB),
+    );
+}
+
+#[test]
+fn two_held_instruction_keys_are_told_apart_by_their_key_when_the_profile_changes() {
+    // A239, 4: the key counts, not its id. `tab` cut the recording and
+    // F19, another instruction key, went down beside it; the application
+    // in front changes the profile, where F19 is `other_there` and Tab is
+    // `tab_there`. F19's release means nothing, Tab's sends.
+    let mut state = CoordinatorState::new();
+    let t0 = Instant::now();
+    instructing(&mut state, t0);
+    assert!(state
+        .on_instruction_key("other", "f19", true, t0 + ms(1100), THRESHOLD)
+        .is_none());
+    assert!(state
+        .on_instruction_key(
+            "other_there",
+            "f19",
+            false,
+            t0 + ms(1000) + THRESHOLD * 2,
+            THRESHOLD
+        )
+        .is_none());
+    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
+    assert_end(
+        state.on_instruction_key(
+            "tab_there",
+            TAB,
+            false,
+            t0 + ms(1000) + THRESHOLD * 3,
+            THRESHOLD,
+        ),
+        START,
+        instruction(TAB),
+    );
+}
+
+#[test]
+fn a_release_of_a_key_never_seen_going_down_means_nothing_during_the_instruction() {
+    // A key-up whose press the coordinator never saw (one let go of twice,
+    // or a key the profile switched to has as an instruction key) is not
+    // the key that cut, whatever its id.
+    let mut state = CoordinatorState::new();
+    let t0 = Instant::now();
+    instructing(&mut state, t0);
+    assert!(state
+        .on_instruction_key("stray", "f18", false, t0 + ms(1000) + THRESHOLD, THRESHOLD)
+        .is_none());
+    assert!(state
+        .on_instruction_key("other", "f19", true, t0 + ms(1100), THRESHOLD)
+        .is_none());
+    for _ in 0..2 {
+        assert!(state
+            .on_instruction_key(
+                "other",
+                "f19",
+                false,
+                t0 + ms(1000) + THRESHOLD * 2,
+                THRESHOLD
+            )
+            .is_none());
+    }
+    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
+    assert_end(
+        instruction_key(&mut state, false, t0 + ms(1000) + THRESHOLD * 3),
+        START,
+        instruction(TAB),
+    );
+}
+
+#[test]
+fn a_held_instruction_key_the_profile_switched_to_writes_with_its_side_sends() {
+    // A239, 4: the key counts. ⌃Tab cut the recording; the application in
+    // front changes the profile, whose layer wrote the same key with its
+    // side (`key_sides::migrate_on` settles each layer by itself). The
+    // release comes as `control_left+tab` under another id, and it is the
+    // key that cut, as `end_keys::followed` takes it: the instruction
+    // sends, it never hangs.
+    let mut state = CoordinatorState::new();
+    let t0 = Instant::now();
+    tapped_start(&mut state, t0);
+    assert!(is_begin_instruction(
+        state.on_instruction_key(TAB, "ctrl+tab", true, t0 + ms(1000), THRESHOLD),
+        START
+    ));
+    state.on_instruction_result(true);
+    // The other side of Ctrl is another key, and its release means nothing.
+    assert!(state
+        .on_instruction_key(
+            "right_there",
+            "control_right+f19",
+            false,
+            t0 + ms(1000) + THRESHOLD,
+            THRESHOLD
+        )
+        .is_none());
+    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
+    assert_end(
+        state.on_instruction_key(
+            "tab_there",
+            "control_left+tab",
+            false,
+            t0 + ms(1000) + THRESHOLD * 2,
+            THRESHOLD,
+        ),
+        START,
+        instruction(TAB),
+    );
 }

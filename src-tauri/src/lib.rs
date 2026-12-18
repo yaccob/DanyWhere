@@ -308,16 +308,27 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
     app_handle.manage(dictation_place::FrontFollowed::default());
-    // DanyWhere: the tray and the footer look again after each stored
-    // change of the settings (`SettingsFile::changed`), which may change
-    // where a dictation's words go.
+    // DanyWhere: the key that holds a recording and the profile it began
+    // in (`app_profiles::HeldKey`, `app_ports::held_key`).
+    app_handle.manage(danywhere_core::app_profiles::HeldKey::default());
     // DanyWhere: a new version announced by itself, once, never during a
     // dictation (`app_ports::update_announce`).
     app_ports::update_announce::start(app_handle);
-    app_handle.manage(tray::AfterChange::start({
+    // DanyWhere: the tray and the footer look again after each stored
+    // change of the settings (`SettingsFile::changed`), which may change
+    // where a dictation's words go.
+    // DanyWhere: first the workflows of the keys are worked out again, so
+    // that a press finds them (`shortcut::profile_sync::work_out_workflows`),
+    // once here at the start too.
+    let after_change = tray::AfterChange::start({
         let app = app_handle.clone();
-        move || tray::update_tray_menu(&app)
-    }));
+        move || {
+            shortcut::profile_sync::work_out_workflows(&app);
+            tray::update_tray_menu(&app)
+        }
+    });
+    after_change.poke();
+    app_handle.manage(after_change);
     // DanyWhere: the work beside dictations that an update's restart waits
     // for and holds off (`danywhere_core::updates::install::AppWork`).
     app_handle.manage(danywhere_core::updates::install::AppWork::default());
@@ -1170,11 +1181,19 @@ pub fn run(cli_args: CliArgs) {
             }
             state
         })
+        // DanyWhere: the release of one of Tauri's shortcuts waits for its
+        // main key to go up, read from the system on macOS (`main_key`).
+        .manage(danywhere_core::main_key::MainKeyReleases::new(
+            danywhere_platform::key_state::key_state(),
+        ))
         // DanyWhere: the dictation between its recording's end and its
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
         .manage(app_ports::key_hints::KeyHints::default())
+        // DanyWhere: the workflows of the keys, worked out at a change of
+        // the settings (`shortcut::profile_sync::work_out_workflows`).
+        .manage(Arc::new(danywhere_core::workflow::KeptWorkflows::new()))
         // DanyWhere: "Report a problem" reads the helper's devices on one
         // thread at a time.
         .manage(app_ports::problem_report::DevicesRead::default())

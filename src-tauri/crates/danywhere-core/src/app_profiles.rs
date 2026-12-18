@@ -28,7 +28,9 @@ use crate::settings_access::{self, SettingsAccess};
 use crate::surface::Surface;
 
 mod at_end;
-pub use at_end::settle_at_end;
+mod held_key;
+pub use at_end::{settle_at_end, Settled};
+pub use held_key::HeldKey;
 
 /// The shortcut that turns choosing the profile by application on and off.
 pub const TOGGLE_BINDING: &str = "toggle_profile_auto";

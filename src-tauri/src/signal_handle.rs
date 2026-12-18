@@ -15,9 +15,11 @@ use std::thread;
 
 /// Send a transcription input to the coordinator.
 /// Used by signal handlers, CLI flags, and any other external trigger.
-/// DanyWhere: it toggles as a tap of the first start shortcut, in the
-/// profile that applies now; with `post_process` its end is as after an
-/// instruction shortcut without an instruction (`start_keys::remote_toggle`).
+/// DanyWhere: it toggles as the workflow of the profile that applies now
+/// says (`workflow::commands::remote`, the workflow kept since the last
+/// change of the settings): out of the lists, as a tap of the first start
+/// shortcut, and with `post_process` as after an instruction shortcut
+/// without an instruction.
 pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &str) {
     let Some(c) = app.try_state::<TranscriptionCoordinator>() else {
         warn!("TranscriptionCoordinator not initialized");
@@ -28,9 +30,15 @@ pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &st
         &settings,
         &danywhere_platform::window_capture::SystemFrontmost,
     );
-    let (_, values) = danywhere_core::app_profiles::profile_now(&settings, frontmost.as_deref());
-    match danywhere_core::start_keys::remote_toggle(&values, post_process) {
-        Some((binding_id, end)) => c.send_external_input(&binding_id, source, end),
+    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
+    let kept = crate::shortcut::profile_sync::kept_workflows(app).of(
+        &now,
+        danywhere_core::append_text::KeyPlatform::current(),
+        now.keyboard_implementation,
+    );
+    let values = danywhere_core::profiles::ProfileValues::from_settings(&now);
+    match danywhere_core::workflow::commands::remote(&kept, &values, post_process) {
+        Some(toggle) => c.send_external_input(&toggle.binding_id, source, toggle.end),
         None => warn!("{source}: no start or hold shortcut to toggle as"),
     }
 }

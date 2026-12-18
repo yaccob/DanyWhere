@@ -710,8 +710,9 @@ fn a_hint_lets_the_workflow_run_and_an_error_doesn_t() {
 #[test]
 fn a_key_this_system_doesn_t_register_is_a_hint_and_stays() {
     // Second review 5: F8 alone starts on Windows with handy-keys, which
-    // doesn't register a key without Ctrl, Alt or Win there, at rest nor
-    // in the recording it would start.
+    // doesn't register a key without Ctrl, Alt or Win there at rest. In the
+    // recording, where its press ends, it is registered as the end on its
+    // combination is today (A239, 1).
     let mut workflow = base();
     for exit in &mut workflow.exits {
         if exit.keys.as_deref() == Some("ctrl+space") {
@@ -721,14 +722,9 @@ fn a_key_this_system_doesn_t_register_is_a_hint_and_stays() {
     let windows = CheckContext::new(KeyPlatform::Windows, KeyboardImplementation::HandyKeys);
     assert_eq!(
         check(&workflow, &windows),
-        vec![
-            Problem::NotOnThisSystem {
-                exit: "x1".to_string()
-            },
-            Problem::NotOnThisSystem {
-                exit: "x4".to_string()
-            },
-        ]
+        vec![Problem::NotOnThisSystem {
+            exit: "x1".to_string()
+        },]
     );
     assert_eq!(check(&workflow, &on_macos()), vec![]);
 }

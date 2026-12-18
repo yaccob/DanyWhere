@@ -78,6 +78,7 @@ impl SecureInputHost for AppSide {
             frontmost.as_deref(),
             recording,
             danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+            &crate::shortcut::profile_sync::kept_workflows(&self.0),
         )
         .into_values()
         .collect()

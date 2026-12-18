@@ -3,9 +3,14 @@
 //! the end's profile from now on, its pills name it, the overlay's sign of
 //! a server asks about the run with that profile's settings
 //! (`server_sign::told`), and where the transcription differs the
-//! recording is transcribed in one go with that profile's model.
+//! recording is transcribed in one go with that profile's model. The key
+//! the recording ends by is followed into that profile
+//! (`end_keys::followed`): where it means nothing there, the dictation
+//! stays in the profile it began in.
 
 use super::{choose_at_end, CurrentDictation};
+use crate::end_keys::{followed, EndChoice, Followed};
+use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::surface::Surface;
@@ -15,17 +20,40 @@ use crate::surface::Surface;
 /// change: `current` takes the end's profile, `surface` hears its pills and
 /// the run its sign asks about, and `transcribe_whole_with` gets the model
 /// the recording is transcribed with where the transcription differs (a
-/// live decode made with the start's values no longer fits). Whether it
-/// differs, so that the dictation's end transcribes it as a whole.
+/// live decode made with the start's values no longer fits); `end`, how
+/// the recording ended, is followed into the end's profile by its key
+/// (`end_keys::followed`), and where the key means nothing there nothing
+/// changes. Whether the transcription differs, and the end.
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
     frontmost: Option<&str>,
     surface: &dyn Surface,
     transcribe_whole_with: &dyn Fn(&str),
-) -> bool {
-    let Some(change) = choose_at_end(stored, current.own().as_ref(), frontmost) else {
-        return false;
+    end: &EndChoice,
+) -> Settled {
+    let start = current.own();
+    let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
+        return Settled::unchanged(end);
+    };
+    // The key it ends by, followed into the profile it ends in (A239, 4):
+    // where it means nothing there, the dictation stays in the profile it
+    // began in, and ends with that profile's end.
+    let values_of = |profile: &Option<crate::app_profiles::DictationProfile>| {
+        profile.as_ref().map_or_else(
+            || ProfileValues::from_settings(stored),
+            |profile| profile.values.clone(),
+        )
+    };
+    let end = match followed(&values_of(&start), &values_of(&change.own), end) {
+        Followed::In(end) => end,
+        Followed::Began(end) => {
+            log::info!(
+                "The key the recording ends by means nothing in the profile of the application \
+                 in front; it ends in the profile it began in"
+            );
+            return Settled::unchanged(&end);
+        }
     };
     current.set(change.own.clone());
     // The settings the rest of the dictation runs with
@@ -40,7 +68,29 @@ pub fn settle_at_end(
     if change.transcription_differs {
         transcribe_whole_with(&settings.selected_model);
     }
-    change.transcription_differs
+    Settled {
+        transcription_differs: change.transcription_differs,
+        end,
+    }
+}
+
+/// What [`settle_at_end`] settled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settled {
+    /// The transcription runs with other values than the start's, so the
+    /// dictation's end transcribes the recording as a whole.
+    pub transcription_differs: bool,
+    /// The end, in the profile the dictation ends in.
+    pub end: EndChoice,
+}
+
+impl Settled {
+    fn unchanged(end: &EndChoice) -> Self {
+        Self {
+            transcription_differs: false,
+            end: end.clone(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -117,10 +167,15 @@ mod tests {
             let (surface, board) = overlay();
             let current = CurrentDictation::default();
             let loaded = RefCell::new(Vec::new());
-            let differs = settle_at_end(&settings, &current, Some(MAIL), &surface, &|model| {
-                loaded.borrow_mut().push(model.to_string())
-            });
-            assert!(differs);
+            let settled = settle_at_end(
+                &settings,
+                &current,
+                Some(MAIL),
+                &surface,
+                &|model| loaded.borrow_mut().push(model.to_string()),
+                &EndChoice::InsertOnly,
+            );
+            assert!(settled.transcription_differs);
             assert_eq!(loaded.into_inner(), vec![mail.clone()]);
             assert_eq!(board.told(), vec![expected], "{in_use} -> {mail}");
             assert_eq!(surface.sign_run_model(), Some(mail.clone()));
@@ -134,15 +189,108 @@ mod tests {
         let settings = stored(HERE, &on_server());
         let (surface, board) = overlay();
         let current = CurrentDictation::default();
-        let differs = settle_at_end(
+        let settled = settle_at_end(
             &settings,
             &current,
             Some("com.apple.TextEdit"),
             &surface,
             &|_| panic!("nothing loads"),
+            &EndChoice::InsertOnly,
         );
-        assert!(!differs);
+        assert!(!settled.transcription_differs);
         assert_eq!(board.told(), vec![]);
         assert!(surface.take().is_empty());
+    }
+
+    /// Choosing by application: the profile in use has macOS's factory
+    /// keys, which hold on ⌃Space as `hold_space`; Mail's has the hold
+    /// shortcuts `mail_holds` and its start shortcut on `mail_start`.
+    fn keys_apart(mail_holds: Vec<crate::end_keys::EndKey>, mail_start: &str) -> AppSettings {
+        let facts = crate::settings::SystemFacts {
+            platform: Some(crate::append_text::KeyPlatform::Macos),
+            ..crate::settings::SystemFacts::default()
+        };
+        let mut settings = crate::settings::get_default_settings_for(&facts);
+        settings.profile_auto_by_app = true;
+        ensure_profiles(&mut settings);
+        let mut profile = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
+            values.hold_keys = mail_holds;
+            values.start_keys[0].shortcut = mail_start.to_string();
+        });
+        profile.apps = vec![MAIL.to_string()];
+        settings.profiles.push(profile);
+        settings
+    }
+
+    fn hold_of(settings: &AppSettings, keys: &str) -> String {
+        ProfileValues::from_settings(settings)
+            .hold_keys
+            .iter()
+            .find(|hold| crate::key_sides::identical_press(&hold.shortcut, keys))
+            .map(|hold| hold.id.clone())
+            .unwrap_or_else(|| panic!("a hold shortcut on {keys}"))
+    }
+
+    #[test]
+    fn a_key_held_while_the_profile_changes_ends_as_what_it_means_in_the_new_one() {
+        // The user's keys in Mail: `hold_space` is Space there, with
+        // post-processing and " {Enter}", and ⌃Space holds as
+        // `hold_ctrl_space`. ⌃Space held in the profile in use, let go of
+        // in Mail: the end is Mail's ⌃Space, not Mail's `hold_space`.
+        let users = crate::workflow::tests::users_keys::users_keys();
+        let settings = keys_apart(users.hold_keys.clone(), "ctrl+space");
+        let held = hold_of(&settings, "ctrl+space");
+        let there = users
+            .hold_keys
+            .iter()
+            .find(|hold| crate::key_sides::identical_press(&hold.shortcut, "ctrl+space"))
+            .map(|hold| hold.id.clone())
+            .expect("the user holds on ctrl+space");
+        assert!(
+            users.hold_keys.iter().any(|hold| hold.id == held),
+            "the case needs Mail to have an end of the same id on another key"
+        );
+        let current = CurrentDictation::default();
+        let settled = settle_at_end(
+            &settings,
+            &current,
+            Some(MAIL),
+            &RecordingSurface::default(),
+            &|_| {},
+            &EndChoice::Held(held),
+        );
+        assert_eq!(settled.end, EndChoice::Held(there));
+        assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
+    }
+
+    #[test]
+    fn a_key_held_that_means_nothing_in_the_new_profile_ends_in_the_profile_it_began_in() {
+        // Mail holds on Space and starts on F5: ⌃Space means nothing there. Its release
+        // ends the recording all the same, with the end of the profile it
+        // began in, and the dictation stays there.
+        let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
+        space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
+        assert!(!space.is_empty());
+        let settings = keys_apart(space, "f5");
+        let held = hold_of(&settings, "ctrl+space");
+        let current = CurrentDictation::default();
+        let surface = RecordingSurface::default();
+        let settled = settle_at_end(
+            &settings,
+            &current,
+            Some(MAIL),
+            &surface,
+            &|_| panic!("nothing loads"),
+            &EndChoice::Held(held.clone()),
+        );
+        assert_eq!(
+            settled,
+            Settled {
+                transcription_differs: false,
+                end: EndChoice::Held(held),
+            }
+        );
+        assert_eq!(current.own(), None, "the profile in use stays");
+        assert!(surface.take().is_empty(), "the pills keep their profile");
     }
 }

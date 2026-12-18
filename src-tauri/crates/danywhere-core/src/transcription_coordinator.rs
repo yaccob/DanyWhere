@@ -31,13 +31,6 @@ pub enum RecordingPhase {
     StartFailed,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum PttAction {
-    Passthrough,
-    DeferRelease,
-    CancelRelease,
-}
-
 /// DanyWhere: how a press drives a recording, from the lists its
 /// combination is in (`start_keys::Roles`; user, 2026-11-26). Handy's three
 /// activation modes, now one per press instead of one per profile.
@@ -92,6 +85,7 @@ impl Press {
 /// press can cancel it (#1539). When the grace elapses the hold is resolved
 /// by [`CoordinatorState::finish_hold`] (recording) or
 /// [`CoordinatorState::finish_pending_hold`] (press remembered while busy).
+#[cfg_attr(test, derive(Clone))]
 struct PendingRelease {
     binding_id: String,
     hotkey_string: String,
@@ -114,6 +108,7 @@ struct PendingRelease {
 /// previous transcription. Toggle-style triggers (SIGUSR2, CLI flags, some
 /// pedal setups) flip state on every edge, so dropping a busy press desyncs
 /// the parity: the next edge starts a recording nobody will ever stop.
+#[cfg_attr(test, derive(Clone))]
 struct PendingPress {
     binding_id: String,
     hotkey_string: String,
@@ -156,6 +151,7 @@ enum Remembered {
 }
 
 /// Bookkeeping for the key press that started the current recording.
+#[cfg_attr(test, derive(Clone))]
 struct Hold {
     pressed_at: Instant,
     /// Recording outlives the key: the next press stops it, releases are
@@ -168,50 +164,15 @@ struct Hold {
     /// ([`TapThroughPhase::Pressed`]): only the microphone runs, nothing
     /// shows, until the hold is reported.
     secret: bool,
-}
-
-/// What to do with an input that arrives while the pipeline is busy
-/// (`Stage::Processing`). `remembered` is the press for the same binding
-/// already waiting for the pipeline to drain, if any.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BusyAction {
-    /// Ignore the input entirely.
-    Ignore,
-    /// Remember the press; start recording when the pipeline finishes.
-    Remember,
-    /// This press cancels a previously remembered press: two presses during
-    /// one busy window net to no-op, exactly as a press stops a locked
-    /// session once recording.
-    Forget,
-}
-
-fn classify_busy_input(
-    is_pressed: bool,
-    mode: PressMode,
-    remembered: Option<Remembered>,
-) -> BusyAction {
-    use PressMode::*;
-    match (mode, is_pressed, remembered) {
-        // Tap: presses alternate remember/forget to preserve parity.
-        (Tap, true, Some(_)) => BusyAction::Forget,
-        (Tap, true, None) => BusyAction::Remember,
-        // A tap ignores releases.
-        (Tap, false, _) => BusyAction::Ignore,
-        // Hold modes: a press while busy means the user is holding the key —
-        // start as soon as the pipeline drains. A press on a queued tap stops
-        // it (parity); a press while the key is already down is a repeat.
-        (Hold | Auto, true, None) => BusyAction::Remember,
-        (Hold | Auto, true, Some(Remembered::Locked)) => BusyAction::Forget,
-        (Hold | Auto, true, Some(Remembered::Held)) => BusyAction::Ignore,
-        // Releases of a held pending press are deferred by the grace window
-        // before reaching here and resolved by `finish_pending_hold`; any
-        // other release (no press remembered, or already locked) is noise.
-        (Hold | Auto, false, _) => BusyAction::Ignore,
-    }
+    /// DanyWhere: the combination of the press, as stored: the key that
+    /// holds the recording, whichever binding its edges come under once
+    /// the profile changed ([`CoordinatorState::held_key_binding`]).
+    keys: String,
 }
 
 /// Pipeline lifecycle.
 #[derive(Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(Clone))]
 enum Stage {
     Idle,
     Recording(String), // binding_id
@@ -223,31 +184,6 @@ enum Stage {
     /// as a recording ends, and its press's release can end it too.
     Instruction(String),
     Processing,
-}
-
-/// DanyWhere: the instruction key's press that switched the recording to
-/// its instruction.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct InstructionPress {
-    /// The instruction key's id (`instruction_keys`).
-    id: String,
-    pressed_at: Instant,
-    /// Tapped (released before `threshold`): an end shortcut sends the
-    /// dictation; its next release means nothing.
-    locked: bool,
-    /// The start or hold shortcut binding it came as, when it has exactly
-    /// that one's combination (`start_keys::Roles::instruction`); `None`
-    /// for its own binding (`instruction_key:<id>`).
-    via: Option<String>,
-    /// Held at least this long, its release sends the dictation with the
-    /// instruction key's values.
-    threshold: Duration,
-    /// When `via`'s key went up, while that release waits out
-    /// `RELEASE_GRACE` (X11 repeats a held key as release/press pairs,
-    /// #1539; Linux reaches the instruction only this way, user,
-    /// 2026-11-28): a press of `via` within it was a repeat and takes it
-    /// back, else [`CoordinatorState::on_grace_expired`] resolves it.
-    released_at: Option<Instant>,
 }
 
 /// A keyboard/signal edge for a start or hold shortcut.
@@ -271,8 +207,8 @@ struct InputEvent {
     /// a hold and the just-started recording stops with zero samples
     /// (#2089). The loop passes this as the `now` of `on_input`.
     received_at: Instant,
-    /// DanyWhere: what the pressed combination is in the profile that
-    /// applies now (`start_keys::roles_now`), filled in by the coordinator
+    /// DanyWhere: what the pressed combination is in the workflow of the
+    /// profile that applies now (`workflow::roles`), filled in by the coordinator
     /// thread for a key's press: its start, hold and end shortcut.
     roles: Roles,
 }
@@ -422,40 +358,13 @@ enum Command {
     /// when it was observed, as a key's edge is.
     InstructionKey {
         instruction_id: String,
+        /// Its combination as stored (`hotkey_string`): the key, not the
+        /// id, tells the key that cut from another one (A239, 4).
+        key: String,
         is_pressed: bool,
         hold_threshold: Duration,
         received_at: Instant,
     },
-}
-
-/// Decide whether a key-up should be deferred (so auto-repeat can cancel it)
-/// or a key-down cancels a deferred release. `hold_to_talk` is whether a
-/// release currently ends the session: true for an unlocked session that
-/// holds, false for a tap and a locked session. `held_binding` is the
-/// binding whose key we believe is down — the one recording, or the one
-/// remembered while the pipeline is busy.
-fn classify_ptt_event(
-    pending_release_binding: Option<&str>,
-    is_pressed: bool,
-    hold_to_talk: bool,
-    binding_id: &str,
-    held_binding: Option<&str>,
-) -> PttAction {
-    if !hold_to_talk {
-        return PttAction::Passthrough;
-    }
-
-    if is_pressed {
-        if pending_release_binding == Some(binding_id) {
-            PttAction::CancelRelease
-        } else {
-            PttAction::Passthrough
-        }
-    } else if held_binding == Some(binding_id) && pending_release_binding.is_none() {
-        PttAction::DeferRelease
-    } else {
-        PttAction::Passthrough
-    }
 }
 
 /// Pure lifecycle state machine: owns every transition decision (release
@@ -484,6 +393,7 @@ fn classify_ptt_event(
 /// its own, so the release of the key that holds the recording does nothing
 /// then; once it was tapped, that release sends the dictation as that key's
 /// end; Escape drops everything.
+#[cfg_attr(test, derive(Clone))]
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
@@ -505,6 +415,8 @@ struct CoordinatorState {
     /// DanyWhere: the hold shortcut whose tap-through press an update's
     /// install held off: told only once it turns out a hold.
     secret_held: Option<String>,
+    /// DanyWhere: the run of the workflow beside it ([`follow`]).
+    follow: follow::Follow,
 }
 
 impl CoordinatorState {
@@ -521,6 +433,7 @@ impl CoordinatorState {
             inserting: 0,
             inserting_cancelled: false,
             secret_held: None,
+            follow: follow::Follow::default(),
         }
     }
 
@@ -550,148 +463,6 @@ impl CoordinatorState {
             Stage::Recording(id) | Stage::Instruction(id) => Some(id.as_str()),
             Stage::Idle | Stage::Processing => None,
         }
-    }
-
-    /// DanyWhere: an edge of instruction key `instruction_id`, registered as
-    /// its own binding (`instruction_key:<id>`, only during a recording).
-    /// A press during a recording goes on to the instruction; once only,
-    /// another press means nothing. Its release from `threshold` on sends
-    /// the dictation with the instruction key's values; a shorter one locks
-    /// the instruction until an end shortcut sends it. Nothing while idle
-    /// or transcribing.
-    fn on_instruction_key(
-        &mut self,
-        instruction_id: &str,
-        is_pressed: bool,
-        now: Instant,
-        threshold: Duration,
-    ) -> Option<Effect> {
-        if is_pressed {
-            self.begin_instruction(instruction_id, None, now, threshold)
-        } else {
-            self.instruction_released(instruction_id, None, now)
-        }
-    }
-
-    /// DanyWhere: an instruction key was pressed (as its own binding, or as
-    /// start or hold shortcut binding `via`): from a recording of its text
-    /// on to its instruction; nothing in any other stage.
-    fn begin_instruction(
-        &mut self,
-        instruction_id: &str,
-        via: Option<String>,
-        now: Instant,
-        threshold: Duration,
-    ) -> Option<Effect> {
-        let Stage::Recording(binding_id) = &self.stage else {
-            debug!("Instruction key '{instruction_id}' ignored: no recording of a text");
-            return None;
-        };
-        let binding_id = binding_id.clone();
-        self.stage = Stage::Instruction(binding_id.clone());
-        self.instruction = Some(InstructionPress {
-            id: instruction_id.to_string(),
-            pressed_at: now,
-            locked: false,
-            via,
-            threshold,
-            released_at: None,
-        });
-        Some(Effect::BeginInstruction {
-            binding_id,
-            instruction_id: instruction_id.to_string(),
-            pressed_at: now,
-        })
-    }
-
-    /// DanyWhere: the key that switched to the instruction (`via`, see
-    /// [`InstructionPress::via`]) came up: held long enough, the dictation
-    /// is sent with its values ([`EndChoice::Instruction`]); a tap locks
-    /// the instruction. A release of another key, or after the lock, means
-    /// nothing.
-    fn instruction_released(
-        &mut self,
-        instruction_id: &str,
-        via: Option<&str>,
-        now: Instant,
-    ) -> Option<Effect> {
-        let Stage::Instruction(binding_id) = &self.stage else {
-            return None;
-        };
-        let binding_id = binding_id.clone();
-        let press = self
-            .instruction
-            .as_mut()
-            .filter(|press| press.id == instruction_id && press.via.as_deref() == via)?;
-        if press.locked {
-            return None;
-        }
-        let held = now.saturating_duration_since(press.pressed_at);
-        if held < press.threshold {
-            debug!("Instruction key '{instruction_id}' tapped ({held:?}): an end shortcut sends");
-            press.locked = true;
-            return None;
-        }
-        // A key-up still in its grace window belongs to this recording.
-        self.pending_release = None;
-        Some(self.begin_processing_with(
-            binding_id,
-            "instruction-key".to_string(),
-            EndChoice::Instruction(instruction_id.to_string()),
-        ))
-    }
-
-    /// DanyWhere: whether the recording was cut for its instruction
-    /// (`app_ports::dictation_flow::begin_instruction`). Not cut, it stays
-    /// a recording of its text, as before the press.
-    fn on_instruction_result(&mut self, began: bool) {
-        if began {
-            return;
-        }
-        if let Stage::Instruction(binding_id) = &self.stage {
-            debug!("The recording of '{binding_id}' was not cut; it records its text on");
-            self.stage = Stage::Recording(binding_id.clone());
-            self.instruction = None;
-        }
-    }
-
-    /// DanyWhere: an instruction key is down: it switched the recording to
-    /// its instruction and has not come up since (not locked by a tap).
-    fn instruction_key_down(&self) -> bool {
-        matches!(self.stage, Stage::Instruction(_))
-            && self.instruction.as_ref().is_some_and(|press| !press.locked)
-    }
-
-    /// Deadline of the deferred release, if any — drives `recv_timeout`.
-    /// DanyWhere: the earlier one of it and that of a start or hold
-    /// shortcut's release that would end the instruction
-    /// ([`InstructionPress::released_at`]).
-    fn grace_deadline(&self) -> Option<Instant> {
-        let pending = self.pending_release.as_ref().map(|p| p.deadline);
-        match (pending, self.instruction_release_deadline()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
-    }
-
-    /// DanyWhere: when the release of the start or hold shortcut binding the
-    /// instruction key came as is resolved, while it waits out its grace.
-    fn instruction_release_deadline(&self) -> Option<Instant> {
-        self.instruction
-            .as_ref()
-            .and_then(|press| press.released_at)
-            .map(|released_at| released_at + RELEASE_GRACE)
-    }
-
-    /// DanyWhere: the waiting release of the start or hold shortcut binding
-    /// the instruction key came as, resolved as that release
-    /// ([`CoordinatorState::instruction_released`], measured to the key-up).
-    fn on_instruction_grace_expired(&mut self) -> Option<Effect> {
-        let press = self.instruction.as_mut()?;
-        let released_at = press.released_at.take()?;
-        let id = press.id.clone();
-        let via = press.via.clone();
-        self.instruction_released(&id, via.as_deref(), released_at)
     }
 
     /// Whether the current session (recording, or remembered for the drain)
@@ -735,7 +506,10 @@ impl CoordinatorState {
         mode.is_some_and(|mode| mode != PressMode::Tap)
     }
 
-    fn on_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
+    fn on_input(&mut self, mut input: InputEvent, now: Instant) -> Option<Effect> {
+        if let Some(binding_id) = self.held_key_binding(&input) {
+            input.binding_id = binding_id;
+        }
         // DanyWhere: a press of the start or hold shortcut binding the
         // instruction key came as, while its release waits out the grace:
         // that release was an X11 repeat's, the key is still held.
@@ -744,6 +518,7 @@ impl CoordinatorState {
                 press.released_at.is_some() && press.via.as_deref() == Some(&input.binding_id)
             }) {
                 press.released_at = None;
+                self.follow_repeat();
                 return None;
             }
         }
@@ -798,6 +573,7 @@ impl CoordinatorState {
             }
             self.last_press = Some(now);
         }
+        self.follow_input(&input, now);
 
         let press = input.press();
 
@@ -862,6 +638,11 @@ impl CoordinatorState {
             return None;
         }
 
+        // DanyWhere: a press during a recording is what the workflow's run
+        // decided ([`follow`]); the rules below only where it doesn't rule.
+        if let Some(effect) = self.press_as_ruled(&input, now) {
+            return effect;
+        }
         if input.is_pressed {
             match &self.stage {
                 Stage::Idle => {
@@ -872,10 +653,19 @@ impl CoordinatorState {
                         );
                         return None;
                     };
+                    // DanyWhere: whether it starts, and under which
+                    // binding, is the workflow's run's ([`follow`]).
+                    let Some(binding_id) = self.follow.starts(false, &input.binding_id) else {
+                        debug!(
+                            "Ignoring press for '{}': it starts nothing",
+                            input.binding_id
+                        );
+                        return None;
+                    };
                     // A tap never ends on a release: locked from the start.
                     let locked = press.mode == PressMode::Tap;
                     return Some(self.begin_recording(
-                        input.binding_id,
+                        binding_id,
                         input.hotkey_string,
                         now,
                         locked,
@@ -905,6 +695,7 @@ impl CoordinatorState {
                     let instruction_id = input.roles.instruction.unwrap_or_default();
                     return self.begin_instruction(
                         &instruction_id,
+                        &input.hotkey_string,
                         Some(input.binding_id),
                         now,
                         input.hold_threshold,
@@ -924,7 +715,9 @@ impl CoordinatorState {
                 }
                 Stage::Recording(id) | Stage::Instruction(id) => {
                     let end = match (input.roles.end, input.external) {
-                        (_, Some(end)) => end,
+                        // The app read a command's end in the profile in use
+                        // now: said in the ids of the one it began in.
+                        (_, Some(end)) => self.follow.end_as_begun(end),
                         (Some(end_id), None) => EndChoice::Key(end_id),
                         // DanyWhere: while another app holds the keys and
                         // an end shortcut doesn't get through, a start
@@ -961,6 +754,9 @@ impl CoordinatorState {
         } else if hold_to_talk && self.recording_binding() == Some(input.binding_id.as_str()) {
             // A release that was not deferred (one is already pending for this
             // binding): resolve it immediately rather than dropping it.
+            if let Some(effect) = self.release_as_ruled(&input.binding_id, &input.hotkey_string) {
+                return effect;
+            }
             let instruction_key_down = self.instruction_key_down();
             return self.finish_hold(
                 input.binding_id,
@@ -990,14 +786,22 @@ impl CoordinatorState {
         }
         let pending = self.pending_release.take()?;
         match &self.stage {
-            Stage::Recording(id) | Stage::Instruction(id) if *id == pending.binding_id => self
-                .finish_hold(
+            Stage::Recording(id) | Stage::Instruction(id) if *id == pending.binding_id => {
+                self.follow
+                    .release(&pending.hotkey_string, pending.released_at);
+                if let Some(effect) =
+                    self.release_as_ruled(&pending.binding_id, &pending.hotkey_string)
+                {
+                    return effect;
+                }
+                self.finish_hold(
                     pending.binding_id,
                     pending.hotkey_string,
                     pending.released_at,
                     pending.hold_threshold,
                     pending.instruction_key_down,
-                ),
+                )
+            }
             Stage::Processing => {
                 self.finish_pending_hold(&pending);
                 None
@@ -1096,6 +900,7 @@ impl CoordinatorState {
     /// or nothing. A recording is dropped and the machine is idle; while
     /// processing it stays busy until the flow ends.
     fn on_cancel(&mut self) -> Effect {
+        self.follow.rest();
         self.pending_release = None;
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
@@ -1141,6 +946,7 @@ impl CoordinatorState {
     /// one as a press of its own key would (`start_keys::end_as_press`).
     fn on_finish_as(&mut self, end: Option<EndChoice>) -> Option<Effect> {
         let binding_id = self.recording_binding()?.to_string();
+        self.follow.rest();
         // A key-up still in its grace window belongs to this recording.
         self.pending_release = None;
         let end = end
@@ -1157,6 +963,7 @@ impl CoordinatorState {
         if self.stage != Stage::Idle {
             return None;
         }
+        self.follow.lose();
         Some(self.begin_recording(
             binding_id,
             "insert-service".to_string(),
@@ -1170,14 +977,22 @@ impl CoordinatorState {
     /// recording however it was started, held or locked, with that end.
     /// Nothing while idle or transcribing.
     fn on_end_key(&mut self, end_id: &str) -> Option<Effect> {
+        let origin = crate::workflow::Origin::Ends(EndChoice::Key(end_id.to_string()));
+        self.follow.entry_key(&origin, true, Instant::now());
         let binding_id = self.recording_binding()?.to_string();
+        // DanyWhere: the end is the one the workflow's run decided
+        // ([`follow`]), the shortcut's own where it doesn't rule.
+        let end = match self.follow.ruled_end() {
+            Some(Some(end)) => end,
+            Some(None) => {
+                debug!("End shortcut '{end_id}' ends nothing here");
+                return None;
+            }
+            None => EndChoice::Key(end_id.to_string()),
+        };
         // A key-up still in its grace window belongs to this recording.
         self.pending_release = None;
-        Some(self.begin_processing_with(
-            binding_id,
-            "end-key".to_string(),
-            EndChoice::Key(end_id.to_string()),
-        ))
+        Some(self.begin_processing_with(binding_id, "end-key".to_string(), end))
     }
 
     /// DanyWhere: the flow went on to `step`; it means something only
@@ -1237,6 +1052,7 @@ impl CoordinatorState {
         if !started && matches!(&self.stage, Stage::Recording(id) if id == binding_id) {
             self.stage = Stage::Idle;
             self.hold = None;
+            self.follow.rest();
         }
     }
 
@@ -1257,6 +1073,7 @@ impl CoordinatorState {
             locked,
             press,
             secret: false,
+            keys: hotkey_string.clone(),
         });
         Effect::Start {
             binding_id,
@@ -1508,12 +1325,14 @@ impl TranscriptionCoordinator {
     pub fn send_instruction_key(
         &self,
         instruction_id: &str,
+        key: &str,
         is_pressed: bool,
         hold_threshold: Duration,
         at: Instant,
     ) {
         let command = Command::InstructionKey {
             instruction_id: instruction_id.to_string(),
+            key: key.to_string(),
             is_pressed,
             hold_threshold,
             received_at: at,
@@ -1567,8 +1386,8 @@ pub trait EffectRunner: Send + 'static {
     /// recorder, cut a transcription short, hide what shows. Nothing else
     /// cleans up beside it.
     fn cancel(&mut self, cancelling: &Cancelling);
-    /// What the combination registered as `binding_id` is in the profile
-    /// that applies now (`start_keys::roles_now`).
+    /// What the combination registered as `binding_id` is in the workflow
+    /// of the profile that applies now (`workflow::roles`).
     fn roles(&mut self, binding_id: &str) -> Roles;
     /// A running recording was cancelled (Escape) or discarded: no stop
     /// follows, so its dictation ends here, and with it its own hold on
@@ -1587,6 +1406,18 @@ pub trait EffectRunner: Send + 'static {
     ) -> bool {
         false
     }
+    /// DanyWhere: the recording was cut to its instruction by the press of
+    /// instruction key `instruction_id` as its own binding: its release
+    /// sends the dictation, so it holds the recording
+    /// (`app_profiles::HeldKey`, A239, 4).
+    fn instruction_key_holds(&mut self, _instruction_id: &str) {}
+    /// DanyWhere: the instruction key told by
+    /// [`EffectRunner::instruction_key_holds`] no longer holds the
+    /// recording: tapped, it locked the instruction, and its release means
+    /// nothing any more, as a tapped start or hold shortcut's
+    /// (`app_profiles::HeldKey::instruction_let_go`). Also told where the
+    /// instruction ended or went, which lets go of every key anyway.
+    fn instruction_key_let_go(&mut self) {}
     /// DanyWhere: handling a command panicked; the take it was about is
     /// dropped and the coordinator takes the next command as if idle. The
     /// app tells the user (`NoticeCode::DictationInterrupted`).
@@ -1612,6 +1443,13 @@ pub trait EffectRunner: Send + 'static {
     /// says why. A hold shortcut's tap-through press is told only once it
     /// turns out a hold, never for a tap.
     fn start_held(&mut self, _binding_id: &str) {}
+
+    /// DanyWhere: the workflow of the profile whose keys apply now, kept
+    /// since the last change of the settings (`workflow::KeptWorkflows`);
+    /// the run beside the coordinator follows it ([`follow`]).
+    fn workflow(&mut self) -> Option<std::sync::Arc<crate::workflow::Kept>> {
+        None
+    }
 }
 
 /// DanyWhere: what the coordinator thread waited for. One exists at a
@@ -1630,6 +1468,19 @@ fn handle_step(
     reported: &mut Reported,
     step: Step,
 ) {
+    // DanyWhere: the run beside the coordinator follows the workflow of
+    // the profile whose keys apply now, asked at a key's edge only.
+    let edge_at = match &step {
+        Step::Command(Command::Input(input) | Command::TapThrough { input, .. }) => {
+            Some(input.received_at)
+        }
+        Step::Command(Command::InstructionKey { received_at, .. }) => Some(*received_at),
+        Step::Command(Command::EndKey { .. }) => Some(Instant::now()),
+        _ => None,
+    };
+    if let Some(at) = edge_at {
+        state.follow.offer_at(runner.workflow(), Some(at));
+    }
     let cmd = match step {
         Step::Command(cmd) => cmd,
         Step::GraceExpired => {
@@ -1641,11 +1492,13 @@ fn handle_step(
                 runner.phase(RecordingPhase::Locked);
                 tell_tapped(runner, state);
             }
+            state.settle_follow();
             publish_phase(runner, state, reported);
             return;
         }
     };
     let was_locked = state.is_recording_locked();
+    let instruction_key_held = state.instruction_key_holding().is_some();
     match cmd {
         Command::Input(mut input) => {
             // Hold durations are measured edge-to-edge via the
@@ -1700,13 +1553,18 @@ fn handle_step(
         },
         Command::InstructionKey {
             instruction_id,
+            key,
             is_pressed,
             hold_threshold,
             received_at,
         } => {
-            if let Some(effect) =
-                state.on_instruction_key(&instruction_id, is_pressed, received_at, hold_threshold)
-            {
+            if let Some(effect) = state.on_instruction_key(
+                &instruction_id,
+                &key,
+                is_pressed,
+                received_at,
+                hold_threshold,
+            ) {
                 run_effect(runner, state, reported, effect);
             }
         }
@@ -1715,6 +1573,10 @@ fn handle_step(
         runner.phase(RecordingPhase::Locked);
         tell_tapped(runner, state);
     }
+    if instruction_key_held && state.instruction_key_holding().is_none() {
+        runner.instruction_key_let_go();
+    }
+    state.settle_follow();
     publish_phase(runner, state, reported);
 }
 
@@ -1825,6 +1687,7 @@ fn run_effect(
     reported: &mut Reported,
     effect: Effect,
 ) {
+    state.follow.saw(&effect);
     match effect {
         Effect::Start {
             binding_id,
@@ -1870,6 +1733,9 @@ fn run_effect(
         } => {
             let began = runner.begin_instruction(&binding_id, &instruction_id, pressed_at);
             state.on_instruction_result(began);
+            if let Some(id) = state.instruction_key_holding() {
+                runner.instruction_key_holds(&id);
+            }
         }
         Effect::StartSecret {
             binding_id,
@@ -1914,6 +1780,11 @@ fn run_effect(
     }
 }
 
+mod classify;
+use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
+mod follow;
+mod instruction;
+use instruction::InstructionPress;
 mod phase;
 pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange};
 

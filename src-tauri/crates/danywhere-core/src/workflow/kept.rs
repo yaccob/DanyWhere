@@ -1,0 +1,172 @@
+//! The workflows the lists make, worked out at a change of the settings
+//! and kept, so that a press never waits for one: `shortcut::profile_sync`
+//! asks for the workflow of the profile that applies now at a recording's
+//! start and end, and finds it here.
+//!
+//! A workflow is kept by what it is made from: the profile's values, the
+//! hold time, the system and the keyboard library. [`KeptWorkflows::work_out`]
+//! makes those of the defaults and of every profile after each stored change
+//! of the settings (and at the app's start); [`KeptWorkflows::of`] gives the
+//! one asked for, and makes it then only where nobody did before (the log
+//! says so).
+//!
+//! A workflow with an error never runs ([`Kept::runs`]): whoever asks gets
+//! it all the same, with that word, and goes the way it has for that case.
+
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use super::checks::{check, errors, CheckContext};
+use super::from_lists::{from_lists, Made};
+use crate::append_text::KeyPlatform;
+use crate::profiles::ProfileValues;
+use crate::settings::{AppSettings, KeyboardImplementation};
+
+/// At most this many workflows are kept; the oldest goes first.
+const MOST: usize = 64;
+
+/// A workflow worked out, and whether it may run.
+#[derive(Debug)]
+pub struct Kept {
+    pub made: Made,
+    /// No check finds an error in it.
+    pub runs: bool,
+    /// What a press of each start or hold binding it starts under is
+    /// ([`super::roles::all`]), worked out with it, so that a press only
+    /// looks it up.
+    pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
+    /// The values it was made from: what an end's id means in them
+    /// (`end_keys::as_begun`).
+    pub values: ProfileValues,
+}
+
+/// The workflows worked out so far, newest last.
+#[derive(Debug, Default)]
+pub struct KeptWorkflows {
+    kept: Mutex<Vec<(u64, Arc<Kept>)>>,
+}
+
+/// What a workflow is made from, as one number.
+fn key_of(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    serde_json::to_string(values)
+        .unwrap_or_default()
+        .hash(&mut hasher);
+    hold_ms.hash(&mut hasher);
+    format!("{platform:?} {library:?}").hash(&mut hasher);
+    hasher.finish()
+}
+
+/// The workflow `values` make, with whether it may run.
+pub fn make(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Kept {
+    let made = from_lists(values, hold_ms, platform, library);
+    let problems = check(&made.workflow, &CheckContext::new(platform, library));
+    let found = errors(&problems);
+    if !found.is_empty() {
+        log::error!(
+            "The workflow of the keys has errors and doesn't run: {:?}",
+            found
+                .iter()
+                .map(|problem| problem.code())
+                .collect::<Vec<_>>()
+        );
+    }
+    let runs = found.is_empty();
+    let roles = super::roles::all(&made);
+    Kept {
+        made,
+        runs,
+        roles,
+        values: values.clone(),
+    }
+}
+
+impl KeptWorkflows {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn find(&self, key: u64) -> Option<Arc<Kept>> {
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.iter()
+            .find(|(other, _)| *other == key)
+            .map(|(_, kept)| Arc::clone(kept))
+    }
+
+    fn keep(&self, key: u64, workflow: Arc<Kept>) {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.retain(|(other, _)| *other != key);
+        kept.push((key, workflow));
+        if kept.len() > MOST {
+            let over = kept.len() - MOST;
+            kept.drain(..over);
+        }
+    }
+
+    /// The workflow of `settings_now` (the settings with the values of the
+    /// profile that applies now) on `platform` with `library`: the one kept,
+    /// else made now.
+    pub fn of(
+        &self,
+        settings_now: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Arc<Kept> {
+        let values = ProfileValues::from_settings(settings_now);
+        let key = key_of(&values, settings_now.hold_threshold_ms, platform, library);
+        if let Some(kept) = self.find(key) {
+            return kept;
+        }
+        let started = Instant::now();
+        let kept = Arc::new(make(
+            &values,
+            settings_now.hold_threshold_ms,
+            platform,
+            library,
+        ));
+        log::debug!(
+            "The workflow of the keys wasn't worked out yet; took {:.1} ms",
+            started.elapsed().as_secs_f64() * 1000.0
+        );
+        self.keep(key, Arc::clone(&kept));
+        kept
+    }
+
+    /// Works out the workflows of `settings`' defaults and of each of its
+    /// profiles on `platform` with each of `libraries`, those not kept yet;
+    /// returns how long it took.
+    pub fn work_out(
+        &self,
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        libraries: &[KeyboardImplementation],
+    ) -> Duration {
+        let started = Instant::now();
+        let layers = std::iter::once(None).chain(settings.profiles.iter().map(Some));
+        for profile in layers {
+            let now =
+                crate::app_profiles::with_values(settings, profile.map(|profile| &profile.values));
+            let values = ProfileValues::from_settings(&now);
+            for &library in libraries {
+                let key = key_of(&values, now.hold_threshold_ms, platform, library);
+                if self.find(key).is_none() {
+                    let kept = make(&values, now.hold_threshold_ms, platform, library);
+                    self.keep(key, Arc::new(kept));
+                }
+            }
+        }
+        started.elapsed()
+    }
+}

@@ -1220,7 +1220,7 @@ pub fn stop_transcription(
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
         let stored = crate::settings_store::get_settings(app);
-        let transcribed_with_end_values = {
+        let settled = {
             let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
                 &stored,
                 &danywhere_platform::window_capture::SystemFrontmost,
@@ -1234,8 +1234,12 @@ pub fn stop_transcription(
                     tm.cancel_stream();
                     tm.initiate_model_load(model, true);
                 },
+                end,
             )
         };
+        // DanyWhere: a held key's end follows its key into the profile the
+        // dictation ends in (`end_keys::followed`).
+        let end = &settled.end;
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its
         // profile's settings and values, the end it ends with, whether it
@@ -1243,7 +1247,7 @@ pub fn stop_transcription(
         // generation. From the same stored settings the overlay's sign was
         // asked with at a change of profile.
         let snapshot =
-            take_dictation_snapshot(app, &stored, end, binding_id, transcribed_with_end_values);
+            take_dictation_snapshot(app, &stored, end, binding_id, settled.transcription_differs);
         let snapshot = match &instruction {
             Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
             None => snapshot,

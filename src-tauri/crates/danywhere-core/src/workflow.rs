@@ -42,6 +42,39 @@
 //! A profile follows the defaults' workflow or has a whole one of its own;
 //! it doesn't inherit exit by exit (user, 2026-12-16, question 1 a).
 //!
+//! What the app uses already: which combinations are registered during a
+//! recording (`shortcut::profile_sync` asks
+//! [`registration::recording_bindings`] of the workflow of the profile that
+//! applies now), with the workflows worked out at each stored change of the
+//! settings and kept ([`KeptWorkflows`]), so that a press never waits for
+//! one; a workflow with an error doesn't run, and the lists' keys are
+//! registered then ([`registration::list_bindings`]). A key held while the
+//! profile changes follows its key, as [`same_state`] does: it ends as
+//! what it means in the new profile (`end_keys::followed`), and where it
+//! means nothing there, the profile it began in stays until it is let go
+//! of (`app_profiles::HeldKey`).
+//! The commands from outside (`--toggle-transcription`, its signal)
+//! start and end a recording with what the workflow's exits for them stand
+//! for ([`commands::remote`], by [`Made::origins`]), the lists' only where
+//! the workflow has an error.
+//! What a press of a start or hold key is, by which the coordinator
+//! decides what it does in a recording (whether it starts, holds, which
+//! end it is and which instruction it cuts to), is read from the workflow
+//! of the profile whose keys apply now ([`roles::roles`], by playing it
+//! and by [`Made::origins`]), the lists' only where the workflow has an
+//! error.
+//! What the exits a run took come to in the coordinator's terms, the
+//! binding a recording starts under, the instruction shortcut it is cut
+//! to and the end as an `EndChoice`, says [`decide`], by the entry of the
+//! lists each such exit stands for ([`Made::origins`]); the proof's runner
+//! of the workflow carries out what it says. The coordinator holds a run of
+//! the workflow of the profile whose keys apply now (`transcription_coordinator::follow`):
+//! [`run::step`] with every key's edge and command as the coordinator takes
+//! it, the profile's change through [`same_state`], and what [`decide`] makes
+//! of its exits held against what the coordinator did, a difference said in
+//! the log (the coordinator still decides by its own rules, which the proof
+//! holds alike, at every key of every sequence).
+//!
 //! What is here, and nothing uses yet:
 //! - the types and their file form ([`Workflow`]), which keeps every field
 //!   it doesn't know, so a newer app's workflow survives an older one, and
@@ -55,28 +88,39 @@
 //! - what a circle means ([`meaning_of`]) and the same state in another
 //!   workflow ([`same_state`]), for a change of the profile during a
 //!   recording;
-//! - which combinations the system registers ([`registration`]), worked
-//!   out of the workflow;
+//! - which combinations the system registers in each circle
+//!   ([`registration`]), worked out of the workflow (only the sum of the
+//!   circles of a recording is used yet);
 //! - [`from_lists`]: the workflow today's four lists of keys, the
 //!   post-processing mode and the hold time make, per system and keyboard
 //!   library, for the defaults and each profile;
-//! - [`Workflow::merged`]: equal circles as one, numbered from rest.
+//! - [`Workflow::merged`]: equal circles as one, numbered from rest;
+//! - how an exit ends a recording in the overlay's terms
+//!   ([`ends::end_of`]), and the end a tapped start key's recording takes
+//!   at its next tap ([`ends::when_tapped`]), which is the lists'
+//!   `end_keys::expected_end` wherever that tap ends it.
 
 mod checks;
+pub mod commands;
+pub mod decide;
+pub mod ends;
 pub(crate) mod from_lists;
+mod kept;
 mod keys;
 mod meaning;
 mod merge;
 mod model;
 pub mod registration;
+pub mod roles;
 pub mod run;
 mod walk;
 
 pub use checks::{check, errors, CheckContext, Need, Phase, Problem, Severity};
 pub use from_lists::{
-    for_settings, from_lists, LayerWorkflows, ListProblem, Made, OWN_KEY_IN_SECRET_DOES_ITS_OWN,
-    SHORT_HOLD_WITH_INSTRUCTION_SENDS,
+    for_settings, from_lists, LayerWorkflows, ListProblem, Made, Origin,
+    OWN_KEY_IN_SECRET_DOES_ITS_OWN, SHORT_HOLD_WITH_INSTRUCTION_SENDS,
 };
+pub use kept::{make, Kept, KeptWorkflows};
 pub use meaning::{meaning_of, same_state, Meaning};
 pub use model::{
     Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride, RuleOverride, Step,

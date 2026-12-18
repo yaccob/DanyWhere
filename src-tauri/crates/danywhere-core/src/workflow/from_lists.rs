@@ -86,12 +86,32 @@ impl fmt::Display for ListProblem {
     }
 }
 
+/// The entry of the lists an exit stands for, by which the app still
+/// names what it starts and how it ends (`EndChoice`, until an exit's steps
+/// say all of it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Origin {
+    /// It starts a recording that runs under this binding (a start or
+    /// hold shortcut's, as `start_keys::bindings_to_register` registers it).
+    Starts { binding_id: String },
+    /// It ends a recording as this choice does.
+    Ends(EndChoice),
+    /// It cuts the recording to the spoken instruction of the instruction
+    /// shortcut of this id.
+    Instructs { id: String },
+}
+
 /// The workflow lists make, and what of them it leaves out.
 #[derive(Debug, Clone)]
 pub struct Made {
     pub workflow: Workflow,
     /// The entries left out, each with its reason, in the lists' order.
     pub left_out: Vec<ListProblem>,
+    /// What entry of the lists an exit stands for, by the exit's id: every
+    /// exit that starts a recording, ends one or cuts it to the spoken
+    /// instruction (the commands from outside among them); an exit that
+    /// only locks, shows, discards or waits stands for nothing.
+    pub origins: HashMap<String, Origin>,
 }
 
 /// The workflows of the defaults and of each profile.
@@ -130,16 +150,26 @@ pub fn for_settings(settings: &AppSettings, platform: KeyPlatform) -> LayerWorkf
 /// The workflow `values`' lists make with hold time `hold_ms` on
 /// `platform` with keyboard library `library`, its equal circles merged.
 pub fn from_lists(
-    values: &ProfileValues,
+    stored: &ProfileValues,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Made {
-    let (values, left_out) = usable(values);
-    let lists = Lists::new(&values, platform, library);
+    let (values, left_out) = usable(stored);
+    let lists = Lists {
+        stored,
+        ..Lists::new(&values, platform, library)
+    };
+    let (made, mut origins) = lists.workflow(hold_ms);
+    let (workflow, naming) = made.merged_naming();
+    let origins = naming
+        .into_iter()
+        .filter_map(|(now, before)| Some((now, origins.remove(&before)?)))
+        .collect();
     Made {
-        workflow: lists.workflow(hold_ms).merged(),
+        workflow,
         left_out,
+        origins,
     }
 }
 
@@ -268,6 +298,7 @@ struct Way {
     steps: Vec<Step>,
     pieces: Option<PiecesOverride>,
     to: State,
+    origin: Option<Origin>,
 }
 
 impl Way {
@@ -278,6 +309,7 @@ impl Way {
             steps,
             pieces: None,
             to,
+            origin: None,
         }
     }
 
@@ -288,6 +320,14 @@ impl Way {
             steps,
             pieces,
             to: State::Rest,
+            origin: None,
+        }
+    }
+
+    fn standing_for(self, origin: Origin) -> Self {
+        Self {
+            origin: Some(origin),
+            ..self
         }
     }
 }
@@ -309,6 +349,11 @@ enum PressDoes {
 
 struct Lists<'a> {
     values: &'a ProfileValues,
+    /// The lists as stored, before [`usable`] left entries out: the
+    /// commands from outside take the first start or hold shortcut,
+    /// whatever its combination (`start_keys::remote_toggle`), so a start
+    /// shortcut without one still stands for them.
+    stored: &'a ProfileValues,
     platform: KeyPlatform,
     /// Whether instruction keys cut a recording (`instruction_keys::taken`).
     instruction_taken: bool,
@@ -326,6 +371,8 @@ struct Lists<'a> {
 struct Always {
     combo: String,
     tap_through: bool,
+    /// The binding it is registered as.
+    binding_id: String,
 }
 
 impl<'a> Lists<'a> {
@@ -348,6 +395,7 @@ impl<'a> Lists<'a> {
                     Always {
                         combo: binding.current_binding,
                         tap_through: registration == KeyRegistration::TapThrough,
+                        binding_id: binding.id,
                     }
                 })
                 .collect()
@@ -390,6 +438,7 @@ impl<'a> Lists<'a> {
         }
         Self {
             values,
+            stored: values,
             platform,
             instruction_taken,
             always,
@@ -469,14 +518,20 @@ impl<'a> Lists<'a> {
     }
 
     /// The commands from outside and how each ends a recording.
-    fn commands(&self) -> Vec<(&'static str, EndKey, bool)> {
+    fn commands(&self) -> Vec<Toggle> {
         [(TOGGLE, false), (TOGGLE_POST_PROCESS, true)]
             .into_iter()
             .filter_map(|(name, post_process)| {
-                let (binding, choice) =
-                    crate::start_keys::remote_toggle(self.values, post_process)?;
-                let end = crate::end_keys::resolve(self.values, &choice, &binding);
-                Some((name, end, EndChoice::after_instruction_key(&choice)))
+                let (binding_id, choice) =
+                    crate::start_keys::remote_toggle(self.stored, post_process)?;
+                let end = crate::end_keys::resolve(self.stored, &choice, &binding_id);
+                Some(Toggle {
+                    name,
+                    end,
+                    asked: choice.after_instruction_key(),
+                    binding_id,
+                    choice,
+                })
             })
             .collect()
     }
@@ -533,10 +588,13 @@ impl<'a> Lists<'a> {
             ],
             State::Rest,
         ));
-        for (name, end, asked) in self.commands() {
-            let (mut steps, pieces) = self.end(&end, false, asked);
+        for toggle in self.commands() {
+            let (mut steps, pieces) = self.end(&toggle.end, false, toggle.asked);
             steps.insert(0, Step::of(Action::RevealRecording));
-            ways.push(Way::ending((steps, pieces), On::Command, name));
+            ways.push(
+                Way::ending((steps, pieces), On::Command, toggle.name)
+                    .standing_for(Origin::Ends(toggle.choice)),
+            );
         }
         ways
     }
@@ -574,15 +632,24 @@ impl<'a> Lists<'a> {
                 ),
                 (None, None) => continue,
             };
-            ways.push(Way::new(On::Press, combo, steps, to));
+            ways.push(
+                Way::new(On::Press, combo, steps, to).standing_for(Origin::Starts {
+                    binding_id: always.binding_id.clone(),
+                }),
+            );
         }
-        for (name, _, _) in self.commands() {
-            ways.push(Way::new(
-                On::Command,
-                name,
-                vec![Step::of(Action::StartRecording)],
-                State::Text { down: None },
-            ));
+        for toggle in self.commands() {
+            ways.push(
+                Way::new(
+                    On::Command,
+                    toggle.name,
+                    vec![Step::of(Action::StartRecording)],
+                    State::Text { down: None },
+                )
+                .standing_for(Origin::Starts {
+                    binding_id: toggle.binding_id,
+                }),
+            );
         }
         ways
     }
@@ -618,11 +685,14 @@ impl<'a> Lists<'a> {
                         down: Some(down.long()),
                     },
                 )),
-                None => ways.push(Way::ending(
-                    self.end(&self.hold_end(&down.hold_id), false, false),
-                    On::Release,
-                    &down.combo,
-                )),
+                None => ways.push(
+                    Way::ending(
+                        self.end(&self.hold_end(&down.hold_id), false, false),
+                        On::Release,
+                        &down.combo,
+                    )
+                    .standing_for(Origin::Ends(EndChoice::Held(down.hold_id.clone()))),
+                ),
             }
         }
         let held: Vec<&str> = down.iter().map(|down| down.combo.as_str()).collect();
@@ -640,19 +710,28 @@ impl<'a> Lists<'a> {
                         down: down.map(Down::in_instruction),
                         instruction: Some(InstructionDown {
                             combo: combo.clone(),
-                            id,
+                            id: id.clone(),
                             timer: true,
                         }),
                     },
-                ),
+                )
+                .standing_for(Origin::Instructs { id }),
                 PressDoes::Ends(end) => {
                     Way::ending(self.end(&end, false, false), On::Press, &combo)
+                        .standing_for(Origin::Ends(EndChoice::Key(end.id.clone())))
                 }
                 PressDoes::Nothing => Way::new(On::Press, &combo, Vec::new(), here.clone()),
             });
         }
-        for (name, end, asked) in self.commands() {
-            ways.push(Way::ending(self.end(&end, false, asked), On::Command, name));
+        for toggle in self.commands() {
+            ways.push(
+                Way::ending(
+                    self.end(&toggle.end, false, toggle.asked),
+                    On::Command,
+                    toggle.name,
+                )
+                .standing_for(Origin::Ends(toggle.choice)),
+            );
         }
         ways
     }
@@ -691,11 +770,14 @@ impl<'a> Lists<'a> {
                     },
                 ));
             } else {
-                ways.push(Way::ending(
-                    self.end(&self.instruction_end(&key.id), true, true),
-                    On::Release,
-                    &key.combo,
-                ));
+                ways.push(
+                    Way::ending(
+                        self.end(&self.instruction_end(&key.id), true, true),
+                        On::Release,
+                        &key.combo,
+                    )
+                    .standing_for(Origin::Ends(EndChoice::Instruction(key.id.clone()))),
+                );
             }
         }
         if let Some(down) = down {
@@ -736,11 +818,14 @@ impl<'a> Lists<'a> {
                         instruction: None,
                     },
                 )),
-                (None, None) => ways.push(Way::ending(
-                    self.end(&self.hold_end(&down.hold_id), true, true),
-                    On::Release,
-                    &down.combo,
-                )),
+                (None, None) => ways.push(
+                    Way::ending(
+                        self.end(&self.hold_end(&down.hold_id), true, true),
+                        On::Release,
+                        &down.combo,
+                    )
+                    .standing_for(Origin::Ends(EndChoice::Held(down.hold_id.clone()))),
+                ),
             }
         }
         let held: Vec<&str> = down
@@ -750,23 +835,29 @@ impl<'a> Lists<'a> {
             .collect();
         for (combo, does) in self.presses(&held, true) {
             ways.push(match does {
-                PressDoes::Ends(end) => Way::ending(self.end(&end, true, true), On::Press, &combo),
+                PressDoes::Ends(end) => Way::ending(self.end(&end, true, true), On::Press, &combo)
+                    .standing_for(Origin::Ends(EndChoice::Key(end.id.clone()))),
                 PressDoes::Instructs(_) | PressDoes::Nothing => {
                     Way::new(On::Press, &combo, Vec::new(), here.clone())
                 }
             });
         }
-        for (name, end, _) in self.commands() {
-            ways.push(Way::ending(self.end(&end, true, true), On::Command, name));
+        for toggle in self.commands() {
+            ways.push(
+                Way::ending(self.end(&toggle.end, true, true), On::Command, toggle.name)
+                    .standing_for(Origin::Ends(toggle.choice)),
+            );
         }
         ways
     }
 
-    /// Every state reached from rest, as a workflow before merging.
-    fn workflow(&self, hold_ms: u64) -> Workflow {
+    /// Every state reached from rest, as a workflow before merging, with
+    /// the entry of the lists each exit stands for, by its id.
+    fn workflow(&self, hold_ms: u64) -> (Workflow, HashMap<String, Origin>) {
         let mut numbers: HashMap<State, u32> = HashMap::from([(State::Rest, REST)]);
         let mut queue = VecDeque::from([State::Rest]);
         let mut workflow = Workflow::new(hold_ms);
+        let mut origins = HashMap::new();
         while let Some(state) = queue.pop_front() {
             let from = numbers[&state];
             for way in self.ways(&state) {
@@ -779,8 +870,12 @@ impl<'a> Lists<'a> {
                         nr
                     }
                 };
+                let id = format!("g{}", workflow.exits.len() + 1);
+                if let Some(origin) = way.origin {
+                    origins.insert(id.clone(), origin);
+                }
                 workflow.exits.push(Exit {
-                    id: format!("g{}", workflow.exits.len() + 1),
+                    id,
                     from,
                     on: way.on,
                     keys: way.keys,
@@ -792,23 +887,18 @@ impl<'a> Lists<'a> {
                 });
             }
         }
-        workflow
+        (workflow, origins)
     }
 }
 
-/// The steps of an end with `end`'s values in `values` on `platform`, in
-/// the instruction (`instruction`) or after a command that asks for
-/// post-processing (`asked`): for comparing the coordinator's ends with
-/// the workflow's.
-#[cfg(test)]
-pub(crate) fn end_steps(
-    values: &ProfileValues,
-    platform: KeyPlatform,
-    end: &EndKey,
-    instruction: bool,
+/// A command from outside as the lists make it (`start_keys::remote_toggle`).
+struct Toggle {
+    name: &'static str,
+    /// The binding a recording it starts runs under.
+    binding_id: String,
+    /// How it ends a recording, and with which values.
+    choice: EndChoice,
+    end: EndKey,
+    /// It asks for post-processing.
     asked: bool,
-) -> Vec<Step> {
-    Lists::new(values, platform, KeyboardImplementation::HandyKeys)
-        .end(end, instruction, asked)
-        .0
 }

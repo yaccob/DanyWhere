@@ -1104,9 +1104,26 @@ struct FakeEffects {
     phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
     /// The bindings whose recordings came to count as tapped, in order.
     taps: Arc<std::sync::Mutex<Vec<String>>>,
+    /// What the coordinator told of an instruction key that holds the
+    /// recording, in order.
+    instruction_holds: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 impl EffectRunner for FakeEffects {
+    fn instruction_key_holds(&mut self, instruction_id: &str) {
+        self.instruction_holds
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(format!("holds {instruction_id}"));
+    }
+
+    fn instruction_key_let_go(&mut self) {
+        self.instruction_holds
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push("let go".to_string());
+    }
+
     fn tapped(&mut self, binding_id: &str) {
         self.taps
             .lock()
@@ -1230,6 +1247,9 @@ struct Running {
     phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
     /// The recordings that came to count as tapped (`FakeEffects::taps`).
     taps: Arc<std::sync::Mutex<Vec<String>>>,
+    /// What was told of an instruction key that holds the recording
+    /// (`FakeEffects::instruction_holds`).
+    instruction_holds: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -1285,6 +1305,7 @@ fn running_built(
     let cancellings = Arc::new(std::sync::Mutex::new(Vec::new()));
     let phases = Arc::new(std::sync::Mutex::new(Vec::new()));
     let taps = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let instruction_holds = Arc::new(std::sync::Mutex::new(Vec::new()));
     let (open_microphone, start_gate) = if gated {
         let (open, gate) = mpsc::channel();
         (Some(open), Some(gate))
@@ -1309,6 +1330,7 @@ fn running_built(
         start_gate,
         phases: Arc::clone(&phases),
         taps: Arc::clone(&taps),
+        instruction_holds: Arc::clone(&instruction_holds),
     });
     Running {
         coordinator,
@@ -1320,6 +1342,7 @@ fn running_built(
         open_microphone,
         phases,
         taps,
+        instruction_holds,
     }
 }
 
@@ -1368,6 +1391,16 @@ impl Running {
     /// The phases the coordinator published so far, in order.
     fn phases(&self) -> Vec<DictationPhase> {
         self.phases
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// What was told of an instruction key that holds the recording, once
+    /// the coordinator's thread took what it was sent.
+    fn instruction_holds(&self) -> Vec<String> {
+        std::thread::sleep(QUIET_FOR);
+        self.instruction_holds
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
@@ -1490,10 +1523,10 @@ fn the_thread_goes_on_to_the_instruction_and_a_held_release_sends_it() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1508,12 +1541,45 @@ fn the_thread_sends_a_tapped_instruction_with_an_end_shortcut() {
     // A threshold no release reaches, however slow the machine.
     let threshold = Duration::from_secs(2);
     run.coordinator
-        .send_instruction_key("tab", true, threshold, Instant::now());
+        .send_instruction_key("tab", "tab", true, threshold, Instant::now());
     run.coordinator
-        .send_instruction_key("tab", false, threshold, Instant::now());
+        .send_instruction_key("tab", "tab", false, threshold, Instant::now());
     run.coordinator
-        .send_instruction_key("tab", true, threshold, Instant::now());
+        .send_instruction_key("tab", "tab", true, threshold, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()], "once only");
+    run.coordinator.finish_with_end_key("send");
+    assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
+}
+
+#[test]
+fn the_thread_tells_that_a_tapped_instruction_key_no_longer_holds() {
+    // A239, 4: an instruction key that cut holds the recording, so the
+    // keys stay those of the profile it began in where the one in front
+    // has none on it; tapped, it locked the instruction and holds nothing
+    // any more, as a tapped start shortcut, so the keys follow the profile
+    // in front again (`app_profiles::HeldKey::instruction_let_go`).
+    let run = running(&[], &[]);
+    run.toggle_press();
+    assert_eq!(run.next(4), locked_start());
+    let threshold = Duration::from_secs(2);
+    run.coordinator
+        .send_instruction_key("tab", "tab", true, threshold, Instant::now());
+    assert_eq!(run.next(1), vec![began_instruction()]);
+    assert_eq!(run.instruction_holds(), vec!["holds tab".to_string()]);
+    run.coordinator
+        .send_instruction_key("tab", "tab", false, threshold, Instant::now());
+    assert_eq!(
+        run.instruction_holds(),
+        vec!["holds tab".to_string(), "let go".to_string()],
+        "tapped, it holds nothing"
+    );
+    // Its next press and release, during the locked instruction, tell
+    // nothing more; an end shortcut sends.
+    run.coordinator
+        .send_instruction_key("tab", "tab", true, threshold, Instant::now());
+    run.coordinator
+        .send_instruction_key("tab", "tab", false, threshold, Instant::now());
+    assert_eq!(run.instruction_holds().len(), 2);
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
 }
@@ -1532,7 +1598,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         ]
     );
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.key(ShortcutActivation::PushToTalk, false, Duration::ZERO);
     // The grace window passes: the recording outlives its key now.
@@ -1541,7 +1607,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         vec![Did::Phase(RecordingPhase::Locked), Did::LockedChanged(true)]
     );
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1554,11 +1620,11 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     // Its release sends nothing: the recording records its text.
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
@@ -1568,9 +1634,9 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
 fn the_thread_ignores_an_instruction_key_without_a_recording() {
     let run = running(&[], &[]);
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", true, Duration::ZERO, Instant::now());
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
+        .send_instruction_key("tab", "tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
 }
 
@@ -2134,8 +2200,27 @@ mod short_hold;
 
 #[path = "update_hold_tests.rs"]
 mod update_hold;
+
+#[path = "workflow_today_tests.rs"]
+mod today;
+
+#[path = "workflow_runner_tests.rs"]
+mod runner;
+
 #[path = "workflow_tests.rs"]
 mod workflow;
+
+#[path = "workflow_proof_tests.rs"]
+mod workflow_proof;
+
+#[path = "workflow_sha256.rs"]
+mod sha;
+
+#[path = "workflow_decide_tests.rs"]
+mod workflow_decide;
+
+#[path = "main_key_tests.rs"]
+mod main_key;
 
 // ---- a recording that comes to count as tapped ----------------------------
 

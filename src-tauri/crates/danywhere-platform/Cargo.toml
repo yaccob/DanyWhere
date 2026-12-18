@@ -54,8 +54,8 @@ libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `secure_input`: the Carbon equivalent of a keyed shortcut. DanyWhere's fork
-# (tag danywhere-pin-8cc8be9d), the same commit as the app's.
-handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "8cc8be9d43ebcb726de60d7160ae185d7f7e3b43" }
+# (tag danywhere-pin-02d7c7cb), the same commit as the app's.
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "02d7c7cb1899f86502d8c548e0c8b35de79d46aa" }
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"

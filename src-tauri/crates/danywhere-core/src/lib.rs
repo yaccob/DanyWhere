@@ -112,6 +112,8 @@ pub mod local_models;
 // (2026-12-05).
 pub mod log_origin;
 pub mod machinery;
+// DanyWhere: a combination ends when its main key goes up (2026-12-16).
+pub mod main_key;
 // DanyWhere: the local model's helper's words for missing memory.
 pub mod memory_shortage;
 pub mod model_families;

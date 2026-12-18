@@ -17,7 +17,12 @@
 //! profile's), without those that have exactly a start or hold shortcut's
 //! combination: that one's press during a recording is theirs. Where that
 //! start or hold shortcut isn't registered itself
-//! (`key_combo::registration`), they are, so the press still counts. While
+//! (`key_combo::registration`), they are, so the press still counts. Which
+//! of them are registered during a recording is the workflow's of the
+//! profile that applies now (`workflow::registration::recording_bindings`,
+//! [`desired_with`]), worked out at each stored change of the settings
+//! ([`work_out_workflows`]), never at a press; the lists name the bindings.
+//! While
 //! macOS Secure Input silences handy-keys, its fallback registers the same
 //! shortcuts through the system's ([`shadows`]).
 //!
@@ -33,13 +38,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::backend::{register_all, unregister_all, ShortcutBackend};
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::registration::key_registration;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::workflow::{Kept, KeptWorkflows};
 
 /// What is registered, by binding id.
 pub type Registered = BTreeMap<String, ShortcutBinding>;
@@ -49,43 +55,90 @@ pub type Registered = BTreeMap<String, ShortcutBinding>;
 /// adds its end shortcuts. The cancel shortcut keeps its own handling
 /// (`register_cancel_shortcut`); `service_available` is
 /// `delivery::INSERT_SERVICE_AVAILABLE` (see `backend::registers_binding`).
-pub fn desired(settings_now: &AppSettings, recording: bool, service_available: bool) -> Registered {
-    desired_through(
+/// The workflow is the one `workflows` kept since the last change of the
+/// settings ([`danywhere_core::workflow::KeptWorkflows`]).
+pub fn desired(
+    settings_now: &AppSettings,
+    recording: bool,
+    service_available: bool,
+    workflows: &KeptWorkflows,
+) -> Registered {
+    let platform = KeyPlatform::current();
+    let implementation = settings_now.keyboard_implementation;
+    desired_with(
         settings_now,
         recording,
         service_available,
-        KeyPlatform::current(),
-        settings_now.keyboard_implementation,
+        platform,
+        implementation,
+        &workflows.of(settings_now, platform, implementation),
     )
 }
 
 /// What the Secure Input fallback registers through macOS's system
 /// shortcuts (Carbon) while Secure Input silences handy-keys: the shortcuts
 /// wanted now, of the profile that applies with `frontmost` in front, worked
-/// out for that way ([`desired_through`]).
+/// out for that way ([`desired_with`]).
 pub fn shadows(
     settings: &AppSettings,
     frontmost: Option<&str>,
     recording: bool,
     service_available: bool,
+    workflows: &KeptWorkflows,
 ) -> Registered {
-    desired_through(
-        &danywhere_core::app_profiles::settings_now(settings, frontmost),
+    let now = danywhere_core::app_profiles::settings_now(settings, frontmost);
+    let (platform, implementation) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
+    desired_with(
+        &now,
         recording,
         service_available,
-        KeyPlatform::Macos,
-        KeyboardImplementation::Tauri,
+        platform,
+        implementation,
+        &workflows.of(&now, platform, implementation),
     )
 }
 
-/// [`desired`] on `platform` through `implementation`. During a recording, the end
-/// shortcuts and then the instruction shortcuts, while those are taken
-/// (`instruction_keys::taken`: the profile may post-process, set up or
-/// not), last those again with each hold shortcut's
-/// modifiers, which are still down when one is pressed during a held
-/// recording (`instruction_keys::bindings_while_holding_on`); none on
-/// Linux, where an instruction shortcut works only through a start or hold
-/// shortcut with its combination, registered all along (user, 2026-11-28).
+/// The workflows the app keeps ([`work_out_workflows`]); a fresh, empty
+/// keeping where the app keeps none (a run without its setup), which works
+/// each one out when asked.
+pub fn kept_workflows(app: &AppHandle) -> std::sync::Arc<KeptWorkflows> {
+    app.try_state::<std::sync::Arc<KeptWorkflows>>()
+        .map(|kept| std::sync::Arc::clone(kept.inner()))
+        .unwrap_or_default()
+}
+
+/// Works out the workflows of the stored settings' defaults and profiles,
+/// so that a press finds them: at the app's start and after each stored
+/// change of the settings, never at a press. Logs how long it took.
+pub fn work_out_workflows(app: &AppHandle) {
+    let settings = crate::settings_store::get_settings(app);
+    let took = kept_workflows(app).work_out(
+        &settings,
+        KeyPlatform::current(),
+        &workflow_libraries(settings.keyboard_implementation),
+    );
+    log::debug!(
+        "Worked out the workflows of {} profiles and the defaults in {:.1} ms",
+        settings.profiles.len(),
+        took.as_secs_f64() * 1000.0
+    );
+}
+
+/// The ways of registering the app works out the workflows for, on this
+/// system with `implementation`: that one, and on macOS Tauri's for the
+/// Secure Input fallback ([`shadows`]).
+pub fn workflow_libraries(implementation: KeyboardImplementation) -> Vec<KeyboardImplementation> {
+    let mut libraries = vec![implementation];
+    if KeyPlatform::current() == KeyPlatform::Macos
+        && implementation != KeyboardImplementation::Tauri
+    {
+        libraries.push(KeyboardImplementation::Tauri);
+    }
+    libraries
+}
+
+/// [`desired_with`] with the workflow worked out now, for the tests.
+#[cfg(test)]
 pub fn desired_through(
     settings_now: &AppSettings,
     recording: bool,
@@ -93,73 +146,108 @@ pub fn desired_through(
     platform: KeyPlatform,
     implementation: KeyboardImplementation,
 ) -> Registered {
+    let kept = danywhere_core::workflow::make(
+        &danywhere_core::profiles::ProfileValues::from_settings(settings_now),
+        settings_now.hold_threshold_ms,
+        platform,
+        implementation,
+    );
+    desired_with(
+        settings_now,
+        recording,
+        service_available,
+        platform,
+        implementation,
+        &kept,
+    )
+}
+
+/// [`desired`] on `platform` through `implementation` with the workflow
+/// `kept` of the keys of `settings_now`: the start and hold shortcuts and the
+/// whole app's shortcuts all along, and during a recording what the
+/// workflow registers in its circles besides
+/// (`workflow::registration::recording_bindings`: the ends and the
+/// instruction keys, those also with each hold shortcut's modifiers, which
+/// are still down when one is pressed during a held recording; none on
+/// Linux, where an instruction shortcut works only through a start or hold
+/// shortcut with its combination, registered all along, user, 2026-11-28),
+/// each where no registered shortcut of the whole app or the cancel
+/// shortcut has a combination one press fires with it: those go before
+/// every key of a workflow. A workflow with an error doesn't run
+/// ([`Kept::runs`]): then every end and instruction key of the lists is
+/// registered during a recording, as before there was a workflow, so that
+/// no key is dead.
+pub fn desired_with(
+    settings_now: &AppSettings,
+    recording: bool,
+    service_available: bool,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+    kept: &Kept,
+) -> Registered {
     // The bindings the backends register at their start, as they do.
     let mut wanted: Registered = super::backend::start_bindings(settings_now, service_available)
         .into_iter()
         .map(|binding| (binding.id.clone(), binding))
         .collect();
-    if recording && platform != KeyPlatform::Linux {
-        // A start or hold shortcut that isn't registered on this way
-        // (`key_combo::registration`) takes no press, so an end or
-        // instruction shortcut with its combination is registered itself.
-        let mut taken: Vec<(String, String)> = wanted
-            .values()
-            .filter(|binding| {
-                key_registration(
-                    &binding.id,
-                    &binding.current_binding,
-                    platform,
-                    implementation,
-                )
-                .registers()
-            })
-            .chain(settings_now.bindings.get(CANCEL))
-            .map(|binding| (binding.id.clone(), keys_of(binding)))
-            .collect();
-        let mut during = danywhere_core::end_keys::bindings_to_register(&settings_now.end_keys);
-        let instruction_keys = danywhere_core::instruction_keys::taken_now(settings_now);
-        during.extend(danywhere_core::instruction_keys::bindings_to_register(
-            instruction_keys,
-        ));
-        // After every shortcut's own binding, so that one keeps its
-        // combination.
-        during.extend(danywhere_core::instruction_keys::bindings_while_holding(
-            instruction_keys,
-            &settings_now.hold_keys,
-        ));
-        for binding in during {
-            let keys = keys_of(&binding);
-            if let Some((id, _)) = taken
-                .iter()
-                .find(|(_, other)| danywhere_core::key_sides::same_press(other, &keys))
-            {
-                // One with exactly a start or hold shortcut's keys is that
-                // one's press (`start_keys::Roles`); the coordinator ends
-                // with it, or goes on to the instruction.
-                if danywhere_core::start_keys::is_dictation_binding(id)
-                    && danywhere_core::key_sides::identical_press(other_keys(&taken, id), &keys)
-                {
-                    log::debug!("{}: as {id}'s press", binding.id);
-                } else if danywhere_core::instruction_keys::is_while_holding(&binding.id) {
-                    // Not one of the user's own: the other shortcut keeps
-                    // the combination, without a warning.
-                    log::debug!(
-                        "{}: {} is {id}'s; left to it",
-                        binding.id,
-                        binding.current_binding
-                    );
-                } else {
-                    log::warn!(
-                        "{}: {} is {id}'s; not registered",
-                        binding.id,
-                        binding.current_binding
-                    );
-                }
-                continue;
+    if !recording {
+        return wanted;
+    }
+    // What takes its press before a key of the workflow: what is registered
+    // on this way of the shortcuts above (a start or hold shortcut that
+    // isn't, `key_combo::registration`, is the workflow's to place), and
+    // the cancel shortcut.
+    let mut taken: Vec<(String, String)> = wanted
+        .values()
+        .filter(|binding| {
+            key_registration(
+                &binding.id,
+                &binding.current_binding,
+                platform,
+                implementation,
+            )
+            .registers()
+        })
+        .chain(settings_now.bindings.get(CANCEL))
+        .map(|binding| (binding.id.clone(), keys_of(binding)))
+        .collect();
+    let values = danywhere_core::profiles::ProfileValues::from_settings(settings_now);
+    let during = if kept.runs {
+        danywhere_core::workflow::registration::recording_bindings(
+            &values,
+            &kept.made.workflow,
+            platform,
+            implementation,
+        )
+    } else {
+        log::error!("The workflow of the keys has errors: the lists' keys are registered");
+        danywhere_core::workflow::registration::list_bindings(&values, platform)
+    };
+    for binding in during {
+        let keys = keys_of(&binding);
+        if let Some((id, _)) = taken
+            .iter()
+            .find(|(_, other)| danywhere_core::key_sides::same_press(other, &keys))
+        {
+            if danywhere_core::instruction_keys::is_while_holding(&binding.id) {
+                // Not one of the user's own: the other shortcut keeps
+                // the combination, without a warning.
+                log::debug!(
+                    "{}: {} is {id}'s; left to it",
+                    binding.id,
+                    binding.current_binding
+                );
+            } else {
+                log::warn!(
+                    "{}: {} is {id}'s; not registered",
+                    binding.id,
+                    binding.current_binding
+                );
             }
-            taken.push((binding.id.clone(), keys));
-            wanted.insert(binding.id.clone(), binding);
+            continue;
         }
+        taken.push((binding.id.clone(), keys));
+        wanted.insert(binding.id.clone(), binding);
     }
     wanted
 }
@@ -170,15 +258,6 @@ const CANCEL: &str = "cancel";
 /// A binding's key combination, for comparing.
 fn keys_of(binding: &ShortcutBinding) -> String {
     binding.current_binding.trim().to_lowercase()
-}
-
-/// The keys `taken` holds for binding `id`.
-fn other_keys<'a>(taken: &'a [(String, String)], id: &str) -> &'a str {
-    taken
-        .iter()
-        .find(|(taken_id, _)| taken_id == id)
-        .map(|(_, keys)| keys.as_str())
-        .unwrap_or_default()
 }
 
 /// What to change to get from `registered` to `desired`: first unregister,
@@ -453,7 +532,11 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
         &settings,
         &danywhere_platform::window_capture::SystemFrontmost,
     );
-    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
+    let now = crate::app_ports::held_key::keys_settings(
+        app,
+        &settings,
+        danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref()),
+    );
     // DanyWhere: the line about a dictation as it would start now follows
     // the same application, past DanyWhere's own window
     // (`dictation_place::FrontFollowed`); told once the lock is let go.
@@ -464,6 +547,7 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
             &now,
             RECORDING.load(Ordering::SeqCst),
             danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+            &kept_workflows(app),
         ),
         frozen: crate::app_dictation_keys::released_bindings(),
         label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
@@ -883,6 +967,38 @@ mod tests {
         desired_through(s, recording, service, platform, implementation)
     }
 
+    /// A workflow with an error doesn't run: during a recording the lists'
+    /// ends and instruction keys are registered all the same, here as the
+    /// workflow of the same lists would have them, so that no key is dead.
+    #[test]
+    fn a_workflow_with_an_error_leaves_no_key_dead() {
+        let s = get_default_settings();
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            for implementation in [
+                KeyboardImplementation::HandyKeys,
+                KeyboardImplementation::Tauri,
+            ] {
+                let mut kept = danywhere_core::workflow::make(
+                    &danywhere_core::profiles::ProfileValues::from_settings(&s),
+                    s.hold_threshold_ms,
+                    platform,
+                    implementation,
+                );
+                assert!(kept.runs);
+                let running = desired_with(&s, true, true, platform, implementation, &kept);
+                // Broken: no exit leads anywhere any more.
+                kept.made.workflow.exits.clear();
+                kept.runs = false;
+                let broken = desired_with(&s, true, true, platform, implementation, &kept);
+                assert_eq!(
+                    broken.keys().collect::<Vec<_>>(),
+                    running.keys().collect::<Vec<_>>(),
+                    "{platform:?} {implementation:?}"
+                );
+            }
+        }
+    }
+
     /// A new installation's settings with the two built-in ends these tests
     /// are written against (`end_keys::with_builtin_ends`): macOS has other
     /// factory ends since 2026-11-24.
@@ -932,13 +1048,13 @@ mod tests {
     fn only_the_start_shortcuts_of_the_profile_that_applies_now_are_wanted() {
         let s = two_profiles();
         let here = danywhere_core::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
-        let wanted = desired(&here, false, true);
+        let wanted = desired(&here, false, true, &KeptWorkflows::new());
         assert_eq!(
             keys(&wanted, "start_key:start").as_deref(),
             Some("ctrl+space")
         );
         let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
-        let wanted = desired(&there, false, true);
+        let wanted = desired(&there, false, true, &KeptWorkflows::new());
         assert_eq!(
             keys(&wanted, "start_key:start").as_deref(),
             Some("option+space")
@@ -949,15 +1065,15 @@ mod tests {
     #[test]
     fn the_cancel_shortcut_keeps_its_own_handling() {
         let s = two_profiles();
-        assert!(!desired(&s, true, true).contains_key("cancel"));
+        assert!(!desired(&s, true, true, &KeptWorkflows::new()).contains_key("cancel"));
     }
 
     #[test]
     fn end_shortcuts_only_while_a_recording_runs() {
         let s = two_profiles();
         let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
-        assert!(!desired(&there, false, true).contains_key("end_key:send"));
-        let recording = desired(&there, true, true);
+        assert!(!desired(&there, false, true, &KeptWorkflows::new()).contains_key("end_key:send"));
+        let recording = desired(&there, true, true, &KeptWorkflows::new());
         if cfg!(target_os = "linux") {
             // Like Escape: no shortcuts registered only while recording.
             assert!(!recording.contains_key("end_key:send"));
@@ -969,7 +1085,7 @@ mod tests {
         }
         // The other profile has none.
         let here = danywhere_core::app_profiles::settings_now(&s, Some("com.apple.TextEdit"));
-        assert!(!desired(&here, true, true).contains_key("end_key:send"));
+        assert!(!desired(&here, true, true, &KeptWorkflows::new()).contains_key("end_key:send"));
     }
 
     #[test]
@@ -977,7 +1093,7 @@ mod tests {
         let mut s = two_profiles();
         s.profiles[0].values.end_keys = vec![send_key("option+space")];
         let there = danywhere_core::app_profiles::settings_now(&s, Some("com.microsoft.VSCode"));
-        let wanted = desired(&there, true, true);
+        let wanted = desired(&there, true, true, &KeptWorkflows::new());
         assert!(!wanted.contains_key("end_key:send"));
         assert_eq!(
             keys(&wanted, "start_key:start").as_deref(),
@@ -1174,7 +1290,7 @@ mod tests {
         use danywhere_core::app_keys::is_app_binding;
         let s = two_profiles_from_before();
         let of_the_app = |front: Option<&str>| -> Vec<(String, String)> {
-            shadows(&s, front, false, true)
+            shadows(&s, front, false, true, &KeptWorkflows::new())
                 .into_values()
                 .filter(|binding| is_app_binding(&binding.id))
                 .map(|binding| (binding.id, binding.current_binding))
@@ -1371,7 +1487,7 @@ mod tests {
     #[test]
     fn start_and_hold_shortcuts_are_taken_also_without_a_recording() {
         let (start, post) = factory_keys();
-        let wanted = desired(&variant_b(), false, true);
+        let wanted = desired(&variant_b(), false, true, &KeptWorkflows::new());
         assert_eq!(keys(&wanted, "start_key:start").as_deref(), Some(start));
         assert_eq!(
             keys(&wanted, "hold_key:hold_no_space").as_deref(),
@@ -1398,7 +1514,7 @@ mod tests {
             end("on_post", post),
             end("send", "ctrl+enter"),
         ];
-        let recording = desired(&s, true, true);
+        let recording = desired(&s, true, true, &KeptWorkflows::new());
         assert!(!recording.contains_key("end_key:on_start"));
         assert!(!recording.contains_key("end_key:on_post"));
         assert_eq!(
@@ -1454,8 +1570,11 @@ mod tests {
     #[test]
     fn under_secure_input_every_end_shortcut_is_taken_during_a_recording_only() {
         let s = ends_that_are_holds_too();
-        assert_eq!(own_ends(&shadows(&s, None, true, true)), ALL_FOUR);
-        assert!(own_ends(&shadows(&s, None, false, true)).is_empty());
+        assert_eq!(
+            own_ends(&shadows(&s, None, true, true, &KeptWorkflows::new())),
+            ALL_FOUR
+        );
+        assert!(own_ends(&shadows(&s, None, false, true, &KeptWorkflows::new())).is_empty());
     }
 
     #[test]
@@ -1468,7 +1587,7 @@ mod tests {
         );
         // The system shortcuts take ⌃Space.
         s.end_keys.push(send_key("ctrl+space"));
-        let wanted = shadows(&s, None, true, true);
+        let wanted = shadows(&s, None, true, true, &KeptWorkflows::new());
         assert_eq!(own_ends(&wanted), ALL_FOUR);
         assert!(wanted.contains_key("start_key:start"));
     }
@@ -1489,13 +1608,25 @@ mod tests {
     #[test]
     fn under_secure_input_the_shortcuts_of_the_profile_in_front_are_taken() {
         let s = two_profiles();
-        let there = shadows(&s, Some("com.microsoft.VSCode"), true, true);
+        let there = shadows(
+            &s,
+            Some("com.microsoft.VSCode"),
+            true,
+            true,
+            &KeptWorkflows::new(),
+        );
         assert_eq!(
             keys(&there, "start_key:start").as_deref(),
             Some("option+space")
         );
         assert_eq!(keys(&there, "end_key:send").as_deref(), Some("ctrl+enter"));
-        let here = shadows(&s, Some("com.apple.TextEdit"), true, true);
+        let here = shadows(
+            &s,
+            Some("com.apple.TextEdit"),
+            true,
+            true,
+            &KeptWorkflows::new(),
+        );
         assert_eq!(
             keys(&here, "start_key:start").as_deref(),
             Some("ctrl+space")
@@ -1506,9 +1637,10 @@ mod tests {
     #[test]
     fn under_secure_input_the_instruction_shortcut_is_taken_too() {
         let s = with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
-        let wanted = shadows(&s, None, true, true);
+        let wanted = shadows(&s, None, true, true, &KeptWorkflows::new());
         assert_eq!(keys(&wanted, "instruction_key:tab").as_deref(), Some("tab"));
-        assert!(!shadows(&s, None, false, true).contains_key("instruction_key:tab"));
+        assert!(!shadows(&s, None, false, true, &KeptWorkflows::new())
+            .contains_key("instruction_key:tab"));
     }
 
     // ---- Instruction shortcuts (variant b, 2026-11-26) ----

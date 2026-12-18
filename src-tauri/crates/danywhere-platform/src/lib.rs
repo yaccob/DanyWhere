@@ -29,6 +29,7 @@ pub mod input;
 pub mod input_method;
 pub mod insert_service;
 pub mod insertion_place;
+pub mod key_state;
 pub mod keyboards;
 pub mod menu_quit;
 pub mod microphone_permission;
