@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Controleren op updates",
         "description": "Automatisch controleren op nieuwe versies van DanyWhere",
-        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Voorbeeld van release-notes",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Je hebt deze versie overgeslagen. Klik om te lezen wat er nieuw is; onder Updates biedt „Toch weer tonen” haar opnieuw aan."
   },
   "whatsNew": {
-    "title": "Nieuw in DanyWhere v{{version}}"
+    "title": "Nieuw in DanyWhere v{{version}}",
+    "titleMany": "Nieuw in DanyWhere {{version}} en de versies daarvoor"
   },
   "common": {
     "playbackPosition": "Afspeelpositie",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Je versie {{installed}} blijft gewoon werken.",
       "tryAgain": "Opnieuw proberen",
       "password": "Je systeem vraagt tijdens het installeren om je wachtwoord, omdat het pakket voor alle gebruikers van deze computer wordt geïnstalleerd.",
+      "homebrew": "Geïnstalleerd met Homebrew? Je kunt ook bijwerken in Terminal:",
+      "copyCommand": "Opdracht kopiëren",
+      "commandCopied": "Opdracht gekopieerd",
       "portable": "Deze kopie draait zonder installatie (portable) en kan zichzelf niet vervangen. Download het installatieprogramma en installeer in dezelfde map: instellingen, modellen en opnamen blijven behouden.",
       "downloadInstaller": "Installatieprogramma downloaden",
       "packageManager": "Je systeem houdt deze kopie up-to-date, niet DanyWhere zelf. Zodra je pakketbeheerder {{version}} aanbiedt, komt die mee met de volgende update van je systeem.",

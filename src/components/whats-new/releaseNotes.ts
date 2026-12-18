@@ -1,18 +1,14 @@
 import {
   parseReleaseNotePath,
   pickReleaseNoteMarkdown,
+  versionNotesOf,
+  type BundledVersionNotes,
 } from "./releaseNoteFiles";
+import releaseDates from "../../content/release-dates.json";
 
 export interface ReleaseNote {
   version: string;
   markdown: string;
-}
-
-interface FindReleaseNoteOptions {
-  currentVersion: string;
-  lastSeenVersion: string;
-  /** The app's interface language; picks the note's translation. */
-  language: string;
 }
 
 const releaseNoteModules = import.meta.glob<string>(
@@ -69,28 +65,6 @@ const noteFor = (version: string, language: string): ReleaseNote | null => {
   return markdown === null ? null : { version, markdown };
 };
 
-export const findReleaseNoteToShow = ({
-  currentVersion,
-  lastSeenVersion,
-  language,
-}: FindReleaseNoteOptions): ReleaseNote | null => {
-  if (!parseVersion(currentVersion)) return null;
-
-  const hasValidLastSeenVersion = parseVersion(lastSeenVersion) !== null;
-  const candidate = Array.from(releaseNotesByVersion.keys())
-    .filter((version) => compareVersions(version, currentVersion) <= 0)
-    .filter(
-      (version) =>
-        !hasValidLastSeenVersion ||
-        compareVersions(version, lastSeenVersion) > 0,
-    )
-    .sort((a, b) => compareVersions(b, a))[0];
-
-  if (!candidate) return null;
-
-  return noteFor(candidate, language);
-};
-
 export const findLatestReleaseNote = (language: string): ReleaseNote | null => {
   const candidate = Array.from(releaseNotesByVersion.keys()).sort((a, b) =>
     compareVersions(b, a),
@@ -100,3 +74,9 @@ export const findLatestReleaseNote = (language: string): ReleaseNote | null => {
 
   return noteFor(candidate, language);
 };
+
+/** Every note inside the program, by version, newest first: what the
+ * backend's rule of the news after an update reads
+ * (`get_news_after_update`), so they show without the network. */
+export const bundledNotes = (): BundledVersionNotes[] =>
+  versionNotesOf(releaseNoteModules, releaseDates as Record<string, string>);

@@ -9,8 +9,10 @@
 //! - [`checks`]: the setting `update_checks` (`daily`, `start`, `never`) and
 //!   when a look for an update is due;
 //! - [`way`]: what a copy may do once it found one (`UpdateWay`): install
-//!   itself, download the installer (portable on Windows), or leave it to a
-//!   package manager; looking is the setting's, installing the way's;
+//!   itself (from Homebrew's cask too, naming its command), download the
+//!   installer (portable on Windows), or leave it to a package manager;
+//!   looking is the setting's on every way, unless a packager switched it
+//!   off (`SwitchedOff::Everything`), installing the way's;
 //! - [`notice`]: when a found version is announced by itself, and how the
 //!   person puts it off (`UpdateNotice`, kept in the settings);
 //! - [`notes`]: which versions' notes are shown, and in which language;
@@ -18,7 +20,8 @@
 //!   dictation, after a minute of rest) and with what (the system's
 //!   notification, the window's bar);
 //! - [`after_update`]: the news once after an update, for whoever didn't
-//!   read them before it;
+//!   read them before it: every version since the old one, from the notes
+//!   inside the program;
 //! - [`install`]: loading an update while the person dictates on, and
 //!   installing it only after a dictation, or when DanyWhere quits;
 //! - [`leftovers`]: which of what an update left in the system's temporary

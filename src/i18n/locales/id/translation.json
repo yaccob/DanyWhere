@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Periksa Pembaruan",
         "description": "Periksa versi baru DanyWhere secara otomatis",
-        "lockedDescription": "Dinonaktifkan oleh konfigurasi sistem (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Dinonaktifkan oleh konfigurasi sistem (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Pratinjau Yang Baru",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Anda melewati versi ini. Klik untuk membaca yang baru; di Pembaruan, “Tampilkan lagi” menawarkannya kembali."
   },
   "whatsNew": {
-    "title": "Baru di DanyWhere v{{version}}"
+    "title": "Baru di DanyWhere v{{version}}",
+    "titleMany": "Yang baru di DanyWhere {{version}} dan versi-versi sebelumnya"
   },
   "common": {
     "playbackPosition": "Posisi pemutaran",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Versi {{installed}} Anda tetap berjalan seperti biasa.",
       "tryAgain": "Coba lagi",
       "password": "Sistem akan meminta kata sandi Anda saat instalasi, karena paket diinstal untuk semua pengguna komputer ini.",
+      "homebrew": "Dipasang dengan Homebrew? Anda juga bisa memperbarui di Terminal:",
+      "copyCommand": "Salin perintah",
+      "commandCopied": "Perintah disalin",
       "portable": "Salinan ini berjalan tanpa instalasi (portabel) dan tidak dapat menggantikan dirinya sendiri. Unduh penginstal dan instal ke folder yang sama: pengaturan, model, dan rekaman tetap ada.",
       "downloadInstaller": "Unduh penginstal",
       "packageManager": "Salinan ini diperbarui oleh sistem Anda, bukan oleh DanyWhere sendiri. Begitu pengelola paket Anda menawarkan {{version}}, versi itu datang bersama pembaruan sistem berikutnya.",

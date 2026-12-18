@@ -466,7 +466,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             // setting `never` (A232); only a copy whose updates are locked
             // has no such line.
             "check_updates" => {
-                if !update_checks::forced_disabled() {
+                if !update_checks::looking_locked() {
                     app_ports::main_window::show_main_window(app);
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
@@ -817,6 +817,7 @@ pub fn run(cli_args: CliArgs) {
             commands::update_notice::get_update_way,
             commands::update_notice::get_update_notes_shown,
             commands::update_notice::update_news_seen,
+            commands::update_notice::get_news_after_update,
             commands::server_offer::server_offer_shown,
             commands::server_offer::remove_models_once_on_server,
             commands::server_sign_in::start_server_sign_in,

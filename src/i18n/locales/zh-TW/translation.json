@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "檢查更新",
         "description": "自動檢查 DanyWhere 的新版本",
-        "lockedDescription": "已被系統設定停用 (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "已被系統設定停用 (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "預覽新功能",
@@ -2685,7 +2685,8 @@
     "skippedHint": "你已略過此版本。按一下查看新內容；在「更新」中，「再次顯示」會重新提供它。"
   },
   "whatsNew": {
-    "title": "DanyWhere v{{version}} 新功能"
+    "title": "DanyWhere v{{version}} 新功能",
+    "titleMany": "DanyWhere {{version}} 及先前版本的新內容"
   },
   "common": {
     "playbackPosition": "播放位置",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "您的版本 {{installed}} 會照常繼續執行。",
       "tryAgain": "重試",
       "password": "安裝時系統會要求輸入密碼，因為此安裝套件會為這台電腦的所有使用者安裝。",
+      "homebrew": "使用 Homebrew 安裝？也可以在終端機中更新：",
+      "copyCommand": "複製指令",
+      "commandCopied": "已複製指令",
       "portable": "此副本不需安裝即可執行（可攜版），無法自行取代。請下載安裝程式並安裝到同一個資料夾：設定、模型和錄音都會保留。",
       "downloadInstaller": "下載安裝程式",
       "packageManager": "此副本由您的系統而非 DanyWhere 本身保持最新。一旦您的套件管理員提供 {{version}}，它會隨系統的下次更新一併到來。",

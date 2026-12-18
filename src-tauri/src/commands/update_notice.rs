@@ -6,8 +6,9 @@
 
 use crate::app_events::EventSinkExt;
 use danywhere_core::events::CoreEvent;
+use danywhere_core::update_notes::VersionNotes;
 use danywhere_core::update_notes::{NotesFailure, NotesKept};
-use danywhere_core::updates::after_update::seen_after;
+use danywhere_core::updates::after_update::{news_shown_after_update, seen_after};
 use danywhere_core::updates::notice::{offer, Moment, UpdateChoice, UpdateOffer};
 use danywhere_core::updates::shown::{notes_shown, UpdateNotesShown};
 use danywhere_core::updates::UpdateWay;
@@ -107,6 +108,28 @@ pub async fn get_update_notes_shown(
 ) -> Result<UpdateNotesShown, NotesFailure> {
     let notes = kept.notes_for(&offered, &NotesRequest::github()).await?;
     Ok(notes_shown(&notes, &installed(&app), &offered, &language))
+}
+
+/// What shows once after an update, out of `notes`, the notes inside the
+/// program (the window has them, so no network is asked), in `language`:
+/// every version with a note since the one whose news were seen
+/// (`news_shown_after_update`). Nothing for a new installation, for news
+/// read before the update, or with the setting `news_after_update` off.
+#[tauri::command]
+#[specta::specta]
+pub fn get_news_after_update(
+    app: AppHandle,
+    notes: Vec<VersionNotes>,
+    language: String,
+) -> UpdateNotesShown {
+    let settings = crate::settings_store::get_settings(&app);
+    news_shown_after_update(
+        &notes,
+        &settings.whats_new_last_seen_version,
+        &installed(&app),
+        settings.news_after_update,
+        &language,
+    )
 }
 
 /// The view showed the news up to `opened`: they count as seen, so that

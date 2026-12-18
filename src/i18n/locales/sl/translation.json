@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Preveri posodobitve",
         "description": "Samodejno preverja, ali so na voljo nove različice aplikacije DanyWhere",
-        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Onemogočeno v sistemski konfiguraciji (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Predogled novosti",
@@ -2685,7 +2685,8 @@
     "skippedHint": "To različico ste izpustili. Kliknite, da preberete novosti; pod Posodobitve jo „Pokaži znova“ spet ponudi."
   },
   "whatsNew": {
-    "title": "Novosti v aplikaciji DanyWhere {{version}}"
+    "title": "Novosti v aplikaciji DanyWhere {{version}}",
+    "titleMany": "Novosti v DanyWhere {{version}} in v različicah pred njo"
   },
   "common": {
     "playbackPosition": "Položaj predvajanja",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Vaša različica {{installed}} še naprej deluje kot doslej.",
       "tryAgain": "Poskusi znova",
       "password": "Sistem bo med namestitvijo zahteval vaše geslo, ker se paket namesti za vse uporabnike tega računalnika.",
+      "homebrew": "Nameščeno s Homebrew? Posodobite lahko tudi v Terminalu:",
+      "copyCommand": "Kopiraj ukaz",
+      "commandCopied": "Ukaz kopiran",
       "portable": "Ta kopija deluje brez namestitve (portable) in se ne more nadomestiti sama. Prenesite namestitveni program in namestite v isto mapo: nastavitve, modeli in posnetki ostanejo.",
       "downloadInstaller": "Prenesi namestitveni program",
       "packageManager": "To kopijo posodablja vaš sistem, ne DanyWhere sam. Takoj ko upravitelj paketov ponudi {{version}}, pride z naslednjo posodobitvijo sistema.",

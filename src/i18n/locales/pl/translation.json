@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Sprawdzaj aktualizacje",
         "description": "Automatycznie sprawdzaj nowe wersje DanyWhere",
-        "lockedDescription": "Wyłączone przez konfigurację systemową (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Wyłączone przez konfigurację systemową (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Podgląd nowości",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
   "whatsNew": {
-    "title": "Nowości w DanyWhere v{{version}}"
+    "title": "Nowości w DanyWhere v{{version}}",
+    "titleMany": "Nowości w DanyWhere {{version}} i w wersjach wcześniejszych"
   },
   "common": {
     "playbackPosition": "Pozycja odtwarzania",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
       "tryAgain": "Spróbuj ponownie",
       "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
+      "homebrew": "Zainstalowano przez Homebrew? Możesz też zaktualizować w Terminalu:",
+      "copyCommand": "Kopiuj polecenie",
+      "commandCopied": "Skopiowano polecenie",
       "portable": "Ta kopia działa bez instalacji (portable) i nie może sama się zastąpić. Pobierz instalator i zainstaluj w tym samym folderze: ustawienia, modele i nagrania zostaną.",
       "downloadInstaller": "Pobierz instalator",
       "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",

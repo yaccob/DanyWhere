@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Check for Updates",
         "description": "Automatically check for new versions of DanyWhere",
-        "lockedDescription": "Disabled by system configuration (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Disabled by system configuration (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Preview What's New",
@@ -2685,7 +2685,8 @@
     "skippedHint": "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again."
   },
   "whatsNew": {
-    "title": "New in DanyWhere v{{version}}"
+    "title": "New in DanyWhere v{{version}}",
+    "titleMany": "New in DanyWhere {{version}} and the versions before it"
   },
   "common": {
     "playbackPosition": "Playback position",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Your version {{installed}} keeps running as before.",
       "tryAgain": "Try again",
       "password": "Your system asks for your password while installing, since the package is installed for every user of this computer.",
+      "homebrew": "Installed with Homebrew? You can also update in the Terminal:",
+      "copyCommand": "Copy command",
+      "commandCopied": "Command copied",
       "portable": "This copy runs without installation (portable) and can't replace itself. Download the installer and install into the same folder: settings, models and recordings stay.",
       "downloadInstaller": "Download installer",
       "packageManager": "Your system keeps this copy up to date, not DanyWhere itself. As soon as your package manager offers {{version}}, it comes with your system's next update.",

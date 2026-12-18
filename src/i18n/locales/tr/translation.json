@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Güncellemeleri Kontrol Et",
         "description": "DanyWhere için yeni sürümleri otomatik olarak kontrol eder",
-        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Yenilikleri Önizle",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Bu sürümü atladınız. Yenilikleri okumak için tıklayın; Güncellemeler'de “Yeniden göster” onu tekrar sunar."
   },
   "whatsNew": {
-    "title": "DanyWhere v{{version}} yenilikleri"
+    "title": "DanyWhere v{{version}} yenilikleri",
+    "titleMany": "DanyWhere {{version}} ve önceki sürümlerdeki yenilikler"
   },
   "common": {
     "playbackPosition": "Oynatma konumu",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "{{installed}} sürümünüz eskisi gibi çalışmaya devam ediyor.",
       "tryAgain": "Tekrar dene",
       "password": "Paket bu bilgisayarın tüm kullanıcıları için yüklendiğinden sistem, yükleme sırasında parolanızı soracak.",
+      "homebrew": "Homebrew ile mi kurdunuz? Terminal'de de güncelleyebilirsiniz:",
+      "copyCommand": "Komutu kopyala",
+      "commandCopied": "Komut kopyalandı",
       "portable": "Bu kopya yüklemeden (portable) çalışır ve kendini değiştiremez. Yükleyiciyi indirin ve aynı klasöre yükleyin: ayarlar, modeller ve kayıtlar korunur.",
       "downloadInstaller": "Yükleyiciyi indir",
       "packageManager": "Bu kopyayı DanyWhere'in kendisi değil, sisteminiz güncel tutuyor. Paket yöneticiniz {{version}} sürümünü sunar sunmaz sistemin bir sonraki güncellemesiyle gelir.",

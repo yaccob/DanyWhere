@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "التحقق من وجود تحديثات",
         "description": "التحقق تلقائياً من وجود إصدارات جديدة من DanyWhere",
-        "lockedDescription": "معطّل بواسطة إعدادات النظام (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "معطّل بواسطة إعدادات النظام (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "معاينة الجديد",
@@ -2685,7 +2685,8 @@
     "skippedHint": "لقد تخطّيت هذا الإصدار. انقر لقراءة ما الجديد فيه؛ وفي «التحديثات» يعيد «اعرضه مجددًا» عرضه."
   },
   "whatsNew": {
-    "title": "الجديد في DanyWhere v{{version}}"
+    "title": "الجديد في DanyWhere v{{version}}",
+    "titleMany": "الجديد في DanyWhere {{version}} والإصدارات التي قبله"
   },
   "common": {
     "playbackPosition": "موضع التشغيل",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "يواصل إصدارك {{installed}} العمل كما كان.",
       "tryAgain": "حاول مرة أخرى",
       "password": "سيطلب نظامك كلمة المرور أثناء التثبيت، لأن الحزمة تُثبَّت لجميع مستخدمي هذا الكمبيوتر.",
+      "homebrew": "هل ثبّته باستخدام Homebrew؟ يمكنك أيضًا التحديث في الطرفية (Terminal):",
+      "copyCommand": "نسخ الأمر",
+      "commandCopied": "تم نسخ الأمر",
       "portable": "تعمل هذه النسخة دون تثبيت (portable) ولا تستطيع استبدال نفسها. نزّل المثبّت وثبّت في المجلد نفسه: تبقى الإعدادات والنماذج والتسجيلات.",
       "downloadInstaller": "تنزيل المثبّت",
       "packageManager": "نظامك هو من يُبقي هذه النسخة محدّثة، وليس DanyWhere نفسه. بمجرد أن يعرض مدير الحزم الإصدار {{version}}، يصل مع التحديث التالي لنظامك.",

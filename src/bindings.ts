@@ -1303,6 +1303,16 @@ async updateNewsSeen(opened: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * What shows once after an update, out of `notes`, the notes inside the
+ * program (the window has them, so no network is asked), in `language`:
+ * every version with a note since the one whose news were seen
+ * (`news_shown_after_update`). Nothing for a new installation, for news
+ * read before the update, or with the setting `news_after_update` off.
+ */
+async getNewsAfterUpdate(notes: VersionNotes[], language: string) : Promise<UpdateNotesShown> {
+    return await TAURI_INVOKE("get_news_after_update", { notes, language });
+},
+/**
  * The offer is on screen: never again by itself.
  */
 async serverOfferShown() : Promise<Result<null, string>> {
@@ -7855,6 +7865,18 @@ export type UpdateWay =
  */
 "downloads_installer" | 
 /**
+ * DanyWhere installs it itself, as the cask's `auto_updates true` says
+ * the app does, and the view also names the command for whoever
+ * updates with Homebrew ([`HOMEBREW_COMMAND`]). Neither way harms the
+ * other: what `brew upgrade` does with a copy that updated itself
+ * depends on Homebrew's version (7.0.21 compares the app's own version
+ * with the cask's, installs only an older one and notes the version of
+ * a current one; older versions passed over a cask with `auto_updates`
+ * unless asked with `--greedy`), and without `--greedy` none of them
+ * installs the cask's version over a newer copy.
+ */
+"homebrew" | 
+/**
  * The system's package manager brings it, once it offers it: a
  * distribution's package, one built by somebody else, or updates
  * switched off from outside. Nothing to press but "Got It".
@@ -7882,6 +7904,22 @@ export type VersionAuthor =
  * The user, editing it in History.
  */
 "user"
+/**
+ * One version's notes as the file has them.
+ */
+export type VersionNotes = { 
+/**
+ * Such as `0.10.1`.
+ */
+version: string; 
+/**
+ * The release's day, `2026-12-16`; empty where the file names none.
+ */
+date?: string; 
+/**
+ * The notes in Markdown by language (`en`, `de`, …).
+ */
+notes: Partial<{ [key in string]: string }> }
 /**
  * One change that made a version what it is.
  */

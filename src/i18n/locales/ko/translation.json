@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "업데이트 확인",
         "description": "DanyWhere의 새 버전을 자동으로 확인합니다",
-        "lockedDescription": "시스템 구성에 의해 비활성화됨 (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "시스템 구성에 의해 비활성화됨 (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "새 소식 미리보기",
@@ -2685,7 +2685,8 @@
     "skippedHint": "이 버전을 건너뛰었습니다. 클릭하면 새로운 점을 볼 수 있으며, 업데이트의 „다시 표시“로 다시 제안됩니다."
   },
   "whatsNew": {
-    "title": "DanyWhere v{{version}}의 새 소식"
+    "title": "DanyWhere v{{version}}의 새 소식",
+    "titleMany": "DanyWhere {{version}} 및 이전 버전의 새로운 기능"
   },
   "common": {
     "playbackPosition": "재생 위치",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "현재 {{installed}} 버전은 전과 같이 계속 실행됩니다.",
       "tryAgain": "다시 시도",
       "password": "이 패키지는 이 컴퓨터의 모든 사용자를 위해 설치되므로 설치 중에 시스템이 암호를 물어봅니다.",
+      "homebrew": "Homebrew로 설치했나요? 터미널에서도 업데이트할 수 있습니다:",
+      "copyCommand": "명령 복사",
+      "commandCopied": "명령을 복사했습니다",
       "portable": "이 사본은 설치 없이 실행되며(포터블) 스스로 교체할 수 없습니다. 설치 프로그램을 다운로드해 같은 폴더에 설치하세요. 설정, 모델, 녹음은 그대로 유지됩니다.",
       "downloadInstaller": "설치 프로그램 다운로드",
       "packageManager": "이 사본은 DanyWhere가 아니라 사용 중인 시스템이 최신 상태로 유지합니다. 패키지 관리자가 {{version}}을(를) 제공하면 시스템의 다음 업데이트와 함께 설치됩니다.",
