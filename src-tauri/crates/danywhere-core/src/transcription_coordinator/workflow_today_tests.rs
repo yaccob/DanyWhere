@@ -375,6 +375,9 @@ pub(super) struct Today {
     /// follows (`EffectRunner::workflow`).
     workflow: std::sync::Arc<crate::workflow::Kept>,
     did: Vec<Did>,
+    /// A dictation ended stays processed until [`Self::done`]; else it is
+    /// processed at once.
+    keep_busy: bool,
 }
 
 impl Today {
@@ -406,7 +409,45 @@ impl Today {
             instruction_held: None,
             locked: false,
             did: Vec::new(),
+            keep_busy: false,
         }
+    }
+
+    /// Every dictation ended is processed until [`Self::done`], so keys
+    /// can come while the pipeline is busy.
+    pub(super) fn busy(mut self) -> Self {
+        self.keep_busy = true;
+        self
+    }
+
+    /// The dictation being processed is done at `ms`
+    /// (`Command::ProcessingFinished`), which may start a press
+    /// remembered meanwhile.
+    pub(super) fn done(&mut self, ms: u64) {
+        self.time_until(ms);
+        assert!(
+            self.state.stage == Stage::Processing,
+            "nothing is processed"
+        );
+        let next = self.state.on_processing_finished();
+        self.took(next);
+        self.see_lock();
+        self.state.settle_follow();
+    }
+
+    /// A cancel handed in at `ms` from anywhere, the tray's too, whatever
+    /// the phase (`TranscriptionCoordinator::cancel`).
+    pub(super) fn cancel(&mut self, ms: u64) {
+        self.time_until(ms);
+        let effect = self.state.on_cancel();
+        self.took(Some(effect));
+        self.see_lock();
+        self.state.settle_follow();
+    }
+
+    /// What happened so far.
+    pub(super) fn did(&self) -> &[Did] {
+        &self.did
     }
 
     /// The profile in use changes to `values` (the application in front
@@ -556,8 +597,10 @@ impl Today {
                 self.instruction = false;
                 self.did.push(Did::End(outcome));
                 // The dictation is processed before the next one.
-                let next = self.state.on_processing_finished();
-                self.took(next);
+                if !self.keep_busy {
+                    let next = self.state.on_processing_finished();
+                    self.took(next);
+                }
             }
         }
     }
