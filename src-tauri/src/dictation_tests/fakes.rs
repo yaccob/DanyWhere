@@ -497,7 +497,7 @@ pub struct Fake {
     asked_without_app: Mutex<Vec<Option<NoApp>>>,
     /// [`FakePorts::context_outcomes`].
     context_outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
-    /// One message per finished dictation ([`FakePorts::wait_finished`]).
+    /// One message per finished dictation ([`FakePorts::expect_finished`]).
     finished: (
         Mutex<std::sync::mpsc::Sender<()>>,
         Mutex<std::sync::mpsc::Receiver<()>>,
@@ -919,16 +919,48 @@ impl FakePorts {
         names
     }
 
-    /// Waits until a dictation that runs in the background finished;
-    /// whether one did within `timeout`.
-    pub fn wait_finished(&self, timeout: std::time::Duration) -> bool {
-        self.0
+    /// Waits until a dictation that runs in the background finished, and
+    /// fails the test where none did within `timeout`, saying how far it
+    /// came: the events so far, what the flow told the coordinator, the
+    /// coordinator's phase where it was told, and what the provider's
+    /// servers this test started saw. `about` goes first in that message.
+    pub fn expect_finished(&self, timeout: std::time::Duration, about: &str) {
+        let waited = Instant::now();
+        let finished = self
+            .0
             .finished
             .1
             .lock()
             .unwrap()
             .recv_timeout(timeout)
-            .is_ok()
+            .is_ok();
+        if !finished {
+            panic!("{}", self.not_finished(about, waited.elapsed()));
+        }
+    }
+
+    /// [`FakePorts::expect_finished`]'s message.
+    fn not_finished(&self, about: &str, waited: std::time::Duration) -> String {
+        let events = self.0.events.lock().unwrap().clone();
+        let phase = self
+            .coordinator()
+            .map(|coordinator| format!("{:?}", coordinator.phase()))
+            .unwrap_or_else(|| "not told".to_string());
+        format!(
+            "{about}{}no dictation finished within {waited:?}\n\
+             events:\n  {}\n\
+             told the coordinator: {:?}\n\
+             coordinator's phase: {phase}\n\
+             provider's servers:\n{}",
+            if about.is_empty() { "" } else { ": " },
+            events
+                .iter()
+                .map(|event| format!("{event:?}"))
+                .collect::<Vec<_>>()
+                .join("\n  "),
+            self.flow_told(),
+            danywhere_core::llm_test_server::seen_by_servers_of_this_thread(),
+        )
     }
 
     /// Waits until `event` happened; whether it did within `timeout`.

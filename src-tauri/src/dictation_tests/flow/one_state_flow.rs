@@ -49,7 +49,7 @@ fn a_dictation_is_in_progress_until_its_text_is_in() {
         ..Script::default()
     });
     let coordinator = dictate(&ports);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
     // The task told the coordinator its end; the text didn't go in yet.
     std::thread::sleep(Duration::from_millis(100));
     assert_ne!(
@@ -176,7 +176,7 @@ fn after_every_end_of_the_flow_the_dictation_is_idle_and_the_overlay_done() {
         } else {
             dictate(&ports)
         };
-        assert!(ports.wait_finished(Duration::from_secs(10)), "{name}");
+        ports.expect_finished(Duration::from_secs(10), name);
         let phase = phase_once(&coordinator, DictationPhase::Idle);
         assert_eq!(phase, DictationPhase::Idle, "{name}");
         assert_eq!(phase.tray(), TrayIconState::Idle, "{name}");
@@ -197,7 +197,7 @@ fn after_every_end_of_the_flow_the_dictation_is_idle_and_the_overlay_done() {
 fn the_flow_tells_its_steps_in_order() {
     let ports = FakePorts::new(Script::default());
     let coordinator = dictate_post_processing(&ports);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
     assert_eq!(
         ports.flow_told(),
         vec![

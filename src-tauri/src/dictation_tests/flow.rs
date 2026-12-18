@@ -2423,7 +2423,7 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
         // Longer than the coordinator's debounce, so the second press counts.
         std::thread::sleep(Duration::from_millis(60));
         toggle_press(&coordinator);
-        assert!(ports.wait_finished(Duration::from_secs(10)), "{access:?}");
+        ports.expect_finished(Duration::from_secs(10), &format!("{access:?}"));
 
         let events = ports.take_events();
         assert_eq!(events[..4], stop_events(false)[..], "{access:?}");
@@ -2460,6 +2460,48 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
 }
 
 #[test]
+fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came() {
+    // A test that waits in vain names what happened by then and what the
+    // provider's servers saw, so a failure on a busy machine says where
+    // the time went. Here the provider takes the request and never
+    // answers, so the dictation waits for its time limit.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut settings = post_process_settings(&format!("http://{}", silent.local_addr().unwrap()));
+    settings.post_process_timeout_secs = danywhere_core::llm_timeouts::MIN_SECS;
+    settings
+        .end_keys
+        .iter_mut()
+        .find(|end| end.id == POST_PROCESS_ID)
+        .expect("a default end shortcut")
+        .post_processes = true;
+    let ports = FakePorts::new(Script::default());
+    let coordinator = coordinator_with(&ports, settings);
+    toggle_press(&coordinator);
+    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        ports.expect_finished(Duration::from_millis(500), "the test's own words");
+    }))
+    .expect_err("no dictation finished");
+    let message = failure
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        message.starts_with("the test's own words: no dictation finished within"),
+        "{message}"
+    );
+    assert!(message.contains("StopRecording"), "{message}");
+    assert!(message.contains("told the coordinator:"), "{message}");
+    assert!(
+        message.contains("provider's servers:\nno provider's server started on this thread"),
+        "{message}"
+    );
+    // Let go of the dictation.
+    drop(silent);
+    ports.expect_finished(Duration::from_secs(10), "after the provider went");
+}
+
+#[test]
 fn an_end_shortcuts_prompt_goes_to_the_post_processing_as_its_instruction() {
     // Stage 1 of the workflows (user, 2026-12-11, 271 a and 272 a): ⌃E ends
     // and post-processes with "Auf Englisch" of the library, in a spoken
@@ -2484,7 +2526,7 @@ fn an_end_shortcuts_prompt_goes_to_the_post_processing_as_its_instruction() {
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
     coordinator.finish_with_end_key(POST_PROCESS_ID);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
 
     let events = ports.take_events();
     assert!(
@@ -2520,7 +2562,7 @@ fn a_profile_that_always_post_processes_post_processes_an_end_shortcuts_dictatio
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
     coordinator.finish_with_end_key(POST_PROCESS_ID);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
 
     let events = ports.take_events();
     assert!(events.contains(&Event::PostProcess {
@@ -2573,7 +2615,7 @@ fn never_post_processing_no_shortcut_post_processes() {
     let coordinator = coordinator_with(&ports, settings.clone());
     toggle_press(&coordinator);
     coordinator.finish_with_end_key(POST_PROCESS_ID);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
     let by_end_key = ports.take_events();
 
     let ports = FakePorts::new(Script::default());
@@ -2582,7 +2624,7 @@ fn never_post_processing_no_shortcut_post_processes() {
     // Longer than the coordinator's debounce, so the second one counts.
     std::thread::sleep(Duration::from_millis(60));
     coordinator.send_external_input(&remote_binding, "--toggle-post-process", remote_end);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
     let toggled = ports.take_events();
 
     for (case, events) in [("end shortcut", by_end_key), ("toggled", toggled)] {
@@ -3634,7 +3676,7 @@ fn the_source_is_selected_when_the_recording_starts_and_restored_after_the_inser
         // Longer than the coordinator's debounce, so the second press counts.
         std::thread::sleep(Duration::from_millis(60));
         toggle_press(&coordinator);
-        assert!(ports.wait_finished(Duration::from_secs(10)), "{access:?}");
+        ports.expect_finished(Duration::from_secs(10), &format!("{access:?}"));
         assert_eq!(
             input_method_calls(&ports.take_events()),
             vec![
@@ -3720,7 +3762,7 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     toggle_press(&coordinator);
     std::thread::sleep(Duration::from_millis(60));
     toggle_press(&coordinator);
-    assert!(ports.wait_finished(Duration::from_secs(10)));
+    ports.expect_finished(Duration::from_secs(10), "");
     // The coordinator still counts the dictation as processing.
     coordinator.cancel();
     std::thread::sleep(Duration::from_millis(150));
