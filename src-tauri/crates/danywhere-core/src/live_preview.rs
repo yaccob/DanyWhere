@@ -228,6 +228,14 @@ pub trait PreviewEngine: Send + Sync {
     /// without one.
     fn begin(&self, language: Option<&str>, text: PreviewSink) -> Option<Box<dyn PreviewStream>>;
 
+    /// DanyWhere: whether a preview begun now would hand the recording to
+    /// a server (`speech_server::PreviewThroughServer`). Cheap, and it
+    /// starts nothing: a hold shortcut alone's recording asks it before
+    /// it holds the audio back until its hold time.
+    fn goes_to_server(&self) -> bool {
+        false
+    }
+
     /// Has the preview's model run once without showing anything, so that
     /// it is in memory again before the next dictation
     /// ([`SpeechEngine::rewarm`]). Asked for when something large was loaded
@@ -495,6 +503,10 @@ pub mod testing {
             seen.languages.push(language.map(str::to_string));
             seen.sink = Some(text);
             Some(Box::new(RecordingStream(Arc::clone(&self.0))))
+        }
+
+        fn goes_to_server(&self) -> bool {
+            self.seen().through_server
         }
 
         fn rewarm(&self) {

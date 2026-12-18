@@ -746,7 +746,7 @@
       "summary": "Pridržite za snemanje; ko spustite, se snemanje konča.",
       "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
-      "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne naredi ničesar.",
+      "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne vstavi ničesar in nič od njega ne zapusti tega računalnika.",
       "holdOnlyTapThrough": "Samo bližnjica za držanje: mikrofon se vklopi takoj, ko jo pritisnete. Če tipko le na kratko pritisnete, jo dobi aplikacija v ospredju, posneto pa se takoj zavrže in se nikoli ne shrani ali pošlje. Če jo držite čas držanja, se začne narekovanje.",
       "alsoInstruction": "Tudi bližnjica za navodilo: med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za držanje",

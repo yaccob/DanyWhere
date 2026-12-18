@@ -746,7 +746,7 @@
       "summary": "Hold nede for at optage; når du slipper, afsluttes optagelsen.",
       "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
-      "holdOnly": "Kun holdegenvej: et kort tryk gør ingenting.",
+      "holdOnly": "Kun holdegenvej: et kort tryk indsætter intet, og intet af det forlader denne computer.",
       "holdOnlyTapThrough": "Kun holdegenvej: mikrofonen tænder, så snart du trykker. Trykker du kun kort på tasten, går den til appen i forgrunden, og det optagne kasseres med det samme og bliver hverken gemt eller sendt. Holder du den i holdetiden, begynder dikteringen.",
       "alsoInstruction": "Også en instruktionsgenvej: under en optagelse skifter den til instruktionen.",
       "add": "Tilføj holdegenvej",

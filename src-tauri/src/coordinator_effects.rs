@@ -18,6 +18,7 @@ use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
     Cancelling, DictationPhase, EffectRunner, PhaseChange, RecordingPhase, TranscriptionCoordinator,
 };
+use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The coordinator with the app as its executor. A function, not an
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
@@ -78,6 +79,23 @@ impl EffectRunner for AppEffects {
             return;
         }
         crate::app_ports::cancel::clean_up(&self.app, crate::app_ports::cancel::CleanUp::Discard);
+    }
+
+    /// DanyWhere: a hold shortcut alone's recording holds back what its
+    /// live preview would hand a server until the press is a dictation
+    /// (`TranscriptionManager::hold_back_server_audio`, A245).
+    fn hold_back_server_audio(&mut self, held_back: bool) {
+        if let Some(tm) = self.app.try_state::<Arc<TranscriptionManager>>() {
+            tm.hold_back_server_audio(held_back);
+        }
+    }
+
+    /// DanyWhere: the press is a dictation now: the held-back audio goes,
+    /// from the press on.
+    fn server_audio_may_go(&mut self) {
+        if let Some(tm) = self.app.try_state::<Arc<TranscriptionManager>>() {
+            tm.let_server_audio_go();
+        }
     }
 
     /// DanyWhere: the discard was of a hold shortcut alone released too

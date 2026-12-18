@@ -746,7 +746,7 @@
       "summary": "Nyomva tartva rögzít, felengedéskor a felvétel véget ér.",
       "shortcutHint": "Amíg nyomva tartja ezt a billentyűkombinációt, rögzít; felengedéskor a felvétel az itt beállított módon ér véget.",
       "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
-      "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomásra nem történik semmi.",
+      "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomás nem szúr be semmit, és semmi sem hagyja el belőle ezt a számítógépet.",
       "holdOnlyTapThrough": "Csak nyomva tartott billentyű: a mikrofon már a lenyomáskor bekapcsol. Ha csak röviden megnyomod a billentyűt, az előtérben lévő alkalmazás kapja meg, a felvett hang pedig azonnal törlődik, és soha nem kerül mentésre vagy elküldésre. Ha a nyomva tartási ideig tartod, elindul a diktálás.",
       "alsoInstruction": "Utasításbillentyű is: felvétel közben átvált az utasításra.",
       "add": "Nyomva tartott billentyű hozzáadása",

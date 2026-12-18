@@ -746,7 +746,7 @@
       "summary": "Giữ để ghi âm; thả ra thì bản ghi kết thúc.",
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
-      "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không làm gì cả.",
+      "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không chèn gì cả, và không gì từ đó rời khỏi máy tính này.",
       "holdOnlyTapThrough": "Chỉ là phím tắt giữ: micrô bật ngay khi bạn nhấn. Nếu bạn chỉ nhấn nhanh phím, phím sẽ đến ứng dụng phía trước, còn những gì đã ghi bị bỏ ngay, không bao giờ được lưu hay gửi đi. Nếu bạn giữ đủ thời gian giữ, việc đọc chính tả bắt đầu.",
       "alsoInstruction": "Cũng là phím tắt hướng dẫn: trong khi ghi, phím này chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt giữ",

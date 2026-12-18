@@ -746,7 +746,7 @@
       "summary": "Mantén premut per gravar; en deixar anar, la gravació acaba.",
       "shortcutHint": "Mantenir premuda aquesta combinació grava; deixar-la anar acaba la gravació d'aquesta manera.",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
-      "holdOnly": "Només drecera de pulsació llarga: un toc breu no fa res.",
+      "holdOnly": "Només drecera de pulsació llarga: un toc breu no insereix res, i res d'ell no surt d'aquest ordinador.",
       "holdOnlyTapThrough": "Només drecera de pulsació llarga: el micròfon s'encén tan bon punt la prems. Si només toques la tecla, arriba a l'app en primer pla, i el que s'ha gravat es descarta de seguida, sense desar-se ni enviar-se mai. Si la mantens el temps de pulsació, comença el dictat.",
       "alsoInstruction": "També drecera d'instrucció: durant una gravació canvia a la instrucció.",
       "add": "Afegeix una drecera de pulsació llarga",

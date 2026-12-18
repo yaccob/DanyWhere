@@ -746,7 +746,7 @@
       "summary": "Hold to record; releasing ends the recording.",
       "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
-      "holdOnly": "Hold shortcut only: a short tap does nothing.",
+      "holdOnly": "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.",
       "holdOnlyTapThrough": "Hold shortcut only: the microphone turns on as soon as you press it. If you only tap the key, it goes to the app in front, and what was recorded is discarded at once, never saved or sent. If you hold it for the hold time, dictation starts.",
       "alsoInstruction": "Also an instruction shortcut: during a recording it switches to the instruction.",
       "add": "Add Hold Shortcut",

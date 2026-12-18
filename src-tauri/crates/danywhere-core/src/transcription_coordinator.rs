@@ -134,6 +134,9 @@ struct PendingPress {
     /// DanyWhere: the library reported the hold ([`TapThroughPhase::Held`]):
     /// the recording it starts shows at once.
     held: bool,
+    /// DanyWhere: from how long a hold it is one, for the audio its
+    /// recording holds back ([`CoordinatorState::held_back`]).
+    hold_threshold: Duration,
 }
 
 impl PendingPress {
@@ -486,6 +489,12 @@ struct CoordinatorState {
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
     pending_press: Option<PendingPress>,
+    /// DanyWhere: until when the recording holds back what would go to a
+    /// server (a hold shortcut alone, whose press released before its hold
+    /// time is discarded; user's decision A245): its press and its hold
+    /// time. Let go of once the press is a dictation
+    /// ([`EffectRunner::server_audio_may_go`]); gone with the recording.
+    held_back: Option<Instant>,
     /// DanyWhere: the instruction key's press during `Stage::Instruction`.
     instruction: Option<InstructionPress>,
     /// DanyWhere: the dictation in `Stage::Processing` was cancelled.
@@ -508,6 +517,7 @@ impl CoordinatorState {
             last_press: None,
             pending_release: None,
             pending_press: None,
+            held_back: None,
             instruction: None,
             cancelled: false,
             step: FlowStep::Transcribing,
@@ -841,6 +851,7 @@ impl CoordinatorState {
                         press,
                         tap_through: false,
                         held: false,
+                        hold_threshold: input.hold_threshold,
                     });
                 }
                 (BusyAction::Forget, _) => {
@@ -872,6 +883,7 @@ impl CoordinatorState {
                         now,
                         locked,
                         press,
+                        input.hold_threshold,
                     ));
                 }
                 Stage::Recording(id)
@@ -963,6 +975,45 @@ impl CoordinatorState {
             );
         }
         None
+    }
+
+    /// DanyWhere: when the recording's press becomes a hold, if it still
+    /// holds back what would go to a server: never while its release
+    /// waits out the grace, which may yet discard it.
+    fn held_back_deadline(&self) -> Option<Instant> {
+        if self.pending_release.is_some() || self.hold.is_none() {
+            return None;
+        }
+        match self.stage {
+            Stage::Recording(_) | Stage::Instruction(_) => self.held_back,
+            Stage::Idle | Stage::Processing => None,
+        }
+    }
+
+    /// DanyWhere: the coordinator thread's next deadline: a release's
+    /// grace, or the hold time of a press that holds back its audio.
+    fn next_deadline(&self) -> Option<(Instant, Step)> {
+        let grace = self.grace_deadline().map(|at| (at, Step::GraceExpired));
+        let held = self
+            .held_back_deadline()
+            .map(|at| (at, Step::HoldTimeReached));
+        match (grace, held) {
+            (Some(grace), Some(held)) if held.0 < grace.0 => Some(held),
+            (Some(grace), _) => Some(grace),
+            (None, held) => held,
+        }
+    }
+
+    /// DanyWhere: whether the recording's audio may go to a server now,
+    /// at `now`, having been held back so far: its press is a hold, or it
+    /// locked. Asked once; afterwards nothing is held back.
+    fn lets_go(&mut self, now: Instant) -> bool {
+        let due = self.held_back_deadline().is_some_and(|at| at <= now)
+            || (self.held_back.is_some() && self.is_recording_locked());
+        if due {
+            self.held_back = None;
+        }
+        due
     }
 
     /// The `RELEASE_GRACE` window elapsed with no cancelling press arriving:
@@ -1104,6 +1155,7 @@ impl CoordinatorState {
         if recording {
             self.stage = Stage::Idle;
             self.hold = None;
+            self.held_back = None;
             // DanyWhere: the instruction goes with it.
             self.instruction = None;
         }
@@ -1155,6 +1207,7 @@ impl CoordinatorState {
             now,
             true,
             Press::tap(),
+            Duration::ZERO,
         ))
     }
 
@@ -1220,6 +1273,7 @@ impl CoordinatorState {
             pending.pressed_at,
             pending.locked,
             pending.press,
+            pending.hold_threshold,
         ))
     }
 
@@ -1229,6 +1283,7 @@ impl CoordinatorState {
         if !started && matches!(&self.stage, Stage::Recording(id) if id == binding_id) {
             self.stage = Stage::Idle;
             self.hold = None;
+            self.held_back = None;
         }
     }
 
@@ -1242,8 +1297,16 @@ impl CoordinatorState {
         pressed_at: Instant,
         locked: bool,
         press: Press,
+        hold_threshold: Duration,
     ) -> Effect {
         self.stage = Stage::Recording(binding_id.clone());
+        // DanyWhere: a hold shortcut alone's press may still be discarded
+        // until its hold time; till then nothing of it goes to a server,
+        // nor for a release's grace after it, since a release that happened
+        // before the hold time may still be on its way here (the keyboard's
+        // thread, on macOS the main thread and the main key's look).
+        self.held_back = (press.mode == PressMode::Hold && press.by_key && !locked)
+            .then(|| pressed_at + hold_threshold + RELEASE_GRACE);
         self.hold = Some(Hold {
             pressed_at,
             locked,
@@ -1264,6 +1327,9 @@ impl CoordinatorState {
     ) -> Effect {
         self.stage = Stage::Processing;
         self.hold = None;
+        // The dictation's end hands its recording on whole, from the press
+        // on (`TranscriptionManager::finalize_live`).
+        self.held_back = None;
         self.instruction = None;
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
@@ -1281,6 +1347,7 @@ impl CoordinatorState {
     fn discard(&mut self, binding_id: String) -> Effect {
         self.stage = Stage::Idle;
         self.hold = None;
+        self.held_back = None;
         self.pending_release = None;
         self.instruction = None;
         Effect::Discard { binding_id }
@@ -1313,10 +1380,10 @@ impl TranscriptionCoordinator {
             let mut reported = Reported::on(thread_board);
 
             loop {
-                let step = if let Some(deadline) = state.grace_deadline() {
+                let step = if let Some((deadline, due)) = state.next_deadline() {
                     match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                         Ok(cmd) => Step::Command(cmd),
-                        Err(mpsc::RecvTimeoutError::Timeout) => Step::GraceExpired,
+                        Err(mpsc::RecvTimeoutError::Timeout) => due,
                         Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     }
                 } else {
@@ -1542,6 +1609,15 @@ pub trait EffectRunner: Send + 'static {
     /// cancel, not a tap-through key's tap): the app may say why nothing
     /// came of it (`key_hints::tell_too_short`).
     fn held_too_short(&mut self, _binding_id: &str) {}
+    /// DanyWhere: whether the recording the next start begins holds back
+    /// what would go to a server for its live preview until it is a
+    /// dictation (`held_back`: a hold shortcut alone, whose short press is
+    /// discarded); told before every start and reveal.
+    fn hold_back_server_audio(&mut self, _held_back: bool) {}
+    /// DanyWhere: the held-back recording is a dictation now (held past
+    /// the hold time and a release's grace, or locked): what it holds back
+    /// may go to a server, from the press on.
+    fn server_audio_may_go(&mut self) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
     /// DanyWhere: the recording of `binding_id` came to count as tapped by
@@ -1607,6 +1683,9 @@ enum Step {
     Command(Command),
     /// A hold's grace window passed without a command.
     GraceExpired,
+    /// DanyWhere: the hold time of a press that holds back its audio
+    /// passed without a command.
+    HoldTimeReached,
 }
 
 /// DanyWhere: one step of the coordinator thread.
@@ -1618,6 +1697,10 @@ fn handle_step(
 ) {
     let cmd = match step {
         Step::Command(cmd) => cmd,
+        Step::HoldTimeReached => {
+            let_held_back_go(runner, state);
+            return;
+        }
         Step::GraceExpired => {
             let was_locked = state.is_recording_locked();
             if let Some(effect) = state.on_grace_expired() {
@@ -1627,6 +1710,7 @@ fn handle_step(
                 runner.phase(RecordingPhase::Locked);
                 tell_tapped(runner, state);
             }
+            let_held_back_go(runner, state);
             publish_phase(runner, state, reported);
             return;
         }
@@ -1716,9 +1800,20 @@ fn handle_step(
         runner.phase(RecordingPhase::Locked);
         tell_tapped(runner, state);
     }
+    let_held_back_go(runner, state);
     publish_phase(runner, state, reported);
     if tapped {
         crate::tapped_key_log::forget();
+    }
+}
+
+/// DanyWhere: a recording that held back its audio and is a dictation now
+/// (its hold time and a release's grace passed with the key down, or it
+/// locked) lets it go.
+fn let_held_back_go(runner: &mut impl EffectRunner, state: &mut CoordinatorState) {
+    if state.lets_go(Instant::now()) {
+        debug!("The press is a dictation: its audio may go to a server");
+        runner.server_audio_may_go();
     }
 }
 
@@ -1819,6 +1914,7 @@ fn run_effect(
             // DanyWhere: the start shows from its beginning, before the
             // microphone opens (the tray did so before the phase existed).
             announce(runner, reported, DictationPhase::Starting);
+            runner.hold_back_server_audio(state.held_back.is_some());
             let started = runner.start(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
             // DanyWhere: a start that failed was heard all the same.
@@ -1860,6 +1956,8 @@ fn run_effect(
         }
         Effect::Reveal { binding_id } => {
             announce(runner, reported, DictationPhase::Starting);
+            // A press reported as a hold holds nothing back.
+            runner.hold_back_server_audio(false);
             let revealed = runner.reveal(&binding_id);
             state.on_start_result(&binding_id, revealed);
             if revealed {

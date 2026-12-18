@@ -6,11 +6,13 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use anyhow::Result;
-use log::warn;
+use log::{info, warn};
 
 use super::batch::RunOutcome;
+use super::held_back::{Held, ServerGate};
 use super::TranscriptionManager;
 use crate::engine_types::EngineError;
 use danywhere_core::audio_stream::LiveFrames;
@@ -68,6 +70,18 @@ pub struct StreamRouter {
     preview: Mutex<Option<Box<dyn PreviewStream>>>,
     /// True while a preview is set; checked before its lock.
     previewing: AtomicBool,
+    /// DanyWhere: the frames a recording holds back for its preview in a
+    /// server until it is a dictation ([`held_back`](super::held_back)),
+    /// in memory only; `None` while nothing is held back. Its lock is
+    /// taken before the preview's.
+    held: Mutex<Option<Vec<Vec<f32>>>>,
+    /// True while frames are held back; checked before its lock.
+    holding: AtomicBool,
+    /// DanyWhere: whether the next stream holds back what would go to a
+    /// server (`TranscriptionManager::hold_back_server_audio`).
+    hold_back_next: AtomicBool,
+    /// DanyWhere: the running stream's gate.
+    gate: Mutex<Option<Arc<ServerGate>>>,
 }
 
 /// One streaming worker's command channel.
@@ -85,7 +99,36 @@ impl StreamRouter {
             open: Arc::new(AtomicBool::new(false)),
             preview: Mutex::new(None),
             previewing: AtomicBool::new(false),
+            held: Mutex::new(None),
+            holding: AtomicBool::new(false),
+            hold_back_next: AtomicBool::new(false),
+            gate: Mutex::new(None),
         }
+    }
+
+    /// DanyWhere: the next frames wait in memory, for a preview that
+    /// begins once the recording is a dictation.
+    fn hold(&self) {
+        *self.held.lock().unwrap() = Some(Vec::new());
+        self.holding.store(true, Ordering::Release);
+    }
+
+    /// DanyWhere: frees what is held back; nothing more is.
+    fn free_held(&self) {
+        let mut held = self.held.lock().unwrap();
+        self.holding.store(false, Ordering::Release);
+        *held = None;
+    }
+
+    /// DanyWhere: whether frames are held back in memory now.
+    #[cfg(test)]
+    pub(super) fn holds_back(&self) -> bool {
+        self.held.lock().unwrap().is_some()
+    }
+
+    /// DanyWhere: the running stream's gate, if it has one.
+    fn gate(&self) -> Option<Arc<ServerGate>> {
+        self.gate.lock().unwrap().clone()
     }
 
     /// DanyWhere: makes `preview` the one the next frames go to, as long as
@@ -99,7 +142,25 @@ impl StreamRouter {
         if route.is_none() {
             return false;
         }
-        *self.preview.lock().unwrap() = Some(preview);
+        // DanyWhere: what was held back goes first, from the press on, and
+        // the frames that come meanwhile wait for the lock and follow it.
+        let mut held = self.held.lock().unwrap();
+        let mut slot = self.preview.lock().unwrap();
+        let mut preview = preview;
+        if let Some(frames) = held.take() {
+            if !frames.is_empty() {
+                info!(
+                    "Live preview: the server gets the {} frames held back until the press \
+                     was a dictation",
+                    frames.len()
+                );
+            }
+            for frame in &frames {
+                preview.feed(frame);
+            }
+        }
+        self.holding.store(false, Ordering::Release);
+        *slot = Some(preview);
         self.previewing.store(true, Ordering::Release);
         true
     }
@@ -107,6 +168,8 @@ impl StreamRouter {
     /// DanyWhere: takes the preview out, after the route was taken; dropping
     /// it ends it.
     fn take_preview(&self) -> Option<Box<dyn PreviewStream>> {
+        // DanyWhere: what a recording held back goes with it.
+        self.free_held();
         self.previewing.store(false, Ordering::Release);
         self.preview.lock().unwrap().take()
     }
@@ -149,9 +212,19 @@ impl LiveFrames for StreamRouter {
     /// Forward a 16 kHz frame to the active streaming worker. Cheap no-op (a
     /// single relaxed atomic load) when no stream is pending.
     fn feed(&self, frame: &[f32]) {
+        // DanyWhere: held back for a preview in a server that begins once
+        // the recording is a dictation; under the lock its flush takes, so
+        // no frame falls between the held ones and the preview.
+        let mut kept = false;
+        if self.holding.load(Ordering::Acquire) {
+            if let Some(frames) = self.held.lock().unwrap().as_mut() {
+                frames.push(frame.to_vec());
+                kept = true;
+            }
+        }
         // DanyWhere: the preview first and by itself; it only queues the
         // frame for its helper.
-        if self.previewing.load(Ordering::Relaxed) {
+        if !kept && self.previewing.load(Ordering::Relaxed) {
             if let Some(preview) = self.preview.lock().unwrap().as_mut() {
                 preview.feed(frame);
             }
@@ -228,6 +301,15 @@ impl TranscriptionManager {
             warn!("start_stream lost a race with another stream worker");
             return;
         }
+        // DanyWhere: a hold shortcut alone's recording holds back what
+        // would go to a server until it is a dictation (`held_back`).
+        let gate = Arc::new(ServerGate::new(
+            self.router.hold_back_next.swap(false, Ordering::AcqRel),
+        ));
+        if gate.now() == Held::Back {
+            self.router.hold();
+        }
+        *self.router.gate.lock().unwrap() = Some(Arc::clone(&gate));
         let (rx, cancelled) = self.router.open();
         self.stream_active.store(false, Ordering::Release);
 
@@ -236,7 +318,7 @@ impl TranscriptionManager {
         let dictation = self.dictation_under_way();
         let manager = self.clone();
         thread::spawn(move || {
-            manager.run_stream_worker(rx, cancelled, worker_id, settings, dictation)
+            manager.run_stream_worker(rx, cancelled, worker_id, settings, dictation, gate)
         });
     }
 
@@ -247,6 +329,7 @@ impl TranscriptionManager {
         worker_id: u64,
         settings: AppSettings,
         dictation: Option<u64>,
+        gate: Arc<ServerGate>,
     ) {
         let _worker = StreamWorkerGuard {
             worker_id,
@@ -255,11 +338,35 @@ impl TranscriptionManager {
         };
         let _runs = self.runs_for(dictation);
 
+        // DanyWhere: a recording that may still be discarded hands a
+        // server nothing, not even the request for its stream, until it is
+        // a dictation; its frames wait in memory (`held_back`). A preview
+        // on this computer begins at once, as before.
+        if gate.now() == Held::Back && self.preview_goes_to_server(&settings) {
+            info!("Live preview: the server gets this recording once the press is a dictation");
+            if !self.wait_for_dictation(&gate) {
+                self.router.free_held();
+                return;
+            }
+        } else {
+            self.router.free_held();
+        }
+
         // DanyWhere: the preview's model begins before the dictation's
         // model's load is waited for, and hears the recording straight from
         // the router, so its words wait for neither that load nor a chunk
         // this worker decodes (`preview`).
-        let preview = self.begin_preview(&settings);
+        // A recording that ended meanwhile begins no preview any more.
+        let preview = if self.router.is_open() {
+            self.begin_preview(&settings)
+        } else {
+            None
+        };
+        // None came: the frames held back for it go, and none is kept any
+        // more.
+        if preview.is_none() {
+            self.router.free_held();
+        }
         let in_server = preview
             .as_ref()
             .is_some_and(|preview| preview.through_server());
@@ -349,7 +456,15 @@ impl TranscriptionManager {
         // DanyWhere: asked before anything ends, while its worker still
         // runs: whether the overlay showed this recording's words.
         let showed_words = self.is_streaming();
+        // DanyWhere: the recording ended as a dictation: what it held back
+        // goes on with it, to the live decode's end (`held_back`). The route
+        // is taken first, so a worker that waited for the gate finds the
+        // recording over and begins no preview for it.
+        let gate = self.router.gate();
         let route = self.router.take();
+        if let Some(gate) = gate {
+            gate.open();
+        }
         // DanyWhere: the preview ends first, so it shows nothing more once
         // the recording's text is on its way. Ended here, it says whether a
         // DanyWhere server got the recording for it.
@@ -391,6 +506,11 @@ impl TranscriptionManager {
     /// finalize does.
     pub(super) fn end_live_unused(&self) -> LiveEnd {
         let showed_words = self.is_streaming();
+        // DanyWhere: its parts are run by themselves; nothing held back is
+        // needed for the preview any more.
+        if let Some(gate) = self.router.gate() {
+            gate.drop_held();
+        }
         let route = self.router.take();
         let previewed_by_server = self
             .router
@@ -413,9 +533,54 @@ impl TranscriptionManager {
         }
     }
 
+    /// DanyWhere: whether the next [`start_stream`](Self::start_stream)
+    /// holds back what would go to a server until
+    /// [`let_server_audio_go`](Self::let_server_audio_go).
+    /// Told before every start of a dictation by the coordinator, so that
+    /// a start without a stream leaves nothing for the next one.
+    pub fn hold_back_server_audio(&self, held_back: bool) {
+        self.router
+            .hold_back_next
+            .store(held_back, Ordering::Release);
+    }
+
+    /// DanyWhere: the held-back recording is a dictation now: its preview
+    /// in a server begins and gets what was held back, from the press on.
+    pub fn let_server_audio_go(&self) {
+        self.router.hold_back_next.store(false, Ordering::Release);
+        if let Some(gate) = self.router.gate() {
+            gate.open();
+        }
+    }
+
+    /// DanyWhere: waits on the stream worker until the held-back recording
+    /// is a dictation (true) or is dropped (false). Looks every second
+    /// whether the recording still runs: one that ended without either
+    /// word (no stream any more) holds nothing back for anyone.
+    fn wait_for_dictation(&self, gate: &ServerGate) -> bool {
+        loop {
+            match gate.wait(Duration::from_secs(1)) {
+                Held::Free => return true,
+                Held::Dropped => return false,
+                Held::Back if !self.router.is_open() => {
+                    warn!(
+                        "Live preview: the recording ended while it held its audio back \
+                         without being a dictation or dropped; nothing of it goes out"
+                    );
+                    return false;
+                }
+                Held::Back => {}
+            }
+        }
+    }
+
     /// Abandon any live decode without producing text (e.g. on cancel). A
     /// chunk already decoding finishes; audio queued behind it is dropped.
     pub fn cancel_stream(&self) {
+        // DanyWhere: what the recording held back is dropped unsent.
+        if let Some(gate) = self.router.gate() {
+            gate.drop_held();
+        }
         let route = self.router.take();
         // DanyWhere: the recording's preview ends with it.
         drop(self.router.take_preview());
