@@ -12,6 +12,8 @@
  * be drawn muted, for a key this system doesn't register.
  */
 
+import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
+
 /** The ELK instance's one method the drawer uses. */
 export interface Layouter {
   layout(graph: ElkNode): Promise<ElkNode>;
@@ -81,6 +83,9 @@ export interface KeyNames {
   modOrder: string[];
   /** The name of `mods` with `main` ("" for modifiers alone). */
   name(mods: string[], main: string): string;
+  /** One key's label on its cap (a modifier or a main key); the name of
+   * the key alone where not given. */
+  cap?(key: string): string;
 }
 
 export interface DrawWords {
@@ -92,6 +97,9 @@ export interface DrawWords {
    * festhalten"; the user's choice of 2026-12-18 for "Zeit abgelaufen"). */
   hold(name: string): string;
   otherKey: string;
+  /** The label of the cap that stands for any other key; `otherKey`
+   * where not given. */
+  otherKeyCap?: string;
   /** A line below the picture, outside the graph; none where empty. */
   footer?: string;
 }
@@ -107,6 +115,16 @@ export interface Palette {
   corner: string;
   mutedFill: string;
   mutedInk: string;
+  /** A key's cap up, down, and held past its hold time, with its ink:
+   * the three fills must stay apart in brightness (`levelContrast`). */
+  capUp: string;
+  capUpInk: string;
+  capDown: string;
+  capDownInk: string;
+  capHeld: string;
+  capHeldInk: string;
+  /** A cap's edge, the drop of a key that is up, and the clock. */
+  capEdge: string;
 }
 
 /** The approved drawing's colours. */
@@ -121,6 +139,13 @@ export const LIGHT: Palette = {
   corner: "#3b4456",
   mutedFill: "#F1F2F4",
   mutedInk: "#6b7280",
+  capUp: "#FBFBFB",
+  capUpInk: "#1E3A44",
+  capDown: "#8AA4AE",
+  capDownInk: "#0B1A1F",
+  capHeld: "#1E3A44",
+  capHeldInk: "#FBFBFB",
+  capEdge: "#1E3A44",
 };
 
 export const DARK: Palette = {
@@ -134,6 +159,13 @@ export const DARK: Palette = {
   corner: "#b8bfcc",
   mutedFill: "#24262b",
   mutedInk: "#9095a0",
+  capUp: "#E6E8EC",
+  capUpInk: "#16181d",
+  capDown: "#7D8797",
+  capDownInk: "#0b0d10",
+  capHeld: "#101216",
+  capHeldInk: "#E6E8EC",
+  capEdge: "#B8BFCC",
 };
 
 /** Text widths: DejaVu Sans at 12 px, exact for known texts, else per character. */
@@ -171,6 +203,8 @@ const sortedTuples = (l: Tuple[]) => l.slice().sort(cmpTuple);
 interface Box extends DrawTransition {
   id?: number;
   event?: string;
+  caps?: Cap[];
+  clock?: boolean;
   k?: number;
   bw?: number;
   bh?: number;
@@ -218,7 +252,7 @@ function nameKeys(names: KeyNames, moved: Set<string>, whole: string): string {
   );
 }
 
-function moving(
+export function moving(
   names: KeyNames,
   on: Moves,
   t: string,
@@ -283,8 +317,39 @@ function nameEvents(
   }
 }
 
+/**
+ * The combinations whose hold time ran out in each state: one a time
+ * transition led there with, kept while all its keys stay down.
+ */
+function longOf(graph: Graph, names: KeyNames): Map<number, string[]> {
+  const long = new Map<number, Set<string>>([[0, new Set()]]);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const t of graph.trans) {
+      const from = long.get(t.from);
+      if (!from || t.to === null) continue;
+      let next = [...from];
+      if (t.on === "time") next.push(t.key);
+      if (t.on === "release") {
+        const gone = moving(names, "release", t.key, graph.states[t.from].held);
+        next = next.filter((c) => !keysOf(names, [c]).some((k) => gone.has(k)));
+      }
+      const to = long.get(t.to) ?? new Set<string>();
+      for (const c of next)
+        if (!to.has(c)) {
+          to.add(c);
+          changed = true;
+        }
+      long.set(t.to, to);
+    }
+  }
+  return new Map([...long].map(([s, l]) => [s, [...l]]));
+}
+
 export interface Merged {
-  states: { id: number; held: string[] }[];
+  /** Each state with the combinations down and those of them whose hold
+   * time ran out (`long`). */
+  states: { id: number; held: string[]; long: string[] }[];
   boxes: Box[];
 }
 
@@ -296,9 +361,11 @@ export function mergedGraph(
 ): Merged {
   const order = topo(graph);
   const ids = new Map(order.map((s, i) => [s, i]));
+  const longs = longOf(graph, names);
   const allStates = order.map((s) => ({
     id: ids.get(s)!,
     held: graph.states[s].held.slice(),
+    long: longs.get(s) ?? [],
   }));
   const allBoxes: Box[] = graph.trans
     .filter((t) => ids.has(t.from))
@@ -411,7 +478,18 @@ function lowerLines(b: DrawTransition): string[] {
   return b.text ? [b.text] : [];
 }
 
-function elkGraph(g: Merged, startOrder: string[], widths: Widths) {
+/** How a box names its event: in words, or as keycaps (`caps.ts`). */
+export type KeyLook = "words" | "caps";
+
+function elkGraph(
+  g: Merged,
+  startOrder: string[],
+  widths: Widths,
+  look: KeyLook = "words",
+  names?: KeyNames,
+  words?: DrawWords,
+) {
+  const stateOf = new Map(g.states.map((s) => [s.id, s]));
   const { order, out } = orderStates(g, startOrder);
   const inc = new Map<number, Box[]>(order.map((s) => [s, []]));
   const nodes: ElkNode[] = [],
@@ -455,14 +533,22 @@ function elkGraph(g: Merged, startOrder: string[], widths: Widths) {
   boxes.forEach((b, k) => {
     b.k = k;
     const lines = lowerLines(b);
+    let head = fits(widths, b.event!, true),
+      headH = LINE + 8;
+    if (look === "caps") {
+      const st = stateOf.get(b.from)!;
+      const moves =
+        b.on === "time" || b.other
+          ? new Set<string>()
+          : moving(names!, b.on, b.key, st.held);
+      b.caps = capsOf(names!, words!, b, st.held, st.long, moves);
+      b.clock = b.on === "time";
+      head = capsWidth(fits, widths, b.caps, b.clock);
+      headH = CAP_ROW;
+    }
     const w =
-      Math.max(
-        fits(widths, b.event!, true),
-        ...lines.map((l) => fits(widths, l, false)),
-      ) +
-      2 * PAD +
-      2;
-    const h = LINE + 8 + (lines.length ? lines.length * LINE + 6 : 0);
+      Math.max(head, ...lines.map((l) => fits(widths, l, false))) + 2 * PAD + 2;
+    const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
     b.bw = w;
     b.bh = h;
     const ball = b.to === null;
@@ -613,6 +699,8 @@ export interface DrawnBox {
   text: string;
   /** Its steps, one per line, where the box draws them so. */
   steps: string[];
+  /** Its keycaps, where the box draws its event so. */
+  caps: Cap[];
   /** The circle it leads to; null for rest. */
   to: number | null;
   muted: boolean;
@@ -635,6 +723,7 @@ function render(
   L: ElkNode,
   words: DrawWords,
   palette: Palette,
+  widths: Widths,
 ) {
   const T = (
     x: number,
@@ -814,10 +903,28 @@ function render(
       parts.push(
         `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
       );
-      parts.push(T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink));
+      if (b.caps)
+        parts.push(
+          ...drawCaps(
+            fits,
+            widths,
+            b.caps,
+            !!b.clock,
+            x + PAD,
+            y,
+            palette,
+            b.muted,
+            (v) => f1(v),
+            esc,
+          ),
+        );
+      else
+        parts.push(
+          T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink),
+        );
       const lines = lowerLines(b);
       if (lines.length) {
-        const hl = y + LINE + 8;
+        const hl = y + (b.caps ? CAP_ROW : LINE + 8);
         parts.push(
           `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
         );
@@ -865,14 +972,23 @@ export interface DrawInput {
   /** The keys whose boxes go first out of a circle, in this order. */
   startOrder: string[];
   palette?: Palette;
+  /** A box's event in words (the approved drawing's) or as keycaps. */
+  keys?: KeyLook;
 }
 
 /** The picture of `graph`. */
 export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
   const merged = mergedGraph(input.graph, input.names, input.words);
-  const { graph, boxes } = elkGraph(merged, input.startOrder, input.widths);
+  const { graph, boxes } = elkGraph(
+    merged,
+    input.startOrder,
+    input.widths,
+    input.keys,
+    input.names,
+    input.words,
+  );
   const L = await elk.layout(graph);
-  const r = render(boxes, L, input.words, input.palette ?? LIGHT);
+  const r = render(boxes, L, input.words, input.palette ?? LIGHT, input.widths);
   const numbered = (s: number) => r.num.get(s)!;
   return {
     svg: r.svg,
@@ -886,6 +1002,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         event: b.event!,
         text: b.text,
         steps: b.steps ?? [],
+        caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
         muted: b.muted,
       }))
