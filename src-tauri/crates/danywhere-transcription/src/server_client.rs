@@ -39,6 +39,8 @@ mod fake;
 mod link;
 mod post_process;
 mod runs;
+#[cfg(test)]
+mod short_hold_tests;
 pub mod wire;
 
 use std::future::Future;

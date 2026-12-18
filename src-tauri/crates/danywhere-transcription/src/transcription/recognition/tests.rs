@@ -87,7 +87,8 @@ use danywhere_core::speech_server::ServerRecognition;
 use tempfile::TempDir;
 
 use super::super::testing::{
-    manager_with_recognition, manager_with_recognition_and_preview, manager_with_server, Fakes,
+    manager_with_recognition, manager_with_recognition_and_preview,
+    manager_with_server_and_preview, Fakes,
 };
 use super::super::TranscriptionManager;
 use super::helper::{CPU_LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
@@ -366,7 +367,9 @@ fn setup_previewed(
         Arc::new(host.clone()),
     ));
     let (manager, fakes) = match (server, preview) {
-        (Some(server), _) => manager_with_server(data.path(), &settings, recognition, server),
+        (Some(server), preview) => {
+            manager_with_server_and_preview(data.path(), &settings, recognition, server, preview)
+        }
         (None, Some(preview)) => {
             manager_with_recognition_and_preview(data.path(), &settings, recognition, preview)
         }
@@ -500,6 +503,16 @@ fn with_server_and(settings: AppSettings) -> WithServer {
 /// [`with_server_and`], without the files of the models whose ids begin
 /// with one of `missing`.
 fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
+    with_server_previewed(settings, missing, None)
+}
+
+/// [`with_server_missing`], with `preview` as the engine that shows a
+/// dictation's words beside its model, if there is one.
+fn with_server_previewed(
+    settings: AppSettings,
+    missing: &[&str],
+    preview: Option<Arc<dyn danywhere_core::live_preview::PreviewEngine>>,
+) -> WithServer {
     let journal = Journal::default();
     let remote = RecordingRuns::default();
     let engine = Arc::new(Remote {
@@ -514,7 +527,7 @@ fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
     ));
     // One journal for both engines: the server's calls go where the
     // helper's do.
-    let (test, fakes) = setup_on_missing(settings, Some(server), journal, missing);
+    let (test, fakes) = setup_previewed(settings, Some(server), journal, missing, preview);
     WithServer {
         test,
         remote,

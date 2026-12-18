@@ -82,7 +82,8 @@ const rowOf = async (name: string): Promise<HTMLElement> => {
 
 const ALSO_START =
   "Also a start shortcut: a short tap starts a recording that keeps running.";
-const HOLD_ONLY = "Hold shortcut only: a short tap does nothing.";
+const HOLD_ONLY =
+  "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.";
 const ALSO_INSTRUCTION =
   "Also an instruction shortcut: during a recording it switches to the instruction.";
 

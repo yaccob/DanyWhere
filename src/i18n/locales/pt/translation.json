@@ -752,7 +752,7 @@
       "summary": "Segure para gravar; soltar termina a gravação.",
       "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
-      "holdOnly": "Só atalho de segurar: um toque breve não faz nada.",
+      "holdOnly": "Só atalho de segurar: um toque breve não insere nada, e nada dele sai deste computador.",
       "holdOnlyTapThrough": "Só atalho de segurar: o microfone liga assim que você o pressiona. Se você só tocar a tecla, ela vai para o app em primeiro plano, e o que foi gravado é descartado na hora, sem nunca ser salvo nem enviado. Se você segurar pelo tempo de segurar, o ditado começa.",
       "alsoInstruction": "Também atalho de instrução: durante uma gravação, muda para a instrução.",
       "add": "Adicionar atalho de segurar",

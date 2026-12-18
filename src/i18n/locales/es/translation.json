@@ -752,7 +752,7 @@
       "summary": "Mantén pulsado para grabar; al soltar, la grabación termina.",
       "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
-      "holdOnly": "Solo atajo de mantener: un toque breve no hace nada.",
+      "holdOnly": "Solo atajo de mantener: un toque breve no inserta nada, y nada de él sale de este ordenador.",
       "holdOnlyTapThrough": "Solo atajo de mantener: el micrófono se enciende en cuanto lo pulsas. Si solo tocas la tecla, llega a la app en primer plano, y lo grabado se descarta al instante, sin guardarse ni enviarse nunca. Si la mantienes durante el tiempo de mantener, empieza el dictado.",
       "alsoInstruction": "También atajo de instrucción: durante una grabación cambia a la instrucción.",
       "add": "Añadir atajo de mantener",

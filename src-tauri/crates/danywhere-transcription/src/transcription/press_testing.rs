@@ -1,0 +1,335 @@
+//! DanyWhere: a hold shortcut's press played into a manager whose live
+//! preview runs in a server, for the tests that count what the server is
+//! handed: the recorder's frames from the press on, a frame every 32 ms of
+//! audio (a microphone open at once, the worst case), through the manager's
+//! router as the recorder hands them out; and the coordinator with a runner
+//! that does to the manager what the app's does
+//! (`coordinator_effects::AppEffects`: the start begins the stream, a
+//! discard cancels it, the hold time lets the audio go).
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use danywhere_core::audio_stream::LiveFrames;
+use danywhere_core::end_keys::EndChoice;
+use danywhere_core::events::testing::RecordingSink;
+use danywhere_core::events::CoreEvent;
+use danywhere_core::live_preview::testing::RecordingPreview;
+use danywhere_core::live_preview::PreviewEngine;
+use danywhere_core::settings::{AppSettings, OverlayStyle};
+use danywhere_core::speech_engine::SpeechEngine;
+use danywhere_core::speech_server::{PreviewThroughServer, ServerLink};
+use danywhere_core::transcription_coordinator::{
+    Cancelling, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
+};
+
+use super::testing::manager_with_preview;
+use super::TranscriptionManager;
+
+/// One frame as the recorder hands them out: 32 ms at 16 kHz.
+pub(crate) const FRAME: usize = 512;
+/// How long a frame takes to record.
+pub(crate) const FRAME_TIME: Duration = Duration::from_millis(32);
+/// The factory's hold time.
+pub(crate) const HOLD_TIME: Duration = Duration::from_millis(300);
+/// Released just before the hold time.
+pub(crate) const TOO_SHORT: Duration = Duration::from_millis(290);
+/// The coordinator's grace after a release (`RELEASE_GRACE`).
+pub(crate) const GRACE: Duration = Duration::from_millis(50);
+/// The hold shortcut, alone on its combination.
+pub(crate) const HOLD_KEY: &str = "hold_key:hold_alone";
+
+/// The `k`-th frame of a recording (from 1): every sample the same value,
+/// another one per frame, so that a server's samples tell the frames
+/// apart and in which order they came.
+pub(crate) fn frame(k: u32) -> [f32; FRAME] {
+    [k as f32 / 1000.0; FRAME]
+}
+
+/// A dictation whose live overlay shows the preview's words beside a model
+/// that doesn't stream, in German.
+pub(crate) fn previewed() -> AppSettings {
+    let mut settings = danywhere_core::settings::get_default_settings();
+    settings.selected_model = "a-model-that-does-not-stream".to_string();
+    settings.overlay_style = OverlayStyle::Live;
+    settings.selected_language = "de-DE".to_string();
+    settings.long_form_chunking = false;
+    settings.live_preview_beside_model = true;
+    settings
+}
+
+/// A manager whose preview runs in the server `server` behind `link`, and
+/// on this computer (`own`) where that server shows no words.
+pub(crate) fn manager_previewed_in(
+    server: Arc<dyn SpeechEngine>,
+    link: Arc<dyn ServerLink>,
+    own: RecordingPreview,
+) -> Previewed {
+    let data = tempfile::tempdir().unwrap();
+    let preview: Arc<dyn PreviewEngine> =
+        Arc::new(PreviewThroughServer::new(server, link, Arc::new(own)));
+    let (manager, fakes) = manager_with_preview(data.path(), Some(preview));
+    Previewed {
+        _data: data,
+        manager,
+        events: fakes.events,
+    }
+}
+
+/// A manager of [`manager_previewed_in`] and what it told the overlay.
+pub(crate) struct Previewed {
+    _data: tempfile::TempDir,
+    pub manager: TranscriptionManager,
+    pub events: Arc<RecordingSink>,
+}
+
+impl Previewed {
+    /// Waits until the overlay shows words of the preview, `limit` at
+    /// most; when it first did.
+    pub(crate) fn first_words(&self, limit: Duration) -> Option<Instant> {
+        let ends = Instant::now() + limit;
+        while Instant::now() < ends {
+            let shown = self.events.take().into_iter().any(|event| {
+                matches!(event, CoreEvent::StreamText { committed, tentative, .. }
+                    if !committed.is_empty() || !tentative.is_empty())
+            });
+            if shown {
+                return Some(Instant::now());
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        None
+    }
+}
+
+/// The recorder: hands the router a frame every 32 ms of audio from its
+/// start on, until it is stopped.
+pub(crate) struct Recorder {
+    stop: Arc<AtomicBool>,
+    fed: Arc<AtomicU32>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Recorder {
+    /// Starts recording into `manager`'s router, the first frame 32 ms
+    /// after `pressed`.
+    pub(crate) fn start(manager: &TranscriptionManager, pressed: Instant) -> Self {
+        let router = manager.stream_router();
+        let stop = Arc::new(AtomicBool::new(false));
+        let fed = Arc::new(AtomicU32::new(0));
+        let thread = {
+            let stop = Arc::clone(&stop);
+            let fed = Arc::clone(&fed);
+            std::thread::spawn(move || {
+                let mut k: u32 = 1;
+                loop {
+                    let due = pressed + FRAME_TIME * k;
+                    if let Some(wait) = due.checked_duration_since(Instant::now()) {
+                        std::thread::sleep(wait);
+                    }
+                    if stop.load(Ordering::Acquire) {
+                        return;
+                    }
+                    router.feed(&frame(k));
+                    fed.store(k, Ordering::Release);
+                    k += 1;
+                }
+            })
+        };
+        Self {
+            stop,
+            fed,
+            thread: Some(thread),
+        }
+    }
+
+    /// Stops it, as the recorder stops before the stream ends; how many
+    /// frames it handed out.
+    pub(crate) fn stop(mut self) -> u32 {
+        self.stop.store(true, Ordering::Release);
+        if let Some(thread) = self.thread.take() {
+            thread.join().unwrap();
+        }
+        self.fed.load(Ordering::Acquire)
+    }
+}
+
+impl Drop for Recorder {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+    }
+}
+
+/// Plays a press of a hold shortcut alone into the manager without the
+/// coordinator, as the app's start and discard do it: the stream begins
+/// held back, frames come for `held` and the grace, then the recorder
+/// stops and the stream is cancelled. How many milliseconds were
+/// recorded.
+pub(crate) fn press_too_short(manager: &TranscriptionManager) -> usize {
+    let pressed = Instant::now();
+    manager.hold_back_server_audio(true);
+    manager.start_stream(previewed());
+    let recorder = Recorder::start(manager, pressed);
+    let ends = pressed + TOO_SHORT + GRACE;
+    if let Some(wait) = ends.checked_duration_since(Instant::now()) {
+        std::thread::sleep(wait);
+    }
+    let frames = recorder.stop();
+    manager.cancel_stream();
+    frames as usize * FRAME / 16
+}
+
+/// A dictation held for `held` through the manager as the app runs it:
+/// held back (`held_back`) and let go at the hold time, or not held back
+/// at all, then its live side ended as a dictation's end ends it. How
+/// long that end took.
+pub(crate) fn dictation_end_after(
+    manager: &TranscriptionManager,
+    held_back: bool,
+    held: Duration,
+) -> Duration {
+    let pressed = Instant::now();
+    manager.hold_back_server_audio(held_back);
+    manager.start_stream(previewed());
+    let recorder = Recorder::start(manager, pressed);
+    if held_back {
+        std::thread::sleep((pressed + HOLD_TIME).saturating_duration_since(Instant::now()));
+        manager.let_server_audio_go();
+    }
+    std::thread::sleep((pressed + held).saturating_duration_since(Instant::now()));
+    let frames = recorder.stop();
+    let ends = Instant::now();
+    let end = manager
+        .finalize_live(frames as usize * FRAME)
+        .expect("no cancel");
+    drop(end);
+    ends.elapsed()
+}
+
+/// What the app's runner does to the manager, and what came of it.
+#[derive(Default)]
+pub(crate) struct Did {
+    pub started: u32,
+    pub discarded: u32,
+    pub stopped: u32,
+    /// When the audio was let go, if it was.
+    pub let_go_at: Option<Instant>,
+    /// Frames the recorder handed out, once it stopped.
+    pub frames: u32,
+}
+
+/// The coordinator's runner, as the app's for a hold shortcut alone.
+pub(crate) struct Keys {
+    manager: TranscriptionManager,
+    recorder: Option<Recorder>,
+    did: Arc<Mutex<Did>>,
+    /// When the key went down, for the recorder's first frame.
+    pressed: Arc<Mutex<Instant>>,
+}
+
+impl Keys {
+    fn end_recording(&mut self) {
+        if let Some(recorder) = self.recorder.take() {
+            let frames = recorder.stop();
+            self.did.lock().unwrap().frames = frames;
+        }
+    }
+}
+
+impl EffectRunner for Keys {
+    fn start(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
+        self.manager.start_stream(previewed());
+        let pressed = *self.pressed.lock().unwrap();
+        self.recorder = Some(Recorder::start(&self.manager, pressed));
+        self.did.lock().unwrap().started += 1;
+        true
+    }
+    fn stop(&mut self, _binding_id: &str, _hotkey: &str, _end: &EndChoice) {
+        // The flow ends the stream once the recorder stopped; the test
+        // counts what its preview got before.
+        self.end_recording();
+        self.did.lock().unwrap().stopped += 1;
+    }
+    fn discard(&mut self, _binding_id: &str) {
+        // `app_ports::cancel::clean_up`: the recorder first, then the
+        // stream.
+        self.end_recording();
+        self.manager.cancel_stream();
+        self.did.lock().unwrap().discarded += 1;
+    }
+    fn hold_back_server_audio(&mut self, held_back: bool) {
+        self.manager.hold_back_server_audio(held_back);
+    }
+    fn server_audio_may_go(&mut self) {
+        self.manager.let_server_audio_go();
+        self.did.lock().unwrap().let_go_at = Some(Instant::now());
+    }
+    fn phase(&mut self, _phase: RecordingPhase) {}
+    fn phase_changed(&mut self, _from: DictationPhase, _to: DictationPhase) {}
+    fn cancel(&mut self, _cancelling: &Cancelling) {
+        self.end_recording();
+        self.manager.cancel_stream();
+    }
+    fn roles(&mut self, binding_id: &str) -> danywhere_core::start_keys::Roles {
+        danywhere_core::start_keys::Roles {
+            hold: Some(binding_id.to_string()),
+            ..Default::default()
+        }
+    }
+}
+
+/// The coordinator with the app's runner over `manager`.
+pub(crate) struct Coordinated {
+    pub coordinator: TranscriptionCoordinator,
+    pub did: Arc<Mutex<Did>>,
+    pressed: Arc<Mutex<Instant>>,
+}
+
+impl Coordinated {
+    pub(crate) fn over(manager: &TranscriptionManager) -> Self {
+        let did = Arc::new(Mutex::new(Did::default()));
+        let pressed = Arc::new(Mutex::new(Instant::now()));
+        let coordinator = TranscriptionCoordinator::with_runner(Keys {
+            manager: manager.clone(),
+            recorder: None,
+            did: Arc::clone(&did),
+            pressed: Arc::clone(&pressed),
+        });
+        Self {
+            coordinator,
+            did,
+            pressed,
+        }
+    }
+
+    /// The hold shortcut goes down now; when.
+    pub(crate) fn press(&self) -> Instant {
+        let at = Instant::now();
+        *self.pressed.lock().unwrap() = at;
+        self.coordinator
+            .send_input(HOLD_KEY, "ctrl+alt+space", true, HOLD_TIME, at);
+        at
+    }
+
+    /// The hold shortcut goes up at `pressed + held`, sent then.
+    pub(crate) fn release(&self, pressed: Instant, held: Duration) {
+        let at = pressed + held;
+        if let Some(wait) = at.checked_duration_since(Instant::now()) {
+            std::thread::sleep(wait);
+        }
+        self.coordinator
+            .send_input(HOLD_KEY, "ctrl+alt+space", false, HOLD_TIME, at);
+    }
+
+    /// Waits until `done` holds of what the runner did, ten seconds at
+    /// most.
+    pub(crate) fn until(&self, what: &str, done: impl Fn(&Did) -> bool) {
+        let limit = Instant::now() + Duration::from_secs(10);
+        while !done(&self.did.lock().unwrap()) {
+            assert!(Instant::now() < limit, "waited in vain for: {what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}

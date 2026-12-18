@@ -752,7 +752,7 @@
       "summary": "Håll nere för att spela in; när du släpper avslutas inspelningen.",
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
-      "holdOnly": "Bara hållkortkommando: ett kort tryck gör ingenting.",
+      "holdOnly": "Bara hållkortkommando: ett kort tryck infogar ingenting, och inget av det lämnar den här datorn.",
       "holdOnlyTapThrough": "Bara hållkortkommando: mikrofonen slås på så fort du trycker. Trycker du bara kort på tangenten går den till appen i förgrunden, och det som spelades in kastas direkt och varken sparas eller skickas. Håller du den under hålltiden börjar dikteringen.",
       "alsoInstruction": "Även ett instruktionskortkommando: under en inspelning växlar det till instruktionen.",
       "add": "Lägg till hållkortkommando",

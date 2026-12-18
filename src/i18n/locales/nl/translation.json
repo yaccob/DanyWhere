@@ -752,7 +752,7 @@
       "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
       "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
-      "holdOnly": "Alleen vasthoudsneltoets: kort tikken doet niets.",
+      "holdOnly": "Alleen vasthoudsneltoets: kort tikken voegt niets in, en niets ervan verlaat deze computer.",
       "holdOnlyTapThrough": "Alleen vasthoudsneltoets: de microfoon gaat aan zodra je hem indrukt. Tik je de toets alleen aan, dan gaat die naar de app op de voorgrond en wordt wat er is opgenomen meteen weggegooid, nooit bewaard of verstuurd. Houd je hem vast tot de vasthoudtijd, dan begint het dicteren.",
       "alsoInstruction": "Ook instructiesneltoets: tijdens een opname schakelt die naar de instructie.",
       "add": "Vasthoudsneltoets toevoegen",

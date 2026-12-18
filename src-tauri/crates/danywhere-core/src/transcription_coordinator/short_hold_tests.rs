@@ -16,6 +16,10 @@ struct Recorder {
     did: Vec<String>,
     /// The pressed combination is a start shortcut's too ("Auto").
     also_start: bool,
+    /// Whether each start held back what would go to a server.
+    held_back: Vec<bool>,
+    /// How often the held-back audio was let go.
+    let_go: u32,
 }
 
 impl EffectRunner for Recorder {
@@ -31,6 +35,12 @@ impl EffectRunner for Recorder {
     }
     fn held_too_short(&mut self, binding_id: &str) {
         self.did.push(format!("too short {binding_id}"));
+    }
+    fn hold_back_server_audio(&mut self, held_back: bool) {
+        self.held_back.push(held_back);
+    }
+    fn server_audio_may_go(&mut self) {
+        self.let_go += 1;
     }
     fn phase(&mut self, _phase: RecordingPhase) {}
     fn phase_changed(&mut self, _from: DictationPhase, _to: DictationPhase) {}
@@ -165,4 +175,180 @@ fn a_tap_through_key_tapped_goes_to_the_app_without_a_word() {
         thread.runner.did,
         vec![format!("secret {HOLD}"), format!("drop {HOLD}")]
     );
+}
+
+// DanyWhere: what a hold shortcut alone's recording holds back from a
+// server until its press is a dictation (A245).
+
+#[test]
+fn a_hold_shortcut_alone_holds_back_and_lets_nothing_go_when_released_too_soon() {
+    let mut thread = Thread::new(false);
+    thread.step(Step::Command(Command::Input(edge(true, NEVER_REACHED))));
+    assert_eq!(thread.runner.held_back, vec![true], "told before its start");
+    // Asked at any moment before the hold time, nothing goes.
+    thread.step(Step::HoldTimeReached);
+    thread.step(Step::Command(Command::Input(edge(false, NEVER_REACHED))));
+    thread.step(Step::GraceExpired);
+    assert_eq!(thread.runner.let_go, 0);
+    assert!(thread.runner.did.contains(&format!("discard {HOLD}")));
+    assert_eq!(thread.state.held_back, None, "gone with the recording");
+}
+
+#[test]
+fn a_hold_shortcut_alone_lets_its_audio_go_at_the_hold_time_once() {
+    let mut thread = Thread::new(false);
+    let threshold = Duration::from_millis(300);
+    thread.step(Step::Command(Command::Input(edge(true, threshold))));
+    let (at, due) = thread.state.next_deadline().expect("a deadline");
+    assert!(matches!(due, Step::HoldTimeReached));
+    std::thread::sleep(at.saturating_duration_since(Instant::now()));
+    thread.step(Step::HoldTimeReached);
+    assert_eq!(thread.runner.let_go, 1);
+    assert!(
+        thread.state.next_deadline().is_none(),
+        "nothing more to wait for"
+    );
+    thread.step(Step::HoldTimeReached);
+    thread.step(Step::Command(Command::Input(edge(false, threshold))));
+    thread.step(Step::GraceExpired);
+    assert_eq!(thread.runner.let_go, 1);
+    assert!(thread.runner.did.contains(&format!("stop {HOLD}")));
+}
+
+#[test]
+fn a_release_waiting_out_its_grace_lets_nothing_go_though_the_hold_time_passes() {
+    let mut thread = Thread::new(false);
+    // The hold time lies inside the release's grace.
+    let threshold = Duration::from_millis(20);
+    let pressed = Instant::now();
+    let mut down = edge(true, threshold);
+    down.received_at = pressed;
+    thread.step(Step::Command(Command::Input(down)));
+    let mut up = edge(false, threshold);
+    up.received_at = pressed + Duration::from_millis(10);
+    thread.step(Step::Command(Command::Input(up)));
+    let (_, due) = thread.state.next_deadline().expect("the grace");
+    assert!(
+        matches!(due, Step::GraceExpired),
+        "only the grace is waited for"
+    );
+    std::thread::sleep(Duration::from_millis(30));
+    thread.step(Step::HoldTimeReached);
+    assert_eq!(thread.runner.let_go, 0);
+    thread.step(Step::GraceExpired);
+    assert_eq!(thread.runner.let_go, 0);
+    assert!(thread.runner.did.contains(&format!("discard {HOLD}")));
+}
+
+#[test]
+fn an_x11_repeat_that_takes_the_release_back_lets_the_audio_go_once_the_hold_time_and_its_grace_passed(
+) {
+    let mut thread = Thread::new(false);
+    // Each edge carries the moment it happened, so a slow machine's late
+    // steps don't move them.
+    let threshold = Duration::from_millis(300);
+    let pressed = Instant::now();
+    let at = |ms: u64, is_pressed: bool| {
+        let mut input = edge(is_pressed, threshold);
+        input.received_at = pressed + Duration::from_millis(ms);
+        Step::Command(Command::Input(input))
+    };
+    thread.step(at(0, true));
+    thread.step(at(10, false));
+    // The repeat's press cancels the release: the key is still down, and
+    // the audio goes once the hold time and its grace passed.
+    thread.step(at(40, true));
+    assert_eq!(thread.runner.let_go, 0, "not before the hold time");
+    let (due_at, due) = thread.state.next_deadline().expect("a deadline");
+    assert!(matches!(due, Step::HoldTimeReached));
+    assert!(due_at == pressed + threshold + Duration::from_millis(50));
+    std::thread::sleep(due_at.saturating_duration_since(Instant::now()));
+    thread.step(Step::HoldTimeReached);
+    assert_eq!(thread.runner.let_go, 1);
+}
+
+#[test]
+fn a_shortcut_that_also_starts_by_tapping_holds_nothing_back() {
+    let mut thread = Thread::new(true);
+    thread.press_and_release(NEVER_REACHED);
+    assert_eq!(thread.runner.held_back, vec![false]);
+    assert_eq!(thread.state.held_back, None);
+}
+
+#[test]
+fn a_cancel_before_the_hold_time_lets_nothing_go() {
+    let mut thread = Thread::new(false);
+    thread.step(Step::Command(Command::Input(edge(true, NEVER_REACHED))));
+    thread.step(Step::Command(Command::Cancel));
+    thread.step(Step::HoldTimeReached);
+    assert_eq!(thread.runner.let_go, 0);
+    assert_eq!(thread.state.held_back, None);
+}
+
+#[test]
+fn a_tap_through_key_reported_as_held_holds_nothing_back() {
+    let mut thread = Thread::new(false);
+    for phase in [TapThroughPhase::Pressed, TapThroughPhase::Held] {
+        let mut input = edge(phase == TapThroughPhase::Pressed, Duration::ZERO);
+        input.hotkey_string = "space".to_string();
+        thread.step(Step::Command(Command::TapThrough { input, phase }));
+    }
+    assert_eq!(
+        thread.runner.held_back,
+        vec![false],
+        "told before the reveal"
+    );
+    assert!(thread.runner.did.contains(&format!("reveal {HOLD}")));
+}
+
+/// A key's release reaches the coordinator after it happened: through the
+/// keyboard's thread, on macOS without Accessibility through the main
+/// thread and the look at the main key every 50 ms (`main_key`). A
+/// release that happened before the hold time and arrives just after it
+/// lets nothing go: the audio waits the release's grace past the hold
+/// time.
+#[test]
+fn a_release_that_happened_before_the_hold_time_and_arrives_after_it_lets_nothing_go() {
+    let mut thread = Thread::new(false);
+    let threshold = Duration::from_millis(300);
+    let pressed = Instant::now();
+    let mut down = edge(true, threshold);
+    down.received_at = pressed;
+    thread.step(Step::Command(Command::Input(down)));
+    let (at, due) = thread.state.next_deadline().expect("a deadline");
+    assert!(matches!(due, Step::HoldTimeReached));
+    assert!(
+        at == pressed + threshold + Duration::from_millis(50),
+        "the release's grace past the hold time"
+    );
+    // The coordinator's thread looks 10 ms after the hold time, and the
+    // release is still on its way: nothing may go yet.
+    assert!(
+        !thread
+            .state
+            .lets_go(pressed + threshold + Duration::from_millis(10)),
+        "nothing goes while a release may be on its way"
+    );
+    // The release that happened 5 ms before the hold time arrives.
+    let mut up = edge(false, threshold);
+    up.received_at = pressed + threshold - Duration::from_millis(5);
+    thread.step(Step::Command(Command::Input(up)));
+    thread.step(Step::GraceExpired);
+    assert_eq!(thread.runner.let_go, 0);
+    assert!(thread.runner.did.contains(&format!("discard {HOLD}")));
+}
+
+/// Held on past the hold time and its grace, the press lets its audio go.
+#[test]
+fn a_press_still_held_once_the_grace_past_its_hold_time_passed_lets_its_audio_go() {
+    let mut thread = Thread::new(false);
+    let threshold = Duration::from_millis(40);
+    let pressed = Instant::now();
+    let mut down = edge(true, threshold);
+    down.received_at = pressed;
+    thread.step(Step::Command(Command::Input(down)));
+    let (at, _) = thread.state.next_deadline().expect("a deadline");
+    std::thread::sleep(at.saturating_duration_since(Instant::now()));
+    thread.step(Step::HoldTimeReached);
+    assert_eq!(thread.runner.let_go, 1);
 }
