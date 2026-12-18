@@ -186,7 +186,7 @@ impl CoordinatorState {
             .flatten()
             .unwrap_or_else(|| EndChoice::Instruction(press.id.clone()));
         // A key-up still in its grace window belongs to this recording.
-        self.pending_release = None;
+        self.let_pending_release_go();
         Some(self.begin_processing_with(binding_id, "instruction-key".to_string(), end))
     }
 

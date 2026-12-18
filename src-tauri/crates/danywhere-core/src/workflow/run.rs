@@ -256,3 +256,20 @@ pub fn forget_unheard_release(position: &mut Position, keys: &str, fresh: bool) 
             || (!fresh && crate::key_sides::identical_press(&held.keys, keys))
     });
 }
+
+/// `keys` went down (`pressed`) or up at `now_ms` where the run takes no
+/// exit for them (the coordinator decides outside the workflow while a
+/// dictation is processed): only the keys down change, the circle stays.
+/// So the run knows, once the coordinator is idle again, that a key let go
+/// of meanwhile is up, and its next press is a press, not a repeat; a press
+/// of a key still down stays its repeat.
+pub fn note_edge(position: &mut Position, keys: &str, pressed: bool, now_ms: u64) {
+    if pressed {
+        forget_unheard_release(position, keys, false);
+        if can_press(position.down(), keys) {
+            position.held.push(Held::new(keys, now_ms));
+        }
+    } else if let Up::Held(index) = release_of(position.down(), keys) {
+        position.held.remove(index);
+    }
+}

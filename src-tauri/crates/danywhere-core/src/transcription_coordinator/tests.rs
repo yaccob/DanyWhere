@@ -2222,6 +2222,9 @@ mod workflow_decide;
 #[path = "main_key_tests.rs"]
 mod main_key;
 
+#[path = "busy_keys_tests.rs"]
+mod busy_keys;
+
 // ---- a recording that comes to count as tapped ----------------------------
 
 impl Running {

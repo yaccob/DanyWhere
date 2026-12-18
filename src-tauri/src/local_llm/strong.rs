@@ -131,8 +131,8 @@ mod tests {
 
     /// The usual computers, each with what a load may place on its graphics
     /// now: measured (M) where a helper said it, else estimated (S). Both
-    /// models need 9 820 778 745 bytes, 9.15 GiB, so the graphics need
-    /// 10.17 GiB free.
+    /// models need 9 711 517 126 bytes, 9.04 GiB, so the graphics need
+    /// 10.05 GiB free.
     #[test]
     fn the_usual_computers() {
         let mac = |memory: u64, free: u64| computer(memory, Some(("metal:0", free, true)));
@@ -142,7 +142,7 @@ mod tests {
             // S: two thirds of the memory, as llama.cpp logged on an M1.
             ("Mac, Apple silicon, 8 GB", mac(8, 8 * GIB * 2 / 3), false),
             // M: the helper on an M1 Pro, 2026-12-04 (recommend.rs's ANSWER);
-            // budget 10.66 GiB, 1.51 GiB to spare.
+            // budget 10.66 GiB, 1.61 GiB to spare.
             ("Mac, Apple silicon, 16 GB", mac(16, 12_713_050_112), true),
             // M: Metal's working set on an M6, 2026-12-18.
             (

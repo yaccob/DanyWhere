@@ -308,6 +308,17 @@ impl Follow {
         self.run(Event::Release(keys), at);
     }
 
+    /// A combination went down or up where the coordinator decides
+    /// outside the workflow (a dictation is processed, a release it let go
+    /// of in its grace): the run takes no exit for it, but knows which keys
+    /// are down, so that a key let go of meanwhile starts what it starts at
+    /// its next press once the coordinator is idle again, and one still
+    /// down starts nothing with its repeats.
+    pub(super) fn edge_outside(&mut self, keys: &str, pressed: bool, at: Instant) {
+        let now = self.ms(at);
+        crate::workflow::run::note_edge(&mut self.position, keys, pressed, now);
+    }
+
     /// A command from outside: the workflow's name for it, by the end the
     /// app chose for it (`workflow::commands::remote`).
     /// The app read it in the profile in use (`signal_handle`), which
@@ -494,8 +505,13 @@ impl super::CoordinatorState {
     /// and the debounce let it through (`on_input`).
     pub(super) fn follow_input(&mut self, input: &super::InputEvent, now: Instant) {
         if self.stage == super::Stage::Processing {
-            // A press remembered while a dictation is at work.
+            // A press remembered while a dictation is at work: decided
+            // outside the workflow, but the keys down are noted.
             self.follow.lose();
+            if input.external.is_none() {
+                self.follow
+                    .edge_outside(&input.hotkey_string, input.is_pressed, now);
+            }
             return;
         }
         if let Some(end) = &input.external {
@@ -544,7 +560,7 @@ impl super::CoordinatorState {
         });
         if let Some(end) = end {
             // A key-up still in its grace window belongs to this recording.
-            self.pending_release = None;
+            self.let_pending_release_go();
             return Some(Some(self.begin_processing_with(
                 id,
                 input.hotkey_string.clone(),
@@ -564,7 +580,7 @@ impl super::CoordinatorState {
         let instruction_key = input.roles.instruction.is_some();
         if input.roles.way_out && !held && !instruction_key {
             self.follow.rest();
-            self.pending_release = None;
+            self.let_pending_release_go();
             return Some(Some(self.begin_processing_with(
                 id,
                 input.hotkey_string.clone(),
@@ -604,6 +620,16 @@ impl super::CoordinatorState {
             hold.locked = true;
         }
         Some(None)
+    }
+
+    /// The release waiting out its grace is let go of without reaching
+    /// anything (the recording ended or went otherwise meanwhile): its key
+    /// is up all the same, for the run too.
+    pub(super) fn let_pending_release_go(&mut self) {
+        if let Some(pending) = self.pending_release.take() {
+            self.follow
+                .edge_outside(&pending.hotkey_string, false, pending.released_at);
+        }
     }
 
     /// The release of the key an instruction came as was a repeat's: the
