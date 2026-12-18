@@ -46,3 +46,48 @@ export const pickReleaseNoteMarkdown = (
   }
   return byLanguage[""] ?? null;
 };
+
+/** One version's notes as the backend's rules read them (`VersionNotes`). */
+export interface BundledVersionNotes {
+  version: string;
+  /** The release's day, `2026-12-16`; empty where none is known. */
+  date: string;
+  /** The notes by language code, English as `en`. */
+  notes: Record<string, string>;
+}
+
+const versionParts = (version: string) =>
+  version.split(".").map((part) => Number(part));
+
+/**
+ * The notes inside the program as versions, newest first: each file of
+ * DanyWhere's (`modules`, by path) under its version and language, English
+ * as `en`, with the day `dates` names for the version. For the news after
+ * an update (`get_news_after_update`), which needs no network.
+ */
+export const versionNotesOf = (
+  modules: Readonly<Record<string, string>>,
+  dates: Readonly<Record<string, string>>,
+): BundledVersionNotes[] => {
+  const byVersion = new Map<string, Record<string, string>>();
+  for (const [path, markdown] of Object.entries(modules)) {
+    const file = parseReleaseNotePath(path);
+    if (!file) continue;
+    const notes = byVersion.get(file.version) ?? {};
+    notes[file.language ?? "en"] = markdown;
+    byVersion.set(file.version, notes);
+  }
+  return Array.from(byVersion.entries())
+    .sort(([a], [b]) => {
+      const [pa, pb] = [versionParts(a), versionParts(b)];
+      for (let index = 0; index < 3; index += 1) {
+        if (pa[index] !== pb[index]) return pb[index] - pa[index];
+      }
+      return 0;
+    })
+    .map(([version, notes]) => ({
+      version,
+      date: dates[version] ?? "",
+      notes,
+    }));
+};

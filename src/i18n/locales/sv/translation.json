@@ -753,7 +753,7 @@
       "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck gör ingenting.",
-      "holdOnlyTapThrough": "Bara hållkortkommando: ett kort tryck når appen i förgrunden som om DanyWhere inte fanns; hållen under hålltiden spelar den in.",
+      "holdOnlyTapThrough": "Bara hållkortkommando: mikrofonen slås på så fort du trycker. Trycker du bara kort på tangenten går den till appen i förgrunden, och det som spelades in kastas direkt och varken sparas eller skickas. Håller du den under hålltiden börjar dikteringen.",
       "alsoInstruction": "Även ett instruktionskortkommando: under en inspelning växlar det till instruktionen.",
       "add": "Lägg till hållkortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya hållkortkommandot",
@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Sök efter uppdateringar",
         "description": "Sök automatiskt efter nya versioner av DanyWhere",
-        "lockedDescription": "Inaktiverad av systemkonfiguration (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Inaktiverad av systemkonfiguration (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Förhandsvisa nyheter",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Du har hoppat över den här versionen. Klicka för att läsa vad som är nytt; under Uppdateringar erbjuder ”Visa den igen” den igen."
   },
   "whatsNew": {
-    "title": "Nytt i DanyWhere v{{version}}"
+    "title": "Nytt i DanyWhere v{{version}}",
+    "titleMany": "Nytt i DanyWhere {{version}} och versionerna före den"
   },
   "common": {
     "playbackPosition": "Uppspelningsposition",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Din version {{installed}} fortsätter att fungera som förut.",
       "tryAgain": "Försök igen",
       "password": "Systemet frågar efter ditt lösenord under installationen, eftersom paketet installeras för alla användare på den här datorn.",
+      "homebrew": "Installerat med Homebrew? Du kan också uppdatera i Terminal:",
+      "copyCommand": "Kopiera kommandot",
+      "commandCopied": "Kommandot kopierat",
       "portable": "Den här kopian körs utan installation (portable) och kan inte ersätta sig själv. Ladda ner installationsprogrammet och installera i samma mapp: inställningar, modeller och inspelningar finns kvar.",
       "downloadInstaller": "Ladda ner installationsprogrammet",
       "packageManager": "Ditt system håller den här kopian uppdaterad, inte DanyWhere självt. Så snart pakethanteraren erbjuder {{version}} kommer den med systemets nästa uppdatering.",

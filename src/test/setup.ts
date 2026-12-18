@@ -24,10 +24,15 @@ mock.module("@/bindings", () => ({
 }));
 mock.module("@/i18n", () => testI18n);
 // Modules that use Vite's `import.meta.glob`, which bun doesn't have, get a
-// stand-in here (`src/i18n/index.ts` above). The release notes: none.
+// stand-in here (`src/i18n/index.ts` above). The release notes: none to
+// find, and two inside the program for the backend's rule of the news
+// after an update (`src/components/whats-new/WhatsNewGate.test.tsx`).
 mock.module("@/components/whats-new/releaseNotes", () => ({
-  findReleaseNoteToShow: () => null,
   findLatestReleaseNote: () => null,
+  bundledNotes: () => [
+    { version: "0.12.0", date: "2026-12-20", notes: { en: "## New" } },
+    { version: "0.11.0", date: "2026-12-17", notes: { en: "## Older" } },
+  ],
 }));
 
 // Loaded only now, so they see the stand-ins above.

@@ -37,12 +37,29 @@ pub(crate) fn init_third_party_level() {
 /// and no line of a library below [`THIRD_PARTY_LOG_LEVEL`]
 /// (`danywhere_core::log_origin::file_takes`).
 pub(crate) fn file_takes(metadata: &log::Metadata) -> bool {
-    danywhere_core::log_origin::file_takes(
-        metadata.level(),
-        metadata.target(),
-        level_filter_from_u8(FILE_LOG_LEVEL.load(Ordering::Relaxed)),
-        level_filter_from_u8(THIRD_PARTY_LOG_LEVEL.load(Ordering::Relaxed)),
-    )
+    !held(metadata)
+        && danywhere_core::log_origin::file_takes(
+            metadata.level(),
+            metadata.target(),
+            level_filter_from_u8(FILE_LOG_LEVEL.load(Ordering::Relaxed)),
+            level_filter_from_u8(THIRD_PARTY_LOG_LEVEL.load(Ordering::Relaxed)),
+        )
+}
+
+/// DanyWhere: whether this thread holds a record with `metadata` while a
+/// press may be a key typed as such (`danywhere_core::tapped_key_log`): no
+/// target takes it, [`keep_if_held`] kept it.
+pub(crate) fn held(metadata: &log::Metadata) -> bool {
+    danywhere_core::tapped_key_log::holds(metadata.level())
+}
+
+/// DanyWhere: keeps `message` of `record` while this thread holds it
+/// ([`held`]), to be written out once the press is a hold or forgotten at
+/// its tap; called once per record, before the targets filter it.
+pub(crate) fn keep_if_held(record: &log::Record, message: &std::fmt::Arguments) {
+    if held(record.metadata()) {
+        danywhere_core::tapped_key_log::keep(record.level(), record.target(), message.to_string());
+    }
 }
 
 /// DanyWhere (user, 2026-12-12, 284 a): a line of the log as the log
@@ -158,5 +175,32 @@ mod tests {
         )));
         assert!(file_takes(&metadata(Level::Warn, "enigo")));
         assert!(file_takes(&metadata(Level::Error, "tauri::manager")));
+    }
+
+    /// DanyWhere: while this thread holds its lines, a press that may be a
+    /// key typed as such, the file takes none below Warn, and the record is
+    /// kept to be written out at its hold.
+    #[test]
+    fn a_held_line_goes_to_no_target() {
+        let own = metadata(Level::Info, "danywhere_audio::recorder");
+        danywhere_core::tapped_key_log::begin();
+        assert!(held(&own));
+        assert!(!file_takes(&own));
+        assert!(!file_takes(&metadata(
+            Level::Debug,
+            "danywhere_core::app_profiles"
+        )));
+        assert!(!held(&metadata(Level::Warn, "danywhere_audio::recorder")));
+        assert!(file_takes(&metadata(
+            Level::Warn,
+            "danywhere_audio::recorder"
+        )));
+        assert!(file_takes(&metadata(
+            Level::Error,
+            "danywhere_audio::recorder"
+        )));
+        danywhere_core::tapped_key_log::forget();
+        assert!(!held(&own));
+        assert!(file_takes(&own));
     }
 }

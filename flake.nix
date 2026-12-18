@@ -172,7 +172,9 @@
                 --set ALSA_PLUGIN_DIR "${combinedAlsaPlugins}"
                 # Self-update can't work against an immutable /nix/store install
                 # (downloadAndInstall would try to overwrite the store path), so
-                # the Nix-built package always disables the updater.
+                # the Nix-built package switches the installing off; it still
+                # looks as the user's setting says and tells what comes (`all`
+                # would switch off the looking too, BUILD.md "For packagers").
                 --set DANYWHERE_DISABLE_UPDATER 1
               )
             '';

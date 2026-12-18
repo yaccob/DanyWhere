@@ -1468,6 +1468,20 @@ fn handle_step(
     reported: &mut Reported,
     step: Step,
 ) {
+    // DanyWhere: a press held longer than any press lasts lost its end.
+    crate::tapped_key_log::write_out_if_older(Instant::now());
+    // DanyWhere: a press that may be a key typed as such logs nothing from
+    // here on, what the run beside says of it included, until it is a hold
+    // (`tapped_key_log`).
+    if let Step::Command(Command::TapThrough {
+        phase: TapThroughPhase::Pressed,
+        ..
+    }) = &step
+    {
+        if state.recording_binding().is_none() {
+            crate::tapped_key_log::begin();
+        }
+    }
     // DanyWhere: the run beside the coordinator follows the workflow of
     // the profile whose keys apply now, asked at a key's edge only.
     let edge_at = match &step {
@@ -1499,6 +1513,7 @@ fn handle_step(
     };
     let was_locked = state.is_recording_locked();
     let instruction_key_held = state.instruction_key_holding().is_some();
+    let mut tapped = false;
     match cmd {
         Command::Input(mut input) => {
             // Hold durations are measured edge-to-edge via the
@@ -1516,6 +1531,15 @@ fn handle_step(
             }
         }
         Command::TapThrough { mut input, phase } => {
+            // DanyWhere: a hold's lines go out now, a tap's are forgotten
+            // at the end of this step (`tapped_key_log`).
+            match phase {
+                TapThroughPhase::Held | TapThroughPhase::Released => {
+                    crate::tapped_key_log::write_out();
+                }
+                TapThroughPhase::Pressed => {}
+                TapThroughPhase::Tapped => tapped = true,
+            }
             let now = input.received_at;
             if input.is_pressed {
                 input.roles = runner.roles(&input.binding_id);
@@ -1578,6 +1602,9 @@ fn handle_step(
     }
     state.settle_follow();
     publish_phase(runner, state, reported);
+    if tapped {
+        crate::tapped_key_log::forget();
+    }
 }
 
 /// DanyWhere: a recording that just locked and counts as tapped by a key

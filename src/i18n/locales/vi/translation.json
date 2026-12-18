@@ -753,7 +753,7 @@
       "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không làm gì cả.",
-      "holdOnlyTapThrough": "Chỉ là phím tắt giữ: nhấn nhanh sẽ đến ứng dụng phía trước như thể không có DanyWhere; giữ đủ thời gian giữ thì ghi âm.",
+      "holdOnlyTapThrough": "Chỉ là phím tắt giữ: micrô bật ngay khi bạn nhấn. Nếu bạn chỉ nhấn nhanh phím, phím sẽ đến ứng dụng phía trước, còn những gì đã ghi bị bỏ ngay, không bao giờ được lưu hay gửi đi. Nếu bạn giữ đủ thời gian giữ, việc đọc chính tả bắt đầu.",
       "alsoInstruction": "Cũng là phím tắt hướng dẫn: trong khi ghi, phím này chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt giữ",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt giữ mới",
@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Kiểm tra cập nhật",
         "description": "Tự động kiểm tra phiên bản mới của DanyWhere",
-        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Xem trước điểm mới",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Bạn đã bỏ qua phiên bản này. Nhấp để đọc có gì mới; trong Cập nhật, “Hiện lại” sẽ đề xuất lại."
   },
   "whatsNew": {
-    "title": "Điểm mới trong DanyWhere v{{version}}"
+    "title": "Điểm mới trong DanyWhere v{{version}}",
+    "titleMany": "Có gì mới trong DanyWhere {{version}} và các phiên bản trước"
   },
   "common": {
     "playbackPosition": "Vị trí phát",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Phiên bản {{installed}} của bạn vẫn chạy như trước.",
       "tryAgain": "Thử lại",
       "password": "Hệ thống sẽ hỏi mật khẩu của bạn khi cài đặt, vì gói được cài cho mọi người dùng của máy tính này.",
+      "homebrew": "Đã cài bằng Homebrew? Bạn cũng có thể cập nhật trong Terminal:",
+      "copyCommand": "Sao chép lệnh",
+      "commandCopied": "Đã sao chép lệnh",
       "portable": "Bản này chạy không cần cài đặt (portable) và không thể tự thay thế. Hãy tải trình cài đặt và cài vào cùng thư mục: cài đặt, mô hình và bản ghi âm vẫn được giữ.",
       "downloadInstaller": "Tải trình cài đặt",
       "packageManager": "Hệ thống của bạn giữ bản này luôn mới, không phải bản thân DanyWhere. Ngay khi trình quản lý gói đưa ra {{version}}, bản đó sẽ đến cùng lần cập nhật hệ thống tiếp theo.",

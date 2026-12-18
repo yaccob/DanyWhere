@@ -13,8 +13,9 @@ interface UpdateChecksChoiceProps {
 const CHOICES: UpdateChecks[] = ["daily", "start", "never"];
 
 /** DanyWhere: how often DanyWhere looks for a new version, one choice in
- * place of the switch of before (`updates::checks`). Locked where the
- * system keeps this copy up to date (`DANYWHERE_DISABLE_UPDATER`). */
+ * place of the switch of before (`updates::checks`). Free on every copy,
+ * also one its package manager keeps up to date; locked at "Never" only
+ * where the packager switched the looking off (`DANYWHERE_DISABLE_UPDATER=all`). */
 export const UpdateChecksChoice: React.FC<UpdateChecksChoiceProps> = ({
   descriptionMode = "tooltip",
   grouped = false,

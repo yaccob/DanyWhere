@@ -214,6 +214,8 @@ pub mod speech_here;
 pub mod speech_server;
 pub mod start_keys;
 pub mod surface;
+// DanyWhere: a key typed as such leaves no line in the log (2026-12-18).
+pub mod tapped_key_log;
 pub mod test_audio;
 // DanyWhere: how a test writes a program that it starts right after, for
 // the tests of every crate.

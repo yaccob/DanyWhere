@@ -753,7 +753,7 @@
       "shortcutHint": "Mantenir premuda aquesta combinació grava; deixar-la anar acaba la gravació d'aquesta manera.",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
       "holdOnly": "Només drecera de pulsació llarga: un toc breu no fa res.",
-      "holdOnlyTapThrough": "Només drecera de pulsació llarga: un toc breu arriba a l'app en primer pla com si DanyWhere no hi fos; mantinguda el temps de pulsació, grava.",
+      "holdOnlyTapThrough": "Només drecera de pulsació llarga: el micròfon s'encén tan bon punt la prems. Si només toques la tecla, arriba a l'app en primer pla, i el que s'ha gravat es descarta de seguida, sense desar-se ni enviar-se mai. Si la mantens el temps de pulsació, comença el dictat.",
       "alsoInstruction": "També drecera d'instrucció: durant una gravació canvia a la instrucció.",
       "add": "Afegeix una drecera de pulsació llarga",
       "addPressKeys": "Prem la combinació per a la nova drecera de pulsació llarga",
@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Comproveu si hi ha actualitzacions",
         "description": "Comprova automàticament si hi ha versions noves del DanyWhere",
-        "lockedDescription": "Desactivat per la configuració del sistema (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Desactivat per la configuració del sistema (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Previsualització de les novetats",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Heu omès aquesta versió. Feu clic per llegir què hi ha de nou; a Actualitzacions, «Torna-la a mostrar» l'ofereix de nou."
   },
   "whatsNew": {
-    "title": "Novetats del DanyWhere v{{version}}"
+    "title": "Novetats del DanyWhere v{{version}}",
+    "titleMany": "Novetats de DanyWhere {{version}} i de les versions anteriors"
   },
   "common": {
     "playbackPosition": "Posició de reproducció",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "La vostra versió {{installed}} continua funcionant com fins ara.",
       "tryAgain": "Torna-ho a provar",
       "password": "El sistema us demanarà la contrasenya durant la instal·lació, perquè el paquet s'instal·la per a tots els usuaris d'aquest ordinador.",
+      "homebrew": "Instal·lat amb Homebrew? També pots actualitzar-lo al Terminal:",
+      "copyCommand": "Copia l’ordre",
+      "commandCopied": "Ordre copiada",
       "portable": "Aquesta còpia funciona sense instal·lació (portable) i no es pot substituir ella mateixa. Baixeu l'instal·lador i instal·leu a la mateixa carpeta: es conserven la configuració, els models i els enregistraments.",
       "downloadInstaller": "Baixa l'instal·lador",
       "packageManager": "El vostre sistema manté al dia aquesta còpia, no el mateix DanyWhere. Quan el gestor de paquets ofereixi la {{version}}, arribarà amb la propera actualització del sistema.",

@@ -1,5 +1,7 @@
 use super::*;
-use handy_recorder::testing::FakeMic;
+/// DanyWhere: the fake microphone's type, for the tests of other crates,
+/// which don't name handy-recorder.
+pub use handy_recorder::testing::FakeMic;
 
 /// A device at the rate and channels a recording delivers, so its
 /// samples come through unchanged.

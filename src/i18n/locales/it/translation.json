@@ -753,7 +753,7 @@
       "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non fa nulla.",
-      "holdOnlyTapThrough": "Solo scorciatoia da tenere premuta: un tocco breve arriva all'app in primo piano come se DanyWhere non ci fosse; tenuta per il tempo di pressione, registra.",
+      "holdOnlyTapThrough": "Solo scorciatoia da tenere premuta: il microfono si accende appena la premi. Se tocchi soltanto il tasto, arriva all'app in primo piano e ciò che è stato registrato viene scartato subito, mai salvato né inviato. Se lo tieni premuto per il tempo di pressione, inizia la dettatura.",
       "alsoInstruction": "Anche scorciatoia di istruzione: durante una registrazione passa all'istruzione.",
       "add": "Aggiungi scorciatoia da tenere premuta",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia da tenere premuta",
@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Controlla aggiornamenti",
         "description": "Controlla automaticamente la disponibilità di nuove versioni di DanyWhere",
-        "lockedDescription": "Disabilitato dalla configurazione di sistema (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Disabilitato dalla configurazione di sistema (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Anteprima delle novità",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Hai saltato questa versione. Fai clic per leggere le novità; in Aggiornamenti, «Mostrala di nuovo» la ripropone."
   },
   "whatsNew": {
-    "title": "Novità in DanyWhere v{{version}}"
+    "title": "Novità in DanyWhere v{{version}}",
+    "titleMany": "Novità di DanyWhere {{version}} e delle versioni precedenti"
   },
   "common": {
     "playbackPosition": "Posizione di riproduzione",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "La tua versione {{installed}} continua a funzionare come prima.",
       "tryAgain": "Riprova",
       "password": "Durante l'installazione il sistema ti chiede la password, perché il pacchetto viene installato per tutti gli utenti di questo computer.",
+      "homebrew": "Installato con Homebrew? Puoi aggiornare anche nel Terminale:",
+      "copyCommand": "Copia comando",
+      "commandCopied": "Comando copiato",
       "portable": "Questa copia funziona senza installazione (portable) e non può sostituirsi da sola. Scarica il programma di installazione e installa nella stessa cartella: impostazioni, modelli e registrazioni restano.",
       "downloadInstaller": "Scarica il programma di installazione",
       "packageManager": "È il tuo sistema a mantenere aggiornata questa copia, non DanyWhere. Appena il gestore di pacchetti offrirà la {{version}}, arriverà con il prossimo aggiornamento del sistema.",

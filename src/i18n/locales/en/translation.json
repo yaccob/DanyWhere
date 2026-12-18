@@ -753,7 +753,7 @@
       "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
       "holdOnly": "Hold shortcut only: a short tap does nothing.",
-      "holdOnlyTapThrough": "Hold shortcut only: a short tap reaches the app in front as if DanyWhere weren't there; held for the hold time, it records.",
+      "holdOnlyTapThrough": "Hold shortcut only: the microphone turns on as soon as you press it. If you only tap the key, it goes to the app in front, and what was recorded is discarded at once, never saved or sent. If you hold it for the hold time, dictation starts.",
       "alsoInstruction": "Also an instruction shortcut: during a recording it switches to the instruction.",
       "add": "Add Hold Shortcut",
       "addPressKeys": "Press the combination for the new hold shortcut",
@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Check for Updates",
         "description": "Automatically check for new versions of DanyWhere",
-        "lockedDescription": "Disabled by system configuration (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Disabled by system configuration (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Preview What's New",
@@ -2685,7 +2685,8 @@
     "skippedHint": "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again."
   },
   "whatsNew": {
-    "title": "New in DanyWhere v{{version}}"
+    "title": "New in DanyWhere v{{version}}",
+    "titleMany": "New in DanyWhere {{version}} and the versions before it"
   },
   "common": {
     "playbackPosition": "Playback position",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Your version {{installed}} keeps running as before.",
       "tryAgain": "Try again",
       "password": "Your system asks for your password while installing, since the package is installed for every user of this computer.",
+      "homebrew": "Installed with Homebrew? You can also update in the Terminal:",
+      "copyCommand": "Copy command",
+      "commandCopied": "Command copied",
       "portable": "This copy runs without installation (portable) and can't replace itself. Download the installer and install into the same folder: settings, models and recordings stay.",
       "downloadInstaller": "Download installer",
       "packageManager": "Your system keeps this copy up to date, not DanyWhere itself. As soon as your package manager offers {{version}}, it comes with your system's next update.",

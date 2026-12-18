@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Request microphone access to transcribe audio locally</string>
+  <string>DanyWhere records what you dictate and turns it into text, on this Mac or on a server if you chose one.</string>
   <!-- DanyWhere: shown when the user allows reading window titles without
        Accessibility (src/window_capture.rs). -->
   <key>NSAppleEventsUsageDescription</key>

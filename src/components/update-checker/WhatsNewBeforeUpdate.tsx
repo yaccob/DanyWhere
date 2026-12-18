@@ -4,7 +4,7 @@
 // always visible below, without the focus when the view opens, so that no
 // press of Enter installs by mistake. Escape and the cross are "Later".
 // The last step follows how an update reaches this copy (`UpdateWay`).
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, ExternalLink } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -16,12 +16,45 @@ import { NotesFromNet } from "../whats-new/MarkdownContent";
 import { useUpdateStore } from "@/stores/updateStore";
 import { commands, type ShownVersion } from "@/bindings";
 import { SOURCE_CODE_URL } from "@/lib/constants/branding";
+import { copyToClipboard } from "@/lib/clipboard";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { failureReasonKey, installFailure } from "./updateFailure";
 import {
   PORTABLE_RELEASES_URL,
   resolvePortableInstallerUrl,
 } from "./portableInstaller";
+
+/** The command that updates a copy from Homebrew's cask, in DanyWhere's
+ * own tap: the core's `updates::way::HOMEBREW_COMMAND`. */
+export const HOMEBREW_COMMAND = "brew upgrade --cask yaccob/tap/danywhere";
+
+/** Homebrew's copy installs itself, as the cask's `auto_updates true`
+ * says the app does; whoever updates with Homebrew gets the command to
+ * copy (what `brew upgrade` does after the app updated itself: the core's
+ * `UpdateWay::Homebrew`). */
+const HomebrewCommand: React.FC = () => {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-ink-2">{t("updates.view.homebrew")}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="rounded bg-wash px-1.5 py-0.5 text-xs" dir="ltr">
+          {HOMEBREW_COMMAND}
+        </code>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => void copyToClipboard(HOMEBREW_COMMAND).then(setCopied)}
+        >
+          {copied
+            ? t("updates.view.commandCopied")
+            : t("updates.view.copyCommand")}
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 /** A note's headings (its "## " lines), shown while it is folded. */
 export const headingsOf = (markdown: string): string[] =>
@@ -80,7 +113,7 @@ const ReleasePageLink: React.FC<{ version: string }> = ({ version }) => {
   );
 };
 
-const VersionEntry: React.FC<{
+export const VersionEntry: React.FC<{
   entry: ShownVersion;
   folded: boolean;
   language: string;
@@ -409,6 +442,7 @@ const ViewFooter: React.FC = () => {
       {way === "installs_with_password" && (
         <p className="text-xs text-ink-2">{t("updates.view.password")}</p>
       )}
+      {way === "homebrew" && <HomebrewCommand />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {skip}
         <div className="flex flex-wrap gap-2">

@@ -1004,7 +1004,7 @@ fn version_label() -> String {
 /// Builds the tray menu and tooltip for the given inputs. Pure with respect
 /// to app state: everything it depends on is in `inputs`, plus the
 /// process-constant `DANYWHERE_DISABLE_UPDATER` env flag behind
-/// `update_checks::forced_disabled()`, which cannot change during a run.
+/// `update_checks::looking_locked()`, which cannot change during a run.
 fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri::Wry>, String)> {
     let strings = get_tray_translations(Some(inputs.locale.clone()));
 
@@ -1183,11 +1183,11 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         menu
     };
 
-    // When update checks are forced off (e.g. DANYWHERE_DISABLE_UPDATER, set by
-    // the Nix package), the item is dropped from the menu rather than shown
+    // When looking for updates is switched off from outside
+    // (DANYWHERE_DISABLE_UPDATER=all), the item is dropped from the menu rather than shown
     // disabled — it can never do anything in that case, and a disabled item
     // still shifts every entry below it by one position.
-    if crate::update_checks::forced_disabled() {
+    if crate::update_checks::looking_locked() {
         menu.remove(&check_updates_i)?;
     }
 
