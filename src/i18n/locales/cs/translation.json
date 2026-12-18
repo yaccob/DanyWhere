@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Kontrolovat aktualizace",
         "description": "Automaticky kontrolovat nové verze DanyWhere",
-        "lockedDescription": "Zakázáno systémovou konfigurací (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Zakázáno systémovou konfigurací (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Náhled novinek",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Tuto verzi jste vynechali. Kliknutím zobrazíte, co je nového; v části Aktualizace ji „Znovu zobrazit“ nabídne znovu."
   },
   "whatsNew": {
-    "title": "Novinky v DanyWhere v{{version}}"
+    "title": "Novinky v DanyWhere v{{version}}",
+    "titleMany": "Novinky v DanyWhere {{version}} a ve verzích před ní"
   },
   "common": {
     "playbackPosition": "Pozice přehrávání",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Vaše verze {{installed}} běží dál jako dosud.",
       "tryAgain": "Zkusit znovu",
       "password": "Systém se při instalaci zeptá na heslo, protože se balíček instaluje pro všechny uživatele tohoto počítače.",
+      "homebrew": "Nainstalováno přes Homebrew? Aktualizovat můžete také v Terminálu:",
+      "copyCommand": "Kopírovat příkaz",
+      "commandCopied": "Příkaz zkopírován",
       "portable": "Tato kopie běží bez instalace (portable) a nemůže se sama nahradit. Stáhněte instalační program a nainstalujte do stejné složky: nastavení, modely i nahrávky zůstanou.",
       "downloadInstaller": "Stáhnout instalační program",
       "packageManager": "Tuto kopii udržuje aktuální váš systém, ne DanyWhere samotný. Jakmile správce balíčků nabídne verzi {{version}}, přijde s další aktualizací systému.",

@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "בדוק עדכונים",
         "description": "בדוק אוטומטית אם קיימות גרסאות חדשות של DanyWhere",
-        "lockedDescription": "מושבת על ידי תצורת המערכת (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "מושבת על ידי תצורת המערכת (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "תצוגה מקדימה של מה חדש",
@@ -2685,7 +2685,8 @@
     "skippedHint": "דילגת על הגרסה הזו. לחיצה מציגה מה חדש בה; תחת עדכונים, „להציג שוב” מציע אותה שוב."
   },
   "whatsNew": {
-    "title": "חדש ב-DanyWhere v{{version}}"
+    "title": "חדש ב-DanyWhere v{{version}}",
+    "titleMany": "מה חדש ב־DanyWhere {{version}} ובגרסאות שלפניה"
   },
   "common": {
     "playbackPosition": "מיקום ההשמעה",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "הגרסה שלך {{installed}} ממשיכה לפעול כרגיל.",
       "tryAgain": "נסה שוב",
       "password": "המערכת תבקש את הסיסמה שלך בזמן ההתקנה, כי החבילה מותקנת לכל המשתמשים במחשב הזה.",
+      "homebrew": "הותקן עם Homebrew? אפשר לעדכן גם ב־Terminal:",
+      "copyCommand": "העתקת הפקודה",
+      "commandCopied": "הפקודה הועתקה",
       "portable": "העותק הזה פועל בלי התקנה (portable) ולא יכול להחליף את עצמו. הורד את המתקין והתקן באותה תיקייה: ההגדרות, המודלים וההקלטות נשארים.",
       "downloadInstaller": "הורד את המתקין",
       "packageManager": "המערכת שלך מעדכנת את העותק הזה, לא DanyWhere עצמו. ברגע שמנהל החבילות שלך יציע את {{version}}, היא תגיע עם העדכון הבא של המערכת.",

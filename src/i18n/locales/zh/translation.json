@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "检查更新",
         "description": "自动检查 DanyWhere 的新版本",
-        "lockedDescription": "已被系统配置禁用 (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "已被系统配置禁用 (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "预览新功能",
@@ -2685,7 +2685,8 @@
     "skippedHint": "你已跳过此版本。点击查看新内容；在“更新”中，“再次显示”会重新提供它。"
   },
   "whatsNew": {
-    "title": "DanyWhere v{{version}} 新功能"
+    "title": "DanyWhere v{{version}} 新功能",
+    "titleMany": "DanyWhere {{version}} 及之前版本的新内容"
   },
   "common": {
     "playbackPosition": "播放位置",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "您的版本 {{installed}} 将照常继续运行。",
       "tryAgain": "重试",
       "password": "安装时系统会要求输入密码，因为该安装包会为这台电脑的所有用户安装。",
+      "homebrew": "使用 Homebrew 安装？也可以在终端中更新：",
+      "copyCommand": "复制命令",
+      "commandCopied": "已复制命令",
       "portable": "此副本无需安装即可运行（便携版），无法自行替换。请下载安装程序并安装到同一文件夹：设置、模型和录音都会保留。",
       "downloadInstaller": "下载安装程序",
       "packageManager": "此副本由您的系统而非 DanyWhere 本身保持最新。一旦您的软件包管理器提供 {{version}}，它会随系统的下次更新一起到来。",

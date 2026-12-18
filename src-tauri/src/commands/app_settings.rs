@@ -141,9 +141,9 @@ pub fn change_update_checks_setting(
     app: AppHandle,
     checks: danywhere_core::updates::UpdateChecks,
 ) -> Result<(), String> {
-    if crate::update_checks::forced_disabled() {
+    if crate::update_checks::looking_locked() {
         return Err(
-            "Update checks are disabled by system configuration (DANYWHERE_DISABLE_UPDATER)".into(),
+            "Update checks are switched off by system configuration (DANYWHERE_DISABLE_UPDATER=all)".into(),
         );
     }
 

@@ -6,6 +6,7 @@ import { LANGUAGE_METADATA } from "../../i18n/languages";
 import {
   parseReleaseNotePath,
   pickReleaseNoteMarkdown,
+  versionNotesOf,
 } from "./releaseNoteFiles";
 
 let failures = 0;
@@ -154,6 +155,38 @@ for (const folder of imageFolders) {
     true,
   );
 }
+
+// The notes inside the program as the backend's rule of the news after an
+// update reads them (`get_news_after_update`): one entry per version, its
+// languages by code with English as `en`, its day from release-dates.json,
+// newest first; Handy's notes and files of no version left out.
+check(
+  "the bundled notes as versions",
+  versionNotesOf(
+    {
+      [`${dir}/danywhere-0.10.1.md`]: "## A",
+      [`${dir}/danywhere-0.10.1.de.md`]: "## A de",
+      [`${dir}/danywhere-0.9.10.md`]: "## B",
+      [`${dir}/danywhere-0.11.0.zh-TW.md`]: "## C zh-TW",
+      [`${dir}/0.9.7.md`]: "## Handy",
+      [`${dir}/README.md`]: "# Readme",
+    },
+    { "0.10.1": "2026-12-15", "0.9.10": "2026-12-15" },
+  ),
+  [
+    {
+      version: "0.11.0",
+      date: "",
+      notes: { "zh-TW": "## C zh-TW" },
+    },
+    {
+      version: "0.10.1",
+      date: "2026-12-15",
+      notes: { en: "## A", de: "## A de" },
+    },
+    { version: "0.9.10", date: "2026-12-15", notes: { en: "## B" } },
+  ],
+);
 
 if (failures > 0) {
   console.error(`release note files: ${failures} of ${checks} checks failed`);

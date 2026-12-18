@@ -417,6 +417,15 @@ sudo cp src-tauri/target/release/danywhere /usr/bin/
 
 Resources and helpers only need re-copying if they change.
 
+## For packagers: updates
+
+Since 2026-12-17 (the version after 0.11.0), every copy looks for a new version as the person's setting "Check for Updates" says, also a copy that can't install it itself, and shows what is new; instead of the install button it then says that the package's own way brings the version. Which last step a copy gets is `src-tauri/crates/danywhere-core/src/updates/way.rs` (`UpdateWay::of`):
+
+- A Linux package a distribution or somebody else built (AUR, an unstamped build from source), whose bundle type isn't AppImage, deb or rpm with its tool: "your package manager brings it", and "Got it".
+- `DANYWHERE_DISABLE_UPDATER=1` (the Nix package, `flake.nix`): the same, whatever the build. Before that date the variable also stopped every look and locked the setting; now the setting is free, and "Never" stops every request.
+- `DANYWHERE_DISABLE_UPDATER=all`: no request for an update at all, the setting locked at "Never", no "Check for Updates" in the tray, as `1` did before.
+- The portable copy on Windows downloads the installer; a copy from the Homebrew cask of the tap yaccob/tap (Homebrew's record of the cask danywhere in its Caskroom, and the app in `/Applications` or `~/Applications`) installs itself, as the cask's `auto_updates true` says the app does, and also names `brew upgrade --cask yaccob/tap/danywhere`. What `brew upgrade` then does depends on Homebrew's version: 7.0.21 compares the app's own version with the cask's, updates only an older copy and notes the version of a current one; older versions passed over a cask with `auto_updates` unless run with `--greedy`; with it they installed the cask's version again, older than the copy only while the tap lags behind the release.
+
 ## Troubleshooting
 
 ### macOS Accessibility remains enabled after a local rebuild

@@ -662,6 +662,32 @@ describe("where DanyWhere doesn't install itself (pictures 16, 17, 18)", () => {
     expect(opened).toEqual([url]);
   });
 
+  test("Homebrew's copy: the button installs, and the tap's command is there to copy", async () => {
+    await found({ way: "homebrew" });
+    await openView();
+    expect(
+      screen.queryAllByRole("button", { name: "Install 0.10.1 and restart" }),
+    ).toHaveLength(1);
+    expect(
+      visibleText(dialog()).includes(
+        "Installed with Homebrew? You can also update in the Terminal:",
+      ),
+    ).toBe(true);
+    expect(
+      visibleText(dialog()).includes(
+        "brew upgrade --cask yaccob/tap/danywhere",
+      ),
+    ).toBe(true);
+    await press(screen.getByRole("button", { name: "Copy command" }));
+    expect(callsOf("copyToClipboard")).toEqual([
+      ["brew upgrade --cask yaccob/tap/danywhere"],
+    ]);
+    expect(
+      screen.queryAllByRole("button", { name: "Command copied" }),
+    ).toHaveLength(1);
+    expect(rawTextIn(dialog())).toEqual([]);
+  });
+
   test("a package manager's copy: what comes and Got it, which is Later", async () => {
     await found({ way: "by_package_manager" });
     await openView();

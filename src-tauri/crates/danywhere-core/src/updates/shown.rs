@@ -7,7 +7,7 @@
 //! version offered that the file doesn't have yet is said
 //! ([`UpdateNotesShown::newest_has_note`]).
 
-use super::notes::{note_in, versions_to_show, NotedVersion};
+use super::notes::{note_in, versions_to_show, NotedVersion, ReleaseVersionsShown};
 use crate::update_notes::VersionNotes;
 use serde::Serialize;
 use specta::Type;
@@ -44,14 +44,27 @@ pub fn notes_shown(
     offered: &str,
     app_language: &str,
 ) -> UpdateNotesShown {
-    let noted: Vec<NotedVersion<'_>> = notes
+    let chosen = versions_to_show(&noted_of(notes), installed, offered);
+    shown_of(notes, &chosen, app_language)
+}
+
+/// `notes` as the rules read them.
+pub(super) fn noted_of(notes: &[VersionNotes]) -> Vec<NotedVersion<'_>> {
+    notes
         .iter()
         .map(|entry| NotedVersion {
             version: &entry.version,
             notes: &entry.notes,
         })
-        .collect();
-    let chosen = versions_to_show(&noted, installed, offered);
+        .collect()
+}
+
+/// The versions `chosen` out of `notes`, each in `app_language` or English.
+pub(super) fn shown_of(
+    notes: &[VersionNotes],
+    chosen: &ReleaseVersionsShown,
+    app_language: &str,
+) -> UpdateNotesShown {
     let versions: Vec<ShownVersion> = chosen
         .versions
         .iter()

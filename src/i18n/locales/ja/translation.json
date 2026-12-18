@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "アップデートを確認",
         "description": "DanyWhere の新しいバージョンを自動的にチェック",
-        "lockedDescription": "システム設定により無効化されています (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "システム設定により無効化されています (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "新機能をプレビュー",
@@ -2685,7 +2685,8 @@
     "skippedHint": "このバージョンはスキップされています。クリックすると新機能を読めます。「アップデート」の「もう一度表示」で再び提案されます。"
   },
   "whatsNew": {
-    "title": "DanyWhere v{{version}} の新機能"
+    "title": "DanyWhere v{{version}} の新機能",
+    "titleMany": "DanyWhere {{version}} とそれ以前のバージョンの新機能"
   },
   "common": {
     "playbackPosition": "再生位置",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "現在のバージョン {{installed}} は、これまでどおり動作します。",
       "tryAgain": "再試行",
       "password": "このパッケージはこのコンピューターのすべてのユーザー向けにインストールされるため、インストール中にパスワードの入力を求められます。",
+      "homebrew": "Homebrew でインストールしましたか？ターミナルでもアップデートできます:",
+      "copyCommand": "コマンドをコピー",
+      "commandCopied": "コマンドをコピーしました",
       "portable": "このコピーはインストール不要（ポータブル）で動作し、自分自身を置き換えられません。インストーラーをダウンロードして同じフォルダーにインストールしてください。設定、モデル、録音はそのまま残ります。",
       "downloadInstaller": "インストーラーをダウンロード",
       "packageManager": "このコピーは DanyWhere ではなく、お使いのシステムが最新の状態に保ちます。パッケージマネージャーが {{version}} を提供し次第、システムの次回アップデートで届きます。",

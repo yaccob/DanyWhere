@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Verificar Atualizações",
         "description": "Verificar automaticamente novas versões do DanyWhere",
-        "lockedDescription": "Desativado pela configuração do sistema (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Desativado pela configuração do sistema (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Pré-visualizar novidades",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Você pulou esta versão. Clique para ler as novidades; em Atualizações, “Mostrar de novo” a oferece novamente."
   },
   "whatsNew": {
-    "title": "Novidades no DanyWhere v{{version}}"
+    "title": "Novidades no DanyWhere v{{version}}",
+    "titleMany": "Novidades do DanyWhere {{version}} e das versões anteriores"
   },
   "common": {
     "playbackPosition": "Posição de reprodução",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Sua versão {{installed}} continua funcionando como antes.",
       "tryAgain": "Tentar novamente",
       "password": "O sistema pede sua senha durante a instalação, pois o pacote é instalado para todos os usuários deste computador.",
+      "homebrew": "Instalado com o Homebrew? Também pode atualizar no Terminal:",
+      "copyCommand": "Copiar comando",
+      "commandCopied": "Comando copiado",
       "portable": "Esta cópia funciona sem instalação (portable) e não consegue se substituir. Baixe o instalador e instale na mesma pasta: configurações, modelos e gravações são mantidos.",
       "downloadInstaller": "Baixar o instalador",
       "packageManager": "Seu sistema mantém esta cópia atualizada, não o próprio DanyWhere. Assim que o seu gerenciador de pacotes oferecer a {{version}}, ela virá na próxima atualização do sistema.",

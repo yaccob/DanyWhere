@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Frissítések keresése",
         "description": "A DanyWhere új verzióinak automatikus keresése",
-        "lockedDescription": "A rendszerkonfiguráció letiltotta (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "A rendszerkonfiguráció letiltotta (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Újdonságok előnézete",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Ezt a verziót kihagytad. Kattints, hogy elolvasd, mi az új; a Frissítések alatt az „Újra mutasd” ismét felkínálja."
   },
   "whatsNew": {
-    "title": "A DanyWhere v{{version}} újdonságai"
+    "title": "A DanyWhere v{{version}} újdonságai",
+    "titleMany": "Újdonságok a DanyWhere {{version}} verzióban és az előzőekben"
   },
   "common": {
     "playbackPosition": "Lejátszási pozíció",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "A(z) {{installed}} verzió változatlanul fut tovább.",
       "tryAgain": "Újra",
       "password": "A rendszer telepítés közben kéri a jelszavát, mert a csomag a számítógép minden felhasználója számára települ.",
+      "homebrew": "Homebrew-val telepítetted? A Terminálban is frissíthetsz:",
+      "copyCommand": "Parancs másolása",
+      "commandCopied": "Parancs másolva",
       "portable": "Ez a példány telepítés nélkül fut (portable), és nem tudja saját magát lecserélni. Töltse le a telepítőt, és ugyanabba a mappába telepítse: a beállítások, a modellek és a felvételek megmaradnak.",
       "downloadInstaller": "Telepítő letöltése",
       "packageManager": "Ezt a példányt a rendszere tartja naprakészen, nem maga a DanyWhere. Amint a csomagkezelő felkínálja a(z) {{version}} verziót, az a rendszer következő frissítésével érkezik.",

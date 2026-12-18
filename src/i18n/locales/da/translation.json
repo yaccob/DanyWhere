@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Tjek for opdateringer",
         "description": "Tjek automatisk for nye versioner af DanyWhere",
-        "lockedDescription": "Deaktiveret af systemkonfiguration (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Deaktiveret af systemkonfiguration (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Forhåndsvisning af nyheder",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
   "whatsNew": {
-    "title": "Nyt i DanyWhere v{{version}}"
+    "title": "Nyt i DanyWhere v{{version}}",
+    "titleMany": "Nyt i DanyWhere {{version}} og versionerne før den"
   },
   "common": {
     "playbackPosition": "Afspilningsposition",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
       "tryAgain": "Prøv igen",
       "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
+      "homebrew": "Installeret med Homebrew? Du kan også opdatere i Terminal:",
+      "copyCommand": "Kopiér kommando",
+      "commandCopied": "Kommando kopieret",
       "portable": "Denne kopi kører uden installation (portable) og kan ikke erstatte sig selv. Download installationsprogrammet, og installer i samme mappe: indstillinger, modeller og optagelser bevares.",
       "downloadInstaller": "Download installationsprogrammet",
       "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",

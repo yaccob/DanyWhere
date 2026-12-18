@@ -2285,7 +2285,7 @@
       "updateChecks": {
         "label": "Kiểm tra cập nhật",
         "description": "Tự động kiểm tra phiên bản mới của DanyWhere",
-        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (DANYWHERE_DISABLE_UPDATER)"
+        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (DANYWHERE_DISABLE_UPDATER=all)"
       },
       "whatsNewPreview": {
         "title": "Xem trước điểm mới",
@@ -2685,7 +2685,8 @@
     "skippedHint": "Bạn đã bỏ qua phiên bản này. Nhấp để đọc có gì mới; trong Cập nhật, “Hiện lại” sẽ đề xuất lại."
   },
   "whatsNew": {
-    "title": "Điểm mới trong DanyWhere v{{version}}"
+    "title": "Điểm mới trong DanyWhere v{{version}}",
+    "titleMany": "Có gì mới trong DanyWhere {{version}} và các phiên bản trước"
   },
   "common": {
     "playbackPosition": "Vị trí phát",
@@ -3065,6 +3066,9 @@
       "keepsRunning": "Phiên bản {{installed}} của bạn vẫn chạy như trước.",
       "tryAgain": "Thử lại",
       "password": "Hệ thống sẽ hỏi mật khẩu của bạn khi cài đặt, vì gói được cài cho mọi người dùng của máy tính này.",
+      "homebrew": "Đã cài bằng Homebrew? Bạn cũng có thể cập nhật trong Terminal:",
+      "copyCommand": "Sao chép lệnh",
+      "commandCopied": "Đã sao chép lệnh",
       "portable": "Bản này chạy không cần cài đặt (portable) và không thể tự thay thế. Hãy tải trình cài đặt và cài vào cùng thư mục: cài đặt, mô hình và bản ghi âm vẫn được giữ.",
       "downloadInstaller": "Tải trình cài đặt",
       "packageManager": "Hệ thống của bạn giữ bản này luôn mới, không phải bản thân DanyWhere. Ngay khi trình quản lý gói đưa ra {{version}}, bản đó sẽ đến cùng lần cập nhật hệ thống tiếp theo.",

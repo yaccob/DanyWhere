@@ -1,7 +1,8 @@
-//! Whether DanyWhere checks for updates: the user's setting, unless this
-//! build can't install its own update or the environment forbids it. Moved
-//! out of the settings model, as it asks the packaging and the environment
-//! (layer rework, step 1a).
+//! How this copy was installed, as far as updates are concerned, and
+//! whether a packager switched looking for them off from outside. Every
+//! copy looks as the user's setting says, also one that can't install its
+//! own update (it shows the way its package takes instead); only
+//! `DANYWHERE_DISABLE_UPDATER=all` locks the setting at "Never".
 
 /// How this build was packaged, as far as the updater is concerned. Mirrors
 /// the Linux cases of `tauri::utils::platform::BundleType`; `Other` covers
@@ -88,30 +89,92 @@ fn asks_for_password() -> bool {
     false
 }
 
+/// DanyWhere: what `DANYWHERE_DISABLE_UPDATER` (or its old name) switches
+/// off: `1` the installing (the Nix package, whose store is immutable),
+/// `all` the looking too. Read once, since it can't change during a run.
+pub fn switched_off() -> danywhere_core::updates::way::SwitchedOff {
+    use std::sync::OnceLock;
+    static SWITCHED_OFF: OnceLock<danywhere_core::updates::way::SwitchedOff> = OnceLock::new();
+    *SWITCHED_OFF.get_or_init(|| {
+        danywhere_core::updates::way::SwitchedOff::of(
+            danywhere_core::env_vars::env_var("DANYWHERE_DISABLE_UPDATER").as_deref(),
+        )
+    })
+}
+
 /// DanyWhere: how this copy was installed, as far as updates are concerned,
 /// for the core's rule of the last step (`danywhere_core::updates::way`).
 pub fn packaging() -> danywhere_core::updates::way::Packaging {
     danywhere_core::updates::way::Packaging {
-        switched_off_from_outside: danywhere_core::env_vars::env_flag_enabled(
-            "DANYWHERE_DISABLE_UPDATER",
-        ),
+        switched_off_from_outside: switched_off()
+            != danywhere_core::updates::way::SwitchedOff::Nothing,
+        homebrew: from_homebrew(),
         installs_itself: self_update_possible(),
         asks_for_password: asks_for_password(),
         portable: crate::portable::is_portable(),
     }
 }
 
-/// Update checks are forced off (without touching the persisted setting) when
-/// `DANYWHERE_DISABLE_UPDATER` (or its old name) is set — e.g. by the Nix package, since self-update
-/// can't work against an immutable /nix/store install — or when this build
-/// cannot install its own update (see `linux_self_update_possible`).
-pub fn forced_disabled() -> bool {
-    use std::sync::OnceLock;
-    static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
-    *IS_UPDATER_DISABLED.get_or_init(|| {
-        danywhere_core::env_vars::env_flag_enabled("DANYWHERE_DISABLE_UPDATER")
-            || !self_update_possible()
-    })
+/// Looking for updates is locked: the packager switched off everything
+/// (`DANYWHERE_DISABLE_UPDATER=all`), so the setting stays at "Never" and
+/// nothing looks, neither by itself nor by hand. Without that every copy
+/// looks as the setting says.
+pub fn looking_locked() -> bool {
+    switched_off().locks_looking()
+}
+
+/// Where Homebrew keeps its record of the cask `danywhere`: under the
+/// prefix of Apple silicon and of Intel Macs.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const CASKROOMS: [&str; 2] = [
+    "/opt/homebrew/Caskroom/danywhere",
+    "/usr/local/Caskroom/danywhere",
+];
+
+/// Whether the program `exe` is the copy Homebrew's cask put there: the
+/// bundle `DanyWhere.app` in `/Applications` or `~/Applications` (the
+/// cask's `app` and its `--appdir` for one user), and Homebrew keeps the
+/// cask installed. A copy dragged there from our page while the cask is
+/// installed too counts as Homebrew's: it is the same place, and the cask
+/// would put its own there. Pure so it can be tested on any OS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn homebrew_copy(
+    exe: &std::path::Path,
+    home: Option<&std::path::Path>,
+    exists: impl Fn(&std::path::Path) -> bool,
+) -> bool {
+    let Some(bundle) = exe
+        .parent()
+        .and_then(std::path::Path::parent)
+        .and_then(std::path::Path::parent)
+    else {
+        return false;
+    };
+    if bundle.file_name() != Some(std::ffi::OsStr::new("DanyWhere.app")) {
+        return false;
+    }
+    let folder = bundle.parent();
+    let in_applications = folder == Some(std::path::Path::new("/Applications"))
+        || home.is_some_and(|home| folder == Some(home.join("Applications").as_path()));
+    in_applications
+        && CASKROOMS
+            .iter()
+            .any(|caskroom| exists(std::path::Path::new(caskroom)))
+}
+
+#[cfg(target_os = "macos")]
+fn from_homebrew() -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    homebrew_copy(&exe, home.as_deref(), |path| path.is_dir())
+}
+
+/// Homebrew's casks are macOS's alone.
+#[cfg(not(target_os = "macos"))]
+fn from_homebrew() -> bool {
+    false
 }
 
 #[cfg(test)]
@@ -146,6 +209,62 @@ mod tests {
         ));
         assert!(!linux_self_update_possible(Some(BundleKind::Other), all));
         assert!(!linux_self_update_possible(None, all));
+    }
+
+    #[test]
+    fn a_copy_from_homebrews_cask_is_told_by_its_place_and_the_caskroom() {
+        use std::path::Path;
+        let exe = Path::new("/Applications/DanyWhere.app/Contents/MacOS/danywhere");
+        let home = Path::new("/Users/someone");
+        let caskroom = |want: &'static str| move |path: &Path| path == Path::new(want);
+        let nothing = |_: &Path| false;
+
+        assert!(homebrew_copy(
+            exe,
+            Some(home),
+            caskroom("/opt/homebrew/Caskroom/danywhere")
+        ));
+        assert!(homebrew_copy(
+            exe,
+            None,
+            caskroom("/usr/local/Caskroom/danywhere")
+        ));
+        // No record of the cask: from our page.
+        assert!(!homebrew_copy(exe, Some(home), nothing));
+        // Another cask's record says nothing.
+        assert!(!homebrew_copy(
+            exe,
+            Some(home),
+            caskroom("/opt/homebrew/Caskroom/handy")
+        ));
+        // `--appdir=~/Applications`.
+        let own = Path::new("/Users/someone/Applications/DanyWhere.app/Contents/MacOS/danywhere");
+        assert!(homebrew_copy(
+            own,
+            Some(home),
+            caskroom("/opt/homebrew/Caskroom/danywhere")
+        ));
+        assert!(!homebrew_copy(
+            own,
+            None,
+            caskroom("/opt/homebrew/Caskroom/danywhere")
+        ));
+        // A copy elsewhere (Downloads, a dev build) isn't the cask's.
+        for other in [
+            "/Users/someone/Downloads/DanyWhere.app/Contents/MacOS/danywhere",
+            "/Applications/DanyWhere Dev.app/Contents/MacOS/danywhere",
+            "/Users/someone/src/DanyWhere/src-tauri/target/debug/danywhere",
+            "danywhere",
+        ] {
+            assert!(
+                !homebrew_copy(
+                    Path::new(other),
+                    Some(home),
+                    caskroom("/opt/homebrew/Caskroom/danywhere")
+                ),
+                "{other}"
+            );
+        }
     }
 
     #[test]

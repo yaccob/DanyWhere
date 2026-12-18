@@ -65,7 +65,7 @@ pub fn is_portable() -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn is_update_checks_locked() -> bool {
-    crate::update_checks::forced_disabled()
+    crate::update_checks::looking_locked()
 }
 
 #[tauri::command]
