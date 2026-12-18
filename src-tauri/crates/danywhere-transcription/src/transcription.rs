@@ -22,10 +22,13 @@ mod ahead;
 mod batch;
 mod chunked;
 pub(crate) mod emulation;
+mod held_back;
 mod job;
 mod live;
 mod loading;
 // DanyWhere: the preview's model beside the dictation's (`live_preview`).
+#[cfg(test)]
+pub(crate) mod press_testing;
 mod preview;
 // DanyWhere: the dictation's model in this computer's speech helper or on a
 // server (`danywhere_core::recognition`).
@@ -488,10 +491,22 @@ pub(crate) mod testing {
         recognition: Arc<SharplightRecognition>,
         server: Arc<ServerRecognition>,
     ) -> (TranscriptionManager, Fakes) {
+        manager_with_server_and_preview(data, stored, recognition, server, None)
+    }
+
+    /// [`manager_with_server`] with `preview` as the engine that shows a
+    /// dictation's words beside its model.
+    pub(crate) fn manager_with_server_and_preview(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+        server: Arc<ServerRecognition>,
+        preview: Option<Arc<dyn PreviewEngine>>,
+    ) -> (TranscriptionManager, Fakes) {
         let stored = serde_json::to_value(stored).expect("settings as JSON");
         build(
             data,
-            None,
+            preview,
             Some(recognition),
             Some(server),
             None,

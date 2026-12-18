@@ -7,6 +7,7 @@ use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::audio_toolkit::vad::VadFrame;
 use danywhere_audio::audio_toolkit::{SegmentThresholds, SpeechScorer, VoiceActivityDetector};
 use danywhere_core::live_preview::testing::RecordingPreview;
+use danywhere_core::live_preview::PreviewUnavailable;
 use danywhere_core::recognition::testing::{AheadEnd, AheadSeen};
 use danywhere_core::settings::OverlayStyle;
 
@@ -644,4 +645,154 @@ fn a_server_that_never_answers_costs_what_it_did() {
     let before = wait() + Duration::from_secs(60);
     assert!(took >= before - Duration::from_millis(50), "{took:?}");
     assert!(took < before + Duration::from_secs(1), "{took:?}");
+}
+
+// DanyWhere: the stream worker begins the piece being spoken only once a
+// hold shortcut alone's press is a dictation (A245): until then its frames
+// wait in memory, and a discard drops them unsent.
+
+/// A server that takes the dictation's model's audio while it is spoken
+/// and shows its preview, which counts what it gets.
+fn previewed_in_the_server() -> (WithServer, RecordingPreview, AppSettings) {
+    let preview = RecordingPreview::default();
+    preview.run_in_a_server();
+    let with = with_server_previewed(settings(), &[], Some(Arc::new(preview.clone())));
+    with.server_is_there();
+    with.remote.take_runs_ahead();
+    with.test.manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+    with.server_notices();
+    let mut dictation = with.test.settings.clone();
+    dictation.overlay_style = OverlayStyle::Live;
+    dictation.live_preview_beside_model = true;
+    assert!(with.test.manager.previews_beside_model(&dictation));
+    (with, preview, dictation)
+}
+
+/// Hands the router `seconds` of audio in frames of 32 ms; how many
+/// samples.
+fn record(with: &WithServer, seconds: usize) -> usize {
+    use danywhere_core::audio_stream::LiveFrames;
+    let router = with.test.manager.stream_router();
+    let frames = seconds * SECOND / 512;
+    for _ in 0..frames {
+        router.feed(&[0.0; 512]);
+    }
+    frames * 512
+}
+
+#[test]
+fn a_held_back_recording_sends_no_piece_ahead_until_it_is_a_dictation_then_all_of_it() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    manager.hold_back_server_audio(true);
+    manager.start_stream(dictation);
+    let recorded = record(&with, 3);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        with.remote.ahead().is_empty(),
+        "no piece while it is held back"
+    );
+    assert!(preview.languages().is_empty(), "no preview begun");
+
+    manager.let_server_audio_go();
+    assert!(wait_until(|| preview.samples() == recorded));
+    assert!(wait_until(|| with
+        .remote
+        .ahead()
+        .first()
+        .is_some_and(|seen| seen.samples == recorded)));
+    let end = manager.finalize_live(recorded).expect("no cancel");
+    assert_eq!(
+        end.outcome.expect("a live result").text,
+        RecordingRuns::AHEAD_TEXT,
+        "the piece sent ahead was all of it"
+    );
+    assert!(whole(&with).is_empty(), "nothing goes out twice");
+}
+
+#[test]
+fn a_held_back_recording_discarded_sends_nothing() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    manager.hold_back_server_audio(true);
+    manager.start_stream(dictation);
+    record(&with, 1);
+    std::thread::sleep(Duration::from_millis(100));
+    manager.cancel_stream();
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(with.remote.ahead().is_empty());
+    assert!(whole(&with).is_empty());
+    assert!(preview.languages().is_empty(), "no preview begun");
+    assert_eq!(preview.samples(), 0);
+}
+
+/// An end before the hold time (an end shortcut, remote control) makes
+/// the press a dictation at once: its whole recording goes to the
+/// server's text, none of it lost, though its preview never began.
+#[test]
+fn a_held_back_recording_that_ends_as_a_dictation_loses_nothing() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    manager.hold_back_server_audio(true);
+    manager.start_stream(dictation);
+    let recorded = record(&with, 2);
+    std::thread::sleep(Duration::from_millis(100));
+    let end = manager.finalize_live(recorded).expect("no cancel");
+    assert_eq!(end.outcome.expect("a live result").text, SERVER_TEXT);
+    assert_eq!(whole(&with), vec![recorded], "the whole recording");
+    assert!(
+        preview.languages().is_empty(),
+        "no preview begun after its end"
+    );
+    assert!(with.remote.ahead().is_empty());
+}
+
+/// The server's preview can be gone by the time the press is a dictation:
+/// the recording then shows no words, its text comes from the recording as
+/// a whole, and no frame piles up in memory for a preview that never comes.
+#[test]
+fn a_held_back_recording_whose_preview_never_begins_keeps_nothing_in_memory() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    let router = manager.stream_router();
+    manager.hold_back_server_audio(true);
+    manager.start_stream(dictation);
+    record(&with, 1);
+    assert!(router.holds_back(), "held back until it is a dictation");
+
+    preview.make_unavailable(PreviewUnavailable::NoHelper);
+    manager.let_server_audio_go();
+
+    let freed = wait_until(|| !router.holds_back());
+    record(&with, 1);
+    let piled_up = router.holds_back();
+    assert!(router.is_open(), "the recording goes on");
+    manager.cancel_stream();
+    assert!(
+        freed && !piled_up,
+        "the frames wait on for a preview that never began"
+    );
+    assert!(preview.languages().is_empty(), "no preview begun");
+}
+
+/// Without holding back, as for every other start, the piece goes ahead
+/// from the first frame on, as before.
+#[test]
+fn a_recording_that_holds_nothing_back_sends_the_piece_ahead_at_once() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    manager.hold_back_server_audio(false);
+    manager.start_stream(dictation);
+    let recorded = record(&with, 1);
+    assert!(wait_until(|| with
+        .remote
+        .ahead()
+        .first()
+        .is_some_and(|seen| seen.samples == recorded)));
+    assert!(
+        wait_until(|| preview.languages().len() == 1),
+        "its preview began"
+    );
+    manager.cancel_stream();
 }

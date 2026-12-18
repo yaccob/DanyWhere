@@ -752,7 +752,7 @@
       "summary": "Przytrzymaj, aby nagrywać; puszczenie kończy nagranie.",
       "shortcutHint": "Przytrzymanie tej kombinacji nagrywa; jej puszczenie kończy nagranie w ten sposób.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
-      "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie nic nie robi.",
+      "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
       "holdOnlyTapThrough": "Tylko skrót przytrzymywany: mikrofon włącza się, gdy tylko go naciśniesz. Jeśli tylko dotkniesz klawisza, trafi on do aplikacji na pierwszym planie, a nagranie zostanie od razu odrzucone, nigdy nie zapisane ani nie wysłane. Jeśli przytrzymasz go przez czas przytrzymania, zacznie się dyktowanie.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
       "add": "Dodaj skrót przytrzymywany",

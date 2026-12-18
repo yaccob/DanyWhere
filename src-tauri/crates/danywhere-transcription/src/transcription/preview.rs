@@ -82,6 +82,19 @@ impl TranscriptionManager {
         why_no_preview(selected_language, spoken_languages, ready)
     }
 
+    /// DanyWhere: whether the preview of a dictation with `settings`, begun
+    /// now, would hand its recording to a server. Starts nothing.
+    pub(super) fn preview_goes_to_server(&self, settings: &AppSettings) -> bool {
+        matches!(
+            self.preview_source(settings),
+            PreviewSource::BesideModel { .. }
+        ) && self
+            .host
+            .preview
+            .as_ref()
+            .is_some_and(|preview| preview.goes_to_server())
+    }
+
     /// Begins the preview of a recording with `settings` in the preview's
     /// model, when it shows this dictation's words
     /// ([`previews_beside_model`](Self::previews_beside_model)); its text

@@ -400,8 +400,8 @@ const TEXTS: Array<[string, string, string]> = [
   ],
   [
     "settings.holdKeys.holdOnly",
-    "Hold shortcut only: a short tap does nothing.",
-    "Nur Haltetaste: kurzes Antippen tut nichts.",
+    "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.",
+    "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
   ],
   [
     "settings.holdKeys.alsoInstruction",
