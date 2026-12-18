@@ -48,6 +48,9 @@ export type Moves = "press" | "release" | "time";
 /** A state of the unfolded workflow: the keys down. The first is rest. */
 export interface DrawState {
   held: string[];
+  /** The circle's number as a larger picture writes it, for an excerpt
+   * of that picture; numbered by the layout where not given. */
+  number?: number;
 }
 
 /** One way out of a state. */
@@ -349,7 +352,7 @@ function longOf(graph: Graph, names: KeyNames): Map<number, string[]> {
 export interface Merged {
   /** Each state with the combinations down and those of them whose hold
    * time ran out (`long`). */
-  states: { id: number; held: string[]; long: string[] }[];
+  states: { id: number; held: string[]; long: string[]; number?: number }[];
   boxes: Box[];
 }
 
@@ -366,6 +369,7 @@ export function mergedGraph(
     id: ids.get(s)!,
     held: graph.states[s].held.slice(),
     long: longs.get(s) ?? [],
+    number: graph.states[s].number,
   }));
   const allBoxes: Box[] = graph.trans
     .filter((t) => ids.has(t.from))
@@ -377,7 +381,8 @@ export function mergedGraph(
   const states = allStates.map((s) => s.id);
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
   for (const b of allBoxes) out.get(b.from)!.push(b);
-  let block = new Map(states.map((s) => [s, 0]));
+  // States numbered by a larger picture stay apart.
+  let block = new Map(allStates.map((s) => [s.id, s.number ?? -1]));
   for (;;) {
     const sigs = new Map<string, number>(),
       nb = new Map<number, number>();
@@ -724,6 +729,7 @@ function render(
   words: DrawWords,
   palette: Palette,
   widths: Widths,
+  given: Map<number, number>,
 ) {
   const T = (
     x: number,
@@ -752,7 +758,12 @@ function render(
     last = centre;
   }
   st.sort((a, b) => col.get(a.id)! - col.get(b.id)! || a.y! - b.y!);
-  const num = new Map(st.map((n, i) => [Number(n.id.slice(1)), i]));
+  const num = new Map(
+    st.map((n, i) => {
+      const id = Number(n.id.slice(1));
+      return [id, given.get(id) ?? i];
+    }),
+  );
   const ox = M,
     oy = TOP;
   const parts: string[] = [],
@@ -988,7 +999,19 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.words,
   );
   const L = await elk.layout(graph);
-  const r = render(boxes, L, input.words, input.palette ?? LIGHT, input.widths);
+  const given = new Map(
+    merged.states.flatMap((s) =>
+      s.number === undefined ? [] : [[s.id, s.number] as [number, number]],
+    ),
+  );
+  const r = render(
+    boxes,
+    L,
+    input.words,
+    input.palette ?? LIGHT,
+    input.widths,
+    given,
+  );
   const numbered = (s: number) => r.num.get(s)!;
   return {
     svg: r.svg,

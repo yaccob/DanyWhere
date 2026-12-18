@@ -110,3 +110,33 @@ export function drawingGraph(model: DrawingModel): Graph {
     trans,
   };
 }
+
+/** Each box's steps one per line, from the line the picture writes. */
+export function withSteps(graph: Graph): Graph {
+  return {
+    ...graph,
+    trans: graph.trans.map((t) => ({
+      ...t,
+      steps: t.text ? t.text.split(", ") : [],
+    })),
+  };
+}
+
+/** The numbers `drawingGraph` gives the model's states, in its order. */
+export const numbersOf = (model: DrawingModel) =>
+  model.zustaende.map((s) => s.nr);
+
+/**
+ * The excerpt of the partial release, ⇥ beside ⌃ Leertaste (the
+ * coordinator's choice of 2026-12-18): the circles from ⇥'s press to the
+ * end with every exit, the way in from rest, and, dashed, ⌃ released
+ * alone, which the model in main and the app read differently.
+ */
+export const PARTIAL_RELEASE = {
+  whole: [8, 15, 16, 24, 22, 23, 38, 39],
+  wayIn: [
+    [0, 1],
+    [1, 8],
+  ] as [number, number][],
+  open: { from: 8, key: "⌃", to: null, text: "noch offen" },
+};
