@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Getipptes nachschicken",
-        "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt.",
+        "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt. Ab Werk an.",
         "unavailable": {
           "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
           "needsKeyboardLibrary": "Nur mit „{{option}}“.",

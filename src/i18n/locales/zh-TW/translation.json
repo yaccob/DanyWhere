@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "稍後送出輸入的按鍵",
-        "description": "在聽寫錄音與處理期間按下的按鍵，會在其文字之後依你輸入的順序送達 App。DanyWhere 自己的快速鍵、滑鼠點按與切換視窗會立即生效；切換前輸入的內容會送到你離開的視窗。",
+        "description": "在聽寫錄音與處理期間按下的按鍵，會在其文字之後依你輸入的順序送達 App。DanyWhere 自己的快速鍵、滑鼠點按與切換視窗會立即生效；切換前輸入的內容會送到你離開的視窗。預設開啟。",
         "unavailable": {
           "needsAccessibility": "僅在有輔助使用時：沒有它，DanyWhere 看不到你輸入的按鍵。",
           "needsKeyboardLibrary": "僅在使用「{{option}}」時。",

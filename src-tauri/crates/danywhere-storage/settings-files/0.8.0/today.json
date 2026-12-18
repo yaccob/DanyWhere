@@ -7,8 +7,8 @@
   },
   "changed": {
     "/settings_schema_version": {
-      "now": 4,
-      "why": "the migration to schema 4 brings a file of schema 3 up to it (it chose the voice detector, a choice that is gone since)"
+      "now": 5,
+      "why": "the migration to schema 4 brought a file of schema 3 up to it (it chose the voice detector, a choice that is gone since); the migration to schema 5 switches \"Forward Typed Keys\" on once in an installation from before it was on out of the box, and the schema number is the note that it did (settings::migrations)"
     },
     "/bindings/copy_last_transcript/name": {
       "now": "End Without Inserting",

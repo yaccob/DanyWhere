@@ -1,5 +1,6 @@
 //! DanyWhere: "Forward typed keys" (application setting `forward_typed_keys`,
-//! off out of the box; ROADMAP section 6, point 25). While a dictation
+//! on out of the box and switched on once at the update to it, schema 5 in
+//! `settings::migrations`; ROADMAP section 6, point 25). While a dictation
 //! records and is processed, the keys the user types go nowhere yet; once
 //! its text is inserted, they follow it in the order typed.
 //!
@@ -327,10 +328,11 @@ mod tests {
         let mut settings = crate::settings::get_default_settings();
         settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
         settings.accessibility_skipped = false;
-        assert!(!settings.forward_typed_keys, "off out of the box");
+        assert!(settings.forward_typed_keys, "on out of the box");
+        assert!(applies(&settings, KeyPlatform::Macos));
+        settings.forward_typed_keys = false;
         assert!(!applies(&settings, KeyPlatform::Macos));
         settings.forward_typed_keys = true;
-        assert!(applies(&settings, KeyPlatform::Macos));
         assert!(!applies(&settings, KeyPlatform::Windows));
         assert!(!applies(&settings, KeyPlatform::Linux));
         settings.accessibility_skipped = true;

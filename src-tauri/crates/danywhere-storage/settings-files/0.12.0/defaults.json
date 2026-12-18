@@ -416,7 +416,7 @@
     "external_script_path": null,
     "extra_recording_buffer_ms": 0,
     "filler_word_removal_enabled": true,
-    "forward_typed_keys": false,
+    "forward_typed_keys": true,
     "history_box_height_newest": null,
     "history_box_height_other": null,
     "history_limit": 5,
@@ -664,7 +664,7 @@
     "server_post_processing_choices": [],
     "server_post_processing_chosen": false,
     "server_post_processing_fallback": "keep_text",
-    "settings_schema_version": 4,
+    "settings_schema_version": 5,
     "sharplight_access_key": "",
     "sharplight_address": "https://api.danywhere.net/v1",
     "show_tray_icon": true,
@@ -695,7 +695,7 @@
       "version": ""
     },
     "vad_enabled": true,
-    "whats_new_last_seen_version": "0.10.1",
+    "whats_new_last_seen_version": "0.11.1",
     "word_list_llm_check": false,
     "word_lists": []
   }
