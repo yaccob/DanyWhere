@@ -20,6 +20,11 @@ impl Log for Capture {
     }
 
     fn log(&self, record: &Record) {
+        // DanyWhere: as the app's logger does (`tapped_key_log`).
+        if crate::tapped_key_log::holds(record.level()) {
+            crate::tapped_key_log::keep(record.level(), record.target(), record.args().to_string());
+            return;
+        }
         LINES.lock().unwrap_or_else(PoisonError::into_inner).push((
             std::thread::current().id(),
             record.level(),
@@ -69,5 +74,16 @@ pub fn all() -> Vec<String> {
         .unwrap_or_else(PoisonError::into_inner)
         .iter()
         .map(|(_, _, line)| line.clone())
+        .collect()
+}
+
+/// DanyWhere: the lines `thread` logged, each with its level.
+pub fn of(thread: ThreadId) -> Vec<(Level, String)> {
+    LINES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .filter(|(by, _, _)| *by == thread)
+        .map(|(_, level, line)| (*level, line.clone()))
         .collect()
 }
