@@ -367,9 +367,9 @@ pub async fn send_warmup_with_schema(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use danywhere_core::llm_test_server::{http_server_calling, Reply};
     use danywhere_llm::client::testing::provider;
     use std::sync::Mutex;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     // ---- DanyWhere: ChatGPT's plan over the Responses API (strand Z) -------
 
@@ -428,61 +428,30 @@ mod tests {
     }
 
     /// Answers one request per entry (status, content type, body), in turn,
-    /// and keeps the requests.
+    /// and keeps the requests (`llm_test_server::http_server`: only a
+    /// request below its own path, each connection on a thread of its own;
+    /// a request's line names its target below that path).
     async fn serve_plan(
         replies: Vec<(&'static str, &'static str, &'static str)>,
     ) -> (String, std::sync::Arc<Mutex<Vec<PlanRequest>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
         let seen = std::sync::Arc::new(Mutex::new(Vec::new()));
         let kept = seen.clone();
-        tokio::spawn(async move {
-            for (status, content_type, body) in replies {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let head = &text[..end];
-                        let header = |name: &str| {
-                            head.lines().find_map(|line| {
-                                let (key, value) = line.split_once(':')?;
-                                key.trim()
-                                    .eq_ignore_ascii_case(name)
-                                    .then(|| value.trim().to_string())
-                            })
-                        };
-                        let length = header("content-length")
-                            .and_then(|v| v.parse::<usize>().ok())
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            let first = head.lines().next().unwrap_or("");
-                            let line = first.rsplit_once(' ').map_or(first, |(l, _)| l);
-                            kept.lock().unwrap().push(PlanRequest {
-                                line: line.to_string(),
-                                authorization: header("authorization"),
-                                body: serde_json::from_str(&text[end + 4..]).unwrap_or(Value::Null),
-                            });
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes()).await;
-            }
+        let replies = replies
+            .into_iter()
+            .map(|(status, content_type, body)| Reply::whole(status, content_type, body))
+            .collect();
+        let url = http_server_calling(replies, move |request| {
+            let line = request.line();
+            kept.lock().unwrap().push(PlanRequest {
+                line: line
+                    .rsplit_once(' ')
+                    .map_or(line.as_str(), |(l, _)| l)
+                    .to_string(),
+                authorization: request.header("authorization"),
+                body: serde_json::from_str(&request.body).unwrap_or(Value::Null),
+            });
         });
-        (format!("http://{address}"), seen)
+        (url, seen)
     }
 
     const SSE: &str = "text/event-stream";

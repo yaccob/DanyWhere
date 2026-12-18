@@ -8,6 +8,13 @@
 //!
 //! The app's tests use it too (feature `test-support`): the way from the
 //! sign-in to the first dictation (`first_dictation_tests` in the app).
+//!
+//! Its address has a path of its own before `/v1`, as
+//! `danywhere_core::llm_test_server::http_server`'s has: a request below
+//! another path, another test's that reached this port, is dropped
+//! unanswered and never seen, and the paths a test scripts and reads
+//! (`/v1/models`) are those below it. Each connection is read on a thread
+//! of its own, its request within a time limit.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -148,6 +155,8 @@ struct Script {
 #[derive(Clone)]
 pub struct Stub {
     address: SocketAddr,
+    /// The path before every path it answers.
+    own: Arc<str>,
     script: Arc<Mutex<Script>>,
 }
 
@@ -162,6 +171,14 @@ impl Stub {
             .set_nonblocking(true)
             .expect("a listener that doesn't block");
         let shared = Arc::downgrade(&script);
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+        let own: Arc<str> = format!(
+            "/test-server-{}-stub-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        )
+        .into();
+        let path = Arc::clone(&own);
         std::thread::spawn(move || loop {
             let Some(script) = shared.upgrade() else {
                 return;
@@ -170,7 +187,8 @@ impl Stub {
                 Ok((stream, _)) => {
                     // macOS hands an accepted socket the listener's mode.
                     let _ = stream.set_nonblocking(false);
-                    std::thread::spawn(move || serve(stream, &script));
+                    let own = Arc::clone(&path);
+                    std::thread::spawn(move || serve(stream, &own, &script));
                 }
                 Err(_) => {
                     drop(script);
@@ -178,12 +196,16 @@ impl Stub {
                 }
             }
         });
-        Self { address, script }
+        Self {
+            address,
+            own,
+            script,
+        }
     }
 
     /// The base address, as the settings would name it.
     pub fn base(&self) -> String {
-        format!("http://{}/v1", self.address)
+        format!("http://{}{}/v1", self.address, self.own)
     }
 
     /// The requests to `path` answer `answers`, one after the other.
@@ -232,10 +254,19 @@ impl Stub {
     }
 }
 
-fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
-    let Some(request) = read_request(&mut stream, script) else {
+fn serve(mut stream: TcpStream, own: &str, script: &Mutex<Script>) {
+    // A connection that says nothing ends some time, not never.
+    if stream
+        .set_read_timeout(Some(Duration::from_secs(60)))
+        .is_err()
+    {
+        return;
+    }
+    let Some(request) = read_request(&mut stream, own, script) else {
         return;
     };
+    // Kept open as long as the client likes from here on (a WebSocket).
+    let _ = stream.set_read_timeout(None);
     let path = request
         .path
         .split('?')
@@ -287,7 +318,9 @@ fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
     let _ = stream.flush();
 }
 
-fn read_request(stream: &mut TcpStream, script: &Mutex<Script>) -> Option<Request> {
+/// The request on `stream`, with its path below `own`; `None` for one below
+/// another path, before its body is read.
+fn read_request(stream: &mut TcpStream, own: &str, script: &Mutex<Script>) -> Option<Request> {
     let mut data = Vec::new();
     let mut buffer = [0u8; 8192];
     let head_end = loop {
@@ -304,7 +337,10 @@ fn read_request(stream: &mut TcpStream, script: &Mutex<Script>) -> Option<Reques
     let mut lines = head.split("\r\n");
     let mut first = lines.next()?.split(' ');
     let method = first.next()?.to_string();
-    let path = first.next()?.to_string();
+    let path = first.next()?.strip_prefix(own)?.to_string();
+    if !(path.starts_with('/') || path.starts_with('?')) {
+        return None;
+    }
     let headers: HashMap<String, String> = lines
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
@@ -434,5 +470,50 @@ fn live(mut stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: 
             Ok(_) => {}
             Err(_) => return,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Sends `GET path` to `host` and gives back what came, within five
+    /// seconds.
+    fn get(host: &str, path: &str) -> String {
+        let mut stream = TcpStream::connect(host).expect("connects");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("a read timeout");
+        write!(stream, "GET {path} HTTP/1.1\r\nhost: {host}\r\n\r\n").expect("sends");
+        let mut text = String::new();
+        let _ = stream.read_to_string(&mut text);
+        text
+    }
+
+    #[test]
+    fn a_request_meant_for_another_server_takes_none_of_its_answers() {
+        // Another test's client that asks its own stub once more after that
+        // one ended can reach this one where the system gave it the same
+        // port: it may neither take this test's answer nor be seen.
+        let stub = Stub::start();
+        stub.answer(
+            "/v1/models",
+            vec![
+                Answer::json(200, r#"{"answer":"first"}"#),
+                Answer::json(200, r#"{"answer":"second"}"#),
+            ],
+        );
+        let base = stub.base();
+        let rest = base.strip_prefix("http://").expect("an http address");
+        let slash = rest.find('/').unwrap_or(rest.len());
+        let (host, path) = rest.split_at(slash);
+
+        let stray = get(host, "/v1/models");
+        let own = get(host, &format!("{path}/models"));
+
+        assert!(!stray.contains("first"), "{stray}");
+        assert!(own.contains("first"), "{own}");
+        assert_eq!(stub.seen_at("/v1/models").len(), 1);
+        assert_eq!(stub.seen().len(), 1);
     }
 }

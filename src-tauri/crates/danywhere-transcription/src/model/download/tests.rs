@@ -1,4 +1,5 @@
 use super::*;
+use danywhere_core::llm_test_server::{http_server, Reply};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::fs::File;
@@ -6,8 +7,6 @@ use std::io::Write;
 use std::path::Path;
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
 
 // ── SHA256 verification tests ─────────────────────────────────────────────
 
@@ -89,46 +88,26 @@ fn sha_hex(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
 
-fn http_response(status_line: &str, headers: &[String], body: &[u8]) -> Vec<u8> {
-    let mut head = format!("HTTP/1.1 {}\r\nConnection: close\r\n", status_line);
-    for h in headers {
-        head.push_str(h);
-        head.push_str("\r\n");
-    }
-    head.push_str("\r\n");
-    let mut bytes = head.into_bytes();
-    bytes.extend_from_slice(body);
-    bytes
+/// A reply with exactly these headers and this body, ended by closing the
+/// connection.
+fn http_response(status_line: &'static str, headers: &[String], body: &[u8]) -> Reply {
+    Reply::raw(status_line, headers, body)
 }
 
-async fn read_request_head(sock: &mut TcpStream) -> String {
-    let mut buf = Vec::new();
-    let mut byte = [0u8; 1];
-    while !buf.ends_with(b"\r\n\r\n") {
-        if sock.read_exact(&mut byte).await.is_err() {
-            break;
-        }
-        buf.push(byte[0]);
-    }
-    String::from_utf8_lossy(&buf).into_owned()
-}
-
-/// Serve exactly one connection: capture the request head, write
-/// `response` verbatim, close. Returns the URL to fetch and a handle
-/// yielding the captured request head (lowercased for header asserts).
-async fn serve_once(response: Vec<u8>) -> (String, tokio::task::JoinHandle<String>) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    let handle = tokio::spawn(async move {
-        let (mut sock, _) = listener.accept().await.unwrap();
-        let head = read_request_head(&mut sock).await;
-        // The client may hang up early (error tests); that's not a
-        // server-side failure.
-        let _ = sock.write_all(&response).await;
-        let _ = sock.shutdown().await;
-        head.to_lowercase()
+/// Serve exactly one request (`llm_test_server::http_server`: only a
+/// request below its own path, each connection on a thread of its own):
+/// capture the request head, write `response`, close. Returns the URL to
+/// fetch and a handle yielding the captured request head (lowercased for
+/// header asserts).
+async fn serve_once(response: Reply) -> (String, tokio::task::JoinHandle<String>) {
+    let (url, requests) = http_server(vec![response]);
+    let handle = tokio::task::spawn_blocking(move || {
+        requests
+            .recv_timeout(Duration::from_secs(60))
+            .map(|request| request.head.to_lowercase())
+            .unwrap_or_default()
     });
-    (format!("http://{}/file", addr), handle)
+    (format!("{url}/file"), handle)
 }
 
 async fn run_download(
@@ -503,13 +482,7 @@ async fn http_wrong_hash_after_download_clears_partial() {
 async fn http_cancel_while_awaiting_headers() {
     // Server accepts and goes silent. Cancellation must win immediately —
     // not after the stall timeout, and certainly not never.
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move {
-        let (mut sock, _) = listener.accept().await.unwrap();
-        let _ = read_request_head(&mut sock).await;
-        tokio::time::sleep(Duration::from_secs(600)).await;
-    });
+    let (url, _requests) = http_server(vec![Reply::silent_for(Duration::from_secs(600))]);
     let dir = TempDir::new().unwrap();
     let partial = dir.path().join("m.partial");
 
@@ -522,7 +495,7 @@ async fn http_cancel_while_awaiting_headers() {
 
     let started = Instant::now();
     let out = run_download(
-        &format!("http://{}/file", addr),
+        &format!("{url}/file"),
         &partial,
         Some(10),
         Some("00"),
@@ -540,16 +513,10 @@ async fn http_cancel_while_awaiting_headers() {
 
 #[tokio::test]
 async fn http_cancel_during_stalled_body_keeps_partial() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    tokio::spawn(async move {
-        let (mut sock, _) = listener.accept().await.unwrap();
-        let _ = read_request_head(&mut sock).await;
-        let _ = sock
-            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nabc")
-            .await;
-        tokio::time::sleep(Duration::from_secs(600)).await;
-    });
+    let (url, _requests) = http_server(vec![Reply {
+        stall: Duration::from_secs(600),
+        ..Reply::raw("200 OK", &["Content-Length: 100".to_string()], b"abc")
+    }]);
     let dir = TempDir::new().unwrap();
     let partial = dir.path().join("m.partial");
 
@@ -561,7 +528,7 @@ async fn http_cancel_during_stalled_body_keeps_partial() {
     });
 
     let out = run_download(
-        &format!("http://{}/file", addr),
+        &format!("{url}/file"),
         &partial,
         Some(100),
         Some("00"),

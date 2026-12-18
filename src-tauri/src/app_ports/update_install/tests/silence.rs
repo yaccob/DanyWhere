@@ -64,11 +64,23 @@ fn send(stream: &mut TcpStream, content_type: &str, body: &[u8], pace: Pace) {
 /// A stub of the update server on 127.0.0.1: `/latest.json` names version
 /// 2.0.0 and `/package`, the update file at its pace and the package at
 /// the pace of its turn, the last one for every later request. Gives the
-/// base address.
+/// base address. As `llm_test_server::http_server` does, it answers only
+/// below a path of its own, which the base address ends in, so another
+/// test's stray request takes no package's turn, and it reads a request
+/// within a time limit.
 fn stub(update_file: Pace, packages: Vec<Pace>) -> String {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
     let turn = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let listener = TcpListener::bind("127.0.0.1:0").expect("a port for the stub");
-    let base = format!("http://{}", listener.local_addr().expect("its address"));
+    let own = format!(
+        "/test-server-{}-update-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
+    let base = format!(
+        "http://{}{own}",
+        listener.local_addr().expect("its address")
+    );
     let manifest = serde_json::json!({
         "version": "2.0.0",
         "platforms": {
@@ -82,7 +94,14 @@ fn stub(update_file: Pace, packages: Vec<Pace>) -> String {
             let manifest = manifest.clone();
             let turn = turn.clone();
             let packages = packages.clone();
+            let own = own.clone();
             thread::spawn(move || {
+                if stream
+                    .set_read_timeout(Some(Duration::from_secs(60)))
+                    .is_err()
+                {
+                    return;
+                }
                 let mut request = Vec::new();
                 let mut buffer = [0u8; 1024];
                 while !request.windows(4).any(|w| w == b"\r\n\r\n") {
@@ -92,14 +111,14 @@ fn stub(update_file: Pace, packages: Vec<Pace>) -> String {
                     }
                 }
                 let request = String::from_utf8_lossy(&request);
-                if request.starts_with("GET /latest.json") {
+                if request.starts_with(&format!("GET {own}/latest.json")) {
                     send(
                         &mut stream,
                         "application/json",
                         manifest.as_bytes(),
                         update_file,
                     );
-                } else if request.starts_with("GET /package") {
+                } else if request.starts_with(&format!("GET {own}/package")) {
                     let at = turn.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     let pace = packages[at.min(packages.len() - 1)];
                     send(&mut stream, "application/octet-stream", PACKAGE, pace);

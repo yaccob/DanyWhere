@@ -119,10 +119,9 @@ impl SetupProbe for NetworkProbe {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use danywhere_core::llm_test_server::{http_server_calling, Reply};
     use danywhere_core::post_process_setup::{check_key, run_sample, FailureDto, KeyCheck};
     use danywhere_core::settings::{get_default_settings, PostProcessMode};
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
     use std::sync::mpsc;
 
     #[test]
@@ -151,51 +150,21 @@ mod tests {
     // ---- Checking a key against a server -------------------------------------------
 
     /// Answers one request per entry of `responses`, in turn, and hands over
-    /// each request's first line and body.
+    /// each request's first line and body (`llm_test_server::http_server`:
+    /// only a request below its own path, each connection on a thread of its
+    /// own; the line names the target below that path).
     fn serve_in_turn(
         responses: Vec<(&'static str, &'static str)>,
     ) -> (String, mpsc::Receiver<(String, String)>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
         let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            for (status, body) in responses {
-                let Ok((mut stream, _)) = listener.accept() else {
-                    return;
-                };
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            let first = text.lines().next().unwrap_or_default().to_string();
-                            let _ = tx.send((first, text[end + 4..].to_string()));
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes());
-            }
+        let replies = responses
+            .into_iter()
+            .map(|(status, body)| Reply::whole(status, "application/json", body))
+            .collect();
+        let url = http_server_calling(replies, move |request| {
+            let _ = tx.send((request.line(), request.body));
         });
-        (format!("http://{address}"), rx)
+        (url, rx)
     }
 
     const LONG: Duration = Duration::from_secs(10);

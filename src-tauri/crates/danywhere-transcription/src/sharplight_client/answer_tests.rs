@@ -1,26 +1,17 @@
 //! What a speech server's error answer leaves of itself (`text_of`).
 
 use super::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use danywhere_core::llm_test_server::{http_server, Reply};
 
 /// The sentence a server repeats in its error answer.
 const MARK: &str = "Die Zitronenfalter tanzen um Mitternacht im Treppenhaus";
 
-/// A response of a server that answers `status` with `kind` and `body`.
-async fn answered(status: &str, kind: &str, body: &str) -> reqwest::Response {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let reply = format!(
-        "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-        body.len()
-    );
-    tokio::spawn(async move {
-        let (mut stream, _) = listener.accept().await.unwrap();
-        let mut request = [0_u8; 4096];
-        let _ = stream.read(&mut request).await;
-        stream.write_all(reply.as_bytes()).await.unwrap();
-    });
-    reqwest::get(format!("http://{address}/v1/audio/transcriptions"))
+/// A response of a server that answers `status` with `kind` and `body`
+/// (`llm_test_server::http_server`: only a request below its own path,
+/// each connection on a thread of its own).
+async fn answered(status: &'static str, kind: &'static str, body: &str) -> reqwest::Response {
+    let (url, _requests) = http_server(vec![Reply::whole(status, kind, body)]);
+    reqwest::get(format!("{url}/v1/audio/transcriptions"))
         .await
         .unwrap()
 }
