@@ -2,7 +2,7 @@
 
 **Dictate anywhere.** DanyWhere turns what you say into text, right where your cursor is, in whatever app you're working in. It is free, open-source software for macOS, Windows and Linux.
 
-Speech recognition runs offline, on your own computer, with a model you choose, or on DanyWhere's server, and you shape how much happens to each dictation before it arrives.
+Speech recognition runs on your own computer, offline, with a model you choose, or on DanyWhere's server, and you shape how much happens to each dictation before it arrives.
 
 - **Manual:** [yaccob.github.io/DanyWhere](https://yaccob.github.io/DanyWhere/), in English, German, Spanish and French; DanyWhere shows the same manual under **Manual** in its sidebar.
 - **Report DanyWhere problems in this repository's [issues](https://github.com/yaccob/DanyWhere/issues).**
@@ -18,7 +18,7 @@ Speech recognition runs offline, on your own computer, with a model you choose, 
 - **Defaults, and profiles that change only what they need,** one per app if you like: dictate one way into your terminal and another into your chat.
 - **A History that keeps every version** of a dictation, searchable, with its recordings stored small.
 - **Works on managed Macs** where the Accessibility permission is blocked.
-- **Offline speech recognition** with a small set of models that are fast enough on a laptop, and word lists per topic.
+- **Speech recognition on your own computer**, offline, with a small set of models that are fast enough on a laptop, or on a server you choose; word lists per topic.
 
 Everything DanyWhere can do is listed in the manual under [What DanyWhere can do](https://yaccob.github.io/DanyWhere/features/); its chapters explain how it works.
 
