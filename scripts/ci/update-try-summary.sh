@@ -25,3 +25,23 @@ done
 if [ "$found" -eq 0 ]; then
   echo "No kind finished its run; the logs say why."
 fi
+# A run that didn't end (its step ran out of time, its process was ended): where it stood, from the lines it noted as
+# it went (scripts/update-try-run.ts, progress.log).
+for file in "$results"/*/progress.log; do
+  [ -f "$file" ] || continue
+  [ -f "$(dirname "$file")/summary.md" ] && continue
+  echo "### $(basename "$(dirname "$file")"): no end; the last lines it noted"
+  echo
+  echo '```'
+  tail -n 15 "$file"
+  echo '```'
+  echo
+done
+# The runner's state while the MSI installed (scripts/ci/update-try-watch.sh).
+if [ -f "$results/windows-watch.log" ]; then
+  echo "### The runner while the MSI's step ran, its last lines"
+  echo
+  echo '```'
+  tail -n 6 "$results/windows-watch.log"
+  echo '```'
+fi

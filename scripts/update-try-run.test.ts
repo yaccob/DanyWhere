@@ -42,6 +42,11 @@ import {
   versionIn,
   versionOfPackage,
   whyNotUpdated,
+  cargoVersion,
+  isDanyWhere,
+  msiexecCommand,
+  progressTo,
+  sh,
   type DoorLine,
 } from "./update-try-run";
 
@@ -153,6 +158,31 @@ await check(
       whyNotUpdated(release, "danywhere 0.10.1 (commit 4)\n", "0.99.0") ?? "",
       /is 0\.10\.1/,
     );
+  },
+);
+
+await check(
+  "from an older release the try-out's build says the checkout's Cargo version and counts as replaced",
+  () => {
+    const release =
+      "danywhere 0.10.1 (commit 1111111111111111111111111111111111111111)\n";
+    // The fifth run read the update from 0.10.1 as "is 0.11.0": the newer
+    // build names the checkout's Cargo version, which is no release's here.
+    assert.equal(
+      whyNotUpdated(
+        release,
+        `danywhere ${cargoVersion()} (commit 2222222222222222222222222222222222222222)\n`,
+        "0.99.0",
+      ),
+      null,
+    );
+    // A version that is neither the release's, the new one nor the
+    // checkout's is no program of this run.
+    assert.match(
+      whyNotUpdated(release, "danywhere 0.10.2 (commit 3)\n", "0.99.0") ?? "",
+      /is 0\.10\.2/,
+    );
+    assert.match(cargoVersion(), /^\d+\.\d+\.\d+/);
   },
 );
 
@@ -558,5 +588,86 @@ await check(
     }
   },
 );
+
+await check(
+  "only a process that still is DanyWhere is killed by its id",
+  () => {
+    // tasklist /FO CSV /NH, Windows
+    assert.equal(
+      isDanyWhere('"danywhere.exe","4312","Console","1","210,412 K"'),
+      true,
+    );
+    // An id Windows gave to another process since: the runner's own, say.
+    assert.equal(
+      isDanyWhere('"Runner.Worker.exe","4312","Services","0","120,000 K"'),
+      false,
+    );
+    assert.equal(
+      isDanyWhere('"msiexec.exe","4312","Console","1","9,000 K"'),
+      false,
+    );
+    assert.equal(
+      isDanyWhere(
+        "INFO: No tasks are running which match the specified criteria.",
+      ),
+      false,
+    );
+    assert.equal(isDanyWhere(""), false);
+    // ps -o comm=, Linux and macOS
+    assert.equal(isDanyWhere("danywhere"), true);
+    assert.equal(
+      isDanyWhere("/Users/runner/Apps/DanyWhere.app/Contents/MacOS/danywhere"),
+      true,
+    );
+    assert.equal(isDanyWhere("danywhere-live-host"), false);
+    assert.equal(
+      isDanyWhere('"danywhere-live-host.exe","1","Console","1","1 K"'),
+      false,
+    );
+  },
+);
+
+await check(
+  "each command is in the progress file before it ends and with its end",
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "update-try-progress-"));
+    try {
+      const file = join(dir, "progress.log");
+      progressTo(file);
+      sh(
+        [
+          "bun",
+          "-e",
+          `require("fs").appendFileSync(${JSON.stringify(file)}, "inside\\n")`,
+        ],
+        { quiet: true },
+      );
+      progressTo(null);
+      const lines = readFileSync(file, "utf8").trim().split("\n");
+      assert.equal(lines.length, 3, lines.join("\n"));
+      assert.match(lines[0], /^\d{2}:\d{2}:\d{2} \$ bun -e /);
+      assert.equal(lines[1], "inside");
+      assert.match(lines[2], /^\d{2}:\d{2}:\d{2} → 0 after \d+ s: bun$/);
+    } finally {
+      progressTo(null);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+await check("an msiexec of the try-out writes its own log", () => {
+  assert.deepEqual(
+    msiexecCommand("C:\\p\\x.msi", "/qn", "C:\\o\\logs\\msiexec-1.log"),
+    [
+      "msiexec",
+      "/i",
+      "C:\\p\\x.msi",
+      "/qn",
+      "/norestart",
+      "/l*v",
+      "C:\\o\\logs\\msiexec-1.log",
+    ],
+  );
+});
 
 console.log(`update-try-run: ${passed} passed`);
