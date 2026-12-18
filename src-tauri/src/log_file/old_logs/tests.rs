@@ -12,7 +12,7 @@ const OLD_LOGS: [&str; 5] = [
 ];
 
 /// Files and folders beside the log that aren't the app's log.
-const OTHERS: [&str; 14] = [
+const OTHERS: [&str; 13] = [
     "danywhere.log.mine",
     "mydanywhere.log",
     "danywhere.log.bak",
@@ -25,7 +25,6 @@ const OTHERS: [&str; 14] = [
     "danywhere_2026-12-15_10-00-00_02.log",
     "danywhere_2026-12-15_10-00.log",
     "danywhere_yesterday.log",
-    "Danywhere.log",
     "settings_store.json",
 ];
 
@@ -64,6 +63,14 @@ fn sorted(names: &[&str]) -> Vec<String> {
     let mut names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
     names.sort();
     names
+}
+
+/// By name alone: macOS and Windows keep one file for names that differ in
+/// case only, so this one can't lie beside `danywhere.log` there.
+#[test]
+fn a_name_in_other_case_is_no_old_log() {
+    assert!(is_old_log("danywhere.log"));
+    assert!(!is_old_log("Danywhere.log"));
 }
 
 #[test]
