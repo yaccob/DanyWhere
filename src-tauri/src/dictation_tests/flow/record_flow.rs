@@ -4,12 +4,14 @@
 //! the profile it ended with, its end, why its post-processing failed, and
 //! how and where its text went, word for word.
 
+use super::input_method_flow::with_input_method;
 use super::*;
 use danywhere_core::dictation_record::{
     DeliveryWay, DictationRecord, RecordedDelivery, RecordedEnd,
 };
 use danywhere_core::failed_request::{FailedRequest, Reached};
 use danywhere_core::history_versions::StepProfile;
+use danywhere_core::insertion::testing::inserted;
 
 /// The application in front in these tests.
 const FRONT: &str = "iTerm2";
