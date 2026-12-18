@@ -1114,3 +1114,66 @@ fn a_second_mute_of_the_same_recording_changes_nothing() {
     rm.remove_mute();
     assert_eq!(output.changes(), vec![true, false]);
 }
+
+/// DanyWhere: the recorder's lines of a recording a tap-through key's press
+/// started secretly (`danywhere_core::tapped_key_log`): held, none reaches
+/// the log on any level, and a tap forgets them; a hold writes them out.
+#[test]
+fn the_lines_of_a_tapped_keys_recording_are_held() {
+    use danywhere_core::{log_capture, tapped_key_log};
+    log_capture::start();
+    let mic = fake_microphone::mic();
+    let rm = fake_microphone::manager(&mic, fake_microphone::settings());
+    let before = log_capture::mine().len();
+
+    tapped_key_log::begin();
+    tap(&rm, &mic);
+    tapped_key_log::forget();
+    let tapped: Vec<String> = log_capture::mine().into_iter().skip(before).collect();
+    assert!(tapped.is_empty(), "{tapped:#?}");
+
+    tapped_key_log::begin();
+    tap(&rm, &mic);
+    tapped_key_log::write_out();
+    let held: Vec<String> = log_capture::mine().into_iter().skip(before).collect();
+    assert!(
+        held.iter()
+            .any(|line| line.contains("Microphone stream initialized")),
+        "{held:#?}"
+    );
+    assert!(
+        held.iter()
+            .any(|line| line.contains("Recording requested for binding transcribe")),
+        "{held:#?}"
+    );
+    assert!(
+        held.iter().any(|line| line.contains("VAD at stop")),
+        "{held:#?}"
+    );
+    assert!(
+        held.iter()
+            .all(|line| line.starts_with(tapped_key_log::HELD_MARK)),
+        "{held:#?}"
+    );
+}
+
+/// A tapped key's recording on `rm`: started, and dropped while `mic`
+/// delivers, as a microphone does.
+fn tap(rm: &AudioRecordingManager, mic: &FakeMic) {
+    // With voice activity detection, which says at the stop what it
+    // still held back ("VAD at stop"), whether a voice was heard.
+    rm.try_start_recording("transcribe", VadPolicy::Offline, None)
+        .expect("the recording starts");
+    fake_microphone::play(mic, &fake_microphone::speech(4_800));
+    let dropped = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !dropped.load(Ordering::Acquire) {
+                mic.push(&[]);
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        rm.cancel_recording();
+        dropped.store(true, Ordering::Release);
+    });
+}

@@ -1631,7 +1631,10 @@ fn handle_step(
             return;
         }
     };
+    // DanyWhere: a press held longer than any press lasts lost its end.
+    crate::tapped_key_log::write_out_if_older(Instant::now());
     let was_locked = state.is_recording_locked();
+    let mut tapped = false;
     match cmd {
         Command::Input(mut input) => {
             // Hold durations are measured edge-to-edge via the
@@ -1649,6 +1652,18 @@ fn handle_step(
             }
         }
         Command::TapThrough { mut input, phase } => {
+            // DanyWhere: a press that may be a key typed as such logs
+            // nothing until it is a hold (`tapped_key_log`).
+            match phase {
+                TapThroughPhase::Pressed if state.recording_binding().is_none() => {
+                    crate::tapped_key_log::begin();
+                }
+                TapThroughPhase::Held | TapThroughPhase::Released => {
+                    crate::tapped_key_log::write_out();
+                }
+                TapThroughPhase::Pressed => {}
+                TapThroughPhase::Tapped => tapped = true,
+            }
             let now = input.received_at;
             if input.is_pressed {
                 input.roles = runner.roles(&input.binding_id);
@@ -1702,6 +1717,9 @@ fn handle_step(
         tell_tapped(runner, state);
     }
     publish_phase(runner, state, reported);
+    if tapped {
+        crate::tapped_key_log::forget();
+    }
 }
 
 /// DanyWhere: a recording that just locked and counts as tapped by a key
