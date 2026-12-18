@@ -45,7 +45,7 @@ pub fn set_profile_value(
     value: serde_json::Value,
 ) -> Result<(), String> {
     change(&app, |settings| {
-        profile_layers::set_value(settings, &scope, &field, value)
+        danywhere_core::server_model_choice::set_by_person(settings, &scope, &field, value)
     })
 }
 

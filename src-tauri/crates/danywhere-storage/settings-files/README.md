@@ -3,7 +3,8 @@
 One settings file per settings model since 0.8.0, as that version wrote
 it, with every value set to something other than its default. The tests
 in `src-tauri/crates/danywhere-storage/src/settings_disk/old_files.rs`
-open each one as the app opens its file at the start and check that
+open each one as the app opens its file at the start, on Linux in each
+of three sessions (see [The system](#the-system)), and check that
 nothing a person set is lost:
 
 - every value is where it was, with the value it had, unless the folder's
@@ -13,6 +14,12 @@ nothing a person set is lost:
   `kept-defaults.json`, each with its reason;
 - what the app writes after opening a file reads the same when it is
   opened again, and nothing is set aside or salvaged on the way;
+- an installation keeps its start, hold, end and instruction shortcuts
+  and the keys of the whole app's shortcuts (`bindings`), both as the
+  version's factory left them (`defaults.json`) and as the person set
+  them (the file), unless `today.json` moves a shortcut, says why it is
+  gone or names what the start makes of it (`factory` for the factory's
+  keys, `changed` for the file's);
 - the settings model is still the newest file's (`model.txt`); a change
   of a comment or of code doesn't count.
 
@@ -26,28 +33,34 @@ them. The model is the types of `AppSettings` as `model.rs`
 (`src-tauri/crates/danywhere-storage/src/settings_disk/old_files/model.rs`)
 writes them, without doc comments.
 
-| Version             | Commit that set it           | What changed in the settings model                                                                                                                                                                                                                                                                     | File     |
-| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| 0.8.0               | 4020b18e                     | (the start)                                                                                                                                                                                                                                                                                            | `0.8.0`  |
-| 0.9.0, 0.9.1, 0.9.2 | 342118a1, 334422d5, e9def3c6 | nothing                                                                                                                                                                                                                                                                                                | `0.8.0`  |
-| 0.9.3               | 284c9a1a                     | added: an end shortcut's `post_processes`                                                                                                                                                                                                                                                              | `0.9.3`  |
-| 0.9.4               | a3506bfa                     | nothing                                                                                                                                                                                                                                                                                                | `0.9.3`  |
-| 0.9.5               | 99100867                     | added: `live_preview_beside_model` (also a profile value), `server_address`, `server_access_key`, the trial switches `recognition_through_sharplight`, `whisper_through_sharplight`, `speech_worker_in_rust`                                                                                           | `0.9.5`  |
-| 0.9.6               | 1cdb4303                     | added: `server_enabled`, `server_post_processing`, `server_post_processing_fallback`, the context's `scope` (`dictation_context.scope`, a profile's `context_scope`)                                                                                                                                   | `0.9.6`  |
-| 0.9.7               | a2ffd667                     | added: `server_kind`, `sharplight_address`, `sharplight_access_key`                                                                                                                                                                                                                                    | `0.9.7`  |
-| 0.9.8               | 31ae7b17                     | added: `server_model_switch_due`, `server_offer_seen`, `server_post_processing_chosen`, `remove_models_on_server`, an end shortcut's `prompt_id`                                                                                                                                                       | `0.9.8`  |
-| 0.9.9               | a70bcca5                     | nothing                                                                                                                                                                                                                                                                                                | `0.9.8`  |
-| 0.9.10              | b66b2201                     | added: `forward_typed_keys`, `server_only_offer_seen`, `recognition_stage_c_applied`; removed: `transcribe_gpu_device`, and the variant `gpu` of `transcribe_accelerator` (read as `auto`)                                                                                                             | `0.9.10` |
-| 0.10.0              | a1ab97a3                     | removed: `vad_backend`, `recognition_through_sharplight`, `whisper_through_sharplight`, `speech_worker_in_rust`, `recognition_stage_c_applied`                                                                                                                                                         | `0.10.0` |
-| 0.10.1              | 5a8268a0                     | nothing                                                                                                                                                                                                                                                                                                | `0.10.0` |
-| 0.11.0              | db47d5ea                     | added: an end shortcut's `send_collected_context`, `raise_microphone_level` (also a profile value), `too_short_hold_told`, `elevated_programs_told`, `server_post_processing_choices`, `post_process_request_id`                                                                                       | `0.11.0` |
-| after 0.11.0        | —                            | added: `update_checks` (replaces `update_checks_enabled`: on `daily`, off `never`), `update_notice`, `news_after_update` (replaces `show_whats_new_on_update`, with its value); the two switches are still written beside them, for an older version, and read only where the new settings are missing | `0.11.1` |
+| Version             | Release commit               | What changed in the settings model                                                                                                                                                                                                                                                                                                       | File     |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 0.8.0               | 4020b18e                     | (the start)                                                                                                                                                                                                                                                                                                                              | `0.8.0`  |
+| 0.9.0, 0.9.1, 0.9.2 | 342118a1, 994604a8, 2eb7a2f1 | nothing                                                                                                                                                                                                                                                                                                                                  | `0.8.0`  |
+| 0.9.3               | d119cf0d                     | added: an end shortcut's `post_processes`                                                                                                                                                                                                                                                                                                | `0.9.3`  |
+| 0.9.4               | 5ae3e363                     | nothing                                                                                                                                                                                                                                                                                                                                  | `0.9.3`  |
+| 0.9.5               | 4fe35533                     | added: `live_preview_beside_model` (also a profile value), `server_address`, `server_access_key`, the trial switches `recognition_through_sharplight`, `whisper_through_sharplight`, `speech_worker_in_rust`                                                                                                                             | `0.9.5`  |
+| 0.9.6               | 1cdb4303                     | added: `server_enabled`, `server_post_processing`, `server_post_processing_fallback`, the context's `scope` (`dictation_context.scope`, a profile's `context_scope`)                                                                                                                                                                     | `0.9.6`  |
+| 0.9.7               | 03867b34                     | added: `server_kind`, `sharplight_address`, `sharplight_access_key`, `server_post_processing_chosen`                                                                                                                                                                                                                                     | `0.9.7`  |
+| 0.9.8               | 7c45fb96                     | added: `server_model_switch_due`, `server_offer_seen`, `remove_models_on_server`, an end shortcut's `prompt_id`                                                                                                                                                                                                                          | `0.9.8`  |
+| 0.9.9               | 2c49d074                     | nothing                                                                                                                                                                                                                                                                                                                                  | `0.9.8`  |
+| 0.9.10              | 45dc62a6                     | added: `forward_typed_keys`, `server_only_offer_seen`, `recognition_stage_c_applied`; removed: `transcribe_gpu_device`, and the variant `gpu` of `transcribe_accelerator` (read as `auto`)                                                                                                                                               | `0.9.10` |
+| 0.10.0              | a50fe7e7                     | removed: `vad_backend`, `recognition_through_sharplight`, `whisper_through_sharplight`, `speech_worker_in_rust`, `recognition_stage_c_applied`                                                                                                                                                                                           | `0.10.0` |
+| 0.10.1              | 4950a8fa                     | nothing                                                                                                                                                                                                                                                                                                                                  | `0.10.0` |
+| 0.11.0              | 5f9d166d                     | added: an end shortcut's `send_collected_context`, `raise_microphone_level` (also a profile value), `too_short_hold_told`, `elevated_programs_told`, `server_post_processing_choices`, `post_process_request_id`                                                                                                                         | `0.11.0` |
+| after 0.11.0        | —                            | added: `update_checks` (replaces `update_checks_enabled`: on `daily`, off `never`), `update_notice`, `news_after_update` (replaces `show_whats_new_on_update`, with its value); the two switches are still written beside them, for an older version, and read only where the new settings are missing; `speech_models_chosen_by_person` | `0.11.1` |
 
-No field was renamed or moved since 0.8.0. The repository has no tags;
-the commits are those that set `version` in `src-tauri/tauri.conf.json`.
-A model of main that no release has yet stands under the version it is
-expected to ship in; should that release get another number, rename the
-folder.
+No field was renamed or moved since 0.8.0. A release's commit is the one
+its tag `danywhere-v<version>` names in the public repository
+(github.com/yaccob/DanyWhere); this repository has the commits, not the
+tags, so `check-all.sh` names each by its full hash. A release's folder is
+made from that commit, never from a state of main before or after it: main
+may already hold what only the next release brings (a shortcut, a factory
+key), and a file made from it would test a migration from a version nobody
+has. A model of main that no release has yet stands under the version it
+is expected to ship in, made from main (`make.sh HEAD <version>`); once
+that release is out, its folder is made again from the release commit
+(should the release get another number, rename the folder first).
 
 ## A folder
 
@@ -62,7 +75,16 @@ folder.
     reason (`why`);
   - `moved`: a path whose value lies at another path today;
   - `salvaged`: why the file may not read as today's settings as a whole
-    (none does so far).
+    (none does so far);
+  - `factory`: what a start makes of a key of the whole app's shortcuts
+    of the version's factory installation (`defaults.json`,
+    `/bindings/<id>/current_binding`), as `changed` says it; it is checked
+    also for a shortcut the version didn't have yet.
+
+  An entry of `changed` or `factory` that holds in some sessions only
+  names them in `on` (`x11`, `kde-wayland`, `gnome-wayland`); a value
+  that differs by session is a list of such entries. In a session no
+  entry names, the value must be where it was.
 
   A path names an entry of a list by its id
   (`/profiles/[profile_1795300000001]/name`) and the order of such a list
@@ -71,12 +93,25 @@ folder.
 
 ## How a file is made
 
-Each file was made by its version's own settings code, on Linux:
+Each file was made by its version's own settings code, from its release
+commit, on Linux:
 
 ```bash
 src-tauri/crates/danywhere-storage/settings-files/make.sh <commit> <folder>
 # e.g.
-src-tauri/crates/danywhere-storage/settings-files/make.sh 5a8268a0 0.10.0
+src-tauri/crates/danywhere-storage/settings-files/make.sh 5f9d166dc 0.11.0
+```
+
+`check-all.sh` makes every folder anew from its release commit and
+compares it with what is here: a version with a folder of its own must
+give the folder's three files (the random `post_process_request_id` of
+`defaults.json` left out), a version that shares one its `model.txt`.
+It is started by hand, on Linux, and builds each version once
+(`check-all.sh 0.10.1 0.11.0` checks only those):
+
+```bash
+CARGO_TARGET_DIR=/tmp/settings-files-target \
+  src-tauri/crates/danywhere-storage/settings-files/check-all.sh
 ```
 
 `make.sh` checks the commit out into a git worktree of its own, copies
@@ -111,10 +146,41 @@ Then write the folder's `today.json`: run the tests
 they name, find out why it is not where it was. A value the person loses
 is a bug to mend, not an entry.
 
+## The system
+
+The system matters: a version's factory shortcuts differ by system (on
+macOS "Add to Context" has ⌃⇧C; on Linux up to 0.11.0, where no
+selection could be read on request, the collected context's shortcuts
+came without keys and "End Without Inserting" kept Alt+Shift+C), and the
+migrations ask the system too: on Linux since the version after 0.11.0,
+whether the session lets a request read the primary selection
+(`context_keys::migrate`). Every folder is made on Linux, by the facts a
+run without the app has (`make.sh` hands none over: the build's platform,
+and a selection read as `selection_request::reads_on_request` says for
+it, so a folder made from main since then is a session that reads).
+
+The tests start each file as the app starts on Linux in three sessions
+(`Session` in `old_files.rs`, the facts `setup` in
+`src-tauri/src/lib.rs` hands over), whichever system they run on, each in
+a process of its own, since the settings take the system's facts once per
+process:
+
+| Session         | Reads the primary selection | Layer shell |
+| --------------- | --------------------------- | ----------- |
+| `x11`           | yes                         | no          |
+| `kde-wayland`   | yes (data-control)          | yes         |
+| `gnome-wayland` | no                          | no          |
+
+A failure names the session. What a macOS or Windows installation of a
+version does is not tested by these files.
+
 ## When the settings model changes
 
 `the_settings_model_is_the_newest_files` fails and shows the lines of the
 model that changed. Commit the change, make the file of the version it
 ships in (`make.sh HEAD <version>`; again for the same folder when the
 model changes once more before that release), and write its
-`today.json`.
+`today.json`. Once that release is out, make the folder again from its
+release commit (`make.sh <release commit> <version>`), add the commit to
+the table above and to `check-all.sh`, and look at its `today.json`
+again.

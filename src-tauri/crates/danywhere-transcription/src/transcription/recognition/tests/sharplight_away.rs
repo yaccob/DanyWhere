@@ -30,7 +30,7 @@ use crate::sharplight_client::{
     SharplightTarget, MODELS_LIMIT,
 };
 use danywhere_core::server_choice::ChosenServer;
-use danywhere_core::speech_server::ServerLink;
+use danywhere_core::speech_server::{ServerDown, ServerLink};
 
 /// The test key; no key of a person's.
 const KEY: &str = "sl_test_key";
@@ -822,4 +822,111 @@ fn a_slow_line_that_lives_gives_its_late_text() {
         2,
         "the dictation's start asked, and the link once more after the wait"
     );
+}
+
+/// The server is busy while the person speaks: the model list answers 503
+/// once the dictation's start was answered, and the piece sent while it was
+/// spoken gets no answer. Once the wait for that piece is over, the link
+/// asks for the dictation and finds the server busy: for this dictation
+/// that counts as a server away, both requests end, and this computer
+/// writes the text after the wait and that ask, as for a line that died,
+/// not after a run's whole limit (a minute). The notice says that the
+/// server was busy, and the model stays here for the pause after a busy
+/// server, as it did when the run gave up after its limit.
+#[test]
+fn a_busy_server_whose_piece_gets_no_answer_costs_the_wait_and_one_ask() {
+    let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+    let stub = stub.unwrap();
+    let never = Duration::from_secs(600);
+
+    let dictated = dictate_ahead(&with, &stub, || {
+        stub.answer(
+            "/v1/models",
+            vec![Answer::json(503, r#"{"error":{"code":"busy"}}"#)],
+        );
+        stub.answer(
+            "/v1/audio/transcriptions",
+            vec![Answer::json(200, r#"{"text":"late"}"#).after(never)],
+        );
+    });
+
+    assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
+    assert_eq!(dictated.held_at_end, Some(Engine::Server));
+    let bound = wait_ahead() + rhythm().models_limit + ROOM;
+    assert!(dictated.lost <= bound, "lost {:?}", dictated.lost);
+    let told: Vec<Option<String>> = with
+        .notices
+        .take()
+        .into_iter()
+        .filter_map(|call| match call {
+            NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
+                if notice.code == NoticeCode::ServerDidNotTranscribe =>
+            {
+                Some(notice.detail)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        told,
+        vec![Some("busy".to_string())],
+        "the notice names a busy server"
+    );
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Sharplight));
+    assert_eq!(
+        with.test.manager.kept_back(),
+        Some(ServerDown::Busy),
+        "the model stays here for the pause after a busy server, as before"
+    );
+    assert!(
+        stub.seen_at("/v1/audio/transcriptions").len() <= 2,
+        "the piece went out twice at most"
+    );
+    // The link's answer to the ends of both runs, if any, is in.
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(
+        stub.seen_at("/v1/models").len(),
+        2,
+        "the dictation's start asked, and the link once more after the wait"
+    );
+}
+
+/// The server answers its model list with 503 to a look while the piece
+/// sent while it was spoken is on its way, and the piece's text comes
+/// within its wait: nothing ends, since no piece went unanswered, and the
+/// server's text counts.
+#[test]
+fn a_busy_list_ends_no_piece_that_answers_within_its_wait() {
+    // The look asks however recently the start's ask did.
+    let (with, stub) = started_in(
+        Rhythm {
+            gap: Duration::ZERO,
+            ..rhythm()
+        },
+        Server::Answers,
+        false,
+        |address| SharplightTarget::from_settings(address, KEY),
+    );
+    let stub = stub.unwrap();
+    let within = wait_ahead() / 2;
+
+    let dictated = dictate_ahead(&with, &stub, || {
+        stub.answer(
+            "/v1/models",
+            vec![Answer::json(503, r#"{"error":{"code":"busy"}}"#)],
+        );
+        stub.answer(
+            "/v1/audio/transcriptions",
+            vec![Answer::json(200, &format!(r#"{{"text":"{SERVER_TEXT}"}}"#)).after(within)],
+        );
+        with.client.look(true);
+        assert!(
+            wait_until(|| with.client.last_down() == Some(ServerDown::Busy)),
+            "the look found the server busy"
+        );
+    });
+
+    assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
+    assert!(dictated.lost <= within + ROOM, "lost {:?}", dictated.lost);
+    assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 }

@@ -16,6 +16,8 @@
 //! the server writes, the switch is settled and off; a model the person
 //! chooses themselves ends it too ([`chosen_by_person`]), so a local model
 //! chosen after that stays and the choice doesn't jump back at every link.
+//! A model of the server's the person chose stays while the server offers
+//! it, also where it lacks one of their languages.
 
 use std::sync::Arc;
 
@@ -159,12 +161,17 @@ pub fn signed_in(app: &AppHandle) {
     });
 }
 
-/// The person chose a speech model themselves (the settings' model list,
-/// the tray, the page Server): a switch still due is off, so the choice
-/// stays.
+/// The person chose a speech model themselves (the tray, the page Server,
+/// `set_active_model`): it is noted as theirs in the layer it comes from,
+/// which the server's choice leaves alone while the server offers it, and a
+/// switch still due is off, so the choice stays. The page Models' choice goes through
+/// `set_profile_value` and `server_model_choice::set_by_person`.
 pub fn chosen_by_person(app: &AppHandle) {
     let settings = crate::settings_store::get_settings(app);
-    if !settings.server_model_switch_due && !settings.remove_models_on_server {
+    if !settings.server_model_switch_due
+        && !settings.remove_models_on_server
+        && danywhere_core::server_model_choice::noted_as_chosen(&settings)
+    {
         return;
     }
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {

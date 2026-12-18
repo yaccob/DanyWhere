@@ -89,6 +89,13 @@ impl Maker<'_> {
             p if p.starts_with("/post_process_providers/*/") => default?.clone(),
             "/active_profile_id" => json!(PROFILE_A),
             "/selected_model" => json!(MODELS[k - 1]),
+            // Each layer's model as the person chose it: the defaults' and
+            // the two profiles'.
+            "/speech_models_chosen_by_person" => json!({
+                "default": MODELS[0],
+                PROFILE_A: MODELS[1],
+                PROFILE_B: MODELS[2],
+            }),
             "/selected_language" => json!(LANGUAGES[k - 1]),
             "/spoken_languages" => json!([LANGUAGES[k - 1], "en"]),
             "/app_language" => json!("de"),
