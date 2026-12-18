@@ -4,7 +4,7 @@
 // does and writes History and a log as the app does. Run with:
 //   bun scripts/dictation-run.test.ts
 import assert from "node:assert";
-import { spawnSync } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import {
   chmodSync,
   mkdtempSync,
@@ -36,6 +36,9 @@ import {
   withHoldAlone,
   wordError,
   type Found,
+  type Times,
+  TIMES,
+  timesOf,
 } from "./dictation-run";
 
 const SAID =
@@ -149,6 +152,19 @@ assert.equal(casesOf("8"), null);
 assert.equal(casesOf("0"), null);
 assert.equal(casesOf("tap"), null);
 assert.equal(casesOf(","), null);
+// The times: the real run's without --times, some set by it, nothing else.
+assert.deepEqual(timesOf(null), TIMES);
+assert.equal(TIMES.afterAudio, 1500);
+assert.equal(TIMES.textWithin, 120_000);
+const someTimes = timesOf('{"afterAudio":200,"betweenCases":0}');
+assert.equal(someTimes?.afterAudio, 200);
+assert.equal(someTimes?.betweenCases, 0);
+assert.equal(someTimes?.restWithin, TIMES.restWithin);
+assert.equal(timesOf('{"afterAudo":200}'), null);
+assert.equal(timesOf('{"afterAudio":-1}'), null);
+assert.equal(timesOf('{"afterAudio":"200"}'), null);
+assert.equal(timesOf("[200]"), null);
+assert.equal(timesOf("{"), null);
 
 const entry = (id: number, text: string) => ({
   id,
@@ -242,7 +258,8 @@ assert.equal(
   }).ok,
   true,
 );
-// The swallowed press's order: two dictations, and the end's release during Processing;
+// The swallowed press's order: two dictations, and the end's release
+// during Processing;
 // a release that came later didn't play the order.
 const order = base({
   case: "release_while_processing",
@@ -376,6 +393,32 @@ assert.ok(written.includes("lines naming the key: 0"));
 
 const dir = mkdtempSync(join(tmpdir(), "dictation-run-test-"));
 
+/** The stand-in answers at once, so its runs wait by small times (the
+ * run's TIMES stay the real run's): the audio's length, how long a
+ * dictation is processed, and the rest. Taps and the hold time stay as in
+ * the app, 80 and 300 ms. */
+const AUDIO_MS = 200;
+const PROCESSING_MS = 100;
+const FAST: Partial<Times> = {
+  afterAudio: 300,
+  textWithin: 2_000,
+  restWithin: 1_500,
+  restAfterCancel: 1_500,
+  quietFor: 400,
+  afterText: 150,
+  watchEvery: 20,
+  doorEvery: 5,
+  restEvery: 20,
+  registeredEvery: 20,
+  beforeEscape: 300,
+  beforeEscapeTyped: 200,
+  lastRelease: 150,
+  restBeforeNext: 300,
+  betweenCases: 50,
+};
+/** How long a dictation is spoken in those runs. */
+const SPEECH_MS = AUDIO_MS + FAST.afterAudio!;
+
 /** A 16 kHz mono 16-bit WAV of `ms` silence. */
 function wav(ms: number): Buffer {
   const samples = Math.round((16000 * ms) / 1000);
@@ -395,8 +438,8 @@ function wav(ms: number): Buffer {
   head.writeUInt32LE(data.length, 40);
   return Buffer.concat([head, data]);
 }
-writeFileSync(join(dir, "a.wav"), wav(1500));
-assert.equal(wavMs(new Uint8Array(readFileSync(join(dir, "a.wav")))), 1500);
+writeFileSync(join(dir, "a.wav"), wav(AUDIO_MS));
+assert.equal(wavMs(new Uint8Array(readFileSync(join(dir, "a.wav")))), AUDIO_MS);
 assert.throws(() => wavMs(new Uint8Array(Buffer.from("RIFF0000WAVEjunk"))));
 
 assert.deepEqual(readHistory(join(dir, "none"), join(dir, "scratch")), []);
@@ -450,11 +493,11 @@ let losesEnd = process.env.STAND_IN_LOSES_FIRST_END === "1";
 let missesProcessing = process.env.STAND_IN_MISSES_PROCESSING === "1";
 // "Forward Typed Keys": its sluice as the app works it, and when the test
 // asks for it, as an app that lets everything out before the text.
-// On out of the box since 2026-12-18, as the app's factory settings have it.
+// On out of the box, as the app's factory settings have it now.
 let forward = settings.forward_typed_keys ?? true, pasteInMemory = false, heldKeys = 0;
 let ends = [];
 const outBeforeText = process.env.STAND_IN_OUT_BEFORE_TEXT === "1";
-// The order before that rule, when the test asks for it: every key let out
+// The order before the rule of 2026-12-18, when the test asks for it: every key let out
 // between the text and the end key's appended text.
 const keysBeforeAppend = process.env.STAND_IN_KEYS_BEFORE_APPEND === "1";
 const said = (text) => line("sluice", { said: text });
@@ -470,8 +513,8 @@ const registered = () => {
   if (recording) for (const end of ends) keys.push({ id: "end_key:" + end.id, combination: end.shortcut });
   return keys;
 };
-// A dictation is processed for 300 ms (the phase Processing), then its
-// entry is written.
+// A dictation is processed for PROCESSING_MS (the phase Processing), then
+// its entry is written.
 let processing = 0;
 // A press made the end, whose release is still to come.
 let endedByPress = false;
@@ -479,6 +522,7 @@ let endedByPress = false;
 // during Processing leaves the next press of the key starting nothing.
 const staleAfterProcessing = process.env.STAND_IN_STALE_RELEASE === "1";
 let stale = false;
+const PROCESSING_MS = ${PROCESSING_MS};
 const dictate = (append) => { processing++; setTimeout(() => {
   if (forward) {
     if (outBeforeText) { said("out " + heldKeys + " all"); heldKeys = 0; }
@@ -495,7 +539,7 @@ const dictate = (append) => { processing++; setTimeout(() => {
     ["handy-" + id + ".opus", Date.now(), ${JSON.stringify(SAID)}, '{"way":"none"}']);
   log("WARN", "Post-processing isn't set up");
   processing--;
-}, 300); };
+}, PROCESSING_MS); };
 const phase = () => recording ? "Recording { locked: true, shown: true }" : processing ? "Processing { step: Transcribing, cancelled: false }" : "Idle";
 setInterval(() => {
   const inbox = join(door, "in");
@@ -559,7 +603,7 @@ setInterval(() => {
     else { ok = false; answer = "unknown command"; }
     line("done", { command: text, ok, answer });
   }
-}, 50);
+}, 5);
 `;
 const standIn = join(dir, "stand-in.ts");
 writeFileSync(standIn, STAND_IN);
@@ -569,9 +613,20 @@ chmodSync(app, 0o755);
 writeFileSync(join(dir, "model.gguf"), "not a model");
 writeFileSync(join(dir, "helper"), "");
 const out = join(dir, "out");
-const run = spawnSync(
-  "bun",
-  [
+const spoiltOut = join(dir, "spoilt");
+const staleOut = join(dir, "stale");
+const missOut = join(dir, "miss");
+const earlyOut = join(dir, "early");
+const beforeAppendOut = join(dir, "today");
+/** A whole run against the stand-in, with FAST's times: its exit status
+ * and output. Each has a folder and a stand-in of its own, so they run
+ * side by side. */
+function runAgainstStandIn(
+  into: string,
+  cases: string | null,
+  env: Record<string, string> = {},
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  const args = [
     join(import.meta.dir, "dictation-run.ts"),
     "--app",
     app,
@@ -586,9 +641,48 @@ const run = spawnSync(
     "--expect",
     SAID,
     "--out",
-    out,
+    into,
+    "--times",
+    JSON.stringify(FAST),
+    ...(cases === null ? [] : ["--cases", cases]),
+  ];
+  return new Promise((done) => {
+    const child = spawn("bun", args, { env: { ...process.env, ...env } });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (part) => (stdout += part));
+    child.stderr.on("data", (part) => (stderr += part));
+    const limit = setTimeout(() => child.kill("SIGKILL"), 60_000);
+    child.on("close", (status) => {
+      clearTimeout(limit);
+      done({ status, stdout, stderr });
+    });
+  });
+}
+const startedAt = Date.now();
+const [run, spoilt, staleRun, miss, early, beforeAppendRun] = await Promise.all(
+  [
+    runAgainstStandIn(out, null),
+    // The first end of a recording gets lost: case 1 leaves a recording.
+    runAgainstStandIn(spoiltOut, "1,3,1", { STAND_IN_LOSES_FIRST_END: "1" }),
+    // The swallowed press: a release during Processing leaves the next
+    // press starting nothing.
+    runAgainstStandIn(staleOut, "release_while_processing,1", {
+      STAND_IN_STALE_RELEASE: "1",
+    }),
+    // The end's release misses Processing on its first try.
+    runAgainstStandIn(missOut, "6", { STAND_IN_MISSES_PROCESSING: "1" }),
+    // The typed keys let out before the text.
+    runAgainstStandIn(earlyOut, "7,1", { STAND_IN_OUT_BEFORE_TEXT: "1" }),
+    // The order before the rule of 2026-12-18: keys between the text and
+    // what the end key appends.
+    runAgainstStandIn(beforeAppendOut, "7", {
+      STAND_IN_KEYS_BEFORE_APPEND: "1",
+    }),
   ],
-  { encoding: "utf8", timeout: 110_000 },
+);
+console.log(
+  `dictation-run: six whole runs against the stand-in took ${Date.now() - startedAt} ms`,
 );
 const report = JSON.parse(readFileSync(join(out, "results.json"), "utf8"));
 try {
@@ -615,12 +709,14 @@ try {
   assert.equal(byCase.escape.entries.length, 0);
   assert.equal(byCase.two_in_a_row.entries.length, 2);
   assert.equal(byCase.two_in_a_row.endToText.length, 2);
-  // Each end to its own text: the stand-in writes it 300 ms after the end,
-  // so the first is far below the second dictation's speech (3 s), which
-  // a run that looks at History only after both had added to it.
+  // Each end to its own text: the stand-in writes it PROCESSING_MS after
+  // the end, so the first is below the second dictation's speech
+  // (SPEECH_MS), which a run that looks at History only after both had
+  // added to it.
   for (const ms of byCase.two_in_a_row.endToText)
-    assert.ok(ms >= 0 && ms < 2000, JSON.stringify(byCase.two_in_a_row));
-  // The swallowed press's order: the end's release during Processing, a rest, a press
+    assert.ok(ms >= 0 && ms < SPEECH_MS, JSON.stringify(byCase.two_in_a_row));
+  // The swallowed press's order: the end's release during Processing, a
+  // rest, a press
   // that starts the next dictation.
   const after = byCase.release_while_processing as Found;
   assert.equal(after.entries.length, 2);
@@ -691,36 +787,6 @@ try {
 
   // A case that leaves a recording running spoils nothing after it: the
   // run cancels it and waits for rest, and the next case checks for rest.
-  const spoiltOut = join(dir, "spoilt");
-  const spoilt = spawnSync(
-    "bun",
-    [
-      join(import.meta.dir, "dictation-run.ts"),
-      "--app",
-      app,
-      "--live-host",
-      join(dir, "helper"),
-      "--model",
-      join(dir, "model.gguf"),
-      "--model-id",
-      "test/model.gguf",
-      "--audio",
-      join(dir, "a.wav"),
-      "--expect",
-      SAID,
-      "--out",
-      spoiltOut,
-      "--cases",
-      "1,3,1",
-      "--text-within",
-      "4000",
-    ],
-    {
-      encoding: "utf8",
-      timeout: 200_000,
-      env: { ...process.env, STAND_IN_LOSES_FIRST_END: "1" },
-    },
-  );
   assert.equal(spoilt.status, 1, `${spoilt.stdout}\n${spoilt.stderr}`);
   const spoiltReport = JSON.parse(
     readFileSync(join(spoiltOut, "results.json"), "utf8"),
@@ -743,38 +809,8 @@ try {
   );
   assert.equal((spoiltReport.found[1] as Found).restBefore, null);
 
-  // The app that swallowed it: the press after a release during Processing starts
+  // The app with the swallowed press: the press after a release during Processing starts
   // nothing, and the case says so.
-  const staleOut = join(dir, "stale");
-  const staleRun = spawnSync(
-    "bun",
-    [
-      join(import.meta.dir, "dictation-run.ts"),
-      "--app",
-      app,
-      "--live-host",
-      join(dir, "helper"),
-      "--model",
-      join(dir, "model.gguf"),
-      "--model-id",
-      "test/model.gguf",
-      "--audio",
-      join(dir, "a.wav"),
-      "--expect",
-      SAID,
-      "--out",
-      staleOut,
-      "--cases",
-      "release_while_processing,1",
-      "--text-within",
-      "4000",
-    ],
-    {
-      encoding: "utf8",
-      timeout: 200_000,
-      env: { ...process.env, STAND_IN_STALE_RELEASE: "1" },
-    },
-  );
   assert.equal(staleRun.status, 1, `${staleRun.stdout}\n${staleRun.stderr}`);
   const staleReport = JSON.parse(
     readFileSync(join(staleOut, "results.json"), "utf8"),
@@ -794,36 +830,6 @@ try {
 
   // A computer fast enough that the end's release misses Processing: the
   // case tries again with a dictation of its own, and passes.
-  const missOut = join(dir, "miss");
-  const miss = spawnSync(
-    "bun",
-    [
-      join(import.meta.dir, "dictation-run.ts"),
-      "--app",
-      app,
-      "--live-host",
-      join(dir, "helper"),
-      "--model",
-      join(dir, "model.gguf"),
-      "--model-id",
-      "test/model.gguf",
-      "--audio",
-      join(dir, "a.wav"),
-      "--expect",
-      SAID,
-      "--out",
-      missOut,
-      "--cases",
-      "6",
-      "--text-within",
-      "4000",
-    ],
-    {
-      encoding: "utf8",
-      timeout: 200_000,
-      env: { ...process.env, STAND_IN_MISSES_PROCESSING: "1" },
-    },
-  );
   assert.equal(miss.status, 0, `${miss.stdout}\n${miss.stderr}`);
   const missed = JSON.parse(readFileSync(join(missOut, "results.json"), "utf8"))
     .found[0] as Found;
@@ -839,36 +845,6 @@ try {
   );
 
   // An app that lets the typed keys out before the text: the case fails.
-  const earlyOut = join(dir, "early");
-  const early = spawnSync(
-    "bun",
-    [
-      join(import.meta.dir, "dictation-run.ts"),
-      "--app",
-      app,
-      "--live-host",
-      join(dir, "helper"),
-      "--model",
-      join(dir, "model.gguf"),
-      "--model-id",
-      "test/model.gguf",
-      "--audio",
-      join(dir, "a.wav"),
-      "--expect",
-      SAID,
-      "--out",
-      earlyOut,
-      "--cases",
-      "7,1",
-      "--text-within",
-      "4000",
-    ],
-    {
-      encoding: "utf8",
-      timeout: 200_000,
-      env: { ...process.env, STAND_IN_OUT_BEFORE_TEXT: "1" },
-    },
-  );
   assert.equal(early.status, 1, `${early.stdout}\n${early.stderr}`);
   const earlyReport = JSON.parse(
     readFileSync(join(earlyOut, "results.json"), "utf8"),
@@ -884,37 +860,7 @@ try {
     ],
   );
 
-  // The app as it was before that rule: the case is red, and says why.
-  const beforeAppendOut = join(dir, "today");
-  const beforeAppendRun = spawnSync(
-    "bun",
-    [
-      join(import.meta.dir, "dictation-run.ts"),
-      "--app",
-      app,
-      "--live-host",
-      join(dir, "helper"),
-      "--model",
-      join(dir, "model.gguf"),
-      "--model-id",
-      "test/model.gguf",
-      "--audio",
-      join(dir, "a.wav"),
-      "--expect",
-      SAID,
-      "--out",
-      beforeAppendOut,
-      "--cases",
-      "7",
-      "--text-within",
-      "4000",
-    ],
-    {
-      encoding: "utf8",
-      timeout: 200_000,
-      env: { ...process.env, STAND_IN_KEYS_BEFORE_APPEND: "1" },
-    },
-  );
+  // The app before the rule of 2026-12-18: the case is red, and says why.
   assert.equal(
     beforeAppendRun.status,
     1,

@@ -8,6 +8,7 @@
 //        --model <file.gguf> --model-id <catalog id> --audio <16 kHz WAV>
 //        --expect "<the words spoken>" --out <folder> [--cases 1,2,3,4,5,6,7]
 //        [--text-within <ms>]   (how long a case waits for a text, 120000)
+//        [--times '{"afterAudio":200,…}']   (any of TIMES, for a stand-in)
 //
 // --app is the program of a **debug build with the bundle identifier of the
 // test build Dev** (com.pais.handy.dev): only a debug build opens the door
@@ -179,29 +180,74 @@ export type Case = (typeof CASES)[number];
 /** At most this share of the expected words may be wrong. */
 export const MAX_WORD_ERROR = 0.25;
 
-/** How long the speech plays past the audio's own length before the end:
- * the file plays at a recording's pace from the recording's start. */
-const AFTER_AUDIO_MS = 1500;
-/** A tap: well under the hold time. */
-const TAP_MS = 80;
-/** How long a case waits for a text in History after its end, unless
- * --text-within says otherwise. */
-const TEXT_WITHIN_MS = 120_000;
-/** How long the app may take to come to rest after a case, before what
- * runs is cancelled, and after the cancel. */
-const REST_WITHIN_MS = 20_000;
-const REST_AFTER_CANCEL_MS = 15_000;
-/** How long a case without a text waits for anything to turn up. */
-const QUIET_FOR_MS = 6_000;
-/** How often History is looked at while a case runs: the resolution of
- * "end → text". */
-const WATCH_EVERY_MS = 100;
-/** release_while_processing: how long the end's press may wait for the
- * phase Processing, the rest after it, and how long the next press may
- * take to start a recording. */
-const PROCESSING_WITHIN_MS = 5_000;
-const REST_BEFORE_NEXT_MS = 3_000;
-const STARTS_WITHIN_MS = 3_000;
+/** Every time the run waits by, in milliseconds. These are the real run's;
+ * --times '{"afterAudio":200,…}' sets some of them for a run against a
+ * stand-in (scripts/dictation-run.test.ts), which answers at once. */
+export const TIMES = {
+  /** How long the speech plays past the audio's own length before the
+   * end: the file plays at a recording's pace from the recording's start. */
+  afterAudio: 1500,
+  /** A tap: well under the hold time. */
+  tap: 80,
+  /** How long a case waits for a text in History after its end
+   * (--text-within). */
+  textWithin: 120_000,
+  /** How long the app may take to come to rest after a case, before what
+   * runs is cancelled, and after the cancel. */
+  restWithin: 20_000,
+  restAfterCancel: 15_000,
+  /** How long a case without a text waits for anything to turn up. */
+  quietFor: 6_000,
+  /** How long a case with texts waits after the last came, for one too
+   * many. */
+  afterText: 1_500,
+  /** How often History is looked at while a case runs: the resolution of
+   * "end → text". */
+  watchEvery: 100,
+  /** How often the door's answers and the app's phase are looked at. */
+  doorEvery: 50,
+  restEvery: 250,
+  registeredEvery: 200,
+  /** escape and forward_typed_keys: how long the recording runs before
+   * Escape, and how long the last release may take after a cancel. */
+  beforeEscape: 3_000,
+  beforeEscapeTyped: 1_500,
+  lastRelease: 500,
+  /** release_while_processing: how long the end's press may wait for the
+   * phase Processing, the rest after it, and how long the next press may
+   * take to start a recording. */
+  processingWithin: 5_000,
+  restBeforeNext: 3_000,
+  startsWithin: 3_000,
+  /** A pause between cases, so that one's end never meets the next's
+   * start. */
+  betweenCases: 2_000,
+};
+export type Times = typeof TIMES;
+
+/** TIMES with what `text` (JSON) sets; null where it names a time that
+ * isn't one or a value that is no time. */
+export function timesOf(text: string | null): Times | null {
+  if (!text) return { ...TIMES };
+  let given: unknown;
+  try {
+    given = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof given !== "object" || given === null || Array.isArray(given))
+    return null;
+  const times = { ...TIMES };
+  for (const [name, value] of Object.entries(given)) {
+    if (!(name in TIMES) || typeof value !== "number" || !(value >= 0))
+      return null;
+    times[name as keyof Times] = value;
+  }
+  return times;
+}
+
+/** The times of this run, set once by `main`. */
+let T: Times = { ...TIMES };
 
 export class Failed extends Error {}
 /** A case not driven, since the app wasn't at rest before it. */
@@ -578,7 +624,7 @@ type Options = {
   expect: string;
   out: string;
   cases: Case[];
-  textWithinMs: number;
+  times: Times;
 };
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -634,7 +680,7 @@ class Door {
           (line) => line.kind === "done" && line.command === command.trim(),
         );
       if (done) return done;
-      await sleep(50);
+      await sleep(T.doorEvery);
     }
     throw new Failed(
       `the door didn't answer ${JSON.stringify(command)} within ${within} ms`,
@@ -668,7 +714,7 @@ async function registered(door: Door, combination: string, within = 10_000) {
     seen = await keys(door);
     const found = seen.find((key) => key.combination === combination);
     if (found) return found;
-    await sleep(200);
+    await sleep(T.registeredEvery);
   }
   throw new Failed(
     `nothing is registered on ${combination} within ${within} ms; registered: ${JSON.stringify(seen)}`,
@@ -702,7 +748,7 @@ async function restWithin(door: Door, within: number): Promise<Phase> {
   const until = Date.now() + within;
   let now = await phase(door);
   while (!now.idle && Date.now() < until) {
-    await sleep(250);
+    await sleep(T.restEvery);
     now = await phase(door);
   }
   return now;
@@ -712,8 +758,8 @@ async function restWithin(door: Door, within: number): Promise<Phase> {
  * waits again. What it did, in words, and whether the app is at rest. */
 async function settle(
   door: Door,
-  within = REST_WITHIN_MS,
-  afterCancel = REST_AFTER_CANCEL_MS,
+  within = T.restWithin,
+  afterCancel = T.restAfterCancel,
 ): Promise<{ atRest: boolean; said: string[] }> {
   const first = await restWithin(door, within);
   if (first.idle) return { atRest: true, said: [] };
@@ -730,7 +776,7 @@ async function settle(
   return { atRest: second.idle, said };
 }
 
-/** Looks at History every WATCH_EVERY_MS from a case's start on, while
+/** Looks at History every T.watchEvery from a case's start on, while
  * the case drives the keys too, and notes when each new entry first had
  * its text and its delivery: an end's time to its text is measured as it
  * comes, never at a look after the case's last end. */
@@ -745,7 +791,7 @@ class HistoryWatch {
     private readonly lastId: number,
   ) {
     this.look();
-    this.timer = setInterval(() => this.look(), WATCH_EVERY_MS);
+    this.timer = setInterval(() => this.look(), T.watchEvery);
   }
 
   look(): Entry[] {
@@ -777,6 +823,7 @@ function alive(pid: number): boolean {
 }
 
 async function main(options: Options): Promise<boolean> {
+  T = options.times;
   const out = options.out;
   rmSync(out, { recursive: true, force: true });
   const home = join(out, "home");
@@ -784,7 +831,7 @@ async function main(options: Options): Promise<boolean> {
   const scratch = join(out, "scratch");
   mkdirSync(home, { recursive: true });
   const audioMs = wavMs(new Uint8Array(readFileSync(options.audio)));
-  const speechMs = audioMs + AFTER_AUDIO_MS;
+  const speechMs = audioMs + T.afterAudio;
 
   // Where the app keeps its data under that home (Tauri's app_data_dir);
   // the door's `started` line says it for sure.
@@ -846,7 +893,7 @@ async function main(options: Options): Promise<boolean> {
     while (Date.now() < until && !started) {
       started = door.lines().find((line) => line.kind === "started");
       if (!alive(pid)) break;
-      if (!started) await sleep(250);
+      if (!started) await sleep(T.restEvery);
     }
     if (!started)
       throw new Failed(
@@ -866,7 +913,7 @@ async function main(options: Options): Promise<boolean> {
     );
     const asked = JSON.parse(String((await door.must("defaults")).answer));
     const defaults = asked.values;
-    // On out of the box since 2026-12-18; an app from before doesn't say.
+    // On out of the box in newer apps; an app from before doesn't say.
     const forwardAtStart = asked.forward_typed_keys === true;
     const start = String(defaults.start_keys?.[0]?.shortcut ?? "");
     if (!start) throw new Failed("the defaults have no start shortcut");
@@ -925,10 +972,10 @@ async function main(options: Options): Promise<boolean> {
         if (restBefore !== null) throw new NotAtRest();
         switch (name) {
           case "tap_then_end": {
-            const tap = await press(door, start, TAP_MS);
+            const tap = await press(door, start, T.tap);
             notes.push(`start: ${tap.answer}`);
             await sleep(speechMs);
-            const end = await press(door, start, TAP_MS);
+            const end = await press(door, start, T.tap);
             notes.push(`end: ${end.answer}`);
             ends.push(end.down);
             break;
@@ -958,9 +1005,9 @@ async function main(options: Options): Promise<boolean> {
           }
           case "escape": {
             expected = null;
-            const tap = await press(door, start, TAP_MS);
+            const tap = await press(door, start, T.tap);
             notes.push(`start: ${tap.answer}`);
-            await sleep(3000);
+            await sleep(T.beforeEscape);
             const cancel = (await keys(door)).find(
               (key) => key.id === "cancel",
             );
@@ -968,17 +1015,17 @@ async function main(options: Options): Promise<boolean> {
               throw new Failed(
                 "no cancel shortcut is registered during the recording",
               );
-            const escape = await press(door, cancel.combination, TAP_MS);
+            const escape = await press(door, cancel.combination, T.tap);
             notes.push(`cancel on ${cancel.combination}: ${escape.answer}`);
             ends.push(escape.down);
             break;
           }
           case "two_in_a_row": {
             for (const n of [1, 2]) {
-              const tap = await press(door, start, TAP_MS);
+              const tap = await press(door, start, T.tap);
               notes.push(`start ${n}: ${tap.answer}`);
               await sleep(speechMs);
-              const end = await press(door, start, TAP_MS);
+              const end = await press(door, start, T.tap);
               notes.push(`end ${n}: ${end.answer}`);
               ends.push(end.down);
             }
@@ -992,13 +1039,13 @@ async function main(options: Options): Promise<boolean> {
             // later is a dictation of its own, and the case tries again.
             for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
               if (attempt > 1) dictations++;
-              const tap = await press(door, start, TAP_MS);
+              const tap = await press(door, start, T.tap);
               notes.push(`try ${attempt}, start: ${tap.answer}`);
               await sleep(speechMs);
               const sent = Date.now();
               const end = await door.must(
                 `end_released_in_processing ${start}`,
-                PROCESSING_WITHIN_MS + 20_000,
+                T.processingWithin + 20_000,
               );
               ends.push(sent);
               const said = JSON.parse(String(end.answer)) as {
@@ -1010,18 +1057,18 @@ async function main(options: Options): Promise<boolean> {
               notes.push(
                 `try ${attempt}, end released in ${said.phase}: ${JSON.stringify(said.released)}`,
               );
-              const rest = await restWithin(door, REST_WITHIN_MS);
+              const rest = await restWithin(door, T.restWithin);
               if (!rest.idle)
                 throw new Failed(
-                  `not at rest ${REST_WITHIN_MS / 1000} s after the end (${rest.phase})`,
+                  `not at rest ${T.restWithin / 1000} s after the end (${rest.phase})`,
                 );
               if (said.processing) break;
             }
             // Never in Processing: judged so, without the press after it.
             if (!releasedIn?.startsWith("Processing")) break;
-            await sleep(REST_BEFORE_NEXT_MS);
-            const next = await press(door, start, TAP_MS);
-            const startsBy = Date.now() + STARTS_WITHIN_MS;
+            await sleep(T.restBeforeNext);
+            const next = await press(door, start, T.tap);
+            const startsBy = Date.now() + T.startsWithin;
             let then = await phase(door);
             while (
               !(
@@ -1029,18 +1076,18 @@ async function main(options: Options): Promise<boolean> {
               ) &&
               Date.now() < startsBy
             ) {
-              await sleep(100);
+              await sleep(T.watchEvery);
               then = await phase(door);
             }
             if (then.idle)
               throw new Failed(
-                `the press ${REST_BEFORE_NEXT_MS / 1000} s after the rest started nothing (${next.answer}; phase ${then.phase})`,
+                `the press ${T.restBeforeNext / 1000} s after the rest started nothing (${next.answer}; phase ${then.phase})`,
               );
             notes.push(
               `press after the rest: started (${then.phase}): ${next.answer}`,
             );
             await sleep(speechMs);
-            const end = await press(door, start, TAP_MS);
+            const end = await press(door, start, T.tap);
             notes.push(`end 2: ${end.answer}`);
             ends.push(end.down);
             break;
@@ -1064,7 +1111,7 @@ async function main(options: Options): Promise<boolean> {
               );
               // 1: keys during the recording, the end key, keys after it.
               let from = door.lines().length;
-              const tap = await press(door, start, TAP_MS);
+              const tap = await press(door, start, T.tap);
               notes.push(`dictation 1, start: ${tap.answer}`);
               await door.must(`type ${TYPED_DURING}`);
               await sleep(speechMs);
@@ -1074,13 +1121,13 @@ async function main(options: Options): Promise<boolean> {
               );
               ends.push(sent);
               notes.push(`dictation 1, end: ${end.answer}`);
-              const textBy = Date.now() + options.textWithinMs;
+              const textBy = Date.now() + T.textWithin;
               while (watch.textAt.size < 1 && Date.now() < textBy)
-                await sleep(WATCH_EVERY_MS);
-              const rest = await restWithin(door, REST_WITHIN_MS);
+                await sleep(T.watchEvery);
+              const rest = await restWithin(door, T.restWithin);
               if (!rest.idle)
                 throw new Failed(
-                  `not at rest ${REST_WITHIN_MS / 1000} s after dictation 1 (${rest.phase})`,
+                  `not at rest ${T.restWithin / 1000} s after dictation 1 (${rest.phase})`,
                 );
               sluice.push({
                 ...FORWARD_EXPECTED[0],
@@ -1088,10 +1135,10 @@ async function main(options: Options): Promise<boolean> {
               });
               // 2: keys during the recording, then Escape.
               from = door.lines().length;
-              const second = await press(door, start, TAP_MS);
+              const second = await press(door, start, T.tap);
               notes.push(`dictation 2, start: ${second.answer}`);
               await door.must(`type ${TYPED_CANCELLED}`);
-              await sleep(1500);
+              await sleep(T.beforeEscapeTyped);
               const cancel = (await keys(door)).find(
                 (key) => key.id === "cancel",
               );
@@ -1099,20 +1146,20 @@ async function main(options: Options): Promise<boolean> {
                 throw new Failed(
                   "no cancel shortcut is registered during the recording",
                 );
-              const escape = await press(door, cancel.combination, TAP_MS);
+              const escape = await press(door, cancel.combination, T.tap);
               notes.push(
                 `dictation 2, cancel on ${cancel.combination}: ${escape.answer}`,
               );
-              const restAfter = await restWithin(door, REST_WITHIN_MS);
+              const restAfter = await restWithin(door, T.restWithin);
               // The last release goes out once the cancel is through.
-              await sleep(500);
+              await sleep(T.lastRelease);
               sluice.push({
                 ...FORWARD_EXPECTED[1],
                 seen: doorNotes(door.lines().slice(from)),
               });
               if (!restAfter.idle)
                 throw new Failed(
-                  `not at rest ${REST_WITHIN_MS / 1000} s after the cancel (${restAfter.phase})`,
+                  `not at rest ${T.restWithin / 1000} s after the cancel (${restAfter.phase})`,
                 );
             } finally {
               // The cases after it run as before.
@@ -1136,14 +1183,14 @@ async function main(options: Options): Promise<boolean> {
       // delivery, also those that came while the case still drove keys.
       const wanted = expected === null ? 0 : ends.length;
       const { textAt, deliveredAt } = watch;
-      const until = Date.now() + (wanted ? options.textWithinMs : QUIET_FOR_MS);
+      const until = Date.now() + (wanted ? T.textWithin : T.quietFor);
       while (Date.now() < until) {
         if (wanted && deliveredAt.size >= wanted && textAt.size >= wanted)
           break;
         if (!alive(pid)) break;
-        await sleep(WATCH_EVERY_MS);
+        await sleep(T.watchEvery);
       }
-      if (wanted) await sleep(1500);
+      if (wanted) await sleep(T.afterText);
       watch.stop();
       const entries = watch.look();
       // Whatever came of it, the next case finds the app at rest.
@@ -1206,7 +1253,7 @@ async function main(options: Options): Promise<boolean> {
         break;
       }
       // A pause between cases, so that one's end never meets the next's start.
-      await sleep(2000);
+      await sleep(T.betweenCases);
     }
   } catch (error) {
     head.push(
@@ -1224,7 +1271,8 @@ async function main(options: Options): Promise<boolean> {
     } catch {
       // Ended below all the same.
     }
-    for (let n = 0; n < 50 && alive(pid); n++) await sleep(200);
+    for (const by = Date.now() + 10_000; Date.now() < by && alive(pid); )
+      await sleep(T.doorEvery);
     if (pid > 0) {
       try {
         process.kill(-pid, "SIGKILL");
@@ -1287,8 +1335,8 @@ if (import.meta.main) {
   ].map(option);
   const cases = casesOf(option("cases"));
   const textWithin = option("text-within");
-  const textWithinMs =
-    textWithin === null ? TEXT_WITHIN_MS : Number(textWithin);
+  const times = timesOf(option("times"));
+  if (times && textWithin !== null) times.textWithin = Number(textWithin);
   if (
     !app ||
     !liveHost ||
@@ -1298,10 +1346,11 @@ if (import.meta.main) {
     !expect ||
     !out ||
     !cases ||
-    !(textWithinMs > 0)
+    !times ||
+    !(times.textWithin > 0)
   ) {
     console.error(
-      `Usage: bun scripts/dictation-run.ts --app <program> --live-host <program> --model <file.gguf> --model-id <id> --audio <wav> --expect "<words>" --out <folder> [--cases 1,2,3,4,5,6,7 or ${CASES.join(",")}] [--text-within <ms>]`,
+      `Usage: bun scripts/dictation-run.ts --app <program> --live-host <program> --model <file.gguf> --model-id <id> --audio <wav> --expect "<words>" --out <folder> [--cases 1,2,3,4,5,6,7 or ${CASES.join(",")}] [--text-within <ms>] [--times '{"afterAudio":200,…}' (TIMES)]`,
     );
     process.exit(2);
   }
@@ -1314,7 +1363,7 @@ if (import.meta.main) {
     expect,
     out: resolve(out),
     cases,
-    textWithinMs,
+    times,
   }).then(
     (ok) => process.exit(ok ? 0 : 1),
     (error) => {
