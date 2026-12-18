@@ -135,7 +135,11 @@ mod renewal;
 #[cfg(test)]
 mod renewal_tests;
 mod rhythm;
+#[cfg(test)]
+mod short_hold_tests;
 mod spoken;
+#[cfg(test)]
+mod start_sound_tests;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stub;
 #[cfg(test)]

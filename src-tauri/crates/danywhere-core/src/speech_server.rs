@@ -437,6 +437,10 @@ impl PreviewEngine for PreviewThroughServer {
         )
     }
 
+    fn goes_to_server(&self) -> bool {
+        self.through_server()
+    }
+
     fn rewarm(&self) {
         self.own.rewarm();
     }
