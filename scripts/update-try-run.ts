@@ -42,8 +42,8 @@
 // The cells (`CELLS`):
 //   now            "Install … and restart": loads, installs, starts again
 //   at_quit        "Only at the next start", then the tray's Quit
-//   at_terminate   macOS: the same, then [NSApp terminate:], which ⌘Q, the
-//                  app menu's and the Dock's Quit send
+//   at_terminate   macOS: the same, then the app menu's Quit on ⌘Q, its
+//                  action sent as a press of ⌘Q sends it
 //   at_apple_event macOS: the same, then the Apple Event "quit" (osascript),
 //                  as the Dock's Quit sends it; the runner may refuse it
 //   next_start     "Only at the next start", the process killed as a crash,

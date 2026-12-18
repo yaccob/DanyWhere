@@ -13,8 +13,9 @@
 //!   load now        `load_update("after_dictation")`, as the view's button
 //!   load at_quit    `load_update("at_quit")`, "Only at the next start"
 //!   quit            the tray's Quit (`update_install::quit`)
-//!   terminate       macOS: `[NSApp terminate:]`, the way ⌘Q, the app
-//!                   menu's Quit and the Dock's Quit end the app
+//!   terminate       macOS: the app menu's Quit item on ⌘Q, its action
+//!                   (`terminate:`) sent as a press of ⌘Q sends it
+//!                   (`danywhere_platform::menu_quit`)
 //!   work on|off     holds or ends a piece of work beside dictations
 //!                   (`AppWork`), which keeps an install back as a
 //!                   dictation does (`DictationGate`)
@@ -356,15 +357,24 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
     }
 }
 
+/// The app menu's Quit, as a press of ⌘Q sends it: from AppKit's run loop,
+/// never from inside the event loop's handler that runs this task, where
+/// `terminate:` would wait for ever on the lock tao holds there.
 #[cfg(target_os = "macos")]
 fn terminate(app: &AppHandle) -> Result<String, String> {
-    app.run_on_main_thread(|| {
-        if let Some(main) = objc2::MainThreadMarker::new() {
-            objc2_app_kit::NSApplication::sharedApplication(main).terminate(None);
-        }
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let sent = match objc2::MainThreadMarker::new() {
+            Some(main) => danywhere_platform::menu_quit::quit_as_the_menu_does(main)
+                .map_err(|error| error.to_string()),
+            None => Err("not on the main thread".to_string()),
+        };
+        let _ = tx.send(sent);
     })
     .map_err(|error| error.to_string())?;
-    Ok("terminate: sent".into())
+    rx.recv_timeout(Duration::from_secs(10))
+        .map_err(|_| "the main thread didn't run the Quit within 10 s".to_string())??;
+    Ok("the app menu's Quit (⌘Q): sent".into())
 }
 
 #[cfg(not(target_os = "macos"))]
