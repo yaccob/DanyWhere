@@ -8,13 +8,16 @@
 // a release build never does, so its key stays the one in tauri.conf.json.
 //
 //   bun scripts/update-try.ts --package <file> [--version 99.0.0]
-//        [--mode ok|slow|cut-off|bad-signature|missing] [--port 0]
+//        [--mode ok|slow|cut-off|stalled|bad-signature|missing] [--port 0]
 //
 // Modes:
 //   ok             the package as it is
 //   slow           the package at about 256 KB a second: dictate meanwhile;
 //                  streamed without a size, so the app counts megabytes
-//   cut-off        the connection ends half-way (as a lost network)
+//   cut-off        the connection ends half-way (as a lost network): the
+//                  size named, half of it sent, then the connection closed
+//   stalled        the size named, half of it sent, then nothing, the
+//                  connection kept open (a network that stops answering)
 //   bad-signature  the signature of other bytes: nothing may be installed
 //   missing        the package's address answers 404
 //
@@ -30,11 +33,25 @@
 // "Try an update without a release".
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { createServer, type AddressInfo, type Socket } from "net";
 import { tmpdir } from "os";
 import { basename, join, resolve } from "path";
 
-export type Mode = "ok" | "slow" | "cut-off" | "bad-signature" | "missing";
-const MODES: Mode[] = ["ok", "slow", "cut-off", "bad-signature", "missing"];
+export type Mode =
+  | "ok"
+  | "slow"
+  | "cut-off"
+  | "stalled"
+  | "bad-signature"
+  | "missing";
+const MODES: Mode[] = [
+  "ok",
+  "slow",
+  "cut-off",
+  "stalled",
+  "bad-signature",
+  "missing",
+];
 
 /** The entry of latest.json a package's file name belongs to, as
  * `scripts/latest-json.ts` names them; `null` for a name it doesn't know. */
@@ -94,20 +111,48 @@ export function latestJson(
 export type Served = { url: string; stop: () => void };
 
 /** Serves `latest` at /latest.json and `bytes` at /package as `mode`
- * says, on 127.0.0.1 and `port` (0: any free one). */
+ * says, on 127.0.0.1 and `port` (0: any free one). A function for `mode`
+ * is asked at each request, so a run can change it between two
+ * (`scripts/update-try-run.ts`: cut off, then whole). A package cut off
+ * or stalled comes from a plain socket of its own, whose latest.json names
+ * it: Bun's server sends a stream chunked whatever size it is told, so
+ * the end of a stream that fails wouldn't show as short of a size. */
 export function serve(
   bytes: Uint8Array,
   latest: (base: string) => unknown,
-  mode: Mode,
+  modeOf: Mode | (() => Mode),
   port = 0,
 ): Served {
-  const server = Bun.serve({
+  const modeNow = () => (typeof modeOf === "function" ? modeOf() : modeOf);
+  const sockets = new Set<Socket>();
+  const broken = createServer((socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+    socket.on("error", () => {});
+    socket.once("data", () => {
+      const cut = modeNow() === "cut-off";
+      socket.write(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n" +
+          `Content-Length: ${bytes.length}\r\nConnection: close\r\n\r\n`,
+      );
+      socket.write(bytes.subarray(0, Math.floor(bytes.length / 2)), () => {
+        if (cut) socket.end();
+      });
+    });
+  });
+  broken.listen(0, "127.0.0.1");
+  const server: ReturnType<typeof Bun.serve> = Bun.serve({
     hostname: "127.0.0.1",
     port,
-    fetch(request) {
+    fetch(request): Response {
+      const mode = modeNow();
       const path = new URL(request.url).pathname;
       if (path === "/latest.json") {
-        return Response.json(latest(`http://127.0.0.1:${server.port}`));
+        const base: string =
+          mode === "cut-off" || mode === "stalled"
+            ? `http://127.0.0.1:${(broken.address() as AddressInfo).port}`
+            : `http://127.0.0.1:${server.port}`;
+        return Response.json(latest(base));
       }
       if (path !== "/package" || mode === "missing") {
         return new Response("not here", { status: 404 });
@@ -117,24 +162,20 @@ export function serve(
       if (mode === "ok" || mode === "bad-signature") {
         return new Response(bytes, { headers });
       }
-      const cutAt = mode === "cut-off" ? Math.floor(bytes.length / 2) : null;
+      // slow; cut-off and stalled come from the socket above.
       const step = 64 * 1024;
       let sent = 0;
       const stream = new ReadableStream({
         async pull(controller) {
-          if (cutAt !== null && sent >= cutAt) {
-            controller.error(new Error("cut off on purpose"));
-            return;
-          }
           if (sent >= bytes.length) {
             controller.close();
             return;
           }
-          const end = Math.min(sent + step, cutAt ?? bytes.length);
+          const end = Math.min(sent + step, bytes.length);
           controller.enqueue(bytes.slice(sent, end));
           sent = end;
           // About 256 KB a second.
-          if (mode === "slow") await Bun.sleep(250);
+          await Bun.sleep(250);
         },
       });
       return new Response(stream, { headers });
@@ -142,7 +183,11 @@ export function serve(
   });
   return {
     url: `http://127.0.0.1:${server.port}/latest.json`,
-    stop: () => server.stop(true),
+    stop: () => {
+      server.stop(true);
+      for (const socket of sockets) socket.destroy();
+      broken.close();
+    },
   };
 }
 
@@ -155,7 +200,7 @@ if (import.meta.main) {
   const packageFile = option("package");
   if (!packageFile) {
     console.error(
-      "Usage: bun scripts/update-try.ts --package <file> [--version 99.0.0] [--mode ok|slow|cut-off|bad-signature|missing] [--target <entry>] [--port 0]",
+      "Usage: bun scripts/update-try.ts --package <file> [--version 99.0.0] [--mode ok|slow|cut-off|stalled|bad-signature|missing] [--target <entry>] [--port 0]",
     );
     process.exit(2);
   }

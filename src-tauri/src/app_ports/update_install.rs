@@ -334,7 +334,7 @@ impl PluginPackage {
         });
         let builder = within_silence(builder, SILENCE_LIMIT);
         #[cfg(debug_assertions)]
-        let builder = try_out::builder(builder)?;
+        let builder = try_out::builder(&self.app, builder)?;
         builder.build()
     }
 
@@ -395,7 +395,7 @@ impl PluginPackage {
         let mut builder = within_silence(self.app.updater_builder(), SILENCE_LIMIT);
         #[cfg(debug_assertions)]
         {
-            builder = try_out::builder(builder).map_err(|error| failure_of(&error))?;
+            builder = try_out::builder(&self.app, builder).map_err(|error| failure_of(&error))?;
         }
         if let Some(within) = within {
             builder = builder.timeout(within);
@@ -558,6 +558,8 @@ struct WindowsHear(AppHandle);
 
 impl LoadSink for WindowsHear {
     fn changed(&self, load: &UpdateLoad) {
+        #[cfg(debug_assertions)]
+        drive::told(load);
         if let Err(error) = crate::app_events::UpdateLoadChanged(load.clone()).emit(&self.0) {
             warn!("Updates: couldn't tell the windows: {error}");
         }
@@ -698,6 +700,8 @@ pub(crate) fn manage(app: &AppHandle) {
         installer.restore(&wish);
     }
     app.manage(Installer(installer));
+    #[cfg(debug_assertions)]
+    drive::open(app, &store_dir(app));
 }
 
 /// The installer, once `manage` ran.
@@ -761,15 +765,20 @@ pub(crate) fn at_exit(app: &AppHandle) {
 /// throwaway key its package is signed with. A release build never reads
 /// them, so its key is always the one in `tauri.conf.json`.
 #[cfg(debug_assertions)]
+mod drive;
+
+#[cfg(debug_assertions)]
 mod try_out {
+    use tauri::AppHandle;
     use tauri_plugin_updater::UpdaterBuilder;
 
+    /// The variables, else what a start with the try-out's door kept for
+    /// the version the system starts after the update (`drive`).
     pub(super) fn builder(
+        app: &AppHandle,
         builder: UpdaterBuilder,
     ) -> Result<UpdaterBuilder, tauri_plugin_updater::Error> {
-        let endpoint = std::env::var("DANYWHERE_UPDATE_TRY_ENDPOINT").ok();
-        let pubkey = std::env::var("DANYWHERE_UPDATE_TRY_PUBKEY").ok();
-        match (endpoint, pubkey) {
+        match super::drive::update_file(app) {
             (Some(endpoint), Some(pubkey)) => {
                 log::warn!("Updates: trying out a local update file, signed by a throwaway key");
                 let url = endpoint
