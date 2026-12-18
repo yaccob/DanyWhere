@@ -279,7 +279,15 @@ jobs:
             done
           done
 
+      # Windows Installer writes a log of every msiexec, also of the one the
+      # updater starts, as MSI*.LOG in the temporary folder of whoever runs
+      # it: it says whether an install asked for a restart. Only this
+      # runner's policy, which ends with it.
+      - name: Log every msiexec
+        run: MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer' /v Logging /t REG_SZ /d voicewarmupx /f
+
       - name: Try the NSIS installer
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           status=0
@@ -294,23 +302,55 @@ jobs:
           echo "| Try the NSIS installer | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
           exit "$status"
 
+      # Kept before the MSI's step: once that step lost the runner, and the
+      # job's log and artifact with it.
+      - name: Keep the NSIS installer's logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: update-try-windows-nsis
+          path: |
+            update-try/nsis
+            update-try/nsis-from-*
+          if-no-files-found: warn
+          retention-days: 30
+
+      # Its own time limit, so a hang ends here and the steps after it keep
+      # what it noted: the run's progress.log line by line, its whole output
+      # in msi-step.log, and the runner's state every 20 s in
+      # windows-watch.log.
       - name: Try the MSI
         if: ${{ !cancelled() }}
+        timeout-minutes: 30
         run: |
           set -euo pipefail
+          out="$GITHUB_WORKSPACE/update-try"
+          mkdir -p "$out"
+          bash scripts/ci/update-try-watch.sh "$out/windows-watch.log" 35 &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
           # The NSIS copy goes first: two copies of DanyWhere would share one data folder.
           if [ -f "$LOCALAPPDATA/DanyWhere/uninstall.exe" ]; then "$LOCALAPPDATA/DanyWhere/uninstall.exe" /S || true; sleep 5; fi
           status=0
           bun scripts/update-try-run.ts --kind msi \
             --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
             --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.msi)" --released-version "$RELEASED" \
-            --out "$GITHUB_WORKSPACE/update-try/msi" || status=1
+            --out "$out/msi" 2>&1 | tee -a "$out/msi-step.log" || status=1
           bun scripts/update-try-run.ts --kind msi --cells from_released \
             --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
             --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.msi)" --released-version "$RELEASED_TOO" \
-            --out "$GITHUB_WORKSPACE/update-try/msi-from-$RELEASED_TOO" || status=1
+            --out "$out/msi-from-$RELEASED_TOO" 2>&1 | tee -a "$out/msi-step.log" || status=1
           echo "| Try the MSI | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
           exit "$status"
+
+      - name: Gather Windows Installer's logs
+        if: always()
+        run: |
+          mkdir -p update-try/windows-installer
+          for dir in "$TEMP" "$(cygpath -u "$LOCALAPPDATA")/Temp" "$(cygpath -u "$WINDIR")/Temp"; do
+            if [ -d "$dir" ]; then find "$dir" -maxdepth 1 -iname 'MSI*.LOG' -exec cp {} update-try/windows-installer/ \; 2>/dev/null || true; fi
+          done
+          ls -l update-try/windows-installer || true
 
       - name: Summary
         if: always()

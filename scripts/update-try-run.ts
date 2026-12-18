@@ -83,7 +83,7 @@ import {
   writeFileSync,
 } from "fs";
 import { tmpdir } from "os";
-import { join, resolve, win32 } from "path";
+import { dirname, join, resolve, win32 } from "path";
 import { Database } from "bun:sqlite";
 import {
   latestJson,
@@ -186,15 +186,18 @@ export function versionIn(output: string): string | null {
 
 /** Why the program isn't the newer build after the update put it in, or
  * null where it is. `--version` names Cargo's version (`versionIn`), so the
- * try-out's own builds say the release's version there with the run's
- * commit: the newer program counts as put in where it names the newer
- * version or another build than the release's (version and commit). The
+ * try-out's own builds say the checkout's version there (`cargoVersion`,
+ * 0.11.0 beside 0.10.1 as beside 0.11.0) with the run's commit: the newer
+ * program counts as put in where it names the newer version, or another
+ * build than the release's (version and commit) of the release's version
+ * or the checkout's. The
  * door's `started` line of the program's next start then shows its real
  * version. */
 export function whyNotUpdated(
   releaseSaid: string,
   updatedSaid: string,
   newVersion: string,
+  builtAs: string = cargoVersion(),
 ): string | null {
   const version = versionIn(updatedSaid);
   if (version === null) return "says no version";
@@ -203,8 +206,24 @@ export function whyNotUpdated(
     said.split("\n").find((l) => versionIn(l) !== null) ?? "";
   if (line(updatedSaid).trim() === line(releaseSaid).trim())
     return `is still the release (${line(releaseSaid).trim()})`;
-  if (version !== versionIn(releaseSaid)) return `is ${version}`;
+  // The try-out's builds name the checkout's Cargo version (`builtAs`),
+  // which is the release's only when the release is the newest one.
+  if (version !== versionIn(releaseSaid) && version !== builtAs)
+    return `is ${version}`;
   return null;
+}
+
+/** The version of `src-tauri/Cargo.toml` in this checkout, which the
+ * try-out's builds name in `--version` (update-try-build.sh sets theirs
+ * through Tauri's configuration only). */
+export function cargoVersion(): string {
+  const manifest = readFileSync(
+    join(import.meta.dir, "..", "src-tauri", "Cargo.toml"),
+    "utf8",
+  );
+  const found = manifest.match(/^version\s*=\s*"([^"]+)"/m);
+  if (!found) throw new Error("src-tauri/Cargo.toml names no version");
+  return found[1];
 }
 
 export type DoorLine = {
@@ -427,18 +446,67 @@ const TIDY_WITHIN = 90_000;
 
 export class Failed extends Error {}
 
-function sh(
+/** The file each step of a run is noted in as it happens, `<out>/progress.log`,
+ * written line by line, so a run whose machine is lost (the Windows runner
+ * lost its server in the middle of the MSI's step once) leaves where it
+ * stood; null notes nothing. */
+let progressFile: string | null = null;
+
+export function progressTo(file: string | null) {
+  progressFile = file;
+}
+
+/** Notes `text` with the time of day (UTC) in the progress file. */
+export function note(text: string) {
+  if (!progressFile) return;
+  const time = new Date().toISOString().slice(11, 19);
+  appendFileSync(progressFile, `${time} ${text}\n`);
+}
+
+export function sh(
   command: string[],
-  options: { env?: Record<string, string>; quiet?: boolean } = {},
+  options: {
+    env?: Record<string, string>;
+    quiet?: boolean;
+    poll?: boolean;
+  } = {},
 ) {
+  const begun = Date.now();
+  // A poll repeated every second would bury what the file is for.
+  const noted = options.poll ? () => {} : note;
+  noted(`$ ${command.join(" ").slice(0, 300)}`);
   const done = spawnSync(command[0], command.slice(1), {
     env: { ...process.env, ...options.env },
     encoding: "utf8",
     timeout: 10 * MINUTE,
   });
   const output = `${done.stdout ?? ""}${done.stderr ?? ""}`;
+  noted(
+    `→ ${done.status ?? done.signal ?? done.error?.message} after ${((Date.now() - begun) / 1000).toFixed(0)} s: ${command[0].split(/[\\/]/).pop()}`,
+  );
   if (!options.quiet) console.log(`$ ${command.join(" ")} → ${done.status}`);
   return { status: done.status, output };
+}
+
+/** The try-out's own msiexec: never a restart, and its log beside the
+ * cell's (`/l*v`), which says what Windows Installer did and whether it
+ * asked for a restart. */
+export function msiexecCommand(
+  file: string,
+  ui: "/qn" | "/passive",
+  log: string,
+): string[] {
+  return ["msiexec", "/i", file, ui, "/norestart", "/l*v", log];
+}
+
+/** Whether a process listing names DanyWhere's main program: a line of
+ * `tasklist /FO CSV /NH` (Windows) or of `ps -o comm=` (Linux, macOS);
+ * no helper of it, no other program. */
+export function isDanyWhere(listed: string): boolean {
+  const first = listed.trim().split(/\r?\n/)[0] ?? "";
+  const csv = first.match(/^"([^"]*)"/);
+  const name = (csv ? csv[1] : first).split(/[\\/]/).pop() ?? "";
+  return /^danywhere(\.exe)?$/i.test(name);
 }
 
 function must(command: string[], what: string) {
@@ -472,6 +540,7 @@ export function startProgram(
 ) {
   if (!existsSync(program))
     throw new Failed(`the program isn't there: ${program}`);
+  note(`starts ${program}`);
   const out = openSync(outFile, "a");
   const child = spawn(program, [], {
     env: { ...process.env, ...env },
@@ -492,6 +561,15 @@ class Place {
     readonly kind: Kind,
     readonly work: string,
   ) {}
+
+  private msiLogs = 0;
+
+  /** The next log of an msiexec of ours, beside the cells' logs. */
+  msiLog(): string {
+    const logs = join(dirname(this.work), "logs");
+    mkdirSync(logs, { recursive: true });
+    return join(logs, `msiexec-${++this.msiLogs}.log`);
+  }
 
   get program(): string {
     switch (this.kind) {
@@ -550,7 +628,7 @@ class Place {
         must([file, "/S"], "the NSIS installer");
         return;
       case "msi":
-        must(["msiexec", "/i", file, "/qn", "/norestart"], "msiexec");
+        must(msiexecCommand(file, "/qn", this.msiLog()), "msiexec");
         return;
     }
   }
@@ -592,7 +670,7 @@ class Place {
         return;
       case "msi":
         must(
-          ["msiexec", "/i", file, "/passive", "/norestart"],
+          msiexecCommand(file, "/passive", this.msiLog()),
           "msiexec as the updater runs it",
         );
         return;
@@ -639,11 +717,17 @@ export class Door {
     within: number,
   ): Promise<T> {
     const end = Date.now() + within;
+    note(`waits for ${what}, ${within / 1000} s at most`);
     for (;;) {
       const found = find(this.lines());
-      if (found !== undefined) return found;
-      if (Date.now() > end)
+      if (found !== undefined) {
+        note(`found ${what}`);
+        return found;
+      }
+      if (Date.now() > end) {
+        note(`no ${what}`);
         throw new Failed(`no ${what} within ${within / 1000} s`);
+      }
       await Bun.sleep(250);
     }
   }
@@ -699,13 +783,27 @@ export class Door {
   }
 }
 
+/** Windows gives an ended process's id to the next process soon, so there
+ * an id counts as DanyWhere's only while the process that has it is
+ * DanyWhere's main program: one of the runner's own, msiexec or a service
+ * started since must never be ended or waited for in its place. */
+function stillDanyWhere(pid: number): boolean {
+  if (process.platform !== "win32") return true;
+  return isDanyWhere(
+    sh(["tasklist", "/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+      quiet: true,
+      poll: true,
+    }).output,
+  );
+}
+
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
   }
+  return stillDanyWhere(pid);
 }
 
 async function gone(pid: number, within: number) {
@@ -719,6 +817,7 @@ async function gone(pid: number, within: number) {
 
 function killAll(pids: number[]) {
   for (const pid of pids) {
+    if (!stillDanyWhere(pid)) continue;
     try {
       process.kill(pid, "SIGKILL");
     } catch {
@@ -834,7 +933,7 @@ async function installerDone(said: string[]) {
         "-Command",
         "Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }",
       ],
-      { quiet: true },
+      { quiet: true, poll: true },
     ).output.split("\n");
     if (installerRuns(lines) === 0) break;
     if (Date.now() - begun > 5 * MINUTE)
@@ -953,8 +1052,11 @@ async function main(options: Options) {
   const pids: number[] = [];
   const logs = join(options.out, "logs");
   mkdirSync(logs, { recursive: true });
+  progressTo(join(options.out, "progress.log"));
+  note(`${options.kind}: ${cells.join(", ")}`);
 
   for (const cell of cells) {
+    note(`cell ${cell} begins`);
     const said: string[] = [];
     const begun = Date.now();
     const door = new Door(join(options.out, "door", cell));
@@ -1362,6 +1464,9 @@ async function main(options: Options) {
     }
     const seconds = (Date.now() - begun) / 1000;
     results.push({ cell, ok, seconds, said });
+    note(
+      `cell ${cell} ${ok ? "ok" : "FAILED"}: ${said.join("; ").slice(0, 400)}`,
+    );
     console.log(
       `${ok ? "ok" : "FAILED"} - ${cell} (${seconds.toFixed(0)} s): ${said.join("; ")}`,
     );
@@ -1386,6 +1491,7 @@ async function main(options: Options) {
     join(options.out, "summary.md"),
     summary(options.kind, results, skipped),
   );
+  note("the run ends");
   return results.every((r) => r.ok);
 }
 
