@@ -159,13 +159,13 @@ export const DARK: Palette = {
   corner: "#b8bfcc",
   mutedFill: "#24262b",
   mutedInk: "#9095a0",
-  capUp: "#E6E8EC",
+  capUp: "#e6e8ec",
   capUpInk: "#16181d",
   capDown: "#7D8797",
   capDownInk: "#0b0d10",
   capHeld: "#101216",
-  capHeldInk: "#E6E8EC",
-  capEdge: "#B8BFCC",
+  capHeldInk: "#e6e8ec",
+  capEdge: "#b8bfcc",
 };
 
 /** Text widths: DejaVu Sans at 12 px, exact for known texts, else per character. */
