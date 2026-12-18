@@ -41,6 +41,7 @@ writes them, without doc comments.
 | 0.10.0              | a1ab97a3                     | removed: `vad_backend`, `recognition_through_sharplight`, `whisper_through_sharplight`, `speech_worker_in_rust`, `recognition_stage_c_applied`                                                                   | `0.10.0` |
 | 0.10.1              | 5a8268a0                     | nothing                                                                                                                                                                                                          | `0.10.0` |
 | 0.11.0              | db47d5ea                     | added: an end shortcut's `send_collected_context`, `raise_microphone_level` (also a profile value), `too_short_hold_told`, `elevated_programs_told`, `server_post_processing_choices`, `post_process_request_id` | `0.11.0` |
+| 0.11.1              | 9d57d782                     | nothing                                                                                                                                                                                                          | `0.11.0` |
 
 No field was renamed or moved since 0.8.0. The repository has no tags;
 the commits are those that set `version` in `src-tauri/tauri.conf.json`.
