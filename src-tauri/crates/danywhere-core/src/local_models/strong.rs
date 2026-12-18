@@ -23,14 +23,22 @@ use super::Catalog;
 pub const POST_PROCESS_MODEL: &str = "gemma-4-12b";
 
 /// What Whisper Large v3 Turbo (Q8_0, the catalog's file of 886 381 760
-/// bytes) occupies on the graphics, estimated, not measured (2026-12-18):
-/// its file, 845 MiB, and whisper.cpp's buffers for this model, the
-/// cross-attention and self-attention caches of its four decoder layers
-/// and the encoder's compute buffer for 30 s of audio, some 300 to 450 MiB,
-/// rounded up to 1.3 GiB. Sharplight's own room for a context, 12 % and at
-/// least 256 MiB, would give 1.08 GiB. No Mac at hand had the speech helper
-/// to measure it with; measured, the number replaces this one.
-pub const WHISPER_ON_GPU_BYTES: u64 = 1_395_864_371;
+/// bytes) occupies on the graphics, measured: 1227 MiB, the driver's own
+/// count of the GPU's system memory ("In use system memory" of `ioreg`)
+/// at its highest, less before the load, rounded up to whole MiB, over two
+/// processes of the speech helper of 0.11.1 (Sharplight
+/// 0.6.1721-alpha+d55c8e773b) on Metal, each with runs of 5 s, 30 s and
+/// 2 min three times, one without and one with word lists (Apple M6,
+/// 24 GB, macOS 27.2.1, 2026-12-18, `scripts/ci/live-host-whisper-memory.py`).
+/// After the load the driver grew by 1143 to 1148 MiB, what the process's
+/// Metal buffers (IOAccelerator regions) held, 1127 MiB; the model file's
+/// 845 MiB resident pages beside them didn't show there, so the helper
+/// copied the weights into those buffers and the file isn't counted twice.
+/// The highest count, 1226 MiB, came once during a run of 2 min; the
+/// driver counts every process, so other programs move it too, up or down,
+/// but the 1127 MiB of the process's own buffers are its least. It replaces
+/// an estimate of 1.3 GiB.
+pub const WHISPER_ON_GPU_BYTES: u64 = 1_286_602_752;
 
 /// The candidate Sharplight is asked about: both models at once.
 pub const TOGETHER_ID: &str = "gemma-4-12b+whisper-large-v3-turbo";
@@ -116,6 +124,7 @@ mod tests {
             together(bundled()),
             Some(8_424_914_374 + WHISPER_ON_GPU_BYTES)
         );
-        assert_eq!(WHISPER_ON_GPU_BYTES, 13 * crate::local_models::GIB / 10);
+        // Measured on the M6, 2026-12-18: the driver's count at its highest.
+        assert_eq!(WHISPER_ON_GPU_BYTES, 1227 << 20);
     }
 }
