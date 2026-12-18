@@ -101,10 +101,11 @@ pub enum Need {
     /// The text's way not yet left for the instruction (history, insert,
     /// clipboard, post-process).
     NotOnToInstruction,
-    /// The text inserted or on the clipboard earlier in the exit (type a
-    /// text).
+    /// The text inserted in the exit, before or after the step, or on the
+    /// clipboard (type a text).
     Delivered,
-    /// The text inserted, not on the clipboard (send a key).
+    /// The text inserted in the exit, before or after the key, and never
+    /// on the clipboard (send a key): a key goes only where a text goes in.
     Inserted,
     /// The step once in an exit only.
     Once,
@@ -432,6 +433,13 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
     let mut now = phase;
     let mut done = Done::default();
     let mut problems = Vec::new();
+    // A key or a text may stand before the insertion (Tab, then the
+    // text), so they ask whether the exit inserts at all.
+    let inserts = exit.steps.iter().any(|step| step.action == Action::Insert);
+    let clipboard = exit
+        .steps
+        .iter()
+        .any(|step| step.action == Action::Clipboard);
     for (index, step) in exit.steps.iter().enumerate() {
         let mut lacks = |need: Need| {
             problems.push(Problem::StepNeeds {
@@ -556,7 +564,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                 }
             }
             Action::TypeText => {
-                if !done.inserted && !done.clipboard {
+                if !inserts && !clipboard {
                     lacks(Need::Delivered);
                 }
                 if step.text.as_deref().is_none_or(str::is_empty) {
@@ -564,7 +572,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                 }
             }
             Action::SendKey => {
-                if !done.inserted || done.clipboard {
+                if !inserts || clipboard {
                     lacks(Need::Inserted);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {

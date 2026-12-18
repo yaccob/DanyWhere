@@ -57,6 +57,7 @@ pub mod nothing_back;
 pub mod ports;
 mod with_instruction;
 // DanyWhere: the text pieces a dictation took, until it is over.
+mod by_steps;
 mod guards;
 mod into_field;
 mod only_own_sound;
@@ -1270,6 +1271,14 @@ pub fn pasted_dictation_notice(
 pub(super) enum Delivered {
     /// DanyWhere's input method inserted it into the application in front.
     ThroughInputMethod,
+    /// DanyWhere's input method didn't confirm it, and it may have arrived:
+    /// it goes no other way, and nothing follows it.
+    MayHaveArrived,
+    /// A step put it on the clipboard instead of inserting it
+    /// (`end_run::Goes::Clipboard`).
+    OnClipboard,
+    /// No step puts it anywhere: it stays in History only (`end_run`).
+    KeptInHistory,
     /// As before the input method: pasted, or left where the settings say.
     AsBefore(PasteOutcome),
 }
@@ -1351,7 +1360,7 @@ fn deliver_text<P: Deliver>(
                 warn!(
                     "DanyWhere's input method didn't confirm this dictation ({failure:?}); not inserting it another way."
                 );
-                return (Ok(Delivered::ThroughInputMethod), None);
+                return (Ok(Delivered::MayHaveArrived), None);
             }
             Err(failure) => {
                 log::info!(
@@ -1498,7 +1507,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // with its text.
     let mut server_fell_back = server_fell_back;
     let mut pieces_kept = pieces_kept;
-    let (final_text, dictation_values, append_text, post_process_failure, effort_refused_by) =
+    let (final_text, dictation_values, end, post_process_failure, effort_refused_by) =
         match redo_for_app_in_front(
             ports,
             &snapshot.settings,
@@ -1519,7 +1528,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                     (
                         crate::runtime::block_on(ports.apply_hook(text)),
                         Some(insert.values),
-                        insert.end.append_text,
+                        insert.end,
                         insert.post_process_failure,
                         None,
                     )
@@ -1527,7 +1536,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 None => (
                     final_text,
                     Some(insert.values),
-                    insert.end.append_text,
+                    insert.end,
                     post_process_failure,
                     effort_refused_by,
                 ),
@@ -1535,7 +1544,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             None => (
                 final_text,
                 dictation_values,
-                snapshot.end.append_text.clone(),
+                snapshot.end.clone(),
                 post_process_failure,
                 effort_refused_by,
             ),
@@ -1543,8 +1552,15 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: the "Insert Last Dictation"
     // service may be waiting for this text.
     let text_for_service = final_text.clone();
+    // DanyWhere: the steps its text goes by (`end_run`): for every end of
+    // the settings the text, then the end's "Append" value, as before.
+    let append_text = end.append_text.clone();
+    let plan = by_steps::plan_of(&end);
     // DanyWhere: with its end shortcut's "Append" text.
-    let service_text = crate::append_text::text_to_paste(text_for_service, &append_text);
+    let service_text = match &plan {
+        Ok(plan) => plan.text_with(&text_for_service),
+        Err(_) => crate::append_text::text_to_paste(text_for_service, &append_text),
+    };
     // DanyWhere: the settings the text goes
     // with: the dictation's, with the values
     // of the profile it goes in with (the
@@ -1563,27 +1579,50 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // clipboard instead (below).
     // DanyWhere: what History keeps of where the text went (V6).
     let record_text = final_text.clone();
-    let record_append = append_text.clone();
+    let mut record_append = append_text.clone();
     let (pasted, app_to_restart) = if context.copy_requested {
         log::info!("Copy Last Transcript asked for this dictation; not pasting it.");
         (Ok(Delivered::AsBefore(PasteOutcome::Pasted)), None)
     } else {
-        deliver_text(
-            ports,
-            &mut input_source,
-            &settings,
-            context,
-            final_text,
-            dictation_values,
-            &append_text,
-            &service_text,
-        )
+        match &plan {
+            Ok(plan) => {
+                let outcome = by_steps::deliver_by_steps(
+                    ports,
+                    &mut input_source,
+                    &settings,
+                    context,
+                    final_text,
+                    dictation_values,
+                    &append_text,
+                    plan,
+                );
+                record_append = outcome.record_append;
+                (outcome.delivered, outcome.app_to_restart)
+            }
+            // Never for an end of the settings; a workflow with a step this
+            // version can't run doesn't run at all.
+            Err(refused) => {
+                error!("The steps after this dictation can't run ({refused:?}); its text stays in History");
+                (Err(format!("{refused:?}")), None)
+            }
+        }
     };
-    let inserted_by_input_method = pasted == Ok(Delivered::ThroughInputMethod);
+    let inserted_by_input_method = matches!(
+        pasted,
+        Ok(Delivered::ThroughInputMethod | Delivered::MayHaveArrived)
+    );
+    // DanyWhere: an exit whose own step said where the text goes.
+    let placed_by_step = way::placed_by_step(&pasted);
     let delivered_as: Result<Delivered, ()> =
         pasted.as_ref().map(|delivered| *delivered).map_err(|_| ());
     let (outcome, notice) = match pasted {
-        Ok(Delivered::ThroughInputMethod | Delivered::AsBefore(PasteOutcome::Pasted)) => {
+        Ok(
+            Delivered::ThroughInputMethod
+            | Delivered::MayHaveArrived
+            | Delivered::OnClipboard
+            | Delivered::KeptInHistory
+            | Delivered::AsBefore(PasteOutcome::Pasted),
+        ) => {
             debug!("Text pasted successfully in {:?}", paste_time.elapsed());
             // Leave a newer session's notice alone.
             if owns_ui() {
@@ -1631,6 +1670,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // text would arrive twice.
     let inserted_by_service = outcome == TranscriptionOutcome::Typed
         && !inserted_by_input_method
+        && !placed_by_step
         && ports.deliver_to_waiting_call(&service_text);
     // DanyWhere: the text is where it goes;
     // the dictation's hold on the input
@@ -1646,6 +1686,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let put_on_clipboard = if outcome == TranscriptionOutcome::Typed
         && !inserted_by_service
         && !inserted_by_input_method
+        && !placed_by_step
     {
         ports.put_on_clipboard_if_requested(session, &service_text)
     } else {

@@ -670,6 +670,12 @@ pub trait Deliver {
     /// inserted through the input method into `window`, the place
     /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
     fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
+    /// DanyWhere: the turn the steps of a dictation's end run in, one per
+    /// app (`end_run::DeliveryTurn`), so two dictations' steps never mix;
+    /// `None`: no turn, each dictation's steps run as they come.
+    fn delivery_turn(&self) -> Option<&crate::end_run::DeliveryTurn> {
+        None
+    }
     /// DanyWhere: the name of the application in front if DanyWhere's input
     /// method can insert into it only after it restarts once
     /// (`input_method::app_to_restart`); removes that application's input

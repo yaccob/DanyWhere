@@ -48,6 +48,7 @@ pub mod dictation_state;
 pub mod end_keys;
 // DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
 // the workflows), and its prompt in a post-processing.
+pub mod end_run;
 pub mod end_steps;
 pub mod entry_app_profile;
 pub mod env_vars;
