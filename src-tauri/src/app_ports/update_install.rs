@@ -518,7 +518,14 @@ impl UpdatePackage for PluginPackage {
 
     fn restart(&self) {
         // Through `RunEvent::Exit`, which writes the settings' last change
-        // and gives back the clipboard, then the new version starts.
+        // and gives back the clipboard, then the new version starts. On
+        // macOS our relauncher starts it once this process ended, in place
+        // of Tauri's restart (`relaunch`).
+        #[cfg(target_os = "macos")]
+        if relaunch::after_this_process(&self.app) {
+            self.app.exit(0);
+            return;
+        }
         self.app.request_restart();
     }
 
@@ -599,6 +606,8 @@ pub(crate) fn way() -> danywhere_core::updates::UpdateWay {
 /// (`install::at_start`). Where it installs, DanyWhere starts again as the
 /// new version and this never returns.
 pub(crate) fn at_start(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    relaunch::tell_at_start(app);
     let running = app.package_info().version.to_string();
     leftovers::remove_in_background(app.package_info().name.clone(), running.clone());
     let store = PackageStore::new(store_dir(app));
@@ -632,7 +641,7 @@ pub(crate) fn at_start(app: &AppHandle) {
                             "Updates: {} is installed; DanyWhere starts again",
                             kept.wish.version
                         );
-                        app.restart();
+                        restart_at_start(app);
                     }
                     Err(waits) => Some(waits),
                 },
@@ -665,6 +674,20 @@ pub(crate) fn at_start(app: &AppHandle) {
         (AtStart::InstallNow(_) | AtStart::WaitAsLoaded(_), None) => None,
     };
     app.manage(FoundAtStart(Mutex::new(Some((package, waits)))));
+}
+
+/// Starts DanyWhere again from `setup`, on the main thread, before
+/// anything of the app runs, as Tauri's `restart` there does: without
+/// `RunEvent::Exit`. On macOS our relauncher starts the new version once
+/// this process ended, since the single-instance socket still listens until
+/// then (`relaunch`).
+fn restart_at_start(app: &AppHandle) -> ! {
+    #[cfg(target_os = "macos")]
+    if relaunch::after_this_process(app) {
+        app.cleanup_before_exit();
+        std::process::exit(0);
+    }
+    app.restart()
 }
 
 /// Builds the installer and keeps it in the app's state; after the
@@ -792,6 +815,9 @@ mod try_out {
 }
 
 mod leftovers;
+#[cfg(any(target_os = "macos", all(test, unix)))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod relaunch;
 
 #[cfg(test)]
 mod tests;
