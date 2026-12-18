@@ -3792,3 +3792,6 @@ mod sign_flow;
 
 // DanyWhere: a new installation's dictation, pressed and held, with and without a setup.
 mod new_installation_flow;
+
+// DanyWhere: every end of the settings reaches the ports as in 0.11.0.
+mod end_steps_flow;

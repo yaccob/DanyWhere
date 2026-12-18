@@ -244,6 +244,43 @@ impl Run {
         }
     }
 
+    /// Waits until the updater got exactly the calls `expected`. A state
+    /// is told before the call that follows it (the window shows
+    /// "restarting" before the restart is asked for), so a test that saw
+    /// the state waits for the call rather than reading the calls at once.
+    fn until_calls(&self, expected: &[&str], why: &str) {
+        let start = Instant::now();
+        loop {
+            let calls = self.calls();
+            if calls == expected {
+                return;
+            }
+            assert!(
+                start.elapsed() < WITHIN,
+                "{why}: calls never {expected:?}; now {calls:?}, state {:?}",
+                self.installer.now()
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Waits until the last wish told to `remember` is `last`: the loading
+    /// keeps it after it told "loaded".
+    fn until_remembered(&self, last: Option<QuitWish>, why: &str) {
+        let start = Instant::now();
+        loop {
+            let remembered = self.remembered();
+            if remembered.last() == Some(&last) {
+                return;
+            }
+            assert!(
+                start.elapsed() < WITHIN,
+                "{why}: never remembered {last:?} last; now {remembered:?}"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// The installer stays as it is for a while (no restart sneaks in).
     fn stays(&self, load: &UpdateLoad) {
         std::thread::sleep(Duration::from_millis(150));
@@ -387,14 +424,14 @@ fn installing_waits_for_the_dictation_to_end_and_restarts_after_it() {
         run.until("restarting", |l| *l == restarting()),
         restarting()
     );
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
-        ]
+            "restart",
+        ],
+        "installed once, then the restart",
     );
     assert!(run.board.starts_held(), "no start after the restart began");
 }
@@ -433,14 +470,14 @@ fn a_dictation_that_begins_between_installed_and_restart_ends_first() {
     run.stays(&waiting(true));
     run.phase(DictationPhase::Idle);
     run.until("restarting", |l| *l == restarting());
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
-        ]
+            "restart",
+        ],
+        "installed once, then the restart",
     );
 }
 
@@ -464,14 +501,14 @@ fn where_installing_ends_the_process_starts_are_held_from_its_beginning() {
     run.phase(DictationPhase::Idle);
     run.until("restarting", |l| *l == restarting());
     assert!(refused.load(Ordering::SeqCst), "held while installing");
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
-        ]
+            "restart",
+        ],
+        "installed once, then the restart",
     );
 }
 
@@ -600,15 +637,14 @@ fn now_after_the_next_start_was_chosen_installs_after_the_dictation() {
     run.until("waiting", |l| *l == waiting(false));
     run.phase(DictationPhase::Idle);
     run.until("restarting", |l| *l == restarting());
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
+            "restart",
         ],
-        "the package that is here, without another look"
+        "the package that is here, without another look",
     );
 }
 
@@ -745,14 +781,14 @@ fn a_second_ask_while_one_runs_starts_nothing() {
         run.chunk();
     }
     run.until("restarting", |l| *l == restarting());
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
-        ]
+            "restart",
+        ],
+        "installed once, then the restart",
     );
 }
 
@@ -913,11 +949,7 @@ fn the_wish_for_the_next_start_is_kept_and_let_go_once_installed() {
     let run = run(Script::default());
     run.installer.begin(InstallWhen::AtQuit, None);
     run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
-    assert_eq!(
-        run.remembered().last(),
-        Some(&Some(QuitWish::new(SHOWN))),
-        "kept once loaded"
-    );
+    run.until_remembered(Some(QuitWish::new(SHOWN)), "kept once loaded");
     assert!(run.installer.at_quit());
     assert_eq!(
         run.remembered().last(),
@@ -934,6 +966,7 @@ fn a_quit_that_fails_keeps_why_for_the_next_start() {
     });
     run.installer.begin(InstallWhen::AtQuit, None);
     run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    run.until_remembered(Some(QuitWish::new(SHOWN)), "kept once loaded");
     assert!(!run.installer.at_quit());
     assert_eq!(
         run.remembered().last(),
@@ -1094,6 +1127,7 @@ fn a_new_look_lets_the_version_waiting_for_the_quit_go_whatever_it_finds() {
         let run = run(Script::default());
         run.installer.begin(InstallWhen::AtQuit, None);
         run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+        run.until_remembered(Some(QuitWish::new(SHOWN)), case);
         run.script.lock().unwrap().found = found;
         run.installer
             .begin(InstallWhen::AtQuit, Some("0.11.1".into()));
@@ -1127,14 +1161,14 @@ fn install_now_takes_the_package_that_is_here_without_the_net() {
         Begun::Started
     );
     run.until("restarting", |l| *l == restarting());
-    assert_eq!(
-        run.calls(),
-        vec![
+    run.until_calls(
+        &[
             "find",
             "load 0.11.0",
             "install restart_after=true",
-            "restart"
-        ]
+            "restart",
+        ],
+        "installed once, then the restart",
     );
 }
 

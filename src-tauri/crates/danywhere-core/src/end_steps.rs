@@ -1,16 +1,19 @@
 //! DanyWhere: what follows when a dictation ends with an end or hold
-//! shortcut, as a sequence of steps, and the prompt an end post-processes
-//! with (user, 2026-12-11, questions 271 a and 272 a: stage 1 of the
-//! workflows, "der Schluss einer End- oder Haltetaste als freie Folge von
-//! Aktionen, darunter ‚Nachbearbeiten mit …' einem bestimmten Prompt").
+//! shortcut, as the steps of the workflow (`workflow::Step`), and the
+//! prompt an end post-processes with (user, 2026-12-11, questions 271 a and
+//! 272 a: stage 1 of the workflows, "der Schluss einer End- oder Haltetaste
+//! als freie Folge von Aktionen, darunter ‚Nachbearbeiten mit …' einem
+//! bestimmten Prompt").
 //!
 //! Stage 1 stores no list: an end keeps its fields (`append_text`, the box
 //! `post_processes` and `prompt_id`), so a store is read as before and
-//! nothing migrates, and its steps are read from them in the one order the
-//! delivery runs: post-process, insert, the appended text, the key presses
-//! ([`steps_of`]). A freer order (a key before the insertion, text between
-//! key presses) needs a delivery that runs the steps one by one; it comes
-//! with sending on what was typed during the recording.
+//! nothing migrates. This is the one place that reads an end's steps from
+//! them, in today's order: stop, recognize, post-process, History, insert,
+//! the appended text, the key presses ([`steps_of`], [`delivery_steps`]).
+//! `workflow::from_lists` builds a workflow's exits with it, and the
+//! dictation's flow delivers by it, step after step
+//! (`end_run::plan`), so a freer order a workflow holds runs as it
+//! stands.
 //!
 //! The end's prompt takes the place of a spoken instruction (272 a): its
 //! text goes into the instruction's block, beside the profile's prompts,
@@ -18,45 +21,66 @@
 //! The request carries it as it carries a spoken instruction, to a
 //! provider, a DanyWhere server or a Sharplight server alike.
 
-use serde::{Deserialize, Serialize};
-use specta::Type;
-
-use crate::append_text::AppendKey;
+use crate::append_text::KeyPlatform;
 use crate::dictation_record::RecordedEnd;
 use crate::end_keys::EndKey;
 use crate::settings::{LLMPrompt, PostProcessMode};
+use crate::workflow::{Action, PiecesOverride, RuleOverride, Step};
 
-/// One step of what follows an end, in the order it runs.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum EndStep {
-    /// The dictation is post-processed with the profile's prompts and,
-    /// with `prompt_id`, that prompt of the library in a spoken
-    /// instruction's place (it may since have been deleted).
-    PostProcess { prompt_id: Option<String> },
-    /// The dictation is inserted into the application in front.
-    Insert,
-    /// Text appended to the inserted dictation, as it is typed.
-    Text { text: String },
-    /// A key press after the insertion.
-    Key { key: AppendKey },
+/// What follows `end` in a profile whose post-processing mode is `mode`:
+/// in an instruction (`instruction`), or after a command that asks for
+/// post-processing (`asked`); with the key names of `platform`. The pieces'
+/// rule is the end's own where it keeps the context back.
+pub fn steps_of(
+    end: &EndKey,
+    mode: PostProcessMode,
+    instruction: bool,
+    asked: bool,
+    platform: KeyPlatform,
+) -> (Vec<Step>, Option<PiecesOverride>) {
+    let post_process = if instruction {
+        Some(Action::PostProcessWithInstruction)
+    } else {
+        mode.post_processes(asked || end.post_processes)
+            .then_some(Action::PostProcess)
+    };
+    let mut steps = vec![Step::of(Action::StopRecording), Step::of(Action::Recognize)];
+    let mut pieces = None;
+    if let Some(action) = post_process {
+        // The end's prompt only with its box "Post-process".
+        let prompt = end.prompt_id.trim();
+        steps.push(Step {
+            prompt_id: (end.post_processes && !prompt.is_empty()).then(|| prompt.to_string()),
+            earlier_dictations: end.send_context.then_some(true),
+            ..Step::of(action)
+        });
+        if !end.send_collected_context {
+            pieces = Some(PiecesOverride {
+                context: Some(RuleOverride {
+                    along: Some(false),
+                    ..RuleOverride::default()
+                }),
+                ..PiecesOverride::default()
+            });
+        }
+    }
+    steps.push(Step::of(Action::History));
+    steps.extend(delivery_steps(end, platform));
+    (steps, pieces)
 }
 
-/// What follows `end` in a profile whose post-processing mode is `mode`.
-pub fn steps_of(end: &EndKey, mode: PostProcessMode) -> Vec<EndStep> {
-    let mut steps = Vec::new();
-    if mode.post_processes(end.post_processes) {
-        steps.push(EndStep::PostProcess {
-            prompt_id: (end.post_processes && !end.prompt_id.trim().is_empty())
-                .then(|| end.prompt_id.clone()),
-        });
-    }
-    steps.push(EndStep::Insert);
+/// The steps that take `end`'s text where it goes, once it is recognized
+/// and post-processed: insert, the appended text, the key presses, with the
+/// key names of `platform`.
+pub fn delivery_steps(end: &EndKey, platform: KeyPlatform) -> Vec<Step> {
+    let mut steps = vec![Step::of(Action::Insert)];
     let append = crate::append_text::for_value(&end.append_text);
     if !append.text.is_empty() {
-        steps.push(EndStep::Text { text: append.text });
+        steps.push(Step::type_text(&append.text));
     }
-    steps.extend(append.keys.into_iter().map(|key| EndStep::Key { key }));
+    for key in append.keys {
+        steps.push(Step::with_key(Action::SendKey, &key.name(platform)));
+    }
     steps
 }
 
@@ -185,78 +209,100 @@ mod tests {
 
     const ON_REQUEST: PostProcessMode = PostProcessMode::WithInstructionKey;
 
+    /// The steps after a plain end with `end`, on macOS, as words:
+    /// `post_process[:prompt]`, `insert`, `text:…`, `key:…`.
+    fn words(end: &EndKey, mode: PostProcessMode) -> Vec<String> {
+        steps_of(end, mode, false, false, KeyPlatform::Macos)
+            .0
+            .iter()
+            .filter_map(|step| match &step.action {
+                Action::StopRecording | Action::Recognize | Action::History => None,
+                Action::PostProcess => Some(match &step.prompt_id {
+                    Some(id) => format!("post_process:{id}"),
+                    None => "post_process".to_string(),
+                }),
+                Action::Insert => Some("insert".to_string()),
+                Action::TypeText => Some(format!("text:{}", step.text.clone().unwrap_or_default())),
+                Action::SendKey => Some(format!("key:{}", step.key.clone().unwrap_or_default())),
+                other => Some(format!("{other:?}")),
+            })
+            .collect()
+    }
+
     #[test]
     fn an_end_that_sends_enter_inserts_then_presses_it() {
         assert_eq!(
-            steps_of(&end("{Enter}", false, ""), ON_REQUEST),
-            vec![
-                EndStep::Insert,
-                EndStep::Key {
-                    key: AppendKey::Enter
-                }
-            ]
+            words(&end("{Enter}", false, ""), ON_REQUEST),
+            ["insert", "key:Enter"]
         );
     }
 
     #[test]
     fn an_appended_paragraph_is_text_after_the_insertion() {
         assert_eq!(
-            steps_of(&end(r"\n\n", false, ""), ON_REQUEST),
-            vec![
-                EndStep::Insert,
-                EndStep::Text {
-                    text: "\n\n".to_string()
-                }
-            ]
+            words(&end(r"\n\n", false, ""), ON_REQUEST),
+            ["insert", "text:\n\n"]
         );
     }
 
     #[test]
     fn tab_then_enter_are_two_key_presses_in_their_order() {
         assert_eq!(
-            steps_of(&end(r"\s{Tab}{Enter}", false, ""), ON_REQUEST),
-            vec![
-                EndStep::Insert,
-                EndStep::Text {
-                    text: " ".to_string()
-                },
-                EndStep::Key {
-                    key: AppendKey::Tab
-                },
-                EndStep::Key {
-                    key: AppendKey::Enter
-                },
-            ]
+            words(&end(r"\s{Tab}{Enter}", false, ""), ON_REQUEST),
+            ["insert", "text: ", "key:Tab", "key:Enter"]
         );
     }
 
     #[test]
     fn the_box_post_processes_first_with_the_ends_prompt() {
         assert_eq!(
-            steps_of(&end("", true, ENGLISH), ON_REQUEST),
-            vec![
-                EndStep::PostProcess {
-                    prompt_id: Some(ENGLISH.to_string())
-                },
-                EndStep::Insert,
-            ]
+            words(&end("", true, ENGLISH), ON_REQUEST),
+            [format!("post_process:{ENGLISH}"), "insert".to_string()]
         );
         assert_eq!(
-            steps_of(&end("", true, ""), ON_REQUEST),
-            vec![EndStep::PostProcess { prompt_id: None }, EndStep::Insert]
+            words(&end("", true, ""), ON_REQUEST),
+            ["post_process", "insert"]
         );
     }
 
     #[test]
     fn the_profiles_mode_decides_whether_it_post_processes() {
         assert_eq!(
-            steps_of(&end("", true, ENGLISH), PostProcessMode::Never),
-            vec![EndStep::Insert]
+            words(&end("", true, ENGLISH), PostProcessMode::Never),
+            ["insert"]
         );
         // "Always" post-processes every end; a prompt goes only with the box.
         assert_eq!(
-            steps_of(&end("", false, ENGLISH), PostProcessMode::Always),
-            vec![EndStep::PostProcess { prompt_id: None }, EndStep::Insert]
+            words(&end("", false, ENGLISH), PostProcessMode::Always),
+            ["post_process", "insert"]
+        );
+    }
+
+    #[test]
+    fn every_step_stops_recognizes_and_keeps_the_entry_before_it_delivers() {
+        let (steps, pieces) = steps_of(
+            &end("{Enter}", true, ""),
+            ON_REQUEST,
+            false,
+            false,
+            KeyPlatform::Windows,
+        );
+        let actions: Vec<Action> = steps.iter().map(|step| step.action.clone()).collect();
+        assert_eq!(
+            actions,
+            [
+                Action::StopRecording,
+                Action::Recognize,
+                Action::PostProcess,
+                Action::History,
+                Action::Insert,
+                Action::SendKey
+            ]
+        );
+        assert_eq!(pieces, None);
+        assert_eq!(
+            delivery_steps(&end("{Enter}", true, ""), KeyPlatform::Windows),
+            steps[4..]
         );
     }
 
@@ -390,14 +436,8 @@ mod tests {
         .expect("an end of 0.9.7");
         assert_eq!(stored.prompt_id, "");
         assert_eq!(
-            steps_of(&stored, ON_REQUEST),
-            vec![
-                EndStep::PostProcess { prompt_id: None },
-                EndStep::Insert,
-                EndStep::Key {
-                    key: AppendKey::Enter
-                },
-            ]
+            words(&stored, ON_REQUEST),
+            ["post_process", "insert", "key:Enter"]
         );
     }
 }

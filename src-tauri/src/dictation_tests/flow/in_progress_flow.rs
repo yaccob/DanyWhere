@@ -161,8 +161,21 @@ pub(super) fn row_gave_way_to_the_entry(ports: &FakePorts, rows: &Rows) {
 
 #[test]
 fn without_post_processing_the_note_and_the_row_follow_the_dictation_until_its_entry() {
+    note_and_row_without_post_processing(false);
+}
+
+/// DanyWhere: the same where the flow's thread starts the row only after
+/// the recording is written, as a busy machine may leave it: the point
+/// `recorded` waits for the row, never for a time.
+#[test]
+fn the_points_are_the_same_where_the_row_comes_after_the_recordings_save() {
+    note_and_row_without_post_processing(true);
+}
+
+fn note_and_row_without_post_processing(row_after_save: bool) {
     let ports = FakePorts::new(Script {
         window: Some(textedit()),
+        row_after_save,
         ..Script::default()
     });
     let snapshot = snapshot_with(pasting_with_keys(Access::With, ""));

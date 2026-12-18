@@ -118,6 +118,7 @@ pub struct DictationState {
     text_on_screen: TextOnScreen,
     notice_return: NoticeReturn,
     server_sign: SignTold,
+    delivery_turn: crate::end_run::DeliveryTurn,
 }
 
 impl DictationState {
@@ -134,6 +135,12 @@ impl DictationState {
     /// The look of the dictation the overlay shows.
     pub fn overlay_look(&self) -> &SessionLook {
         &self.overlay_look
+    }
+
+    /// The turn the steps of a dictation's end run in
+    /// (`end_run::DeliveryTurn`).
+    pub fn delivery_turn(&self) -> &crate::end_run::DeliveryTurn {
+        &self.delivery_turn
     }
 
     /// The hold the running recording took on the input source.

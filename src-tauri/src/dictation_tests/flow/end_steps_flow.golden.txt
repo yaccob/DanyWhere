@@ -1,0 +1,3636 @@
+## Access(With) Never box=false prompt=false append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Never box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Never box=false prompt=false append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Never box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Never box=false prompt=false append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Never box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Never box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Never box=false prompt=true append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Never box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Never box=false prompt=true append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Never box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Never box=false prompt=true append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Never box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Never box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Never box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Never box=true prompt=false append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Never box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Never box=true prompt=false append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Never box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Never box=true prompt=false append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Never box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Never box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Never box=true prompt=true append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Never box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Never box=true prompt=true append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Never box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Never box=true prompt=true append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Never box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Never box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Never box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=false prompt=false append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) WithInstructionKey box=false prompt=false append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) WithInstructionKey box=false prompt=false append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=false prompt=true append="" paste=CtrlV Polished
+paste "hello" + ""
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(With) WithInstructionKey box=false prompt=true append="\\s" paste=CtrlV Polished
+paste "hello" + "\\s"
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) WithInstructionKey box=false prompt=true append="{Enter}" paste=CtrlV Polished
+paste "hello" + "{Enter}"
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "hello" + "{Tab}{Enter}"
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "hello" + " ok\\n{Enter}"
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "hello" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=true prompt=false append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) WithInstructionKey box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) WithInstructionKey box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=true prompt=true append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) WithInstructionKey box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) WithInstructionKey box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=false prompt=false append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) Always box=false prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Always box=false prompt=false append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) Always box=false prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Always box=false prompt=false append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) Always box=false prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) Always box=false prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=false prompt=true append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) Always box=false prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Always box=false prompt=true append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) Always box=false prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Always box=false prompt=true append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) Always box=false prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) Always box=false prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=true prompt=false append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) Always box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Always box=true prompt=false append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) Always box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Always box=true prompt=false append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) Always box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) Always box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=true prompt=true append="" paste=CtrlV Polished
+paste "polished" + ""
+complete Typed
+history Pasted "polished" + "" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="" paste=CtrlV Failed
+paste "hello" + ""
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(With) Always box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(With) Always box=true prompt=true append="\\s" paste=CtrlV Polished
+paste "polished" + "\\s"
+complete Typed
+history Pasted "polished" + "\\s" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="\\s" paste=CtrlV Failed
+paste "hello" + "\\s"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "\\s" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(With) Always box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(With) Always box=true prompt=true append="{Enter}" paste=CtrlV Polished
+paste "polished" + "{Enter}"
+complete Typed
+history Pasted "polished" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Enter}" paste=CtrlV Failed
+paste "hello" + "{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(With) Always box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(With) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+paste "polished" + "{Tab}{Enter}"
+complete Typed
+history Pasted "polished" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+paste "hello" + "{Tab}{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Tab}{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(With) Always box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(With) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+paste "polished" + " ok\\n{Enter}"
+complete Typed
+history Pasted "polished" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+paste "hello" + " ok\\n{Enter}"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + " ok\\n{Enter}" Some(CtrlV)
+## Access(With) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(With) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(With) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+paste "polished" + "{Shift+Enter} (sent)"
+complete Typed
+history Pasted "polished" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+paste "hello" + "{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Pasted "hello" + "{Shift+Enter} (sent)" Some(CtrlV)
+## Access(With) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(With) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="\\s" paste=None Polished
+left on clipboard "hello "
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "hello"
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "hello ok\n"
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "hello{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="\\s" paste=CtrlV Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="\\s" paste=CtrlV Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="\\s" paste=None Polished
+left on clipboard "polished "
+complete Typed
+history Clipboard "polished" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="\\s" paste=None Failed
+left on clipboard "hello "
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "\\s" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+left on clipboard "polished"
+complete Typed
+history Clipboard "polished" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+left on clipboard "hello"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Tab}{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+left on clipboard "polished ok\n"
+complete Typed
+history Clipboard "polished" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+left on clipboard "hello ok\n"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + " ok\\n{Enter}" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+left on clipboard "polished{Shift+Enter} (sent)"
+complete Typed
+history Clipboard "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutOnClipboard) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+left on clipboard "hello{Shift+Enter} (sent)"
+notice PostProcessFailed
+complete Typed
+history Clipboard "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=false prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=false prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=false prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=false prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=false prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=false prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=true prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=true prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=true prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=true prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Never box=true prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Never box=true prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Never box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=false prompt=false append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=false prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=false prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=false append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=false prompt=true append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=false prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=false prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=true append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=false prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=false append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=true prompt=false append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=true prompt=false append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=false append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=false append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=true append="" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=true prompt=true append="" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## Access(WithoutForService) Always box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## Access(WithoutForService) Always box=true prompt=true append="\\s" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=true append="\\s" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## Access(WithoutForService) Always box=true prompt=true append="{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## Access(WithoutForService) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## Access(WithoutForService) Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=false prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Never box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Never box=false prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Never box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Never box=false prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Never box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Never box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=false prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Never box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Never box=false prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Never box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Never box=false prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Never box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Never box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=true prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Never box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Never box=true prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Never box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Never box=true prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Never box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Never box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=true prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Never box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Never box=true prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Never box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Never box=true prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Never box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Never box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Never box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Never box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Never box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=false prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod WithInstructionKey box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod WithInstructionKey box=false prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod WithInstructionKey box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=false prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("hello")
+input method End
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod WithInstructionKey box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "hello" + "" None
+## InputMethod WithInstructionKey box=false prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("hello ")
+input method End
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod WithInstructionKey box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod WithInstructionKey box=true prompt=false append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod WithInstructionKey box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod WithInstructionKey box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=false append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod WithInstructionKey box=true prompt=true append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod WithInstructionKey box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod WithInstructionKey box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=true append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod WithInstructionKey box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod Always box=false prompt=false append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Always box=false prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod Always box=false prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Always box=false prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod Always box=false prompt=false append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Always box=false prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod Always box=false prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Always box=false prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod Always box=false prompt=false append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Always box=false prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod Always box=false prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod Always box=false prompt=true append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Always box=false prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod Always box=false prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Always box=false prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod Always box=false prompt=true append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Always box=false prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod Always box=false prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Always box=false prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod Always box=false prompt=true append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Always box=false prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod Always box=false prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=false prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=false append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod Always box=true prompt=false append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Always box=true prompt=false append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod Always box=true prompt=false append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Always box=true prompt=false append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod Always box=true prompt=false append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Always box=true prompt=false append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod Always box=true prompt=false append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Always box=true prompt=false append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod Always box=true prompt=false append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Always box=true prompt=false append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod Always box=true prompt=false append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=false append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=false append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=false append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=false append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=false append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=false append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=false append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=false append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=true append="" paste=CtrlV Polished
+input method Begin
+input method Insert("polished")
+input method End
+complete Typed
+history InputMethod "polished" + "" None
+## InputMethod Always box=true prompt=true append="" paste=CtrlV Failed
+input method Begin
+input method Insert("hello")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "" None
+## InputMethod Always box=true prompt=true append="" paste=None Polished
+complete Typed
+history Kept "polished" + "" None
+## InputMethod Always box=true prompt=true append="" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "" None
+## InputMethod Always box=true prompt=true append="\\s" paste=CtrlV Polished
+input method Begin
+input method Insert("polished ")
+input method End
+complete Typed
+history InputMethod "polished" + "\\s" None
+## InputMethod Always box=true prompt=true append="\\s" paste=CtrlV Failed
+input method Begin
+input method Insert("hello ")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "\\s" None
+## InputMethod Always box=true prompt=true append="\\s" paste=None Polished
+complete Typed
+history Kept "polished" + "\\s" None
+## InputMethod Always box=true prompt=true append="\\s" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "\\s" None
+## InputMethod Always box=true prompt=true append="{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Enter}" None
+## InputMethod Always box=true prompt=true append="{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Enter}" None
+## InputMethod Always box=true prompt=true append="{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Enter}" None
+## InputMethod Always box=true prompt=true append="{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Enter}" None
+## InputMethod Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished")
+press keys [Tab, Enter]
+input method End
+complete Typed
+history InputMethod "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=true append="{Tab}{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello")
+press keys [Tab, Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=true append="{Tab}{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=true append="{Tab}{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Tab}{Enter}" None
+## InputMethod Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Polished
+input method Begin
+key window
+input method Insert("polished ok\n")
+press keys [Enter]
+input method End
+complete Typed
+history InputMethod "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=true append=" ok\\n{Enter}" paste=CtrlV Failed
+input method Begin
+key window
+input method Insert("hello ok\n")
+press keys [Enter]
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=true append=" ok\\n{Enter}" paste=None Polished
+complete Typed
+history Kept "polished" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=true append=" ok\\n{Enter}" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + " ok\\n{Enter}" None
+## InputMethod Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Polished
+input method Begin
+input method Insert("polished{Shift+Enter} (sent)")
+input method End
+complete Typed
+history InputMethod "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=true append="{Shift+Enter} (sent)" paste=CtrlV Failed
+input method Begin
+input method Insert("hello{Shift+Enter} (sent)")
+input method End
+notice PostProcessFailed
+complete Typed
+history InputMethod "hello" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Polished
+complete Typed
+history Kept "polished" + "{Shift+Enter} (sent)" None
+## InputMethod Always box=true prompt=true append="{Shift+Enter} (sent)" paste=None Failed
+notice PostProcessFailed
+complete Typed
+history Kept "hello" + "{Shift+Enter} (sent)" None

@@ -347,6 +347,50 @@ fn each_action_needs_what_table_1a_says() {
 }
 
 #[test]
+fn a_key_before_the_text_and_a_text_between_keys_are_freer_orders() {
+    use Action::*;
+    let mac = on_macos();
+    let recognized = || steps(&[StopRecording, Recognize, History]);
+    let freer: Vec<Vec<Step>> = vec![
+        // Tab, then the text.
+        recognized()
+            .into_iter()
+            .chain([Step::with_key(SendKey, "Tab"), Step::of(Insert)])
+            .collect(),
+        // The text, a key, a text, a key.
+        recognized()
+            .into_iter()
+            .chain([
+                Step::of(Insert),
+                Step::with_key(SendKey, "Tab"),
+                Step::type_text("Kind regards"),
+                Step::with_key(SendKey, "Enter"),
+            ])
+            .collect(),
+        // A text before the clipboard's text.
+        recognized()
+            .into_iter()
+            .chain([Step::type_text("> "), Step::of(Clipboard)])
+            .collect(),
+    ];
+    for steps in freer {
+        let what = format!("{steps:?}");
+        assert_eq!(
+            needs(2, steps, 0, mac.clone()),
+            Vec::<Need>::new(),
+            "{what}"
+        );
+    }
+    // A key before the clipboard's text is still none: it goes only where
+    // a text goes in.
+    let before_clipboard = recognized()
+        .into_iter()
+        .chain([Step::with_key(SendKey, "Tab"), Step::of(Clipboard)])
+        .collect();
+    assert_eq!(needs(2, before_clipboard, 0, mac), vec![Need::Inserted]);
+}
+
+#[test]
 fn nothing_of_the_text_s_way_after_going_on_to_the_instruction() {
     use Action::*;
     let mut workflow = base();

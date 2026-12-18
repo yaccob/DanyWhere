@@ -432,6 +432,12 @@ impl Deliver for AppPorts {
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE
     }
 
+    fn delivery_turn(&self) -> Option<&danywhere_core::end_run::DeliveryTurn> {
+        self.app
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+            .map(|state| state.inner().delivery_turn())
+    }
+
     fn app_in_front(&self) -> Option<String> {
         danywhere_platform::window_capture::frontmost_app()
             .map(|(_, name)| danywhere_core::dictation_context::clean_app_name(&name))
