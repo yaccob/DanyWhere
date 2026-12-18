@@ -743,7 +743,15 @@ impl AudioRecordingManager {
         let gen = self.close_generation.fetch_add(1, Ordering::SeqCst) + 1;
         // DanyWhere: a clone shares every piece of state with this manager.
         let rm = self.clone();
+        // DanyWhere: a close after a tap-through key's tap, which may be a
+        // key typed as such, says nothing of when it was typed: its lines
+        // are held and forgotten (`tapped_key_log`); after a dictation they
+        // go out as before.
+        let quiet = danywhere_core::tapped_key_log::holding();
         std::thread::spawn(move || {
+            if quiet {
+                danywhere_core::tapped_key_log::begin();
+            }
             std::thread::sleep(STREAM_IDLE_TIMEOUT);
             // Hold state lock across the check AND close to serialize against
             // try_start_recording, preventing a race where the stream is closed
@@ -760,6 +768,8 @@ impl AudioRecordingManager {
                 );
                 rm.stop_microphone_stream();
             }
+            drop(state);
+            danywhere_core::tapped_key_log::forget();
         });
     }
 

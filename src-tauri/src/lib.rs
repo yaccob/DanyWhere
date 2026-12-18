@@ -1071,6 +1071,10 @@ pub fn run(cli_args: CliArgs) {
                 // DanyWhere (user, 2026-12-12, 284 a): the plugin's lines,
                 // in UTC as before, with the time to the millisecond.
                 .format(|out, message, record| {
+                    // DanyWhere: a line of a press that may be a key typed
+                    // as such is kept, and no target takes it
+                    // (`logging::held`, `danywhere_core::tapped_key_log`).
+                    logging::keep_if_held(record, message);
                     out.finish(format_args!(
                         "{}",
                         logging::line(chrono::Utc::now(), record.level(), record.target(), message)
@@ -1089,7 +1093,7 @@ pub fn run(cli_args: CliArgs) {
                     })
                     .filter({
                         let console_filter = console_filter.clone();
-                        move |metadata| console_filter.enabled(metadata)
+                        move |metadata| !logging::held(metadata) && console_filter.enabled(metadata)
                     }),
                     // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic).
                     // DanyWhere: `danywhere.log` and up to nine older files of

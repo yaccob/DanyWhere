@@ -347,6 +347,10 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 2,
     why: "the lock of settings::update, and the locks this thread holds of it, which tells a nested update from a deadlock",
   },
+  "src-tauri/crates/danywhere-core/src/tapped_key_log.rs": {
+    max: 1,
+    why: "the log lines a thread holds while a press may be a key typed as such: a logger is asked about a line with nothing but the line, so only the thread can say whether it is held; no domain data",
+  },
   "src-tauri/crates/danywhere-core/src/post_process_effort.rs": {
     max: 2,
     why: "the efforts a provider refused and the model lists' entries, remembered for the process",
