@@ -16,6 +16,7 @@ import type {
 import {
   fitText,
   localModelBlock,
+  localModelListed,
   localOfferOf,
   offerLines,
   offeredModel,
@@ -92,6 +93,7 @@ const model = (
   rank: 1,
   fit: "gpu",
   fits: true,
+  offered: true,
   suitable: true,
   languages,
   ...more,
@@ -123,6 +125,85 @@ const offer = (
   prompt_languages: ["en"],
   ...more,
 });
+
+// --- a model for the graphics only (Gemma 4 26B-A4B on this computer)
+
+const large = (more: Partial<OfferedModel> = {}): OfferedModel =>
+  model("gemma-4-26b-a4b-local", [language("de", null)], {
+    rank: 3,
+    suitable: false,
+    ...more,
+  });
+
+check("on the processor only, a model for the graphics says so", () => {
+  const onCpu = large({ fit: "cpu", fits: false, offered: false });
+  assert.equal(localModelBlock(status(), onCpu), "graphics");
+  assert.equal(
+    fitText(onCpu, "graphics", en),
+    "too little graphics memory on this computer",
+  );
+  assert.equal(
+    fitText(onCpu, "graphics", de),
+    "zu wenig Grafikspeicher auf diesem Computer",
+  );
+  // Not judged: too little memory, as for any model the rule rules out.
+  const unjudged = large({
+    fit: "too_little_memory",
+    fits: false,
+    offered: false,
+  });
+  assert.equal(localModelBlock(status(), unjudged), "memory");
+  // On the graphics it fits as any model does.
+  assert.equal(localModelBlock(status(), large()), null);
+  assert.equal(fitText(large(), null, en), "fits this computer");
+});
+
+check(
+  "a model not offered is listed only where it is already here or chosen",
+  () => {
+    const notOffered = large({ fit: "cpu", fits: false, offered: false });
+    const id = "gemma-4-26b-a4b-local";
+    const here = (more: Partial<LocalModelStatus> = {}) =>
+      status({ model_id: id, suggested: false, ...more });
+    assert.equal(localModelListed(here(), notOffered, ""), false);
+    assert.equal(localModelListed(here(), notOffered, "gemma-4-12b"), false);
+    assert.equal(
+      localModelListed(here({ downloaded: true }), notOffered, ""),
+      true,
+    );
+    assert.equal(
+      localModelListed(here({ partial_bytes: 5 }), notOffered, ""),
+      true,
+    );
+    assert.equal(
+      localModelListed(here({ downloading: true }), notOffered, ""),
+      true,
+    );
+    assert.equal(localModelListed(here(), notOffered, ` ${id} `), true);
+    // Offered, or before the offer said anything: listed, as every model was.
+    assert.equal(localModelListed(here(), large(), ""), true);
+    assert.equal(localModelListed(here(), null, ""), true);
+    assert.equal(
+      localModelListed(status(), model("gemma-4-12b", []), ""),
+      true,
+    );
+  },
+);
+
+check(
+  "a fitting model nobody measured is no reason to blame the languages",
+  () => {
+    const twelve = model("gemma-4-12b", [language("de", 0.9)], {
+      fit: "too_little_memory",
+      fits: false,
+    });
+    assert.deepEqual(localOfferOf(offer([twelve, large()])), {
+      model: null,
+      why: "memory",
+      languages: [],
+    });
+  },
+);
 
 // --- which entry, and whether the menu greys it out
 

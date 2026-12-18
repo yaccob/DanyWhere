@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "速度は Gemma 4 12B の 2 倍"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "最大のモデル。グラフィックスメモリに収まる場合にのみ表示"
             }
           },
           "offer": {
             "fits": "このコンピュータで動作",
             "tooLittleMemory": "このコンピュータではメモリ不足",
+            "tooLittleGraphicsMemory": "このコンピュータではグラフィックスメモリ不足",
             "tooLittleDisk": "このコンピュータでは空き容量不足",
             "instructions": "音声指示への対応：{{levels}}",
             "well": "{{languages}}は良好",

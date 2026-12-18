@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "מהיר פי שניים מ-Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "הגדול ביותר, מוצע רק היכן שהוא נכנס לזיכרון הגרפי"
             }
           },
           "offer": {
             "fits": "מתאים למחשב הזה",
             "tooLittleMemory": "אין מספיק זיכרון במחשב הזה",
+            "tooLittleGraphicsMemory": "אין מספיק זיכרון גרפי במחשב הזה",
             "tooLittleDisk": "אין מספיק מקום פנוי במחשב הזה",
             "instructions": "ביצוע הוראות קוליות: {{levels}}",
             "well": "{{languages}} – טוב",

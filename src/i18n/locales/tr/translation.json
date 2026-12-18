@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Gemma 4 12B'den iki kat daha hızlı"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "En büyüğü, yalnızca grafik belleğine sığdığı yerde sunulur"
             }
           },
           "offer": {
             "fits": "bu bilgisayara uyar",
             "tooLittleMemory": "bu bilgisayarda bellek yetersiz",
+            "tooLittleGraphicsMemory": "bu bilgisayarda grafik belleği yetersiz",
             "tooLittleDisk": "bu bilgisayarda boş alan yetersiz",
             "instructions": "Sesli talimatlara uyma: {{levels}}",
             "well": "{{languages}}: iyi",

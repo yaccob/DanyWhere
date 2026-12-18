@@ -453,7 +453,7 @@ mod tests {
     }
 
     /// The pins and limits the two models were measured and offered with
-    /// (2026-12-04): a changed revision or checksum in the file is a new
+    /// (2026-12-04), and Gemma 4 26B-A4B's (2026-12-18): a changed revision or checksum in the file is a new
     /// model and needs a new measurement, not a slip.
     #[test]
     fn the_pins_are_the_ones_measured() {
@@ -480,6 +480,17 @@ mod tests {
                     sha256: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
                     min_memory_bytes: 15 * GIB,
                 },
+                // Added beside them, not measured (user, 2026-12-16).
+                LocalModel {
+                    id: "gemma-4-26b-a4b-local",
+                    name: "Gemma 4 26B-A4B",
+                    repo: "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+                    revision: "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+                    file: "gemma-4-26B_q4_0-it.gguf",
+                    size_bytes: 14_439_363_584,
+                    sha256: "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d",
+                    min_memory_bytes: 15 * GIB,
+                },
             ]
         );
     }
@@ -503,7 +514,7 @@ mod tests {
         assert_eq!(suggested(), gemma_4_12b());
         assert_eq!(
             models().iter().map(|model| model.id).collect::<Vec<_>>(),
-            ["gemma-4-12b", "gemma-4-e4b"]
+            ["gemma-4-12b", "gemma-4-e4b", "gemma-4-26b-a4b-local"]
         );
     }
 }

@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "速度是 Gemma 4 12B 的两倍"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "最大的模型，仅在显存放得下时提供"
             }
           },
           "offer": {
             "fits": "适合此电脑",
             "tooLittleMemory": "此电脑内存不足",
+            "tooLittleGraphicsMemory": "此电脑显存不足",
             "tooLittleDisk": "此电脑可用空间不足",
             "instructions": "遵循语音指令：{{levels}}",
             "well": "{{languages}}良好",

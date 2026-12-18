@@ -13,6 +13,7 @@ import {
 import {
   fitText,
   localModelBlock,
+  localModelListed,
   offerLines,
   offeredModel,
 } from "@/lib/postProcessSetup/localModelOffer";
@@ -55,6 +56,11 @@ interface LocalModelSelectProps {
  * ("too little memory on this computer", "too little free space …"); under
  * its own description, lines from the numbers measured in the user's
  * languages (`offerLines`), for the chosen one under the closed menu too.
+ *
+ * A model the offer doesn't offer (Gemma 4 26B-A4B where Sharplight doesn't
+ * say it runs on the graphics: user, 2026-12-16) is left out, unless it is
+ * already here, being downloaded or chosen (`localModelListed`): then it
+ * stays, greyed out with its reason, as a model that no longer fits does.
  */
 export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   ariaLabel,
@@ -84,49 +90,61 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
   const progress = useModelStore((s) => s.downloadProgress);
   const verifying = useModelStore((s) => s.verifyingModels);
 
+  const chosen = chosenLocalModel(models, value);
+
   const options = useMemo<DropdownOption[]>(
     () =>
-      models.map((model) => {
-        const offered = offeredModel(offer, model.model_id);
-        const block = localModelBlock(model, offered);
-        // The memory rule's "too little" gives way where the offer says it
-        // fits (Sharplight's word).
-        const status =
-          block === null && model.unavailable === "too_little_memory"
-            ? { ...model, unavailable: null }
-            : model;
-        const shown = localModelShown(
-          status,
-          {
-            downloading: running[model.model_id] === true || model.downloading,
-            progress: progress[model.download_id],
-            verifying: model.download_id in verifying,
-          },
-          errors[model.model_id] ?? null,
-          { models, running },
-        );
-        const short = shortStateKey(shown);
-        const fit = fitText(offered, block, t);
-        const state =
-          block === "memory" || block === "disk"
-            ? null
-            : short
-              ? t(short.key, {
-                  percent: percentLabel(short.percent ?? 0, language),
-                })
-              : t(UNAVAILABLE);
-        return {
-          value: model.model_id,
-          label: model.name,
-          description: [bytesLabel(model.size_bytes, language), fit, state]
-            .filter((part) => part !== null)
-            .join(" · "),
-          detail: detailOf(model.model_id),
-          disabled: block !== null,
-        };
-      }),
+      models
+        .filter((model) =>
+          localModelListed(
+            model,
+            offeredModel(offer, model.model_id),
+            chosen?.model_id,
+          ),
+        )
+        .map((model) => {
+          const offered = offeredModel(offer, model.model_id);
+          const block = localModelBlock(model, offered);
+          // The memory rule's "too little" gives way where the offer says it
+          // fits (Sharplight's word).
+          const status =
+            block === null && model.unavailable === "too_little_memory"
+              ? { ...model, unavailable: null }
+              : model;
+          const shown = localModelShown(
+            status,
+            {
+              downloading:
+                running[model.model_id] === true || model.downloading,
+              progress: progress[model.download_id],
+              verifying: model.download_id in verifying,
+            },
+            errors[model.model_id] ?? null,
+            { models, running },
+          );
+          const short = shortStateKey(shown);
+          const fit = fitText(offered, block, t);
+          const state =
+            block === "memory" || block === "graphics" || block === "disk"
+              ? null
+              : short
+                ? t(short.key, {
+                    percent: percentLabel(short.percent ?? 0, language),
+                  })
+                : t(UNAVAILABLE);
+          return {
+            value: model.model_id,
+            label: model.name,
+            description: [bytesLabel(model.size_bytes, language), fit, state]
+              .filter((part) => part !== null)
+              .join(" · "),
+            detail: detailOf(model.model_id),
+            disabled: block !== null,
+          };
+        }),
     [
       models,
+      chosen,
       offer,
       running,
       errors,
@@ -138,7 +156,6 @@ export const LocalModelSelect: React.FC<LocalModelSelectProps> = ({
     ],
   );
 
-  const chosen = chosenLocalModel(models, value);
   const chosenDetail = chosen ? detailOf(chosen.model_id) : [];
 
   return (

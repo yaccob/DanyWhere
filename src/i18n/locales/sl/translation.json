@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Dvakrat hitrejši kot Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "Največji, ponujen le tam, kjer gre v grafični pomnilnik"
             }
           },
           "offer": {
             "fits": "ustreza temu računalniku",
             "tooLittleMemory": "premalo pomnilnika v tem računalniku",
+            "tooLittleGraphicsMemory": "premalo grafičnega pomnilnika v tem računalniku",
             "tooLittleDisk": "premalo prostega prostora v tem računalniku",
             "instructions": "Izgovorjena navodila: {{levels}}",
             "well": "{{languages}} – dobro",

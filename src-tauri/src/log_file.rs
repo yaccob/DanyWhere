@@ -6,6 +6,9 @@
 //! `danywhere.log` before the logger opens it ([`adopt_legacy_log`]), so the
 //! lines from before the update stay in the one file a bug report sends, and
 //! no second file is left behind.
+//!
+//! On macOS the first start of a version with [`old_logs`] removes the log
+//! files of earlier versions once, before the new log begins.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -16,7 +19,10 @@ use tauri::Manager;
 
 use danywhere_core::app_paths::AppPaths;
 
+mod old_logs;
 mod rotation;
+
+use old_logs::Removal;
 
 use rotation::LogFiles;
 pub use rotation::LIMITS;
@@ -70,6 +76,10 @@ pub fn adopt_legacy_log(dir: &Path) -> std::io::Result<LegacyLog> {
 /// log once the logger runs.
 static ADOPTED: OnceLock<Result<LegacyLog, String>> = OnceLock::new();
 
+/// What the plugin's run of [`old_logs::remove_once`] did, for the log once
+/// the logger runs.
+static REMOVED: OnceLock<Removal> = OnceLock::new();
+
 /// The log folder, known once the app's folders are resolved
 /// ([`log_folder_plugin`]); until then, and where it isn't known, the file
 /// target drops its lines.
@@ -83,17 +93,37 @@ pub struct LogFolder(Arc<OnceLock<PathBuf>>);
 pub fn log_folder_plugin(folder: LogFolder) -> TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new("danywhere-log-file")
         .setup(move |app, _api| {
-            let dir = app.state::<AppPaths>().log_dir().map_err(|e| e.to_string());
-            let result = dir
-                .clone()
-                .and_then(|dir| adopt_legacy_log(&dir).map_err(|e| e.to_string()));
-            let _ = ADOPTED.set(result);
+            let paths = app.state::<AppPaths>();
+            let dir = paths.log_dir().map_err(|e| e.to_string());
+            let note = paths.data_file(old_logs::NOTE_FILE).ok();
+            let (removed, adopted) =
+                prepare_folder(dir.clone(), note.as_deref(), old_logs::ON_THIS_SYSTEM);
+            if let Some(removed) = removed {
+                let _ = REMOVED.set(removed);
+            }
+            let _ = ADOPTED.set(adopted);
             if let Ok(dir) = dir {
                 let _ = folder.0.set(dir);
             }
             Ok(())
         })
         .build()
+}
+
+/// What the log folder needs before the logger opens it: the old logs
+/// removed once (`old_logs`, where the data folder for its note is known),
+/// then an old `handy.log` adopted.
+fn prepare_folder(
+    dir: Result<PathBuf, String>,
+    note: Option<&Path>,
+    on_this_system: bool,
+) -> (Option<Removal>, Result<LegacyLog, String>) {
+    let removed = match (&dir, note) {
+        (Ok(dir), Some(note)) => Some(old_logs::remove_once(dir, note, on_this_system)),
+        _ => None,
+    };
+    let adopted = dir.and_then(|dir| adopt_legacy_log(&dir).map_err(|e| e.to_string()));
+    (removed, adopted)
 }
 
 /// The log plugin's target for the log's files ([`rotation`]), in the
@@ -143,6 +173,9 @@ impl Write for FolderLog {
 
 /// Logs what [`log_folder_plugin`] did; call it once the logger runs.
 pub fn log_adoption() {
+    if let Some((level, line)) = REMOVED.get().and_then(old_logs::log_line) {
+        log::log!(level, "{line}");
+    }
     match ADOPTED.get() {
         Some(Ok(LegacyLog::Renamed)) => {
             log::info!("Log file: renamed {LEGACY_LOG_FILE_NAME}.log to {LOG_FILE_NAME}.log")
@@ -234,6 +267,81 @@ mod tests {
         assert_eq!(
             read(&dir.path().join("logs"), "danywhere.log").as_deref(),
             Some("after\n")
+        );
+    }
+
+    /// A start as the plugins run it: the folder prepared, then the logger's
+    /// first lines through the file target's writer.
+    fn start(dir: &Path, note: &Path, on_this_system: bool, lines: &[&str]) -> Option<Removal> {
+        let (removed, adopted) = prepare_folder(Ok(dir.to_path_buf()), Some(note), on_this_system);
+        assert!(adopted.is_ok());
+        let folder = LogFolder::default();
+        folder.0.set(dir.to_path_buf()).unwrap();
+        let mut log = FolderLog {
+            folder,
+            files: None,
+            pending: Vec::new(),
+        };
+        for line in lines {
+            writeln!(log, "{line}").unwrap();
+            log.flush().unwrap();
+        }
+        removed
+    }
+
+    #[test]
+    fn after_the_first_start_on_macos_the_new_log_stands_whole_without_the_old_ones() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("logs");
+        let note = root.path().join("data").join(old_logs::NOTE_FILE);
+        fs::create_dir(&dir).unwrap();
+        for name in [
+            "danywhere.log",
+            "handy.log",
+            "danywhere_2026-12-15_10-00-00.log",
+            "danywhere_2026-12-15_10-00-00_2.log",
+        ] {
+            write(&dir, name, "typed key\n");
+        }
+        write(&dir, "danywhere.log.mine", "mine\n");
+
+        let removed = start(&dir, &note, true, &["first line", "second line"]);
+
+        assert_eq!(removed, Some(Removal::Removed(4)));
+        let mut names: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["danywhere.log", "danywhere.log.mine"]);
+        assert_eq!(
+            read(&dir, "danywhere.log").as_deref(),
+            Some("first line\nsecond line\n")
+        );
+
+        let removed = start(&dir, &note, true, &["third line"]);
+
+        assert_eq!(removed, Some(Removal::DoneBefore));
+        assert_eq!(
+            read(&dir, "danywhere.log").as_deref(),
+            Some("first line\nsecond line\nthird line\n")
+        );
+    }
+
+    #[test]
+    fn elsewhere_a_start_goes_on_writing_the_old_log() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("logs");
+        let note = root.path().join("data").join(old_logs::NOTE_FILE);
+        fs::create_dir(&dir).unwrap();
+        write(&dir, "danywhere.log", "earlier\n");
+
+        let removed = start(&dir, &note, false, &["now"]);
+
+        assert_eq!(removed, Some(Removal::NotHere));
+        assert_eq!(
+            read(&dir, "danywhere.log").as_deref(),
+            Some("earlier\nnow\n")
         );
     }
 
