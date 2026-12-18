@@ -36,7 +36,11 @@ const words = (l: { from: number; event: string; text: string }[]) =>
 assert.deepEqual(
   words(drawn.boxes),
   words(
-    model.kanten.map((e) => ({ from: e.von, event: e.ereignis, text: e.kurz })),
+    model.kanten.map((e) => ({
+      from: e.von,
+      event: e.ereignis ?? "",
+      text: e.kurz,
+    })),
   ),
 );
 assert.ok(drawn.svg === approved, "the approved picture, byte for byte");
