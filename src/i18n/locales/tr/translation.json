@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Güncelleme yüklenmedi",
     "updateFailureReason": {
       "offline": "DanyWhere güncelleme sunucusuna ulaşamadı. Bu bilgisayar internete bağlı mı?",
+      "stalled": "İndirme durdu: güncelleme sunucusundan başka bir şey gelmedi, bu yüzden hiçbir şey yüklenmedi.",
       "server": "Güncelleme sunucusunun yanıtı okunamadı.",
       "platform": "Yeni sürüm bu sistem için henüz mevcut değil.",
       "signature": "İndirilen dosyanın imzası eşleşmedi, bu yüzden hiçbir şey yüklenmedi.",

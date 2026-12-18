@@ -13,7 +13,10 @@
 //! answer (`Updater::restore_update`, `Update::verify`) and installs it
 //! first where that asks for no password, once per version; else it waits
 //! as loaded. Each start lets go of what isn't newer than the running
-//! version and of what a cut-off write left (`PackageStore::tidy`).
+//! version and of what a cut-off write left (`PackageStore::tidy`), and,
+//! on a thread of its own, of the installer's folders the updater left in
+//! the system's temporary folder for this version or an earlier one
+//! (`leftovers`, by the core's `updates::leftovers`).
 //!
 //! Which Quit installs: the tray's Quit everywhere (`quit`, off the main
 //! thread); on macOS also ⌘Q, the app menu's Quit and the Dock's, which end
@@ -49,6 +52,10 @@ pub(crate) fn failure_of(error: &tauri_plugin_updater::Error) -> Failure {
 pub(crate) fn failure_on(error: &tauri_plugin_updater::Error, macos: bool) -> Failure {
     use tauri_plugin_updater::Error as E;
     let reason = match error {
+        // Nothing more came on an open connection for `SILENCE_LIMIT`. Its
+        // error is wrapped as a decode error while the body is read, so
+        // this comes first.
+        E::Reqwest(error) if error.is_timeout() => InstallFailure::Stalled,
         // Something answered, but not with an update: a server's error, or
         // a sign-in page of a hotel's network, as a failed look says it.
         E::Reqwest(error) if error.is_decode() || error.is_status() => InstallFailure::Server,
@@ -93,6 +100,30 @@ pub(crate) fn io_failure(error: &io::Error) -> Failure {
         _ => InstallFailure::Other,
     };
     Failure::new(reason, error.to_string())
+}
+
+/// How long a request of the updater may go without a single byte
+/// arriving before it fails as stalled ([`InstallFailure::Stalled`]). It
+/// limits the silence, never the whole download: a slow line that still
+/// moves goes on as long as it needs. A working line is never silent this
+/// long: even at 56 kbit/s a segment of 1.4 kB comes every quarter of a
+/// second, and the longest pause a working TCP connection makes, its
+/// retransmissions after losses doubling from one second (1 + 2 + 4 + 8 +
+/// 16 = 31 s for the same segment lost five times running), and a change
+/// of Wi-Fi or mobile cell (seconds) stay well below it. What gets past it
+/// is a server or a proxy that holds the connection open and sends
+/// nothing more; reqwest's TCP keepalive only ends a connection whose
+/// other end is gone.
+pub(crate) const SILENCE_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The updater's requests, the look at the update file and the package's
+/// loading, with `limit` for the time without a byte (reqwest's
+/// `read_timeout`, which starts again with each read).
+pub(crate) fn within_silence(
+    builder: tauri_plugin_updater::UpdaterBuilder,
+    limit: std::time::Duration,
+) -> tauri_plugin_updater::UpdaterBuilder {
+    builder.configure_client(move |client| client.read_timeout(limit))
 }
 
 /// What is kept beside a package that waits for the Quit: the wish, and
@@ -301,8 +332,9 @@ impl PluginPackage {
             crate::end_of_app(&app);
             app.cleanup_before_exit();
         });
+        let builder = within_silence(builder, SILENCE_LIMIT);
         #[cfg(debug_assertions)]
-        let builder = try_out::builder(builder)?;
+        let builder = try_out::builder(&self.app, builder)?;
         builder.build()
     }
 
@@ -360,10 +392,10 @@ impl PluginPackage {
             Err(error) => error,
         };
         info!("Updates: the kept {version} needs a look to be checked ({error})");
-        let mut builder = self.app.updater_builder();
+        let mut builder = within_silence(self.app.updater_builder(), SILENCE_LIMIT);
         #[cfg(debug_assertions)]
         {
-            builder = try_out::builder(builder).map_err(|error| failure_of(&error))?;
+            builder = try_out::builder(&self.app, builder).map_err(|error| failure_of(&error))?;
         }
         if let Some(within) = within {
             builder = builder.timeout(within);
@@ -486,7 +518,14 @@ impl UpdatePackage for PluginPackage {
 
     fn restart(&self) {
         // Through `RunEvent::Exit`, which writes the settings' last change
-        // and gives back the clipboard, then the new version starts.
+        // and gives back the clipboard, then the new version starts. On
+        // macOS our relauncher starts it once this process ended, in place
+        // of Tauri's restart (`relaunch`).
+        #[cfg(target_os = "macos")]
+        if relaunch::after_this_process(&self.app) {
+            self.app.exit(0);
+            return;
+        }
         self.app.request_restart();
     }
 
@@ -526,6 +565,8 @@ struct WindowsHear(AppHandle);
 
 impl LoadSink for WindowsHear {
     fn changed(&self, load: &UpdateLoad) {
+        #[cfg(debug_assertions)]
+        drive::told(load);
         if let Err(error) = crate::app_events::UpdateLoadChanged(load.clone()).emit(&self.0) {
             warn!("Updates: couldn't tell the windows: {error}");
         }
@@ -565,7 +606,10 @@ pub(crate) fn way() -> danywhere_core::updates::UpdateWay {
 /// (`install::at_start`). Where it installs, DanyWhere starts again as the
 /// new version and this never returns.
 pub(crate) fn at_start(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    relaunch::tell_at_start(app);
     let running = app.package_info().version.to_string();
+    leftovers::remove_in_background(app.package_info().name.clone(), running.clone());
     let store = PackageStore::new(store_dir(app));
     store.tidy(&running);
     let package = PluginPackage::new(app.clone(), PackageStore::new(store_dir(app)));
@@ -597,7 +641,7 @@ pub(crate) fn at_start(app: &AppHandle) {
                             "Updates: {} is installed; DanyWhere starts again",
                             kept.wish.version
                         );
-                        app.restart();
+                        restart_at_start(app);
                     }
                     Err(waits) => Some(waits),
                 },
@@ -630,6 +674,20 @@ pub(crate) fn at_start(app: &AppHandle) {
         (AtStart::InstallNow(_) | AtStart::WaitAsLoaded(_), None) => None,
     };
     app.manage(FoundAtStart(Mutex::new(Some((package, waits)))));
+}
+
+/// Starts DanyWhere again from `setup`, on the main thread, before
+/// anything of the app runs, as Tauri's `restart` there does: without
+/// `RunEvent::Exit`. On macOS our relauncher starts the new version once
+/// this process ended, since the single-instance socket still listens until
+/// then (`relaunch`).
+fn restart_at_start(app: &AppHandle) -> ! {
+    #[cfg(target_os = "macos")]
+    if relaunch::after_this_process(app) {
+        app.cleanup_before_exit();
+        std::process::exit(0);
+    }
+    app.restart()
 }
 
 /// Builds the installer and keeps it in the app's state; after the
@@ -665,6 +723,8 @@ pub(crate) fn manage(app: &AppHandle) {
         installer.restore(&wish);
     }
     app.manage(Installer(installer));
+    #[cfg(debug_assertions)]
+    drive::open(app, &store_dir(app));
 }
 
 /// The installer, once `manage` ran.
@@ -728,15 +788,20 @@ pub(crate) fn at_exit(app: &AppHandle) {
 /// throwaway key its package is signed with. A release build never reads
 /// them, so its key is always the one in `tauri.conf.json`.
 #[cfg(debug_assertions)]
+mod drive;
+
+#[cfg(debug_assertions)]
 mod try_out {
+    use tauri::AppHandle;
     use tauri_plugin_updater::UpdaterBuilder;
 
+    /// The variables, else what a start with the try-out's door kept for
+    /// the version the system starts after the update (`drive`).
     pub(super) fn builder(
+        app: &AppHandle,
         builder: UpdaterBuilder,
     ) -> Result<UpdaterBuilder, tauri_plugin_updater::Error> {
-        let endpoint = std::env::var("DANYWHERE_UPDATE_TRY_ENDPOINT").ok();
-        let pubkey = std::env::var("DANYWHERE_UPDATE_TRY_PUBKEY").ok();
-        match (endpoint, pubkey) {
+        match super::drive::update_file(app) {
             (Some(endpoint), Some(pubkey)) => {
                 log::warn!("Updates: trying out a local update file, signed by a throwaway key");
                 let url = endpoint
@@ -748,6 +813,11 @@ mod try_out {
         }
     }
 }
+
+mod leftovers;
+#[cfg(any(target_os = "macos", all(test, unix)))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod relaunch;
 
 #[cfg(test)]
 mod tests;

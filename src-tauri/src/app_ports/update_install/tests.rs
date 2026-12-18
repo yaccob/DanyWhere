@@ -205,3 +205,5 @@ fn a_start_lets_go_of_what_isnt_newer_and_of_what_a_cut_off_write_left() {
     store.tidy("0.12.0");
     assert!(names_in(dir.path()).is_empty());
 }
+
+mod silence;

@@ -7,6 +7,7 @@ import type { InstallFailure } from "@/bindings";
 
 export type UpdateFailureReason =
   | "offline"
+  | "stalled"
   | "server"
   | "platform"
   | "signature"
@@ -68,6 +69,7 @@ export const installFailure = (
 
 const INSTALL_REASONS: Record<InstallFailure, UpdateFailureReason> = {
   offline: "offline",
+  stalled: "stalled",
   server: "server",
   platform: "platform",
   signature: "signature",

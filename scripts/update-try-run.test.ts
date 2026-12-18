@@ -1,0 +1,562 @@
+// Standalone check of scripts/update-try-run.ts: what it decides without an
+// app (the cells of each kind, the version read, the door's lines, what is
+// left behind, the settings kept, the summary) and its side of the door
+// against a stand-in that answers as the app's door does. Run with:
+//   bun scripts/update-try-run.test.ts
+import assert from "node:assert";
+import {
+  appendFileSync,
+  chmodSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import {
+  asksForPassword,
+  CELLS,
+  cellsFor,
+  cameBack,
+  Door,
+  doorLines,
+  endOfCell,
+  heldAtStart,
+  Failed,
+  KINDS,
+  installerRuns,
+  manufacturerOf,
+  msiInstallDir,
+  msiProgram,
+  startProgram,
+  leftovers,
+  settingsKept,
+  tailOf,
+  updaterFolders,
+  summary,
+  versionIn,
+  versionOfPackage,
+  whyNotUpdated,
+  type DoorLine,
+} from "./update-try-run";
+
+let passed = 0;
+const check = async (name: string, body: () => Promise<void> | void) => {
+  await body();
+  passed += 1;
+  console.log(`ok - ${name}`);
+};
+
+await check("every kind runs the table's four columns and the failures", () => {
+  for (const kind of KINDS) {
+    const { cells } = cellsFor(kind, { smallCache: false, released: false });
+    for (const cell of [
+      "now",
+      "at_quit",
+      "next_start",
+      "cut_off_again",
+      "bad_signature",
+      "missing",
+      "withdrawn",
+      "during_work",
+      "stalled",
+    ] as const) {
+      assert.ok(cells.includes(cell), `${kind} lacks ${cell}`);
+    }
+  }
+});
+
+await check(
+  "macOS's own Quit only for the app, a full disk only on Linux",
+  () => {
+    const app = cellsFor("app", { smallCache: true, released: true });
+    assert.ok(app.cells.includes("at_terminate"));
+    assert.ok(app.cells.includes("at_apple_event"));
+    assert.ok(!app.cells.includes("disk_full"));
+    const nsis = cellsFor("nsis", { smallCache: true, released: true });
+    assert.ok(!nsis.cells.includes("at_terminate"));
+    assert.ok(nsis.skipped.some((s) => s.cell === "at_terminate"));
+    assert.ok(
+      cellsFor("appimage", {
+        smallCache: true,
+        released: false,
+      }).cells.includes("disk_full"),
+    );
+    const noTmpfs = cellsFor("deb", { smallCache: false, released: false });
+    assert.ok(
+      noTmpfs.skipped.some(
+        (s) => s.cell === "disk_full" && /--small-cache/.test(s.why),
+      ),
+    );
+  },
+);
+
+await check("every cell is either run or said why not", () => {
+  for (const kind of KINDS) {
+    for (const smallCache of [false, true]) {
+      for (const released of [false, true]) {
+        const { cells, skipped } = cellsFor(kind, { smallCache, released });
+        assert.equal(cells.length + skipped.length, CELLS.length, kind);
+        assert.equal(
+          new Set([...cells, ...skipped.map((s) => s.cell)]).size,
+          CELLS.length,
+        );
+      }
+    }
+  }
+  assert.ok(
+    cellsFor("nsis", { smallCache: false, released: true }).cells.includes(
+      "from_released",
+    ),
+  );
+  assert.ok(
+    !cellsFor("nsis", { smallCache: false, released: false }).cells.includes(
+      "from_released",
+    ),
+  );
+});
+
+await check(
+  "the release counts as replaced when its program says another build, whatever Cargo's version",
+  () => {
+    const release =
+      "danywhere 0.11.0 (commit 1111111111111111111111111111111111111111)\n";
+    // The try-out's own build names Cargo's version, the release's, with
+    // the run's commit (the fourth run read it as "is 0.11.0").
+    assert.equal(
+      whyNotUpdated(
+        release,
+        "danywhere 0.11.0 (commit 2222222222222222222222222222222222222222)\n",
+        "0.99.0",
+      ),
+      null,
+    );
+    // A build whose Cargo version is the new one.
+    assert.equal(
+      whyNotUpdated(release, "danywhere 0.99.0 (commit 3)\n", "0.99.0"),
+      null,
+    );
+    // The release still there.
+    assert.match(
+      whyNotUpdated(release, release, "0.99.0") ?? "",
+      /still the release/,
+    );
+    // No program, or one that says no version.
+    assert.match(whyNotUpdated(release, "", "0.99.0") ?? "", /no version/);
+    // Another release, neither the one before nor the new one.
+    assert.match(
+      whyNotUpdated(release, "danywhere 0.10.1 (commit 4)\n", "0.99.0") ?? "",
+      /is 0\.10\.1/,
+    );
+  },
+);
+
+await check("only the deb asks for the password at a start", () => {
+  assert.deepEqual(KINDS.filter(asksForPassword), ["deb"]);
+});
+
+await check(
+  "the version comes from --version, with or without the commit",
+  () => {
+    assert.equal(versionIn("danywhere 0.99.0 (commit abc1234)\n"), "0.99.0");
+    assert.equal(versionIn("danywhere 0.11.0\n"), "0.11.0");
+    assert.equal(
+      versionIn("some log line\ndanywhere 0.98.0-try.1 (commit x)"),
+      "0.98.0-try.1",
+    );
+    assert.equal(versionIn(""), null);
+    assert.equal(versionIn("DanyWhere is starting"), null);
+  },
+);
+
+await check("the version comes from a package's name, for every kind", () => {
+  const cases: [string, string | null][] = [
+    ["/tmp/old/DanyWhere_0.98.0_amd64.AppImage", "0.98.0"],
+    ["DanyWhere_0.98.0_amd64.deb", "0.98.0"],
+    ["DanyWhere-0.98.0-1.x86_64.rpm", "0.98.0"],
+    ["C:\\a\\DanyWhere_0.99.0_x64-setup.exe", "0.99.0"],
+    ["DanyWhere_0.99.0_x64_en-US.msi", "0.99.0"],
+    ["DanyWhere_0.11.0_aarch64.app.tar.gz", "0.11.0"],
+    ["DanyWhere.app.tar.gz", null],
+    ["Other_1.2.3_x64-setup.exe", null],
+  ];
+  for (const [file, version] of cases)
+    assert.equal(versionOfPackage(file), version, file);
+});
+
+await check(
+  "a door's line cut off at the end is left for the next read",
+  () => {
+    const text =
+      '{"kind":"started","pid":1,"at_ms":2,"version":"0.98.0"}\n' +
+      '{"kind":"load","pid":1,"at_ms":3,"load":{"state":"looking"}}\n' +
+      '{"kind":"lo';
+    const lines = doorLines(text);
+    assert.equal(lines.length, 2);
+    assert.equal(lines[1].load?.state, "looking");
+  },
+);
+
+await check("what of an update is left behind, and what isn't", () => {
+  const names = [
+    "danywhere-0.99.0.update",
+    "danywhere-0.99.0.wish.json",
+    "danywhere-0.99.0.partial",
+    "DanyWhere-0.99.0-updater-AbC123",
+    "danywhere-0.99.0-updater-x",
+    "DanyWhere_0.99.0_amd64.AppImage",
+    "DanyWhere_0.99.0_x64-setup.exe",
+    "DanyWhere.AppImage",
+    "settings_store.json",
+    "danywhere.log",
+    "danywhere-update-try-abc",
+  ];
+  assert.deepEqual(leftovers(names), names.slice(0, 7));
+});
+
+await check("a cell leaves no update waiting for the next one", () => {
+  // deb's next_start: the start after the crash asks for the password, so
+  // 0.99.0 waits as loaded, its package and wish in the update folder.
+  // cut_off_again starts on the same folders next; finding them, its start
+  // shows 0.99.0 loaded and "load now" installs that whole package without
+  // asking the server, which was to cut the download off.
+  const root = mkdtempSync(join(tmpdir(), "update-try-cell-"));
+  const updateDir = join(root, "cache", "update");
+  const dataDir = join(root, "data");
+  mkdirSync(updateDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  const left = [
+    "danywhere-0.99.0.update",
+    "danywhere-0.99.0.wish.json",
+    "danywhere-0.99.0.partial",
+  ];
+  for (const name of [...left, "unrelated.txt"])
+    writeFileSync(join(updateDir, name), "x");
+  writeFileSync(join(dataDir, "update-try.json"), "{}");
+  writeFileSync(join(dataDir, "settings_store.json"), "{}");
+  const started: DoorLine = {
+    kind: "started",
+    pid: 4711,
+    at_ms: 0,
+    version: "0.98.0",
+    update_dir: updateDir,
+    data_dir: dataDir,
+    load: {
+      state: "loaded",
+      version: "0.99.0",
+      when: "at_quit",
+      failed_before: null,
+    },
+  };
+  endOfCell([started]);
+  try {
+    assert.deepEqual(readdirSync(updateDir).sort(), ["unrelated.txt"]);
+    assert.deepEqual(readdirSync(dataDir), ["settings_store.json"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+await check(
+  "a cell begins only where the older version holds no update",
+  () => {
+    const line = (load?: DoorLine["load"]): DoorLine => ({
+      kind: "started",
+      pid: 4711,
+      at_ms: 0,
+      version: "0.98.0",
+      load,
+    });
+    assert.equal(heldAtStart(line({ state: "idle" })), null);
+    assert.equal(heldAtStart(line()), null);
+    const held = heldAtStart(
+      line({ state: "loaded", version: "0.99.0", when: "at_quit" }),
+    );
+    assert.ok(held?.startsWith("0.98.0 started with an update waiting"), held!);
+    assert.ok(held?.includes('"version":"0.99.0"'), held!);
+    assert.ok(heldAtStart(line({ state: "failed", reason: "offline" })));
+  },
+);
+
+await check("the settings are kept when every key stays, more may come", () => {
+  const before = JSON.stringify({
+    settings: { a: 1, update_checks_enabled: true },
+  });
+  const after = JSON.stringify({
+    settings: { a: 2, update_checks_enabled: true, update_checks: "daily" },
+  });
+  assert.equal(settingsKept(before, after), null);
+  assert.match(
+    settingsKept(before, JSON.stringify({ settings: { a: 1 } }))!,
+    /update_checks_enabled/,
+  );
+  assert.match(settingsKept(before, "{")!, /after don't read/);
+  // A file without the wrapper reads as the settings themselves.
+  assert.equal(settingsKept('{"a":1}', '{"a":1,"b":2}'), null);
+});
+
+await check(
+  "the summary names every cell, its time, and why one was left out",
+  () => {
+    const text = summary(
+      "nsis",
+      [
+        { cell: "now", ok: true, seconds: 61.4, said: ["0.99.0 runs"] },
+        { cell: "missing", ok: false, seconds: 3, said: ["FAILED: a | b"] },
+      ],
+      [{ cell: "at_terminate", why: "macOS only" }],
+    );
+    assert.match(text, /\| now \| ✅ \| 61 s \| 0\.99\.0 runs \|/);
+    assert.match(text, /\| missing \| ❌ \| 3 s \| FAILED: a \\\| b \|/);
+    assert.match(text, /\| at_terminate \| – \| \| macOS only \|/);
+  },
+);
+
+await check(
+  "the door: a command goes in whole, the answer of its process comes back",
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "update-try-run-test-"));
+    try {
+      const door = new Door(join(dir, "door"));
+      const state = join(door.dir, "state.jsonl");
+      // A stand-in for the app's door: takes each whole command, answers it
+      // as pid 7, and once as another process that must not count.
+      const standIn = setInterval(() => {
+        const inbox = join(door.dir, "in");
+        for (const name of readdirSync(inbox)
+          .filter((n) => n.endsWith(".cmd"))
+          .sort()) {
+          const command = readFileSync(join(inbox, name), "utf8");
+          rmSync(join(inbox, name));
+          appendFileSync(
+            state,
+            JSON.stringify({
+              kind: "done",
+              pid: 8,
+              at_ms: 1,
+              command,
+              ok: true,
+            }) + "\n",
+          );
+          appendFileSync(
+            state,
+            JSON.stringify({
+              kind: "done",
+              pid: 7,
+              at_ms: 2,
+              command,
+              ok: true,
+              answer: "started: true",
+            }) + "\n",
+          );
+          appendFileSync(
+            state,
+            JSON.stringify({
+              kind: "load",
+              pid: 7,
+              at_ms: 3,
+              load: { state: "loaded", when: "at_quit" },
+            }) + "\n",
+          );
+        }
+      }, 50);
+      try {
+        const answer = await door.send("load at_quit", 7);
+        assert.equal(answer.pid, 7);
+        assert.equal(answer.answer, "started: true");
+        const loaded = await door.load(
+          0,
+          7,
+          (l) => l.state === "loaded",
+          "loaded",
+          2000,
+        );
+        assert.equal(loaded.load?.when, "at_quit");
+        // A second command gets its own answer, not the first one's.
+        const second = await door.send("quit", 7);
+        assert.equal(second.command, "quit");
+        assert.ok(!existsSync(join(door.dir, "in", "0001.cmd")));
+        await assert.rejects(
+          door.started(0, "9.9.9", 300),
+          /no start of 9\.9\.9 within/,
+        );
+      } finally {
+        clearInterval(standIn);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+await check(
+  "a start says whether the version came back by itself, and from whom",
+  () => {
+    const line = (door?: string, parent_pid?: number) => ({
+      kind: "started" as const,
+      pid: 500,
+      at_ms: 1,
+      version: "0.99.0",
+      door,
+      parent_pid,
+    });
+    assert.equal(
+      cameBack(line("kept_file"), { pid: 1, name: "launchd" }),
+      "came back by itself (pid 500, parent launchd, pid 1), without our variables",
+    );
+    assert.equal(
+      cameBack(line("variables"), { pid: 42, name: "msiexec.exe" }),
+      "came back by itself (pid 500, parent msiexec.exe, pid 42), with our variables",
+    );
+    assert.equal(
+      cameBack(line("variables"), { pid: 42, name: null }),
+      "came back by itself (pid 500, parent pid 42, already ended), with our variables",
+    );
+    // A build from before the door kept its values says neither.
+    assert.equal(
+      cameBack(line(), null),
+      "came back by itself (pid 500, parent not known)",
+    );
+  },
+);
+
+await check(
+  "the updater's folders in the temporary folder are named with what they hold",
+  () => {
+    const listed = updaterFolders(
+      ["DanyWhere-0.99.0-updater-fvtBBa", "other", "danywhere-0.99.0.update"],
+      (name) => [{ name: `${name}.msi`, bytes: 3 * 1024 * 1024 }],
+    );
+    assert.deepEqual(listed, [
+      "DanyWhere-0.99.0-updater-fvtBBa (DanyWhere-0.99.0-updater-fvtBBa.msi, 3.0 MB)",
+    ]);
+    assert.deepEqual(
+      updaterFolders(["DanyWhere-0.99.0-updater-x"], () => []),
+      ["DanyWhere-0.99.0-updater-x (empty)"],
+    );
+  },
+);
+
+await check("an installer still at work is told by its command line", () => {
+  const lines = [
+    "C:\\Windows\\System32\\msiexec.exe /i C:\\Users\\r\\AppData\\Local\\Temp\\DanyWhere-0.99.0-updater-abc\\DanyWhere_0.99.0_x64_en-US.msi /passive",
+    "C:\\Users\\r\\AppData\\Local\\Temp\\DanyWhere-0.99.0-updater-def\\DanyWhere_0.99.0_x64-setup.exe /P /UPDATE",
+    "C:\\Windows\\system32\\msiexec.exe /V",
+    "C:\\Program Files\\DanyWhere\\danywhere.exe",
+  ];
+  assert.equal(installerRuns(lines), 2);
+  assert.equal(installerRuns(lines.slice(2)), 0);
+});
+
+await check("the end of a program's output, on few lines", () => {
+  assert.equal(tailOf("", 3), "(nothing)");
+  assert.equal(tailOf("a\n\nb\nc\nd\n", 2), "c / d");
+  assert.equal(tailOf("x".repeat(500), 1).length, 300);
+});
+
+// `reg query "HKCU\Software\yaccob\DanyWhere"` as Windows prints it.
+const regAfterNsis = [
+  "",
+  "HKEY_CURRENT_USER\\Software\\yaccob\\DanyWhere",
+  "    (Default)    REG_SZ    C:\\Users\\runneradmin\\AppData\\Local\\DanyWhere",
+  "    Installer Language    REG_SZ    1033",
+  "",
+].join("\r\n");
+const regAfterMsi = [
+  "",
+  "HKEY_CURRENT_USER\\Software\\yaccob\\DanyWhere",
+  "    (Default)    REG_SZ    C:\\Users\\runneradmin\\AppData\\Local\\DanyWhere",
+  "    InstallDir    REG_SZ    D:\\Apps\\DanyWhere\\",
+  "    Start Menu Shortcut    REG_DWORD    0x1",
+  "",
+].join("\r\n");
+
+await check(
+  "the MSI installs where the registry says, as Tauri's WiX template reads it",
+  () => {
+    // Its own value wins over the one the NSIS installer left.
+    assert.equal(msiInstallDir(regAfterMsi), "D:\\Apps\\DanyWhere\\");
+    // Only NSIS's: the MSI takes the NSIS copy's folder.
+    assert.equal(
+      msiInstallDir(regAfterNsis),
+      "C:\\Users\\runneradmin\\AppData\\Local\\DanyWhere",
+    );
+    // No key, or an empty default value: Program Files.
+    assert.equal(msiInstallDir(""), null);
+    assert.equal(
+      msiInstallDir(
+        "HKEY_CURRENT_USER\\Software\\yaccob\\DanyWhere\r\n    (Default)    REG_SZ    \r\n",
+      ),
+      null,
+    );
+    assert.equal(
+      msiProgram(regAfterNsis, "C:\\Program Files"),
+      "C:\\Users\\runneradmin\\AppData\\Local\\DanyWhere\\danywhere.exe",
+    );
+    assert.equal(
+      msiProgram(regAfterMsi, "C:\\Program Files"),
+      "D:\\Apps\\DanyWhere\\danywhere.exe",
+    );
+    assert.equal(
+      msiProgram("", "C:\\Program Files"),
+      "C:\\Program Files\\DanyWhere\\danywhere.exe",
+    );
+  },
+);
+
+await check(
+  "the manufacturer is the bundler's: the publisher, else the identifier's second part",
+  () => {
+    assert.equal(
+      manufacturerOf({ identifier: "com.yaccob.danywhere" }),
+      "yaccob",
+    );
+    assert.equal(
+      manufacturerOf({
+        identifier: "com.yaccob.danywhere",
+        bundle: { publisher: "Someone" },
+      }),
+      "Someone",
+    );
+    const conf = JSON.parse(
+      readFileSync(
+        join(import.meta.dir, "..", "src-tauri", "tauri.conf.json"),
+        "utf8",
+      ),
+    );
+    assert.equal(manufacturerOf(conf), "yaccob");
+  },
+);
+
+await check(
+  "a program that isn't there fails its cell, not the whole run",
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "update-try-start-"));
+    try {
+      const out = join(dir, "start.out");
+      assert.throws(
+        () => startProgram(join(dir, "missing", "danywhere.exe"), {}, out),
+        (error: unknown) =>
+          error instanceof Failed &&
+          /isn't there/.test((error as Error).message),
+      );
+      // There but not startable: the spawn's error lands in its output
+      // instead of ending this process.
+      const notAProgram = join(dir, "not-a-program");
+      writeFileSync(notAProgram, "just text");
+      chmodSync(notAProgram, 0o644);
+      startProgram(notAProgram, {}, out);
+      await Bun.sleep(300);
+      assert.match(readFileSync(out, "utf8"), /could not start/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+console.log(`update-try-run: ${passed} passed`);

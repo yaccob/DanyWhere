@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Aktualizacja niezainstalowana",
     "updateFailureReason": {
       "offline": "DanyWhere nie mógł połączyć się z serwerem aktualizacji. Czy ten komputer jest online?",
+      "stalled": "Pobieranie się zatrzymało: z serwera aktualizacji nie przyszło już nic więcej, więc nic nie zostało zainstalowane.",
       "server": "Nie udało się odczytać odpowiedzi serwera aktualizacji.",
       "platform": "Nowa wersja nie jest jeszcze dostępna dla tego systemu.",
       "signature": "Podpis pobranego pliku się nie zgadzał, więc nic nie zostało zainstalowane.",

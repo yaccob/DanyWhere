@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "更新未安装",
     "updateFailureReason": {
       "offline": "DanyWhere 无法连接更新服务器。这台电脑联网了吗？",
+      "stalled": "下载已停止：更新服务器没有再发送任何内容，因此没有安装任何东西。",
       "server": "无法读取更新服务器的回复。",
       "platform": "新版本暂不支持此系统。",
       "signature": "下载文件的签名不匹配，因此没有安装任何内容。",
