@@ -33,6 +33,10 @@ struct Windows {
     frame: isize,
     inner: isize,
     stop: mpsc::Sender<()>,
+    /// Holds the windows' thread, without answering anybody, until it is
+    /// let go of or for [`LONGEST_HOLD`] at most; says when the hold
+    /// began.
+    hold: mpsc::Sender<(mpsc::Sender<()>, mpsc::Receiver<()>)>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -99,6 +103,7 @@ fn open() -> Windows {
 fn open_with(to_front: bool) -> Windows {
     let (made, handles) = mpsc::channel();
     let (stop, stopped) = mpsc::channel::<()>();
+    let (hold, holds) = mpsc::channel::<(mpsc::Sender<()>, mpsc::Receiver<()>)>();
     let thread = std::thread::spawn(move || unsafe {
         LoadLibraryW(w!("Msftedit.dll")).expect("the rich edit control");
         let edit = window(w!("Edit"), WINDOW_STYLE(ES_MULTILINE as u32));
@@ -127,6 +132,10 @@ fn open_with(to_front: bool) -> Windows {
         .unwrap();
         let mut message = MSG::default();
         while stopped.try_recv().is_err() {
+            if let Ok((began, let_go)) = holds.try_recv() {
+                let _ = began.send(());
+                let _ = let_go.recv_timeout(LONGEST_HOLD);
+            }
             while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
                 let _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
@@ -145,7 +154,72 @@ fn open_with(to_front: bool) -> Windows {
         frame,
         inner,
         stop,
+        hold,
         thread: Some(thread),
+    }
+}
+
+impl Windows {
+    /// Holds the windows' thread from now on until the port, on this
+    /// thread, is about to ask a call that ran out of time once more, or
+    /// for [`LONGEST_HOLD`]: whatever the computer's load, the first call
+    /// into the windows runs out of time, and the call asked again finds
+    /// them answering, as a person's application that was busy for a
+    /// moment.
+    fn hold_until_asked_again(&self) -> HeldUp {
+        let (began, begun) = mpsc::channel();
+        let (let_go, held) = mpsc::channel();
+        self.hold.send((began, held)).expect("the windows' thread");
+        begun.recv().expect("the hold began");
+        LET_GO.with(|kept| *kept.borrow_mut() = Some(let_go));
+        HeldUp
+    }
+}
+
+/// The longest a hold lasts where nobody asks again: past the port's
+/// timeouts, so that a call asked once only runs out of time.
+const LONGEST_HOLD: Duration = Duration::from_secs(5);
+
+thread_local! {
+    /// What lets go of the windows this thread's test holds up.
+    static LET_GO: std::cell::RefCell<Option<mpsc::Sender<()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The port's call on this thread ran out of time and is about to be
+/// asked again: the windows held up are let go of first.
+pub(super) fn before_asking_again() {
+    if let Some(let_go) = LET_GO.with(|kept| kept.borrow_mut().take()) {
+        let _ = let_go.send(());
+    }
+}
+
+/// A hold of [`Windows::hold_until_asked_again`]; it ends where the test
+/// ends.
+struct HeldUp;
+
+impl Drop for HeldUp {
+    fn drop(&mut self) {
+        before_asking_again();
+    }
+}
+
+/// What the system says of the frame and its field: whether each is a
+/// window, visible, and the field's parent and top-level window.
+fn state_of(windows: &Windows) -> String {
+    use windows::Win32::UI::WindowsAndMessaging::{GetParent, IsWindow, IsWindowVisible};
+    let (frame, inner) = (hwnd(windows.frame), hwnd(windows.inner));
+    // SAFETY: Win32 reads of window handles, which may have gone.
+    unsafe {
+        format!(
+            "frame: window {} visible {}; field: window {} visible {}, parent is the frame {}, top-level is the frame {}",
+            IsWindow(Some(frame)).as_bool(),
+            IsWindowVisible(frame).as_bool(),
+            IsWindow(Some(inner)).as_bool(),
+            IsWindowVisible(inner).as_bool(),
+            GetParent(inner).is_ok_and(|parent| parent == frame),
+            GetAncestor(inner, GA_ROOT) == frame,
+        )
     }
 }
 
@@ -160,7 +234,9 @@ fn no_clipboard() -> Clipboard {
 fn an_edit_fields_selection_is_read_through_its_text_pattern_and_its_value() {
     let windows = open();
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
-    let edit = port.element_of(hwnd(windows.edit)).expect("the edit field");
+    let edit = port
+        .element_of(hwnd(windows.edit))
+        .unwrap_or_else(|why| panic!("the edit field: {why}"));
     assert!(!port.is_password(&edit));
     assert_eq!(
         port.text_selection(&edit),
@@ -181,7 +257,7 @@ fn a_rich_edit_fields_selection_is_read_through_its_text_pattern() {
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
     let rich = port
         .element_of(hwnd(windows.rich))
-        .expect("the rich edit field");
+        .unwrap_or_else(|why| panic!("the rich edit field: {why}"));
     assert!(!port.is_password(&rich));
     assert_eq!(
         port.text_selection(&rich),
@@ -195,7 +271,7 @@ fn a_password_field_says_so() {
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
     let password = port
         .element_of(hwnd(windows.password))
-        .expect("the password field");
+        .unwrap_or_else(|why| panic!("the password field: {why}"));
     assert!(port.is_password(&password));
 }
 
@@ -227,7 +303,7 @@ impl AutomationPort for Pinned<'_> {
     }
 
     fn focused(&self, front: &FrontWindow) -> Option<Element> {
-        let element = self.port.element_of(self.focus)?;
+        let element = self.port.element_of(self.focus).ok()?;
         self.port
             .in_window(&element.element, window_of(front))?
             .then_some(element)
@@ -333,7 +409,9 @@ fn the_rule_never_reads_a_password_field() {
 fn an_element_lies_in_its_own_top_level_window_only() {
     let windows = open();
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
-    let inner = port.element_of(hwnd(windows.inner)).expect("the field");
+    let inner = port
+        .element_of(hwnd(windows.inner))
+        .unwrap_or_else(|why| panic!("the field: {why}"));
     assert_eq!(
         port.in_window(&inner.element, hwnd(windows.frame)),
         Some(true)
@@ -342,7 +420,9 @@ fn an_element_lies_in_its_own_top_level_window_only() {
         port.in_window(&inner.element, hwnd(windows.rich)),
         Some(false)
     );
-    let rich = port.element_of(hwnd(windows.rich)).expect("the rich edit");
+    let rich = port
+        .element_of(hwnd(windows.rich))
+        .unwrap_or_else(|why| panic!("the rich edit: {why}"));
     assert_eq!(
         port.in_window(&rich.element, hwnd(windows.rich)),
         Some(true)
@@ -353,8 +433,17 @@ fn an_element_lies_in_its_own_top_level_window_only() {
 fn a_parent_counts_up_to_the_applications_window_only() {
     let windows = open();
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
-    let inner = port.element_of(hwnd(windows.inner)).expect("the field");
-    let frame = port.parent(&inner).expect("the window around it");
+    let inner = port
+        .element_of(hwnd(windows.inner))
+        .unwrap_or_else(|why| panic!("the field: {why}"));
+    let asked = Instant::now();
+    let frame = port.parent_of(&inner).unwrap_or_else(|miss| {
+        panic!(
+            "the window around it: {miss:?} after {} ms; {}",
+            asked.elapsed().as_millis(),
+            state_of(&windows)
+        )
+    });
     assert_eq!(
         port.in_window(&frame.element, hwnd(windows.frame)),
         Some(true)
@@ -412,4 +501,89 @@ fn the_processes_name_this_one_and_its_parent_and_are_listed_only_when_asked() {
     };
     assert!(parent_started <= started, "the parent started first");
     assert_eq!(frame_of(own), None, "no UWP app");
+}
+
+#[test]
+fn a_parent_comes_from_a_window_held_up_past_the_timeout() {
+    let windows = open();
+    let port = UiaPort::new(&no_clipboard).expect("UI Automation");
+    let inner = port
+        .element_of(hwnd(windows.inner))
+        .unwrap_or_else(|why| panic!("the field: {why}"));
+    let _held = windows.hold_until_asked_again();
+    let asked = Instant::now();
+    let frame = port.parent_of(&inner).unwrap_or_else(|miss| {
+        panic!(
+            "the window around it: {miss:?} after {} ms",
+            asked.elapsed().as_millis()
+        )
+    });
+    assert_eq!(
+        port.in_window(&frame.element, hwnd(windows.frame)),
+        Some(true)
+    );
+}
+
+#[test]
+fn a_field_held_up_past_the_timeout_is_read_and_no_password_field() {
+    let windows = open();
+    let port = UiaPort::new(&no_clipboard).expect("UI Automation");
+    let edit = port
+        .element_of(hwnd(windows.edit))
+        .unwrap_or_else(|why| panic!("the edit field: {why}"));
+    let held = windows.hold_until_asked_again();
+    assert!(
+        !port.is_password(&edit),
+        "a timeout made it a password field"
+    );
+    drop(held);
+    let _held = windows.hold_until_asked_again();
+    assert_eq!(
+        port.text_selection(&edit),
+        TextRead::Selected("lazy dog".into())
+    );
+}
+
+/// Ports made and let go of on many threads at once, as requests whose
+/// threads overlap (one left behind ends while the next begins): each that
+/// asks reaches the field and the window around it.
+#[test]
+fn ports_made_and_let_go_on_threads_at_once_each_reach_the_field() {
+    const ROUNDS: usize = 10;
+    const THREADS: usize = 12;
+    let windows = open();
+    let inner = windows.inner;
+    let mut missed = Vec::new();
+    for round in 0..ROUNDS {
+        let start = std::sync::Arc::new(std::sync::Barrier::new(THREADS));
+        let threads: Vec<_> = (0..THREADS)
+            .map(|at| {
+                let start = start.clone();
+                std::thread::spawn(move || -> Result<(), String> {
+                    start.wait();
+                    let port = UiaPort::new(&no_clipboard).ok_or("no port")?;
+                    // Every other one is let go of at once.
+                    if at % 2 == 1 {
+                        return Ok(());
+                    }
+                    let field = port.element_of(hwnd(inner))?;
+                    port.parent_of(&field)
+                        .map(|_| ())
+                        .map_err(|miss| format!("parent: {miss:?}"))
+                })
+            })
+            .collect();
+        for thread in threads {
+            if let Err(why) = thread.join().expect("a port's thread") {
+                missed.push(format!("round {round}: {why}"));
+            }
+        }
+    }
+    assert!(
+        missed.is_empty(),
+        "{} of {} missed: {}",
+        missed.len(),
+        ROUNDS * THREADS / 2,
+        missed.join("; ")
+    );
 }
