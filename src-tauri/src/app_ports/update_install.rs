@@ -13,7 +13,10 @@
 //! answer (`Updater::restore_update`, `Update::verify`) and installs it
 //! first where that asks for no password, once per version; else it waits
 //! as loaded. Each start lets go of what isn't newer than the running
-//! version and of what a cut-off write left (`PackageStore::tidy`).
+//! version and of what a cut-off write left (`PackageStore::tidy`), and,
+//! on a thread of its own, of the installer's folders the updater left in
+//! the system's temporary folder for this version or an earlier one
+//! (`leftovers`, by the core's `updates::leftovers`).
 //!
 //! Which Quit installs: the tray's Quit everywhere (`quit`, off the main
 //! thread); on macOS also ⌘Q, the app menu's Quit and the Dock's, which end
@@ -595,6 +598,7 @@ pub(crate) fn way() -> danywhere_core::updates::UpdateWay {
 /// new version and this never returns.
 pub(crate) fn at_start(app: &AppHandle) {
     let running = app.package_info().version.to_string();
+    leftovers::remove_in_background(app.package_info().name.clone(), running.clone());
     let store = PackageStore::new(store_dir(app));
     store.tidy(&running);
     let package = PluginPackage::new(app.clone(), PackageStore::new(store_dir(app)));
@@ -777,6 +781,8 @@ mod try_out {
         }
     }
 }
+
+mod leftovers;
 
 #[cfg(test)]
 mod tests;

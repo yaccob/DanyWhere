@@ -20,12 +20,15 @@
 //! - [`after_update`]: the news once after an update, for whoever didn't
 //!   read them before it;
 //! - [`install`]: loading an update while the person dictates on, and
-//!   installing it only after a dictation, or when DanyWhere quits.
+//!   installing it only after a dictation, or when DanyWhere quits;
+//! - [`leftovers`]: which of what an update left in the system's temporary
+//!   folder (the updater's installer on Windows) the new version removes.
 
 pub mod after_update;
 pub mod announce;
 pub mod checks;
 pub mod install;
+pub mod leftovers;
 pub mod notes;
 pub mod notice;
 pub mod shown;
