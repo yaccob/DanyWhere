@@ -8,6 +8,76 @@
     "/update_checks_enabled": {
       "now": "never",
       "why": "the switch \"Check for Updates\" became the choice update_checks: off is \"never\", on \"daily\" (settings::migrations)"
+    },
+    "/bindings/add_collected_context/default_binding": {
+      "now": "alt+shift+c",
+      "on": ["x11", "kde-wayland"],
+      "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): 0.11.0 brought the collected context's shortcuts without a combination on Linux, and a start that reads gives the factory combinations then (context_keys::migrate, give_later); the factory combination is the app's, the keys the person set stay"
+    },
+    "/bindings/add_collected_text/default_binding": {
+      "now": "alt+shift+x",
+      "on": ["x11", "kde-wayland"],
+      "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): 0.11.0 brought the collected context's shortcuts without a combination on Linux, and a start that reads gives the factory combinations then (context_keys::migrate, give_later); the factory combination is the app's, the keys the person set stay"
+    },
+    "/bindings/copy_last_transcript/default_binding": {
+      "now": "",
+      "on": ["x11", "kde-wayland"],
+      "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): 0.11.0 brought the collected context's shortcuts without a combination on Linux, and a start that reads gives the factory combinations then (context_keys::migrate, give_later); the factory combination is the app's, the keys the person set stay"
+    },
+    "/bindings/remove_newest_collected_context/default_binding": {
+      "now": "alt+shift+backspace",
+      "on": ["x11", "kde-wayland"],
+      "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): 0.11.0 brought the collected context's shortcuts without a combination on Linux, and a start that reads gives the factory combinations then (context_keys::migrate, give_later); the factory combination is the app's, the keys the person set stay"
     }
+  },
+  "factory": {
+    "/bindings/copy_last_transcript/current_binding": [
+      {
+        "now": "",
+        "on": ["x11", "kde-wayland"],
+        "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): a start that reads gives the factory combinations 0.11.0 left out on Linux (context_keys::migrate, give_later): \"End Without Inserting\" gives its factory Alt+Shift+C to \"Add to Context\""
+      },
+      {
+        "now": "alt+shift+c",
+        "on": ["gnome-wayland"],
+        "why": "GNOME's Wayland offers no primary selection to read (primary_selection::offered): the collected context's shortcuts have no combination there, and \"End Without Inserting\" keeps Alt+Shift+C, until a start in a session that reads (context_keys::migrate)"
+      }
+    ],
+    "/bindings/add_collected_context/current_binding": [
+      {
+        "now": "alt+shift+c",
+        "on": ["x11", "kde-wayland"],
+        "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): a start that reads gives the factory combinations 0.11.0 left out on Linux (context_keys::migrate, give_later): \"Add to Context\" takes the Alt+Shift+C of \"End Without Inserting\""
+      },
+      {
+        "now": "",
+        "on": ["gnome-wayland"],
+        "why": "GNOME's Wayland offers no primary selection to read (primary_selection::offered): the collected context's shortcuts have no combination there, and \"End Without Inserting\" keeps Alt+Shift+C, until a start in a session that reads (context_keys::migrate)"
+      }
+    ],
+    "/bindings/add_collected_text/current_binding": [
+      {
+        "now": "alt+shift+x",
+        "on": ["x11", "kde-wayland"],
+        "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): a start that reads gives the factory combinations 0.11.0 left out on Linux (context_keys::migrate, give_later): \"Add to Text\" gets Alt+Shift+X, which no other shortcut has"
+      },
+      {
+        "now": "",
+        "on": ["gnome-wayland"],
+        "why": "GNOME's Wayland offers no primary selection to read (primary_selection::offered): the collected context's shortcuts have no combination there, and \"End Without Inserting\" keeps Alt+Shift+C, until a start in a session that reads (context_keys::migrate)"
+      }
+    ],
+    "/bindings/remove_newest_collected_context/current_binding": [
+      {
+        "now": "alt+shift+backspace",
+        "on": ["x11", "kde-wayland"],
+        "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): a start that reads gives the factory combinations 0.11.0 left out on Linux (context_keys::migrate, give_later): \"Remove Last Piece\" gets Alt+Shift+Backspace, which no other shortcut has"
+      },
+      {
+        "now": "",
+        "on": ["gnome-wayland"],
+        "why": "GNOME's Wayland offers no primary selection to read (primary_selection::offered): the collected context's shortcuts have no combination there, and \"End Without Inserting\" keeps Alt+Shift+C, until a start in a session that reads (context_keys::migrate)"
+      }
+    ]
   }
 }

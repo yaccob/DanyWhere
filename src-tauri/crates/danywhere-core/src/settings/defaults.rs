@@ -737,6 +737,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_post_processing_choices: Vec::new(),
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         server_model_switch_due: default_server_model_switch_due(),
+        speech_models_chosen_by_person: std::collections::BTreeMap::new(),
         server_offer_seen: true,
         server_only_offer_seen: true,
         remove_models_on_server: false,

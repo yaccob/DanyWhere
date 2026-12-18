@@ -68,7 +68,9 @@
 //!   isn't reached, or doesn't answer within the limit, wasn't reached
 //!   ([`RunError::Unreachable`]), with whether the audio went out;
 //! - an ask of the link that finds the server unreachable ends the wait
-//!   ([`LOST_GRACE`] later): a server that takes the connection and never
+//!   ([`LOST_GRACE`] later), and so does one that finds it busy after a
+//!   piece of the dictation got no answer within its wait
+//!   ([`SharplightClient::piece_unanswered`]): a server that takes the connection and never
 //!   answers costs a dictation no more than its start's ask may take
 //!   ([`MODELS_LIMIT`], a sign-in's token included); where that ask was a
 //!   dictation's and found the server unreachable or busy, the link tells
@@ -469,6 +471,14 @@ struct Status {
     /// passed ([`SharplightClient::piece_refused`]). Never what shows where
     /// the next dictation goes.
     piece_fault: Option<(ServerDown, std::time::Instant)>,
+    /// A piece of a dictation got no answer within the wait for it alone
+    /// ([`SharplightClient::piece_unanswered`]): a server the link finds
+    /// busy then counts as away for the runs that wait for it, as one it
+    /// doesn't reach does ([`Status::given_up`]), since a busy server that
+    /// left the piece unanswered so far will hardly answer it soon. Until
+    /// a piece goes through or the next dictation begins
+    /// ([`SharplightClient::piece_taken`]).
+    piece_unanswered: bool,
     /// The names the server's model list gave last.
     listed: Vec<String>,
     /// Which model writes and shows which language, as far as the server
@@ -495,6 +505,7 @@ impl Status {
             for_use: false,
             reached_anew: false,
             piece_fault: None,
+            piece_unanswered: false,
             listed: Vec::new(),
             map: no_map(),
         }
@@ -533,6 +544,24 @@ impl Status {
     /// the server ends then, and a model it holds comes back here.
     fn unreachable(&self) -> bool {
         !self.set_aside && matches!(self.state, LinkState::Down(Down::Unreachable))
+    }
+
+    /// Why a run that waits for the server stops waiting now: the link
+    /// knows that the server isn't reached ([`unreachable`](Self::unreachable)),
+    /// or, after a piece of the dictation got no answer within its wait
+    /// (`piece_unanswered`), that it is busy, from an ask no dictation's
+    /// start set aside. `None` while the run waits on.
+    fn given_up(&self) -> Option<ServerDown> {
+        if self.unreachable() {
+            Some(ServerDown::Unreachable)
+        } else if self.piece_unanswered
+            && !self.set_aside
+            && matches!(self.state, LinkState::Down(Down::Busy))
+        {
+            Some(ServerDown::Busy)
+        } else {
+            None
+        }
     }
 
     /// Whether a run of a model whose files are here hands the server of
@@ -880,9 +909,25 @@ impl SharplightClient {
     /// ([`ServerLink::when_reached_again`]), which lets the model the piece
     /// handed back here go back to the server.
     fn piece_lost(&self) {
-        if !self.unreachable() {
+        if self.0.status.borrow().given_up().is_none() {
             self.about_to_use(Duration::ZERO);
         }
+    }
+
+    /// A piece of a dictation got no answer within the wait for it alone,
+    /// and goes on: the link asks as after a lost piece
+    /// ([`piece_lost`](Self::piece_lost)), and where it finds the server
+    /// busy, the runs that wait for it end as where it isn't reached
+    /// ([`until_given_up`](Self::until_given_up)). A server busy only for a
+    /// moment is no more away for it than for any dictation: until the
+    /// link's next ask that reaches it, and a model it handed back stays
+    /// here for a minute first (`BACK_AFTER_REFUSAL` of the transcription),
+    /// as after any busy server.
+    fn piece_unanswered(&self) {
+        self.0
+            .status
+            .send_if_modified(|status| !std::mem::replace(&mut status.piece_unanswered, true));
+        self.piece_lost();
     }
 
     /// The server, the sign-in or something in between refused a piece of
@@ -916,9 +961,10 @@ impl SharplightClient {
     /// The server wrote a piece, or another dictation begins: a refusal
     /// before it no longer says why.
     fn piece_taken(&self) {
-        self.0
-            .status
-            .send_if_modified(|status| status.piece_fault.take().is_some());
+        self.0.status.send_if_modified(|status| {
+            let unanswered = std::mem::take(&mut status.piece_unanswered);
+            status.piece_fault.take().is_some() || unanswered
+        });
     }
 
     /// Asks the server once more, for a run nothing else could take, and
@@ -956,18 +1002,24 @@ impl SharplightClient {
         looked.is_some_and(|at| self.0.clock.since(at) <= self.0.rhythm.look_span)
     }
 
-    /// Waits until the link knows that the server isn't reached, from an
-    /// ask whose failure no dictation's start set aside (at once where it
-    /// knows already), and [`LOST_GRACE`] after that: what waits for the
-    /// server stops waiting then.
-    fn until_unreachable(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+    /// Waits until the link knows that the server isn't reached, or that
+    /// it is busy after a piece went unanswered ([`Status::given_up`]),
+    /// from an ask whose failure no dictation's start set aside (at once
+    /// where it knows already), and [`LOST_GRACE`] after that: what waits
+    /// for the server stops waiting then. Gives which of the two it was.
+    fn until_given_up(&self) -> impl std::future::Future<Output = ServerDown> + Send + 'static {
         let mut status = self.0.status.subscribe();
         async move {
-            if status.wait_for(Status::unreachable).await.is_err() {
+            let away = status
+                .wait_for(|now| now.given_up().is_some())
+                .await
+                .map(|now| now.given_up().unwrap_or(ServerDown::Unreachable));
+            let Ok(away) = away else {
                 // The link went: nothing will answer.
-                std::future::pending::<()>().await;
-            }
+                return std::future::pending().await;
+            };
             tokio::time::sleep(LOST_GRACE).await;
+            away
         }
     }
 
@@ -998,7 +1050,8 @@ impl SharplightClient {
     }
 
     /// Whether the link knows now that the server isn't reached
-    /// ([`until_unreachable`](Self::until_unreachable)).
+    /// ([`until_given_up`](Self::until_given_up) waits for it, among
+    /// others).
     fn unreachable(&self) -> bool {
         self.0.status.borrow().unreachable()
     }
@@ -2170,7 +2223,9 @@ impl RunEngine for SharplightRuns {
         // dictation's start sent, say) ends the wait: the run needn't find
         // out by itself, which a server that takes the connection and never
         // answers would make it wait for its whole limit.
-        let lost = self.0.client.until_unreachable();
+        // So does one that finds it busy after the dictation's piece sent
+        // while it was spoken got no answer within its wait.
+        let lost = self.0.client.until_given_up();
         // The server, the sign-in or something in between said why the
         // piece isn't taken.
         let refused = Arc::new(Mutex::new(None));
@@ -2192,8 +2247,8 @@ impl RunEngine for SharplightRuns {
                         }))
                     }
                     _ = cancels.changed() => Err(RunError::Cancelled),
-                    _ = lost => Err(RunError::Unreachable {
-                        reason: "the link to the Sharplight server found it unreachable".to_string(),
+                    away = lost => Err(RunError::Unreachable {
+                        reason: found_away(away),
                         sent: !unsent.load(Ordering::SeqCst),
                     }),
                 }
@@ -2266,6 +2321,18 @@ impl RunEngine for SharplightRuns {
             longest,
             self.0.cancels.clone(),
         )))
+    }
+}
+
+/// Why a run that waited for the server stopped waiting
+/// ([`SharplightClient::until_given_up`]).
+fn found_away(away: ServerDown) -> String {
+    match away {
+        ServerDown::Busy => {
+            "the link to the Sharplight server found it busy while the piece went unanswered"
+                .to_string()
+        }
+        _ => "the link to the Sharplight server found it unreachable".to_string(),
     }
 }
 

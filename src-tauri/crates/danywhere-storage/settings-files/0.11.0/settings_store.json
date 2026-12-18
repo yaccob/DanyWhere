@@ -15,55 +15,76 @@
     "bindings": {
       "add_collected_context": {
         "current_binding": "ctrl+alt+shift+a",
-        "default_binding": "alt+shift+c",
+        "default_binding": "",
         "description": "Adds the selected text to the collected context.",
         "id": "add_collected_context",
         "name": "Add Selected Text"
       },
+      "add_collected_text": {
+        "current_binding": "ctrl+alt+shift+b",
+        "default_binding": "",
+        "description": "Adds the selected text to the text of the next dictation.",
+        "id": "add_collected_text",
+        "name": "Add to Text"
+      },
       "cancel": {
-        "current_binding": "ctrl+alt+shift+o",
+        "current_binding": "ctrl+alt+shift+r",
         "default_binding": "escape",
         "description": "Cancels the current recording.",
         "id": "cancel",
         "name": "Cancel"
       },
-      "copy_last_transcript": {
-        "current_binding": "ctrl+alt+shift+d",
+      "clear_collected_context": {
+        "current_binding": "ctrl+alt+shift+e",
         "default_binding": "",
+        "description": "Removes every piece of the context.",
+        "id": "clear_collected_context",
+        "name": "Clear Context"
+      },
+      "clear_collected_text": {
+        "current_binding": "ctrl+alt+shift+f",
+        "default_binding": "",
+        "description": "Removes every piece of the text.",
+        "id": "clear_collected_text",
+        "name": "Clear Text"
+      },
+      "copy_last_transcript": {
+        "current_binding": "ctrl+alt+shift+g",
+        "default_binding": "alt+shift+c",
         "description": "Puts the most recent transcript on the clipboard.",
         "id": "copy_last_transcript",
         "name": "End Without Inserting"
       },
       "cycle_profile": {
-        "current_binding": "ctrl+alt+shift+e",
+        "current_binding": "ctrl+alt+shift+h",
         "default_binding": "alt+shift+l",
         "description": "Switches to the next profile.",
         "id": "cycle_profile",
         "name": "Switch Profile"
       },
       "paste_last_transcript": {
-        "current_binding": "ctrl+alt+shift+f",
+        "current_binding": "ctrl+alt+shift+i",
         "default_binding": "alt+shift+v",
         "description": "Pastes the most recent transcript again.",
         "id": "paste_last_transcript",
         "name": "Paste Last Transcript"
       },
       "remove_all_collected_context": {
-        "current_binding": "ctrl+alt+shift+g",
+        "current_binding": "ctrl+alt+shift+j",
         "default_binding": "",
         "description": "Removes every piece of the collected context.",
         "id": "remove_all_collected_context",
         "name": "Remove All Pieces"
       },
       "remove_newest_collected_context": {
-        "current_binding": "ctrl+alt+shift+h",
-        "default_binding": "alt+shift+backspace",
+        "current_binding": "ctrl+alt+shift+k",
+        "default_binding": "",
         "description": "Removes the newest piece of the collected context.",
         "id": "remove_newest_collected_context",
         "name": "Remove Newest Piece"
       },
       "toggle_profile_auto": {
-        "current_binding": "ctrl+alt+shift+i",
+        "current_binding": "ctrl+alt+shift+m",
         "default_binding": "alt+shift+a",
         "description": "Turns choosing the profile by application on or off.",
         "id": "toggle_profile_auto",
@@ -93,7 +114,7 @@
       "audio_feedback_volume": 0.5,
       "bindings": {
         "cancel": {
-          "current_binding": "ctrl+alt+shift+o",
+          "current_binding": "ctrl+alt+shift+r",
           "default_binding": "escape",
           "description": "Cancels the current recording.",
           "id": "cancel",
@@ -145,7 +166,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+alt+shift+p"
+          "shortcut": "ctrl+alt+shift+t"
         }
       ],
       "external_script_path": "/opt/example/insert-text.sh",
@@ -159,7 +180,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+alt+shift+r"
+          "shortcut": "ctrl+alt+shift+w"
         },
         {
           "append_text": " example1",
@@ -169,7 +190,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+alt+shift+t"
+          "shortcut": "ctrl+alt+shift+x"
         }
       ],
       "instruction_keys": [
@@ -181,7 +202,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+alt+shift+u"
+          "shortcut": "ctrl+alt+shift+y"
         }
       ],
       "language_detection": "always",
@@ -364,7 +385,7 @@
       "start_keys": [
         {
           "id": "start",
-          "shortcut": "ctrl+alt+shift+q"
+          "shortcut": "ctrl+alt+shift+u"
         }
       ],
       "translate_to_english": true,
@@ -423,7 +444,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+alt+shift+p"
+        "shortcut": "ctrl+alt+shift+t"
       }
     ],
     "experimental_enabled": true,
@@ -443,7 +464,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+alt+shift+r"
+        "shortcut": "ctrl+alt+shift+w"
       },
       {
         "append_text": " example1",
@@ -453,7 +474,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+alt+shift+t"
+        "shortcut": "ctrl+alt+shift+x"
       }
     ],
     "hold_threshold_ms": 450,
@@ -468,7 +489,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+alt+shift+u"
+        "shortcut": "ctrl+alt+shift+y"
       }
     ],
     "keyboard_implementation": "handy_keys",
@@ -745,7 +766,7 @@
           "audio_feedback_volume": 0.25,
           "bindings": {
             "cancel": {
-              "current_binding": "ctrl+alt+shift+o",
+              "current_binding": "ctrl+alt+shift+r",
               "default_binding": "escape",
               "description": "Cancels the current recording.",
               "id": "cancel",
@@ -797,7 +818,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+p"
+              "shortcut": "ctrl+alt+shift+t"
             }
           ],
           "external_script_path": "/opt/example/insert-text.sh",
@@ -811,7 +832,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+r"
+              "shortcut": "ctrl+alt+shift+w"
             },
             {
               "append_text": " example1",
@@ -821,7 +842,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+t"
+              "shortcut": "ctrl+alt+shift+x"
             }
           ],
           "instruction_keys": [
@@ -833,7 +854,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+u"
+              "shortcut": "ctrl+alt+shift+y"
             }
           ],
           "language_detection": "always",
@@ -1016,7 +1037,7 @@
           "start_keys": [
             {
               "id": "start",
-              "shortcut": "ctrl+alt+shift+q"
+              "shortcut": "ctrl+alt+shift+u"
             }
           ],
           "translate_to_english": true,
@@ -1078,7 +1099,7 @@
           "audio_feedback_volume": 0.5,
           "bindings": {
             "cancel": {
-              "current_binding": "ctrl+alt+shift+o",
+              "current_binding": "ctrl+alt+shift+r",
               "default_binding": "escape",
               "description": "Cancels the current recording.",
               "id": "cancel",
@@ -1130,7 +1151,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+p"
+              "shortcut": "ctrl+alt+shift+t"
             }
           ],
           "external_script_path": "/opt/example/insert-text.sh",
@@ -1144,7 +1165,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+r"
+              "shortcut": "ctrl+alt+shift+w"
             },
             {
               "append_text": " example1",
@@ -1154,7 +1175,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+t"
+              "shortcut": "ctrl+alt+shift+x"
             }
           ],
           "instruction_keys": [
@@ -1166,7 +1187,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+u"
+              "shortcut": "ctrl+alt+shift+y"
             }
           ],
           "language_detection": "always",
@@ -1349,7 +1370,7 @@
           "start_keys": [
             {
               "id": "start",
-              "shortcut": "ctrl+alt+shift+q"
+              "shortcut": "ctrl+alt+shift+u"
             }
           ],
           "translate_to_english": true,
@@ -1424,7 +1445,7 @@
     "start_keys": [
       {
         "id": "start",
-        "shortcut": "ctrl+alt+shift+q"
+        "shortcut": "ctrl+alt+shift+u"
       }
     ],
     "theme": "light",

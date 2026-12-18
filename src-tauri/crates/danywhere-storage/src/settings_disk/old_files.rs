@@ -2,7 +2,9 @@
 //! settings model since 0.8.0, each made by its version's own code; its
 //! README says how), opened as the app opens its file at the start: the
 //! file through [`SettingsDisk`], the settings through the core's
-//! `settings::load`, on Linux, as they were made.
+//! `settings::load`, on Linux as they were made, in each of three sessions
+//! (X11, KDE's and GNOME's Wayland, [`Session`]) in a process of its own,
+//! whichever system the tests run on.
 //!
 //! Every value of an old file must be where it was, with the value it had,
 //! unless the file's `today.json` says otherwise: `moved` (old path → the
@@ -21,7 +23,6 @@ mod model;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Once;
 
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::settings::testing::MemoryFile;
@@ -38,20 +39,100 @@ fn files_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("settings-files")
 }
 
-/// The settings as the files were made: on Linux, without a locale.
-fn on_linux() {
-    static FACTS: Once = Once::new();
-    FACTS.call_once(|| {
-        settings::set_system_facts(SystemFacts {
+/// A Linux session the files are started in, as the app's start finds it
+/// (`setup` in `src-tauri/src/lib.rs`): the files were made on Linux, and
+/// what a start does with their keys depends on whether the session lets
+/// a request read the primary selection (`context_keys::migrate`), and the
+/// factory overlay on the layer shell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Session {
+    /// X11: reads the primary selection, no layer shell.
+    X11,
+    /// KDE on Wayland: reads it through data-control, with the layer shell.
+    KdeWayland,
+    /// GNOME on Wayland: offers no primary selection to a program in the
+    /// background (`primary_selection::offered` is false), no layer shell.
+    GnomeWayland,
+}
+
+impl Session {
+    const ALL: [Session; 3] = [Session::X11, Session::KdeWayland, Session::GnomeWayland];
+
+    /// Its name in `today.json`'s `on` and in the messages.
+    fn name(self) -> &'static str {
+        match self {
+            Session::X11 => "x11",
+            Session::KdeWayland => "kde-wayland",
+            Session::GnomeWayland => "gnome-wayland",
+        }
+    }
+
+    fn named(name: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|session| session.name() == name)
+            .unwrap_or_else(|| panic!("{SESSION_VAR} names no session: {name}"))
+    }
+
+    /// The facts the app's start hands the settings there, without a
+    /// locale or languages.
+    fn facts(self) -> SystemFacts {
+        SystemFacts {
             platform: Some(KeyPlatform::Linux),
+            overlay_layer_shell: self == Session::KdeWayland,
+            selection_on_request: Some(self != Session::GnomeWayland),
             ..SystemFacts::default()
-        })
-    });
-    assert_eq!(
-        settings::system_platform(),
-        KeyPlatform::Linux,
-        "another test handed the settings other facts first"
-    );
+        }
+    }
+}
+
+/// The variable that tells a test run as a child which session it plays.
+const SESSION_VAR: &str = "DANYWHERE_OLD_FILES_SESSION";
+
+/// Runs `body` as a start in each [`Session`]. The settings take the
+/// system's facts once per process, so each session runs `test` (this
+/// module's test of that name) again in a process of its own, this test
+/// binary started with [`SESSION_VAR`]; the child runs `body`, and a child
+/// that fails fails the test with its output.
+fn in_each_session(test: &str, body: impl FnOnce(Session)) {
+    if let Ok(name) = std::env::var(SESSION_VAR) {
+        let session = Session::named(&name);
+        settings::set_system_facts(session.facts());
+        assert_eq!(
+            settings::system_platform(),
+            KeyPlatform::Linux,
+            "another test handed the settings other facts first"
+        );
+        body(session);
+        return;
+    }
+    // The module's path without the crate's name, as the test harness
+    // names a test.
+    let module = module_path!().split_once("::").unwrap().1;
+    let exact = format!("{module}::{test}");
+    let mut failed = Vec::new();
+    for session in Session::ALL {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([exact.as_str(), "--exact", "--nocapture", "--test-threads=1"])
+            .env(SESSION_VAR, session.name())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if !output.status.success() {
+            failed.push(format!(
+                "as a start on Linux in {}:\n{stdout}{}",
+                session.name(),
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        } else {
+            assert!(
+                stdout.contains("1 passed"),
+                "{}: the child ran no test {exact}:\n{stdout}",
+                session.name()
+            );
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
 /// One old file: the version that made it and its folder.
@@ -70,8 +151,8 @@ impl OldFile {
         self.json(FILE_NAME)["settings"].clone()
     }
 
-    fn today(&self) -> Expected {
-        Expected::read(&self.dir.join("today.json"))
+    fn today(&self, session: Session) -> Expected {
+        Expected::read(&self.dir.join("today.json"), session)
     }
 
     /// The file in a folder of its own, as the app finds it.
@@ -184,17 +265,23 @@ fn below<'a>(pattern: &str, path: &'a str) -> Option<&'a str> {
     Some(rest)
 }
 
-/// A file's `today.json`.
+/// A file's `today.json`, for the start in one [`Session`].
 #[derive(Default)]
 struct Expected {
     moved: BTreeMap<String, String>,
+    /// The value today and why, of the entries for this session (`on`
+    /// names the sessions an entry holds in; without it, all of them).
     changed: BTreeMap<String, (Value, String)>,
     gone: BTreeMap<String, String>,
     salvaged: Option<String>,
+    /// What a start makes of the keys of the whole app's shortcuts of the
+    /// version's factory installation (`defaults.json`), as `changed` says
+    /// it, also for a shortcut the version didn't have yet.
+    factory: BTreeMap<String, (Value, String)>,
 }
 
 impl Expected {
-    fn read(path: &Path) -> Self {
+    fn read(path: &Path, session: Session) -> Self {
         if !path.exists() {
             return Self::default();
         }
@@ -209,24 +296,50 @@ impl Expected {
                 })
                 .unwrap_or_default()
         };
-        let changed = json
-            .get("changed")
-            .and_then(Value::as_object)
-            .map(|map| {
-                map.iter()
-                    .map(|(k, v)| {
-                        let why = v["why"].as_str().unwrap_or_default().to_string();
-                        assert!(!why.is_empty(), "{}: {k} says no why", path.display());
-                        (k.clone(), (v["now"].clone(), why))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        // An entry is `{now, why, on}`, or a list of them for a value that
+        // differs by session; `on` names the sessions it holds in (without
+        // it, all of them).
+        let holds_here = |k: &str, variant: &Value| -> bool {
+            let Some(on) = variant.get("on") else {
+                return true;
+            };
+            on.as_array()
+                .unwrap_or_else(|| panic!("{}: {k}'s on is no list", path.display()))
+                .iter()
+                .any(|name| Session::named(name.as_str().unwrap_or_default()) == session)
+        };
+        let values = |key: &str| -> BTreeMap<String, (Value, String)> {
+            let Some(map) = json.get(key).and_then(Value::as_object) else {
+                return BTreeMap::new();
+            };
+            let mut out = BTreeMap::new();
+            for (k, v) in map {
+                let variants = match v.as_array() {
+                    Some(list) => list.clone(),
+                    None => vec![v.clone()],
+                };
+                let mut here = variants.iter().filter(|variant| holds_here(k, variant));
+                let Some(variant) = here.next() else {
+                    continue;
+                };
+                assert!(
+                    here.next().is_none(),
+                    "{}: {k} names {} twice",
+                    path.display(),
+                    session.name()
+                );
+                let why = variant["why"].as_str().unwrap_or_default().to_string();
+                assert!(!why.is_empty(), "{}: {k} says no why", path.display());
+                out.insert(k.clone(), (variant["now"].clone(), why));
+            }
+            out
+        };
         let expected = Self {
             moved: texts("moved"),
-            changed,
+            changed: values("changed"),
             gone: texts("gone"),
             salvaged: json["salvaged"].as_str().map(str::to_string),
+            factory: values("factory"),
         };
         for (p, why) in &expected.gone {
             assert!(!why.is_empty(), "{}: {p} says no why", path.display());
@@ -252,9 +365,13 @@ fn open(path: &Path) -> (SettingsDisk, AppSettings) {
 
 /// What differs between what `file` held and what is stored after the
 /// app opened it, against its `today.json`.
-fn differences(file: &OldFile, defaults: &BTreeMap<String, Value>) -> Vec<String> {
+fn differences(
+    file: &OldFile,
+    defaults: &BTreeMap<String, Value>,
+    session: Session,
+) -> Vec<String> {
     let version = &file.version;
-    let expected = file.today();
+    let expected = file.today(session);
     let old = file.settings();
     let mut found = Vec::new();
 
@@ -334,17 +451,21 @@ fn differences(file: &OldFile, defaults: &BTreeMap<String, Value>) -> Vec<String
 
 #[test]
 fn every_value_of_an_old_file_is_where_today_json_says() {
-    on_linux();
-    let defaults = todays_defaults();
-    let found: Vec<String> = old_files()
-        .iter()
-        .flat_map(|file| differences(file, &defaults))
-        .collect();
-    assert!(
-        found.is_empty(),
-        "{} values of the old settings files are not where they should be:\n{}",
-        found.len(),
-        found.join("\n")
+    in_each_session(
+        "every_value_of_an_old_file_is_where_today_json_says",
+        |session| {
+            let defaults = todays_defaults();
+            let found: Vec<String> = old_files()
+                .iter()
+                .flat_map(|file| differences(file, &defaults, session))
+                .collect();
+            assert!(
+                found.is_empty(),
+                "{} values of the old settings files are not where they should be:\n{}",
+                found.len(),
+                found.join("\n")
+            );
+        },
     );
 }
 
@@ -457,48 +578,52 @@ fn no_old_file_holds_anything_real() {
 
 #[test]
 fn what_the_app_writes_after_an_old_file_reads_the_same_again() {
-    on_linux();
-    for file in old_files() {
-        let version = &file.version;
-        let (dir, path) = file.copied();
-        let (first, _) = open(&path);
-        first.finish().unwrap();
-        let written = first.read().unwrap();
-        drop(first);
+    in_each_session(
+        "what_the_app_writes_after_an_old_file_reads_the_same_again",
+        |_session| {
+            for file in old_files() {
+                let version = &file.version;
+                let (dir, path) = file.copied();
+                let (first, _) = open(&path);
+                first.finish().unwrap();
+                let written = first.read().unwrap();
+                drop(first);
 
-        let again = SettingsDisk::open(&path);
-        assert_eq!(again.opened(), &Opened::Read, "{version}: read again");
-        let stored = again.read().unwrap();
-        assert_eq!(
-            stored, written,
-            "{version}: the file holds what was written"
-        );
-        if let Err(error) = serde_json::from_value::<AppSettings>(stored.clone()) {
-            panic!("{version}: what the app wrote is salvaged when read again: {error}");
-        }
-        let _ = settings::load(&again);
-        let after = again.read().unwrap();
-        let changed: Vec<String> = {
-            let (a, b) = (leaves(&stored), leaves(&after));
-            a.keys()
-                .chain(b.keys())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .filter(|k| a.get(*k) != b.get(*k))
-                .cloned()
-                .collect()
-        };
-        assert!(
-            changed.is_empty(),
-            "{version}: opened again, the settings change at {changed:?}"
-        );
-        let names: Vec<String> = std::fs::read_dir(dir.path())
-            .unwrap()
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .filter(|name| name != FILE_NAME && name != "settings-backups")
-            .collect();
-        assert!(names.is_empty(), "{version}: set aside: {names:?}");
-    }
+                let again = SettingsDisk::open(&path);
+                assert_eq!(again.opened(), &Opened::Read, "{version}: read again");
+                let stored = again.read().unwrap();
+                assert_eq!(
+                    stored, written,
+                    "{version}: the file holds what was written"
+                );
+                if let Err(error) = serde_json::from_value::<AppSettings>(stored.clone()) {
+                    panic!("{version}: what the app wrote is salvaged when read again: {error}");
+                }
+                let _ = settings::load(&again);
+                let after = again.read().unwrap();
+                let changed: Vec<String> = {
+                    let (a, b) = (leaves(&stored), leaves(&after));
+                    a.keys()
+                        .chain(b.keys())
+                        .collect::<BTreeSet<_>>()
+                        .into_iter()
+                        .filter(|k| a.get(*k) != b.get(*k))
+                        .cloned()
+                        .collect()
+                };
+                assert!(
+                    changed.is_empty(),
+                    "{version}: opened again, the settings change at {changed:?}"
+                );
+                let names: Vec<String> = std::fs::read_dir(dir.path())
+                    .unwrap()
+                    .filter_map(|e| e.ok()?.file_name().into_string().ok())
+                    .filter(|name| name != FILE_NAME && name != "settings-backups")
+                    .collect();
+                assert!(names.is_empty(), "{version}: set aside: {names:?}");
+            }
+        },
+    );
 }
 
 /// An older version opens what this one writes: every value it wrote that
@@ -508,33 +633,34 @@ fn what_the_app_writes_after_an_old_file_reads_the_same_again() {
 /// one added is unknown to it, which serde passes over.
 #[test]
 fn an_older_version_reads_what_this_one_writes() {
-    on_linux();
-    let kind = |value: &Value| match value {
-        Value::Null => "null",
-        Value::Bool(_) => "bool",
-        Value::Number(_) => "number",
-        Value::String(_) => "string",
-        Value::Array(_) => "array",
-        Value::Object(_) => "object",
-    };
-    for file in old_files() {
-        let version = &file.version;
-        let old = file.settings();
-        let (_dir, path) = file.copied();
-        let (disk, _) = open(&path);
-        disk.finish().unwrap();
-        let written = disk.read().unwrap();
-        let mut differ = Vec::new();
-        for (key, was) in old.as_object().unwrap() {
-            let Some(now) = written.get(key) else {
-                continue;
-            };
-            if !was.is_null() && !now.is_null() && kind(was) != kind(now) {
-                differ.push(format!("{key}: {} is now {}", kind(was), kind(now)));
+    in_each_session("an_older_version_reads_what_this_one_writes", |_session| {
+        let kind = |value: &Value| match value {
+            Value::Null => "null",
+            Value::Bool(_) => "bool",
+            Value::Number(_) => "number",
+            Value::String(_) => "string",
+            Value::Array(_) => "array",
+            Value::Object(_) => "object",
+        };
+        for file in old_files() {
+            let version = &file.version;
+            let old = file.settings();
+            let (_dir, path) = file.copied();
+            let (disk, _) = open(&path);
+            disk.finish().unwrap();
+            let written = disk.read().unwrap();
+            let mut differ = Vec::new();
+            for (key, was) in old.as_object().unwrap() {
+                let Some(now) = written.get(key) else {
+                    continue;
+                };
+                if !was.is_null() && !now.is_null() && kind(was) != kind(now) {
+                    differ.push(format!("{key}: {} is now {}", kind(was), kind(now)));
+                }
             }
+            assert!(differ.is_empty(), "{version}: {differ:?}");
         }
-        assert!(differ.is_empty(), "{version}: {differ:?}");
-    }
+    });
 }
 
 /// The shortcut lists of a layer of `settings` (the flat values, the
@@ -597,24 +723,103 @@ fn key_lists(settings: &Value, like: &Value) -> BTreeMap<String, Value> {
 /// version's file).
 #[test]
 fn an_older_installation_keeps_its_shortcuts() {
-    on_linux();
-    for file in old_files() {
-        for name in ["defaults.json", FILE_NAME] {
-            let at = format!("{} {name}", file.version);
-            let old = file.json(name)["settings"].clone();
-            let dir = TempDir::new().unwrap();
-            let path = dir.path().join(FILE_NAME);
-            std::fs::copy(file.dir.join(name), &path).unwrap();
-            let (disk, _) = open(&path);
-            disk.finish().unwrap();
-            let opened = disk.read().unwrap();
-            assert_eq!(
-                key_lists(&opened, &old),
-                key_lists(&old, &old),
-                "{at}: its shortcuts changed"
-            );
+    in_each_session("an_older_installation_keeps_its_shortcuts", |_session| {
+        for file in old_files() {
+            for name in ["defaults.json", FILE_NAME] {
+                let at = format!("{} {name}", file.version);
+                let old = file.json(name)["settings"].clone();
+                let dir = TempDir::new().unwrap();
+                let path = dir.path().join(FILE_NAME);
+                std::fs::copy(file.dir.join(name), &path).unwrap();
+                let (disk, _) = open(&path);
+                disk.finish().unwrap();
+                let opened = disk.read().unwrap();
+                assert_eq!(
+                    key_lists(&opened, &old),
+                    key_lists(&old, &old),
+                    "{at}: its shortcuts changed"
+                );
+            }
         }
-    }
+    });
+}
+
+/// The keys of the whole app's shortcuts (`bindings`, the flat values) of
+/// `settings`, by their paths.
+fn app_keys(settings: &Value) -> BTreeMap<String, Value> {
+    leaves(settings)
+        .into_iter()
+        .filter(|(path, _)| path.starts_with("/bindings/") && path.ends_with("/current_binding"))
+        .collect()
+}
+
+/// An installation of every version keeps the keys of the whole app's
+/// shortcuts ("Paste Last Transcript", "Add to Context", …), the factory's
+/// (the version's `defaults.json`) and its own (the version's file), unless
+/// the folder's `today.json` moves the shortcut, says why it is gone or
+/// names what the start in this session makes of it: `factory` for the
+/// factory installation's keys, `changed` for the file's. A later
+/// version's factory keys, which differ by system and session, take no
+/// key's place that `today.json` doesn't name; and what `factory` names
+/// is so, also for a shortcut the version didn't have.
+#[test]
+fn an_older_installation_keeps_its_app_keys() {
+    in_each_session("an_older_installation_keeps_its_app_keys", |session| {
+        let mut found = Vec::new();
+        for file in old_files() {
+            let expected = file.today(session);
+            for name in ["defaults.json", FILE_NAME] {
+                let at = format!("{} {name}", file.version);
+                let named = if name == FILE_NAME {
+                    &expected.changed
+                } else {
+                    &expected.factory
+                };
+                let old = app_keys(&file.json(name)["settings"]);
+                assert!(!old.is_empty(), "{at}: holds no app keys");
+                let dir = TempDir::new().unwrap();
+                let path = dir.path().join(FILE_NAME);
+                std::fs::copy(file.dir.join(name), &path).unwrap();
+                let (disk, _) = open(&path);
+                disk.finish().unwrap();
+                let now = app_keys(&disk.read().unwrap());
+                for (path, was) in old {
+                    if expected.gone.keys().any(|p| below(p, &path).is_some()) {
+                        continue;
+                    }
+                    let target = expected
+                        .moved
+                        .iter()
+                        .find_map(|(from, to)| below(from, &path).map(|rest| format!("{to}{rest}")))
+                        .unwrap_or_else(|| path.clone());
+                    if named.contains_key(&target) {
+                        continue;
+                    }
+                    let is = now.get(&target);
+                    if is != Some(&was) {
+                        found.push(format!("{at}: {target} was {was}, is now {is:?}"));
+                    }
+                }
+                for (target, (want, why)) in named {
+                    if !target.starts_with("/bindings/") || !target.ends_with("/current_binding") {
+                        continue;
+                    }
+                    let is = now.get(target);
+                    if is != Some(want) {
+                        found.push(format!(
+                            "{at}: {target} is now {is:?}, should be {want} ({why})"
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "{} app keys of older installations are not as today.json says:\n{}",
+            found.len(),
+            found.join("\n")
+        );
+    });
 }
 
 #[test]

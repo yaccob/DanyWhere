@@ -352,6 +352,18 @@ pub struct AppSettings {
     /// model the server writes, or chose a model themselves.
     #[serde(default = "default_server_model_switch_due")]
     pub server_model_switch_due: bool,
+    /// DanyWhere: the speech model the person chose themselves (the page
+    /// Models, the tray, the page Server) in each layer, by the id the app
+    /// knows it under: the defaults under `profiles::DEFAULT_PROFILE_ID`,
+    /// each profile under its id. Empty where nobody knows (a store from
+    /// before there was one, or nothing chosen by hand yet). While the
+    /// model in use is the one noted for the layer it comes from and a
+    /// Sharplight server offers it, the app doesn't replace it, even where
+    /// the server lacks one of the person's languages with it
+    /// (`server_model_choice::model_to_choose`). A model the app chose by
+    /// itself never lands here.
+    #[serde(default)]
+    pub speech_models_chosen_by_person: std::collections::BTreeMap<String, String>,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's

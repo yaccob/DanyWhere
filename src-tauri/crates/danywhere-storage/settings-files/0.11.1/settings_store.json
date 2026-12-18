@@ -1438,6 +1438,11 @@
     "show_tray_icon": false,
     "show_whats_new_on_update": false,
     "sound_theme": "custom",
+    "speech_models_chosen_by_person": {
+      "default": "whisper-large-v3-turbo",
+      "profile_1795300000001": "parakeet-tdt-0.6b-v3",
+      "profile_1795300000002": "whisper-small"
+    },
     "spoken_languages": [
       "de",
       "en"

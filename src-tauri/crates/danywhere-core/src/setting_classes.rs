@@ -84,6 +84,10 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // DanyWhere: whether the switch to a Sharplight server's speech model is
     // due (`server_model_choice`); no control of its own.
     ("server_model_switch_due", AppPage::Server),
+    // DanyWhere: the speech model the person chose by hand in each layer,
+    // which the server's choice leaves alone (`server_model_choice`); no
+    // control of its own.
+    ("speech_models_chosen_by_person", AppPage::Server),
     // DanyWhere: the one-time offer to dictate on DanyWhere's server, and
     // its box to delete the models downloaded here (`server_offer`).
     ("server_offer_seen", AppPage::Server),

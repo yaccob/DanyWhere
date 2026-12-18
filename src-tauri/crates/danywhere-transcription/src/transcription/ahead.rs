@@ -22,7 +22,8 @@
 //!   piece sent whole, which counts at once. Where the wait for it alone
 //!   ends, the link asks whether the server is still there
 //!   ([`RunAhead::when_unanswered`]): a line that died ends both runs once
-//!   it finds the server away, and costs no more than before.
+//!   it finds the server away, and costs no more than before; so does a
+//!   server it finds busy then, which for this dictation counts as away.
 //!
 //! [`RunEngine::begin_run`]: danywhere_core::recognition::RunEngine::begin_run
 //! [`RunAhead::when_unanswered`]: danywhere_core::recognition::RunAhead::when_unanswered
@@ -134,7 +135,8 @@ impl TranscriptionManager {
     /// answer within [`answer_within`], the piece goes out whole beside it,
     /// for a line that died, and whichever text comes first counts: an
     /// answer that is only slow is taken as soon as it comes. The link asks
-    /// then whether the server is there, and both runs end where it isn't.
+    /// then whether the server is there, and both runs end where it isn't
+    /// or is busy.
     /// A failure of the piece sent whole counts at once and ends the other,
     /// as before.
     pub(super) fn ask_server(
@@ -184,7 +186,8 @@ impl TranscriptionManager {
                      text counts",
                     wait.as_millis()
                 );
-                // A line that died: the link finds out, and ends both runs.
+                // A line that died, or a busy server: the link finds out,
+                // and ends both runs.
                 unanswered();
             }
         }
