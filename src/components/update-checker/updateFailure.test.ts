@@ -70,6 +70,7 @@ if (failed > 0) process.exit(1);
 import { installFailure } from "./updateFailure";
 const installReasons: [Parameters<typeof installFailure>[0], string][] = [
   ["offline", "offline"],
+  ["stalled", "stalled"],
   ["server", "server"],
   ["platform", "platform"],
   ["signature", "signature"],

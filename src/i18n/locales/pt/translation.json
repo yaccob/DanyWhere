@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Atualização não instalada",
     "updateFailureReason": {
       "offline": "O DanyWhere não conseguiu acessar o servidor de atualizações. Este computador está conectado?",
+      "stalled": "O download parou: não chegou mais nada do servidor de atualizações, por isso nada foi instalado.",
       "server": "Não foi possível ler a resposta do servidor de atualizações.",
       "platform": "A nova versão ainda não está disponível para este sistema.",
       "signature": "A assinatura do download não confere, então nada foi instalado.",

@@ -1,0 +1,326 @@
+name: "Update try-out"
+
+# An update for real, from a version with the updater that announces itself to
+# a newer one, on macOS, Windows and Linux, without a click and without a
+# release: each job builds two debug packages of this commit that differ only
+# in their version (scripts/ci/update-try-build.sh), serves the newer one on
+# 127.0.0.1 with a key made in the run, and drives the installed older one
+# through the door only a debug build has (scripts/update-try-run.ts,
+# src-tauri/src/app_ports/update_install/drive.rs). Each cell of the table
+# (at once, at the Quit, at the next start, cut off and again, and the
+# failures) is a cell of scripts/update-try-run.ts, which prints one line per
+# cell with its time; the job's summary has the table, and the logs and the
+# door's lines are kept as the run's artifact.
+#
+# It knows no secret: the key that signs the newer package is made in the run
+# and ends with it, and the real update file, the release `stable` and every
+# release stay untouched. Of the releases it reads only the public packages of
+# 0.11.0 and 0.10.1 (scripts/ci/update-try-released.sh, checked against their
+# SHA-256), to show the way from their updater. Its token only reads.
+#
+# It starts where a push brings a change to it or to what it runs (the paths
+# below), on any branch, and by hand once it lies on main. It takes no
+# inputs: every cell, both releases' ways, the NSIS installer and the MSI.
+# Each step prints only what is needed to judge it: a build's own output goes
+# to a file, and only its end is printed where it fails.
+on:
+  push:
+    paths:
+      - ".github/workflows/update-try.yml"
+      - "scripts/update-try.ts"
+      - "scripts/update-try-run.ts"
+      - "scripts/ci/update-try-*.sh"
+      - "src-tauri/src/app_ports/update_install.rs"
+      - "src-tauri/src/app_ports/update_install/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OLD_VERSION: "0.98.0"
+  NEW_VERSION: "0.99.0"
+  # The public releases each kind's way is shown from (cell from_released).
+  RELEASED: "0.11.0"
+  RELEASED_TOO: "0.10.1"
+
+jobs:
+  linux:
+    name: "Linux x64 (AppImage, deb) under Xvfb"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: update-try-linux-v1
+          cache-bin: false
+
+      - name: Install the build's packages, Xvfb and FUSE
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          if ! bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils xvfb libfuse2t64 fuse3 dbus-x11 > "$RUNNER_TEMP/apt.log" 2>&1; then
+            tail -40 "$RUNNER_TEMP/apt.log"
+            exit 1
+          fi
+          echo "| Packages | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Install the frontend's packages
+        run: bun install --frozen-lockfile > "$RUNNER_TEMP/bun-install.log" 2>&1 || { tail -40 "$RUNNER_TEMP/bun-install.log"; exit 1; }
+
+      - name: Build the older version
+        run: |
+          bash scripts/ci/update-try-build.sh "$OLD_VERSION" appimage,deb "$RUNNER_TEMP/old"
+          echo "| Build $OLD_VERSION (AppImage, deb) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Build the newer version
+        run: |
+          bash scripts/ci/update-try-build.sh "$NEW_VERSION" appimage,deb "$RUNNER_TEMP/new"
+          echo "| Build $NEW_VERSION (AppImage, deb) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Fetch the public releases
+        run: |
+          set -euo pipefail
+          for version in "$RELEASED" "$RELEASED_TOO"; do
+            for kind in appimage deb; do
+              bash scripts/ci/update-try-released.sh "$version" "$kind" "$RUNNER_TEMP/released-$version"
+            done
+          done
+
+      # A file system of 1 MB for the cache folder, where the package waits:
+      # the cell disk_full.
+      - name: A tiny file system
+        run: |
+          sudo mkdir -p /mnt/update-try-small
+          sudo mount -t tmpfs -o "size=1M,uid=$(id -u),gid=$(id -g)" tmpfs /mnt/update-try-small
+
+      - name: Try the AppImage
+        run: |
+          set -euo pipefail
+          # What an AppImage needs to start at all: FUSE, and its own runtime's word.
+          ls -l /dev/fuse || true
+          command -v fusermount fusermount3 || true
+          old_appimage="$(ls "$RUNNER_TEMP"/old/*.AppImage)"
+          chmod +x "$old_appimage"
+          code=0
+          timeout 60 "$old_appimage" --version > "$RUNNER_TEMP/appimage-version.log" 2>&1 || code=$?
+          echo "$old_appimage --version → $code"
+          tail -20 "$RUNNER_TEMP/appimage-version.log"
+          status=0
+          xvfb-run -a dbus-run-session -- bun scripts/update-try-run.ts --kind appimage \
+            --old "$(ls "$RUNNER_TEMP"/old/*.AppImage)" --new "$(ls "$RUNNER_TEMP"/new/*.AppImage)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.AppImage)" --released-version "$RELEASED" \
+            --small-cache /mnt/update-try-small --out "$GITHUB_WORKSPACE/update-try/appimage" || status=1
+          xvfb-run -a dbus-run-session -- bun scripts/update-try-run.ts --kind appimage --cells from_released \
+            --old "$(ls "$RUNNER_TEMP"/old/*.AppImage)" --new "$(ls "$RUNNER_TEMP"/new/*.AppImage)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.AppImage)" --released-version "$RELEASED_TOO" \
+            --out "$GITHUB_WORKSPACE/update-try/appimage-from-$RELEASED_TOO" || status=1
+          echo "| Try the AppImage | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Try the deb
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          status=0
+          xvfb-run -a dbus-run-session -- bun scripts/update-try-run.ts --kind deb \
+            --old "$(ls "$RUNNER_TEMP"/old/*.deb)" --new "$(ls "$RUNNER_TEMP"/new/*.deb)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.deb)" --released-version "$RELEASED" \
+            --small-cache /mnt/update-try-small --out "$GITHUB_WORKSPACE/update-try/deb" || status=1
+          xvfb-run -a dbus-run-session -- bun scripts/update-try-run.ts --kind deb --cells from_released \
+            --old "$(ls "$RUNNER_TEMP"/old/*.deb)" --new "$(ls "$RUNNER_TEMP"/new/*.deb)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.deb)" --released-version "$RELEASED_TOO" \
+            --out "$GITHUB_WORKSPACE/update-try/deb-from-$RELEASED_TOO" || status=1
+          echo "| Try the deb | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Summary
+        if: always()
+        run: bash scripts/ci/update-try-summary.sh "Linux" "$RUNNER_TEMP/times.md" "$GITHUB_WORKSPACE/update-try" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the logs and the door's lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: update-try-linux
+          path: update-try
+          if-no-files-found: warn
+          retention-days: 30
+
+  macos:
+    name: "macOS Apple silicon (the app bundle)"
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: update-try-macos-v1
+          cache-bin: false
+
+      - name: Install the frontend's packages
+        run: bun install --frozen-lockfile > "$RUNNER_TEMP/bun-install.log" 2>&1 || { tail -40 "$RUNNER_TEMP/bun-install.log"; exit 1; }
+
+      - name: Build the older version
+        run: |
+          bash scripts/ci/update-try-build.sh "$OLD_VERSION" app "$RUNNER_TEMP/old"
+          echo "| Build $OLD_VERSION (app) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Build the newer version
+        run: |
+          bash scripts/ci/update-try-build.sh "$NEW_VERSION" app "$RUNNER_TEMP/new"
+          echo "| Build $NEW_VERSION (app) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Fetch the public releases
+        run: |
+          set -euo pipefail
+          for version in "$RELEASED" "$RELEASED_TOO"; do
+            bash scripts/ci/update-try-released.sh "$version" app "$RUNNER_TEMP/released-$version"
+          done
+
+      - name: Try the app bundle
+        run: |
+          set -euo pipefail
+          status=0
+          bun scripts/update-try-run.ts --kind app \
+            --old "$(ls "$RUNNER_TEMP"/old/*.app.tar.gz)" --new "$(ls "$RUNNER_TEMP"/new/*.app.tar.gz)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.app.tar.gz)" --released-version "$RELEASED" \
+            --out "$GITHUB_WORKSPACE/update-try/app" || status=1
+          bun scripts/update-try-run.ts --kind app --cells from_released \
+            --old "$(ls "$RUNNER_TEMP"/old/*.app.tar.gz)" --new "$(ls "$RUNNER_TEMP"/new/*.app.tar.gz)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.app.tar.gz)" --released-version "$RELEASED_TOO" \
+            --out "$GITHUB_WORKSPACE/update-try/app-from-$RELEASED_TOO" || status=1
+          echo "| Try the app bundle | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Summary
+        if: always()
+        run: bash scripts/ci/update-try-summary.sh "macOS" "$RUNNER_TEMP/times.md" "$GITHUB_WORKSPACE/update-try" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the logs and the door's lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: update-try-macos
+          path: update-try
+          if-no-files-found: warn
+          retention-days: 30
+
+  windows:
+    name: "Windows x64 (NSIS installer, MSI)"
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: update-try-windows-v1
+          cache-bin: false
+
+      - name: Install the frontend's packages
+        run: bun install --frozen-lockfile > "$RUNNER_TEMP/bun-install.log" 2>&1 || { tail -40 "$RUNNER_TEMP/bun-install.log"; exit 1; }
+
+      - name: Build the older version
+        run: |
+          bash scripts/ci/update-try-build.sh "$OLD_VERSION" nsis,msi "$RUNNER_TEMP/old"
+          echo "| Build $OLD_VERSION (NSIS, MSI) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Build the newer version
+        run: |
+          bash scripts/ci/update-try-build.sh "$NEW_VERSION" nsis,msi "$RUNNER_TEMP/new"
+          echo "| Build $NEW_VERSION (NSIS, MSI) | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+
+      - name: Fetch the public releases
+        run: |
+          set -euo pipefail
+          for version in "$RELEASED" "$RELEASED_TOO"; do
+            for kind in nsis msi; do
+              bash scripts/ci/update-try-released.sh "$version" "$kind" "$RUNNER_TEMP/released-$version"
+            done
+          done
+
+      - name: Try the NSIS installer
+        run: |
+          set -euo pipefail
+          status=0
+          bun scripts/update-try-run.ts --kind nsis \
+            --old "$(ls "$RUNNER_TEMP"/old/*-setup.exe)" --new "$(ls "$RUNNER_TEMP"/new/*-setup.exe)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*-setup.exe)" --released-version "$RELEASED" \
+            --out "$GITHUB_WORKSPACE/update-try/nsis" || status=1
+          bun scripts/update-try-run.ts --kind nsis --cells from_released \
+            --old "$(ls "$RUNNER_TEMP"/old/*-setup.exe)" --new "$(ls "$RUNNER_TEMP"/new/*-setup.exe)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*-setup.exe)" --released-version "$RELEASED_TOO" \
+            --out "$GITHUB_WORKSPACE/update-try/nsis-from-$RELEASED_TOO" || status=1
+          echo "| Try the NSIS installer | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Try the MSI
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          # The NSIS copy goes first: two copies of DanyWhere would share one data folder.
+          if [ -f "$LOCALAPPDATA/DanyWhere/uninstall.exe" ]; then "$LOCALAPPDATA/DanyWhere/uninstall.exe" /S || true; sleep 5; fi
+          status=0
+          bun scripts/update-try-run.ts --kind msi \
+            --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.msi)" --released-version "$RELEASED" \
+            --out "$GITHUB_WORKSPACE/update-try/msi" || status=1
+          bun scripts/update-try-run.ts --kind msi --cells from_released \
+            --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
+            --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.msi)" --released-version "$RELEASED_TOO" \
+            --out "$GITHUB_WORKSPACE/update-try/msi-from-$RELEASED_TOO" || status=1
+          echo "| Try the MSI | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Summary
+        if: always()
+        run: bash scripts/ci/update-try-summary.sh "Windows" "$RUNNER_TEMP/times.md" "$GITHUB_WORKSPACE/update-try" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the logs and the door's lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: update-try-windows
+          path: update-try
+          if-no-files-found: warn
+          retention-days: 30

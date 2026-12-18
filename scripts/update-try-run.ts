@@ -1,0 +1,1529 @@
+// scripts/update-try-run.ts — Try every way of an update, from a version with
+// the new updater to a newer one, without a click
+//
+// The workflow `update-try` (.github/workflows/update-try.yml) runs it on
+// macOS, Windows and Linux; a person can run it the same way on a computer of
+// their own. It takes two debug builds of the same commit that differ only in
+// their version (`--old` and `--new`, as the bundler made them), serves the
+// newer one with scripts/update-try.ts on 127.0.0.1, signed by a key made in
+// this run (`throwawayKey`), and drives the installed older one through the
+// door a debug build opens (`DANYWHERE_UPDATE_TRY_DRIVE`,
+// src-tauri/src/app_ports/update_install/drive.rs): it asks it to load, to
+// quit, to work; it ends it as a crash would; it starts it again. A release
+// build has no such door. Nothing here reads a key of ours, the real
+// latest.json or a release, apart from the public packages of an older
+// release with `--released` (the way from 0.11.0 or 0.10.1, see below).
+//
+//   bun scripts/update-try-run.ts --kind appimage|deb|app|nsis|msi
+//        --old <package> --new <package> --out <folder>
+//        [--cells now,at_quit,…] [--small-cache <folder>]
+//        [--released <package> --released-version 0.11.0]
+//
+// Each cell installs the older package afresh (the data folder stays, as a
+// person's would, but what a cell left in the update folder goes with it,
+// `endOfCell`, and a cell whose older version starts with an update waiting
+// fails, `heldAtStart`), and checks what the table of the issue asks: the newer
+// version runs afterwards (`--version` of the installed program and the
+// door's `started` line of the process that runs), the settings file and
+// History are whole, nothing of the package is left in the update folder or
+// the system's temporary folder, and in every failure the older version
+// still starts. It writes `results.json` and `summary.md` into `--out`, with
+// the time each cell took. Exit 1 when a cell failed.
+//
+// Where the newer version is to start by itself after installing (now,
+// next_start, cut_off_again, during_work), its `started` line says whether
+// it got our variables or only the values an earlier start kept in the data
+// folder (macOS restarts through LaunchServices, whose process launchd owns;
+// Windows' installer starts it), and its parent; one that doesn't come back
+// within four minutes fails the cell, and the script starts it itself only
+// to check the rest. Each start's output goes to `logs/<cell>-<n>.out`, and
+// a start that never says it started shows the end of it.
+//
+// The cells (`CELLS`):
+//   now            "Install … and restart": loads, installs, starts again
+//   at_quit        "Only at the next start", then the tray's Quit
+//   at_terminate   macOS: the same, then the app menu's Quit on ⌘Q, its
+//                  action sent as a press of ⌘Q sends it
+//   at_apple_event macOS: the same, then the Apple Event "quit" (osascript),
+//                  as the Dock's Quit sends it; the runner may refuse it
+//   next_start     "Only at the next start", the process killed as a crash,
+//                  started again: installs first (deb: waits as loaded)
+//   cut_off_again  the connection ends half-way, then the same again whole
+//   stalled        half the package, then nothing on an open connection:
+//                  the loading has to fail by itself (a time limit)
+//   bad_signature  the package signed by another key: nothing installed
+//   missing        the package answers 404
+//   withdrawn      loaded for the Quit, then the update file names nothing
+//                  newer: the next look lets it go, the Quit installs nothing
+//   during_work    work at the moment it wants to install (the gate a
+//                  dictation holds, `AppWork`): it waits, then installs
+//   disk_full      Linux with `--small-cache`: the cache folder on a tiny
+//                  file system: it fails and says so
+//   from_released  the public older release installed and started, then the
+//                  newer package put in as that release's updater puts it in
+//                  (tauri-plugin-updater 2.14.1, the same as this build's),
+//                  the newer version started on its settings (in the
+//                  folder the release went to), then the older release
+//                  put back and started on the newer's
+
+import { spawn, spawnSync } from "child_process";
+import {
+  appendFileSync,
+  chmodSync,
+  closeSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "fs";
+import { tmpdir } from "os";
+import { join, resolve, win32 } from "path";
+import { Database } from "bun:sqlite";
+import {
+  latestJson,
+  serve,
+  targetOf,
+  throwawayKey,
+  type Mode,
+} from "./update-try";
+
+export type Kind = "appimage" | "deb" | "app" | "nsis" | "msi";
+export const KINDS: Kind[] = ["appimage", "deb", "app", "nsis", "msi"];
+
+export type Cell =
+  | "now"
+  | "at_quit"
+  | "at_terminate"
+  | "at_apple_event"
+  | "next_start"
+  | "cut_off_again"
+  | "bad_signature"
+  | "missing"
+  | "withdrawn"
+  | "during_work"
+  | "stalled"
+  | "disk_full"
+  | "from_released";
+
+export const CELLS: Cell[] = [
+  "now",
+  "at_quit",
+  "at_terminate",
+  "at_apple_event",
+  "next_start",
+  "cut_off_again",
+  "bad_signature",
+  "missing",
+  "withdrawn",
+  "during_work",
+  "stalled",
+  "disk_full",
+  "from_released",
+];
+
+/** The cells a kind can show here, and why a cell can't: macOS's own ways
+ * of quitting only on macOS, a full disk only where a small file system
+ * can be mounted for the cache folder, the way from a release only with
+ * its package. */
+export function cellsFor(
+  kind: Kind,
+  given: { smallCache: boolean; released: boolean },
+): { cells: Cell[]; skipped: { cell: Cell; why: string }[] } {
+  const cells: Cell[] = [];
+  const skipped: { cell: Cell; why: string }[] = [];
+  for (const cell of CELLS) {
+    let why: string | null = null;
+    if (
+      (cell === "at_terminate" || cell === "at_apple_event") &&
+      kind !== "app"
+    ) {
+      why = "macOS's own Quit; elsewhere only the tray's Quit installs";
+    } else if (
+      cell === "disk_full" &&
+      !(kind === "appimage" || kind === "deb")
+    ) {
+      why =
+        "needs a tiny file system for the cache folder (Linux, --small-cache)";
+    } else if (cell === "disk_full" && !given.smallCache) {
+      why = "no --small-cache given";
+    } else if (cell === "from_released" && !given.released) {
+      why = "no --released package given";
+    }
+    if (why) skipped.push({ cell, why });
+    else cells.push(cell);
+  }
+  return { cells, skipped };
+}
+
+/** The version a package's file name holds, as the bundler names them
+ * (DanyWhere_0.98.0_amd64.deb, DanyWhere-0.98.0-1.x86_64.rpm, …). */
+export function versionOfPackage(file: string): string | null {
+  const name = file.split(/[\\/]/).pop() ?? "";
+  const found = name.match(/^DanyWhere[_-](\d+\.\d+\.\d+)[_-]/);
+  return found ? found[1] : null;
+}
+
+/** Whether installing at a start asks for the password, so that the
+ * version waits as loaded there (`install::at_start`). */
+export function asksForPassword(kind: Kind): boolean {
+  return kind === "deb";
+}
+
+/** The version `danywhere --version` printed ("danywhere 0.99.0 (commit …)").
+ * That is Cargo's version, which a build with a version of its own in its
+ * configuration doesn't change; so it says the version of a release only,
+ * and a debug build of the try-out says its own in the door's `started`. */
+export function versionIn(output: string): string | null {
+  const found = output.match(/\bdanywhere\s+(\d+\.\d+\.\d+[^\s]*)/);
+  return found ? found[1] : null;
+}
+
+/** Why the program isn't the newer build after the update put it in, or
+ * null where it is. `--version` names Cargo's version (`versionIn`), so the
+ * try-out's own builds say the release's version there with the run's
+ * commit: the newer program counts as put in where it names the newer
+ * version or another build than the release's (version and commit). The
+ * door's `started` line of the program's next start then shows its real
+ * version. */
+export function whyNotUpdated(
+  releaseSaid: string,
+  updatedSaid: string,
+  newVersion: string,
+): string | null {
+  const version = versionIn(updatedSaid);
+  if (version === null) return "says no version";
+  if (version === newVersion) return null;
+  const line = (said: string) =>
+    said.split("\n").find((l) => versionIn(l) !== null) ?? "";
+  if (line(updatedSaid).trim() === line(releaseSaid).trim())
+    return `is still the release (${line(releaseSaid).trim()})`;
+  if (version !== versionIn(releaseSaid)) return `is ${version}`;
+  return null;
+}
+
+export type DoorLine = {
+  kind: "started" | "load" | "done";
+  pid: number;
+  at_ms: number;
+  version?: string;
+  door?: string;
+  parent_pid?: number | null;
+  update_dir?: string;
+  data_dir?: string | null;
+  load?: { state: string; [key: string]: unknown };
+  command?: string;
+  ok?: boolean;
+  answer?: string;
+};
+
+/** The door's lines in `state.jsonl`; a line cut off at the end (being
+ * written) is left for the next read. */
+export function doorLines(text: string): DoorLine[] {
+  const lines: DoorLine[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      lines.push(JSON.parse(line) as DoorLine);
+    } catch {
+      // being written
+    }
+  }
+  return lines;
+}
+
+/** A package, a wish or a part written in the update folder. */
+const UPDATE_FILE = /^danywhere-.*\.(update|wish\.json|partial)$/i;
+
+/** What of an update is left in a folder's listing: a package, a wish, a
+ * part written, or the folder tauri-plugin-updater unpacks a Windows
+ * installer into (`<app>-<version>-updater-…`, which it keeps). */
+export function leftovers(names: string[]): string[] {
+  return names.filter(
+    (name) =>
+      UPDATE_FILE.test(name) ||
+      /^danywhere-[^-]+-updater-/i.test(name) ||
+      /^DanyWhere_.*(\.AppImage|\.deb|-setup\.exe|\.msi|\.app\.tar\.gz)$/i.test(
+        name,
+      ),
+  );
+}
+
+/** What a start of the newer version says of how it came: by itself, with
+ * our variables or with the values kept in the data folder, and its
+ * parent (`name` null where that process ended already). */
+export function cameBack(
+  line: DoorLine,
+  parent: { pid: number; name: string | null } | null,
+): string {
+  const from = !parent
+    ? "parent not known"
+    : parent.name
+      ? `parent ${parent.name}, pid ${parent.pid}`
+      : `parent pid ${parent.pid}, already ended`;
+  const door =
+    line.door === "kept_file"
+      ? ", without our variables"
+      : line.door === "variables"
+        ? ", with our variables"
+        : "";
+  return `came back by itself (pid ${line.pid}, ${from})${door}`;
+}
+
+/** The folders tauri-plugin-updater 2.14.1 unpacks a Windows installer
+ * into (`make_temp_dir`, `<app>-<version>-updater-…` in the temporary
+ * folder, kept with `keep()` for the installer that runs after the app
+ * ended, and removed by nobody), each with what it holds. */
+/** A folder tauri-plugin-updater puts the installer in on Windows. */
+export function isUpdaterFolder(name: string): boolean {
+  return /^danywhere-[^-]+-updater-/i.test(name);
+}
+
+export function updaterFolders(
+  names: string[],
+  holds: (name: string) => { name: string; bytes: number }[],
+): string[] {
+  return names.filter(isUpdaterFolder).map((name) => {
+    const files = holds(name);
+    const inside = files.length
+      ? files
+          .map((f) => `${f.name}, ${(f.bytes / 1024 / 1024).toFixed(1)} MB`)
+          .join("; ")
+      : "empty";
+    return `${name} (${inside})`;
+  });
+}
+
+/** How many of the processes' command lines are an installer the updater
+ * started from its folder (msiexec /i …-updater-…\x.msi, or the NSIS
+ * setup itself). */
+export function installerRuns(commandLines: string[]): number {
+  return commandLines.filter((line) => /-updater-[^\\/]*[\\/]/i.test(line))
+    .length;
+}
+
+/** The end of a program's output on one line, at most 300 characters. */
+export function tailOf(text: string, lines: number): string {
+  const kept = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(-lines)
+    .join(" / ");
+  return kept ? kept.slice(-300) : "(nothing)";
+}
+
+/** Whether the settings after an update keep what was there before: the
+ * file reads, and every key it had is still there. */
+export function settingsKept(before: string, after: string): string | null {
+  let old: Record<string, unknown>;
+  let now: Record<string, unknown>;
+  try {
+    old = JSON.parse(before);
+  } catch {
+    return "the settings before don't read";
+  }
+  try {
+    now = JSON.parse(after);
+  } catch {
+    return "the settings after don't read";
+  }
+  const settingsOf = (file: Record<string, unknown>) =>
+    (file.settings as Record<string, unknown> | undefined) ?? file;
+  const lost = Object.keys(settingsOf(old)).filter(
+    (key) => !(key in settingsOf(now)),
+  );
+  return lost.length ? `keys lost: ${lost.join(", ")}` : null;
+}
+
+/** The manufacturer tauri-bundler names the MSI's registry key after
+ * (`Software\\<manufacturer>\\<product>`): the bundle's publisher, else
+ * the identifier's second part. */
+export function manufacturerOf(conf: {
+  identifier: string;
+  bundle?: { publisher?: string };
+}): string {
+  return conf.bundle?.publisher ?? conf.identifier.split(".")[1] ?? "";
+}
+
+/** The folder the MSI installs into, from `reg query` of the product's key
+ * under HKCU, as the INSTALLDIR of Tauri's WiX template (tauri-cli 2.11.4,
+ * `main.wxs`) finds it: the MSI's own `InstallDir`, else the key's default
+ * value, which the NSIS installer writes and its silent uninstall leaves
+ * behind; null where neither is there, for the template's Program Files. */
+export function msiInstallDir(regQuery: string): string | null {
+  const values = new Map<string, string>();
+  for (const line of regQuery.split(/\r?\n/)) {
+    const found = line.match(/^\s+(.+?)\s{4}REG_(?:EXPAND_)?SZ\s{4}(.*)$/);
+    if (found && found[2].trim()) values.set(found[1], found[2].trim());
+  }
+  const unnamed = [...values.keys()].find((name) => /^\(.*\)$/.test(name));
+  return (
+    values.get("InstallDir") ?? (unnamed ? values.get(unnamed)! : null) ?? null
+  );
+}
+
+/** Where the MSI's program lies, by `msiInstallDir`. */
+export function msiProgram(regQuery: string, programFiles: string): string {
+  return win32.join(
+    msiInstallDir(regQuery) ?? win32.join(programFiles, "DanyWhere"),
+    "danywhere.exe",
+  );
+}
+
+export type Result = {
+  cell: Cell;
+  ok: boolean;
+  seconds: number;
+  said: string[];
+};
+
+/** The table for the job's summary. */
+export function summary(
+  kind: Kind,
+  results: Result[],
+  skipped: { cell: Cell; why: string }[],
+): string {
+  const rows = results.map(
+    (r) =>
+      `| ${r.cell} | ${r.ok ? "✅" : "❌"} | ${r.seconds.toFixed(0)} s | ${r.said.join("; ").replaceAll("|", "\\|")} |`,
+  );
+  const skips = skipped.map((s) => `| ${s.cell} | – | | ${s.why} |`);
+  return [
+    `### Update try-out: ${kind}`,
+    "",
+    "| Cell | Result | Time | What happened |",
+    "|---|---|---|---|",
+    ...rows,
+    ...skips,
+    "",
+  ].join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// The run itself: everything below touches the computer.
+
+type Options = {
+  kind: Kind;
+  old: string;
+  new: string;
+  out: string;
+  cells: Cell[] | null;
+  smallCache: string | null;
+  released: string | null;
+  releasedVersion: string | null;
+};
+
+const MINUTE = 60_000;
+/** How long the check waits for the new version to remove the updater's
+ * folder from the temporary folder: its tries within the first half
+ * minute, and room for an installer that ends late. */
+const TIDY_WITHIN = 90_000;
+
+export class Failed extends Error {}
+
+function sh(
+  command: string[],
+  options: { env?: Record<string, string>; quiet?: boolean } = {},
+) {
+  const done = spawnSync(command[0], command.slice(1), {
+    env: { ...process.env, ...options.env },
+    encoding: "utf8",
+    timeout: 10 * MINUTE,
+  });
+  const output = `${done.stdout ?? ""}${done.stderr ?? ""}`;
+  if (!options.quiet) console.log(`$ ${command.join(" ")} → ${done.status}`);
+  return { status: done.status, output };
+}
+
+function must(command: string[], what: string) {
+  const done = sh(command);
+  if (done.status !== 0)
+    throw new Failed(
+      `${what}: exit ${done.status}: ${done.output.slice(-400)}`,
+    );
+  return done.output;
+}
+
+/** The MSI's key under HKCU, named after this build's tauri.conf.json. */
+function msiKey(): string {
+  const conf = JSON.parse(
+    readFileSync(
+      join(import.meta.dir, "..", "src-tauri", "tauri.conf.json"),
+      "utf8",
+    ),
+  );
+  return `HKCU\\Software\\${manufacturerOf(conf)}\\${conf.productName}`;
+}
+
+/** Starts the installed program with its output in `outFile`. One that
+ * isn't there fails the cell; one that can't be started says so in its
+ * output, where the cell's wait for it finds it, instead of ending the
+ * whole run with an error event nobody listens to. */
+export function startProgram(
+  program: string,
+  env: Record<string, string>,
+  outFile: string,
+) {
+  if (!existsSync(program))
+    throw new Failed(`the program isn't there: ${program}`);
+  const out = openSync(outFile, "a");
+  const child = spawn(program, [], {
+    env: { ...process.env, ...env },
+    stdio: ["ignore", out, out],
+    detached: process.platform !== "win32",
+  });
+  closeSync(out);
+  child.on("error", (error) =>
+    appendFileSync(outFile, `could not start ${program}: ${error.message}\n`),
+  );
+  child.unref();
+  return child;
+}
+
+/** Where a kind's package is installed and how. */
+class Place {
+  constructor(
+    readonly kind: Kind,
+    readonly work: string,
+  ) {}
+
+  get program(): string {
+    switch (this.kind) {
+      case "appimage":
+        return join(this.work, "DanyWhere.AppImage");
+      case "deb":
+        return "/usr/bin/danywhere";
+      case "app":
+        return join(
+          this.work,
+          "Apps",
+          "DanyWhere.app",
+          "Contents",
+          "MacOS",
+          "danywhere",
+        );
+      case "nsis":
+        return join(
+          process.env.LOCALAPPDATA ?? "",
+          "DanyWhere",
+          "danywhere.exe",
+        );
+      case "msi":
+        // Not always Program Files: the MSI goes where the registry names
+        // (`msiInstallDir`), the folder of an NSIS copy removed before too.
+        return msiProgram(
+          sh(["reg", "query", msiKey()], { quiet: true }).output,
+          process.env.ProgramFiles ?? "C:\\Program Files",
+        );
+    }
+  }
+
+  /** Installs `pkg` as a person installs it the first time. */
+  install(pkg: string) {
+    const file = resolve(pkg);
+    switch (this.kind) {
+      case "appimage":
+        mkdirSync(this.work, { recursive: true });
+        copyFileSync(file, this.program);
+        chmodSync(this.program, 0o755);
+        return;
+      case "deb":
+        must(
+          ["sudo", "apt-get", "install", "-y", "--allow-downgrades", file],
+          "apt-get install",
+        );
+        return;
+      case "app": {
+        const apps = join(this.work, "Apps");
+        rmSync(apps, { recursive: true, force: true });
+        mkdirSync(apps, { recursive: true });
+        must(["tar", "-xzf", file, "-C", apps], "unpack the app");
+        return;
+      }
+      case "nsis":
+        must([file, "/S"], "the NSIS installer");
+        return;
+      case "msi":
+        must(["msiexec", "/i", file, "/qn", "/norestart"], "msiexec");
+        return;
+    }
+  }
+
+  /** Puts `pkg` in as tauri-plugin-updater 2.14.1 does (`install_inner`
+   * of each system), for the way from a public release, whose updater
+   * can't be pointed at a local file. */
+  installAsTheUpdaterDoes(pkg: string) {
+    const file = resolve(pkg);
+    switch (this.kind) {
+      case "appimage": {
+        // A new file beside it, renamed into place.
+        const beside = `${this.program}.new`;
+        copyFileSync(file, beside);
+        chmodSync(beside, 0o755);
+        renameSync(beside, this.program);
+        return;
+      }
+      case "deb":
+        must(["sudo", "dpkg", "-i", file], "dpkg -i");
+        return;
+      case "app": {
+        // Unpacked aside, then the bundle swapped in.
+        const aside = join(this.work, "unpacked");
+        rmSync(aside, { recursive: true, force: true });
+        mkdirSync(aside, { recursive: true });
+        must(["tar", "-xzf", file, "-C", aside], "unpack the app");
+        const bundle = join(this.work, "Apps", "DanyWhere.app");
+        rmSync(bundle, { recursive: true, force: true });
+        renameSync(join(aside, "DanyWhere.app"), bundle);
+        return;
+      }
+      case "nsis":
+        // `installMode` passive: "/P", then "/UPDATE".
+        must(
+          [file, "/P", "/UPDATE"],
+          "the NSIS installer as the updater runs it",
+        );
+        return;
+      case "msi":
+        must(
+          ["msiexec", "/i", file, "/passive", "/norestart"],
+          "msiexec as the updater runs it",
+        );
+        return;
+    }
+  }
+
+  installedVersion(): string | null {
+    return versionIn(this.versionSaid());
+  }
+
+  /** What `--version` of the program says, "" where there is none. */
+  versionSaid(): string {
+    if (!existsSync(this.program)) return "";
+    return sh([this.program, "--version"], { quiet: true }).output;
+  }
+}
+
+/** The door's folder and the processes it saw. */
+export class Door {
+  private read = 0;
+  private seen: DoorLine[] = [];
+  private sent = 0;
+  constructor(readonly dir: string) {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(dir, "in"), { recursive: true });
+  }
+
+  lines(): DoorLine[] {
+    const file = join(this.dir, "state.jsonl");
+    if (existsSync(file)) {
+      const text = readFileSync(file, "utf8");
+      const whole = text.slice(0, text.lastIndexOf("\n") + 1);
+      if (whole.length > this.read) {
+        this.seen.push(...doorLines(whole.slice(this.read)));
+        this.read = whole.length;
+      }
+    }
+    return this.seen;
+  }
+
+  async until<T>(
+    what: string,
+    find: (lines: DoorLine[]) => T | undefined,
+    within: number,
+  ): Promise<T> {
+    const end = Date.now() + within;
+    for (;;) {
+      const found = find(this.lines());
+      if (found !== undefined) return found;
+      if (Date.now() > end)
+        throw new Failed(`no ${what} within ${within / 1000} s`);
+      await Bun.sleep(250);
+    }
+  }
+
+  /** Hands the door a command and waits for the answer of `pid`. */
+  async send(command: string, pid: number): Promise<DoorLine> {
+    const before = this.lines().length;
+    const name = String(++this.sent).padStart(4, "0");
+    const part = join(this.dir, "in", `${name}.part`);
+    writeFileSync(part, command);
+    renameSync(part, join(this.dir, "in", `${name}.cmd`));
+    return this.until(
+      `answer to "${command}" from ${pid}`,
+      (lines) =>
+        lines
+          .slice(before)
+          .find(
+            (l) => l.kind === "done" && l.pid === pid && l.command === command,
+          ),
+      MINUTE,
+    );
+  }
+
+  started(after: number, version: string, within: number): Promise<DoorLine> {
+    return this.until(
+      `start of ${version}`,
+      (lines) =>
+        lines
+          .slice(after)
+          .find((l) => l.kind === "started" && l.version === version),
+      within,
+    );
+  }
+
+  load(
+    after: number,
+    pid: number,
+    match: (load: NonNullable<DoorLine["load"]>) => boolean,
+    what: string,
+    within: number,
+  ) {
+    return this.until(
+      what,
+      (lines) =>
+        lines
+          .slice(after)
+          .find(
+            (l) =>
+              l.kind === "load" && l.pid === pid && l.load && match(l.load),
+          ),
+      within,
+    );
+  }
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function gone(pid: number, within: number) {
+  const end = Date.now() + within;
+  while (alive(pid)) {
+    if (Date.now() > end)
+      throw new Failed(`process ${pid} still runs after ${within / 1000} s`);
+    await Bun.sleep(250);
+  }
+}
+
+function killAll(pids: number[]) {
+  for (const pid of pids) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // already gone
+    }
+  }
+  if (process.platform === "win32")
+    sh(["taskkill", "/F", "/IM", "danywhere.exe"], { quiet: true });
+  else sh(["pkill", "-KILL", "-x", "danywhere"], { quiet: true });
+}
+
+function listing(dir: string | null | undefined): string[] {
+  if (!dir || !existsSync(dir)) return [];
+  return readdirSync(dir);
+}
+
+/** The file in the data folder in which a start with the door keeps its
+ * values for a start without them (drive.rs, `KEPT_FILE`). */
+const KEPT_FILE = "update-try.json";
+
+/** What a cell leaves for the next one to find, taken away once its
+ * processes ended: the values kept for a start without the variables, and
+ * every package, wish and part written in the update folder. Without the
+ * latter, deb's next_start (0.99.0 waits as loaded, as the start asks for
+ * the password) handed cut_off_again a whole package to install, and no
+ * download was ever cut off. */
+export function endOfCell(lines: DoorLine[]) {
+  for (const line of lines) {
+    if (line.kind !== "started") continue;
+    if (line.data_dir) rmSync(join(line.data_dir, KEPT_FILE), { force: true });
+    for (const name of listing(line.update_dir)) {
+      if (UPDATE_FILE.test(name))
+        rmSync(join(line.update_dir as string, name), { force: true });
+    }
+  }
+}
+
+/** Why a cell can't begin with the older version's start, `line`: it
+ * holds an update already (one an earlier run left), so what the cell asks
+ * wouldn't be what the app does; null where nothing waits. */
+export function heldAtStart(line: DoorLine): string | null {
+  const load = line.load;
+  if (!load || load.state === "idle") return null;
+  return `${line.version ?? "the older version"} started with an update waiting from before: ${JSON.stringify(load).slice(0, 200)}`;
+}
+
+/** The parent of a running process: its id and name, `name` null where it
+ * ended already; null where nothing can be read. */
+function parentOf(line: DoorLine): { pid: number; name: string | null } | null {
+  if (process.platform === "win32") {
+    const asked = sh(
+      [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        `$p = Get-CimInstance Win32_Process -Filter "ProcessId=${line.pid}"; if ($p) { $q = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)"; "$($p.ParentProcessId) $($q.Name)" }`,
+      ],
+      { quiet: true },
+    );
+    const found = asked.output.trim().match(/^(\d+)\s*(.*)$/);
+    if (!found) return null;
+    return { pid: Number(found[1]), name: found[2].trim() || null };
+  }
+  const pid =
+    line.parent_pid ??
+    Number(
+      sh(["ps", "-o", "ppid=", "-p", String(line.pid)], {
+        quiet: true,
+      }).output.trim(),
+    );
+  if (!pid) return null;
+  const name = sh(["ps", "-o", "comm=", "-p", String(pid)], { quiet: true })
+    .output.trim()
+    .split("/")
+    .pop();
+  return { pid, name: name || null };
+}
+
+/** The DanyWhere processes that run, with their parents, on one line. */
+function danywhereProcesses(): string {
+  const listed =
+    process.platform === "win32"
+      ? sh(
+          [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            `Get-CimInstance Win32_Process -Filter "Name='danywhere.exe'" | ForEach-Object { "pid $($_.ProcessId) parent $($_.ParentProcessId)" }`,
+          ],
+          { quiet: true },
+        ).output
+      : sh(["ps", "-eo", "pid=,ppid=,comm="], { quiet: true })
+          .output.split("\n")
+          .filter((l) => /danywhere$/i.test(l.trim()))
+          .map((l) => {
+            const [pid, ppid] = l.trim().split(/\s+/);
+            return `pid ${pid} parent ${ppid}`;
+          })
+          .join("\n");
+  return tailOf(listed, 5) === "(nothing)" ? "none" : tailOf(listed, 5);
+}
+
+/** Windows: waits until no installer the updater started runs any more,
+ * five minutes at most, so the program isn't started half replaced. */
+async function installerDone(said: string[]) {
+  if (process.platform !== "win32") return;
+  const begun = Date.now();
+  for (;;) {
+    const lines = sh(
+      [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }",
+      ],
+      { quiet: true },
+    ).output.split("\n");
+    if (installerRuns(lines) === 0) break;
+    if (Date.now() - begun > 5 * MINUTE)
+      throw new Failed("the installer still runs after 5 min");
+    await Bun.sleep(1000);
+  }
+  const waited = (Date.now() - begun) / 1000;
+  if (waited >= 2) said.push(`waited ${waited.toFixed(0)} s for the installer`);
+}
+
+/** macOS: where a process that doesn't end hangs, as `sample` sees it:
+ * kept in `logs/<cell>.sample.txt`, its main thread printed. */
+function stacksOf(pid: number, logs: string, cell: string): string {
+  if (process.platform !== "darwin") return "";
+  const file = join(logs, `${cell}.sample.txt`);
+  sh(["sample", String(pid), "3", "-file", file], { quiet: true });
+  if (!existsSync(file)) return "; no sample of it";
+  const text = readFileSync(file, "utf8");
+  const at = text.indexOf("com.apple.main-thread");
+  const main = at < 0 ? text : text.slice(at);
+  console.log(
+    `--- the main thread of ${pid} (${file}):\n${main.split("\n").slice(0, 40).join("\n")}\n---`,
+  );
+  return `; its stacks: logs/${cell}.sample.txt`;
+}
+
+/** What a folder holds, its files' names and sizes. */
+function holdings(dir: string) {
+  return (name: string) => {
+    const folder = join(dir, name);
+    try {
+      return readdirSync(folder).map((file) => ({
+        name: file,
+        bytes: statSync(join(folder, file)).size,
+      }));
+    } catch {
+      return [];
+    }
+  };
+}
+
+function historySummary(dataDir: string): string {
+  const db = join(dataDir, "history.db");
+  if (!existsSync(db)) return "none";
+  // bun:sqlite reads it without the app; a copy, so no lock is taken.
+  const copy = join(tmpdir(), `history-check-${process.pid}.db`);
+  copyFileSync(db, copy);
+  const database = new Database(copy, { readonly: true });
+  try {
+    const check = database.query("PRAGMA integrity_check").get() as Record<
+      string,
+      string
+    >;
+    const rows = database
+      .query("SELECT count(*) AS n FROM transcription_history")
+      .get() as { n: number } | null;
+    return `${Object.values(check)[0]}, ${rows?.n ?? "?"} entries`;
+  } catch (error) {
+    return `unreadable: ${error}`;
+  } finally {
+    database.close();
+    rmSync(copy, { force: true });
+  }
+}
+
+async function main(options: Options) {
+  const { cells: possible, skipped } = cellsFor(options.kind, {
+    smallCache: Boolean(options.smallCache),
+    released: Boolean(options.released),
+  });
+  const cells = options.cells
+    ? possible.filter((c) => options.cells!.includes(c))
+    : possible;
+  mkdirSync(options.out, { recursive: true });
+  const work = join(options.out, "work");
+  const place = new Place(options.kind, work);
+
+  // The two versions, from the packages' names; each start says its own
+  // in the door's `started`, which the cells compare with them.
+  const newVersion = versionOfPackage(options.new);
+  const oldVersion = versionOfPackage(options.old);
+  if (!newVersion || !oldVersion || newVersion === oldVersion) {
+    throw new Failed(
+      `two versions needed, got ${oldVersion} and ${newVersion}`,
+    );
+  }
+  console.log(`older ${oldVersion}, newer ${newVersion}`);
+
+  const keyDir = join(options.out, "key");
+  mkdirSync(keyDir, { recursive: true });
+  const key = throwawayKey(keyDir);
+  const bytes = new Uint8Array(readFileSync(resolve(options.new)));
+  const signature = key.sign(resolve(options.new));
+  const other = join(keyDir, "other-bytes");
+  writeFileSync(other, "not the package");
+  const otherSignature = key.sign(other);
+  const target = targetOf(
+    options.kind === "app" ? "x.app.tar.gz" : options.new,
+    process.arch,
+  );
+  if (!target) throw new Failed(`no entry of latest.json for ${options.new}`);
+  const served = { mode: "ok" as Mode, version: newVersion };
+  const server = serve(
+    bytes,
+    (base) =>
+      latestJson(
+        served.version,
+        target,
+        `${base}/package`,
+        served.mode === "bad-signature" ? otherSignature : signature,
+      ),
+    () => served.mode,
+  );
+
+  const results: Result[] = [];
+  const pids: number[] = [];
+  const logs = join(options.out, "logs");
+  mkdirSync(logs, { recursive: true });
+
+  for (const cell of cells) {
+    const said: string[] = [];
+    const begun = Date.now();
+    const door = new Door(join(options.out, "door", cell));
+    served.mode = "ok";
+    served.version = newVersion;
+    const env: Record<string, string> = {
+      DANYWHERE_UPDATE_TRY_ENDPOINT: server.url,
+      DANYWHERE_UPDATE_TRY_PUBKEY: key.pubkey,
+      DANYWHERE_UPDATE_TRY_DRIVE: door.dir,
+    };
+    if (cell === "disk_full" && options.smallCache)
+      env.XDG_CACHE_HOME = options.smallCache;
+    // Each start's output in a file of its own: a start that never says
+    // it started shows its end.
+    let starts = 0;
+    let lastOutput: string | null = null;
+    const start = (program = place.program) => {
+      lastOutput = join(logs, `${cell}-${++starts}.out`);
+      const child = startProgram(program, env, lastOutput);
+      if (child.pid) pids.push(child.pid);
+    };
+    const outputOfLastStart = () =>
+      lastOutput && existsSync(lastOutput)
+        ? readFileSync(lastOutput, "utf8")
+        : "";
+    const withOutput = async <T>(waiting: Promise<T>): Promise<T> => {
+      try {
+        return await waiting;
+      } catch (error) {
+        if (!(error instanceof Failed)) throw error;
+        const text = outputOfLastStart();
+        console.log(
+          `--- the end of ${lastOutput}:\n${text.split("\n").slice(-30).join("\n")}\n---`,
+        );
+        throw new Failed(
+          `${error.message}; its output: ${tailOf(text, 4)}; running: ${danywhereProcesses()}`,
+        );
+      }
+    };
+    const startedOld = async () => {
+      const at = door.lines().length;
+      start();
+      const line = await withOutput(door.started(at, oldVersion, 3 * MINUTE));
+      pids.push(line.pid);
+      return line;
+    };
+    const tmpBefore = listing(tmpdir());
+    let ok = true;
+    try {
+      if (cell === "from_released") {
+        await fromReleased(
+          place,
+          options,
+          newVersion,
+          door,
+          start,
+          withOutput,
+          outputOfLastStart,
+          said,
+        );
+      } else {
+        place.install(options.old);
+        const first = await startedOld();
+        const held = heldAtStart(first);
+        if (held) throw new Failed(held);
+        const settingsFile = first.data_dir
+          ? join(first.data_dir, "settings_store.json")
+          : null;
+        await Bun.sleep(3000);
+        const settingsBefore =
+          settingsFile && existsSync(settingsFile)
+            ? readFileSync(settingsFile, "utf8")
+            : null;
+        const historyBefore = first.data_dir
+          ? historySummary(first.data_dir)
+          : "no data folder";
+        const at = door.lines().length;
+        const pid = first.pid;
+        const loaded = (when: string) =>
+          door.load(
+            at,
+            pid,
+            (l) => l.state === "loaded" && l.when === when,
+            `loaded for ${when}`,
+            5 * MINUTE,
+          );
+        const failed = (reason: string) =>
+          door.load(
+            at,
+            pid,
+            (l) => l.state === "failed" && l.reason === reason,
+            `failure "${reason}"`,
+            5 * MINUTE,
+          );
+
+        /** The newer version runs from the installed program, and kept
+         * what was there. `byItself`: it is to start by itself after
+         * installing, and fails the cell where it doesn't come back; else
+         * the script starts it, once the installer ended. */
+        const newerRuns = async (from: number, byItself: boolean) => {
+          const faults: string[] = [];
+          let line: DoorLine | undefined;
+          if (byItself) {
+            try {
+              line = await door.started(from, newVersion, 4 * MINUTE);
+              said.push(`${newVersion} ${cameBack(line, parentOf(line))}`);
+            } catch (error) {
+              if (!(error instanceof Failed)) throw error;
+              faults.push(
+                `${newVersion} did not come back by itself within 4 min (DanyWhere running: ${danywhereProcesses()})`,
+              );
+            }
+          } else {
+            await installerDone(said);
+            line = door
+              .lines()
+              .slice(from)
+              .find((l) => l.kind === "started" && l.version === newVersion);
+            if (line) {
+              faults.push(
+                `${newVersion} started by itself after the Quit: ${cameBack(line, parentOf(line))}`,
+              );
+            }
+          }
+          if (!line) {
+            killAll(pids);
+            await installerDone(said);
+            const again = door.lines().length;
+            start();
+            line = await withOutput(
+              door.started(again, newVersion, 3 * MINUTE),
+            );
+            said.push(
+              `started by the script: ${newVersion} runs (pid ${line.pid})`,
+            );
+          }
+          pids.push(line.pid);
+          await Bun.sleep(3000);
+          if (settingsBefore && settingsFile) {
+            const lost = settingsKept(
+              settingsBefore,
+              readFileSync(settingsFile, "utf8"),
+            );
+            if (lost) throw new Failed(lost);
+            said.push("settings kept");
+          }
+          const history = line.data_dir
+            ? historySummary(line.data_dir)
+            : "no data folder";
+          if (!history.startsWith("ok") && history !== historyBefore)
+            throw new Failed(`History: ${history}`);
+          said.push(`History ${history}`);
+          const left = [
+            ...leftovers(listing(line.update_dir)),
+            ...leftovers(
+              listing(work).filter((n) => n !== "DanyWhere.AppImage"),
+            ),
+          ];
+          const tmpNew = listing(tmpdir()).filter(
+            (n) => !tmpBefore.includes(n),
+          );
+          // The new version removes the updater's folders at its start, on
+          // a thread of its own, and tries again while the installer that
+          // started it still holds them (`updates::leftovers::AGAIN_AFTER`).
+          const tidyFrom = Date.now();
+          let folders = updaterFolders(tmpNew, holdings(tmpdir()));
+          while (folders.length && Date.now() - tidyFrom < TIDY_WITHIN) {
+            await Bun.sleep(2000);
+            const now = listing(tmpdir());
+            folders = updaterFolders(
+              tmpNew.filter((n) => now.includes(n)),
+              holdings(tmpdir()),
+            );
+          }
+          if (!folders.length && tmpNew.some(isUpdaterFolder))
+            said.push(
+              `the installer's folder gone ${((Date.now() - tidyFrom) / 1000).toFixed(0)} s after the check began`,
+            );
+          const tmpLeft = leftovers(tmpNew).filter((n) => !isUpdaterFolder(n));
+          if (left.length || tmpLeft.length)
+            faults.push(`left behind: ${[...left, ...tmpLeft].join(", ")}`);
+          if (folders.length)
+            faults.push(
+              `left behind in ${tmpdir()}: ${folders.join(", ")}; tauri-plugin-updater keeps the installer's folder, and ${newVersion} didn't remove it within ${TIDY_WITHIN / 1000} s of the check`,
+            );
+          if (!left.length && !tmpLeft.length && !folders.length)
+            said.push("nothing left behind");
+          if (faults.length) throw new Failed(faults.join("; "));
+          return line;
+        };
+        /** After a failure: the older version runs on, and starts again. */
+        const olderStillStarts = async () => {
+          if (!alive(pid))
+            throw new Failed("the older version ended after the failure");
+          const answer = await door.send("quit", pid);
+          if (!answer.ok) throw new Failed(`quit: ${answer.answer}`);
+          await gone(pid, 2 * MINUTE);
+          // The program in its place starts as the older version.
+          await startedOld();
+          said.push(`${oldVersion} still installed and starts again`);
+          const left = leftovers(listing(first.update_dir));
+          if (left.length) said.push(`kept for later: ${left.join(", ")}`);
+        };
+
+        switch (cell) {
+          case "now":
+            await door.send("load now", pid);
+            await newerRuns(at, true);
+            break;
+          case "at_quit":
+          case "at_terminate":
+          case "at_apple_event": {
+            await door.send("load at_quit", pid);
+            await loaded("at_quit");
+            const from = door.lines().length;
+            if (cell === "at_quit") await door.send("quit", pid);
+            else if (cell === "at_terminate") await door.send("terminate", pid);
+            else {
+              const asked = sh([
+                "osascript",
+                "-e",
+                'tell application id "com.yaccob.danywhere" to quit',
+              ]);
+              said.push(
+                `osascript: exit ${asked.status} ${asked.output.trim().slice(0, 120)}`,
+              );
+              if (asked.status !== 0)
+                throw new Failed(
+                  "the runner refused the Apple Event (TCC): a person's step",
+                );
+            }
+            try {
+              await gone(pid, 6 * MINUTE);
+            } catch (error) {
+              if (!(error instanceof Failed)) throw error;
+              throw new Failed(`${error.message}${stacksOf(pid, logs, cell)}`);
+            }
+            if (
+              door
+                .lines()
+                .slice(from)
+                .some((l) => l.kind === "started")
+            ) {
+              throw new Failed("it started again after the Quit");
+            }
+            said.push(`ended at the Quit`);
+            await newerRuns(from, false);
+            break;
+          }
+          case "next_start": {
+            await door.send("load at_quit", pid);
+            await loaded("at_quit");
+            process.kill(pid, "SIGKILL");
+            await gone(pid, MINUTE);
+            said.push("killed as a crash");
+            const again = door.lines().length;
+            start();
+            if (asksForPassword(options.kind)) {
+              const line = await door.started(again, oldVersion, 3 * MINUTE);
+              pids.push(line.pid);
+              if (line.load?.state !== "loaded")
+                throw new Failed(`at the start: ${JSON.stringify(line.load)}`);
+              said.push(
+                `${oldVersion} starts with ${newVersion} waiting as loaded`,
+              );
+            } else {
+              await newerRuns(again, true);
+            }
+            break;
+          }
+          case "cut_off_again":
+            served.mode = "cut-off";
+            await door.send("load now", pid);
+            await door.load(
+              at,
+              pid,
+              (l) => l.state === "failed",
+              "a failure",
+              5 * MINUTE,
+            );
+            said.push("cut off: failed");
+            if (!alive(pid)) throw new Failed("the older version ended");
+            served.mode = "ok";
+            await door.send("load now", pid);
+            await newerRuns(at, true);
+            break;
+          case "bad_signature":
+            served.mode = "bad-signature";
+            await door.send("load now", pid);
+            await failed("signature");
+            said.push("refused: signature");
+            await olderStillStarts();
+            break;
+          case "missing":
+            served.mode = "missing";
+            await door.send("load now", pid);
+            await door.load(
+              at,
+              pid,
+              (l) => l.state === "failed",
+              "a failure",
+              5 * MINUTE,
+            );
+            said.push("404: failed");
+            await olderStillStarts();
+            break;
+          case "withdrawn": {
+            await door.send("load at_quit", pid);
+            await loaded("at_quit");
+            served.version = oldVersion;
+            const look = door.lines().length;
+            await door.send("load at_quit", pid);
+            await door.load(
+              look,
+              pid,
+              (l) => l.state === "idle",
+              "nothing newer",
+              2 * MINUTE,
+            );
+            said.push("withdrawn: let go");
+            await olderStillStarts();
+            break;
+          }
+          case "during_work":
+            await door.send("work on", pid);
+            await door.send("load now", pid);
+            await door.load(
+              at,
+              pid,
+              (l) => l.state === "waiting_for_dictation",
+              "a wait for the work",
+              5 * MINUTE,
+            );
+            await Bun.sleep(5000);
+            if (
+              door
+                .lines()
+                .slice(at)
+                .some((l) => l.kind === "started")
+            )
+              throw new Failed("restarted while at work");
+            said.push("waited while at work");
+            await door.send("work off", pid);
+            await newerRuns(at, true);
+            break;
+          case "stalled": {
+            served.mode = "stalled";
+            const asked = Date.now();
+            await door.send("load now", pid);
+            let failure: DoorLine | undefined;
+            try {
+              // The app gives up after a minute without a byte
+              // (`SILENCE_LIMIT`); three minutes leave room for the look.
+              failure = await door.load(
+                at,
+                pid,
+                (l) => l.state === "failed",
+                "a failure",
+                3 * MINUTE,
+              );
+            } catch (error) {
+              if (!(error instanceof Failed)) throw error;
+              throw new Failed(
+                "the loading hangs: no failure within 180 s while the server sends nothing more on an open connection",
+              );
+            }
+            const reason = failure.load?.reason;
+            if (reason !== "stalled") {
+              throw new Failed(
+                `the loading failed as ${JSON.stringify(reason)}, not as "stalled"`,
+              );
+            }
+            said.push(
+              `stalled: failed as stalled after ${((Date.now() - asked) / 1000).toFixed(0)} s`,
+            );
+            await olderStillStarts();
+            break;
+          }
+          case "disk_full":
+            await door.send("load now", pid);
+            await failed("disk_full");
+            said.push("refused: disk full");
+            await olderStillStarts();
+            break;
+        }
+      }
+    } catch (error) {
+      ok = false;
+      said.push(
+        `FAILED: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      const last = door
+        .lines()
+        .filter((l) => l.kind === "load")
+        .pop();
+      if (last)
+        said.push(
+          `last state of pid ${last.pid}: ${JSON.stringify(last.load).slice(0, 200)}`,
+        );
+    } finally {
+      killAll(pids);
+      pids.length = 0;
+      await Bun.sleep(1000);
+      endOfCell(door.lines());
+    }
+    const seconds = (Date.now() - begun) / 1000;
+    results.push({ cell, ok, seconds, said });
+    console.log(
+      `${ok ? "ok" : "FAILED"} - ${cell} (${seconds.toFixed(0)} s): ${said.join("; ")}`,
+    );
+    if (existsSync(join(door.dir, "state.jsonl"))) {
+      copyFileSync(
+        join(door.dir, "state.jsonl"),
+        join(logs, `${cell}.state.jsonl`),
+      );
+    }
+  }
+  server.stop();
+  rmSync(keyDir, { recursive: true, force: true });
+  writeFileSync(
+    join(options.out, "results.json"),
+    JSON.stringify(
+      { kind: options.kind, oldVersion, newVersion, results, skipped },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(options.out, "summary.md"),
+    summary(options.kind, results, skipped),
+  );
+  return results.every((r) => r.ok);
+}
+
+/** The way from a public release: its package installed and started (a
+ * release, no door: it runs until its settings file is there), the newer
+ * package put in as its updater would, the newer started on its settings,
+ * then the release put back the same way and started on the newer's. */
+async function fromReleased(
+  place: Place,
+  options: Options,
+  newVersion: string,
+  door: Door,
+  start: (program?: string) => void,
+  withOutput: <T>(waiting: Promise<T>) => Promise<T>,
+  outputOfLastStart: () => string,
+  said: string[],
+) {
+  const stillRuns = (what: string) => {
+    const back = sh(
+      process.platform === "win32"
+        ? ["tasklist", "/FI", "IMAGENAME eq danywhere.exe"]
+        : ["pgrep", "-x", "danywhere"],
+      { quiet: true },
+    );
+    const runs =
+      process.platform === "win32"
+        ? /danywhere\.exe/i.test(back.output)
+        : back.status === 0;
+    if (!runs)
+      throw new Failed(
+        `${what}; its output: ${tailOf(outputOfLastStart(), 4)}`,
+      );
+  };
+  const released = options.released!;
+  const releasedVersion = options.releasedVersion ?? "?";
+  place.install(released);
+  // Where the release put its program is where its updater has to put the
+  // newer one (the MSI: by the registry, `msiInstallDir`).
+  const releasedAt = place.program;
+  const releaseSaid = place.versionSaid();
+  const installed = versionIn(releaseSaid);
+  if (installed !== releasedVersion)
+    throw new Failed(
+      `the release installed as ${installed}${existsSync(releasedAt) ? "" : `, no program at ${releasedAt}`}`,
+    );
+  said.push(`${releasedVersion} installed at ${releasedAt}`);
+  start();
+  await Bun.sleep(20_000);
+  stillRuns(`${releasedVersion} doesn't run 20 s after its start`);
+  killAll([]);
+  said.push(`${releasedVersion} ran`);
+  place.installAsTheUpdaterDoes(options.new);
+  if (place.program !== releasedAt)
+    throw new Failed(
+      `${newVersion} went to ${place.program}, not where ${releasedVersion} is (${releasedAt})`,
+    );
+  const notUpdated = whyNotUpdated(
+    releaseSaid,
+    place.versionSaid(),
+    newVersion,
+  );
+  if (notUpdated !== null)
+    throw new Failed(
+      `${releasedAt} ${notUpdated} after the update to ${newVersion}`,
+    );
+  const at = door.lines().length;
+  start();
+  const line = await withOutput(door.started(at, newVersion, 3 * MINUTE));
+  said.push(`${newVersion} starts after ${releasedVersion}`);
+  const settingsFile = line.data_dir
+    ? join(line.data_dir, "settings_store.json")
+    : null;
+  await Bun.sleep(5000);
+  const settings =
+    settingsFile && existsSync(settingsFile)
+      ? JSON.parse(readFileSync(settingsFile, "utf8"))
+      : null;
+  const flat = (settings?.settings ?? settings ?? {}) as Record<
+    string,
+    unknown
+  >;
+  if (!("update_checks" in flat) || !("update_checks_enabled" in flat)) {
+    throw new Failed("the newer version didn't write both update settings");
+  }
+  said.push(
+    `update_checks=${JSON.stringify(flat.update_checks)}, update_checks_enabled=${JSON.stringify(flat.update_checks_enabled)}`,
+  );
+  killAll([line.pid]);
+  await Bun.sleep(1000);
+  place.installAsTheUpdaterDoes(released);
+  if (place.installedVersion() !== releasedVersion)
+    throw new Failed("the release didn't go back in");
+  start();
+  await Bun.sleep(20_000);
+  stillRuns(`${releasedVersion} didn't keep running on the newer settings`);
+  said.push(`${releasedVersion} runs again on ${newVersion}'s settings`);
+}
+
+function option(name: string): string | null {
+  const at = process.argv.indexOf(`--${name}`);
+  return at > 0 ? (process.argv[at + 1] ?? null) : null;
+}
+
+if (import.meta.main) {
+  const kind = option("kind") as Kind | null;
+  const old = option("old");
+  const new_ = option("new");
+  const out = option("out");
+  if (!kind || !KINDS.includes(kind) || !old || !new_ || !out) {
+    console.error(
+      "Usage: bun scripts/update-try-run.ts --kind appimage|deb|app|nsis|msi --old <package> --new <package> --out <folder> [--cells now,at_quit,…] [--small-cache <folder>] [--released <package> --released-version <version>]",
+    );
+    process.exit(2);
+  }
+  const cells = option("cells")?.split(",").filter(Boolean) as
+    | Cell[]
+    | undefined;
+  const unknown = cells?.filter((c) => !CELLS.includes(c));
+  if (unknown?.length) {
+    console.error(
+      `unknown cells: ${unknown.join(", ")}; known: ${CELLS.join(", ")}`,
+    );
+    process.exit(2);
+  }
+  main({
+    kind,
+    old,
+    new: new_,
+    out: resolve(out),
+    cells: cells ?? null,
+    smallCache: option("small-cache"),
+    released: option("released"),
+    releasedVersion: option("released-version"),
+  }).then(
+    (ok) => process.exit(ok ? 0 : 1),
+    (error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    },
+  );
+}

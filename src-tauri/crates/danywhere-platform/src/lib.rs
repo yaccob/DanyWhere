@@ -30,6 +30,7 @@ pub mod input_method;
 pub mod insert_service;
 pub mod insertion_place;
 pub mod keyboards;
+pub mod menu_quit;
 pub mod microphone_permission;
 pub mod own_keys_out;
 pub mod paste_tx;

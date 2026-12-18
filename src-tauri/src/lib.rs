@@ -12,6 +12,8 @@ mod app_surface;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
 mod autostart;
+#[cfg(debug_assertions)]
+mod bindings_export;
 pub mod build_info;
 mod chosen_server;
 pub mod cli;
@@ -1021,13 +1023,17 @@ pub fn run(cli_args: CliArgs) {
         .typ::<danywhere_core::updates::notes::ReleaseNoteText>()
         .typ::<danywhere_core::updates::UpdateWay>();
 
-    #[cfg(debug_assertions)] // <- Only export on non-release builds
-    specta_builder
-        .export(
-            Typescript::default().bigint(BigIntExportBehavior::Number),
-            "../src/bindings.ts",
-        )
-        .expect("Failed to export typescript bindings");
+    // Only a debug build exports, into the source tree it was built from
+    // (`bindings_export`); a release build never writes the bindings.
+    #[cfg(debug_assertions)]
+    if let Some(file) = bindings_export::target() {
+        specta_builder
+            .export(
+                Typescript::default().bigint(BigIntExportBehavior::Number),
+                &file,
+            )
+            .expect("Failed to export typescript bindings");
+    }
 
     let invoke_handler = specta_builder.invoke_handler();
 

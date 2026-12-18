@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Chưa cài đặt bản cập nhật",
     "updateFailureReason": {
       "offline": "DanyWhere không kết nối được với máy chủ cập nhật. Máy tính này có đang trực tuyến không?",
+      "stalled": "Quá trình tải xuống đã dừng: máy chủ cập nhật không gửi thêm gì nữa, nên không có gì được cài đặt.",
       "server": "Không đọc được phản hồi của máy chủ cập nhật.",
       "platform": "Phiên bản mới chưa có cho hệ thống này.",
       "signature": "Chữ ký của tệp tải xuống không khớp nên không có gì được cài đặt.",

@@ -1518,6 +1518,7 @@ version = "0.11.0"
 dependencies = [
  "anyhow",
  "arboard",
+ "block2",
  "danywhere-core",
  "enigo",
  "handy-keys",
@@ -1535,6 +1536,7 @@ dependencies = [
  "specta",
  "sys-locale",
  "system-configuration",
+ "tao",
  "tempfile",
  "tokio",
  "webkit2gtk-sys",

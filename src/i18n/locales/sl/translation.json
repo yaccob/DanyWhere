@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Posodobitev ni nameščena",
     "updateFailureReason": {
       "offline": "DanyWhere ni mogel doseči strežnika za posodobitve. Ali je ta računalnik povezan v internet?",
+      "stalled": "Prenos se je ustavil: s strežnika za posodobitve ni prišlo nič več, zato ni bilo nameščeno nič.",
       "server": "Odgovora strežnika za posodobitve ni bilo mogoče prebrati.",
       "platform": "Nova različica za ta sistem še ni na voljo.",
       "signature": "Podpis prenosa se ni ujemal, zato ni bilo nameščeno nič.",

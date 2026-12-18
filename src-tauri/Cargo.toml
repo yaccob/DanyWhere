@@ -239,6 +239,9 @@ danywhere-llm = { path = "crates/danywhere-llm", features = ["test-support"] }
 # dictation (`first_dictation_tests`).
 danywhere-transcription = { path = "crates/danywhere-transcription", features = ["test-support"] }
 tempfile = { workspace = true }
+# Tauri's mock runtime, for the updater plugin's own requests against a stub
+# server in the tests of its app port (`app_ports::update_install`).
+tauri = { version = "~2.12.7", features = ["test"] }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay
 # without it.

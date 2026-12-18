@@ -43,6 +43,12 @@ tokio = { workspace = true, features = ["process", "io-util", "time", "macros"] 
 name = "hotkey_time"
 harness = false
 
+# `menu_quit` on macOS: a real event loop of tao, the one Tauri runs, on the
+# main thread.
+[[test]]
+name = "menu_quit"
+harness = false
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
@@ -53,6 +59,9 @@ handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "8cc8be9d43eb
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
+# `menu_quit`: the block the main run loop runs; already in the tree through
+# objc2.
+block2 = "0.6"
 # An app's Info.plist and scripting definition (.sdef) tell how to ask it for
 # its window title without Accessibility (`title_query`).
 plist = "1.8"
@@ -103,3 +112,7 @@ tempfile = { workspace = true }
 # `transcription_hook`'s tests: their runtime, their turns, and a clock that
 # lets the hook's 30 s pass at once.
 tokio = { workspace = true, features = ["rt", "sync", "test-util"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+# `tests/menu_quit.rs`: the event loop Tauri runs on, as the app has it.
+tao = "0.37"

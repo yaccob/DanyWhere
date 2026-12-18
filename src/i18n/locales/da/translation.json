@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Opdatering ikke installeret",
     "updateFailureReason": {
       "offline": "DanyWhere kunne ikke nå opdateringsserveren. Er computeren online?",
+      "stalled": "Downloadet gik i stå: der kom ikke mere fra opdateringsserveren, så intet blev installeret.",
       "server": "Opdateringsserverens svar kunne ikke læses.",
       "platform": "Den nye version findes endnu ikke til dette system.",
       "signature": "Downloadens signatur passede ikke, så intet blev installeret.",

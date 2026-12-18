@@ -1,0 +1,357 @@
+//! The relauncher with the system's shell, a program the test compiles
+//! with `cc` as the app's program in a bundle of its own (a copy of the
+//! system's `sleep` or `bash` doesn't do: macOS kills a copy of its own
+//! programs, and some Linux systems ship `sleep` as one program for all of
+//! coreutils that answers to its name only), and an `open` of the test's own in
+//! place of LaunchServices. Runs on macOS and Linux alike.
+
+use super::*;
+
+use std::process::Child;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Instant;
+
+static NEXT: AtomicU32 = AtomicU32::new(0);
+
+/// The app's arguments for a direct start: the program sleeps 30 s.
+const RUNS_ARGS: &[&str] = &["30"];
+
+/// A program that sleeps as many seconds as its first argument says, made
+/// once per test run.
+fn program() -> &'static Path {
+    static MADE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| {
+        let dir = tempfile::tempdir().unwrap().keep();
+        let source = dir.join("sleeps.c");
+        std::fs::write(
+            &source,
+            "#include <stdlib.h>\n#include <unistd.h>\n\
+             int main(int argc, char **argv) { sleep(argc > 1 ? atoi(argv[1]) : 0); return 0; }\n",
+        )
+        .unwrap();
+        let program = dir.join("sleeps");
+        let made = Command::new("cc")
+            .arg("-o")
+            .arg(&program)
+            .arg(&source)
+            .status()
+            .expect("a C compiler, cc");
+        assert!(made.success(), "cc made the program");
+        program
+    })
+}
+
+/// A bundle whose program is [`program`] under a name no other
+/// process has (at most 15 characters, as Linux keeps a process's name).
+struct Bundle {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+    bundle: PathBuf,
+    exe: String,
+}
+
+impl Bundle {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let bundle = root.join("Apps").join("DanyWhere.app");
+        let macos = bundle.join("Contents").join("MacOS");
+        std::fs::create_dir_all(&macos).unwrap();
+        let exe = format!(
+            "dwr{}x{}",
+            std::process::id() % 100_000,
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        );
+        // `cp`, never a copy this process holds open for writing: another
+        // test's start could inherit it, and Linux wouldn't run the file.
+        let copied = Command::new("cp")
+            .arg(program())
+            .arg(macos.join(&exe))
+            .status()
+            .unwrap();
+        assert!(copied.success());
+        Self {
+            _dir: dir,
+            root,
+            bundle,
+            exe,
+        }
+    }
+
+    /// An `open` that notes whether the old process still ran and what it
+    /// was asked, then runs `then`.
+    fn open(&self, old: u32, then: &str) -> PathBuf {
+        let path = self.root.join("open");
+        let record = self.root.join("open.txt");
+        danywhere_core::test_program::write(
+            &path,
+            &format!(
+                "#!/bin/sh\nif kill -0 {old} 2>/dev/null; then s=alive; else s=gone; fi\n\
+                 printf '%s %s\\n' \"$s\" \"$*\" >> '{record}'\n\
+                 exe='{program}'\n{then}\n",
+                record = record.display(),
+                program = self.bundle.join("Contents/MacOS").join(&self.exe).display(),
+            ),
+        );
+        path
+    }
+
+    fn opened(&self) -> Vec<String> {
+        std::fs::read_to_string(self.root.join("open.txt"))
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn relaunch(&self, old: u32, open: PathBuf, args: &[&str]) -> Relaunch {
+        Relaunch {
+            old_pid: old,
+            bundle: self.bundle.clone(),
+            executable: self.exe.clone(),
+            args: args.iter().map(OsString::from).collect(),
+            note: self.root.join(NOTE_FILE),
+            open,
+            old_ends_within: Duration::from_secs(20),
+            new_runs_within: Duration::from_secs(5),
+            new_stays: Duration::from_millis(800),
+        }
+    }
+
+    /// The ids of the processes with the program's name.
+    fn running(&self) -> Vec<u32> {
+        let out = Command::new("pgrep")
+            .arg("-x")
+            .arg(&self.exe)
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|line| line.trim().parse().ok())
+            .collect()
+    }
+
+    /// Waits until the relauncher wrote `line` into its note.
+    fn note_says(&self, line: &str) -> String {
+        let begun = Instant::now();
+        loop {
+            let note = std::fs::read_to_string(self.root.join(NOTE_FILE)).unwrap_or_default();
+            if note.contains(line) {
+                return note;
+            }
+            assert!(
+                begun.elapsed() < Duration::from_secs(30),
+                "no {line:?} within 30 s; the note: {note}"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// Waits until a process of the program's name runs, and gives its id.
+    fn comes(&self) -> u32 {
+        let begun = Instant::now();
+        loop {
+            if let Some(pid) = self.running().first() {
+                return *pid;
+            }
+            let note = std::fs::read_to_string(self.root.join(NOTE_FILE)).unwrap_or_default();
+            assert!(
+                begun.elapsed() < Duration::from_secs(30),
+                "nothing ran within 30 s; the note: {note}"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+impl Drop for Bundle {
+    fn drop(&mut self) {
+        let _ = Command::new("pkill").arg("-x").arg(&self.exe).status();
+    }
+}
+
+/// A process that ends after `seconds`, reaped as soon as it ends (a
+/// zombie would still answer `kill -0`).
+fn old_process(seconds: &str) -> (u32, std::thread::JoinHandle<()>) {
+    let mut child: Child = Command::new("sleep").arg(seconds).spawn().unwrap();
+    let pid = child.id();
+    (
+        pid,
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        }),
+    )
+}
+
+/// Starts the relauncher and reaps it.
+fn start(relaunch: &Relaunch) {
+    let mut child = relaunch.command().spawn().unwrap();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+}
+
+#[test]
+fn the_new_version_is_started_only_once_the_old_process_ended() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("1.5");
+    let open = bundle.open(old, r#""$exe" 30 >/dev/null 2>&1 </dev/null &"#);
+    start(&bundle.relaunch(old, open, &[]));
+    let new = bundle.comes();
+    ended.join().unwrap();
+    assert_eq!(bundle.opened().len(), 1, "{:?}", bundle.opened());
+    assert!(
+        bundle.opened()[0].starts_with("gone "),
+        "LaunchServices was asked while the old process still ran: {:?}",
+        bundle.opened()
+    );
+    let note = bundle.note_says("runs as pid");
+    assert!(
+        note.contains(&format!("the old process {old} ended after")),
+        "{note}"
+    );
+    assert!(
+        note.contains("LaunchServices (open -n -g) answered 0"),
+        "{note}"
+    );
+    assert!(note.contains(&format!("runs as pid {new}")), "{note}");
+    // It stays the one LaunchServices started: nothing else is started.
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(bundle.running(), vec![new]);
+    let note = std::fs::read_to_string(bundle.root.join(NOTE_FILE)).unwrap();
+    assert!(!note.contains("directly"), "{note}");
+}
+
+#[test]
+fn launch_services_gets_the_bundle_in_the_background_with_the_apps_arguments() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.2");
+    let open = bundle.open(old, r#""$exe" 30 >/dev/null 2>&1 </dev/null &"#);
+    start(&bundle.relaunch(old, open, &["--start-hidden", "two words"]));
+    bundle.comes();
+    ended.join().unwrap();
+    assert_eq!(
+        bundle.opened(),
+        vec![format!(
+            "gone -n -g {} --args --start-hidden two words",
+            bundle.bundle.display()
+        )]
+    );
+}
+
+#[test]
+fn where_launch_services_starts_nothing_the_program_is_started_directly() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.2");
+    let open = bundle.open(old, "exit 0");
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.new_runs_within = Duration::from_secs(1);
+    start(&relaunch);
+    let new = bundle.comes();
+    ended.join().unwrap();
+    let note = bundle.note_says("starting");
+    assert!(
+        note.contains("no ") && note.contains("ran within 10 tenths"),
+        "{note}"
+    );
+    assert!(
+        note.contains(&format!("starting {} directly", bundle.exe)),
+        "{note}"
+    );
+    assert_eq!(bundle.running(), vec![new]);
+}
+
+#[test]
+fn where_launch_services_fails_the_program_is_started_directly_and_the_note_says_why() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.2");
+    let open = bundle.open(
+        old,
+        "echo 'LSOpenURLsWithRole() failed with error -10810' >&2; exit 1",
+    );
+    start(&bundle.relaunch(old, open, RUNS_ARGS));
+    bundle.comes();
+    ended.join().unwrap();
+    let note = bundle.note_says("directly");
+    assert!(
+        note.contains(
+            "LaunchServices (open -n -g) failed: LSOpenURLsWithRole() failed with error -10810"
+        ),
+        "{note}"
+    );
+}
+
+#[test]
+fn a_new_process_that_ends_at_once_is_followed_by_a_direct_start() {
+    // As a start the old process's single-instance socket takes over ends.
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.2");
+    let open = bundle.open(old, r#""$exe" 1 >/dev/null 2>&1 </dev/null &"#);
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.new_stays = Duration::from_secs(3);
+    start(&relaunch);
+    let note = bundle.note_says("directly");
+    ended.join().unwrap();
+    assert!(
+        note.contains("ended within 30 tenths of a second"),
+        "{note}"
+    );
+    bundle.comes();
+}
+
+#[test]
+fn an_old_process_that_doesnt_end_holds_the_new_version_back_only_so_long() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("30");
+    let open = bundle.open(old, r#""$exe" 30 >/dev/null 2>&1 </dev/null &"#);
+    let mut relaunch = bundle.relaunch(old, open, &[]);
+    relaunch.old_ends_within = Duration::from_secs(1);
+    start(&relaunch);
+    bundle.comes();
+    let note = bundle.note_says("runs as pid");
+    assert!(
+        note.contains(&format!("the old process {old} still runs after 10 tenths")),
+        "{note}"
+    );
+    let _ = Command::new("kill").arg(old.to_string()).status();
+    ended.join().unwrap();
+}
+
+#[test]
+fn the_bundle_and_the_programs_name_come_from_its_path() {
+    assert_eq!(
+        bundle_of(Path::new(
+            "/Applications/DanyWhere.app/Contents/MacOS/danywhere"
+        )),
+        Some((
+            PathBuf::from("/Applications/DanyWhere.app"),
+            "danywhere".to_owned()
+        ))
+    );
+    assert_eq!(bundle_of(Path::new("/usr/bin/danywhere")), None);
+    assert_eq!(
+        bundle_of(Path::new("/x/DanyWhere.app/Contents/Resources/danywhere")),
+        None
+    );
+    assert_eq!(bundle_of(Path::new("/x/MacOS/danywhere")), None);
+}
+
+#[test]
+fn the_note_goes_into_the_log_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let note = dir.path().join(NOTE_FILE);
+    std::fs::write(
+        &note,
+        "the old process 7 ended after 3 tenths of a second\n\n  b  \n",
+    )
+    .unwrap();
+    assert_eq!(
+        told(&note),
+        vec![
+            "the old process 7 ended after 3 tenths of a second".to_owned(),
+            "b".to_owned()
+        ]
+    );
+    assert!(!note.exists());
+    assert!(told(&note).is_empty());
+}

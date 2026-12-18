@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Pembaruan tidak terpasang",
     "updateFailureReason": {
       "offline": "DanyWhere tidak dapat menjangkau server pembaruan. Apakah komputer ini terhubung ke internet?",
+      "stalled": "Unduhan terhenti: tidak ada lagi yang datang dari server pembaruan, jadi tidak ada yang dipasang.",
       "server": "Jawaban server pembaruan tidak dapat dibaca.",
       "platform": "Versi baru belum tersedia untuk sistem ini.",
       "signature": "Tanda tangan unduhan tidak cocok, jadi tidak ada yang dipasang.",

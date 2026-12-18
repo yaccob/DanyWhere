@@ -2665,6 +2665,7 @@
     "updateInstallFailed": "Update niet geïnstalleerd",
     "updateFailureReason": {
       "offline": "DanyWhere kon de updateserver niet bereiken. Is deze computer online?",
+      "stalled": "De download is blijven hangen: er kwam niets meer van de updateserver, dus er is niets geïnstalleerd.",
       "server": "Het antwoord van de updateserver kon niet worden gelezen.",
       "platform": "De nieuwe versie is nog niet beschikbaar voor dit systeem.",
       "signature": "De handtekening van de download klopte niet, dus er is niets geïnstalleerd.",

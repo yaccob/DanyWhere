@@ -96,6 +96,13 @@ describe("looking for updates while DanyWhere runs", () => {
     expect(looks()).toBe(1);
   });
 
+  test("a look that stops getting an answer ends within a minute, so a later look can begin", async () => {
+    looksAnswer(null);
+    await render();
+    const call = ipcCalls().find((c) => c.cmd === "plugin:updater|check");
+    expect((call?.args as { timeout?: number }).timeout).toBe(60_000);
+  });
+
   test("a day later it looks again; earlier it doesn't", async () => {
     setSystemTime(new Date(T0));
     looksAnswer(null);
@@ -340,6 +347,10 @@ describe("loading and installing in the backend", () => {
         "The download's signature didn't match, so nothing was installed.",
       ],
       ["offline", OFFLINE_SENTENCE],
+      [
+        "stalled",
+        "The download stopped: nothing more came from the update server, so nothing was installed.",
+      ],
       [
         "password_refused",
         "The password wasn't given, so nothing was installed.",

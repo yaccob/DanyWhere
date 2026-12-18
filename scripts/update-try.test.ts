@@ -88,23 +88,86 @@ try {
     }
   });
 
-  await check("cut-off: the package breaks off half-way", async () => {
-    const served = serve(bytes, latest, "cut-off");
+  /** The package's address latest.json names in `mode`. */
+  const packageUrl = async (served: { url: string }) => {
+    const json = (await (await fetch(served.url)).json()) as {
+      platforms: Record<string, { url: string }>;
+    };
+    return json.platforms["linux-x86_64-appimage"].url;
+  };
+
+  /** Reads `url` until its end or `within` ms: the bytes, and how it ended. */
+  const readFor = async (url: string, within: number) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), within);
+    let got = 0;
+    let declared = -1;
+    let ended: "whole" | "broken" | "still open" = "whole";
     try {
-      const package_ = served.url.replace("latest.json", "package");
-      const response = await fetch(package_);
-      let failed = false;
-      try {
-        const got = await response.arrayBuffer();
-        failed = got.byteLength < bytes.length;
-      } catch {
-        failed = true;
+      const response = await fetch(url, { signal: controller.signal });
+      declared = Number(response.headers.get("content-length"));
+      const reader = response.body!.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        got += value.byteLength;
       }
-      assert.ok(failed, "not the whole package");
+      if (got < declared) ended = "broken";
+    } catch {
+      ended = controller.signal.aborted ? "still open" : "broken";
     } finally {
-      served.stop();
+      clearTimeout(timer);
     }
-  });
+    return { got, declared, ended };
+  };
+
+  await check(
+    "cut-off: the connection closes half-way, short of the size it named",
+    async () => {
+      const served = serve(bytes, latest, "cut-off");
+      try {
+        const begun = Date.now();
+        const read = await readFor(await packageUrl(served), 10_000);
+        assert.equal(read.ended, "broken");
+        assert.equal(read.declared, bytes.length);
+        assert.ok(read.got < bytes.length, `got ${read.got}`);
+        assert.ok(Date.now() - begun < 5_000, "it ended at once");
+      } finally {
+        served.stop();
+      }
+    },
+  );
+
+  await check(
+    "stalled: half the package, then nothing, the connection kept open",
+    async () => {
+      const served = serve(bytes, latest, "stalled");
+      try {
+        const read = await readFor(await packageUrl(served), 2_000);
+        assert.equal(read.ended, "still open");
+        assert.equal(read.got, Math.floor(bytes.length / 2));
+      } finally {
+        served.stop();
+      }
+    },
+  );
+
+  await check(
+    "a mode asked at each request: missing first, then whole",
+    async () => {
+      let mode: "missing" | "ok" = "missing";
+      const served = serve(bytes, latest, () => mode);
+      try {
+        const package_ = served.url.replace("latest.json", "package");
+        assert.equal((await fetch(package_)).status, 404);
+        mode = "ok";
+        const got = new Uint8Array(await (await fetch(package_)).arrayBuffer());
+        assert.deepEqual(got, bytes);
+      } finally {
+        served.stop();
+      }
+    },
+  );
 
   await check(
     "slow: the package comes whole, a part a quarter second",
