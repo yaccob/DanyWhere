@@ -256,8 +256,12 @@ pub struct AppSettings {
     #[serde(default)]
     pub reliable_paste: bool,
     /// DanyWhere: "Forward typed keys": keys typed while a dictation runs
-    /// follow its text in the order typed (`typed_keys`). Off out of the
-    /// box; macOS with Accessibility and handy-keys only so far.
+    /// follow its text in the order typed (`typed_keys`). On out of the box,
+    /// and switched on once in an installation from before (schema 5,
+    /// `migrations`); it acts only where `typed_keys::availability` says it
+    /// can. A store without the key reads as off: only a version from before
+    /// 0.9.10 writes one, and that version, started again after this one,
+    /// drops the person's choice, which isn't turned over by itself then.
     #[serde(default)]
     pub forward_typed_keys: bool,
     #[serde(default = "default_typing_tool")]

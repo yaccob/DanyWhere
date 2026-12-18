@@ -90,18 +90,10 @@ pub(crate) enum SluiceOp {
     /// Start holding, with the rule 280: commands wait in order, a click and
     /// these window switches send what is held first.
     Close { switch_keys: Vec<String> },
-    /// The dictation ended here.
-    Mark,
     /// Still at work.
     Refresh,
     /// Let everything out.
     OpenAll,
-    /// How many events wait from before the end.
-    HeldBeforeMark(Sender<usize>),
-    /// Let out what came before the end; answered once it is posted.
-    OpenToMark(Sender<()>),
-    /// Whether what was let out is still on its way.
-    Draining(Sender<bool>),
     /// How many events it holds now; `None` where it can't say.
     Held(Sender<Option<usize>>),
 }
@@ -296,23 +288,8 @@ impl HandyKeysState {
                     })
                     .and_then(|()| manager.close_sluice())
             }
-            SluiceOp::Mark => manager.mark_sluice(),
             SluiceOp::Refresh => manager.refresh_sluice(),
             SluiceOp::OpenAll => manager.open_sluice(Release::Replay),
-            SluiceOp::HeldBeforeMark(reply) => {
-                let _ = reply.send(manager.sluice_held_before_mark().unwrap_or(0));
-                Ok(())
-            }
-            SluiceOp::OpenToMark(reply) => {
-                let opened = manager.open_sluice_to_mark();
-                let _ = reply.send(());
-                opened
-            }
-            SluiceOp::Draining(reply) => {
-                let draining = matches!(manager.sluice_state(), Ok(SluiceState::Draining { .. }));
-                let _ = reply.send(draining);
-                Ok(())
-            }
             SluiceOp::Held(reply) => {
                 let held = match manager.sluice_state() {
                     Ok(SluiceState::Closed { held } | SluiceState::Draining { held }) => Some(held),
@@ -347,14 +324,6 @@ impl HandyKeysState {
         }
         .map_err(|e| format!("Failed to register hotkey: {}", e))?;
 
-        // DanyWhere: an end key's press marks the sluice right in the tap,
-        // so keys typed before it go before what it appends (`typed_keys`).
-        // The library ignores the mark while the sluice is open.
-        if binding_id.starts_with("end_key:") {
-            if let Err(e) = manager.set_sluice_mark(id, true) {
-                debug!("handy-keys sluice mark for {binding_id}: {e}");
-            }
-        }
         binding_to_hotkey.insert(binding_id.to_string(), id);
         hotkey_to_binding.insert(
             id,
@@ -422,9 +391,6 @@ impl HandyKeysState {
         binding_id: &str,
     ) -> Result<(), String> {
         if let Some(id) = binding_to_hotkey.remove(binding_id) {
-            if binding_id.starts_with("end_key:") {
-                let _ = manager.set_sluice_mark(id, false);
-            }
             manager
                 .unregister(id)
                 .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;

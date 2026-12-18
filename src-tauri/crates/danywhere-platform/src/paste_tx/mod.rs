@@ -248,6 +248,32 @@ pub(crate) fn keys_at_settle(
     }
 }
 
+/// DanyWhere: waits until no receipt-sequenced paste holds the clipboard
+/// any more, which is when it sent the "Append" field's keys it owes
+/// (`keys_at_settle`) and put the clipboard back; `false` where one still
+/// did after `limit`. "Forward typed keys" lets the keys held go only then,
+/// so they come after those keys (`typed_keys::TypedKeys::wait_until_in`).
+/// Where there is none, on Linux or with the setting off, it returns at
+/// once. Never call it on the main thread, which settles the paste.
+pub fn settled_within(limit: Duration) -> bool {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        let until = Instant::now() + limit;
+        while platform::pending() {
+            if Instant::now() >= until {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        true
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = limit;
+        true
+    }
+}
+
 /// Attempts the receipt-sequenced paste. Returns `Err` before anything has
 /// been published when the platform transaction cannot start, in which case
 /// the caller should fall back to the legacy paste path. On `Ok`, publishing

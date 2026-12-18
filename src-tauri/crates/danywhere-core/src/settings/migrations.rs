@@ -302,6 +302,21 @@ pub(super) fn apply_settings_migrations_with(
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
+    if stored_schema_version < 5 {
+        // DanyWhere (the user, 2026-12-18): "Forward typed keys" is on out of
+        // the box since version 5, and an installation from before is
+        // switched on once, whatever it held: off left at the factory's and
+        // off chosen can't be told apart. The schema number is the note that
+        // this happened, written in the same write as the switch, so a crash
+        // can neither lose nor repeat it; an older version started in
+        // between keeps the number (its migrations only raise a lower one),
+        // so going forward again switches nothing. Where the setting is
+        // greyed out (`typed_keys::availability`) the value waits until it
+        // can act.
+        settings.forward_typed_keys = true;
+        settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
+        updated = true;
+    }
 
     // The user's 358 b: "Hardware Acceleration" is "Auto" or "CPU". A store
     // that chose a particular card (`"gpu"`, read as Auto) or still holds

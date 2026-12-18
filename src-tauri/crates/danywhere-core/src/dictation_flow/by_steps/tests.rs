@@ -23,6 +23,7 @@ use crate::profile_redo::Working;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 use crate::transcription_coordinator::FlowStep;
+use crate::typed_keys::TypedKeys;
 use crate::workflow::{Action, Step};
 
 /// The flow's ports as far as a delivery uses them: every call as words.
@@ -35,6 +36,8 @@ struct Ports {
     /// Escape once this many calls reached the ports.
     cancel_after: Option<usize>,
     waiting_call: Cell<bool>,
+    /// "Forward Typed Keys": the keys typed meanwhile, held.
+    typed: Option<Arc<dyn TypedKeys>>,
 }
 
 impl Ports {
@@ -61,6 +64,7 @@ impl Ports {
             clipboard: Ok(()),
             cancel_after: None,
             waiting_call: Cell::new(false),
+            typed: None,
         }
     }
 
@@ -176,6 +180,9 @@ impl Deliver for Ports {
     }
     fn app_to_restart_for_input_method(&self) -> Option<String> {
         None
+    }
+    fn typed_keys(&self) -> Option<Arc<dyn TypedKeys>> {
+        self.typed.clone()
     }
 }
 
@@ -613,4 +620,180 @@ fn one_part_whose_texts_differ_from_the_stored_value_records_what_ran() {
     let outcome = deliver(&ports, &with_accessibility(), &[clipboard(), text("!")], "");
     assert_eq!(ports.calls(), [r#"leave_on_clipboard "Hello!""#]);
     assert_eq!(outcome.record_append, "!");
+}
+
+// ---- "Forward Typed Keys": what was typed comes after all of it ---------
+
+/// handy-keys' sluice as far as the order goes, fed as the app feeds it
+/// (`shortcut::typed_keys`): the keys typed while it holds, and what it
+/// lets out written into the calls as "typed …"; the paste thread's wait
+/// for what it put in as "in".
+struct Sluice {
+    calls: Arc<Mutex<Vec<String>>>,
+    forwarding: Mutex<crate::typed_keys::Forwarding>,
+    surface: crate::surface::testing::RecordingSurface,
+    held: Mutex<Vec<&'static str>>,
+}
+
+impl Sluice {
+    fn new(calls: Arc<Mutex<Vec<String>>>) -> Self {
+        Self {
+            calls,
+            forwarding: Mutex::default(),
+            surface: crate::surface::testing::RecordingSurface::default(),
+            held: Mutex::default(),
+        }
+    }
+
+    fn run(&self, action: crate::typed_keys::KeeperAction) {
+        use crate::typed_keys::KeeperAction;
+        match action {
+            KeeperAction::ReleaseAll => {
+                let held: Vec<_> = self.held.lock().unwrap().drain(..).collect();
+                for key in held {
+                    self.calls.lock().unwrap().push(format!("typed {key}"));
+                }
+            }
+            KeeperAction::Nothing | KeeperAction::Close | KeeperAction::Refresh => {}
+        }
+    }
+
+    fn phase(&self, phase: crate::transcription_coordinator::RecordingPhase) {
+        let action = self.forwarding.lock().unwrap().on_phase(
+            phase,
+            || true,
+            std::time::Instant::now(),
+            &self.surface,
+        );
+        self.run(action);
+    }
+
+    /// The person types `key`.
+    fn type_key(&self, key: &'static str) {
+        if self.forwarding.lock().unwrap().holding() {
+            self.held.lock().unwrap().push(key);
+        } else {
+            self.calls.lock().unwrap().push(format!("typed {key}"));
+        }
+    }
+
+    /// The dictation's pipeline finished.
+    fn finished(&self) {
+        let action = self.forwarding.lock().unwrap().on_finished(&self.surface);
+        self.run(action);
+    }
+}
+
+impl TypedKeys for Sluice {
+    fn wait_until_in(&self) {
+        self.calls.lock().unwrap().push("in".to_string());
+    }
+    fn delivery_begins(&self) {
+        self.forwarding.lock().unwrap().on_delivery_begins();
+    }
+    fn delivery_ends(&self) {
+        let action = self
+            .forwarding
+            .lock()
+            .unwrap()
+            .on_delivery_ends(&self.surface);
+        self.run(action);
+    }
+}
+
+/// A dictation with "Forward Typed Keys": "!" typed before its end key,
+/// "?" after it, while the text is computed; then its paste thread
+/// delivers "Hello" by `steps` (the end's stored "Append" value `stored`)
+/// and ends. What reached the application, in order; where the place for
+/// the keys was asked and the wait for the paste don't matter here.
+fn typed_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
+    typed_and_waited_around_the_end(steps, stored)
+        .into_iter()
+        .filter(|call| call != "in")
+        .collect()
+}
+
+/// [`typed_around_the_end`] with the paste thread's wait for what it put
+/// in ("in").
+fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
+    use crate::transcription_coordinator::RecordingPhase;
+    let mut ports = Ports::new();
+    let sluice = Arc::new(Sluice::new(Arc::clone(&ports.calls)));
+    ports.typed = Some(Arc::clone(&sluice) as Arc<dyn TypedKeys>);
+    sluice.phase(RecordingPhase::Started);
+    sluice.type_key("!");
+    // The end key: the recording stops.
+    sluice.phase(RecordingPhase::Stopped);
+    sluice.type_key("?");
+    let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone());
+    deliver(&ports, &with_accessibility(), steps, stored);
+    drop(delivering);
+    sluice.finished();
+    ports
+        .calls()
+        .into_iter()
+        .filter(|call| call != "key_window")
+        .collect()
+}
+
+/// The user's rule of 2026-12-18: the text, then what the end or hold key
+/// appends, characters, keys or both, then everything typed, in the order
+/// typed, before the end key or after it.
+fn assert_typed_after_all_of(steps: &[Step], stored: &str) {
+    assert_eq!(
+        typed_around_the_end(steps, stored),
+        [
+            format!("paste \"Hello\" + {stored:?}"),
+            "typed !".to_string(),
+            "typed ?".to_string(),
+        ],
+        "appended {stored:?}"
+    );
+}
+
+#[test]
+fn typed_keys_come_after_appended_characters() {
+    assert_typed_after_all_of(&[insert(), text(r"\n\n")], r"\n\n");
+}
+
+#[test]
+fn typed_keys_come_after_appended_keys() {
+    assert_typed_after_all_of(&[insert(), key("Enter")], "{Enter}");
+}
+
+#[test]
+fn typed_keys_come_after_appended_characters_and_keys() {
+    assert_typed_after_all_of(&[insert(), text(" "), key("Enter")], r"\s{Enter}");
+}
+
+#[test]
+fn without_anything_appended_the_typed_keys_follow_the_text() {
+    assert_eq!(
+        typed_around_the_end(&[insert()], ""),
+        [r#"paste "Hello" + """#, "typed !", "typed ?"]
+    );
+}
+
+#[test]
+fn the_typed_keys_go_only_once_what_the_paste_put_in_arrived() {
+    // A receipt-sequenced paste sends the appended Enter only once the
+    // application read the text: the keys wait for it.
+    assert_eq!(
+        typed_and_waited_around_the_end(&[insert(), key("Enter")], "{Enter}"),
+        [r#"paste "Hello" + "{Enter}""#, "in", "typed !", "typed ?"]
+    );
+}
+
+#[test]
+fn a_cancel_lets_every_typed_key_out_at_once() {
+    use crate::transcription_coordinator::RecordingPhase;
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let sluice = Sluice::new(Arc::clone(&calls));
+    sluice.phase(RecordingPhase::Started);
+    sluice.type_key("!");
+    sluice.phase(RecordingPhase::Stopped);
+    sluice.type_key("?");
+    assert!(calls.lock().unwrap().is_empty(), "held after the end");
+    sluice.phase(RecordingPhase::Cancelled);
+    assert_eq!(*calls.lock().unwrap(), ["typed !", "typed ?"]);
 }

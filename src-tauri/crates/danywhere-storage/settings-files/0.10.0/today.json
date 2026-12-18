@@ -6,6 +6,10 @@
     "/show_whats_new_on_update": "/news_after_update"
   },
   "changed": {
+    "/settings_schema_version": {
+      "now": 5,
+      "why": "the migration to schema 5 switches \"Forward Typed Keys\" on once in an installation from before it was on out of the box, and the schema number is the note that it did (settings::migrations)"
+    },
     "/bindings/copy_last_transcript/name": {
       "now": "End Without Inserting",
       "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"

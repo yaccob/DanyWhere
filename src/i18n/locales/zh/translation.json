@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "稍后发送键入的按键",
-        "description": "在听写录音和处理期间按下的按键，会在其文本之后按你键入的顺序送达应用。DanyWhere 自己的快捷键、鼠标点击和切换窗口会立即生效；切换前键入的内容会进入你离开的窗口。",
+        "description": "在听写录音和处理期间按下的按键，会在其文本及结束它的快捷键所附加的内容之后，按你键入的顺序送达应用。DanyWhere 自己的快捷键、鼠标点击和切换窗口会立即生效；切换前键入的内容会进入你离开的窗口。默认开启。",
         "unavailable": {
           "needsAccessibility": "仅在有辅助功能时：没有它，DanyWhere 看不到你键入的按键。",
           "needsKeyboardLibrary": "仅在使用“{{option}}”时。",

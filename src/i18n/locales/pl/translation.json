@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Przesyłaj wpisane klawisze później",
-        "description": "Klawisze naciśnięte podczas nagrywania i przetwarzania dyktowania trafiają do aplikacji po jego tekście, w kolejności, w jakiej je wpisano. Skróty DanyWhere, kliknięcie myszą i zmiana okna działają od razu; to, co wpisano przed zmianą, trafia do opuszczanego okna.",
+        "description": "Klawisze naciśnięte podczas nagrywania i przetwarzania dyktowania trafiają do aplikacji po jego tekście i po tym, co dodaje kończący je skrót, w kolejności, w jakiej je wpisano. Skróty DanyWhere, kliknięcie myszą i zmiana okna działają od razu; to, co wpisano przed zmianą, trafia do opuszczanego okna. Domyślnie włączone.",
         "unavailable": {
           "needsAccessibility": "Tylko z dostępnością: bez niej DanyWhere nie widzi wpisywanych klawiszy.",
           "needsKeyboardLibrary": "Tylko z opcją „{{option}}”.",

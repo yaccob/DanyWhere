@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Kirim tombol yang diketik setelahnya",
-        "description": "Tombol yang Anda tekan saat dikte direkam dan diproses sampai ke aplikasi setelah teksnya, sesuai urutan Anda mengetiknya. Pintasan DanyWhere sendiri, klik mouse, dan pergantian jendela langsung bekerja; yang Anda ketik sebelum berganti masuk ke jendela yang Anda tinggalkan.",
+        "description": "Tombol yang Anda tekan saat dikte direkam dan diproses sampai ke aplikasi setelah teksnya dan apa pun yang ditambahkan pintasan yang mengakhirinya, sesuai urutan Anda mengetiknya. Pintasan DanyWhere sendiri, klik mouse, dan pergantian jendela langsung bekerja; yang Anda ketik sebelum berganti masuk ke jendela yang Anda tinggalkan. Aktif secara bawaan.",
         "unavailable": {
           "needsAccessibility": "Hanya dengan Aksesibilitas: tanpanya DanyWhere tidak melihat tombol yang Anda ketik.",
           "needsKeyboardLibrary": "Hanya dengan “{{option}}”.",

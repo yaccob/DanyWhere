@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Yazılan tuşları sonradan gönder",
-        "description": "Bir dikte kaydedilip işlenirken bastığınız tuşlar, uygulamaya metninden sonra ve yazdığınız sırayla ulaşır. DanyWhere'in kendi kısayolları, bir fare tıklaması ve pencere değiştirme hemen etki eder; değiştirmeden önce yazdıklarınız, ayrıldığınız pencereye gider.",
+        "description": "Bir dikte kaydedilip işlenirken bastığınız tuşlar, uygulamaya metninden ve onu bitiren kısayolun eklediklerinden sonra, yazdığınız sırayla ulaşır. DanyWhere'in kendi kısayolları, bir fare tıklaması ve pencere değiştirme hemen etki eder; değiştirmeden önce yazdıklarınız, ayrıldığınız pencereye gider. Varsayılan olarak açık.",
         "unavailable": {
           "needsAccessibility": "Yalnızca Erişilebilirlik ile: o olmadan DanyWhere yazdığınız tuşları görmez.",
           "needsKeyboardLibrary": "Yalnızca “{{option}}” ile.",

@@ -21,13 +21,11 @@ use tauri::{AppHandle, Manager};
 use super::handy_keys::{self, SluiceOp};
 use crate::app_ports::AppSide;
 
-/// How long the paste thread waits for the keys typed before the end key to
-/// come back through the tap after they were let out.
-const DRAIN_WAIT: Duration = Duration::from_millis(500);
-
-/// After those keys went out: the application in front reads the clipboard
-/// for the text's paste before it holds the end key's part.
-const PICKUP_BEFORE_APPEND: Duration = Duration::from_millis(150);
+/// How long the paste thread waits at most for a receipt-sequenced paste to
+/// settle, which sends the appended keys once the application read the
+/// text: its own longest wait for a read, and a second for the main thread.
+const SETTLE_WAIT: Duration =
+    danywhere_platform::paste_tx::RESTORE_TIMEOUT.saturating_add(Duration::from_secs(1));
 
 /// The app's [`TypedKeys`], kept in Tauri's state.
 pub struct AppTypedKeys {
@@ -124,7 +122,6 @@ impl AppTypedKeys {
                         .collect(),
                 }
             }
-            KeeperAction::Mark => SluiceOp::Mark,
             KeeperAction::Refresh => SluiceOp::Refresh,
             KeeperAction::ReleaseAll => {
                 info!("Forward typed keys: letting the held keys out");
@@ -132,11 +129,6 @@ impl AppTypedKeys {
             }
         };
         handy_keys::sluice(&self.app, op);
-    }
-
-    /// Asks the manager thread and waits a little for its answer.
-    fn ask<T>(&self, op: impl FnOnce(Sender<T>) -> SluiceOp) -> Option<T> {
-        self.ask_within(Duration::from_millis(500), op)
     }
 
     fn ask_within<T>(&self, wait: Duration, op: impl FnOnce(Sender<T>) -> SluiceOp) -> Option<T> {
@@ -157,26 +149,22 @@ impl HeldEvents for AppTypedKeys {
 }
 
 impl TypedKeys for AppTypedKeys {
-    fn held_before_end(&self) -> usize {
-        if !self.holding() {
-            return 0;
-        }
-        self.ask(SluiceOp::HeldBeforeMark).unwrap_or(0)
-    }
-
-    fn release_before_end(&self) {
-        if self.ask(SluiceOp::OpenToMark).is_none() {
-            return;
-        }
-        let until = Instant::now() + DRAIN_WAIT;
-        while Instant::now() < until && self.ask(SluiceOp::Draining).unwrap_or(false) {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        std::thread::sleep(PICKUP_BEFORE_APPEND);
-    }
-
     fn delivery_begins(&self) {
         self.lock().on_delivery_begins();
+    }
+
+    /// Every other paste returned once its keys were posted, which the
+    /// sluice's replay comes after; a receipt-sequenced paste still owes
+    /// the appended keys until the application read the text.
+    fn wait_until_in(&self) {
+        if !self.holding() {
+            return;
+        }
+        if !danywhere_platform::paste_tx::settled_within(SETTLE_WAIT) {
+            warn!(
+                "Forward typed keys: the paste hadn't settled after {SETTLE_WAIT:?}; letting the held keys out all the same"
+            );
+        }
     }
 
     fn delivery_ends(&self) {

@@ -1,7 +1,9 @@
 //! DanyWhere: "Forward typed keys" (application setting `forward_typed_keys`,
-//! off out of the box; ROADMAP section 6, point 25). While a dictation
+//! on out of the box and switched on once at the update to it, schema 5 in
+//! `settings::migrations`; ROADMAP section 6, point 25). While a dictation
 //! records and is processed, the keys the user types go nowhere yet; once
-//! its text is inserted, they follow it in the order typed.
+//! DanyWhere is done with it, its text and what the end or hold key appends
+//! in, they follow in the order typed.
 //!
 //! The rule is the user's (question 280, restated on 2026-12-11): every key
 //! comes after the text in the order pressed, whatever the key and the
@@ -11,14 +13,20 @@
 //! the text arrives in the new one. Which keys switch the window is settled
 //! per system ([`switch_keys`]).
 //!
+//! Since 2026-12-18 (the user's words: "nach alledem") everything typed
+//! comes after all of DanyWhere's work, whether typed before the end key or
+//! after it, and whatever the end appends: characters, keys or both; so
+//! however a dictation ends (an end key, a hold key let go, a start key's
+//! second press, a command from outside), nothing splits the keys held.
+//!
 //! The keyboard library holds the keys (handy-keys' "sluice", macOS only so
-//! far). This module decides when it holds, when it lets go and how the text
-//! goes in around what it held; it never sees a key, only how many wait:
+//! far). This module decides when it holds and when it lets go; it never
+//! sees a key, only how many wait:
 //!
 //! - [`Keeper`]: holds from the visible start of a recording, keeps holding
 //!   while the dictation runs and lets everything out once it is over;
-//! - [`paste_around_typed`]: what was typed before the end key goes between
-//!   the dictation's text and what the end key appends, the rest after;
+//! - [`Delivering`]: a paste thread's part, which lets go only once what it
+//!   put in arrived ([`TypedKeys::wait_until_in`]);
 //! - [`availability`]: where the setting can work at all;
 //! - [`Forwarding`]: the [`Keeper`] with how many keys wait, which the
 //!   overlay shows (`waiting`).
@@ -35,13 +43,16 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 /// The keyboard library as this module needs it, for one dictation's text:
 /// the app's side implements it on handy-keys' sluice.
 pub trait TypedKeys: Send + Sync {
-    /// How many key events wait from before the dictation's end key.
-    fn held_before_end(&self) -> usize;
-    /// Lets out what was typed before the end key, to the application in
-    /// front, in order, and returns once it went out.
-    fn release_before_end(&self);
     /// A dictation's text begins to go in (its paste thread starts).
     fn delivery_begins(&self);
+    /// The paste thread is done: returns once what it put in reached the
+    /// application in front, the text and what the end appends, its keys
+    /// included, so the keys held come after them. A paste returns once its
+    /// keys are posted, except a receipt-sequenced one, which sends the
+    /// appended keys later, once the application read the text; that is
+    /// what this waits for, within a limit. Called before
+    /// [`TypedKeys::delivery_ends`], on the paste thread.
+    fn wait_until_in(&self);
     /// That text went in, or couldn't: what still waits goes out.
     fn delivery_ends(&self);
 }
@@ -116,37 +127,9 @@ pub fn switch_keys(platform: KeyPlatform) -> &'static [&'static str] {
     }
 }
 
-/// Pastes a dictation's `text` and what its end key appends around the keys
-/// typed meanwhile: in one go when nothing waits from before the end key
-/// (or nothing is held at all), else the text, then those keys, then the
-/// end key's part (`paste_append`). What was typed after the end key goes
-/// out later, when the delivery ends ([`TypedKeys::delivery_ends`]). The
-/// end key's part gets the place the text went into (`window`, asked right
-/// before the text), which its key presses go only to after a wait
-/// (`own_keys`); in one go the paste takes it itself.
-pub fn paste_around_typed<T, W>(
-    typed: Option<&dyn TypedKeys>,
-    text: String,
-    append_text: &str,
-    window: impl FnOnce() -> W,
-    mut paste: impl FnMut(String, &str) -> Result<T, String>,
-    paste_append: impl FnOnce(&str, W) -> Result<T, String>,
-) -> Result<T, String> {
-    let Some(typed) = typed.filter(|typed| typed.held_before_end() > 0) else {
-        return paste(text, append_text);
-    };
-    let place = window();
-    let pasted = paste(text, "")?;
-    typed.release_before_end();
-    if append_text.is_empty() {
-        return Ok(pasted);
-    }
-    paste_append(append_text, place)
-}
-
 /// One paste thread's part in [`Keeper`]: begun when the thread is about to
 /// start, ended when it is dropped, however the thread ends (or if it never
-/// starts).
+/// starts), once what the thread put in arrived ([`TypedKeys::wait_until_in`]).
 pub struct Delivering(Option<std::sync::Arc<dyn TypedKeys>>);
 
 impl Delivering {
@@ -161,6 +144,7 @@ impl Delivering {
 impl Drop for Delivering {
     fn drop(&mut self) {
         if let Some(typed) = &self.0 {
+            typed.wait_until_in();
             typed.delivery_ends();
         }
     }
@@ -182,9 +166,6 @@ pub enum KeeperAction {
     Nothing,
     /// Start holding.
     Close,
-    /// The dictation ended here (its end key, the hold key let go, a stop
-    /// from elsewhere): what comes later goes after the end key's part.
-    Mark,
     /// Still at work: keep holding.
     Refresh,
     /// Let everything out and stop holding.
@@ -212,15 +193,6 @@ impl Keeper {
             KeeperAction::Nothing
         } else {
             KeeperAction::Close
-        }
-    }
-
-    /// The recording stopped; transcription follows (`Stopped`).
-    pub fn on_stopped(&mut self) -> KeeperAction {
-        if self.holding() {
-            KeeperAction::Mark
-        } else {
-            KeeperAction::Nothing
         }
     }
 
@@ -327,10 +299,11 @@ mod tests {
         let mut settings = crate::settings::get_default_settings();
         settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
         settings.accessibility_skipped = false;
-        assert!(!settings.forward_typed_keys, "off out of the box");
+        assert!(settings.forward_typed_keys, "on out of the box");
+        assert!(applies(&settings, KeyPlatform::Macos));
+        settings.forward_typed_keys = false;
         assert!(!applies(&settings, KeyPlatform::Macos));
         settings.forward_typed_keys = true;
-        assert!(applies(&settings, KeyPlatform::Macos));
         assert!(!applies(&settings, KeyPlatform::Windows));
         assert!(!applies(&settings, KeyPlatform::Linux));
         settings.accessibility_skipped = true;
@@ -349,119 +322,6 @@ mod tests {
         }
     }
 
-    // --- The paste around what was typed ---
-
-    /// Keys waiting in the library; what goes in is written to `log`,
-    /// the pastes' and the library's steps alike.
-    struct Waiting {
-        before_end: usize,
-        log: Arc<Mutex<Vec<String>>>,
-    }
-
-    impl Waiting {
-        fn new(before_end: usize) -> Self {
-            Self {
-                before_end,
-                log: Arc::new(Mutex::new(Vec::new())),
-            }
-        }
-        fn log(&self) -> Vec<String> {
-            self.log.lock().unwrap().clone()
-        }
-    }
-
-    impl TypedKeys for Waiting {
-        fn held_before_end(&self) -> usize {
-            self.before_end
-        }
-        fn release_before_end(&self) {
-            self.log
-                .lock()
-                .unwrap()
-                .push("typed before the end key".into());
-        }
-        fn delivery_begins(&self) {}
-        fn delivery_ends(&self) {}
-    }
-
-    /// Runs [`paste_around_typed`] and returns what went in, in order.
-    fn paste_with(typed: &Waiting, held: bool, append: &str) -> Vec<String> {
-        let (log, log2, log3) = (
-            Arc::clone(&typed.log),
-            Arc::clone(&typed.log),
-            Arc::clone(&typed.log),
-        );
-        let result = paste_around_typed(
-            held.then_some(typed as &dyn TypedKeys),
-            "Hallo Bernhard".to_string(),
-            append,
-            move || {
-                log3.lock().unwrap().push("the place".to_string());
-                "the chat"
-            },
-            move |text, append| {
-                log.lock()
-                    .unwrap()
-                    .push(format!("paste {text:?} + {append:?}"));
-                Ok(())
-            },
-            move |append, window| {
-                log2.lock()
-                    .unwrap()
-                    .push(format!("append {append:?} into {window}"));
-                Ok(())
-            },
-        );
-        assert!(result.is_ok());
-        typed.log()
-    }
-
-    #[test]
-    fn without_held_keys_text_and_end_key_go_in_at_once() {
-        let no_library = Waiting::new(2);
-        assert_eq!(
-            paste_with(&no_library, false, "\\n\\n"),
-            vec![r#"paste "Hallo Bernhard" + "\\n\\n""#]
-        );
-        let none_before = Waiting::new(0);
-        assert_eq!(
-            paste_with(&none_before, true, "\\n\\n"),
-            vec![r#"paste "Hallo Bernhard" + "\\n\\n""#]
-        );
-    }
-
-    #[test]
-    fn keys_typed_before_the_end_key_go_between_text_and_end_key() {
-        // "Hallo Bernhard", "!" typed while speaking, then the paragraph key:
-        // "Hallo Bernhard!" and then the paragraph, not the "!" after it.
-        let typed = Waiting::new(2);
-        assert_eq!(
-            paste_with(&typed, true, "\\n\\n"),
-            vec![
-                "the place".to_string(),
-                r#"paste "Hallo Bernhard" + """#.to_string(),
-                "typed before the end key".to_string(),
-                r#"append "\\n\\n" into the chat"#.to_string(),
-            ],
-            "the place is taken before the text goes in"
-        );
-    }
-
-    #[test]
-    fn a_failed_paste_keeps_the_typed_keys_for_the_end_of_the_delivery() {
-        let typed = Waiting::new(2);
-        let result = paste_around_typed(
-            Some(&typed as &dyn TypedKeys),
-            "Hallo".to_string(),
-            "{Enter}",
-            || (),
-            |_, _| Err::<(), _>("no app in front".to_string()),
-            |_, ()| panic!("nothing to append after a failed paste"),
-        );
-        assert!(result.is_err());
-        assert!(typed.log().is_empty(), "they go out when the delivery ends");
-    }
-
     // --- When it holds and lets go ---
 
     fn at(start: Instant, secs: u64) -> Instant {
@@ -476,7 +336,7 @@ mod tests {
         assert_eq!(k.on_started(t), KeeperAction::Close);
         assert!(k.holding());
         assert_eq!(k.tick(at(t, 2)), KeeperAction::Refresh, "recording");
-        assert_eq!(k.on_stopped(), KeeperAction::Mark);
+        // The recording's end splits nothing: everything waits on.
         assert_eq!(k.tick(at(t, 4)), KeeperAction::Refresh, "transcribing");
         k.on_delivery_begins();
         assert_eq!(
@@ -495,7 +355,6 @@ mod tests {
         let t = Instant::now();
         let mut k = Keeper::default();
         k.on_started(t);
-        k.on_stopped();
         k.on_delivery_begins();
         assert_eq!(k.on_delivery_ends(), KeeperAction::Nothing);
         assert_eq!(k.on_finished(), KeeperAction::ReleaseAll);
@@ -506,7 +365,6 @@ mod tests {
         let t = Instant::now();
         let mut k = Keeper::default();
         k.on_started(t);
-        k.on_stopped();
         assert_eq!(k.on_finished(), KeeperAction::ReleaseAll);
         assert!(!k.holding());
     }
@@ -539,9 +397,8 @@ mod tests {
     }
 
     #[test]
-    fn stopping_or_finishing_without_holding_does_nothing() {
+    fn finishing_without_holding_does_nothing() {
         let mut k = Keeper::default();
-        assert_eq!(k.on_stopped(), KeeperAction::Nothing);
         assert_eq!(k.on_finished(), KeeperAction::Nothing);
         assert_eq!(k.on_delivery_ends(), KeeperAction::Nothing);
     }
@@ -550,12 +407,11 @@ mod tests {
     struct Counted(Mutex<Vec<&'static str>>);
 
     impl TypedKeys for Counted {
-        fn held_before_end(&self) -> usize {
-            0
-        }
-        fn release_before_end(&self) {}
         fn delivery_begins(&self) {
             self.0.lock().unwrap().push("begins");
+        }
+        fn wait_until_in(&self) {
+            self.0.lock().unwrap().push("in");
         }
         fn delivery_ends(&self) {
             self.0.lock().unwrap().push("ends");
@@ -572,7 +428,8 @@ mod tests {
             panic!("a paste that failed badly");
         });
         assert!(thread.join().is_err());
-        assert_eq!(*typed.0.lock().unwrap(), vec!["begins", "ends"]);
+        // It waits for what went in before it lets the keys go.
+        assert_eq!(*typed.0.lock().unwrap(), vec!["begins", "in", "ends"]);
         // Without the library nothing happens.
         drop(Delivering::begin(None));
     }

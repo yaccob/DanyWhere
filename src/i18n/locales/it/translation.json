@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Inoltra i tasti digitati",
-        "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci.",
+        "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo e ciò che aggiunge la scorciatoia che la termina, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci. Attivo di fabbrica.",
         "unavailable": {
           "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
           "needsKeyboardLibrary": "Solo con «{{option}}».",
