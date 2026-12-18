@@ -5504,15 +5504,15 @@ known difference key-after-command: 28 sequences
 length 3, 3519 sequences, sha256 17bc98757818fac2689975c2c0beb47eb266a30b110343d829a870ea537e658b
 known difference key-after-command: 28 sequences
 
-## file 0.11.1 defaults on macos with handy-keys
+## file 0.12.0 defaults on macos with handy-keys
 length 3, 3519 sequences, sha256 17bc98757818fac2689975c2c0beb47eb266a30b110343d829a870ea537e658b
 known difference key-after-command: 28 sequences
 
-## file 0.11.1 profile profile_1795300000001 on macos with handy-keys
+## file 0.12.0 profile profile_1795300000001 on macos with handy-keys
 length 3, 3519 sequences, sha256 b86c0ae1039348323f8708def297d6de5324ec6a182e5af940bc9555f7316ef1
 known difference key-after-command: 28 sequences
 
-## file 0.11.1 profile profile_1795300000002 on macos with handy-keys
+## file 0.12.0 profile profile_1795300000002 on macos with handy-keys
 length 3, 3519 sequences, sha256 17bc98757818fac2689975c2c0beb47eb266a30b110343d829a870ea537e658b
 known difference key-after-command: 28 sequences
 
@@ -5618,13 +5618,13 @@ length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333c
 ## file 0.11.0 profile profile_1795300000002 on macos with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 defaults on macos with tauri
+## file 0.12.0 defaults on macos with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 profile profile_1795300000001 on macos with tauri
+## file 0.12.0 profile profile_1795300000001 on macos with tauri
 length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333cc0e80b286665276d4
 
-## file 0.11.1 profile profile_1795300000002 on macos with tauri
+## file 0.12.0 profile profile_1795300000002 on macos with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
 ## file 0.8.0 defaults on macos with tauri
@@ -5708,13 +5708,13 @@ length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333c
 ## file 0.11.0 profile profile_1795300000002 on windows with handy-keys
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 defaults on windows with handy-keys
+## file 0.12.0 defaults on windows with handy-keys
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 profile profile_1795300000001 on windows with handy-keys
+## file 0.12.0 profile profile_1795300000001 on windows with handy-keys
 length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333cc0e80b286665276d4
 
-## file 0.11.1 profile profile_1795300000002 on windows with handy-keys
+## file 0.12.0 profile profile_1795300000002 on windows with handy-keys
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
 ## file 0.8.0 defaults on windows with handy-keys
@@ -5798,13 +5798,13 @@ length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333c
 ## file 0.11.0 profile profile_1795300000002 on windows with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 defaults on windows with tauri
+## file 0.12.0 defaults on windows with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
-## file 0.11.1 profile profile_1795300000001 on windows with tauri
+## file 0.12.0 profile profile_1795300000001 on windows with tauri
 length 3, 3519 sequences, sha256 3dc9ce3d569cd4edec5b3da0b00077a04e94b264e71333cc0e80b286665276d4
 
-## file 0.11.1 profile profile_1795300000002 on windows with tauri
+## file 0.12.0 profile profile_1795300000002 on windows with tauri
 length 3, 3519 sequences, sha256 b12d9bfc942b118365f1dc2ce8433ec780f323e88fdf856ce3add6074c688a7b
 
 ## file 0.8.0 defaults on windows with tauri
@@ -5888,13 +5888,13 @@ length 3, 3519 sequences, sha256 ebdf9db8cc5450ae4cf09db4145eeb4f0ef5f7d8c7d1a4b
 ## file 0.11.0 profile profile_1795300000002 on linux with handy-keys
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
-## file 0.11.1 defaults on linux with handy-keys
+## file 0.12.0 defaults on linux with handy-keys
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
-## file 0.11.1 profile profile_1795300000001 on linux with handy-keys
+## file 0.12.0 profile profile_1795300000001 on linux with handy-keys
 length 3, 3519 sequences, sha256 ebdf9db8cc5450ae4cf09db4145eeb4f0ef5f7d8c7d1a4b264a791599a9714c1
 
-## file 0.11.1 profile profile_1795300000002 on linux with handy-keys
+## file 0.12.0 profile profile_1795300000002 on linux with handy-keys
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
 ## file 0.8.0 defaults on linux with handy-keys
@@ -5978,13 +5978,13 @@ length 3, 3519 sequences, sha256 ebdf9db8cc5450ae4cf09db4145eeb4f0ef5f7d8c7d1a4b
 ## file 0.11.0 profile profile_1795300000002 on linux with tauri
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
-## file 0.11.1 defaults on linux with tauri
+## file 0.12.0 defaults on linux with tauri
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
-## file 0.11.1 profile profile_1795300000001 on linux with tauri
+## file 0.12.0 profile profile_1795300000001 on linux with tauri
 length 3, 3519 sequences, sha256 ebdf9db8cc5450ae4cf09db4145eeb4f0ef5f7d8c7d1a4b264a791599a9714c1
 
-## file 0.11.1 profile profile_1795300000002 on linux with tauri
+## file 0.12.0 profile profile_1795300000002 on linux with tauri
 length 3, 3519 sequences, sha256 d1f93f828d228b39bc4ab40ef42f0f76354120f13b9ea92c85624df11ee33aa2
 
 ## file 0.8.0 defaults on linux with tauri
