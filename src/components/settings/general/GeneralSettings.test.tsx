@@ -89,7 +89,8 @@ const ROWS = [
 
 const ALSO_START =
   "Also a start shortcut: a short tap starts a recording that keeps running.";
-const HOLD_ONLY = "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.";
+const HOLD_ONLY =
+  "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.";
 
 describe("General: start, hold and end shortcuts", () => {
   test("the cards: start, hold, instruction and end shortcuts, then the rest", async () => {
