@@ -53,8 +53,10 @@ export function capLabel(names: KeyNames, k: string): string {
 
 /**
  * The caps of a box: the keys down before it and the key it presses, each
- * at its level after it. `long` are the combinations whose hold time had
- * run out before the event; `moves` the keys the event moves.
+ * at its level after it, the level it has in every box out of the circle
+ * the box leads to until an event changes it (`levels.test.ts`). `long`
+ * are the combinations whose hold time had run out before the event;
+ * `moves` the keys the event moves.
  */
 export function capsOf(
   names: KeyNames,
@@ -65,7 +67,14 @@ export function capsOf(
   moves: Set<string>,
 ): Cap[] {
   const before = keysOf(names, held);
-  const longKeys = new Set(keysOf(names, long));
+  // A combination stays held past its hold time only while all its keys
+  // stay down: a key it shares with one still running is merely down
+  // once the other key went up, as in every box out of the next circle.
+  const longAfter =
+    b.on === "release"
+      ? long.filter((c) => !keysOf(names, [c]).some((k) => moves.has(k)))
+      : long;
+  const longKeys = new Set(keysOf(names, longAfter));
   const timed =
     b.on === "time"
       ? new Set(keysOf(names, [b.key]).filter((k) => before.includes(k)))

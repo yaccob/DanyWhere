@@ -102,11 +102,12 @@ assert.deepEqual(
   ),
   [22, 23, 38, 39],
 );
-// In 15, ⇥ still down is on the box of the release of ⌃ Leertaste.
+// In 15, ⇥ still down is on the box of the release of ⌃ Leertaste, and
+// ⌃ is down beside it, no longer held (`levels.test.ts`).
 const in15 = own.find((b) => b.from === 15 && b.to === 24)!;
 assert.deepEqual(
   in15.caps.map((c) => `${c.label}:${c.level}`),
-  ["⌃:held", "Leertaste:up", "⇥:down"],
+  ["⌃:down", "Leertaste:up", "⇥:down"],
 );
 
 // A circle asked for that the graph doesn't have, or a way in that isn't
