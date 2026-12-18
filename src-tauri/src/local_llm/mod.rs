@@ -25,6 +25,7 @@ pub mod read_ahead;
 pub mod recommend;
 pub mod server;
 pub mod status;
+pub mod strong;
 
 pub use activity::{Asker, LocalModelActivity, Shown};
 use catalog::LocalModel;

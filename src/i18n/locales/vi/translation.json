@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Nhanh gấp đôi Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "Lớn nhất, chỉ được đề xuất khi vừa bộ nhớ đồ họa"
             }
           },
           "offer": {
             "fits": "vừa với máy tính này",
             "tooLittleMemory": "không đủ bộ nhớ trên máy tính này",
+            "tooLittleGraphicsMemory": "không đủ bộ nhớ đồ họa trên máy tính này",
             "tooLittleDisk": "không đủ dung lượng trống trên máy tính này",
             "instructions": "Làm theo hướng dẫn bằng giọng nói {{levels}}",
             "well": "tốt bằng {{languages}}",

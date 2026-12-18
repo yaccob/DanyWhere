@@ -1899,6 +1899,16 @@ async getLocalModelOffer() : Promise<LocalModelOffer> {
     return await TAURI_INVOKE("get_local_model_offer");
 },
 /**
+ * Whether Gemma 4 12B and Whisper Large v3 Turbo fit this computer's
+ * graphics together, as Sharplight judges it (`local_llm::strong`): an
+ * Apple silicon Mac or a graphics card of its own, never integrated
+ * graphics. The setup starts on this computer only then. False without an
+ * answer; off the main thread: it asks the Sharplight helper.
+ */
+async getStrongComputer() : Promise<boolean> {
+    return await TAURI_INVOKE("get_strong_computer");
+},
+/**
  * Downloads the local model stored as `model_id`; returns once it is
  * complete, cancelled or failed. Its events (progress, check, end) come
  * from the model manager. A completed one is prepared in the background
@@ -4985,8 +4995,8 @@ default_model: string;
  */
 user_languages: string[]; 
 /**
- * The languages the prompts go out in to any of the models, as judged,
- * each once: the factory prompt's depends on the model and the
+ * The languages the prompts go out in to any of the models offered, as
+ * judged, each once: the factory prompt's depends on the model and the
  * dictation language (`prompt_choice`).
  */
 prompt_languages: string[] }
@@ -5613,9 +5623,17 @@ export type OfferedModel = { model_id: string;
  */
 rank: number; fit: OfferFit; 
 /**
- * Whether it fits: as Sharplight said, or by the memory rule.
+ * Whether it fits: as Sharplight said, or by the memory rule; a model
+ * for the graphics only by Sharplight's "graphics" alone
+ * ([`offer::fits`]).
  */
 fits: boolean; 
+/**
+ * Whether a menu offers it: false only for a model for the graphics
+ * only that doesn't fit there, which a menu lists only where it is
+ * downloaded or chosen.
+ */
+offered: boolean; 
 /**
  * Whether it cleans up dictations reliably in every language of the
  * user ([`offer::MIN_CLEANUP`]).

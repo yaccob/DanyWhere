@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Удвічі швидша за Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "Найбільша, пропонується лише там, де вміщується у відеопам’ять"
             }
           },
           "offer": {
             "fits": "підходить для цього комп’ютера",
             "tooLittleMemory": "замало пам’яті на цьому комп’ютері",
+            "tooLittleGraphicsMemory": "замало відеопам’яті на цьому комп’ютері",
             "tooLittleDisk": "замало вільного місця на цьому комп’ютері",
             "instructions": "Голосові інструкції: {{levels}}",
             "well": "{{languages}} — добре",

@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Gemma 4 12B보다 두 배 빠름"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "가장 큰 모델로, 그래픽 메모리에 들어가는 경우에만 제공"
             }
           },
           "offer": {
             "fits": "이 컴퓨터에 맞음",
             "tooLittleMemory": "이 컴퓨터의 메모리 부족",
+            "tooLittleGraphicsMemory": "이 컴퓨터의 그래픽 메모리 부족",
             "tooLittleDisk": "이 컴퓨터의 여유 공간 부족",
             "instructions": "음성 지시 따르기: {{levels}}",
             "well": "{{languages}} 좋음",

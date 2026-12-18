@@ -106,6 +106,19 @@ pub async fn get_local_model_offer(app: AppHandle) -> LocalModelOffer {
     .expect("the local model offer")
 }
 
+/// Whether Gemma 4 12B and Whisper Large v3 Turbo fit this computer's
+/// graphics together, as Sharplight judges it (`local_llm::strong`): an
+/// Apple silicon Mac or a graphics card of its own, never integrated
+/// graphics. The setup starts on this computer only then. False without an
+/// answer; off the main thread: it asks the Sharplight helper.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_strong_computer() -> bool {
+    danywhere_core::runtime::spawn_blocking(local_llm::strong::strong_now)
+        .await
+        .unwrap_or(false)
+}
+
 /// Downloads the local model stored as `model_id`; returns once it is
 /// complete, cancelled or failed. Its events (progress, check, end) come
 /// from the model manager. A completed one is prepared in the background

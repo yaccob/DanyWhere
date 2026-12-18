@@ -9,10 +9,11 @@ import { WrongPackageNotice } from "../../shared/WrongPackageNotice";
 
 interface WhereProps {
   progress: { index: number; count: number };
-  /** The card that is chosen now. */
-  chosen: Way;
+  /** The card that is chosen now; none while the choice waits for the
+   * answer whether this computer is strong enough, and Continue waits. */
+  chosen: Way | null;
   /** The card the choice started on: it says it is recommended. */
-  recommended: Way;
+  recommended: Way | null;
   /** The server is known not to write these languages (names, in a list
    * already): its card is greyed out and says so. Empty: it can be chosen. */
   serverLacks: string | null;
@@ -159,7 +160,12 @@ export const Where: React.FC<WhereProps> = ({
       progress={progress}
       onBack={onBack}
       primary={
-        <Button variant="primary" size="lg" onClick={onContinue}>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={onContinue}
+          disabled={chosen === null}
+        >
           {t("onboarding.shell.continue")}
         </Button>
       }

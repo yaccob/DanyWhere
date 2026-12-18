@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Dwa razy szybszy niż Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "Największy, oferowany tylko tam, gdzie mieści się w pamięci graficznej"
             }
           },
           "offer": {
             "fits": "mieści się na tym komputerze",
             "tooLittleMemory": "za mało pamięci na tym komputerze",
+            "tooLittleGraphicsMemory": "za mało pamięci graficznej na tym komputerze",
             "tooLittleDisk": "za mało wolnego miejsca na tym komputerze",
             "instructions": "Instrukcje głosowe: {{levels}}",
             "well": "{{languages}} – dobrze",

@@ -89,12 +89,14 @@ export const offeredModel = (
   return offer.models.find((model) => model.model_id === id) ?? null;
 };
 
-/** Why a model can't be chosen here: too little memory or disk space as the
- * offer says (replacing the status's memory rule), or another reason the
- * status gives (platform, processor, helper, the helper's plan); `null`
- * where it can. */
+/** Why a model can't be chosen here: too little memory, graphics memory or
+ * disk space as the offer says (replacing the status's memory rule), or
+ * another reason the status gives (platform, processor, helper, the
+ * helper's plan); `null` where it can. "graphics": a model for the graphics
+ * only (Gemma 4 26B-A4B) that Sharplight says runs on the processor only. */
 export type LocalModelBlock =
   | "memory"
+  | "graphics"
   | "disk"
   | Exclude<LocalModelUnavailable, "too_little_memory">;
 
@@ -109,7 +111,9 @@ export const localModelBlock = (
   if (unavailable && unavailable !== "too_little_memory") return unavailable;
   if (offered) {
     if (offered.fits) return null;
-    return offered.fit === "too_little_disk" ? "disk" : "memory";
+    if (offered.fit === "too_little_disk") return "disk";
+    // Fits on the processor, but this model is for the graphics only.
+    return offered.fit === "cpu" ? "graphics" : "memory";
   }
   return unavailable === "too_little_memory" ? "memory" : null;
 };
@@ -123,12 +127,32 @@ export const fitText = (
   t: Translate,
 ): string | null => {
   if (block === "memory") return t(`${KEY}.tooLittleMemory`);
+  if (block === "graphics") return t(`${KEY}.tooLittleGraphicsMemory`);
   if (block === "disk") return t(`${KEY}.tooLittleDisk`);
   if (block === null && offered?.fits) {
     if (offered.fit === "gpu" || offered.fit === "cpu") return t(`${KEY}.fits`);
   }
   return null;
 };
+
+/** Whether the model menu lists `status`, with `offered` its entry in the
+ * offer and `chosen` the id stored for the provider `local` there: every
+ * model the offer offers, as before; one it doesn't (a model for the
+ * graphics only that doesn't fit there, Gemma 4 26B-A4B: user, 2026-12-16)
+ * only where it is downloaded, partly downloaded, downloading or chosen,
+ * greyed out with its reason (`localModelBlock`), as a model that no longer
+ * fits is; before the offer answered, every model. */
+export const localModelListed = (
+  status: LocalModelStatus,
+  offered: OfferedModel | null,
+  chosen: string | null | undefined,
+): boolean =>
+  offered === null ||
+  offered.offered ||
+  status.downloaded ||
+  status.downloading ||
+  status.partial_bytes > 0 ||
+  status.model_id.trim() === (chosen ?? "").trim();
 
 const LEVELS: readonly InstructionLevel[] = ["well", "partly", "hardly"];
 
@@ -199,7 +223,12 @@ export const localOfferOf = (
 ): LocalOffer | undefined => {
   if (!offer) return undefined;
   if (offer.suggested) return { model: offer.suggested };
-  const fitting = offer.models.filter((model) => model.fits);
+  // A model nobody measured (Gemma 4 26B-A4B on this computer) says
+  // nothing about the languages.
+  const fitting = offer.models.filter(
+    (model) =>
+      model.fits && model.languages.some((judged) => judged.cleanup !== null),
+  );
   if (fitting.length > 0) {
     // Some fit, none cleans up reliably: the languages none of them does.
     const languages = offer.user_languages.filter((language) =>

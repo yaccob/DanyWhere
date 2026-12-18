@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Dvakrát rychlejší než Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "Největší, nabízí se jen tam, kde se vejde do grafické paměti"
             }
           },
           "offer": {
             "fits": "na tento počítač se vejde",
             "tooLittleMemory": "na tomto počítači málo paměti",
+            "tooLittleGraphicsMemory": "na tomto počítači málo grafické paměti",
             "tooLittleDisk": "na tomto počítači málo volného místa",
             "instructions": "Mluvené pokyny: {{levels}}",
             "well": "{{languages}} – dobře",

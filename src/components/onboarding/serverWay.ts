@@ -4,11 +4,7 @@
 // 229 a, 230 b, 231 b, 232 and 233 a). The rules without a component.
 import { languageIdentity, modelMatchesLanguage } from "@handy-computer/models";
 import type { SpeechHere, SpeechModelMap } from "@/bindings";
-import {
-  CURATED_ASR,
-  type CatalogModel,
-  type MachineTier,
-} from "@/lib/models/catalog";
+import { CURATED_ASR, type CatalogModel } from "@/lib/models/catalog";
 
 /** Where speech becomes text: on DanyWhere's server or on this computer. */
 export type Way = "server" | "local";
@@ -77,28 +73,35 @@ export const serverModelFor = (
 };
 
 /**
- * What the choice starts on (230 b): the server where this computer has no
- * GPU or doesn't run DanyWhere's own post-processing model, else this
- * computer; this computer wherever the server is known not to write a
- * language chosen (232, for now). Where speech models don't run here (172
- * a), always the server.
+ * What the choice starts on (230 b): this computer only where it is strong
+ * enough (`strong`, `get_strong_computer`: Gemma 4 12B and Whisper Large v3
+ * Turbo fit its graphics together, his words of 2026-12-18), else the
+ * server; null while that isn't known, when no card is chosen. This
+ * computer wherever the server is known not to write a language chosen
+ * (232, for now). Where speech models don't run here (172 a), always the
+ * server.
  */
 export const preselectedWay = ({
-  tier,
-  localModelRunsHere,
+  strong,
   serverMissing,
   speechHere = true,
 }: {
-  tier: MachineTier;
-  localModelRunsHere: boolean;
+  /** This computer is strong enough; null: not known yet. */
+  strong: boolean | null;
   serverMissing: string[];
   /** Speech models run on this computer (`speechModelsRunHere`). */
   speechHere?: boolean;
-}): Way => {
+}): Way | null => {
   if (!speechHere) return "server";
   if (serverMissing.length > 0) return "local";
-  return tier === "cpu" || !localModelRunsHere ? "server" : "local";
+  if (strong === null) return null;
+  return strong ? "local" : "server";
 };
+
+/** How long the choice waits for the answer whether this computer is
+ * strong enough before it starts on the server: no card is chosen until
+ * then, so the choice never jumps under the finger. */
+export const UNDECIDED_AT_MOST_MS = 3000;
 
 /**
  * Whether speech models run on this computer (`get_speech_here`, the

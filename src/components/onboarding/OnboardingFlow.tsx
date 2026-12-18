@@ -46,8 +46,10 @@ import {
   preselectedWay,
   speechModelsRunHere,
   serverModelFor,
+  UNDECIDED_AT_MOST_MS,
   type Way,
 } from "./serverWay";
+import { useStrongComputer } from "./useStrongComputer";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { languageList } from "@/lib/constants/languages";
 import { useModelSize } from "@/hooks/useModelSize";
@@ -63,6 +65,9 @@ interface OnboardingFlowProps {
   /** How often the screens of the server's way ask the backend again
    * about the sign-in and the link (tests make it short). */
   serverRecheckMs?: number;
+  /** How long the choice where speech becomes text waits at most for the
+   * answer whether this computer is strong enough (tests make it short). */
+  undecidedAtMostMs?: number;
 }
 
 // The backend's chinese_script values for the script picked on Welcome.
@@ -98,6 +103,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   previewStep,
   onComplete,
   serverRecheckMs = SERVER_RECHECK_MS,
+  undecidedAtMostMs = UNDECIDED_AT_MOST_MS,
 }) => {
   const { t, i18n } = useTranslation();
   const modelSize = useModelSize();
@@ -149,21 +155,39 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // before the choice where speech becomes text; where it is why no speech
   // model runs here, this computer's card points to it.
   const rightPackage = useRightPackage();
-  /** The way the choice starts on (230 b). */
+  // DanyWhere (his words of 2026-12-18): this computer is strong enough
+  // where Gemma 4 12B and Whisper fit its graphics together. Asked from
+  // the start, so the answer is there by the choice; the choice waits for
+  // it and for whether speech models run here, at most
+  // `undecidedAtMostMs` on the choice, and then starts on the server for
+  // good: a late answer changes nothing, so nothing jumps under the finger.
+  const strong = useStrongComputer(
+    !preview && (store.step === "welcome" || store.step === "where"),
+  );
+  const answered = strong !== null && speechHere !== null;
+  const [tooLate, setTooLate] = useState(false);
+  useEffect(() => {
+    if (store.step !== "where" || answered || tooLate) return;
+    const timer = setTimeout(() => setTooLate(true), undecidedAtMostMs);
+    return () => clearTimeout(timer);
+  }, [store.step, answered, tooLate, undecidedAtMostMs]);
+  /** The way the choice starts on (230 b); none while it waits. */
   const recommendedWay = preselectedWay({
-    tier: models.tier,
-    localModelRunsHere: localModelRunsHere(settings?.post_process_providers),
+    strong: tooLate ? false : answered ? strong : null,
     serverMissing: serverPick?.model ? [] : (serverPick?.missing ?? []),
     speechHere: speechRunsHere,
   });
   /** A card clicked on the choice, until it is continued. */
   const [picked, setPicked] = useState<Way | null>(null);
   const wanted = picked ?? store.way ?? recommendedWay;
-  const chosenWay: Way = chosenWayOf({
-    wanted,
-    serverLacks,
-    speechHere: speechRunsHere,
-  });
+  const chosenWay: Way | null =
+    wanted === null
+      ? null
+      : chosenWayOf({
+          wanted,
+          serverLacks,
+          speechHere: speechRunsHere,
+        });
 
   // DanyWhere: whether the live preview can show words on this computer,
   // for the choice's card of this computer. Asked on the choice.
@@ -463,7 +487,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           wrongPackage={rightPackage}
           onChoose={setPicked}
           onBack={back}
-          onContinue={() => void chooseWay(chosenWay)}
+          onContinue={() => {
+            if (chosenWay !== null) void chooseWay(chosenWay);
+          }}
         />
       );
     case "signIn":

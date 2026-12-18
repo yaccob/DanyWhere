@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Gemma 4 12B से दोगुना तेज़"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "सबसे बड़ा, केवल वहीं दिया जाता है जहाँ यह ग्राफ़िक्स मेमोरी में आ जाता है"
             }
           },
           "offer": {
             "fits": "इस कंप्यूटर पर चलता है",
             "tooLittleMemory": "इस कंप्यूटर पर मेमोरी कम है",
+            "tooLittleGraphicsMemory": "इस कंप्यूटर पर ग्राफ़िक्स मेमोरी कम है",
             "tooLittleDisk": "इस कंप्यूटर पर खाली जगह कम है",
             "instructions": "बोले गए निर्देश मानता है: {{levels}}",
             "well": "{{languages}} में अच्छी तरह",
