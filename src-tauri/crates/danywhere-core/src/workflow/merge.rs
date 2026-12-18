@@ -44,6 +44,13 @@ impl Workflow {
     /// the exits are named `x1`, `x2`, … in that order. Two workflows that
     /// do the same come out alike.
     pub fn merged(&self) -> Workflow {
+        self.merged_naming().0
+    }
+
+    /// [`Workflow::merged`], with the id each exit has now by the id it had
+    /// before: of equal exits only one is kept, and it stands for the
+    /// others.
+    pub(crate) fn merged_naming(&self) -> (Workflow, HashMap<String, String>) {
         let numbers = self.circle_numbers();
         let mut block: HashMap<u32, usize> = numbers.iter().map(|&nr| (nr, 0)).collect();
         let mut count = 1;
@@ -101,9 +108,11 @@ impl Workflow {
             }
         }
         let mut exits = Vec::new();
+        let mut naming = HashMap::new();
         for &nr in &reached {
             for exit in exits_of.get(&nr).into_iter().flatten() {
                 let to = stands_for(exit.to);
+                naming.insert(format!("x{}", exits.len() + 1), exit.id.clone());
                 exits.push(Exit {
                     id: format!("x{}", exits.len() + 1),
                     from: new_nr[&nr],
@@ -112,9 +121,12 @@ impl Workflow {
                 });
             }
         }
-        Workflow {
-            exits,
-            ..self.clone()
-        }
+        (
+            Workflow {
+                exits,
+                ..self.clone()
+            },
+            naming,
+        )
     }
 }

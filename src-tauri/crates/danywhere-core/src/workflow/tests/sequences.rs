@@ -10,15 +10,14 @@ use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, PostProcessMode, SystemFacts};
 use crate::start_keys::StartKey;
 
-/// A key reported down or up at a time in ms, a command from outside, or
-/// the application in front changing to one whose profile has the
-/// workflow of that index.
+/// A key reported down or up at a time in ms. The commands from outside,
+/// Escape and a change of the application in front are the comparison's
+/// with today's coordinator (`transcription_coordinator`'s
+/// `workflow_runner_tests.rs`).
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Key {
     Down(u64, &'static str),
     Up(u64, &'static str),
-    Command(u64, &'static str),
-    Switch(u64, usize),
 }
 
 /// One exit taken on the way: its steps and where it led.
@@ -28,26 +27,16 @@ pub(crate) struct Taken {
     pub to: u32,
 }
 
-/// The workflows a sequence plays through, the first one's from the start.
-pub(crate) struct Player<'a>(&'a [Workflow]);
-
-impl<'a> Player<'a> {
-    pub(crate) fn new(workflows: &'a [Workflow]) -> Self {
-        Self(workflows)
-    }
-}
-
-/// Plays `keys` through the workflows from rest, as the app will: each
-/// event at its moment, a tick at each hold time that passes between two
-/// events, and at a change of the application the same state in the other
-/// workflow ([`same_state`]). Every exit taken, in its order.
-pub(crate) fn play(player: &Player, keys: &[Key]) -> Vec<Taken> {
-    let mut workflow = &player.0[0];
+/// Plays `keys` through `workflow` from rest, as the app will: each event
+/// at its moment and a tick at each hold time that passes between two
+/// events. Every exit taken, in its order.
+pub(crate) fn play1(workflow: &Workflow, keys: &[Key]) -> Vec<Taken> {
     let mut position = Position::rest();
     let mut taken = Vec::new();
     for key in keys {
-        let at = match *key {
-            Key::Down(at, _) | Key::Up(at, _) | Key::Command(at, _) | Key::Switch(at, _) => at,
+        let (at, event) = match *key {
+            Key::Down(at, combo) => (at, Event::Press(combo)),
+            Key::Up(at, combo) => (at, Event::Release(combo)),
         };
         while let Some(due) = next_due(workflow, &position).filter(|due| *due < at) {
             let ran = step(workflow, &position, Event::Tick, due);
@@ -58,19 +47,6 @@ pub(crate) fn play(player: &Player, keys: &[Key]) -> Vec<Taken> {
             }));
             position = ran.position;
         }
-        let event = match *key {
-            Key::Down(_, combo) => Event::Press(combo),
-            Key::Up(_, combo) => Event::Release(combo),
-            Key::Command(_, name) => Event::Command(name),
-            Key::Switch(_, to) => {
-                let next = &player.0[to];
-                position = same_state(workflow, &position, next).unwrap_or_else(|| {
-                    panic!("no circle in the other workflow means {position:?}")
-                });
-                workflow = next;
-                continue;
-            }
-        };
         let ran = step(workflow, &position, event, at);
         assert_eq!(ran.refused, None);
         taken.extend(ran.taken.iter().map(|exit| Taken {
@@ -80,11 +56,6 @@ pub(crate) fn play(player: &Player, keys: &[Key]) -> Vec<Taken> {
         position = ran.position;
     }
     taken
-}
-
-/// [`play`] through one workflow.
-pub(crate) fn play1(workflow: &Workflow, keys: &[Key]) -> Vec<Taken> {
-    play(&Player::new(std::slice::from_ref(workflow)), keys)
 }
 
 /// The steps of the end the keys came to, if they ended.

@@ -196,6 +196,9 @@ impl HandyKeysState {
                             &registered.hotkey_string,
                             is_pressed,
                             std::time::Instant::now(),
+                            // The library reports a release only when the
+                            // combination's main key goes up.
+                            None,
                         );
                     }
                 }

@@ -1,36 +1,26 @@
 //! Sequences of keys through today's coordinator and through the workflow
 //! `workflow::from_lists` makes of the same lists: both have to come to the
-//! same starts, instructions, discards and ends, with the same steps. The
-//! sequences are those of `instruction_tests.rs`, of the reviews of the
-//! workflow (2026-12-17) and some thousands made at random with a fixed
-//! seed, as the keys come from the keyboard library with handy-keys on
-//! Windows and on macOS, where a hold shortcut alone reaches the app in
-//! front at a short press (the library's reports on it are played here as
-//! handy-keys makes them, `TapThroughPhase`). The places where the workflow
-//! differs from today on purpose are tests of their own.
+//! same starts, instructions, discards, keys handed on, cancels and ends,
+//! each end with its values (`today::Outcome`). The sequences are those of
+//! `instruction_tests.rs`, of the reviews of the workflow (2026-12-17) and
+//! some thousands made at random with a fixed seed, as the keys come from
+//! the keyboard library with handy-keys on Windows and on macOS, where a
+//! hold shortcut alone reaches the app in front at a short press (the
+//! library's reports on it are played as handy-keys makes them,
+//! `TapThroughPhase`). Every sequence a hand can make, up to a length, is
+//! `workflow_proof_tests.rs`. The places where the workflow differs from
+//! today on purpose are tests of their own.
 
-use super::*;
+use super::runner::{run_workflows, workflows_of};
+use super::today::{Did, Key, Leave, Today};
 use crate::append_text::KeyPlatform;
-use crate::end_keys::{resolve, EndKey};
-use crate::key_combo::registration::{key_registration, KeyRegistration};
+use crate::end_keys::EndKey;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, PostProcessMode};
 use crate::start_keys::StartKey;
-use crate::workflow::tests::sequences::{play, Key, Player};
-use crate::workflow::{Action, Step, REST, TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
-const HOLD_MS: u64 = 300;
-
-/// What a sequence came to, one entry per thing that happened.
-#[derive(Debug, Clone, PartialEq)]
-enum Did {
-    Start,
-    StartSecret,
-    Reveal,
-    Instruction,
-    Discard,
-    End(Vec<Step>),
-}
+const HANDY_KEYS: KeyboardImplementation = KeyboardImplementation::HandyKeys;
 
 fn entry(id: &str, shortcut: &str, append_text: &str, post_processes: bool) -> EndKey {
     EndKey {
@@ -45,7 +35,7 @@ fn entry(id: &str, shortcut: &str, append_text: &str, post_processes: bool) -> E
 /// ⌃Space starts and holds; ⌃⇧Space holds alone; ⌃Space, ⌃⇧Space and ⇧↩
 /// end; ⇥ goes on to the instruction (and so ⌃⇥ and ⌃⇧⇥ with a hold key's
 /// modifiers).
-fn values() -> ProfileValues {
+pub(super) fn values() -> ProfileValues {
     let mut values = ProfileValues::from_settings(&crate::settings::get_default_settings());
     values.post_process_mode = PostProcessMode::WithInstructionKey;
     values.start_keys = vec![StartKey {
@@ -67,7 +57,7 @@ fn values() -> ProfileValues {
 
 /// On macOS: the keys of [`values`] and Space and ↩ as hold keys alone,
 /// whose short press reaches the app in front, and ↩ as an end.
-fn mac_values() -> ProfileValues {
+pub(super) fn mac_values() -> ProfileValues {
     let mut values = values();
     values
         .hold_keys
@@ -81,401 +71,22 @@ fn mac_values() -> ProfileValues {
     values
 }
 
-/// What a combination is to today's coordinator, as `shortcut::profile_sync`
-/// registers it.
-#[derive(Clone)]
-enum Binding {
-    /// A start or hold shortcut, with whether its short press reaches the
-    /// app in front.
-    Dictation(String, bool),
-    End(String),
-    Instruction(String),
+/// What today's coordinator does with `keys` on `platform` with handy-keys,
+/// without the differences the proof knows of (`workflow_proof_tests.rs`,
+/// `KNOWN`), which it counts.
+fn today_did(values: &[ProfileValues], platform: KeyPlatform, keys: &[Key]) -> Vec<Did> {
+    Today::run_leaving(values, platform, HANDY_KEYS, Leave::of(0b111), keys)
 }
 
-/// A tap-through press handy-keys holds back.
-struct HeldBack {
-    combo: &'static str,
-    id: String,
-    since: u64,
-    held: bool,
-}
-
-/// Today's coordinator with the keys of `values` registered, and handy-keys'
-/// reports on a tap-through press.
-struct Today {
-    values: ProfileValues,
-    platform: KeyPlatform,
-    state: CoordinatorState,
-    t0: Instant,
-    /// The start and hold shortcuts, registered all along.
-    always: Vec<(String, Binding)>,
-    /// The ends and instruction keys, registered during a recording.
-    during: Vec<(String, Binding)>,
-    held_back: Option<HeldBack>,
-    /// The releases whose grace window runs, until when.
-    grace_until: Option<u64>,
-    instruction: bool,
-    secret: bool,
-    did: Vec<Did>,
-}
-
-/// Registrations by their combination.
-type Registered = Vec<(String, Binding)>;
-
-/// The registrations of `values` on `platform`, as `shortcut::profile_sync`
-/// makes them: the start and hold shortcuts, then the ends and instruction
-/// keys a recording adds where nothing has their combination yet.
-fn registrations(values: &ProfileValues, platform: KeyPlatform) -> (Registered, Registered) {
-    let always: Registered =
-        crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys)
-            .into_iter()
-            .filter_map(|binding| {
-                let registration = key_registration(
-                    &binding.id,
-                    &binding.current_binding,
-                    platform,
-                    KeyboardImplementation::HandyKeys,
-                );
-                registration.registers().then(|| {
-                    (
-                        binding.current_binding,
-                        Binding::Dictation(binding.id, registration == KeyRegistration::TapThrough),
-                    )
-                })
-            })
-            .collect();
-    let mut wanted: Vec<(String, Binding)> = values
-        .end_keys
-        .iter()
-        .filter(|end| !end.shortcut.trim().is_empty())
-        .map(|end| (end.shortcut.clone(), Binding::End(end.id.clone())))
-        .collect();
-    for key in &values.instruction_keys {
-        wanted.push((key.shortcut.clone(), Binding::Instruction(key.id.clone())));
-    }
-    for key in &values.instruction_keys {
-        for binding in crate::instruction_keys::bindings_while_holding_on(
-            std::slice::from_ref(key),
-            &values.hold_keys,
-            platform,
-        ) {
-            wanted.push((
-                binding.current_binding,
-                Binding::Instruction(key.id.clone()),
-            ));
-        }
-    }
-    let mut during: Vec<(String, Binding)> = Vec::new();
-    if platform != KeyPlatform::Linux {
-        for (combo, binding) in wanted {
-            let taken = always
-                .iter()
-                .chain(during.iter())
-                .any(|(taken, _)| crate::key_sides::same_press(taken, &combo));
-            if !taken {
-                during.push((combo, binding));
-            }
-        }
-    }
-    (always, during)
-}
-
-impl Today {
-    fn new(values: ProfileValues, platform: KeyPlatform) -> Self {
-        let (always, during) = registrations(&values, platform);
-        Self {
-            values,
-            platform,
-            state: CoordinatorState::new(),
-            t0: Instant::now(),
-            always,
-            during,
-            held_back: None,
-            grace_until: None,
-            instruction: false,
-            secret: false,
-            did: Vec::new(),
-        }
-    }
-
-    /// The profile in use changes to `values` (the application in front
-    /// changed): `shortcut::profile_sync` registers its keys, and the end
-    /// takes its values (`profile_sync::choose_at_end`).
-    fn switch_to(&mut self, values: ProfileValues) {
-        let (always, during) = registrations(&values, self.platform);
-        self.values = values;
-        self.always = always;
-        self.during = during;
-    }
-
-    fn at(&self, ms: u64) -> Instant {
-        self.t0 + Duration::from_millis(ms)
-    }
-
-    fn took(&mut self, effect: Option<Effect>) {
-        let Some(effect) = effect else {
-            return;
-        };
-        match effect {
-            Effect::Start { .. } => self.did.push(Did::Start),
-            Effect::StartSecret { .. } => {
-                self.secret = true;
-                self.did.push(Did::StartSecret);
-            }
-            Effect::Reveal { .. } => {
-                self.secret = false;
-                self.did.push(Did::Reveal);
-            }
-            Effect::DiscardSecret { .. } => {
-                self.secret = false;
-                self.did.push(Did::Discard);
-            }
-            Effect::BeginInstruction { .. } => {
-                self.state.on_instruction_result(true);
-                self.instruction = true;
-                self.did.push(Did::Instruction);
-            }
-            Effect::Discard { .. } => {
-                self.instruction = false;
-                self.did.push(Did::Discard);
-            }
-            Effect::Stop {
-                binding_id, end, ..
-            } => {
-                // A stop of a secret recording shows it first
-                // (`coordinator_effects`).
-                if std::mem::take(&mut self.secret) {
-                    self.did.push(Did::Reveal);
-                }
-                let asked = self.instruction || end.after_instruction_key();
-                let key = resolve(&self.values, &end, &binding_id);
-                let steps = crate::workflow::from_lists::end_steps(
-                    &self.values,
-                    self.platform,
-                    &key,
-                    self.instruction,
-                    asked,
-                );
-                self.instruction = false;
-                self.did.push(Did::End(steps));
-                // The dictation is processed before the next one.
-                let next = self.state.on_processing_finished();
-                self.took(next);
-            }
-            other => panic!("an effect the comparison doesn't expect: {other:?}"),
-        }
-    }
-
-    /// The grace windows that ran out by `ms`, and handy-keys' report that
-    /// a held-back press is held.
-    fn time_until(&mut self, ms: u64) {
-        if let Some(back) = self.held_back.as_mut() {
-            if !back.held && back.since + HOLD_MS <= ms {
-                back.held = true;
-                let (id, combo, since) = (back.id.clone(), back.combo, back.since);
-                self.tap_through(&id, combo, TapThroughPhase::Held, since + HOLD_MS);
-            }
-        }
-        if self.grace_until.is_some_and(|until| until <= ms) {
-            self.grace_until = None;
-            while let Some(effect) = self.state.on_grace_expired() {
-                self.took(Some(effect));
-            }
-        }
-    }
-
-    fn tap_through(&mut self, id: &str, combo: &str, phase: TapThroughPhase, ms: u64) {
-        let at = self.at(ms);
-        let roles = if phase == TapThroughPhase::Pressed {
-            crate::start_keys::roles_for(&self.values, combo, true)
-        } else {
-            Roles::default()
-        };
-        let input = InputEvent {
-            binding_id: id.to_string(),
-            hotkey_string: combo.to_string(),
-            is_pressed: matches!(phase, TapThroughPhase::Pressed | TapThroughPhase::Held),
-            hold_threshold: Duration::from_millis(HOLD_MS),
-            external: None,
-            received_at: at,
-            roles,
-        };
-        let effect = self.state.on_tap_through(input, phase, at);
-        if matches!(phase, TapThroughPhase::Released | TapThroughPhase::Tapped) {
-            self.grace_until = Some(ms + RELEASE_GRACE.as_millis() as u64);
-        }
-        self.took(effect);
-    }
-
-    /// Handy-keys hands the held-back key to the app: another key went down
-    /// before its hold time.
-    fn interrupt(&mut self, ms: u64) {
-        if let Some(back) = self.held_back.take_if(|back| !back.held) {
-            self.tap_through(&back.id, back.combo, TapThroughPhase::Tapped, ms);
-        }
-    }
-
-    fn recording(&self) -> bool {
-        matches!(
-            self.state.stage,
-            Stage::Recording(_) | Stage::Instruction(_)
-        )
-    }
-
-    fn binding(&self, combo: &str) -> Option<Binding> {
-        let during = self.recording().then_some(&self.during);
-        self.always
-            .iter()
-            .chain(during.into_iter().flatten())
-            .find(|(registered, _)| crate::key_sides::identical_press(registered, combo))
-            .map(|(_, binding)| binding.clone())
-    }
-
-    fn command(&mut self, ms: u64, name: &str) {
-        self.time_until(ms);
-        let Some((binding_id, end)) =
-            crate::start_keys::remote_toggle(&self.values, name == TOGGLE_POST_PROCESS)
-        else {
-            return;
-        };
-        let at = self.at(ms);
-        let input = InputEvent {
-            binding_id,
-            hotkey_string: name.to_string(),
-            is_pressed: true,
-            hold_threshold: Duration::ZERO,
-            external: Some(end),
-            received_at: at,
-            roles: Roles::default(),
-        };
-        let effect = self.state.on_input(input, at);
-        self.took(effect);
-    }
-
-    fn key(&mut self, ms: u64, combo: &'static str, pressed: bool) {
-        self.time_until(ms);
-        if pressed {
-            self.interrupt(ms);
-        }
-        let at = self.at(ms);
-        let Some(binding) = self.binding(combo) else {
-            return;
-        };
-        let effect = match &binding {
-            Binding::Dictation(id, true) if pressed && !self.state.tap_through_paused() => {
-                self.held_back = Some(HeldBack {
-                    combo,
-                    id: id.clone(),
-                    since: ms,
-                    held: false,
-                });
-                self.tap_through(id, combo, TapThroughPhase::Pressed, ms);
-                return;
-            }
-            Binding::Dictation(id, true)
-                if !pressed && self.held_back.as_ref().is_some_and(|b| b.combo == combo) =>
-            {
-                let back = self.held_back.take().unwrap();
-                let phase = if back.held {
-                    TapThroughPhase::Released
-                } else {
-                    TapThroughPhase::Tapped
-                };
-                self.tap_through(id, combo, phase, ms);
-                return;
-            }
-            Binding::Dictation(id, _) => {
-                let roles = if pressed {
-                    crate::start_keys::roles_for(&self.values, combo, true)
-                } else {
-                    Roles::default()
-                };
-                let input = InputEvent {
-                    binding_id: id.clone(),
-                    hotkey_string: combo.to_string(),
-                    is_pressed: pressed,
-                    hold_threshold: Duration::from_millis(HOLD_MS),
-                    external: None,
-                    received_at: at,
-                    roles,
-                };
-                self.state.on_input(input, at)
-            }
-            Binding::End(id) if pressed => self.state.on_end_key(id),
-            Binding::End(_) => None,
-            Binding::Instruction(id) => {
-                let id = id.clone();
-                self.state
-                    .on_instruction_key(&id, pressed, at, Duration::from_millis(HOLD_MS))
-            }
-        };
-        if !pressed {
-            self.grace_until = Some(ms + RELEASE_GRACE.as_millis() as u64);
-        }
-        self.took(effect);
-    }
-
-    fn run(values: &[ProfileValues], platform: KeyPlatform, keys: &[Key]) -> Vec<Did> {
-        let mut today = Self::new(values[0].clone(), platform);
-        for key in keys {
-            match *key {
-                Key::Down(ms, combo) => today.key(ms, combo, true),
-                Key::Up(ms, combo) => today.key(ms, combo, false),
-                Key::Command(ms, name) => today.command(ms, name),
-                Key::Switch(ms, to) => {
-                    today.time_until(ms);
-                    today.switch_to(values[to].clone());
-                }
-            }
-        }
-        today.time_until(u64::MAX / 2);
-        today.did
-    }
-}
-
-/// What the steps of the exits taken did.
-fn did_of(taken: Vec<crate::workflow::tests::sequences::Taken>) -> Vec<Did> {
-    let mut did = Vec::new();
-    for taken in taken {
-        let mut ends = false;
-        for step in &taken.steps {
-            match step.action {
-                Action::DiscardRecording => did.push(Did::Discard),
-                Action::StartSecret => did.push(Did::StartSecret),
-                Action::RevealRecording => did.push(Did::Reveal),
-                Action::StartRecording => did.push(Did::Start),
-                Action::StartInstruction => did.push(Did::Instruction),
-                Action::StopRecording => ends = taken.to == REST,
-                _ => {}
-            }
-        }
-        if ends {
-            let steps = taken
-                .steps
-                .into_iter()
-                .filter(|step| step.action != Action::RevealRecording)
-                .collect();
-            did.push(Did::End(steps));
-        }
-    }
-    did
-}
-
-/// What the workflows of `values` do with `keys` on `platform`.
+/// What the workflows of `values` do with `keys` on `platform` with
+/// handy-keys.
 fn workflow_did(values: &[ProfileValues], platform: KeyPlatform, keys: &[Key]) -> Vec<Did> {
-    let workflows: Vec<_> = values
-        .iter()
-        .map(|values| {
-            crate::workflow::from_lists(
-                values,
-                HOLD_MS,
-                platform,
-                KeyboardImplementation::HandyKeys,
-            )
-            .workflow
-        })
-        .collect();
-    did_of(play(&Player::new(&workflows), keys))
+    run_workflows(
+        &workflows_of(values, platform, HANDY_KEYS),
+        platform,
+        HANDY_KEYS,
+        keys,
+    )
 }
 
 use Key::{Command, Down, Switch, Up};
@@ -718,7 +329,7 @@ fn alike_on_macos() -> Vec<(&'static str, Vec<Key>)> {
 fn today_s_coordinator_and_the_workflow_come_to_the_same() {
     let mut differ = Vec::new();
     let mut compare = |values: &[ProfileValues], platform, what: &str, keys: &[Key]| {
-        let today = Today::run(values, platform, keys);
+        let today = today_did(values, platform, keys);
         assert!(!today.is_empty(), "{what}: nothing happened today");
         let workflow = workflow_did(values, platform, keys);
         if workflow != today {
@@ -764,7 +375,7 @@ fn a_hold_key_that_is_the_instruction_key_ends_as_today() {
         vec![Down(0, "tab"), Up(100, "tab")],
         vec![Down(0, "tab"), Up(800, "tab")],
     ] {
-        let today = Today::run(&values, KeyPlatform::Macos, &keys);
+        let today = today_did(&values, KeyPlatform::Macos, &keys);
         assert_eq!(
             workflow_did(&values, KeyPlatform::Macos, &keys),
             today,
@@ -807,7 +418,7 @@ fn an_end_of_the_profile_switched_to_ends_as_today() {
                 Up(1600, "tab"),
             ],
         ] {
-            let today = Today::run(&values, platform, &keys);
+            let today = today_did(&values, platform, &keys);
             assert!(today.contains(&Did::Start), "{keys:?}");
             assert_eq!(
                 workflow_did(&values, platform, &keys),
@@ -903,11 +514,765 @@ fn today_s_coordinator_and_the_workflow_come_to_the_same_at_random() {
     for (platform, values, combos) in cases {
         for _ in 0..1500 {
             let keys = random_keys(&mut numbers, combos, true);
-            let today = Today::run(&values, platform, &keys);
+            let today = today_did(&values, platform, &keys);
             let workflow = workflow_did(&values, platform, &keys);
             assert_eq!(workflow, today, "{platform:?}: {keys:?}");
             compared += 1;
         }
     }
     assert_eq!(compared, 4500);
+}
+
+/// macOS's factory keys, which start and hold on ⌃Space as `hold_space`.
+fn mac_factory() -> ProfileValues {
+    let facts = crate::settings::SystemFacts {
+        platform: Some(KeyPlatform::Macos),
+        ..crate::settings::SystemFacts::default()
+    };
+    ProfileValues::from_settings(&crate::settings::get_default_settings_for(&facts))
+}
+
+/// What today's coordinator and the workflow come to with `keys`, the
+/// profile of `values[0]` in use first, with each keyboard library on
+/// macOS, as their lines.
+fn both_lines(values: &[ProfileValues], keys: &[Key]) -> Vec<(String, String)> {
+    [HANDY_KEYS, KeyboardImplementation::Tauri]
+        .into_iter()
+        .map(|library| {
+            let today =
+                Today::run_leaving(values, KeyPlatform::Macos, library, Leave::default(), keys);
+            let workflow = run_workflows(
+                &workflows_of(values, KeyPlatform::Macos, library),
+                KeyPlatform::Macos,
+                library,
+                keys,
+            );
+            (
+                super::workflow_proof::line(keys, &today),
+                super::workflow_proof::line(keys, &workflow),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_held_key_ends_as_what_it_means_in_the_profile_switched_to() {
+    // A239, 4: profile A is macOS's factory, whose hold shortcut
+    // `hold_space` lies on ⌃Space; profile B is the user's keys, where
+    // `hold_space` is Space with post-processing and " {Enter}", and ⌃Space
+    // holds as `hold_ctrl_space` without. ⌃Space held, the application in
+    // front changes to B, ⌃Space let go: the end is what ⌃Space means in B
+    // (`end_keys::followed`), not B's end of the same id, as it was before.
+    let values = vec![
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+    ];
+    let keys = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
+    let ctrl_space_in_b = "0 down ctrl+space, 150 switch 1, 600 up ctrl+space => start, \
+         end(insert text:\" \" key:Enter text-pieces:disabled context:kept)";
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert_eq!(today, ctrl_space_in_b);
+        assert_eq!(workflow, ctrl_space_in_b);
+    }
+}
+
+#[test]
+fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_it_began() {
+    // A239, 4, the case without a meaning: B has nothing on ⌃Space. Its
+    // release ends the recording all the same, with the end of A, the
+    // profile it began in; no recording stays hanging.
+    let mut b = crate::workflow::tests::users_keys::users_keys();
+    b.start_keys[0].shortcut = "f5".to_string();
+    b.hold_keys
+        .retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
+    let values = vec![mac_factory(), b];
+    let keys = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
+    let as_in_a = super::workflow_proof::line(
+        &[Down(0, "ctrl+space"), Up(600, "ctrl+space")],
+        &Today::run_leaving(
+            &values[..1],
+            KeyPlatform::Macos,
+            HANDY_KEYS,
+            Leave::default(),
+            &[Down(0, "ctrl+space"), Up(600, "ctrl+space")],
+        ),
+    );
+    let as_in_a = as_in_a.replacen("600 up", "150 switch 1, 600 up", 1);
+    assert!(as_in_a.contains("end("), "{as_in_a}");
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert_eq!(workflow, as_in_a);
+        assert_eq!(today, as_in_a);
+    }
+}
+
+#[test]
+fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began() {
+    // A239, 4, what the key means in B: B has only a start shortcut on
+    // ⌃Space, no hold, and the release of a start shortcut means nothing.
+    // The coordinator hears of the change at the key's next edge, its
+    // release: held past its hold time by then, the press was a hold in A,
+    // where it began, and its release ends the recording with A's end
+    // (`end_keys::followed`), as the workflow's run, which finds no circle
+    // in B that means the same, ends it in A's workflow. Let go of before
+    // its hold time, it was a tap: the recording goes on, locked, and B's
+    // start shortcut, pressed again, ends it with B's end. No recording
+    // hangs.
+    let mut b = mac_factory();
+    b.hold_keys.clear();
+    b.start_keys[0].id = "start_there".to_string();
+    let values = vec![mac_factory(), b];
+    let a_s_hold = "=> start, end(insert text:\" \" text-pieces:disabled context:kept)";
+    let b_s_press = "=> start, end(post+earlier+context insert text:\" \" \
+         text-pieces:disabled context:kept)";
+    let held = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
+    for (today, workflow) in both_lines(&values, &held) {
+        assert!(today.ends_with(a_s_hold), "{today}");
+        assert_eq!(workflow, today);
+    }
+    let tapped = [Down(0, "ctrl+space"), Switch(100, 1), Up(200, "ctrl+space")];
+    for (today, workflow) in both_lines(&values, &tapped) {
+        assert_eq!(
+            today,
+            "0 down ctrl+space, 100 switch 1, 200 up ctrl+space => start"
+        );
+        assert_eq!(workflow, today);
+    }
+    let pressed_again = [
+        Down(0, "ctrl+space"),
+        Switch(100, 1),
+        Up(200, "ctrl+space"),
+        Down(900, "ctrl+space"),
+        Up(1000, "ctrl+space"),
+    ];
+    for (today, workflow) in both_lines(&values, &pressed_again) {
+        assert!(today.ends_with(b_s_press), "{today}");
+        assert_eq!(workflow, today);
+    }
+}
+
+#[test]
+fn the_workflow_s_run_inside_the_coordinator_decides_as_it_while_the_profile_changes() {
+    // The run of the workflow inside the coordinator (`follow.rs`) takes
+    // every key as the coordinator takes it and goes on in the other
+    // profile's workflow where the application in front changes
+    // (`workflow::same_state`); at each key it must have decided what the
+    // coordinator did. Random sequences of a fixed seed with commands from
+    // outside and changes between macOS's factory keys, the user's and
+    // the factory's hold shortcut alone, without a start shortcut on its
+    // combination; between two keys up to three changes, there and back.
+    let values = vec![
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let combos = [
+        "ctrl+space",
+        "ctrl+shift+space",
+        "tab",
+        "ctrl+tab",
+        "space",
+        "return",
+        "shift+return",
+        "x",
+    ];
+    let mut numbers = Numbers(0x5717_c4ed);
+    let (mut compared, mut switches, mut differ) = (0, 0, Vec::new());
+    for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+        for _ in 0..1500 {
+            let mut keys = Vec::new();
+            for key in random_keys(&mut numbers, &combos, true) {
+                let at = key.at();
+                keys.push(key);
+                // One change of the application in front after a key, now
+                // and then several before the next one (there and back).
+                let mut after = 15;
+                while numbers.below(4) == 0 && after < 60 {
+                    keys.push(Switch(at + after, numbers.below(values.len())));
+                    switches += 1;
+                    after += 15;
+                }
+            }
+            let mut today = Today::starting(
+                values[0].clone(),
+                KeyPlatform::Macos,
+                library,
+                Leave::default(),
+            );
+            for (index, key) in keys.iter().enumerate() {
+                today.feed(*key, &values);
+                if let Some(difference) = today.follow_difference() {
+                    differ.push(format!("{library:?} {:?}\n  {difference}", &keys[..=index]));
+                    break;
+                }
+                today.forget_follow_difference();
+            }
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 3000);
+    assert!(switches > 1000, "{switches}");
+    assert!(
+        differ.is_empty(),
+        "{} differences, the first ones:\n{}",
+        differ.len(),
+        differ
+            .iter()
+            .take(20)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+/// macOS's factory keys with the hold shortcut alone on ⌃Space: no start
+/// shortcut.
+fn mac_hold_only() -> ProfileValues {
+    let mut values = mac_factory();
+    values.start_keys.clear();
+    values
+}
+
+#[test]
+fn a_key_held_into_a_profile_where_it_starts_and_holds_ends_as_held_there() {
+    // A recording begun in C, where ⌃Space only holds (`hold_space`), the
+    // application in front changes to A, where ⌃Space starts and holds:
+    // the key's release comes under A's binding of it (`start_key:start`),
+    // and is still the release of the key that holds the recording. It
+    // ends there as what ⌃Space held means in A (A239, 4), and nothing
+    // after it hangs: a press of ⌃Space after that starts anew.
+    let values = vec![mac_hold_only(), mac_factory()];
+    for keys in [
+        vec![Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")],
+        vec![
+            Down(0, "ctrl+space"),
+            Switch(150, 1),
+            Up(600, "ctrl+space"),
+            Down(1500, "ctrl+space"),
+            Up(1600, "ctrl+space"),
+        ],
+        vec![
+            Down(0, "ctrl+space"),
+            Switch(150, 1),
+            Up(600, "ctrl+space"),
+            Down(1500, "ctrl+space"),
+            Up(2600, "ctrl+space"),
+        ],
+    ] {
+        for (today, workflow) in both_lines(&values, &keys) {
+            assert!(today.contains("end("), "{today}");
+            assert_eq!(today, workflow);
+        }
+    }
+}
+
+#[test]
+fn a_key_held_into_a_profile_where_it_only_holds_ends_as_held_there() {
+    // The other way: begun in A, where ⌃Space starts and holds, held into
+    // C, where it only holds: its release, under C's binding of it, ends
+    // with C's hold, not locked until a press ends it with A's tap.
+    let values = vec![mac_factory(), mac_hold_only()];
+    let c_s_hold = "=> start, end(insert text:\" \" text-pieces:disabled context:kept)";
+    let keys = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert!(today.ends_with(c_s_hold), "{today}");
+        assert_eq!(today, workflow);
+    }
+    // Let go of before its hold time, it was A's tap: locked, never
+    // dropped as a hold shortcut's short press would be, and its next
+    // press ends it.
+    let tapped = [
+        Down(0, "ctrl+space"),
+        Switch(100, 1),
+        Up(200, "ctrl+space"),
+        Down(900, "ctrl+space"),
+        Up(1000, "ctrl+space"),
+    ];
+    for (today, workflow) in both_lines(&values, &tapped) {
+        assert!(today.contains("end("), "{today}");
+        assert!(!today.contains("discard"), "{today}");
+        assert_eq!(today, workflow);
+    }
+}
+
+#[test]
+fn a_key_held_while_the_profile_changes_there_and_back_ends_as_held() {
+    // F, macOS's factory keys, where ⌃Space starts and holds; C, where it
+    // only holds. ⌃Space held in F, the application in front changes to C
+    // and back to F before the key goes up, past its hold time: the press
+    // was a hold, and its release ends the recording with F's hold, as it
+    // did before the run ruled and as the workflow does, never locked as a
+    // tap.
+    let values = vec![mac_factory(), mac_hold_only()];
+    let keys = [
+        Down(0, "ctrl+space"),
+        Switch(150, 1),
+        Switch(250, 0),
+        Up(600, "ctrl+space"),
+        Down(1500, "ctrl+space"),
+        Up(1600, "ctrl+space"),
+        Down(2500, "ctrl+space"),
+        Up(3600, "ctrl+space"),
+        Down(4500, "ctrl+space"),
+        Up(4600, "ctrl+space"),
+    ];
+    let f_s_hold = "600 up ctrl+space => start, end(insert text:\" \" text-pieces:disabled \
+         context:kept)";
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert_eq!(today, workflow);
+        let first = both_lines(&values, &keys[..4]);
+        for (today, _) in first {
+            assert!(today.ends_with(f_s_hold), "{today}");
+        }
+    }
+}
+
+#[test]
+fn a_key_no_shortcut_has_between_two_changes_of_the_profile_is_no_edge() {
+    // F, macOS's factory keys; C, the hold shortcut alone. ⌃Space held in
+    // F, the application in front changes to C, F20, which no shortcut
+    // has, is tapped, back to F, ⌃Space let go of past its hold time: F20
+    // never reaches the coordinator, so its run hears of no change there,
+    // goes from F straight back to F and ends with F's hold; the workflow
+    // run alone hears of a change at the same edges, and does the same.
+    let values = vec![mac_factory(), mac_hold_only()];
+    let keys = [
+        Down(0, "ctrl+space"),
+        Switch(150, 1),
+        Down(200, "f20"),
+        Up(250, "f20"),
+        Switch(300, 0),
+        Up(600, "ctrl+space"),
+    ];
+    let f_s_hold = "=> start, end(insert text:\" \" text-pieces:disabled context:kept)";
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert!(today.ends_with(f_s_hold), "{today}");
+        assert_eq!(workflow, today);
+    }
+}
+
+/// Where the run of the workflow inside the coordinator decided otherwise
+/// than the coordinator with `keys`, the profile of `values[0]` in use
+/// first, with each keyboard library on macOS: the first such step.
+fn follow_differences(values: &[ProfileValues], keys: &[Key]) -> Vec<String> {
+    let mut differ = Vec::new();
+    for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+        let mut today = Today::starting(
+            values[0].clone(),
+            KeyPlatform::Macos,
+            library,
+            Leave::default(),
+        );
+        for (index, key) in keys.iter().enumerate() {
+            today.feed(*key, values);
+            if let Some(difference) = today.follow_difference() {
+                differ.push(format!("{library:?} {:?}\n  {difference}", &keys[..=index]));
+                break;
+            }
+        }
+    }
+    differ
+}
+
+#[test]
+fn a_key_down_before_a_command_started_the_recording_holds_it_in_no_profile() {
+    // The user's keys: ⌃Space starts a recording held, ⇧Return ends it
+    // while ⌃Space is still down, a command from outside starts the next
+    // one, ⇥ cuts it to an instruction, and the application in front
+    // changes to macOS's factory keys. ⌃Space never held this recording:
+    // its release, after ⇥'s, ends nothing in either profile, and the run
+    // inside the coordinator, gone on in the factory's workflow, must not
+    // take it for a hold of its own (`workflow::same_state`: the keys whose
+    // release ends the recording once the others went up).
+    let values = vec![
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_factory(),
+    ];
+    let keys = [
+        Down(0, "ctrl+space"),
+        Down(90, "shift+return"),
+        Command(400, TOGGLE),
+        Up(700, "shift+return"),
+        Down(940, "tab"),
+        Switch(955, 1),
+        Up(1180, "tab"),
+        Up(1330, "ctrl+space"),
+    ];
+    let differ = follow_differences(&values, &keys);
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert_eq!(today, workflow);
+    }
+}
+
+#[test]
+fn a_key_held_into_a_profile_whose_hold_has_another_key_s_id_there_ends_as_held_there() {
+    // The user's keys hold on ⌃Space as `hold_ctrl_space` and on Space as
+    // `hold_space`; C holds on ⌃Space as `hold_space`. ⌃Space held in the
+    // user's keys, the application in front changes to C, the key goes up
+    // past its hold time: the recording ends as ⌃Space held means in C,
+    // C's `hold_space`, never as the user's `hold_space`, which is Space
+    // (A239, 4: the key counts, not an end that has the same id there).
+    let values = vec![
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let c_s_hold = "=> start, end(insert text:\" \" text-pieces:disabled context:kept)";
+    let keys = [Down(0, "ctrl+space"), Switch(100, 1), Up(600, "ctrl+space")];
+    for (today, workflow) in both_lines(&values, &keys) {
+        assert!(today.ends_with(c_s_hold), "{today}");
+        assert_eq!(today, workflow);
+    }
+}
+
+/// `keys` with every change of the application in front that falls within
+/// the grace after a key's release (`RELEASE_GRACE`, outside the workflow)
+/// moved to the grace's end: the app ends the recording once the grace ran
+/// out, and its dictation takes the profile of the application in front
+/// then (`app_profiles::choose_at_end`, where its text goes), while the
+/// workflow alone decides at the release.
+fn switches_after_the_grace(keys: &[Key]) -> Vec<Key> {
+    let grace = super::super::RELEASE_GRACE.as_millis() as u64;
+    let mut moved = Vec::with_capacity(keys.len());
+    let mut last_up = None;
+    let mut late = 0;
+    for key in keys {
+        match *key {
+            Up(at, _) => {
+                last_up = Some(at);
+                late = 0;
+                moved.push(*key);
+            }
+            Switch(at, to) if last_up.is_some_and(|up| at < up + grace) => {
+                let up = last_up.unwrap_or(at);
+                moved.push(Switch(up + grace + late, to));
+                late += 1;
+            }
+            _ => {
+                if !matches!(key, Switch(..)) {
+                    last_up = None;
+                }
+                moved.push(*key);
+            }
+        }
+    }
+    moved
+}
+
+#[test]
+fn what_a_dictation_comes_to_while_the_profile_changes_is_the_workflow_s_alone() {
+    // Where the run inside the coordinator rules, the coordinator carries
+    // out what it decides, so a comparison of the two (the test above) no
+    // longer sees a decision the run makes wrongly: here the app's
+    // coordinator is held against the workflow run alone
+    // (`workflow_runner_tests.rs`), what each sequence comes to, over the
+    // sequences of the test above, a change of the application in front
+    // within a release's grace moved to its end (`switches_after_the_
+    // grace`). What still differs is counted and may not grow: each case
+    // is a secret recording (a tap-through hold, macOS with handy-keys) or
+    // keys held across each other while the profile changes, in which
+    // the app ends or hands on the key and no recording is left without
+    // an end.
+    let values = vec![
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let combos = [
+        "ctrl+space",
+        "ctrl+shift+space",
+        "tab",
+        "ctrl+tab",
+        "space",
+        "return",
+        "shift+return",
+        "x",
+    ];
+    let mut numbers = Numbers(0x5717_c4ed);
+    let (mut compared, mut differ) = (0, Vec::new());
+    for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+        let workflows = workflows_of(&values, KeyPlatform::Macos, library);
+        for _ in 0..1500 {
+            let mut keys = Vec::new();
+            for key in random_keys(&mut numbers, &combos, true) {
+                let at = key.at();
+                keys.push(key);
+                let mut after = 15;
+                while numbers.below(4) == 0 && after < 60 {
+                    keys.push(Switch(at + after, numbers.below(values.len())));
+                    after += 15;
+                }
+            }
+            compared += 1;
+            let keys = switches_after_the_grace(&keys);
+            let today = Today::run_leaving(
+                &values,
+                KeyPlatform::Macos,
+                library,
+                Leave::default(),
+                &keys,
+            );
+            let workflow = run_workflows(&workflows, KeyPlatform::Macos, library, &keys);
+            if today != workflow {
+                differ.push(format!(
+                    "{library:?}\n  app      {}\n  workflow {}",
+                    super::workflow_proof::line(&keys, &today),
+                    super::workflow_proof::line(&keys, &workflow)
+                ));
+            }
+        }
+    }
+    assert_eq!(compared, 3000);
+    assert!(
+        differ.len() <= KNOWN_AT_RANDOM,
+        "{} differences, {KNOWN_AT_RANDOM} known:\n{}",
+        differ.len(),
+        differ.join("\n")
+    );
+}
+
+/// How many of the sequences above the app and the workflow alone come to
+/// differently, all secret recordings or keys held across each other while
+/// the profile changes.
+const KNOWN_AT_RANDOM: usize = 10;
+
+/// macOS's factory keys with nothing on ⌃Space and no instruction key: the
+/// profile into which a held ⌃Space or ⇥ means nothing (A239, 4); F5
+/// starts there.
+fn mac_nothing_on_the_keys() -> ProfileValues {
+    let mut values = mac_factory();
+    values.start_keys[0].shortcut = "f5".to_string();
+    values.hold_keys.clear();
+    values.end_keys.retain(|end| {
+        !crate::key_sides::same_press(&end.shortcut, "ctrl+space")
+            && !crate::key_sides::same_press(&end.shortcut, "tab")
+    });
+    values.instruction_keys.clear();
+    values
+}
+
+/// What the app comes to with `keys`, `values[0]` in use first: what
+/// happened, and, with every key up and every hold time past, what a
+/// command from outside does then (nothing where no recording runs). A
+/// recording that waits for the release of a key that is up hangs.
+fn to_the_end(
+    values: &[ProfileValues],
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    keys: &[Key],
+) -> Result<(Vec<Did>, Vec<Did>), String> {
+    let mut today = Today::starting(values[0].clone(), platform, library, Leave::default());
+    for key in keys {
+        today.feed(*key, values);
+    }
+    let did = today.finished();
+    let (running, waits) = today.left_running();
+    if waits {
+        return Err(format!("waits for a key that is up after {did:?}"));
+    }
+    if !running {
+        return Ok((did, Vec::new()));
+    }
+    let last = keys.last().map_or(0, |key| key.at());
+    today.feed(Command(last + 5_000, TOGGLE), values);
+    let after = today.finished()[did.len()..].to_vec();
+    Ok((did, after))
+}
+
+#[test]
+fn a_key_held_into_a_profile_where_it_means_nothing_never_leaves_a_recording_hanging() {
+    // A239, 4, the case without a meaning, on every system with both
+    // libraries: ⌃Space (start and hold) or ⇥ (the instruction) held while
+    // the application in front changes to a profile with nothing on it.
+    // Held past its hold time, its release ends the recording at once,
+    // with an end, so the text goes in; tapped, the recording goes on,
+    // locked, waits for no key, and a command from outside ends it with an
+    // end. However often the profile changes on the way, also there and
+    // back, and also with the recording cut to its instruction.
+    let values = vec![mac_factory(), mac_nothing_on_the_keys()];
+    let held: [&[Key]; 4] = [
+        &[Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")],
+        &[
+            Down(0, "ctrl+space"),
+            Switch(100, 1),
+            Switch(200, 0),
+            Switch(250, 1),
+            Up(900, "ctrl+space"),
+        ],
+        &[
+            Down(0, "ctrl+space"),
+            Up(100, "ctrl+space"),
+            Down(1000, "tab"),
+            Switch(1150, 1),
+            Up(1600, "tab"),
+        ],
+        &[
+            Down(0, "ctrl+space"),
+            Switch(150, 1),
+            Down(400, "x"),
+            Up(500, "x"),
+            Up(1200, "ctrl+space"),
+        ],
+    ];
+    let tapped: [&[Key]; 2] = [
+        &[Down(0, "ctrl+space"), Switch(80, 1), Up(150, "ctrl+space")],
+        &[
+            Down(0, "ctrl+space"),
+            Up(100, "ctrl+space"),
+            Down(1000, "tab"),
+            Switch(1050, 1),
+            Up(1100, "tab"),
+        ],
+    ];
+    let ended = |did: &[Did]| matches!(did.last(), Some(Did::End(_)));
+    let mut checked = 0;
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+            let at = |keys: &[Key]| format!("{platform:?} {library:?} {keys:?}");
+            for keys in held {
+                let (did, after) = to_the_end(&values, platform, library, keys)
+                    .unwrap_or_else(|why| panic!("{}: {why}", at(keys)));
+                // Linux registers no instruction key during a recording;
+                // its ⇥ reaches nothing there, the recording stays locked.
+                if platform == KeyPlatform::Linux
+                    && keys.iter().any(|k| matches!(k, Down(_, "tab")))
+                {
+                    assert!(ended(&after), "{}: {did:?} {after:?}", at(keys));
+                } else {
+                    assert!(ended(&did), "{}: {did:?}", at(keys));
+                    assert!(after.is_empty(), "{}: {after:?}", at(keys));
+                }
+                assert!(!did.contains(&Did::Discard), "{}: {did:?}", at(keys));
+                checked += 1;
+            }
+            for keys in tapped {
+                let (did, after) = to_the_end(&values, platform, library, keys)
+                    .unwrap_or_else(|why| panic!("{}: {why}", at(keys)));
+                assert!(!did.contains(&Did::Discard), "{}: {did:?}", at(keys));
+                assert!(
+                    ended(&did) || ended(&after),
+                    "{}: {did:?} {after:?}",
+                    at(keys)
+                );
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(checked, 36);
+}
+
+#[test]
+fn no_recording_is_left_hanging_while_the_profile_changes_at_random() {
+    // The same at random, over profiles where ⌃Space starts and holds,
+    // only holds, holds under another id, and means nothing: once every
+    // key is up and every hold time past, no recording waits for a key's
+    // release, and one that runs on, locked, ends with an end at a
+    // command from outside, so no recording hangs and no text is lost.
+    let values = vec![
+        mac_factory(),
+        mac_nothing_on_the_keys(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let combos = [
+        "ctrl+space",
+        "ctrl+shift+space",
+        "tab",
+        "ctrl+tab",
+        "space",
+        "return",
+        "f5",
+        "x",
+    ];
+    let mut numbers = Numbers(0x4a2b_11e5);
+    let (mut checked, mut hanging) = (0, Vec::new());
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+            for _ in 0..750 {
+                let mut keys = Vec::new();
+                for key in random_keys(&mut numbers, &combos, true) {
+                    let at = key.at();
+                    keys.push(key);
+                    let mut after = 15;
+                    while numbers.below(3) == 0 && after < 60 {
+                        keys.push(Switch(at + after, numbers.below(values.len())));
+                        after += 15;
+                    }
+                }
+                checked += 1;
+                match to_the_end(&values, platform, library, &keys) {
+                    Err(why) => hanging.push(format!("{platform:?} {library:?} {keys:?}: {why}")),
+                    Ok((_, after)) if !after.is_empty() => {
+                        if !matches!(after.last(), Some(Did::End(_))) {
+                            hanging.push(format!(
+                                "{platform:?} {library:?} {keys:?}: a command did {after:?}"
+                            ));
+                        }
+                    }
+                    Ok(_) => {}
+                }
+            }
+        }
+    }
+    assert_eq!(checked, 3000);
+    assert!(
+        hanging.is_empty(),
+        "{} left hanging, the first ones:\n{}",
+        hanging.len(),
+        hanging
+            .iter()
+            .take(10)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+#[test]
+fn a_tapped_instruction_key_lets_the_keys_follow_the_profile_in_front() {
+    // A239, 4: ⇥ tapped locks the instruction and holds the recording no
+    // longer, as a tapped ⌃Space doesn't: once the application in front
+    // changes to a profile without an instruction key, its keys apply,
+    // so ⇥ reaches that application, and a command from outside ends the
+    // recording with an end. Where a recording registers instruction keys
+    // (macOS and Windows; Linux reaches the instruction only through a key
+    // that holds), with both libraries.
+    let values = vec![mac_factory(), mac_nothing_on_the_keys()];
+    let tapped: [&[Key]; 2] = [
+        &[
+            Down(0, "ctrl+space"),
+            Up(100, "ctrl+space"),
+            Down(1000, "tab"),
+            Up(1100, "tab"),
+            Switch(1500, 1),
+        ],
+        &[
+            Down(0, "ctrl+space"),
+            Up(100, "ctrl+space"),
+            Down(1000, "tab"),
+            Switch(1050, 1),
+            Up(1100, "tab"),
+            Switch(1200, 0),
+            Switch(1300, 1),
+        ],
+    ];
+    let mut checked = 0;
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+            for keys in tapped {
+                let at = format!("{platform:?} {library:?} {keys:?}");
+                let mut today =
+                    Today::starting(values[0].clone(), platform, library, Leave::default());
+                for key in keys {
+                    today.feed(*key, &values);
+                }
+                assert_eq!(today.finished().last(), Some(&Did::Instruction), "{at}");
+                assert!(today.keys_follow_the_profile_in_use(), "{at}");
+                let (_, after) = to_the_end(&values, platform, library, keys)
+                    .unwrap_or_else(|why| panic!("{at}: {why}"));
+                assert!(matches!(after.last(), Some(Did::End(_))), "{at}: {after:?}");
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(checked, 8);
 }

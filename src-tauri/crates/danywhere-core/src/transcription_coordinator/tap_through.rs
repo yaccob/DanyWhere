@@ -41,10 +41,13 @@ impl CoordinatorState {
     /// A report on a tap-through press of `input.binding_id`.
     pub(super) fn on_tap_through(
         &mut self,
-        input: InputEvent,
+        mut input: InputEvent,
         phase: TapThroughPhase,
         now: Instant,
     ) -> Option<Effect> {
+        if let Some(binding_id) = self.held_key_binding(&input) {
+            input.binding_id = binding_id;
+        }
         let own = |id: &String| *id == input.binding_id;
         // A press an update's install held off: told at its hold, never
         // at its tap; whatever comes next forgets it.
@@ -66,7 +69,10 @@ impl CoordinatorState {
                         return None;
                     };
                     self.last_press = Some(now);
-                    Some(self.begin_secretly(input.binding_id, input.hotkey_string, now, press))
+                    self.follow.press(&input.hotkey_string, now);
+                    // Whether it starts is the workflow's run's.
+                    let binding_id = self.follow.starts(true, &input.binding_id)?;
+                    Some(self.begin_secretly(binding_id, input.hotkey_string, now, press))
                 }
                 Stage::Processing => {
                     let binding_id = input.binding_id.clone();
@@ -87,6 +93,7 @@ impl CoordinatorState {
             TapThroughPhase::Held => {
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
+                        self.follow.held(now);
                         if let Some(hold) = self.hold.as_mut() {
                             hold.secret = false;
                         }
@@ -108,6 +115,8 @@ impl CoordinatorState {
                 None
             }
             TapThroughPhase::Tapped => {
+                // The key went up, whatever the coordinator makes of it.
+                self.follow.release(&input.hotkey_string, now);
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         self.stage = Stage::Idle;
@@ -138,6 +147,7 @@ impl CoordinatorState {
                 // hold shortcut's values, without waiting out a grace window
                 // for repeats that a held-back key doesn't have.
                 Stage::Recording(id) if own(id) && self.session_holds() && !self.is_locked() => {
+                    self.follow.release(&input.hotkey_string, now);
                     let instruction_key_down = self.instruction_key_down();
                     self.finish_hold(
                         input.binding_id,
@@ -167,11 +177,34 @@ impl CoordinatorState {
             locked: false,
             press,
             secret: true,
+            keys: hotkey_string.clone(),
         });
         Effect::StartSecret {
             binding_id,
             hotkey_string,
         }
+    }
+
+    /// DanyWhere: the binding of the recording, where `input` is an edge of
+    /// the key that holds it under another binding: the application in
+    /// front changed the profile while the key was down, and the new
+    /// profile registers that key under its own binding (A239, 4). Told
+    /// by its combination as one press, the rule `end_keys::followed`
+    /// follows a held key by (`key_sides::same_press`); a locked
+    /// recording is held by no key. Within one profile two bindings are
+    /// never the same press, since only one of them is registered.
+    pub(super) fn held_key_binding(&self, input: &InputEvent) -> Option<String> {
+        if input.external.is_some() {
+            return None;
+        }
+        let (Stage::Recording(id) | Stage::Instruction(id)) = &self.stage else {
+            return None;
+        };
+        let hold = self.hold.as_ref().filter(|hold| !hold.locked)?;
+        (*id != input.binding_id
+            && !hold.keys.is_empty()
+            && crate::key_sides::same_press(&hold.keys, &input.hotkey_string))
+        .then(|| id.clone())
     }
 
     /// Whether the running recording is still secret.

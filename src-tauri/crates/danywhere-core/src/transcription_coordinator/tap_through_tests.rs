@@ -289,3 +289,97 @@ fn the_thread_drops_a_tapped_secret_recording_without_a_phase() {
         vec![format!("secret {HOLD}"), format!("drop {HOLD}")]
     );
 }
+
+/// An edge of `combo` under `binding`, a hold shortcut only.
+fn held_edge(binding: &str, combo: &str, is_pressed: bool, at: Instant) -> InputEvent {
+    InputEvent {
+        binding_id: binding.to_string(),
+        hotkey_string: combo.to_string(),
+        is_pressed,
+        hold_threshold: Duration::from_millis(300),
+        external: None,
+        received_at: at,
+        roles: crate::start_keys::Roles {
+            start: None,
+            hold: Some(binding.to_string()),
+            end: None,
+            instruction: None,
+            way_out: false,
+        },
+    }
+}
+
+#[test]
+fn the_key_that_holds_the_recording_is_told_by_its_press_whatever_side_it_is_written_with() {
+    // The profile switched to writes the held key with its side
+    // (`key_sides::migrate_on` settles sides per layer): ⌃Space held,
+    // its release comes as `control_left+space` under that profile's
+    // binding. It is the release of the key that holds the recording
+    // (`key_sides::same_press`), the other side's too, as
+    // `end_keys::followed` follows it; another key on the same main key
+    // isn't, nor is anything once the recording is locked.
+    let t0 = Instant::now();
+    let mut state = CoordinatorState::new();
+    assert!(matches!(
+        state.on_input(held_edge(HOLD, "ctrl+space", true, t0), t0),
+        Some(Effect::Start { .. })
+    ));
+    let there = |combo: &str| held_edge("hold_key:there", combo, false, t0);
+    for (combo, holds) in [
+        ("control_left+space", true),
+        ("control_right+space", true),
+        ("CTRL+Space", true),
+        ("ctrl+shift+space", false),
+        ("space", false),
+        ("alt+space", false),
+        ("", false),
+    ] {
+        assert_eq!(
+            state.held_key_binding(&there(combo)),
+            holds.then(|| HOLD.to_string()),
+            "{combo}"
+        );
+    }
+    let mut command = there("ctrl+space");
+    command.external = Some(EndChoice::Start(HOLD.to_string()));
+    assert_eq!(state.held_key_binding(&command), None);
+
+    // Let go of past its hold time as `control_left+space`: the hold ends.
+    let up = t0 + Duration::from_millis(600);
+    assert_eq!(
+        state.on_input(
+            held_edge("hold_key:there", "control_left+space", false, up),
+            up
+        ),
+        None
+    );
+    assert!(
+        matches!(
+            state.on_grace_expired(),
+            Some(Effect::Stop { end: EndChoice::Held(id), .. }) if id == HOLD
+        ),
+        "{:?}",
+        state.stage
+    );
+}
+
+#[test]
+fn a_locked_recording_is_held_by_no_key() {
+    let t0 = Instant::now();
+    let mut state = CoordinatorState::new();
+    let started = held_edge(HOLD, "ctrl+space", true, t0);
+    let mut started = started;
+    started.roles.start = Some(HOLD.to_string());
+    assert!(state.on_input(started, t0).is_some());
+    // A tap: released before its hold time, the recording is locked.
+    let up = t0 + Duration::from_millis(100);
+    let mut released = held_edge(HOLD, "ctrl+space", false, up);
+    released.roles.start = Some(HOLD.to_string());
+    state.on_input(released, up);
+    state.on_grace_expired();
+    assert!(state.is_locked());
+    assert_eq!(
+        state.held_key_binding(&held_edge("hold_key:there", "control_left+space", true, up)),
+        None
+    );
+}

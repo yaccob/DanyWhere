@@ -9,7 +9,7 @@ use crate::settings::PostProcessMode;
 use crate::start_keys::StartKey;
 
 /// xorshift64*: the same numbers on every system and every run.
-struct Numbers(u64);
+pub(crate) struct Numbers(pub(crate) u64);
 
 impl Numbers {
     fn next(&mut self) -> u64 {
@@ -101,7 +101,7 @@ fn list(numbers: &mut Numbers, what: &str, most: usize) -> Vec<EndKey> {
         .collect()
 }
 
-fn random_values(numbers: &mut Numbers, base: &ProfileValues) -> ProfileValues {
+pub(crate) fn random_values(numbers: &mut Numbers, base: &ProfileValues) -> ProfileValues {
     let mut values = base.clone();
     values.start_keys = list(numbers, "start", 2)
         .into_iter()

@@ -233,3 +233,26 @@ fn earliest_due<'w>(workflow: &'w Workflow, position: &Position) -> Option<(&'w 
 pub fn next_due(workflow: &Workflow, position: &Position) -> Option<u64> {
     earliest_due(workflow, position).map(|(_, due)| due)
 }
+
+/// Whether an exit of `workflow` names a combination on the main key of
+/// `keys`: whether the system reports that key to its run at all.
+pub fn names_key(workflow: &Workflow, keys: &str) -> bool {
+    workflow.exits.iter().any(|exit| {
+        exit.keys
+            .as_deref()
+            .is_some_and(|named| named != OTHER_KEY && same_key(named, keys))
+    })
+}
+
+/// A press of `keys` reported while another combination on its main key is
+/// down by `position`: that key went up first, where the run didn't hear
+/// it (its release came while nothing registered it). Forgets it, so the
+/// press is a press and not a repeat. A press of the very combination down
+/// stays a repeat, unless the caller knows it is a new press (`fresh`: an
+/// end or instruction shortcut, whose repeats the system doesn't report).
+pub fn forget_unheard_release(position: &mut Position, keys: &str, fresh: bool) {
+    position.held.retain(|held| {
+        !same_key(&held.keys, keys)
+            || (!fresh && crate::key_sides::identical_press(&held.keys, keys))
+    });
+}
