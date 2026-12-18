@@ -107,7 +107,8 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("keyboard_implementation", AppPage::Accessibility),
     ("dictation_key_inserts", AppPage::Accessibility),
     ("dictation_service_when_idle", AppPage::Accessibility),
-    // DanyWhere: keys typed during a dictation follow its text (`typed_keys`).
+    // DanyWhere: keys typed during a dictation follow its text (`typed_keys`);
+    // on out of the box, and switched on once at the update (schema 5).
     ("forward_typed_keys", AppPage::Accessibility),
     ("debug_mode", AppPage::Debug),
     ("log_level", AppPage::Debug),

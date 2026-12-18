@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Renvoyer les touches tapées",
-        "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez.",
+        "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte et ce qu'ajoute le raccourci qui la termine, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez. Activé par défaut.",
         "unavailable": {
           "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
           "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",

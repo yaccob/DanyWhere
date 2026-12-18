@@ -5,6 +5,10 @@
     "/show_whats_new_on_update": "/news_after_update"
   },
   "changed": {
+    "/settings_schema_version": {
+      "now": 5,
+      "why": "the migration to schema 5 switches \"Forward Typed Keys\" on once in an installation from before it was on out of the box, and the schema number is the note that it did (settings::migrations)"
+    },
     "/update_checks_enabled": {
       "now": "never",
       "why": "the switch \"Check for Updates\" became the choice update_checks: off is \"never\", on \"daily\" (settings::migrations)"

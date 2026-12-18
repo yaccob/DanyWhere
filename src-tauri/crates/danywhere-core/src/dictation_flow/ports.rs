@@ -610,10 +610,9 @@ pub trait Deliver {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String>;
-    /// DanyWhere: pastes only what the end shortcut appends, its text and
-    /// then its key presses, after the dictation's text went in on its own
-    /// and the keys typed before the end shortcut followed it
-    /// (`typed_keys::paste_around_typed`).
+    /// DanyWhere: pastes only what an end appends, its text and then its
+    /// key presses, after the dictation's text went in on its own (a freer
+    /// order of the end's steps, `by_steps`).
     /// The key presses go only into `window`, the place
     /// [`Deliver::key_window`] named before the dictation's text went in;
     /// this default leaves the place to the paste.

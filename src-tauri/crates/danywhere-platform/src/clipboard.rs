@@ -558,13 +558,12 @@ fn paste_into(
     Ok(PasteOutcome::Blocked)
 }
 
-/// DanyWhere: pastes only what an end shortcut appends (`append_text`, its
-/// text and then its key presses), after a dictation's text went in on its
-/// own and the keys typed before the end shortcut followed it
-/// (`typed_keys::paste_around_typed`). An "Append" value without text only
-/// presses its keys: an empty paste would put nothing on the clipboard.
-/// The keys go only into `window`, the place taken before the dictation's
-/// text went in; the text and the keys typed meanwhile went in since, a
+/// DanyWhere: pastes only what an end appends (`append_text`, its text and
+/// then its key presses), after a dictation's text went in on its own (a
+/// freer order of the end's steps, `dictation_flow::by_steps`). An "Append"
+/// value without text only presses its keys: an empty paste would put
+/// nothing on the clipboard. The keys go only into `window`, the place
+/// taken before the dictation's text went in; the text went in since, a
 /// pause the person could switch windows in (`own_keys::Place`).
 pub fn paste_append_with_values(
     host: Host,

@@ -84,6 +84,12 @@ pub(super) struct WinTxShared {
 /// transaction settles it before snapshotting (see `flush_pending`).
 static PENDING: Mutex<Option<Arc<WinTxShared>>> = Mutex::new(None);
 
+/// DanyWhere: whether a transaction still holds the clipboard
+/// (`paste_tx::settled_within`).
+pub(super) fn pending() -> bool {
+    PENDING.lock().map(|slot| slot.is_some()).unwrap_or(false)
+}
+
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }

@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Getypte toetsen nasturen",
-        "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat.",
+        "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst en wat de sneltoets die het beëindigt toevoegt in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat. Standaard aan.",
         "unavailable": {
           "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
           "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",

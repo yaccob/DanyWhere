@@ -2407,7 +2407,7 @@
       },
       "forwardTypedKeys": {
         "title": "Pošlji natipkane tipke pozneje",
-        "description": "Tipke, ki jih pritisnete med snemanjem in obdelavo nareka, pridejo v aplikacijo za njegovim besedilom, v vrstnem redu, v katerem ste jih natipkali. Bližnjice DanyWhere, klik z miško in preklop okna delujejo takoj; kar ste natipkali pred preklopom, gre v okno, ki ga zapuščate.",
+        "description": "Tipke, ki jih pritisnete med snemanjem in obdelavo nareka, pridejo v aplikacijo za njegovim besedilom in za tem, kar doda bližnjica, ki ga konča, v vrstnem redu, v katerem ste jih natipkali. Bližnjice DanyWhere, klik z miško in preklop okna delujejo takoj; kar ste natipkali pred preklopom, gre v okno, ki ga zapuščate. Privzeto vklopljeno.",
         "unavailable": {
           "needsAccessibility": "Samo z dostopnostjo: brez nje DanyWhere ne vidi tipk, ki jih tipkate.",
           "needsKeyboardLibrary": "Samo z možnostjo »{{option}}«.",

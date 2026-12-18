@@ -70,10 +70,12 @@ impl Forwarding {
                 self.keeper.on_started(now)
             }
             // Nothing was held for a start that didn't begin.
-            RecordingPhase::Started | RecordingPhase::Locked | RecordingPhase::StartFailed => {
-                KeeperAction::Nothing
-            }
-            RecordingPhase::Stopped => self.keeper.on_stopped(),
+            // The end of the recording splits nothing: every key held comes
+            // after all of the dictation's work (`typed_keys`).
+            RecordingPhase::Started
+            | RecordingPhase::Locked
+            | RecordingPhase::StartFailed
+            | RecordingPhase::Stopped => KeeperAction::Nothing,
             RecordingPhase::Cancelled => self.keeper.on_cancelled(),
         };
         self.after(action, now, surface)
@@ -151,7 +153,7 @@ impl Forwarding {
                 self.last_refresh = None;
                 self.show(0, surface);
             }
-            KeeperAction::Nothing | KeeperAction::Mark | KeeperAction::Refresh => {}
+            KeeperAction::Nothing | KeeperAction::Refresh => {}
         }
         action
     }

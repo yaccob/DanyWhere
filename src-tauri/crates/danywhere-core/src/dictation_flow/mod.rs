@@ -1383,20 +1383,11 @@ fn deliver_text<P: Deliver>(
         _ => None,
     };
     let delivered = match insertion {
-        // DanyWhere: keys typed before the end key go between the text and
-        // what the end key appends (`typed_keys`, the user's rule 280).
-        Insertion::Paste => {
-            let typed = ports.typed_keys();
-            crate::typed_keys::paste_around_typed(
-                typed.as_deref(),
-                text,
-                append_text,
-                || crate::delivery::key_window_for(append_text, || ports.key_window()),
-                |text, append| ports.paste(text, values.clone(), append),
-                |append, window| ports.paste_append(values.clone(), append, window),
-            )
-            .map(Delivered::AsBefore)
-        }
+        // DanyWhere: the keys typed meanwhile wait until this paste thread
+        // is done, the text and what the end appends in (`typed_keys`).
+        Insertion::Paste => ports
+            .paste(text, values.clone(), append_text)
+            .map(Delivered::AsBefore),
         Insertion::LeaveOnClipboard => {
             log::info!("Not pasting this dictation: without Accessibility, or pasting is off.");
             ports

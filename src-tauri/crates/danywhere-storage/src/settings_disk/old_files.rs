@@ -822,6 +822,91 @@ fn an_older_installation_keeps_its_app_keys() {
     });
 }
 
+/// The file `settings` stored at `path`, wrapped as the app keeps it.
+fn store(path: &Path, settings: &Value) {
+    let text = serde_json::to_string_pretty(&serde_json::json!({ "settings": settings })).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// "Forward typed keys" (`forward_typed_keys`): an installation of every
+/// version before it was on out of the box, the version's factory one
+/// (`defaults.json`) and the person's (the file), from before 0.9.10 without
+/// the key too, is switched on once at its first start of this version, and
+/// the note (schema 5) goes in the same write. Switched off afterwards it
+/// stays off at every later start, also after the version it came from was
+/// started in between and wrote the file again with only the fields it
+/// knows. A file of this version keeps what it holds.
+#[test]
+fn an_older_installation_gets_forward_typed_keys_once_and_keeps_its_choice_after() {
+    in_each_session(
+        "an_older_installation_gets_forward_typed_keys_once_and_keeps_its_choice_after",
+        |_session| {
+            let mut found = Vec::new();
+            for file in old_files() {
+                for name in ["defaults.json", FILE_NAME] {
+                    let at = format!("{} {name}", file.version);
+                    let old = file.json(name)["settings"].clone();
+                    let older = old["settings_schema_version"].as_u64().unwrap_or(0) < 5;
+                    let dir = TempDir::new().unwrap();
+                    let path = dir.path().join(FILE_NAME);
+                    std::fs::copy(file.dir.join(name), &path).unwrap();
+                    let (disk, settings) = open(&path);
+                    disk.finish().unwrap();
+                    let written = disk.read().unwrap();
+                    let want = if older {
+                        true
+                    } else {
+                        old["forward_typed_keys"].as_bool().unwrap_or(false)
+                    };
+                    if settings.forward_typed_keys != want
+                        || written["forward_typed_keys"] != Value::Bool(want)
+                    {
+                        found.push(format!(
+                            "{at}: forward_typed_keys is {}, stored {}, should be {want}",
+                            settings.forward_typed_keys, written["forward_typed_keys"]
+                        ));
+                    }
+                    if written["settings_schema_version"].as_u64() < Some(5) {
+                        found.push(format!(
+                            "{at}: the note didn't go in with the switch: schema {}",
+                            written["settings_schema_version"]
+                        ));
+                    }
+
+                    // The person switches it off; the next start, and the
+                    // version the file came from started in between, which
+                    // writes only the fields it knows and keeps the schema
+                    // number it doesn't lower.
+                    let mut off = written.clone();
+                    off["forward_typed_keys"] = Value::Bool(false);
+                    let mut as_older = serde_json::Map::new();
+                    for (key, value) in off.as_object().unwrap() {
+                        if old.get(key).is_some() {
+                            as_older.insert(key.clone(), value.clone());
+                        }
+                    }
+                    for (way, stored) in [
+                        ("the next start", off),
+                        ("back from its own version", Value::Object(as_older)),
+                    ] {
+                        store(&path, &stored);
+                        for start in 1..=2 {
+                            let (disk, settings) = open(&path);
+                            disk.finish().unwrap();
+                            if settings.forward_typed_keys {
+                                found.push(format!(
+                                    "{at}: switched off, on again at {way}, start {start}"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            assert!(found.is_empty(), "{}", found.join("\n"));
+        },
+    );
+}
+
 #[test]
 fn the_settings_model_is_the_newest_files() {
     let files = old_files();
