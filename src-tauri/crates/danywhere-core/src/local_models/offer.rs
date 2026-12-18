@@ -81,9 +81,7 @@ impl Fit {
 }
 
 /// Whether `model` fits a computer where Sharplight said `fit` and that has
-/// `total_memory_bytes` of memory: the one rule the offer, its view and the
-/// setup ask (the app's `local_llm::offer::fits_now` asks it for one model
-/// before anything is downloaded or loaded).
+/// `total_memory_bytes` of memory: the one rule the offer and its view ask.
 ///
 /// A model for the graphics only (`gpu_only`, Gemma 4 26B-A4B: user,
 /// 2026-12-16, "nur dann lokal anbieten, wenn Sharplight sagt, dass es auf
@@ -1080,8 +1078,8 @@ mod tests {
         }
     }
 
-    /// The one rule for whether a model is offered on a computer, which the
-    /// setup can ask before anything is loaded: a model for the graphics
+    /// The one rule for whether a model is offered on a computer: a model
+    /// for the graphics
     /// only by Sharplight's `Fit::Gpu`, any other by Sharplight's word or,
     /// without it, by the memory rule.
     #[test]

@@ -106,20 +106,17 @@ pub async fn get_local_model_offer(app: AppHandle) -> LocalModelOffer {
     .expect("the local model offer")
 }
 
-/// Whether the local model `model_id` fits this computer now, by the core's
-/// one rule (`local_models::offer::fits`): for Gemma 4 26B-A4B whether
-/// Sharplight says it runs on the graphics. Nothing is loaded or downloaded;
-/// it asks the Sharplight helper about that one model, off the main thread.
-/// False for an id the catalog doesn't know.
+/// Whether Gemma 4 12B and Whisper Large v3 Turbo fit this computer's
+/// graphics together, as Sharplight judges it (`local_llm::strong`): an
+/// Apple silicon Mac or a graphics card of its own, never integrated
+/// graphics. The setup starts on this computer only then. False without an
+/// answer; off the main thread: it asks the Sharplight helper.
 #[tauri::command]
 #[specta::specta]
-pub async fn get_local_model_fits(app: AppHandle, model_id: String) -> bool {
-    let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
-    danywhere_core::runtime::spawn_blocking(move || {
-        local_llm::offer::fits_now(&model_id, model_manager.as_ref())
-    })
-    .await
-    .expect("whether the local model fits")
+pub async fn get_strong_computer() -> bool {
+    danywhere_core::runtime::spawn_blocking(local_llm::strong::strong_now)
+        .await
+        .unwrap_or(false)
 }
 
 /// Downloads the local model stored as `model_id`; returns once it is

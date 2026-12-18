@@ -16,7 +16,7 @@ use super::recommend::{
 };
 use super::status::ModelFiles;
 use super::{engine, is_downloaded, PATHS, PROVIDER_ID};
-use danywhere_core::local_models::offer::{self, Fit};
+use danywhere_core::local_models::offer::Fit;
 use danywhere_core::local_models::view::{self, HelperVerdict, LocalModelOffer};
 use danywhere_core::local_models::{self, languages, Catalog, ModelEntry};
 use danywhere_core::settings::AppSettings;
@@ -102,56 +102,6 @@ fn fit_in(entry: &ModelEntry, recommendation: Option<&Recommendation>, os: &str)
             .and_then(|answer| answer.fit_of(&entry.id))
             .map(verdict_of),
         offloads_to_processor_on(os),
-    )
-}
-
-/// Whether `entry` fits a computer running `os` with `memory_bytes` of
-/// memory where the helper said `recommendation`: the core's one rule
-/// (`local_models::offer::fits`), which the offer follows too.
-pub fn fits_by(
-    entry: &ModelEntry,
-    recommendation: Option<&Recommendation>,
-    os: &str,
-    memory_bytes: u64,
-) -> bool {
-    offer::fits(entry, fit_in(entry, recommendation, os), memory_bytes)
-}
-
-/// Whether the local model `model_id` fits this computer now, before
-/// anything is downloaded or loaded: for Gemma 4 26B-A4B
-/// (`gemma-4-26b-a4b-local`, for the graphics only) whether Sharplight says
-/// it runs on the graphics, for any other model as the offer says it; false
-/// for an id the catalog doesn't know and, for a model for the graphics
-/// only, where the helper doesn't answer or doesn't run here.
-///
-/// What it costs: one start of the helper `danywhere-llm-host --recommend`
-/// for this one model, which lists the devices and their free memory and
-/// loads nothing (0.06 s on an M1 Pro; on Windows and Linux listing the
-/// devices may take a second), so never on the main thread. Without the
-/// helper (no `PATHS`, or no local model on this platform) no process starts.
-pub fn fits_now(model_id: &str, files: &dyn ModelFiles) -> bool {
-    let catalog = local_models::bundled();
-    let Some(entry) = catalog.model(model_id.trim()) else {
-        return false;
-    };
-    let recommendation = match PATHS.get() {
-        Some(paths) if engine::runs_here() => {
-            let candidate = candidates(catalog, |entry| {
-                catalog::by_id(&entry.id)
-                    .map_or(entry.download_bytes, |model| left_to_download(model, files))
-            })
-            .into_iter()
-            .filter(|candidate| candidate.id == entry.id)
-            .collect::<Vec<_>>();
-            recommend::recommend_here(&ProcessRecommender::for_paths(paths), paths, &candidate)
-        }
-        _ => None,
-    };
-    fits_by(
-        entry,
-        recommendation.as_ref(),
-        std::env::consts::OS,
-        danywhere_platform::system_memory::system_memory_bytes(),
     )
 }
 
@@ -607,8 +557,7 @@ mod tests {
         assert!(!japanese.measured);
     }
 
-    /// The one question the setup can ask before anything is loaded: does
-    /// Gemma 4 26B-A4B fit on the graphics here? Only Sharplight's
+    /// Does Gemma 4 26B-A4B fit on the graphics here? Only Sharplight's
     /// "graphics" says yes, on every system: its "processor", "too little
     /// memory" (which Windows and Linux leave to the memory rule for the
     /// other models), "too little disk" and no answer say no, whatever the
@@ -641,18 +590,24 @@ mod tests {
                 ),
                 (None, false, true),
             ] {
-                assert_eq!(
-                    fits_by(large, answer.as_ref(), os, 128 * GIB),
-                    large_fits,
-                    "{os} {answer:?}"
+                let offer = offer_for(
+                    catalog,
+                    answer.as_ref(),
+                    &danywhere_core::settings::get_default_settings(),
+                    os,
+                    128 * GIB,
                 );
-                assert_eq!(
-                    fits_by(twelve, answer.as_ref(), os, 128 * GIB),
-                    twelve_fits,
-                    "{os} {answer:?}"
-                );
+                let fits = |id: &str| {
+                    offer
+                        .models
+                        .iter()
+                        .find(|model| model.model_id == id)
+                        .expect("listed")
+                        .fits
+                };
+                assert_eq!(fits(&large.id), large_fits, "{os} {answer:?}");
+                assert_eq!(fits(&twelve.id), twelve_fits, "{os} {answer:?}");
             }
         }
-        assert!(!fits_now("no-such-model", &Files::new(0)));
     }
 }

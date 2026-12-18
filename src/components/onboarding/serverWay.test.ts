@@ -182,42 +182,36 @@ expectPick("no map", ["de"], [PARAKEET], null, null, ["de"]);
 // A language code as the app may give it with a region finds its entry.
 expectPick("region", ["ja-JP"], [QWEN], JAPANESE, QWEN, []);
 
-// What the choice starts on (230 b): the server where this computer has no
-// GPU or doesn't run DanyWhere's own model, else this computer; this
-// computer wherever the server doesn't write a language chosen.
+// What the choice starts on (230 b): this computer only where it is
+// strong enough (Gemma 4 12B and Whisper fit its graphics together), else
+// the server; nothing while that isn't known; this computer wherever the
+// server doesn't write a language chosen.
 const starts = (
-  tier: "accelerated" | "cpu",
-  local: boolean,
+  strong: boolean | null,
   missing: string[],
-  way: "server" | "local",
+  way: "server" | "local" | null,
 ) =>
   check(
-    preselectedWay({
-      tier,
-      localModelRunsHere: local,
-      serverMissing: missing,
-    }) === way,
-    `${tier}, own model ${local ? "runs" : "doesn't run"}, missing [${missing.join(", ")}]: expected ${way}`,
+    preselectedWay({ strong, serverMissing: missing }) === way,
+    `strong ${strong}, missing [${missing.join(", ")}]: expected ${way}`,
   );
-starts("accelerated", true, [], "local");
-starts("cpu", true, [], "server");
-starts("accelerated", false, [], "server");
-starts("cpu", false, [], "server");
-starts("cpu", false, ["ja"], "local");
-starts("accelerated", true, ["ja"], "local");
+starts(true, [], "local");
+starts(false, [], "server");
+starts(null, [], null);
+starts(false, ["ja"], "local");
+starts(null, ["ja"], "local");
+starts(true, ["ja"], "local");
 
 // 172 a: where speech models don't run (an Intel Mac, no AVX2), the choice
-// starts on the server's way, also where the server lacks a language.
+// starts on the server's way, also where the server lacks a language and
+// before the answer.
 for (const missing of [[], ["ja"]])
-  check(
-    preselectedWay({
-      tier: "accelerated",
-      localModelRunsHere: true,
-      serverMissing: missing,
-      speechHere: false,
-    }) === "server",
-    `no speech models here, missing [${missing.join(", ")}]: expected server`,
-  );
+  for (const strong of [true, false, null])
+    check(
+      preselectedWay({ strong, serverMissing: missing, speechHere: false }) ===
+        "server",
+      `no speech models here, strong ${strong}, missing [${missing.join(", ")}]: expected server`,
+    );
 check(speechModelsRunHere("yes"), "yes: speech models run here");
 check(!speechModelsRunHere("intel_mac"), "an Intel Mac runs none");
 check(!speechModelsRunHere("without_avx2"), "a processor without AVX2 neither");

@@ -13,6 +13,7 @@
 pub mod languages;
 pub mod offer;
 pub mod prompt_choice;
+pub mod strong;
 pub mod view;
 
 use once_cell::sync::Lazy;

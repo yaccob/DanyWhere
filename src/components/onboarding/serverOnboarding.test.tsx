@@ -209,7 +209,32 @@ interface Setup {
   /** The right package, where the app runs in another
    * (`get_right_package`). */
   rightPackage?: RightPackage | null;
+  /** Whether Gemma 4 12B and Whisper fit the graphics together
+   * (`get_strong_computer`), or the answer to wait for; out of the box as
+   * the backend answers: yes where there is a GPU and both models run. */
+  strong?: boolean | Promise<boolean> | "fails";
+  /** The speech helper's devices answer once this is resolved. */
+  devicesAfter?: Promise<void>;
+  /** How long the choice waits for that answer at most. */
+  undecidedMs?: number;
 }
+
+/** The speech helper's devices (`speech_devices`): whether this computer
+ * has a GPU. */
+const speechDevices = (gpu: boolean) => ({
+  devices: gpu
+    ? [
+        {
+          provider: "metal",
+          index: 0,
+          name: "Apple M1 Pro",
+          kind: "IntegratedGpu" as const,
+          memory_mb: 21845,
+        },
+      ]
+    : [],
+  gpu,
+});
 
 /**
  * The backend as the onboarding meets it: `get_server_sign_in` and
@@ -232,6 +257,9 @@ const renderFlow = async ({
   app = {},
   speechHere = "yes",
   rightPackage = null,
+  strong = gpu && localModel && speechHere === "yes",
+  devicesAfter = Promise.resolve(),
+  undecidedMs = 3000,
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
@@ -239,21 +267,16 @@ const renderFlow = async ({
   mockIpc(CHECK_ACCESSIBILITY, () => true);
   mockIpc(CHECK_MICROPHONE, () => microphone);
   // Whether this computer has a GPU comes from the speech helper's devices
-  // (`speech_devices`).
-  mockCommand("getSpeechDevices", async () => ({
-    devices: gpu
-      ? [
-          {
-            provider: "metal",
-            index: 0,
-            name: "Apple M1 Pro",
-            kind: "IntegratedGpu" as const,
-            memory_mb: 21845,
-          },
-        ]
-      : [],
-    gpu,
-  }));
+  // (`speech_devices`), whether both models fit its graphics from the local
+  // model's helper (`get_strong_computer`).
+  mockCommand("getStrongComputer", async () => {
+    if (strong === "fails") throw new Error("the helper didn't answer");
+    return await strong;
+  });
+  mockCommand("getSpeechDevices", async () => {
+    await devicesAfter;
+    return speechDevices(gpu);
+  });
   mockCommand("getAvailableAccelerators", async () => ({
     transcribe: [],
   }));
@@ -271,7 +294,11 @@ const renderFlow = async ({
   useModelStore.setState({ models, initialized: true, loading: false });
   useOnboardingStore.getState().set({ step: at, languages, way, kindSet });
   const rendered = await renderPage(
-    <OnboardingFlow onComplete={() => {}} serverRecheckMs={20} />,
+    <OnboardingFlow
+      onComplete={() => {}}
+      serverRecheckMs={20}
+      undecidedAtMostMs={undecidedMs}
+    />,
     {
       settings: settingsWith({
         defaults: {
@@ -702,6 +729,198 @@ describe("onboarding › signing in to DanyWhere's server", () => {
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
     expect(button(USE_COMPUTER)).not.toBeNull();
     expect(callsOf("chooseServerModel").length).toBe(0);
+  });
+});
+
+// His words of 2026-12-18: the choice starts on this computer only where
+// Gemma 4 12B and Whisper Large v3 Turbo fit its graphics together, as
+// Sharplight judges it (`get_strong_computer`), never by any GPU alone. The
+// choice is settled once and never jumps under the finger: at most a
+// moment without a card chosen, then, or without an answer, the server.
+describe("onboarding › which way the choice starts on", () => {
+  const computer = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_COMPUTER) });
+  const server = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+  /** The card chosen now, or none. */
+  const checked = (): Way | null =>
+    computer().getAttribute("aria-checked") === "true"
+      ? "local"
+      : server().getAttribute("aria-checked") === "true"
+        ? "server"
+        : null;
+  const recommended = (): Way | null =>
+    computer().textContent?.includes(RECOMMENDED)
+      ? "local"
+      : server().textContent?.includes(RECOMMENDED)
+        ? "server"
+        : null;
+  const continueOff = () => button("Continue")!.hasAttribute("disabled");
+
+  /** The usual computers: whether the speech helper sees a GPU, what the
+   * backend answers (its own rows with the helper's numbers are in
+   * `src-tauri/src/local_llm/strong.rs`), where the choice started before
+   * and where it starts now. */
+  const ROWS: {
+    computer: string;
+    gpu: boolean;
+    strong: boolean;
+    speechHere?: SpeechHere;
+    before: Way;
+    now: Way;
+  }[] = [
+    {
+      computer: "Mac, Apple silicon, 8 GB",
+      gpu: true,
+      strong: false,
+      before: "local",
+      now: "server",
+    },
+    {
+      computer: "Mac, Apple silicon, 16 GB",
+      gpu: true,
+      strong: true,
+      before: "local",
+      now: "local",
+    },
+    {
+      computer: "Mac, Apple silicon, 32 GB",
+      gpu: true,
+      strong: true,
+      before: "local",
+      now: "local",
+    },
+    {
+      computer: "Mac with Intel",
+      gpu: false,
+      strong: false,
+      speechHere: "intel_mac",
+      before: "server",
+      now: "server",
+    },
+    {
+      computer: "x64 without a GPU",
+      gpu: false,
+      strong: false,
+      before: "server",
+      now: "server",
+    },
+    {
+      computer: "x64, integrated graphics only",
+      gpu: true,
+      strong: false,
+      before: "local",
+      now: "server",
+    },
+    {
+      computer: "graphics card with 8 GB",
+      gpu: true,
+      strong: false,
+      before: "local",
+      now: "server",
+    },
+    {
+      computer: "graphics card with 12 GB",
+      gpu: true,
+      strong: true,
+      before: "local",
+      now: "local",
+    },
+    {
+      computer: "graphics card with 24 GB",
+      gpu: true,
+      strong: true,
+      before: "local",
+      now: "local",
+    },
+    {
+      computer: "x64 without AVX2",
+      gpu: true,
+      strong: false,
+      speechHere: "without_avx2",
+      before: "server",
+      now: "server",
+    },
+    {
+      computer: "Windows or Linux on ARM64",
+      gpu: false,
+      strong: false,
+      before: "server",
+      now: "server",
+    },
+  ];
+  for (const row of ROWS)
+    test(`${row.computer}: the choice starts on ${row.now === "local" ? "this computer" : "the server"}`, async () => {
+      await renderFlow({
+        at: "where",
+        gpu: row.gpu,
+        strong: row.strong,
+        speechHere: row.speechHere ?? "yes",
+      });
+      await waitFor(() => expect(checked()).toBe(row.now));
+      expect(recommended()).toBe(row.now);
+    });
+
+  test("nothing is chosen before the answer, so nothing jumps; then the server", async () => {
+    let answer: (strong: boolean) => void = () => {};
+    let devices: () => void = () => {};
+    await renderFlow({
+      at: "where",
+      gpu: false,
+      strong: new Promise((resolve) => (answer = resolve)),
+      devicesAfter: new Promise((resolve) => (devices = () => resolve())),
+    });
+    expect(checked()).toBe(null);
+    expect(recommended()).toBe(null);
+    expect(continueOff()).toBe(true);
+    devices();
+    answer(false);
+    await waitFor(() => expect(checked()).toBe("server"));
+    expect(recommended()).toBe("server");
+    expect(continueOff()).toBe(false);
+  });
+
+  test("without an answer in time the server is chosen, and a late answer changes nothing", async () => {
+    let answer: (strong: boolean) => void = () => {};
+    await renderFlow({
+      at: "where",
+      strong: new Promise((resolve) => (answer = resolve)),
+      undecidedMs: 40,
+    });
+    expect(checked()).toBe(null);
+    await waitFor(() => expect(checked()).toBe("server"));
+    expect(recommended()).toBe("server");
+    answer(true);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(checked()).toBe("server");
+    expect(recommended()).toBe("server");
+  });
+
+  test("where the answer fails, the server is chosen", async () => {
+    await renderFlow({ at: "where", strong: "fails" });
+    await waitFor(() => expect(checked()).toBe("server"));
+    expect(recommended()).toBe("server");
+  });
+
+  test("a card clicked before the answer stays chosen", async () => {
+    let answer: (strong: boolean) => void = () => {};
+    await renderFlow({
+      at: "where",
+      strong: new Promise((resolve) => (answer = resolve)),
+    });
+    await press(computer());
+    expect(checked()).toBe("local");
+    answer(false);
+    await waitFor(() => expect(recommended()).toBe("server"));
+    expect(checked()).toBe("local");
+    await press(button("Continue")!);
+    expect(way()).toBe("local");
+  });
+
+  test("a way the person chose before stays chosen", async () => {
+    await renderFlow({ at: "where", way: "local", strong: false });
+    await waitFor(() => expect(recommended()).toBe("server"));
+    expect(checked()).toBe("local");
   });
 });
 
