@@ -9,7 +9,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::app_ports::dictation_flow::post_process_dictation;
 use danywhere_audio::audio_toolkit::WordListMatch;
@@ -193,6 +193,10 @@ pub struct Script {
     /// DanyWhere: holds the end of the recording's save until a test opens
     /// it, so a cancel comes while the recording is still being saved.
     pub hold_recording_save: Option<Gate>,
+    /// DanyWhere: History's row of the dictation comes only once its
+    /// recording is written, as on a busy machine whose scheduler leaves
+    /// the flow's thread waiting right after it started the save.
+    pub row_after_save: bool,
     /// DanyWhere: the name of the application in front when the text goes
     /// (`Deliver::app_in_front`); `None`: the system doesn't say.
     pub app_in_front: Option<String>,
@@ -246,8 +250,9 @@ pub trait Speech: Send + Sync {
 /// DanyWhere: what was known of a dictation at one point of its end: the
 /// note beside its recording, the row History's page shows and how many
 /// entries History has. The points: `recorded` (its recording's save
-/// ended), `word list check`, `take window` (its text checked), `post
-/// processing` (asked for), `saving` (right before its entry is saved).
+/// ended and its row shown), `word list check`, `take window` (its text
+/// checked), `post processing` (asked for), `saving` (right before its
+/// entry is saved).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Checkpoint {
     pub at: &'static str,
@@ -332,6 +337,7 @@ impl Default for Script {
             recording_save_fails: None,
             entry_save_fails: None,
             hold_recording_save: None,
+            row_after_save: false,
             app_in_front: None,
             insertion_place: None,
             server_session: None,
@@ -474,6 +480,11 @@ pub struct Fake {
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
     /// the recording the dictation saved last.
     rows: Mutex<Vec<(Option<DictationInProgress>, usize)>>,
+    /// Told at each row pushed onto `rows`.
+    row_told: std::sync::Condvar,
+    /// The recordings whose file is written, told through `written_told`.
+    written: Mutex<Vec<String>>,
+    written_told: std::sync::Condvar,
     checkpoints: Mutex<Vec<Checkpoint>>,
     recording: Mutex<Option<String>>,
     /// [`FakePorts::restart_asks`].
@@ -656,6 +667,9 @@ impl FakePorts {
             signs: Mutex::new(None),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
+            row_told: std::sync::Condvar::new(),
+            written: Mutex::new(Vec::new()),
+            written_told: std::sync::Condvar::new(),
             checkpoints: Mutex::new(Vec::new()),
             recording: Mutex::new(None),
             restart_asks: AtomicUsize::new(0),
@@ -751,6 +765,24 @@ impl FakePorts {
             row: self.row(),
             entries: self.entries().len(),
         }
+    }
+
+    /// Waits until the flow showed a row of the recording `file_name`,
+    /// `timeout` at most: whether it did.
+    fn wait_for_row(&self, file_name: &str, timeout: Duration) -> bool {
+        let rows = self.0.rows.lock().unwrap();
+        let (rows, waited) = self
+            .0
+            .row_told
+            .wait_timeout_while(rows, timeout, |rows| {
+                !rows
+                    .iter()
+                    .filter_map(|(row, _)| row.as_ref())
+                    .any(|row| row.file_name == file_name)
+            })
+            .unwrap();
+        drop(rows);
+        !waited.timed_out()
     }
 
     fn checkpoint(&self, at: &'static str) {
@@ -1370,13 +1402,17 @@ impl History for FakePorts {
             )
         };
         let ports = self.clone();
+        let name = file_name.clone();
         let saving = danywhere_core::runtime::spawn(async move {
             if let Some(hold) = hold {
                 let _ = danywhere_core::runtime::spawn_blocking(move || hold.pass()).await;
             }
             let saved = saving
                 .await
-                .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))))
+                .unwrap_or_else(|e| Err((false, anyhow::anyhow!("the save panicked: {e}"))));
+            ports.0.written.lock().unwrap().push(name.clone());
+            ports.0.written_told.notify_all();
+            let saved = saved
                 .and_then(|()| match save_fails {
                     // Written, then failed: what of it is there stays behind.
                     Some(error) => Err((false, anyhow::anyhow!(error))),
@@ -1389,6 +1425,15 @@ impl History for FakePorts {
                         Ok(())
                     }
                 });
+            // The flow shows the row right after it started the save, and
+            // nothing else until it awaits the save: the point is taken
+            // once both are there, whichever came first, so a thread left
+            // waiting on a busy machine changes nothing.
+            let waiting = ports.clone();
+            let _ = danywhere_core::runtime::spawn_blocking(move || {
+                waiting.wait_for_row(&name, Duration::from_secs(10))
+            })
+            .await;
             ports.checkpoint("recorded");
             ports.0.saves_ended.fetch_add(1, Ordering::SeqCst);
             saved
@@ -1517,12 +1562,25 @@ impl History for FakePorts {
 
 impl InProgress for FakePorts {
     fn show_in_progress(&self, dictation: &DictationInProgress) {
+        if self.script().row_after_save {
+            let written = self.0.written.lock().unwrap();
+            let (written, waited) = self
+                .0
+                .written_told
+                .wait_timeout_while(written, Duration::from_secs(10), |written| {
+                    !written.contains(&dictation.file_name)
+                })
+                .unwrap();
+            drop(written);
+            assert!(!waited.timed_out(), "the recording was written");
+        }
         let entries = self.entries().len();
         self.0
             .rows
             .lock()
             .unwrap()
             .push((Some(dictation.clone()), entries));
+        self.0.row_told.notify_all();
     }
 
     /// Ends the row only if it shows that dictation, as the app's board.
