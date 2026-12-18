@@ -221,7 +221,10 @@ impl MainKeyReleases {
     /// one with its release held back, goes nowhere. A release handed on
     /// here counts at the press's moment: where its key went up only just
     /// before (two quick presses), that is a little later than the key went
-    /// up, which no look saw earlier; left so, since the order is right.
+    /// up, which no look saw earlier; where it went up between the press and
+    /// this look's read (a few milliseconds at most), a little earlier.
+    /// Left so, since a release never counts later than the press it comes
+    /// before.
     pub fn pressed(&self, combination: &str, at: Instant, release: Release) -> bool {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return true;
@@ -309,6 +312,14 @@ impl MainKeyReleases {
     /// was read up or can't be read any more. Whether a release still waits
     /// for its main key; only then is a key read at all.
     pub fn look(&self, at: Instant) -> bool {
+        self.look_then(|| at)
+    }
+
+    /// [`MainKeyReleases::look`] at the moment `now` gives once the keys
+    /// were read: a key read up went up before that moment, never after it,
+    /// however long the read was held up (a busy machine), so a hold never
+    /// counts shorter than it was.
+    fn look_then(&self, now: impl FnOnce() -> Instant) -> bool {
         let mut mains: Vec<Key> = self
             .waiting()
             .owners
@@ -326,6 +337,7 @@ impl MainKeyReleases {
             .into_iter()
             .filter(|&key| self.down(key) != Some(true))
             .collect();
+        let at = now();
         let (due, waits) = {
             let mut waiting = self.waiting();
             let (due, kept): (Vec<Owner>, Vec<Owner>) = std::mem::take(&mut waiting.owners)
@@ -369,7 +381,7 @@ impl MainKeyReleases {
                 let watching = Watching(&gate);
                 loop {
                     std::thread::sleep(LOOK_EVERY);
-                    if gate.look(Instant::now()) {
+                    if gate.look_then(Instant::now) {
                         continue;
                     }
                     let mut waiting = gate.waiting();

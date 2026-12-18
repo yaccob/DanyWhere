@@ -282,6 +282,66 @@ fn the_thread_hands_a_release_on_once_its_main_key_went_up() {
     assert!(at >= lifted, "it counts from when ↩ was seen up");
 }
 
+/// A keyboard whose first read on a thread other than the test's waits
+/// until the test lifted the key, and then reads it: the gate's thread is
+/// held up inside its read, as a busy machine may hold it.
+struct HeldUpKeys {
+    keys: FakeKeys,
+    test: std::thread::ThreadId,
+    /// Tells the test that a read is held up and waits for the lift.
+    reading: Mutex<Option<mpsc::Sender<()>>>,
+    lifted: Mutex<Option<mpsc::Receiver<()>>>,
+}
+
+impl KeyState for HeldUpKeys {
+    fn down(&self, key: Key) -> Option<bool> {
+        let reading = if std::thread::current().id() == self.test {
+            None
+        } else {
+            self.reading.lock().unwrap().take()
+        };
+        if let Some(reading) = reading {
+            reading.send(()).unwrap();
+            let lifted = self.lifted.lock().unwrap().take().unwrap();
+            lifted.recv().unwrap();
+        }
+        self.keys.down(key)
+    }
+}
+
+#[test]
+fn a_release_the_thread_hands_on_counts_from_after_the_read_that_saw_its_key_up() {
+    // The thread looks every 50 ms. A look that is held up while it reads
+    // the key (a busy machine) reads it up only after the key went up, and
+    // the release counts from then, never from a moment the key was down.
+    let (reading_tx, reading) = mpsc::channel();
+    let (lifted, lifted_rx) = mpsc::channel();
+    let keys = Arc::new(HeldUpKeys {
+        keys: FakeKeys::default(),
+        test: std::thread::current().id(),
+        reading: Mutex::new(Some(reading_tx)),
+        lifted: Mutex::new(Some(lifted_rx)),
+    });
+    let reader: Arc<dyn KeyState> = keys.clone();
+    let gate = MainKeyReleases::new(Some(reader));
+    let (tx, rx) = mpsc::channel();
+    keys.keys.press(Key::Return);
+    gate.released("ctrl+return", Instant::now(), telling(&tx, "ctrl+return"));
+    reading
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the thread reads ↩");
+    let up = Instant::now();
+    keys.keys.lift(Key::Return);
+    lifted.send(()).unwrap();
+    let (name, at) = rx.recv_timeout(Duration::from_secs(5)).expect("handed on");
+    assert_eq!(name, "ctrl+return");
+    assert!(
+        at >= up,
+        "it counts from after the read that saw ↩ up, {:?} too early",
+        up.saturating_duration_since(at)
+    );
+}
+
 #[test]
 fn the_combination_as_danywhere_stores_it_waits_for_its_main_key() {
     // Tauri's shortcuts are handed over as DanyWhere stores them: the core
