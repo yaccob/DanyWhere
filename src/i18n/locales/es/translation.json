@@ -747,7 +747,7 @@
       "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
       "holdOnly": "Solo atajo de mantener: un toque breve no hace nada.",
-      "holdOnlyTapThrough": "Solo atajo de mantener: un toque breve llega a la app en primer plano como si DanyWhere no estuviera; tras el tiempo de mantener, graba.",
+      "holdOnlyTapThrough": "Solo atajo de mantener: el micrófono se enciende en cuanto lo pulsas. Si solo tocas la tecla, llega a la app en primer plano, y lo grabado se descarta al instante, sin guardarse ni enviarse nunca. Si la mantienes durante el tiempo de mantener, empieza el dictado.",
       "alsoInstruction": "También atajo de instrucción: durante una grabación cambia a la instrucción.",
       "add": "Añadir atajo de mantener",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de mantener",

@@ -747,7 +747,7 @@
       "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: kurzes Antippen tut nichts.",
-      "holdOnlyTapThrough": "Nur Haltetaste: Kurzes Antippen erreicht die App im Vordergrund, als gäbe es DanyWhere nicht; erst nach der Haltezeit wird aufgenommen.",
+      "holdOnlyTapThrough": "Nur Haltetaste: Das Mikrofon geht schon beim Drücken an. Tippst du die Taste nur kurz an, bekommt sie die App im Vordergrund, und das Aufgenommene wird sofort verworfen, nicht gespeichert und nicht verschickt. Hältst du sie bis zur Haltezeit, beginnt das Diktat.",
       "alsoInstruction": "Auch Anweisungstaste: Während einer Aufnahme schaltet sie zur Anweisung.",
       "add": "Haltetaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Haltetaste",

@@ -161,7 +161,7 @@ describe("Hold Shortcuts: what a short tap does", () => {
 describe("Hold Shortcuts: a key without Ctrl, Alt or Cmd", () => {
   const SPACE = holdKey("hold_space", "space");
   const TAP_THROUGH =
-    "Hold shortcut only: a short tap reaches the app in front as if DanyWhere weren't there; held for the hold time, it records.";
+    "Hold shortcut only: the microphone turns on as soon as you press it. If you only tap the key, it goes to the app in front, and what was recorded is discarded at once, never saved or sent. If you hold it for the hold time, dictation starts.";
   const NOT_TAKEN =
     "Not taken here: without Ctrl, Alt or ⌘/Win, the system shortcuts DanyWhere listens through would take this key from typing. Add one of them.";
 
@@ -222,7 +222,7 @@ describe("Hold Shortcuts: a key without Ctrl, Alt or Cmd", () => {
 
     await openRow("Leertaste gehalten", "Haltetasten");
     expect(visibleText(holdCard("Haltetasten"))).toContain(
-      "Nur Haltetaste: Kurzes Antippen erreicht die App im Vordergrund, als gäbe es DanyWhere nicht",
+      "Nur Haltetaste: Das Mikrofon geht schon beim Drücken an. Tippst du die Taste nur kurz an, bekommt sie die App im Vordergrund, und das Aufgenommene wird sofort verworfen, nicht gespeichert und nicht verschickt.",
     );
     expect(rawTextIn()).toEqual([]);
   });

@@ -747,7 +747,7 @@
       "shortcutHint": "Podržení této kombinace kláves nahrává; její uvolnění ukončí nahrávání tímto způsobem.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
       "holdOnly": "Jen zkratka pro podržení: krátké klepnutí nic neudělá.",
-      "holdOnlyTapThrough": "Jen zkratka pro podržení: krátké klepnutí dojde do aplikace v popředí, jako by DanyWhere nebylo; podržená po dobu podržení nahrává.",
+      "holdOnlyTapThrough": "Jen zkratka pro podržení: mikrofon se zapne hned, jak ji stisknete. Když klávesu jen klepnete, dostane ji aplikace v popředí a to, co se nahrálo, se okamžitě zahodí, nikdy se neuloží ani neodešle. Když ji podržíte po dobu podržení, začne diktování.",
       "alsoInstruction": "Také zkratka pro pokyn: během nahrávání přepne na pokyn.",
       "add": "Přidat zkratku pro podržení",
       "addPressKeys": "Stiskněte kombinaci kláves pro novou zkratku pro podržení",
