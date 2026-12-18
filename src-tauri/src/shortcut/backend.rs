@@ -59,13 +59,24 @@ pub(crate) fn for_implementation(
     app: &AppHandle,
     implementation: KeyboardImplementation,
 ) -> Box<dyn ShortcutBackend> {
-    match implementation {
+    let backend: Box<dyn ShortcutBackend> = match implementation {
+        // DanyWhere: a debug build's door plays handy-keys in memory
+        // (`door::memory`).
+        #[cfg(debug_assertions)]
+        KeyboardImplementation::HandyKeys if super::door::memory_open(app) => {
+            Box::new(super::door::MemoryBackend::new(app))
+        }
         KeyboardImplementation::Tauri => Box::new(super::tauri_impl::TauriBackend::new(app)),
         KeyboardImplementation::HandyKeys => {
             Box::new(super::handy_keys::HandyKeysBackend::new(app))
         }
         KeyboardImplementation::None => Box::new(NoShortcuts),
-    }
+    };
+    // DanyWhere: a debug build's door follows what is registered
+    // (`door`); without the door, the backend as it is.
+    #[cfg(debug_assertions)]
+    let backend = super::door::wrap(app, backend);
+    backend
 }
 
 /// The backend the stored settings select now.
