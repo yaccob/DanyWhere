@@ -23,6 +23,7 @@ import {
   answerOffer,
   answerStatus,
   e4bModel,
+  gemma26bModel,
   largeModel,
   localModel,
   notReady,
@@ -31,11 +32,13 @@ import {
   offeredModel,
   setupSettings,
   smallModel,
+  unmeasuredLanguage,
 } from "@/test/postProcessSetupFixtures";
 import type {
   AppSettings,
   LocalModelOffer,
   LocalModelStatus,
+  OfferedModel,
 } from "@/bindings";
 import type { SettingsSpec } from "@/test/fixtures";
 import { useLocalModelStore } from "@/stores/localModelStore";
@@ -396,6 +399,81 @@ describe("the offer by computer and language", () => {
     expect(entry("Gemma 4 E4B")!.hasAttribute("disabled")).toBe(true);
     expect(entry("Gemma 4 12B")!.hasAttribute("disabled")).toBe(false);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // Gemma 4 26B-A4B on this computer (user, 2026-12-16): beside the two
+  // others where Sharplight says it runs on the graphics, never claiming a
+  // number nobody measured; elsewhere not offered at all.
+  describe("Gemma 4 26B-A4B, for the graphics only", () => {
+    const LARGE = "Gemma 4 26B-A4B";
+    const LARGE_TEXT =
+      "The largest, offered only where it fits in the graphics memory";
+    const catalog = (large: Partial<LocalModelStatus> = {}) => [
+      localModel({ downloaded: true }),
+      e4bModel(),
+      gemma26bModel(large),
+    ];
+    const offerWith = (large: Partial<OfferedModel>) =>
+      offerOf([
+        offeredModel("gemma-4-12b", [offeredLanguage("de", 0.75)]),
+        offeredModel("gemma-4-e4b", [offeredLanguage("de", 0.42)]),
+        offeredModel("gemma-4-26b-a4b-local", [unmeasuredLanguage("de")], {
+          rank: 3,
+          suitable: false,
+          ...large,
+        }),
+      ]);
+    const onGpu = offerWith({});
+    const onCpu = offerWith({ fit: "cpu", fits: false, offered: false });
+    const unjudged = offerWith({
+      fit: "too_little_memory",
+      fits: false,
+      offered: false,
+    });
+
+    test("on the graphics: offered after the others, without numbers", async () => {
+      await renderDefaults(catalog(), "gemma-4-12b", "All providers …", onGpu);
+      await openMenu("Gemma 4 12B");
+      expect(linesOf(LARGE)).toEqual([
+        LARGE,
+        "13 GB · fits this computer · not downloaded",
+        LARGE_TEXT,
+        "Not measured in German yet",
+      ]);
+      expect(entry(LARGE)!.hasAttribute("disabled")).toBe(false);
+      expect(rawTextIn()).toEqual([]);
+    });
+
+    for (const [where, offer] of [
+      ["on the processor only", onCpu],
+      ["not judged", unjudged],
+    ] as const) {
+      test(`${where}: not offered`, async () => {
+        await renderDefaults(
+          catalog(),
+          "gemma-4-12b",
+          "All providers …",
+          offer,
+        );
+        await openMenu("Gemma 4 12B");
+        expect(entry(LARGE) === undefined).toBe(true);
+        expect(entry("Gemma 4 E4B")).toBeDefined();
+      });
+    }
+
+    test("downloaded before and no longer on the graphics: greyed out, and why", async () => {
+      await renderDefaults(
+        catalog({ downloaded: true }),
+        "gemma-4-26b-a4b-local",
+        "All providers …",
+        onCpu,
+      );
+      await openMenu(LARGE);
+      expect(linesOf(LARGE)[1]).toBe(
+        "13 GB · too little graphics memory on this computer",
+      );
+      expect(entry(LARGE)!.hasAttribute("disabled")).toBe(true);
+    });
   });
 
   test("too little memory as Sharplight judges it: greyed out, and why", async () => {

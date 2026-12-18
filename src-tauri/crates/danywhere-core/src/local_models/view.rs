@@ -126,8 +126,8 @@ pub struct LocalModelOffer {
     pub default_model: String,
     /// The languages the user dictates in, normalized, as judged.
     pub user_languages: Vec<String>,
-    /// The languages the prompts go out in to any of the models, as judged,
-    /// each once: the factory prompt's depends on the model and the
+    /// The languages the prompts go out in to any of the models offered, as
+    /// judged, each once: the factory prompt's depends on the model and the
     /// dictation language (`prompt_choice`).
     pub prompt_languages: Vec<String>,
 }
@@ -139,8 +139,14 @@ pub struct OfferedModel {
     /// Its place in the ranking, from 1.
     pub rank: u32,
     pub fit: OfferFit,
-    /// Whether it fits: as Sharplight said, or by the memory rule.
+    /// Whether it fits: as Sharplight said, or by the memory rule; a model
+    /// for the graphics only by Sharplight's "graphics" alone
+    /// ([`offer::fits`]).
     pub fits: bool,
+    /// Whether a menu offers it: false only for a model for the graphics
+    /// only that doesn't fit there, which a menu lists only where it is
+    /// downloaded or chosen.
+    pub offered: bool,
     /// Whether it cleans up dictations reliably in every language of the
     /// user ([`offer::MIN_CLEANUP`]).
     pub suitable: bool,
@@ -186,7 +192,12 @@ pub fn offer_view(
 ) -> LocalModelOffer {
     let ranked = offer::offer(catalog, fit_of, user_languages, prompts, total_memory_bytes);
     let mut prompt_languages: Vec<String> = Vec::new();
-    for judgement in ranked.ranked.iter().flat_map(|model| &model.languages) {
+    for judgement in ranked
+        .ranked
+        .iter()
+        .filter(|model| model.offered)
+        .flat_map(|model| &model.languages)
+    {
         if !prompt_languages.contains(&judgement.prompt) {
             prompt_languages.push(judgement.prompt.clone());
         }
@@ -202,6 +213,7 @@ pub fn offer_view(
             rank,
             fit: OfferFit::of(model.fit, model.fits),
             fits: model.fits,
+            offered: model.offered,
             suitable: model.suitable,
             languages: user_languages
                 .iter()
@@ -348,7 +360,10 @@ mod tests {
             &written(&["en"]),
             SIXTEEN_GB,
         );
-        assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"]);
+        assert_eq!(
+            ids(&offer),
+            ["gemma-4-12b", "gemma-4-e4b", "gemma-4-26b-a4b-local"]
+        );
         assert_eq!(offer.suggested.as_deref(), Some("gemma-4-12b"));
         assert_eq!(offer.default_model, "gemma-4-12b");
         assert_eq!(offer.user_languages, codes(&["de"]));
@@ -369,6 +384,72 @@ mod tests {
         assert_eq!(gemma_e4b.rank, 2);
         assert_eq!(gemma_e4b.languages[0].level, Some(InstructionLevel::Partly));
         assert!(gemma_e4b.languages[0].measured);
+        // Not judged by Sharplight: the model for the graphics only isn't
+        // offered, whatever the memory.
+        let large = model(&offer, "gemma-4-26b-a4b-local");
+        assert_eq!(large.rank, 3);
+        assert_eq!(
+            (large.fit, large.fits, large.offered),
+            (OfferFit::TooLittleMemory, false, false)
+        );
+        assert!(gemma_12b.offered && gemma_e4b.offered);
+    }
+
+    /// Gemma 4 26B-A4B on this computer where Sharplight says it runs on
+    /// the graphics: offered, ranked after the measured models and not
+    /// suggested, and the menu gets no number for it, in any language,
+    /// since nobody measured it on a computer (the server's numbers of
+    /// `gemma-4-26b-a4b` are another model's). On the processor only it
+    /// isn't offered.
+    #[test]
+    fn gemma_4_26b_on_the_graphics_is_offered_without_numbers() {
+        for language in ["de", "es", "ja", "ko"] {
+            let offer = offer_view(
+                bundled(),
+                on_gpu,
+                &codes(&[language]),
+                &[PromptLanguage::Factory],
+                SIXTEEN_GB,
+            );
+            assert_eq!(
+                offer.suggested.as_deref(),
+                Some("gemma-4-12b"),
+                "{language}"
+            );
+            let large = model(&offer, "gemma-4-26b-a4b-local");
+            assert_eq!(large.rank, 3, "{language}");
+            assert_eq!(
+                (large.fit, large.fits, large.offered),
+                (OfferFit::Gpu, true, true)
+            );
+            assert!(!large.suitable, "{language}");
+            let judged = &large.languages[0];
+            assert_eq!(
+                (
+                    judged.instructions,
+                    judged.cleanup,
+                    judged.seconds,
+                    judged.level
+                ),
+                (None, None, None, None),
+                "{language}"
+            );
+            assert!(!judged.cleans_up && !judged.measured && !judged.own_numbers);
+            assert_eq!(judged.replaced_by, None, "{language}");
+        }
+        let on_cpu = offer_view(
+            bundled(),
+            |_: &ModelEntry| Fit::Cpu,
+            &codes(&["de"]),
+            &[PromptLanguage::Factory],
+            SIXTEEN_GB,
+        );
+        let large = model(&on_cpu, "gemma-4-26b-a4b-local");
+        assert_eq!(
+            (large.fit, large.fits, large.offered),
+            (OfferFit::Cpu, false, false)
+        );
+        assert!(model(&on_cpu, "gemma-4-12b").fits);
     }
 
     /// The menu's lines come from the numbers of the prompt that goes out:

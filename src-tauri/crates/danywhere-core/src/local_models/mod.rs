@@ -89,6 +89,10 @@ pub struct ModelEntry {
     /// The rule before Sharplight judges a computer: offered from this much
     /// memory in all.
     pub min_memory_gib: u64,
+    /// Offered only where Sharplight says it runs on the graphics
+    /// ([`offer::fits`]); left out, false.
+    #[serde(default)]
+    pub gpu_only: bool,
 }
 
 impl ModelEntry {
@@ -464,7 +468,7 @@ source = "a test"
                 .iter()
                 .map(|model| model.id.as_str())
                 .collect::<Vec<_>>(),
-            ["gemma-4-12b", "gemma-4-e4b"]
+            ["gemma-4-12b", "gemma-4-e4b", "gemma-4-26b-a4b-local"]
         );
         for model in ["gemma-4-12b", "gemma-4-e4b"] {
             for language in MEASURED_LANGUAGES {
@@ -517,6 +521,55 @@ source = "a test"
             assert_eq!(model.min_memory_bytes(), 15 * GIB, "{}", model.id);
             assert!(model.memory_bytes > model.download_bytes, "{}", model.id);
         }
+    }
+
+    /// Gemma 4 26B-A4B on this computer (user, 2026-12-16): Google's QAT
+    /// file of the same kind as the two others, pinned to the revision and
+    /// checksum Hugging Face lists, last in the catalog's order so that a
+    /// blank stored id still stands for Gemma 4 12B, for the graphics only,
+    /// with an id of its own beside the server's `gemma-4-26b-a4b`, and
+    /// without a measurement: the server's numbers aren't this computer's.
+    #[test]
+    fn the_bundled_catalog_has_gemma_4_26b_for_the_graphics_without_numbers() {
+        let catalog = bundled();
+        let large = catalog.model("gemma-4-26b-a4b-local").expect("listed");
+        assert_eq!(large.name, "Gemma 4 26B-A4B");
+        assert_eq!(large.repo, "google/gemma-4-26B-A4B-it-qat-q4_0-gguf");
+        assert_eq!(large.revision, "d1c082be9cf3c8a514acf63b8761f4b41935842e");
+        assert_eq!(large.file, "gemma-4-26B_q4_0-it.gguf");
+        assert_eq!(
+            large.sha256,
+            "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+        );
+        assert_eq!(large.download_bytes, 14_439_363_584);
+        assert!(large.gpu_only);
+        assert!(catalog.models.iter().filter(|m| m.gpu_only).count() == 1);
+        assert_eq!(catalog.chosen(None).id, "gemma-4-12b");
+        assert_eq!(
+            catalog.models.last().map(|m| m.id.as_str()),
+            Some(large.id.as_str())
+        );
+        assert!(catalog
+            .measurements
+            .iter()
+            .all(|measured| measured.model != large.id));
+        assert!(catalog
+            .server_models
+            .iter()
+            .any(|model| model.id == "gemma-4-26b-a4b"));
+    }
+
+    #[test]
+    fn gpu_only_is_false_unless_written() {
+        let catalog = parse(VALID).expect("valid");
+        assert!(!catalog.models[0].gpu_only);
+        let catalog = parse(&VALID.replacen(
+            "min_memory_gib = 15",
+            "min_memory_gib = 15\ngpu_only = true",
+            1,
+        ))
+        .expect("valid");
+        assert!(catalog.models[0].gpu_only);
     }
 
     #[test]

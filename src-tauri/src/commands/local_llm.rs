@@ -106,6 +106,22 @@ pub async fn get_local_model_offer(app: AppHandle) -> LocalModelOffer {
     .expect("the local model offer")
 }
 
+/// Whether the local model `model_id` fits this computer now, by the core's
+/// one rule (`local_models::offer::fits`): for Gemma 4 26B-A4B whether
+/// Sharplight says it runs on the graphics. Nothing is loaded or downloaded;
+/// it asks the Sharplight helper about that one model, off the main thread.
+/// False for an id the catalog doesn't know.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_local_model_fits(app: AppHandle, model_id: String) -> bool {
+    let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
+    danywhere_core::runtime::spawn_blocking(move || {
+        local_llm::offer::fits_now(&model_id, model_manager.as_ref())
+    })
+    .await
+    .expect("whether the local model fits")
+}
+
 /// Downloads the local model stored as `model_id`; returns once it is
 /// complete, cancelled or failed. Its events (progress, check, end) come
 /// from the model manager. A completed one is prepared in the background

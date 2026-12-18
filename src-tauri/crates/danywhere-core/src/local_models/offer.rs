@@ -20,7 +20,13 @@
 //!   nobody measured, not judged by Brazilian Portuguese's.
 //! - **Whether a model fits** comes from Sharplight through the helper;
 //!   without an answer the rule of before holds: it fits from its
-//!   `min_memory_gib` of memory in all.
+//!   `min_memory_gib` of memory in all. A model for the graphics only
+//!   (`gpu_only`: Gemma 4 26B-A4B) fits only where Sharplight says it runs
+//!   on the graphics, and is offered nowhere else ([`fits`]).
+//! - **A model nobody measured** is listed after every measured one, is
+//!   never suitable and so never suggested: Gemma 4 26B-A4B on this
+//!   computer is offered beside the others, not instead of them (user,
+//!   2026-12-16).
 //! - **The factory prompt** is judged in the language each model gets it in
 //!   for each dictation language ([`super::prompt_choice`]): the numbers
 //!   that rank a model are those of the prompt it is sent.
@@ -74,6 +80,25 @@ impl Fit {
     }
 }
 
+/// Whether `model` fits a computer where Sharplight said `fit` and that has
+/// `total_memory_bytes` of memory: the one rule the offer, its view and the
+/// setup ask (the app's `local_llm::offer::fits_now` asks it for one model
+/// before anything is downloaded or loaded).
+///
+/// A model for the graphics only (`gpu_only`, Gemma 4 26B-A4B: user,
+/// 2026-12-16, "nur dann lokal anbieten, wenn Sharplight sagt, dass es auf
+/// die Grafik passt") fits by [`Fit::Gpu`] alone: not on the processor, not
+/// for too little memory or disk, and not where Sharplight didn't judge it,
+/// whatever the memory. Any other model fits as Sharplight says, and where
+/// it didn't judge, from its `min_memory_gib` of memory in all.
+pub fn fits(model: &ModelEntry, fit: Fit, total_memory_bytes: u64) -> bool {
+    if model.gpu_only {
+        return fit == Fit::Gpu;
+    }
+    fit.fits()
+        .unwrap_or(total_memory_bytes >= model.min_memory_bytes())
+}
+
 /// The models in rank, and the one to suggest.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Offer<'a> {
@@ -89,9 +114,14 @@ pub struct RankedModel<'a> {
     pub model: &'a ModelEntry,
     /// As Sharplight judged it.
     pub fit: Fit,
-    /// Whether it fits: as [`Self::fit`] says, or when not judged by the
-    /// model's `min_memory_gib`.
+    /// Whether it fits ([`fits`]): as [`Self::fit`] says, or when not
+    /// judged by the model's `min_memory_gib`; a model for the graphics
+    /// only by [`Fit::Gpu`] alone.
     pub fits: bool,
+    /// Whether a menu offers it: every model but one for the graphics only
+    /// that doesn't fit ([`fits`]), which a menu lists only where it is
+    /// already downloaded or chosen.
+    pub offered: bool,
     /// Whether it cleans up at least [`MIN_CLEANUP`] in every language
     /// ([`cleans_up_reliably`]).
     pub suitable: bool,
@@ -145,9 +175,10 @@ pub fn offer<'a>(
         .iter()
         .map(|model| {
             let fit = fit_of(model);
-            let fits = fit
-                .fits()
-                .unwrap_or(total_memory_bytes >= model.min_memory_bytes());
+            let fits = fits(model, fit, total_memory_bytes);
+            // A model for the graphics only is offered only where it fits;
+            // any other is listed, greyed out where it doesn't.
+            let offered = fits || !model.gpu_only;
             let languages: Vec<LanguageJudgement<'a>> = user_languages
                 .iter()
                 .flat_map(|dictation| {
@@ -169,6 +200,7 @@ pub fn offer<'a>(
                 model,
                 fit,
                 fits,
+                offered,
                 suitable,
                 languages,
             }
@@ -362,9 +394,16 @@ mod tests {
                 &written(&["en"]),
                 SIXTEEN_GB,
             );
-            assert_eq!(ids(&offer), ["gemma-4-12b", "gemma-4-e4b"], "{language}");
+            assert_eq!(
+                ids(&offer),
+                ["gemma-4-12b", "gemma-4-e4b", LARGE],
+                "{language}"
+            );
             assert_eq!(suggested(&offer), Some("gemma-4-12b"), "{language}");
-            assert!(offer.ranked.iter().all(|m| m.fits), "{language}");
+            assert!(
+                offer.ranked.iter().all(|m| m.fits == (m.model.id != LARGE)),
+                "{language}: by the memory rule, but for the graphics only"
+            );
         }
         for language in ["es", "hu", "zh"] {
             let offer = offer(
@@ -774,6 +813,8 @@ mod tests {
             [
                 ("gemma-4-12b", Some((0.9167, 0.8125)), true, true),
                 ("gemma-4-e4b", Some((0.6667, 0.6875)), true, false),
+                // Nobody measured it, nor any language that could stand in.
+                (LARGE, None, false, false),
             ]
         );
         assert_eq!(suggested(&portuguese), Some("gemma-4-12b"));
@@ -804,6 +845,8 @@ mod tests {
         );
         for model in &offer.ranked {
             let judgement = &model.languages[0];
+            // Nothing stands in for a model nobody measured.
+            let stand_in = (model.model.id != LARGE).then_some("en");
             assert_eq!(
                 (
                     judgement.dictation.as_str(),
@@ -811,7 +854,7 @@ mod tests {
                     judgement.judged_by.map(|m| m.dictation.as_str()),
                     judgement.measured(),
                 ),
-                ("pt-PT", "en", Some("en"), false),
+                ("pt-PT", "en", stand_in, false),
                 "{}",
                 model.model.id
             );
@@ -983,5 +1026,79 @@ mod tests {
             ("en", "en")
         );
         assert!(languages[0].measured());
+    }
+
+    /// The id of Gemma 4 26B-A4B on this computer (user, 2026-12-16).
+    const LARGE: &str = "gemma-4-26b-a4b-local";
+
+    /// Gemma 4 26B-A4B on this computer, beside the two models of before
+    /// (user, 2026-12-16): offered where Sharplight says it runs on the
+    /// graphics and nowhere else, not on the processor, not where Sharplight
+    /// didn't judge it (whatever the memory), and never suggested: on every
+    /// computer and for every language the same model as without it.
+    #[test]
+    fn gemma_4_26b_is_offered_only_on_the_graphics_and_suggested_never() {
+        let with = bundled();
+        assert!(with.model(LARGE).is_some(), "{LARGE} in the catalog");
+        let mut without = with.clone();
+        without.models.retain(|model| model.id != LARGE);
+        let fits = [
+            Fit::Gpu,
+            Fit::Cpu,
+            Fit::Unknown,
+            Fit::TooLittleMemory,
+            Fit::TooLittleDisk,
+        ];
+        let prompts = [vec![PromptLanguage::Factory], written(&["en"])];
+        for large in fits {
+            for others in fits {
+                let fit_of = |model: &ModelEntry| if model.id == LARGE { large } else { others };
+                for language in ["de", "en", "es", "ja", "ko", "sl"] {
+                    for prompts in &prompts {
+                        for memory in [8 * GIB, SIXTEEN_GB, 128 * GIB] {
+                            let user = codes(&[language]);
+                            let now = offer(with, fit_of, &user, prompts, memory);
+                            let before = offer(&without, fit_of, &user, prompts, memory);
+                            let what = format!("{large:?} {others:?} {language} {memory}");
+                            assert_eq!(suggested(&now), suggested(&before), "{what}");
+                            let ranked = now
+                                .ranked
+                                .iter()
+                                .find(|ranked| ranked.model.id == LARGE)
+                                .unwrap_or_else(|| panic!("{what}: listed"));
+                            assert_eq!(ranked.fits, large == Fit::Gpu, "{what}");
+                            assert_eq!(ranked.offered, large == Fit::Gpu, "{what}");
+                            assert!(!ranked.suitable, "{what}: nobody measured it");
+                            assert_eq!(ids(&now).last(), Some(&LARGE), "{what}: last");
+                            for model in now.ranked.iter().filter(|m| m.model.id != LARGE) {
+                                assert!(model.offered, "{what}: {}", model.model.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The one rule for whether a model is offered on a computer, which the
+    /// setup can ask before anything is loaded: a model for the graphics
+    /// only by Sharplight's `Fit::Gpu`, any other by Sharplight's word or,
+    /// without it, by the memory rule.
+    #[test]
+    fn whether_a_model_fits_is_one_rule() {
+        let large = bundled().model(LARGE).expect("in the catalog");
+        let twelve = bundled().model("gemma-4-12b").unwrap();
+        assert!(large.gpu_only && !twelve.gpu_only);
+        for (fit, memory, large_fits, twelve_fits) in [
+            (Fit::Gpu, 8 * GIB, true, true),
+            (Fit::Cpu, 128 * GIB, false, true),
+            (Fit::Unknown, 128 * GIB, false, true),
+            (Fit::Unknown, 8 * GIB, false, false),
+            (Fit::TooLittleMemory, 128 * GIB, false, false),
+            (Fit::TooLittleDisk, 128 * GIB, false, false),
+        ] {
+            assert_eq!(fits(large, fit, memory), large_fits, "{fit:?} {memory}");
+            assert_eq!(fits(twelve, fit, memory), twelve_fits, "{fit:?} {memory}");
+        }
     }
 }

@@ -29,6 +29,10 @@ stand_ins = ["en", "de"]
 #                   from this much memory in all (computers sold with 16 GB
 #                   report a little less; `LOCAL_MODEL_MIN_BYTES` in
 #                   src/lib/postProcessSetup/questions.ts)
+#   gpu_only        offered only where Sharplight says it runs on the
+#                   graphics (`local_models::offer::fits`): not on the
+#                   processor, and not where Sharplight doesn't answer,
+#                   whatever min_memory_gib says; false when left out
 # ---------------------------------------------------------------------------
 
 # Google's Gemma 4 12B, quantization-aware trained to 4 bits (Apache 2.0).
@@ -60,6 +64,38 @@ sha256 = "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
 download_bytes = 5_154_941_280
 memory_bytes = 6_330_835_656
 min_memory_gib = 15
+
+# Google's Gemma 4 26B-A4B, quantization-aware trained to 4 bits (Apache 2.0),
+# the same kind of file as the two above (Google's QAT Q4_0 GGUF, the text
+# model without its vision projector). Offered beside them, never instead of
+# them, and only where it fits on the graphics (user, 2026-12-16: "Gemma 26b
+# nur dann lokal anbieten, wenn SharpLight sagt, dass es auf die Grafik
+# passt ... nicht statt des anderen Modells, sondern zusätzlich"). Nobody
+# measured it on a computer with DanyWhere's requests, so it has no
+# measurements here: it ranks last and is never suggested, and the server's
+# numbers of `gemma-4-26b-a4b` below are not its own. Hence the id of its
+# own: settings, History and the measurements tell this computer's copy
+# from the server's model.
+#
+# memory_bytes is no figure of Sharplight's verified catalog, which has none
+# for this file: the file, a 4096-token context in f16 as its GGUF header
+# describes it (25 sliding-window layers with 8 KV heads of 256, 5 global
+# layers with 2 KV heads of 512: 922_746_880 bytes) and 1 GiB for the rest,
+# more than the verified figures of Gemma 4 12B and E4B leave beside such a
+# context by the same count (about 40 MB and 0.9 GB). Sharplight judges it
+# against the graphics memory with this figure.
+[[model]]
+id = "gemma-4-26b-a4b-local"
+name = "Gemma 4 26B-A4B"
+family = "gemma"
+repo = "google/gemma-4-26B-A4B-it-qat-q4_0-gguf"
+revision = "d1c082be9cf3c8a514acf63b8761f4b41935842e"
+file = "gemma-4-26B_q4_0-it.gguf"
+sha256 = "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+download_bytes = 14_439_363_584
+memory_bytes = 16_435_852_288
+min_memory_gib = 15
+gpu_only = true
 
 # ---------------------------------------------------------------------------
 # Measurements: one table per model, dictation language and prompt language.

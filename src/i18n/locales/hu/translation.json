@@ -1801,11 +1801,15 @@
           "models": {
             "gemma_4_e4b": {
               "description": "Kétszer olyan gyors, mint a Gemma 4 12B"
+            },
+            "gemma_4_26b_a4b_local": {
+              "description": "A legnagyobb, csak ott kínáljuk, ahol elfér a grafikus memóriában"
             }
           },
           "offer": {
             "fits": "elfér ezen a számítógépen",
             "tooLittleMemory": "kevés a memória ezen a számítógépen",
+            "tooLittleGraphicsMemory": "kevés a grafikus memória ezen a számítógépen",
             "tooLittleDisk": "kevés a szabad hely ezen a számítógépen",
             "instructions": "Szóbeli utasítások követése: {{levels}}",
             "well": "{{languages}} – jól",

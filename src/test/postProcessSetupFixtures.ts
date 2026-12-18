@@ -113,6 +113,33 @@ export const e4bModel = (
     ...status,
   });
 
+/** The catalog's third model, Gemma 4 26B-A4B on this computer (13 GB),
+ * offered only where it fits on the graphics. */
+export const gemma26bModel = (
+  status: Partial<LocalModelStatus> = {},
+): LocalModelStatus =>
+  localModel({
+    model_id: "gemma-4-26b-a4b-local",
+    name: "Gemma 4 26B-A4B",
+    size_bytes: 14_439_363_584,
+    suggested: false,
+    download_id: "local-llm:gemma-4-26b-a4b-local",
+    ...status,
+  });
+
+/** How Gemma 4 26B-A4B is judged in `language`: nobody measured it. */
+export const unmeasuredLanguage = (language: string): OfferedLanguage => ({
+  language,
+  instructions: null,
+  cleanup: null,
+  seconds: null,
+  level: null,
+  cleans_up: false,
+  measured: false,
+  own_numbers: false,
+  replaced_by: null,
+});
+
 /** How a model did in one language (`get_local_model_offer`): measured,
  * with `instructions` as the share of spoken instructions followed and
  * the level the backend gives it (from 0.7 well, from 0.5 partly). */
@@ -144,6 +171,7 @@ export const offeredModel = (
   rank: 1,
   fit: "gpu",
   fits: true,
+  offered: true,
   suitable: true,
   languages,
   ...more,
