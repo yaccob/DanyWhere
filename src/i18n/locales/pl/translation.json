@@ -735,7 +735,8 @@
         "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” w Ustawienia aplikacji › Dostępność.",
         "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich.",
         "fnNotReported": "Klawiatura nie zgłasza klawisza Fn systemowi Windows.",
-        "takenElsewhere": "Inny program już używa tych klawiszy."
+        "takenElsewhere": "Inny program już używa tych klawiszy.",
+        "cannotRegister": "Tych klawiszy nie można tu zarejestrować."
       },
       "refName": "Skrót rozpoczynający {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Postproces nie dał wyniku. Nie wiadomo, czy dyktowanie zostało w tym celu wysłane.",
         "notCertain": "Niepewne, nie nadeszła odpowiedź: {{sent}}",
         "recordingUnknown": "Aplikacja zakończyła działanie przed utworzeniem wpisu. Nie wiadomo, czy serwer otrzymał nagranie.",
+        "recordingServersUnreadable": "Nie wiadomo, które serwery dostały nagranie: tę część wpisu zapisała nowsza wersja DanyWhere.",
         "wordCheckTo": "Wysłano do {{provider}}, aby sprawdzić nazwy z list słów: {{items}}",
         "wordCheckToUnknown": "Wysłano do dostawcy przetwarzania końcowego, aby sprawdzić nazwy z list słów: {{items}}",
         "wordCheckToServer": "Wysłano do serwera {{server}}, aby sprawdzić nazwy z list słów: {{items}}",

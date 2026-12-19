@@ -28,8 +28,10 @@ const NOT_DUE: &str = "not due";
 
 /// A hold shortcut alone was released too soon (the coordinator's
 /// `held_too_short`): the overlay says so the first three times.
-pub fn held_too_short(app: &AppHandle) {
-    let shows = crate::overlay::overlay_shows(app);
+///
+/// `shows` is whether the overlay showed for the recording's profile before
+/// its discard let that look go (`EffectRunner::overlay_shows`).
+pub fn held_too_short(app: &AppHandle, shows: bool) {
     let told = crate::settings_store::update_settings(app, |settings| {
         if tell_too_short(settings, shows) {
             Ok(())

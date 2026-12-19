@@ -284,6 +284,10 @@ export interface SentSummary {
   /** DanyWhere: the app ended before the entry was made, and nothing
    * says whether a server got its recording meanwhile. */
   recordingUnknown: boolean;
+  /** DanyWhere: what the entry keeps of the servers that got its recording
+   * can't be read by this version (a newer one wrote it): nobody here
+   * knows (`HistoryEntry.recording_servers_unreadable`). */
+  recordingServersUnreadable: boolean;
   /** By the way it went (provider and DanyWhere server), the group with
    * the oldest dictation first. */
   asContext: ContextSend[];
@@ -323,6 +327,7 @@ export type SentEntry = Pick<
       | "post_process_requested"
       | "own_post_process_requested"
       | "recording_servers"
+      | "recording_servers_unreadable"
     >
   >;
 
@@ -621,6 +626,9 @@ export const sentSummary = (
     (send) => send.kind === "recording" && send.server === null,
   );
 
+  const recordingServersUnreadable =
+    entry.recording_servers_unreadable === true;
+
   const sentAt = entry.window_context?.sent_as_context_at ?? null;
   const contextFallbackAt = asContext.length === 0 ? sentAt : null;
   const maybeAt = entry.window_context?.maybe_sent_as_context_at ?? null;
@@ -706,7 +714,7 @@ export const sentSummary = (
     ? "yes"
     : perhaps
       ? "maybe"
-      : unknownWhetherSent || recordingUnknown
+      : unknownWhetherSent || recordingUnknown || recordingServersUnreadable
         ? "unknown"
         : "no";
 
@@ -718,6 +726,7 @@ export const sentSummary = (
     failed,
     unknownWhetherSent,
     recordingUnknown,
+    recordingServersUnreadable,
     asContext,
     contextFallbackAt,
     contextMaybeAt,

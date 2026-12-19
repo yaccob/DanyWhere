@@ -559,6 +559,21 @@ describe("a recording a DanyWhere server got", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
+  test("says it isn't known where the kept servers can't be read here", () => {
+    line(
+      entry(1870, {
+        versions: [heardWith({ part: "unreachable" })],
+        recording_servers_unreadable: true,
+      }),
+    );
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Which servers got the recording isn't known: a newer version of DanyWhere wrote that part of the entry.",
+    );
+    expect(text).not.toContain("Sent: nothing");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
   test("kept beside the versions that still say it", () => {
     line(
       entry(1868, {

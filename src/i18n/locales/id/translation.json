@@ -735,7 +735,8 @@
         "remedyLinux": "Atau pilih “Baca Keyboard Langsung” di “Implementasi Keyboard”, di Pengaturan Aplikasi › Aksesibilitas.",
         "notYetHere": "Belum dipakai di Windows dan Linux: sampai penerusan ketukan singkat ke aplikasi diperiksa di sana, tombol tanpa Ctrl, Alt, atau Win/Super akan hilang untuk pengetikan. Tambahkan salah satunya.",
         "fnNotReported": "Keyboard tidak melaporkan Fn ke Windows.",
-        "takenElsewhere": "Program lain sudah memakai tombol ini."
+        "takenElsewhere": "Program lain sudah memakai tombol ini.",
+        "cannotRegister": "Tombol ini tidak dapat didaftarkan di sini."
       },
       "refName": "Pintasan mulai {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Pascaproses tidak memberi hasil. Tidak diketahui apakah dikte dikirim untuk itu.",
         "notCertain": "Tidak pasti, tidak ada jawaban: {{sent}}",
         "recordingUnknown": "Aplikasi berhenti sebelum entri dibuat. Tidak diketahui apakah server menerima rekamannya.",
+        "recordingServersUnreadable": "Server mana yang menerima rekaman tidak diketahui: bagian entri ini ditulis oleh versi DanyWhere yang lebih baru.",
         "wordCheckTo": "Dikirim ke {{provider}} untuk memeriksa nama dalam daftar kata: {{items}}",
         "wordCheckToUnknown": "Dikirim ke penyedia pascapemrosesan untuk memeriksa nama dalam daftar kata: {{items}}",
         "wordCheckToServer": "Dikirim ke server {{server}} untuk memeriksa nama dalam daftar kata: {{items}}",

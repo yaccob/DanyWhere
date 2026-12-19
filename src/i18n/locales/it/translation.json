@@ -735,7 +735,8 @@
         "remedyLinux": "Oppure scegli «Leggi la tastiera direttamente» in «Implementazione tastiera», in Impostazioni dell'applicazione › Accessibilità.",
         "notYetHere": "Non ancora occupata su Windows e Linux: finché lì non è stato verificato il passaggio di un tocco breve all'app, un tasto senza Ctrl, Alt o Win/Super andrebbe perso per la scrittura. Aggiungine uno.",
         "fnNotReported": "La tastiera non comunica il tasto Fn a Windows.",
-        "takenElsewhere": "Un altro programma usa già questi tasti."
+        "takenElsewhere": "Un altro programma usa già questi tasti.",
+        "cannotRegister": "Questi tasti non possono essere registrati qui."
       },
       "refName": "Scorciatoia di avvio {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "La post-elaborazione non ha dato risultato. Non si sa se la dettatura sia stata inviata per farla.",
         "notCertain": "Non certo, nessuna risposta: {{sent}}",
         "recordingUnknown": "L'app si è chiusa prima che la voce fosse creata. Non si sa se un server abbia ricevuto la registrazione.",
+        "recordingServersUnreadable": "Non si sa quali server hanno ricevuto la registrazione: questa parte della voce è stata scritta da una versione più recente di DanyWhere.",
         "wordCheckTo": "Inviato a {{provider}} per controllare i nomi degli elenchi di parole: {{items}}",
         "wordCheckToUnknown": "Inviato al fornitore di post-elaborazione per controllare i nomi degli elenchi di parole: {{items}}",
         "wordCheckToServer": "Inviato al server {{server}} per controllare i nomi degli elenchi di parole: {{items}}",

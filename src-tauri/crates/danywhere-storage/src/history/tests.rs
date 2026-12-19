@@ -645,6 +645,7 @@ fn entry_made_by(model: Option<&str>) -> HistoryEntry {
         selection: None,
         dictation: None,
         recording_servers: Vec::new(),
+        recording_servers_unreadable: false,
     }
 }
 

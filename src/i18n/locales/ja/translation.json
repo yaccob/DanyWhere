@@ -735,7 +735,8 @@
         "remedyLinux": "または アプリケーション設定 › アクセシビリティ の「キーボード実装」で「キーボードを直接読み取る」を選んでください。",
         "notYetHere": "Windows と Linux ではまだ割り当てられません：短いタップをアプリへ渡す動作がそこで確認されるまで、Ctrl、Alt、Win/Super のないキーは入力に使えなくなってしまいます。いずれかを追加してください。",
         "fnNotReported": "キーボードは Fn を Windows に伝えません。",
-        "takenElsewhere": "このキーはすでに別のプログラムが使っています。"
+        "takenElsewhere": "このキーはすでに別のプログラムが使っています。",
+        "cannotRegister": "このキーはここでは登録できません。"
       },
       "refName": "開始ショートカット {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "後処理の結果はありませんでした。そのために音声入力が送信されたかどうかは分かりません。",
         "notCertain": "確実ではありません、応答なし：{{sent}}",
         "recordingUnknown": "項目が作られる前にアプリが終了しました。サーバーが録音を受け取ったかどうかは分かりません。",
+        "recordingServersUnreadable": "どのサーバーが録音を受け取ったかは分かりません。この部分は新しいバージョンの DanyWhere が書き込んだものです。",
         "wordCheckTo": "単語リストの名前を確認するために {{provider}} に送信：{{items}}",
         "wordCheckToUnknown": "単語リストの名前を確認するために後処理のプロバイダーに送信：{{items}}",
         "wordCheckToServer": "単語リストの名前を確認するためにサーバー {{server}} に送信：{{items}}",

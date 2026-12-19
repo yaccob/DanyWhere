@@ -104,7 +104,10 @@ pub fn reason(
     ) {
         return Some(KeyTestReason {
             unheard: Unheard::Keys { problem },
-            before_press: problem == KeyChoiceProblem::TakenElsewhere,
+            before_press: matches!(
+                problem,
+                KeyChoiceProblem::TakenElsewhere | KeyChoiceProblem::CannotBeRegistered
+            ),
         });
     }
     match (&facts.secure_input, facts.platform) {

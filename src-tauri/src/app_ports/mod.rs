@@ -65,8 +65,8 @@ impl AppSide {
 
 /// The app's state of the dictation in progress
 /// (`danywhere_core::dictation_state`), managed from the start (`lib.rs`).
-pub fn dictation_state(
-    app: &AppHandle,
+pub fn dictation_state<R: tauri::Runtime>(
+    app: &AppHandle<R>,
 ) -> tauri::State<'_, danywhere_core::dictation_state::DictationState> {
     use tauri::Manager;
     app.state::<danywhere_core::dictation_state::DictationState>()

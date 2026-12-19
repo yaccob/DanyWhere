@@ -16,16 +16,23 @@ use danywhere_core::sent_recording::{self, RecordingServer};
 /// The column, one of `history::ADDED_COLUMNS`.
 pub const RECORDING_SERVERS_COLUMN: &str = "recording_servers";
 
-/// What the column of `row` holds: nothing where it is NULL, and where it
-/// can't be read (a later build's), which the log says.
-pub fn servers_from_row(row: &Row<'_>) -> rusqlite::Result<Vec<RecordingServer>> {
+/// What the column of `row` holds: nothing where it is NULL. Where it
+/// can't be read (a later build's) the list is empty and the flag says that
+/// the entry doesn't know which servers got the recording, which the log
+/// says too; the column itself stays as it is.
+pub fn servers_from_row(row: &Row<'_>) -> rusqlite::Result<(Vec<RecordingServer>, bool)> {
     let Some(json) = row.get::<_, Option<String>>(RECORDING_SERVERS_COLUMN)? else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), false));
     };
-    Ok(serde_json::from_str(&json).unwrap_or_else(|e| {
-        log::warn!("Can't read an entry's {RECORDING_SERVERS_COLUMN} ({e}); leaving it out");
-        Vec::new()
-    }))
+    Ok(match serde_json::from_str(&json) {
+        Ok(servers) => (servers, false),
+        Err(e) => {
+            log::warn!(
+                "Can't read an entry's {RECORDING_SERVERS_COLUMN} ({e}); History says it isn't known"
+            );
+            (Vec::new(), true)
+        }
+    })
 }
 
 /// Keeps `more` with what the column of entry `id` holds (`sent_recording::

@@ -735,7 +735,8 @@
         "remedyLinux": "Nebo zvolte „Číst klávesnici přímo“ v „Implementace klávesnice“ v Nastavení aplikace › Zpřístupnění.",
         "notYetHere": "Ve Windows a Linuxu zatím neobsazeno: dokud tam nebude ověřeno předávání krátkého klepnutí aplikaci, klávesa bez Ctrl, Alt nebo Win/Super by se pro psaní ztratila. Přidejte jednu z nich.",
         "fnNotReported": "Klávesnice Windows klávesu Fn nehlásí.",
-        "takenElsewhere": "Tyto klávesy už používá jiný program."
+        "takenElsewhere": "Tyto klávesy už používá jiný program.",
+        "cannotRegister": "Tyto klávesy zde nelze zaregistrovat."
       },
       "refName": "Spouštěcí zkratka {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Následné zpracování nepřineslo výsledek. Není známo, zda byl diktát kvůli němu odeslán.",
         "notCertain": "Nejisté, nepřišla odpověď: {{sent}}",
         "recordingUnknown": "Aplikace skončila dříve, než vznikl záznam. Není známo, zda server nahrávku dostal.",
+        "recordingServersUnreadable": "Není známo, které servery nahrávku dostaly: tuto část záznamu zapsala novější verze DanyWhere.",
         "wordCheckTo": "Odesláno do {{provider}} ke kontrole jmen ze seznamů slov: {{items}}",
         "wordCheckToUnknown": "Odesláno poskytovateli následného zpracování ke kontrole jmen ze seznamů slov: {{items}}",
         "wordCheckToServer": "Odesláno na server {{server}} ke kontrole jmen ze seznamů slov: {{items}}",

@@ -735,7 +735,8 @@
         "remedyLinux": "Ya da Uygulama Ayarları › Erişilebilirlik içinde “Klavye Uygulaması” altında “Klavyeyi Doğrudan Oku” seçeneğini seçin.",
         "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin.",
         "fnNotReported": "Klavye Fn tuşunu Windows'a bildirmez.",
-        "takenElsewhere": "Bu tuşları zaten başka bir program kullanıyor."
+        "takenElsewhere": "Bu tuşları zaten başka bir program kullanıyor.",
+        "cannotRegister": "Bu tuşlar burada kaydedilemiyor."
       },
       "refName": "Başlatma kısayolu {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Son işlem sonuç vermedi. Dikte bunun için gönderildi mi, bilinmiyor.",
         "notCertain": "Kesin değil, yanıt gelmedi: {{sent}}",
         "recordingUnknown": "Uygulama, kayıt oluşturulmadan önce kapandı. Bir sunucunun kaydı alıp almadığı bilinmiyor.",
+        "recordingServersUnreadable": "Kaydı hangi sunucuların aldığı bilinmiyor: girdinin bu kısmını DanyWhere'in daha yeni bir sürümü yazmış.",
         "wordCheckTo": "Kelime listelerindeki adları denetlemek için {{provider}} sağlayıcısına gönderildi: {{items}}",
         "wordCheckToUnknown": "Kelime listelerindeki adları denetlemek için son işleme sağlayıcısına gönderildi: {{items}}",
         "wordCheckToServer": "Kelime listelerindeki adları denetlemek için {{server}} sunucusuna gönderildi: {{items}}",
