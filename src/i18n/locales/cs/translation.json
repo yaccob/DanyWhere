@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k jazykovému modelu serveru DanyWhere.",
         "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem profilu předá poskytovateli {{provider}}.",
         "llmCheckNeedsModel": "Vyžaduje poskytovatele následného zpracování s modelem, nebo server s jazykovým modelem, který přepisuje vaše diktáty.",
+        "llmCheckServerTooOld": "Teď ne: {{server}} běží ve starší verzi, která neumí kontrolovat jména, a kde server nezpracuje text, ponecháváte text tak, jak byl nadiktován. Aktualizujte server, nebo na stránce {{page}} nastavte „{{fallback}}“ na „{{choice}}“: pak je zkontroluje {{provider}}.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",
         "llmCheckNotWith": "Ne s {{provider}}: vyžaduje jiného poskytovatele následného zpracování s modelem.",
         "setUpPostProcessing": "Nastavit následné zpracování",

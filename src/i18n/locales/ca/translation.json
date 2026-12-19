@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va al model de llenguatge del servidor de DanyWhere.",
         "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va a {{server}}, que el passa a {{provider}} amb la clau de l'API del perfil.",
         "llmCheckNeedsModel": "Cal un proveïdor de postprocessament amb un model, o un servidor amb un model de llenguatge que escrigui els teus dictats.",
+        "llmCheckServerTooOld": "Ara no: {{server}} funciona amb una versió antiga que no pot comprovar noms, i on el servidor no fa el postprocessament conserves el text tal com l'has dictat. Actualitza el servidor, o a la pàgina {{page}} posa «{{fallback}}» a «{{choice}}»: llavors {{provider}} els comprova.",
         "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
         "llmCheckNotWith": "No amb {{provider}}: cal un altre proveïdor de postprocessament amb un model.",
         "setUpPostProcessing": "Configura el postprocessament",

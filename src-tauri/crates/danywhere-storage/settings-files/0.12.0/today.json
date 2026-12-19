@@ -1,3 +1,19 @@
 {
-  "about": "What became of the values of 0.12.0's file today. Every value not named here must be where it was, with the value it had."
+  "about": "What became of the values of 0.12.0's file today. Every value not named here must be where it was, with the value it had.",
+  "changed": {
+    "/server_post_processing_choices/0/address": {
+      "now": "sharplight.example.invalid",
+      "why": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy, server_key), so the same server written differently keeps its choice and no password or token stays in the file; an entry an earlier build kept whose address names no host is dropped, and the next entry, then first, is the one for the server's host"
+    },
+    "/server_post_processing_choices/0/value/id": {
+      "now": "Example server_post_processing model id 1",
+      "why": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy, server_key), so the same server written differently keeps its choice and no password or token stays in the file; an entry an earlier build kept whose address names no host is dropped, and the next entry, then first, is the one for the server's host"
+    }
+  },
+  "gone": {
+    "/server_post_processing_choices/1/address": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/value/id": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/value/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place"
+  }
 }

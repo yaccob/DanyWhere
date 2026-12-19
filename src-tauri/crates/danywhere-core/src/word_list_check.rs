@@ -30,9 +30,11 @@
 //! The check never costs a dictation its text: it waits no longer than
 //! post-processing's setting (`llm_timeouts::post_process_timeout`, 60 s
 //! as it comes; never the longer limit a model of DanyWhere's own gets for
-//! a long text), waits for no session with a server, and where the model
-//! can't be asked, takes too long or answers without its numbers, the text
-//! goes on as it was heard.
+//! a long text, nor the start of DanyWhere's local model, whose limit
+//! would come on top: where that model isn't loaded, nobody is asked and
+//! the model is started for the next dictation), waits for no session with
+//! a server, and where the model can't be asked, takes too long or answers
+//! without its numbers, the text goes on as it was heard.
 //!
 //! The rule is [`Names`], and every way to a transcript of a dictation
 //! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
@@ -502,6 +504,14 @@ pub struct CheckRequest<'a> {
 /// `llm_client` with the provider's sign-in (`app_ports::word_list_check`),
 /// in tests a fake.
 pub trait AskProvider: Sync {
+    /// Whether `provider` answers `model`'s requests now, without a start
+    /// of its own first. Where it doesn't (DanyWhere's local model, not
+    /// loaded), the check asks nobody and doesn't wait: the port begins
+    /// the start for the next dictation. Every other provider answers.
+    fn ready_now(&self, _provider: &crate::settings::PostProcessProvider, _model: &str) -> bool {
+        true
+    }
+
     /// The content of the provider's answer to `request` (`settings` give
     /// the provider's sign-in); `Ok(None)` when the answer had none, an
     /// error when the provider can't be asked.
@@ -532,6 +542,17 @@ pub async fn check<A: AskProvider>(
         .get(&provider.id)
         .cloned()
         .unwrap_or_default();
+    // DanyWhere's local model, not loaded: its start has a limit of its
+    // own that would come on top of the check's. The text goes in as
+    // transcribed, and the port starts the model for the next dictation.
+    if !provider_port.ready_now(&provider, &model) {
+        info!(
+            "The word list check doesn't wait for the start of provider '{}': not checked, the \
+             model is started for the next dictation",
+            provider.id
+        );
+        return Err(CheckFailed::new("the model isn't loaded", Reached::No));
+    }
     let limit = time_limit(settings, text);
     info!(
         "Checking {} word list candidate(s) with provider '{}' (model: {})",
@@ -542,8 +563,10 @@ pub async fn check<A: AskProvider>(
     // DanyWhere: how far the tries got, also when the time runs out.
     let log = ReachLog::default();
     let failed = |error: String| CheckFailed::new(error, log.reached().unwrap_or(Reached::No));
-    // As post-processing: starting the local model's server doesn't count.
-    let content = crate::llm_timeouts::within_limit_once_ready(
+    // Unlike post-processing, a start of the local model's server counts:
+    // one that has to start again after all (it ended in between) holds
+    // the check up no longer than its limit.
+    let content = tokio::time::timeout(
         limit,
         ask(
             provider_port,
@@ -792,21 +815,11 @@ fn time_limit(settings: &AppSettings, _text: &str) -> std::time::Duration {
 }
 
 /// The longest the check of `text` may take as a step of its own ("Forward
-/// typed keys", `typed_keys::Keeper::on_step`): its time limit, and where
-/// the local model may be asked, its start, which the limit doesn't count
-/// (`llm_timeouts::within_limit_once_ready`): only where the check asks the
-/// profile's provider and that is the local model. A check `asker` names a
-/// server for goes to the server alone ([`check_by`]), which never starts
-/// the local model.
-pub fn step_limit(settings: &AppSettings, asker: &Asker, text: &str) -> std::time::Duration {
-    let start = if matches!(asker, Asker::Provider)
-        && settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
-    {
-        crate::llm_timeouts::LOCAL_START_LIMIT
-    } else {
-        std::time::Duration::ZERO
-    };
-    time_limit(settings, text) + start
+/// typed keys", `typed_keys::Keeper::on_step`): its time limit, whoever
+/// `asker` is. It never waits for the local model's start ([`check`]),
+/// and a server never starts it ([`check_by`]).
+pub fn step_limit(settings: &AppSettings, _asker: &Asker, text: &str) -> std::time::Duration {
+    time_limit(settings, text)
 }
 
 /// The request, the way post-processing sends one: with structured output
@@ -1267,6 +1280,90 @@ mod tests {
         assert_eq!(time_limit(&cloud, &ten_minutes).as_secs(), 60);
         settings.post_process_timeout_secs = 45;
         assert_eq!(time_limit(&settings, &ten_minutes).as_secs(), 45);
+    }
+
+    /// `settings` with DanyWhere's local model as the profile's provider.
+    fn with_the_local_model() -> AppSettings {
+        let mut settings = check_settings("http://localhost", true);
+        let id = crate::settings::LOCAL_MODEL_PROVIDER_ID;
+        if settings.post_process_provider(id).is_none() {
+            let mut provider = settings.post_process_providers[0].clone();
+            provider.id = id.to_string();
+            settings.post_process_providers.push(provider);
+        }
+        settings.post_process_provider_id = id.to_string();
+        settings
+            .post_process_models
+            .insert(id.to_string(), "gemma-4-12b".to_string());
+        settings
+    }
+
+    // The manual promises that the check never waits longer than its
+    // limit. The local model's start has a limit of its own (180 s): where
+    // the model isn't loaded, the check doesn't wait for it. The text goes
+    // in as transcribed, and the model is started for the next dictation.
+    #[test]
+    fn the_check_doesnt_wait_for_the_local_model_s_start() {
+        let settings = with_the_local_model();
+        let found = vec![pair("Deniware", "DanyWhere")];
+        let provider = FakeProvider::unloaded(vec![Ok(Some(r#"{"replace":[1]}"#.to_string()))]);
+        let checked = crate::runtime::block_on(check(&provider, &settings, "Deniware", &found));
+        let failed = checked.expect_err("not checked");
+        assert_eq!(failed.reached, Reached::No);
+        assert!(provider.asked().is_empty());
+        assert_eq!(provider.starts(), 1);
+        // Loaded, it is asked.
+        let loaded = FakeProvider::answering(vec![Ok(Some(r#"{"replace":[1]}"#.to_string()))]);
+        assert_eq!(
+            crate::runtime::block_on(check(&loaded, &settings, "Deniware", &found)),
+            Ok(found.clone())
+        );
+    }
+
+    /// The local model, loaded when the check looked, that has to start
+    /// again all the same (it ended in between) and takes `start` for it.
+    struct StartsAgain {
+        start: std::time::Duration,
+    }
+
+    impl AskProvider for StartsAgain {
+        fn ask(
+            &self,
+            _settings: &AppSettings,
+            _request: CheckRequest<'_>,
+        ) -> impl std::future::Future<Output = Result<Option<String>, String>> + Send {
+            let start = self.start;
+            async move {
+                let _waits = crate::llm_timeouts::waiting_for_local_server();
+                tokio::time::sleep(start).await;
+                Ok(Some(r#"{"replace":[1]}"#.to_string()))
+            }
+        }
+    }
+
+    #[test]
+    fn a_start_of_the_local_model_counts_against_the_check_s_limit() {
+        let settings = with_the_local_model();
+        let limit = time_limit(&settings, "Deniware");
+        let found = vec![pair("Deniware", "DanyWhere")];
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .start_paused(true)
+            .build()
+            .expect("a runtime");
+        let provider = StartsAgain {
+            start: limit + std::time::Duration::from_secs(30),
+        };
+        let (checked, took) = runtime.block_on(async {
+            let began = tokio::time::Instant::now();
+            let checked = check(&provider, &settings, "Deniware", &found).await;
+            (checked, began.elapsed())
+        });
+        assert!(checked.is_err(), "{checked:?}");
+        assert!(
+            took <= limit + std::time::Duration::from_secs(1),
+            "{took:?}"
+        );
     }
 
     #[test]

@@ -12,7 +12,7 @@ use crate::post_process_place::{
     ServerJobError, ServerOffer, ServerPostProcess, ServerPostProcessing,
 };
 use crate::server_protocol::{ErrorCode, OfferedLlm, PostProcessOffer};
-use crate::settings::{get_default_settings, AppSettings, PostProcessMode};
+use crate::settings::{get_default_settings, AppSettings, PostProcessMode, PostProcessProvider};
 use crate::transcript_text::WordListMatch;
 
 pub fn pair(heard: &str, term: &str) -> WordListMatch {
@@ -446,6 +446,11 @@ pub struct FakeProvider {
     asked: Mutex<Vec<Asked>>,
     /// It never answers.
     silent: bool,
+    /// It stands for DanyWhere's local model, not loaded: it needs a start
+    /// before it answers (`AskProvider::ready_now`).
+    unloaded: bool,
+    /// How often it was asked to start for the next dictation.
+    starts: Mutex<usize>,
 }
 
 impl FakeProvider {
@@ -454,7 +459,23 @@ impl FakeProvider {
             answers: Mutex::new(answers),
             asked: Mutex::new(Vec::new()),
             silent: false,
+            unloaded: false,
+            starts: Mutex::new(0),
         }
+    }
+
+    /// The local model before it is loaded: it would answer only after its
+    /// start.
+    pub fn unloaded(answers: Vec<Result<Option<String>, String>>) -> Self {
+        Self {
+            unloaded: true,
+            ..Self::answering(answers)
+        }
+    }
+
+    /// How often the check asked for a start for the next dictation.
+    pub fn starts(&self) -> usize {
+        *self.starts.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// A provider that takes every request and never answers.
@@ -475,6 +496,13 @@ impl FakeProvider {
 }
 
 impl AskProvider for FakeProvider {
+    fn ready_now(&self, _provider: &PostProcessProvider, _model: &str) -> bool {
+        if self.unloaded {
+            *self.starts.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        }
+        !self.unloaded
+    }
+
     fn ask(
         &self,
         _settings: &AppSettings,
