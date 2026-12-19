@@ -180,6 +180,7 @@ const base = (over: Partial<Found>): Found => ({
   expected: SAID,
   texts: [SAID],
   entries: [entry(1, SAID)],
+  ends: [1797600000000],
   endToText: [900],
   endToDelivered: [950],
   problems: [],
@@ -416,8 +417,23 @@ const FAST: Partial<Times> = {
   restBeforeNext: 300,
   betweenCases: 50,
 };
-/** How long a dictation is spoken in those runs. */
-const SPEECH_MS = AUDIO_MS + FAST.afterAudio!;
+/** How seldom the slow door looks: a tap of 80 ms whose press and release
+ * the door took at two looks would be held past the hold time (300 ms). */
+const SLOW_DOOR_MS = 350;
+/** two_in_a_row measured each end to its own text, as the text came: the
+ * first text was noted before the second end, which a run that looks at
+ * History only after both had added to it would note after it. An order,
+ * not a time: the stand-in writes the first entry PROCESSING_MS after the
+ * first end, before it lets go of the second start's press (held 80 ms
+ * after that end's own 80 ms), so the run's watch has looked at it before
+ * the run sends the second end, however slow a busy computer makes both. */
+function eachTextAsItCame(found: Found) {
+  const said = JSON.stringify(found);
+  assert.equal(found.ends.length, 2, said);
+  assert.equal(found.endToText.length, 2, said);
+  for (const ms of found.endToText) assert.ok(ms !== null && ms >= 0, said);
+  assert.ok(found.ends[0] + found.endToText[0]! < found.ends[1], said);
+}
 
 /** A 16 kHz mono 16-bit WAV of `ms` silence. */
 function wav(ms: number): Buffer {
@@ -541,7 +557,35 @@ const dictate = (append) => { processing++; setTimeout(() => {
   processing--;
 }, PROCESSING_MS); };
 const phase = () => recording ? "Recording { locked: true, shown: true }" : processing ? "Processing { step: Transcribing, cancelled: false }" : "Idle";
-setInterval(() => {
+// A press or a release of the combination registered on it now; a press
+// held \`heldMs\` is judged by that length, as the app judges a key by when
+// the system says it moved, else by when the release is taken.
+const keyEdge = (combination, down, heldMs) => {
+  const found = registered().find((k) => k.combination === combination);
+  if (!found) return { ok: false, answer: "nothing is registered on " + combination + " now" };
+  log("INFO", "Updates: the try-out's door ran " + JSON.stringify("key " + (down ? "down " : "up ") + combination));
+  // A locked recording ends at the press, as the end on the start
+  // combination does; from rest a press starts and its release tells
+  // a tap from a hold.
+  if (found.id === "hold_key:hold_space" && down) {
+    pressedAt = Date.now();
+    if (recording && losesEnd) { losesEnd = false; endedByPress = true; }
+    else if (recording) { stopRecording(); endedByPress = true; dictate(); }
+    else if (stale) { stale = false; endedByPress = true; log("DEBUG", "Ignoring press for 'hold_key:hold_space': it starts nothing"); }
+  }
+  if (found.id === "hold_key:hold_space" && !down) {
+    const held = heldMs ?? Date.now() - pressedAt;
+    if (endedByPress) { endedByPress = false; if (processing && staleAfterProcessing) stale = true; }
+    else if (held >= 300) dictate();
+    else startRecording();
+  }
+  if (found.id === "cancel" && down) cancelRecording();
+  return { ok: true, answer: (down ? "pressed " : "released ") + found.id };
+};
+// How often the stand-in's door looks at its folder: at once, unless the
+// test has it look as seldom as the app's door does on a busy computer.
+const DOOR_EVERY = Number(process.env.STAND_IN_DOOR_EVERY ?? "5");
+const look = async () => {
   const inbox = join(door, "in");
   for (const name of readdirSync(inbox).filter((n) => n.endsWith(".cmd")).sort()) {
     const text = readFileSync(join(inbox, name), "utf8").trim();
@@ -575,35 +619,28 @@ setInterval(() => {
     else if (text === "defaults") answer = JSON.stringify({ hold_threshold_ms: 300, forward_typed_keys: forward, values: { start_keys: [{ id: "start", shortcut: "ctrl+space" }], hold_keys: holds } });
     else if (words[0] === "set" && words[1] === "hold_keys") { holds = JSON.parse(text.slice("set hold_keys".length)); answer = "set"; }
     else if (text === "keys") answer = JSON.stringify(registered());
-    else if (words[0] === "key") {
-      const found = registered().find((k) => k.combination === words[2]);
-      if (!found) { ok = false; answer = "nothing is registered on " + words[2] + " now"; }
+    else if (words[0] === "key") { ({ ok, answer } = keyEdge(words[2], words[1] === "down")); }
+    else if (words[0] === "press") {
+      // The press held as long as asked, in the door, as the app's door
+      // holds it: nothing else is taken meanwhile.
+      const downMs = Date.now();
+      const down = keyEdge(words[1], true);
+      if (!down.ok) ({ ok, answer } = down);
       else {
-        answer = (words[1] === "down" ? "pressed " : "released ") + found.id;
-        log("INFO", "Updates: the try-out's door ran " + JSON.stringify(text));
-        // A locked recording ends at the press, as the end on the start
-        // combination does; from rest a press starts and its release tells
-        // a tap from a hold.
-        if (found.id === "hold_key:hold_space" && words[1] === "down") {
-          pressedAt = Date.now();
-          if (recording && losesEnd) { losesEnd = false; endedByPress = true; }
-          else if (recording) { stopRecording(); endedByPress = true; dictate(); }
-          else if (stale) { stale = false; endedByPress = true; log("DEBUG", "Ignoring press for 'hold_key:hold_space': it starts nothing"); }
-        }
-        if (found.id === "hold_key:hold_space" && words[1] === "up") {
-          const held = Date.now() - pressedAt;
-          if (endedByPress) { endedByPress = false; if (processing && staleAfterProcessing) stale = true; }
-          else if (held >= 300) dictate();
-          else startRecording();
-        }
-        if (found.id === "cancel" && words[1] === "down") cancelRecording();
+        const heldMs = Number(words[2]);
+        await new Promise((r) => setTimeout(r, heldMs));
+        const upMs = Date.now();
+        const up = keyEdge(words[1], false, heldMs);
+        answer = JSON.stringify({ pressed: down.answer, released: up.ok ? { Ok: up.answer } : { Err: up.answer }, down_ms: downMs, up_ms: upMs });
       }
     }
     else if (text === "quit") { line("done", { command: text, ok: true, answer: "quitting" }); process.exit(0); }
     else { ok = false; answer = "unknown command"; }
     line("done", { command: text, ok, answer });
   }
-}, 5);
+  setTimeout(look, DOOR_EVERY);
+};
+look();
 `;
 const standIn = join(dir, "stand-in.ts");
 writeFileSync(standIn, STAND_IN);
@@ -618,6 +655,7 @@ const staleOut = join(dir, "stale");
 const missOut = join(dir, "miss");
 const earlyOut = join(dir, "early");
 const beforeAppendOut = join(dir, "today");
+const slowDoorOut = join(dir, "slow-door");
 /** A whole run against the stand-in, with FAST's times: its exit status
  * and output. Each has a folder and a stand-in of its own, so they run
  * side by side. */
@@ -660,8 +698,8 @@ function runAgainstStandIn(
   });
 }
 const startedAt = Date.now();
-const [run, spoilt, staleRun, miss, early, beforeAppendRun] = await Promise.all(
-  [
+const [run, spoilt, staleRun, miss, early, beforeAppendRun, slowDoor] =
+  await Promise.all([
     runAgainstStandIn(out, null),
     // The first end of a recording gets lost: case 1 leaves a recording.
     runAgainstStandIn(spoiltOut, "1,3,1", { STAND_IN_LOSES_FIRST_END: "1" }),
@@ -679,10 +717,15 @@ const [run, spoilt, staleRun, miss, early, beforeAppendRun] = await Promise.all(
     runAgainstStandIn(beforeAppendOut, "7", {
       STAND_IN_KEYS_BEFORE_APPEND: "1",
     }),
-  ],
-);
+    // A door that looks at its folder as seldom as a busy computer has the
+    // app's look (every 200 ms, later under load): a tap still is one,
+    // since its length is the run's, not the door's.
+    runAgainstStandIn(slowDoorOut, "1,4,5,3", {
+      STAND_IN_DOOR_EVERY: String(SLOW_DOOR_MS),
+    }),
+  ]);
 console.log(
-  `dictation-run: six whole runs against the stand-in took ${Date.now() - startedAt} ms`,
+  `dictation-run: seven whole runs against the stand-in took ${Date.now() - startedAt} ms`,
 );
 const report = JSON.parse(readFileSync(join(out, "results.json"), "utf8"));
 try {
@@ -709,12 +752,7 @@ try {
   assert.equal(byCase.escape.entries.length, 0);
   assert.equal(byCase.two_in_a_row.entries.length, 2);
   assert.equal(byCase.two_in_a_row.endToText.length, 2);
-  // Each end to its own text: the stand-in writes it PROCESSING_MS after
-  // the end, so the first is below the second dictation's speech
-  // (SPEECH_MS), which a run that looks at History only after both had
-  // added to it.
-  for (const ms of byCase.two_in_a_row.endToText)
-    assert.ok(ms >= 0 && ms < SPEECH_MS, JSON.stringify(byCase.two_in_a_row));
+  eachTextAsItCame(byCase.two_in_a_row);
   // The swallowed press's order: the end's release during Processing, a
   // rest, a press
   // that starts the next dictation.
@@ -859,6 +897,29 @@ try {
       ["tap_then_end", true],
     ],
   );
+
+  // A slow door: every tap stays a tap, a short hold alone stays short.
+  assert.equal(slowDoor.status, 0, `${slowDoor.stdout}\n${slowDoor.stderr}`);
+  const slowReport = JSON.parse(
+    readFileSync(join(slowDoorOut, "results.json"), "utf8"),
+  );
+  assert.deepEqual(
+    slowReport.verdicts.map((v: { case: string; ok: boolean }) => [
+      v.case,
+      v.ok,
+    ]),
+    [
+      ["tap_then_end", true],
+      ["escape", true],
+      ["two_in_a_row", true],
+      ["short_hold_alone", true],
+    ],
+    JSON.stringify(slowReport.verdicts),
+  );
+  const slowByCase = Object.fromEntries(
+    slowReport.found.map((f: Found) => [f.case, f]),
+  );
+  eachTextAsItCame(slowByCase.two_in_a_row);
 
   // The app before the rule of 2026-12-18: the case is red, and says why.
   assert.equal(
