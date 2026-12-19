@@ -24,9 +24,13 @@ use crate::utils::is_wayland;
 #[cfg(target_os = "linux")]
 pub(crate) mod linux_tools;
 #[cfg(target_os = "linux")]
+mod own_modifiers;
+#[cfg(target_os = "linux")]
 pub use linux_tools::get_available_typing_tools;
 #[cfg(target_os = "linux")]
 use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard_via_wl_copy};
+#[cfg(target_os = "linux")]
+use own_modifiers::{send_paste_chord, type_through};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
@@ -339,12 +343,21 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), Insert
         let ways = host.key_ways();
         let chord = linux_tools::Chord::paste(paste_method);
         let own = host.own_keys();
-        let heard = host.own_modifiers_heard(&ways);
+        let modifiers = chord
+            .as_ref()
+            .map(linux_tools::Chord::held_modifiers)
+            .unwrap_or_else(|_| danywhere_core::key_combo::Modifiers::empty());
+        let mut aside = host.step_aside();
         // DanyWhere: whether each way that failed broke inside DanyWhere,
         // so a tool that failed first keeps the failure the person's.
         let mut failed = Vec::new();
-        let sent = send_paste_chord(own.as_ref(), heard, chord.as_ref().ok(), || {
-            linux_tools::send_through(&ways, |way| {
+        let sent = send_paste_chord(
+            own.as_ref(),
+            |way| host.own_modifiers_heard(&[way]),
+            aside.as_mut(),
+            &ways,
+            modifiers,
+            |way| {
                 let (sent, ours) = match way {
                     KeyWay::Enigo => match enigo(*paste_method) {
                         Ok(()) => (Ok(()), false),
@@ -362,39 +375,14 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), Insert
                     failed.push(ours);
                 }
                 sent
-            })
-            .map(|_| ())
-        });
-        sent.map_err(|message| InsertError::of_ways(message, &failed))
+            },
+        );
+        sent.map(|_| ())
+            .map_err(|message| InsertError::of_ways(message, &failed))
     }
 
     #[cfg(not(target_os = "linux"))]
     enigo(*paste_method)
-}
-
-/// Sends the paste's `chord` with `send`. Where the shortcuts hear its
-/// modifiers alone as the person's (`heard`, `Reach::modifiers_heard`:
-/// dotool and ydotool through a uinput device under handy-keys), they
-/// count as DanyWhere's in `own` while it is out
-/// (`OwnKeys::modifiers_going`), so its Ctrl starts and ends no shortcut.
-/// Tauri's shortcuts need a key besides their modifiers, and the paste's
-/// key is none of theirs.
-#[cfg(target_os = "linux")]
-fn send_paste_chord(
-    own: Option<&danywhere_core::own_keys::OwnKeys>,
-    heard: bool,
-    chord: Option<&linux_tools::Chord>,
-    send: impl FnOnce() -> Result<(), String>,
-) -> Result<(), String> {
-    let out = match (own, chord) {
-        (Some(own), Some(chord)) if heard => Some(own.modifiers_going(chord.held_modifiers())),
-        _ => None,
-    };
-    let sent = send();
-    if let Some(out) = out {
-        out.went_out(std::time::Instant::now());
-    }
-    sent
 }
 
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
@@ -525,7 +513,18 @@ fn paste_direct(
 ) -> Result<TextWay, InsertError> {
     #[cfg(target_os = "linux")]
     {
-        if let Some(way) = try_direct_typing_linux(text, typing_tool)? {
+        let own = host.own_keys();
+        let mut aside = host.step_aside();
+        let mut typed = |way, typing: &mut dyn FnMut() -> Result<(), String>| {
+            type_through(
+                own.as_ref(),
+                host.own_modifiers_heard(&[way]),
+                aside.as_mut(),
+                way,
+                typing,
+            )
+        };
+        if let Some(way) = try_direct_typing_linux(text, typing_tool, &mut typed)? {
             return Ok(way);
         }
         info!("Falling back to enigo for direct text input");
@@ -871,38 +870,6 @@ fn paste_as_configured(
 #[cfg(test)]
 mod tests {
 
-    /// The paste's Ctrl+V through dotool or ydotool under handy-keys: its
-    /// Ctrl starts and ends no shortcut while it is out.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn the_paste_keys_modifiers_are_ours_while_they_are_out() {
-        use danywhere_core::own_keys::{Edge, OwnKeys};
-        use std::time::Instant;
-        let own = OwnKeys::new();
-        let chord = linux_tools::Chord::paste(&PasteMethod::CtrlV).unwrap();
-        let mut heard_while_out = None;
-        send_paste_chord(Some(&own), true, Some(&chord), || {
-            heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
-            Ok(())
-        })
-        .unwrap();
-        assert_eq!(heard_while_out, Some(true));
-        let later = Instant::now() + danywhere_core::own_keys::RETURN_WITHIN * 2;
-        assert!(!own.is_own("ctrl", Edge::Down, later));
-
-        // Where the shortcuts never hear the paste's modifiers alone (no
-        // uinput way, or Tauri's shortcuts, whose X11 grab hears every way
-        // but needs a key), nothing is noted: the person's release of a
-        // hold in that moment is theirs.
-        let own = OwnKeys::new();
-        send_paste_chord(Some(&own), false, Some(&chord), || {
-            heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
-            assert!(!own.is_own("ctrl+space", Edge::Up, Instant::now()));
-            Ok(())
-        })
-        .unwrap();
-        assert_eq!(heard_while_out, Some(false));
-    }
     use super::*;
     use std::cell::Cell;
 
