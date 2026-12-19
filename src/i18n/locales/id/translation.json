@@ -2836,7 +2836,7 @@
       "notSetUpTitle": "Pascaproses Belum Disiapkan",
       "rateLimited": "{{provider}} membatasi jumlah yang boleh dikirim per menit; tunggu sebentar lalu dikte lagi.",
       "localModelMissing": "Model di komputer ini belum diunduh; siapkan lagi di Pascaproses.",
-      "tooLittleMemory": "Memori grafis yang kosong tidak cukup: program lain sedang menggunakannya.",
+      "tooLittleMemory": "Memori kosong tidak cukup bagi model untuk dimuat atau menjawab, juga pada percobaan kedua.",
       "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya. Teks tetap seperti yang didiktekan, dan tidak ada yang dikirim ke penyedia lain.",
       "actions": {
         "setUp": "Siapkan",
