@@ -170,3 +170,12 @@ pub fn note_window_use(app: AppHandle) {
 pub fn note_unsaved_input(app: AppHandle, unsaved: bool) {
     crate::app_ports::package_replaced::unsaved_input(&app, unsaved);
 }
+
+/// DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
+/// a replaced package, once it took the window off the screen): whether it
+/// holds text typed and not saved.
+#[tauri::command]
+#[specta::specta]
+pub fn answer_unsaved_input(app: AppHandle, asked: u32, unsaved: bool) {
+    crate::app_ports::package_replaced::unsaved_input_answered(&app, asked, unsaved);
+}

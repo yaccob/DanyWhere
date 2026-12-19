@@ -813,6 +813,7 @@ pub fn run(cli_args: CliArgs) {
             commands::server_offer::get_server_offer,
             commands::update_notice::note_window_use,
             commands::update_notice::note_unsaved_input,
+            commands::update_notice::answer_unsaved_input,
             commands::update_notice::get_update_offer,
             commands::update_notice::choose_for_update,
             commands::update_notice::take_back_update_skip,
@@ -1016,6 +1017,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
             app_events::UpdateAnnounced,
+            app_events::UnsavedInputAsked,
             app_events::UpdateNewsAsked,
             app_events::UpdateLoadChanged,
             shortcut::handy_keys::HandyKeysEvent,
@@ -1136,6 +1138,12 @@ pub fn run(cli_args: CliArgs) {
                 signal_handle::send_transcription_input(app, true, "CLI");
             } else if args.iter().any(|a| a == "--cancel") {
                 crate::app_ports::cancel::cancel_current_operation(app);
+            } else if args.iter().any(|a| a == "--start-hidden") {
+                // DanyWhere: a start asked to be hidden shows nothing here
+                // either: the restart after a replaced package or an update
+                // that found this process still running hands its start
+                // over, and nobody asked for the window.
+                log::info!("A second start asked to start hidden; the window stays as it is");
             } else {
                 // A second process was launched without remote-control flags
                 // (e.g. the binary run from a shell). On macOS, relaunching the
@@ -1624,12 +1632,20 @@ pub fn run(cli_args: CliArgs) {
         }
         // DanyWhere: once the app ends, a package replaced on disk restarts
         // nothing (`app_ports::package_replaced::app_ends`).
-        tauri::RunEvent::ExitRequested { .. } => {
-            app_ports::package_replaced::app_ends(app, false);
+        // The restart's own end has an exit code of its own; one a restart
+        // given up asked for doesn't happen.
+        tauri::RunEvent::ExitRequested { code, api, .. } => {
+            let ending = app_ports::package_replaced::ending_of(*code);
+            if !app_ports::package_replaced::app_ends(app, ending) {
+                api.prevent_exit();
+            }
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
-            app_ports::package_replaced::app_ends(app, false);
+            app_ports::package_replaced::app_ends(
+                app,
+                danywhere_core::updates::replaced::Ending::Other,
+            );
             // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
             // here without the tray's Quit; what waits for the Quit is
             // installed first (`app_ports::update_install::at_exit`).

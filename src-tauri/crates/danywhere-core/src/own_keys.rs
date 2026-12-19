@@ -530,6 +530,20 @@ impl OwnKeys {
         self.ledger().owed
     }
 
+    /// [`OwnKeys::notice_owed`] while its notice (`KeyNotSent`, source
+    /// `Keys`) is still `active`; one the person dismissed or a newer one
+    /// replaced is forgotten.
+    pub fn notice_owed_while(
+        &self,
+        active: impl Fn(NoticeSource, crate::notices::NoticeCode) -> bool,
+    ) -> bool {
+        let mut ledger = self.ledger();
+        if ledger.owed && !active(NoticeSource::Keys, crate::notices::NoticeCode::KeyNotSent) {
+            ledger.owed = false;
+        }
+        ledger.owed
+    }
+
     /// The overlay was hidden, while a recording runs (`recording`) or
     /// not: whether the notice that waited for it shows there now. Once.
     pub fn overlay_free(&self, recording: bool) -> bool {

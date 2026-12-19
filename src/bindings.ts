@@ -1260,6 +1260,14 @@ async noteUnsavedInput(unsaved: boolean) : Promise<void> {
     await TAURI_INVOKE("note_unsaved_input", { unsaved });
 },
 /**
+ * DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
+ * a replaced package, once it took the window off the screen): whether it
+ * holds text typed and not saved.
+ */
+async answerUnsavedInput(asked: number, unsaved: boolean) : Promise<void> {
+    await TAURI_INVOKE("answer_unsaved_input", { asked, unsaved });
+},
+/**
  * What `found`, the version `latest.json` named, is to the person now:
  * `None` where it is no update.
  */
@@ -2804,6 +2812,7 @@ streamTextEvent: StreamTextEvent,
 themeChanged: ThemeChanged,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
+unsavedInputAsked: UnsavedInputAsked,
 updateAnnounced: UpdateAnnounced,
 updateLoadChanged: UpdateLoadChanged,
 updateNewsAsked: UpdateNewsAsked,
@@ -2856,6 +2865,7 @@ streamTextEvent: "stream-text-event",
 themeChanged: "theme-changed",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
+unsavedInputAsked: "unsaved-input-asked",
 updateAnnounced: "update-announced",
 updateLoadChanged: "update-load-changed",
 updateNewsAsked: "update-news-asked",
@@ -7803,6 +7813,13 @@ export type Unheard =
  * [`ContextCollection::clear`] ends either.
  */
 export type Unreadable = "set_aside" | "blocked"
+/**
+ * DanyWhere: a restart into a package replaced on disk took the settings
+ * window off the screen and asks it whether it holds text typed and not
+ * saved: the window answers with `answer_unsaved_input` and this number,
+ * after whatever it told before (`app_ports::package_replaced`).
+ */
+export type UnsavedInputAsked = { asked: number }
 /**
  * DanyWhere: a new version was announced by itself (the system's
  * notification, or the window in front alone): the window shows its bar
