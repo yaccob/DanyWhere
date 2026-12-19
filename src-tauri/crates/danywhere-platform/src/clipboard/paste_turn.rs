@@ -456,19 +456,38 @@ mod tests {
     }
 
     /// Two pastes wait behind a holder that says it may take 5 s and holds
-    /// the turn `holds`; the second begins to wait `apart` after the first.
-    /// Each holds the turn 10 ms. Returns who took it first (`None`:
-    /// neither), and the waits that gave up, each with how long it had
-    /// waited.
+    /// the turn `holds`, and until both wait; the second begins to wait
+    /// `apart` after the first is in the queue. Each says 5 s too and holds
+    /// the turn 10 ms. Returns who took it first (`None`: neither), and the
+    /// waits that gave up, each with how long it had waited.
+    ///
+    /// Who waits is known from the lock's count of the waiting, never from
+    /// a sleep: on a busy machine a thread may start or run far later than
+    /// asked, and a holder that gave the turn back before the second waited
+    /// would leave it a scene other than the one meant. A wait gives up
+    /// only behind a holder that kept the turn past its word, so each word
+    /// is far longer than a holder that keeps it may ever be kept from
+    /// running.
     fn two_wait(holds: Duration, apart: Duration) -> (Option<&'static str>, Vec<Duration>) {
+        const SAYS: Duration = Duration::from_secs(5);
         let lock = Arc::new(PasteLock::new());
-        let holder = held_elsewhere(&lock, Some(Duration::from_secs(5)), holds);
+        let (release, released) = mpsc::channel::<()>();
+        let (taken, is_taken) = mpsc::channel();
+        let holder = {
+            let lock = Arc::clone(&lock);
+            std::thread::spawn(move || {
+                let _turn = lock.take(SAYS, WAITS, &|_| {}).unwrap();
+                taken.send(Instant::now()).unwrap();
+                released.recv().unwrap();
+            })
+        };
+        let holder_took = is_taken.recv().unwrap();
         let (took, order) = mpsc::channel();
         let waiter = |name: &'static str| {
             let (lock, took) = (Arc::clone(&lock), took.clone());
             std::thread::spawn(move || {
                 let begun = Instant::now();
-                match lock.take(Duration::from_secs(1), WAITS, &|_| {}) {
+                match lock.take(SAYS, WAITS, &|_| {}) {
                     Ok(_turn) => {
                         took.send(name).unwrap();
                         std::thread::sleep(Duration::from_millis(10));
@@ -478,9 +497,20 @@ mod tests {
                 }
             })
         };
+        // Until `count` wait, or one of `waiters` is done (a wait that gave
+        // up, which the caller is to hear of rather than wait for ever).
+        let waiting = |count: usize, waiters: &[&std::thread::JoinHandle<Option<Duration>>]| {
+            while lock.waiting() < count && !waiters.iter().any(|thread| thread.is_finished()) {
+                std::thread::yield_now();
+            }
+        };
         let first = waiter("first");
+        waiting(1, &[&first]);
         std::thread::sleep(apart);
         let second = waiter("second");
+        waiting(2, &[&first, &second]);
+        std::thread::sleep(holds.saturating_sub(holder_took.elapsed()));
+        release.send(()).unwrap();
         drop(took);
         holder.join().unwrap();
         let gave_up = [first, second]
@@ -511,8 +541,9 @@ mod tests {
     }
 
     // Every holder here says how long it may take and gives the turn back
-    // long before: the first holds it 130 ms of its 5 s, each of the two
-    // that wait 10 ms of its 1 s. No wait may give up.
+    // long before: the first holds it 130 ms of its 5 s, longer than the
+    // least wait, each of the two that wait 10 ms of its 5 s. No wait may
+    // give up.
     #[test]
     fn no_paste_gives_up_behind_holders_that_keep_to_what_they_said() {
         let mut gave_up = Vec::new();
@@ -531,46 +562,93 @@ mod tests {
     // limit, again whenever another holder takes the turn before it, and
     // its own limit once the turn is its own, so the keys typed meanwhile
     // stay held exactly as long as its text may still come.
+    //
+    // Each step waits for the one before it to be done, never for a time:
+    // the holders give the turn back only once the wait was told of them,
+    // and the paste before this one is let wait first, so a thread a busy
+    // machine keeps from running delays the test but never takes a holder
+    // from what the wait hears. How long the wait may last is checked
+    // against the moments around each take and each word.
     #[test]
     fn a_wait_tells_how_long_it_may_last_for_each_holder_and_the_turn_its_own_limit() {
         let lock = Arc::new(PasteLock::new());
-        let holder = held_elsewhere(
-            &lock,
-            Some(Duration::from_secs(2)),
-            Duration::from_millis(300),
-        );
-        // Another paste waits before this one and holds the turn 100 ms of
-        // the 3 s it says.
+        // The first holder says 20 s and holds the turn until let go.
+        let (release_first, first_released) = mpsc::channel::<()>();
+        let (taken, is_taken) = mpsc::channel();
+        let before_the_first_took = Instant::now();
+        let first = {
+            let lock = Arc::clone(&lock);
+            std::thread::spawn(move || {
+                let _turn = lock.take(Duration::from_secs(20), WAITS, &|_| {}).unwrap();
+                taken.send(()).unwrap();
+                first_released.recv().unwrap();
+            })
+        };
+        is_taken.recv().unwrap();
+        let after_the_first_took = Instant::now();
+        // Another paste waits before this one and holds the turn of the 30 s
+        // it says until let go.
+        let (release_before, before_released) = mpsc::channel::<()>();
+        let (before_took, before_has_taken) = mpsc::channel();
         let before = {
             let lock = Arc::clone(&lock);
             std::thread::spawn(move || {
-                let _turn = lock.take(Duration::from_secs(3), WAITS, &|_| {}).unwrap();
-                std::thread::sleep(Duration::from_millis(100));
+                let _turn = lock.take(Duration::from_secs(30), WAITS, &|_| {}).unwrap();
+                before_took.send(()).unwrap();
+                before_released.recv().unwrap();
             })
         };
-        std::thread::sleep(Duration::from_millis(50));
-        let told = std::sync::Mutex::new(Vec::new());
-        let took = lock
-            .take(Duration::from_secs(1), WAITS, &|limit| {
-                told.lock().unwrap().push(limit)
+        while lock.waiting() < 1 && !before.is_finished() {
+            std::thread::yield_now();
+        }
+        // This paste: each word with the moment it came.
+        let (word, words) = mpsc::channel::<(Duration, Instant)>();
+        let (begun, has_begun) = mpsc::channel();
+        let this = {
+            let lock = Arc::clone(&lock);
+            std::thread::spawn(move || {
+                begun.send(Instant::now()).unwrap();
+                lock.take(Duration::from_secs(1), WAITS, &|limit| {
+                    word.send((limit, Instant::now())).unwrap()
+                })
+                .is_ok()
             })
-            .is_ok();
-        holder.join().unwrap();
+        };
+        let this_began = has_begun.recv().unwrap();
+        let patience = Duration::from_secs(30);
+        let (of_the_first, at_the_first) = words.recv_timeout(patience).expect("told of the first");
+        let first_let_go = Instant::now();
+        release_first.send(()).unwrap();
+        before_has_taken.recv().unwrap();
+        let (of_the_one_before, at_the_one_before) = words
+            .recv_timeout(patience)
+            .expect("told of the one before it");
+        release_before.send(()).unwrap();
+        let (own, _) = words.recv_timeout(patience).expect("told its own limit");
+        assert!(this.join().unwrap());
+        first.join().unwrap();
         before.join().unwrap();
-        assert!(took);
-        let told = told.into_inner().unwrap();
-        assert_eq!(told.len(), 3, "{told:?}");
-        // The first holder's 2 s and the wait beyond, less what passed.
+        assert!(words.try_recv().is_err(), "told more than three times");
+        let said_and_beyond = |said: u64| Duration::from_secs(said) + WAITS.beyond;
+        // The first holder's 20 s and the wait beyond, less what passed
+        // between its take and this wait's look, which lies between the
+        // moments around them.
         assert!(
-            told[0] <= Duration::from_millis(2100) && told[0] >= Duration::from_millis(1700),
-            "{told:?}"
+            of_the_first <= said_and_beyond(20).saturating_sub(this_began - after_the_first_took)
+                && of_the_first
+                    >= said_and_beyond(20).saturating_sub(at_the_first - before_the_first_took),
+            "{of_the_first:?}"
         );
-        // The one that waited before it: its 3 s and the wait beyond.
+        // The one that waited before it: its 30 s and the wait beyond, less
+        // what passed between its take, after the first was let go, and
+        // this wait's look.
         assert!(
-            told[1] <= Duration::from_millis(3100) && told[1] >= Duration::from_millis(2900),
-            "{told:?}"
+            of_the_one_before <= said_and_beyond(30)
+                && of_the_one_before
+                    >= said_and_beyond(30).saturating_sub(at_the_one_before - first_let_go),
+            "{of_the_one_before:?}"
         );
-        assert_eq!(told[2], Duration::from_secs(1), "{told:?}");
+        assert_eq!(own, Duration::from_secs(1));
     }
 
     // A paste whose turn is free at once tells only its own limit.
