@@ -14,6 +14,9 @@
 //! due ([`prepare`]) and warms it up earlier than a recording's start.
 
 pub mod activity;
+/// Whether the model is loaded now, and its start for the next request.
+mod loaded;
+pub use loaded::{loaded_now, start_for_next};
 pub mod catalog;
 pub mod engine;
 pub mod fit;
@@ -636,32 +639,6 @@ pub async fn resolve(
     .await
 }
 
-/// Whether the local model `model_id` stands for ([`catalog::chosen`]) is
-/// loaded now and answers at once, without a start first. Asks nothing and
-/// waits for nothing: the word lists' check, whose limit a start's own
-/// limit would come on top of, doesn't wait for one
-/// (`word_list_check::AskProvider::ready_now`).
-pub fn loaded_now(model_id: &str) -> bool {
-    loaded_with(SERVER.get(), PATHS.get(), catalog::models(), model_id)
-}
-
-/// [`loaded_now`] with the server, the paths and the models passed in.
-fn loaded_with(
-    server: Option<&server::LocalServer>,
-    paths: Option<&Paths>,
-    models: &[LocalModel],
-    model_id: &str,
-) -> bool {
-    let _ = (server, paths, models, model_id);
-    true
-}
-
-/// Starts the local model `model_id` stands for in the background, for the
-/// next request; nobody waits for it, as for a warm-up's.
-pub fn start_for_next(provider: &PostProcessProvider, model_id: &str) {
-    let _ = (provider, model_id);
-}
-
 /// [`resolve`] with the server, the paths, whether this platform runs a
 /// local model (`offered`, [`engine::offered_on`]) and the models to find
 /// `model_id` among passed in.
@@ -719,7 +696,7 @@ mod tests {
 
     const GIB: u64 = 1024 * 1024 * 1024;
 
-    fn provider(id: &str, base_url: &str) -> PostProcessProvider {
+    pub(super) fn provider(id: &str, base_url: &str) -> PostProcessProvider {
         PostProcessProvider {
             id: id.to_string(),
             label: id.to_string(),
@@ -1010,7 +987,7 @@ mod tests {
     }
 
     /// The model downloaded into `dir`, with the helper there.
-    fn downloaded(dir: &Path) -> Paths {
+    pub(super) fn downloaded(dir: &Path) -> Paths {
         downloaded_models(dir, &[*catalog::testing::gemma_4_12b()])
     }
 
@@ -1027,46 +1004,6 @@ mod tests {
             models_dir: dir.to_path_buf(),
             sharplight_home: sharplight_home(dir),
         }
-    }
-
-    // The word lists' check doesn't wait for the local model's start: it
-    // asks whether the model is loaded now, which waits for nothing.
-    #[tokio::test]
-    async fn the_model_counts_as_loaded_only_once_its_server_answers() {
-        let dir = tempfile::tempdir().unwrap();
-        let paths = downloaded(dir.path());
-        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
-        let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
-        let models = catalog::models();
-        assert!(!loaded_with(Some(&server), Some(&paths), models, "gemma-4-12b"));
-        assert!(!loaded_with(None, Some(&paths), models, "gemma-4-12b"));
-        resolve_with(
-            Some(&server),
-            Some(&paths),
-            true,
-            models,
-            &provider(PROVIDER_ID, BASE_URL),
-            "",
-            "gemma-4-12b",
-            Asker::WarmUp,
-        )
-        .await
-        .unwrap();
-        assert!(loaded_with(Some(&server), Some(&paths), models, "gemma-4-12b"));
-        // A blank id stands for the suggested model, as for a request.
-        let suggested = catalog::chosen(models, Some("")).id;
-        assert_eq!(
-            loaded_with(Some(&server), Some(&paths), models, ""),
-            suggested == "gemma-4-12b"
-        );
-        // Another model isn't the one loaded.
-        let other = models
-            .iter()
-            .find(|model| model.id != "gemma-4-12b")
-            .expect("another model");
-        assert!(!loaded_with(Some(&server), Some(&paths), models, other.id));
-        server.stop().await;
-        assert!(!loaded_with(Some(&server), Some(&paths), models, "gemma-4-12b"));
     }
 
     #[tokio::test]

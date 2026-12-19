@@ -30,9 +30,11 @@
 //! The check never costs a dictation its text: it waits no longer than
 //! post-processing's setting (`llm_timeouts::post_process_timeout`, 60 s
 //! as it comes; never the longer limit a model of DanyWhere's own gets for
-//! a long text), waits for no session with a server, and where the model
-//! can't be asked, takes too long or answers without its numbers, the text
-//! goes on as it was heard.
+//! a long text, nor the start of DanyWhere's local model, whose limit
+//! would come on top: where that model isn't loaded, nobody is asked and
+//! the model is started for the next dictation), waits for no session with
+//! a server, and where the model can't be asked, takes too long or answers
+//! without its numbers, the text goes on as it was heard.
 //!
 //! The rule is [`Names`], and every way to a transcript of a dictation
 //! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
@@ -540,6 +542,17 @@ pub async fn check<A: AskProvider>(
         .get(&provider.id)
         .cloned()
         .unwrap_or_default();
+    // DanyWhere's local model, not loaded: its start has a limit of its
+    // own that would come on top of the check's. The text goes in as
+    // transcribed, and the port starts the model for the next dictation.
+    if !provider_port.ready_now(&provider, &model) {
+        info!(
+            "The word list check doesn't wait for the start of provider '{}': not checked, the \
+             model is started for the next dictation",
+            provider.id
+        );
+        return Err(CheckFailed::new("the model isn't loaded", Reached::No));
+    }
     let limit = time_limit(settings, text);
     info!(
         "Checking {} word list candidate(s) with provider '{}' (model: {})",
@@ -550,8 +563,10 @@ pub async fn check<A: AskProvider>(
     // DanyWhere: how far the tries got, also when the time runs out.
     let log = ReachLog::default();
     let failed = |error: String| CheckFailed::new(error, log.reached().unwrap_or(Reached::No));
-    // As post-processing: starting the local model's server doesn't count.
-    let content = crate::llm_timeouts::within_limit_once_ready(
+    // Unlike post-processing, a start of the local model's server counts:
+    // one that has to start again after all (it ended in between) holds
+    // the check up no longer than its limit.
+    let content = tokio::time::timeout(
         limit,
         ask(
             provider_port,
@@ -800,21 +815,11 @@ fn time_limit(settings: &AppSettings, _text: &str) -> std::time::Duration {
 }
 
 /// The longest the check of `text` may take as a step of its own ("Forward
-/// typed keys", `typed_keys::Keeper::on_step`): its time limit, and where
-/// the local model may be asked, its start, which the limit doesn't count
-/// (`llm_timeouts::within_limit_once_ready`): only where the check asks the
-/// profile's provider and that is the local model. A check `asker` names a
-/// server for goes to the server alone ([`check_by`]), which never starts
-/// the local model.
-pub fn step_limit(settings: &AppSettings, asker: &Asker, text: &str) -> std::time::Duration {
-    let start = if matches!(asker, Asker::Provider)
-        && settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
-    {
-        crate::llm_timeouts::LOCAL_START_LIMIT
-    } else {
-        std::time::Duration::ZERO
-    };
-    time_limit(settings, text) + start
+/// typed keys", `typed_keys::Keeper::on_step`): its time limit, whoever
+/// `asker` is. It never waits for the local model's start ([`check`]),
+/// and a server never starts it ([`check_by`]).
+pub fn step_limit(settings: &AppSettings, _asker: &Asker, text: &str) -> std::time::Duration {
+    time_limit(settings, text)
 }
 
 /// The request, the way post-processing sends one: with structured output
@@ -1355,7 +1360,10 @@ mod tests {
             (checked, began.elapsed())
         });
         assert!(checked.is_err(), "{checked:?}");
-        assert!(took <= limit + std::time::Duration::from_secs(1), "{took:?}");
+        assert!(
+            took <= limit + std::time::Duration::from_secs(1),
+            "{took:?}"
+        );
     }
 
     #[test]

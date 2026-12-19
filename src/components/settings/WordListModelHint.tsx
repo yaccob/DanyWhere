@@ -241,7 +241,9 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
           return t("settings.advanced.wordLists.llmCheckServerTooOld", {
             server: asks.name,
             page: t("sidebar.server"),
-            fallback: t("settings.advanced.serverPostProcessing.fallback.label"),
+            fallback: t(
+              "settings.advanced.serverPostProcessing.fallback.label",
+            ),
             choice: t(
               "settings.advanced.serverPostProcessing.fallback.profileProvider",
             ),

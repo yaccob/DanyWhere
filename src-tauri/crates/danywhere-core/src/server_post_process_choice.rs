@@ -43,8 +43,9 @@ pub fn preferred_model(offer: &PostProcessOffer) -> Option<&str> {
 }
 
 /// The person's choice of `server_post_processing` on one server: the
-/// server by its kind and its address, written the same however it was
-/// typed, and the value chosen there.
+/// server by its kind and its host ([`server_key`]: what the connection
+/// reaches, however the address was typed, without a scheme, a port, a
+/// user, a password, a path or a query), and the value chosen there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ServerChoice {
     pub kind: ServerKind,
@@ -74,16 +75,87 @@ pub fn chosen_by_person(settings: &AppSettings) -> bool {
 }
 
 /// The server the settings use, as far as a choice for it goes: its kind
-/// and its address, written the same however it was typed.
+/// and its host ([`server_key`]).
 fn server_of(settings: &AppSettings) -> (ServerKind, String) {
     let address = match settings.server_kind {
         ServerKind::Sharplight => &settings.sharplight_address,
         ServerKind::Danywhere => &settings.server_address,
     };
-    (
-        settings.server_kind,
-        address.trim().trim_end_matches('/').to_lowercase(),
-    )
+    (settings.server_kind, server_key(address))
+}
+
+/// The server an address reaches, as far as a choice for it goes: its
+/// host, in lower case, read as the connection reads it (a DanyWhere
+/// server's address without a scheme is `ws://`, as
+/// `danywhere-transcription`'s `server_client::wire` dials it). The scheme
+/// and the port are left out, so http and https or another port on the
+/// same host keep the choice; a user and a password before an `@`, a path,
+/// a query and a fragment never count and are never kept. Empty where the
+/// address names no host.
+pub fn server_key(address: &str) -> String {
+    let address = address.trim();
+    let url = if address.contains("://") {
+        address.to_string()
+    } else {
+        format!("ws://{address}")
+    };
+    url::Url::parse(&url)
+        .ok()
+        .and_then(|url| {
+            url.host_str()
+                .map(|host| host.trim_matches(['[', ']']).to_lowercase())
+        })
+        .unwrap_or_default()
+}
+
+/// Whether `choice` is what a server of its kind gets without a choice of
+/// the person's ([`follow_server`] on the way to a server without one):
+/// Off on a DanyWhere server. Off on a Sharplight server is no such value,
+/// since the app fills a model in there ([`model_to_choose`]).
+fn is_factorys(kind: ServerKind, value: &ServerPostProcessing) -> bool {
+    kind == ServerKind::Danywhere && *value == ServerPostProcessing::Off
+}
+
+/// The choices as they are kept: each server by its key ([`server_key`]),
+/// an entry an earlier build kept with its whole address read anew (its
+/// last for a server counts), none for an address without a host, and
+/// none that holds what the server gets anyway ([`is_factorys`]). Whether
+/// anything changed.
+pub fn tidy(settings: &mut AppSettings) -> bool {
+    let before = settings.server_post_processing_choices.clone();
+    let mut kept: Vec<ServerChoice> = Vec::new();
+    for choice in &before {
+        let address = server_key(&choice.address);
+        kept.retain(|other| other.kind != choice.kind || other.address != address);
+        if address.is_empty() || is_factorys(choice.kind, &choice.value) {
+            continue;
+        }
+        kept.push(ServerChoice {
+            kind: choice.kind,
+            address,
+            value: choice.value.clone(),
+        });
+    }
+    let over = kept.len().saturating_sub(CHOICES_KEPT);
+    kept.drain(..over);
+    let changed = kept != before;
+    settings.server_post_processing_choices = kept;
+    changed
+}
+
+/// A setting stored before the note `server_post_processing_chosen` came
+/// (2026-12-11): the app filled nothing in then, so a model of the
+/// server's own or handing on that is set was the person's, on the server
+/// set then. Called by the migrations only where the stored settings lack
+/// the note; whether it changed anything.
+pub fn note_from_before(settings: &mut AppSettings) -> bool {
+    if settings.server_post_processing_chosen
+        || settings.server_post_processing == ServerPostProcessing::Off
+    {
+        return false;
+    }
+    settings.server_post_processing_chosen = true;
+    true
 }
 
 /// Notes the person's choice in `settings` (or `value`, where given) as
@@ -95,18 +167,17 @@ fn keep_choice(
 ) {
     let value = value.unwrap_or_else(|| settings.server_post_processing.clone());
     let choices = &mut settings.server_post_processing_choices;
-    choices.retain(|choice| choice.kind != kind || choice.address != address);
+    choices.retain(|choice| choice.kind != kind || server_key(&choice.address) != address);
     choices.push(ServerChoice {
         kind,
         address,
         value,
     });
-    let over = choices.len().saturating_sub(CHOICES_KEPT);
-    choices.drain(..over);
+    tidy(settings);
 }
 
 fn is_for(choice: &ServerChoice, (kind, address): &(ServerKind, String)) -> bool {
-    choice.kind == *kind && choice.address == *address
+    choice.kind == *kind && server_key(&choice.address) == *address
 }
 
 /// The value the person chose on `server`, as `settings` keep it.
@@ -133,8 +204,14 @@ fn choice_for(
 /// choices had their server holds the note alone: it is the choice of the
 /// server set then, and is kept with it once the server changes. Called by
 /// every change of the settings (`settings::update`), so a settings file
-/// loses nothing that wasn't changed.
+/// loses nothing that wasn't changed. The choices kept are tidied
+/// ([`tidy`]) with every change.
 pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
+    follow(before, after);
+    tidy(after);
+}
+
+fn follow(before: &AppSettings, after: &mut AppSettings) {
     let old = server_of(before);
     let new = server_of(after);
     let chosen_now = after.server_post_processing_chosen
@@ -171,12 +248,12 @@ pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
             after.server_post_processing_chosen = true;
         }
         None => {
+            // What a server without a choice gets: Off, which the app
+            // fills with a model of a Sharplight server's own. Another
+            // server's model or handing on (which sends the text and the
+            // provider's key) goes there only where the person chose it.
             after.server_post_processing_chosen = false;
-            // Handing on sends the text and the provider's key to the
-            // server: only where the person chose it.
-            if after.server_post_processing == ServerPostProcessing::Forward {
-                after.server_post_processing = ServerPostProcessing::Off;
-            }
+            after.server_post_processing = ServerPostProcessing::Off;
         }
     }
 }
@@ -755,10 +832,7 @@ mod tests {
                 s.sharplight_address = "https://api.danywhere.net/v1".to_string()
             });
             assert!(chosen(&file), "{value:?}");
-            assert_eq!(
-                crate::settings::load(&file).server_post_processing,
-                value
-            );
+            assert_eq!(crate::settings::load(&file).server_post_processing, value);
         }
     }
 
@@ -771,18 +845,20 @@ mod tests {
     #[test]
     fn a_kept_server_holds_neither_a_password_nor_a_token() {
         let file = danywhere_choice_at(
-            "wss://anna:geheim@one.example:8443/path?token=abc123#x",
+            "wss://anna:geheim@one.example:8443/annaspfad?token=abc123#x",
             ServerPostProcessing::Forward,
         );
         change(&file, |s| {
             s.server_address = "wss://two.example:8443".to_string()
         });
         let text = stored_text(&file);
-        for secret in ["anna", "geheim", "token", "abc123", "path"] {
+        for secret in ["anna", "geheim", "token=", "abc123", "annaspfad"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
         // And the choice still comes back with its server.
-        change(&file, |s| s.server_address = "wss://one.example".to_string());
+        change(&file, |s| {
+            s.server_address = "wss://one.example".to_string()
+        });
         assert!(chosen(&file));
     }
 
