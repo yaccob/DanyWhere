@@ -1370,39 +1370,44 @@ fn a_dictation_whose_microphone_does_not_start_never_touches_the_level() {
     assert_eq!(level.calls(), vec![]);
 }
 
-/// How long a dictation's start takes from the key to its cues (the first
-/// audio and the ready cue), with a level device that takes 300 ms for each
-/// read and set, the switch as `raises` says, and a model only the server
-/// holds, whose server answers `server`.
-fn start_time(raises: bool, server: Option<Result<(), ServerNeeded>>) -> std::time::Duration {
+/// How long the fake level device holds its answers at most: far beyond a
+/// start on any machine, so only a start that waits for the device reaches
+/// it, and a test whose start does still ends.
+const LEVEL_HELD_AT_MOST: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// A dictation's start with the level switch on, a level device that doesn't
+/// answer a read or set until the test lets it, and a model only the server
+/// holds, whose server answers `server`: the start gives its cues (the first
+/// audio and the ready cue) while the device still holds every answer, the
+/// raise asked the device meanwhile, and once it answers the level is raised
+/// and put back as ever.
+fn starts_while_the_level_device_holds(name: &str, server: Option<Result<(), ServerNeeded>>) {
     let level = FakeLevel::with(LEVEL_MIC, &[0.27]);
-    level.answer_after(std::time::Duration::from_millis(300));
-    let mut bench = leveled(&level, raises);
+    level.hold_answers(LEVEL_HELD_AT_MOST);
+    let mut bench = leveled(&level, true);
     bench.app.loaded = None;
     bench.app.files = Err("Model not downloaded".to_string());
     bench.app.server = server;
-    let started = std::time::Instant::now();
     let outcome = bench.start(START);
     fake_microphone::play(&bench.mic, &fake_microphone::speech(12_000));
     cues_given(outcome);
-    let took = started.elapsed();
+    let held = level.holds_answers();
+    let answered = level.calls();
+    let asked = level.wait_for_a_held_call(LEVEL_HELD_AT_MOST);
+    level.let_answers_go();
+    assert!(
+        held && answered.is_empty(),
+        "{name}: the start gave its cues only once the level device answered: {answered:?}"
+    );
+    assert!(asked, "{name}: the raise asked the level device");
+    bench.rm.settle_input_level();
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.75]), "{name}");
     stop_leveled(&bench, START);
-    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]));
-    took
+    assert_eq!(level.levels(LEVEL_MIC), Some(vec![0.27]), "{name}");
 }
 
 #[test]
 fn a_slow_level_device_costs_the_dictations_start_nothing_whatever_the_server_does() {
-    for (name, server) in [
-        ("refused", Some(Err(ServerNeeded::Unreachable))),
-        ("answers", Some(Ok(()))),
-    ] {
-        let off = start_time(false, server);
-        let on = start_time(true, server);
-        eprintln!("start with the server {name}: switch off {off:?}, on {on:?}");
-        assert!(
-            on < std::time::Duration::from_millis(250),
-            "{name}: the start took {on:?} with the switch on, {off:?} without"
-        );
-    }
+    starts_while_the_level_device_holds("refused", Some(Err(ServerNeeded::Unreachable)));
+    starts_while_the_level_device_holds("answers", Some(Ok(())));
 }
