@@ -2613,3 +2613,129 @@ fn content_without_think_block_is_unchanged() {
         "<think>never closed"
     );
 }
+
+// DanyWhere: Anthropic's models at OpenRouter are asked as at Anthropic
+// (`claude_at_openrouter`): one message with everything in it, no system
+// message, no schema, and nothing about thinking unless the profile chose
+// an effort. Every other model there is asked as before.
+
+/// Settings that post-process with `model` at OpenRouter at `url`, with a
+/// key entered by hand (nothing added to the request), OpenRouter taking
+/// the schema as the factory says, and the prompt "Fix the grammar.".
+fn openrouter_settings(url: &str, model: &str) -> AppSettings {
+    let mut settings = settings_with_prompt(url, "Fix the grammar.", true);
+    settings.post_process_provider_id = "openrouter".to_string();
+    let openrouter = settings
+        .post_process_providers
+        .iter_mut()
+        .find(|provider| provider.id == "openrouter")
+        .expect("OpenRouter is a provider");
+    openrouter.base_url = url.to_string();
+    settings
+        .post_process_models
+        .insert("openrouter".to_string(), model.to_string());
+    settings
+        .post_process_api_keys
+        .insert("openrouter".to_string(), "sk-or-v1-test".to_string());
+    settings.openrouter_connection = None;
+    settings
+}
+
+/// The JSON body of the one request a post-processing of "hello" with
+/// `settings` sends, answered with `answer`.
+fn openrouter_body(
+    settings: impl Fn(&str) -> AppSettings,
+    answer: &'static str,
+) -> serde_json::Value {
+    let (url, bodies) = serve_in_turn(vec![("200 OK", answer)]);
+    let settings = settings(&url);
+    assert_eq!(
+        run_post_process(&settings, "hello").text(),
+        Some("polished")
+    );
+    let body = bodies.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(
+        bodies.recv_timeout(Duration::from_millis(200)).is_err(),
+        "a second request"
+    );
+    body
+}
+
+/// The one message the fixed form sends for "hello" to a provider without
+/// a schema (`fixed_messages`).
+fn the_one_message() -> serde_json::Value {
+    let messages = fixed_messages("Fix the grammar.", false, "hello", None, None);
+    assert_eq!(messages.len(), 1);
+    serde_json::json!([{"role": "user", "content": messages[0].1}])
+}
+
+#[test]
+fn claude_at_openrouter_is_asked_in_one_message_as_at_anthropic() {
+    for model in [
+        "anthropic/claude-haiku-5.5",
+        "anthropic/claude-haiku-5.5:beta",
+        "anthropic/claude-sonnet-4.5:thinking",
+    ] {
+        let body = openrouter_body(|url| openrouter_settings(url, model), POLISHED);
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "model": model,
+                "messages": the_one_message(),
+                "stream": false,
+            }),
+            "{model}"
+        );
+    }
+}
+
+#[test]
+fn another_model_at_openrouter_is_asked_with_the_schema_and_without_thinking() {
+    let model = "openai/gpt-5-mini";
+    let body = openrouter_body(|url| openrouter_settings(url, model), POLISHED_STRUCTURED);
+    let messages = fixed_messages("Fix the grammar.", true, "hello", None, None);
+    let schema = danywhere_core::llm_request::answer_schema(
+        1,
+        false,
+        danywhere_core::llm_request::counts_at("openrouter"),
+    );
+    assert_eq!(
+        body,
+        serde_json::json!({
+            "model": model,
+            "messages": [
+                {"role": "system", "content": messages[0].1},
+                {"role": "user", "content": messages[1].1},
+            ],
+            "stream": false,
+            "response_format": {"type": "json_schema", "json_schema": {
+                "name": "transcription_output", "strict": true, "schema": schema
+            }},
+            "reasoning": {"effort": "none", "exclude": true},
+        })
+    );
+}
+
+#[test]
+fn an_effort_the_profile_chose_goes_out_with_claude_at_openrouter_as_before() {
+    let model = "anthropic/claude-haiku-5.5";
+    let body = openrouter_body(
+        |url| {
+            let mut settings = openrouter_settings(url, model);
+            settings
+                .post_process_efforts
+                .insert("openrouter".to_string(), "high".to_string());
+            settings
+        },
+        POLISHED,
+    );
+    assert_eq!(
+        body,
+        serde_json::json!({
+            "model": model,
+            "messages": the_one_message(),
+            "stream": false,
+            "reasoning": {"effort": "high", "exclude": true},
+        })
+    );
+}
