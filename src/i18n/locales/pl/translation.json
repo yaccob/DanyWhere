@@ -85,7 +85,8 @@
     "server": "Serwer",
     "updates": "Aktualizacje",
     "storage": "Pamięć",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Przepływ pracy"
   },
   "manual": {
     "openChapter": "Otwórz instrukcję: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Usunąć {{pieces}} z: {{collection}}?",
       "moveFailed": "Kawałek nie został przeniesiony",
       "dragHandle": "Przenieś kawałek z {{app}}: przeciągnij go lub użyj strzałek w górę i w dół"
+    },
+    "workflow": {
+      "title": "Przepływ pracy",
+      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Tylko do oglądania; na razie nic tu nie da się zmienić.",
+      "none": "Tego profilu już nie ma.",
+      "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
+      "failed": "Nie udało się narysować diagramu.",
+      "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
+      "unregistered": "Szare, przerywane pola: ten komputer nie rejestruje tych klawiszy przy obecnych ustawieniach, więc tutaj nic nie robią.",
+      "unheard": {
+        "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
+        "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
+      },
+      "pieces": {
+        "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",
+        "text": "Dołączać kawałki tekstu: {{along}} · Kawałki tekstu potem: {{after}}",
+        "context": "Dołączać kontekst: {{along}} · Kontekst potem: {{after}}",
+        "yes": "tak",
+        "no": "nie",
+        "after": {
+          "disabled": "wyłącz",
+          "removed": "usuń",
+          "kept": "zostaw aktywne"
+        }
+      },
+      "drawing": {
+        "title": "Przepływ pracy",
+        "corner": "{{key}}: anuluj",
+        "press": "naciśnij {{key}}",
+        "release": "puść {{key}}",
+        "hold": "przytrzymaj {{key}}",
+        "otherKey": "naciśnij inny klawisz",
+        "busy": "Rysowanie diagramu …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "rozpocznij nagrywanie tekstu",
+        "startTextAhead": "rozpocznij nagrywanie tekstu z wyprzedzeniem",
+        "showText": "pokaż nagrywanie tekstu",
+        "discardText": "odrzuć nagrywanie tekstu",
+        "discardRecording": "odrzuć nagranie",
+        "passKey": "przepuść klawisz",
+        "passBothKeys": "przepuść oba klawisze",
+        "finishText": "zakończ nagrywanie tekstu",
+        "startInstruction": "rozpocznij nagrywanie instrukcji",
+        "finishInstruction": "zakończ nagrywanie instrukcji",
+        "textRuns": "nagrywanie tekstu trwa dalej",
+        "instructionRuns": "nagrywanie instrukcji trwa dalej",
+        "postProcess": "przetwórz końcowo",
+        "postProcessWith": "przetwórz końcowo z „{{prompt}}”",
+        "postProcessInstruction": "przetwórz końcowo z instrukcją",
+        "postProcessInstructionWith": "przetwórz końcowo z instrukcją i „{{prompt}}”",
+        "withEarlier": "z wcześniejszymi dyktandami",
+        "withoutEarlier": "bez wcześniejszych dyktand",
+        "insert": "wstaw",
+        "clipboard": "do schowka",
+        "space": "spacja",
+        "paragraph": "akapit",
+        "newLine": "nowy wiersz",
+        "typeText": "„{{text}}”",
+        "unknown": "nieznany krok {{name}}",
+        "textAlong": "z kawałkami tekstu",
+        "textNotAlong": "bez kawałków tekstu",
+        "contextAlong": "z kontekstem",
+        "contextNotAlong": "bez kontekstu",
+        "textAfter": {
+          "disabled": "wyłącz kawałki tekstu",
+          "removed": "usuń kawałki tekstu",
+          "kept": "zostaw kawałki tekstu aktywne"
+        },
+        "contextAfter": {
+          "disabled": "wyłącz kontekst",
+          "removed": "usuń kontekst",
+          "kept": "zostaw kontekst aktywny"
+        }
+      },
+      "picture": {
+        "label": "Diagram przepływu pracy. Ta sama treść następuje jako lista.",
+        "smaller": "Mniejszy",
+        "larger": "Większy",
+        "fit": "Dopasuj do szerokości",
+        "percent": "{{percent}}%",
+        "help": "Przeciągnij lub przewiń, aby się przesunąć; Ctrl i kółko, uszczypnięcie, + i − zmieniają rozmiar; 0 dopasowuje do szerokości."
+      },
+      "list": {
+        "title": "Jako lista",
+        "caption": "Każde pole diagramu: koło, z którego wychodzi, jego klawisz, co się dzieje i dokąd prowadzi.",
+        "circle": "Koło",
+        "key": "Klawisz",
+        "does": "Co się dzieje",
+        "to": "Prowadzi do",
+        "rest": "Spoczynek (0)",
+        "circleNumber": "koło {{n}}",
+        "toRest": "z powrotem do spoczynku",
+        "nothing": "nic",
+        "notHere": "(tu nie działa)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} występuje dwa razy; liczy się tylko pierwszy.",
+        "unreadable": "{{list}} „{{keys}}” jest nieczytelny i zostaje pominięty.",
+        "overlap": "{{keys}} naciska się razem z {{first}}, który był pierwszy; {{keys}} zostaje pominięty.",
+        "other": "Klawisz zostaje pominięty w przepływie pracy ({{reason}}).",
+        "lists": {
+          "start": "Skrót rozpoczynający",
+          "hold": "Skrót przytrzymywany",
+          "end": "Skrót kończący",
+          "instruction": "Skrót instrukcji"
+        }
+      },
+      "hints": {
+        "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
+        "key-twice": "Dwa pola jednego koła reagują na {{keys}}.",
+        "release-without-press": "Pole puszcza {{keys}}, który tam nie jest wciśnięty.",
+        "time-where-none-runs": "Pole czeka na czas dla {{keys}}, który tam nie biegnie.",
+        "no-way-to-rest": "Z jednego koła żadna droga nie prowadzi z powrotem do spoczynku.",
+        "unreachable": "Jednego koła nie można osiągnąć ze spoczynku.",
+        "step-needs": "W kroku dla {{keys}} brakuje tego, czego potrzebuje.",
+        "phase-conflict": "Dwie drogi do jednego koła zostawiają nagrywanie w różnych stanach.",
+        "recording-left-running": "Pole dla {{keys}} wraca do spoczynku, gdy nagrywanie jeszcze trwa.",
+        "exit-twice": "Dwa pola mają tę samą nazwę.",
+        "missing-key": "Pole nie wskazuje żadnego klawisza.",
+        "unreadable-key": "Klawisza nie można odczytać.",
+        "unknown-command": "Polecenie, którego ta wersja nie zna.",
+        "unknown-event": "Zdarzenie, którego ta wersja nie zna.",
+        "unknown-step": "Krok dla {{keys}}, którego ta wersja nie zna.",
+        "unknown-piece-rule": "Reguła dla kawałków, której ta wersja nie zna.",
+        "unknown-prompt": "{{keys}} wskazuje prompt, którego już nie ma; dyktando jest przetwarzane końcowo bez niego.",
+        "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
+        "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
+        "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne."
+      }
     }
   },
   "footer": {

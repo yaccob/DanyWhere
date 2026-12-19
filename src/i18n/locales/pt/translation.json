@@ -85,7 +85,8 @@
     "server": "Servidor",
     "updates": "Atualizações",
     "storage": "Armazenamento",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "workflow": "Fluxo de trabalho"
   },
   "manual": {
     "openChapter": "Abrir o manual: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Remover {{pieces}} de {{collection}}?",
       "moveFailed": "Peça Não Movida",
       "dragHandle": "Mover a peça de {{app}}: arraste-a ou use as setas para cima e para baixo"
+    },
+    "workflow": {
+      "title": "Fluxo de trabalho",
+      "description": "O que as tuas teclas fazem, num só diagrama: cada círculo é um estado, cada caixa uma tecla que avança, e o que se segue. Só para ver; aqui ainda não se pode alterar nada.",
+      "none": "Este perfil já não existe.",
+      "follows": "Este perfil segue o fluxo de trabalho das configurações básicas; o diagrama mostra o delas.",
+      "failed": "Não foi possível desenhar o diagrama.",
+      "commands": "Não desenhados: os comandos externos (--toggle-transcription, --toggle-post-process), que em repouso iniciam uma gravação do texto e concluem qualquer gravação que esteja visível.",
+      "unregistered": "Caixas cinzentas e tracejadas: este computador não regista estas teclas com as configurações atuais, por isso aqui não fazem nada.",
+      "unheard": {
+        "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
+        "desktop": "No Wayland, o ambiente de trabalho distribui os atalhos: as teclas do diagrama só funcionam depois de as associares nas configurações do ambiente de trabalho."
+      },
+      "pieces": {
+        "heading": "Para todo o fluxo de trabalho, a não ser que uma caixa diga outra coisa:",
+        "text": "Levar peças de texto: {{along}} · Peças de texto depois: {{after}}",
+        "context": "Levar contexto: {{along}} · Contexto depois: {{after}}",
+        "yes": "sim",
+        "no": "não",
+        "after": {
+          "disabled": "desativar",
+          "removed": "remover",
+          "kept": "deixar ativas"
+        }
+      },
+      "drawing": {
+        "title": "Fluxo de trabalho",
+        "corner": "{{key}}: cancelar",
+        "press": "pressionar {{key}}",
+        "release": "soltar {{key}}",
+        "hold": "manter {{key}} pressionado",
+        "otherKey": "pressionar outra tecla",
+        "busy": "A desenhar o diagrama …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "iniciar a gravação do texto",
+        "startTextAhead": "iniciar a gravação do texto antecipadamente",
+        "showText": "mostrar a gravação do texto",
+        "discardText": "descartar a gravação do texto",
+        "discardRecording": "descartar a gravação",
+        "passKey": "deixar a tecla passar",
+        "passBothKeys": "deixar as duas teclas passar",
+        "finishText": "concluir a gravação do texto",
+        "startInstruction": "iniciar a gravação da instrução",
+        "finishInstruction": "concluir a gravação da instrução",
+        "textRuns": "a gravação do texto continua",
+        "instructionRuns": "a gravação da instrução continua",
+        "postProcess": "pós-processar",
+        "postProcessWith": "pós-processar com “{{prompt}}”",
+        "postProcessInstruction": "pós-processar com a instrução",
+        "postProcessInstructionWith": "pós-processar com a instrução e “{{prompt}}”",
+        "withEarlier": "com ditados anteriores",
+        "withoutEarlier": "sem ditados anteriores",
+        "insert": "inserir",
+        "clipboard": "para a área de transferência",
+        "space": "espaço",
+        "paragraph": "parágrafo",
+        "newLine": "nova linha",
+        "typeText": "“{{text}}”",
+        "unknown": "passo desconhecido {{name}}",
+        "textAlong": "com peças de texto",
+        "textNotAlong": "sem peças de texto",
+        "contextAlong": "com contexto",
+        "contextNotAlong": "sem contexto",
+        "textAfter": {
+          "disabled": "desativar as peças de texto",
+          "removed": "remover as peças de texto",
+          "kept": "deixar as peças de texto ativas"
+        },
+        "contextAfter": {
+          "disabled": "desativar o contexto",
+          "removed": "remover o contexto",
+          "kept": "deixar o contexto ativo"
+        }
+      },
+      "picture": {
+        "label": "Diagrama do fluxo de trabalho. O mesmo conteúdo segue em forma de lista.",
+        "smaller": "Menor",
+        "larger": "Maior",
+        "fit": "Ajustar à largura",
+        "percent": "{{percent}} %",
+        "help": "Arrasta ou desloca para mover; Ctrl e a roda, um gesto de pinça, + e − mudam o tamanho; 0 ajusta à largura."
+      },
+      "list": {
+        "title": "Como lista",
+        "caption": "Cada caixa do diagrama: o círculo de onde sai, a sua tecla, o que acontece e para onde leva.",
+        "circle": "Círculo",
+        "key": "Tecla",
+        "does": "O que acontece",
+        "to": "Leva a",
+        "rest": "Repouso (0)",
+        "circleNumber": "círculo {{n}}",
+        "toRest": "de volta ao repouso",
+        "nothing": "nada",
+        "notHere": "(não funciona aqui)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} aparece duas vezes; só a primeira conta.",
+        "unreadable": "{{list}} “{{keys}}” não pode ser lido e fica de fora.",
+        "overlap": "{{keys}} é pressionada junto com {{first}}, que veio primeiro; {{keys}} fica de fora.",
+        "other": "Uma tecla fica de fora do fluxo de trabalho ({{reason}}).",
+        "lists": {
+          "start": "Atalho de início",
+          "hold": "Atalho de segurar",
+          "end": "Atalho de fim",
+          "instruction": "Atalho de instrução"
+        }
+      },
+      "hints": {
+        "other": "O fluxo de trabalho tem um problema que esta versão não sabe nomear ({{code}}).",
+        "key-twice": "Duas caixas do mesmo círculo reagem a {{keys}}.",
+        "release-without-press": "Uma caixa solta {{keys}}, que ali não está pressionada.",
+        "time-where-none-runs": "Uma caixa espera pelo tempo de {{keys}}, que ali não corre.",
+        "no-way-to-rest": "De um círculo nenhum caminho volta ao repouso.",
+        "unreachable": "Um círculo não pode ser alcançado a partir do repouso.",
+        "step-needs": "A um passo de {{keys}} falta o que ele precisa.",
+        "phase-conflict": "Dois caminhos para o mesmo círculo deixam a gravação em estados diferentes.",
+        "recording-left-running": "Uma caixa de {{keys}} volta ao repouso enquanto a gravação ainda decorre.",
+        "exit-twice": "Duas caixas têm o mesmo nome.",
+        "missing-key": "Uma caixa não indica nenhuma tecla.",
+        "unreadable-key": "Uma tecla não pode ser lida.",
+        "unknown-command": "Um comando que esta versão não conhece.",
+        "unknown-event": "Um evento que esta versão não conhece.",
+        "unknown-step": "Um passo de {{keys}} que esta versão não conhece.",
+        "unknown-piece-rule": "Uma regra das peças que esta versão não conhece.",
+        "unknown-prompt": "{{keys}} indica um prompt que já não existe; o ditado é pós-processado sem ele.",
+        "not-on-this-system": "{{keys}} não está registrada neste computador.",
+        "insert-before-post-process": "{{keys}} insere o texto antes de ele ser pós-processado.",
+        "pieces-in-part": "As regras das peças só estão definidas em parte; as de fábrica completam o resto."
+      }
     }
   },
   "footer": {

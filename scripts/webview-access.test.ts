@@ -2,9 +2,11 @@
 //
 // The windows read files of the app's data folder only to play History's
 // recordings (`HistorySettings.tsx`: the recording, or the player's copy in
-// `recording-playback`). The same folder holds the settings file, its
-// backups and the sign-ins' file, with the keys in them: a window that
-// could read those would know every key, whatever the settings it gets say.
+// `recording-playback`) and to draw a workflow in the colours the person
+// chose (`workflow-colors.json`, `src/lib/workflowDiagram/appColours.ts`).
+// The same folder holds the settings file, its backups and the sign-ins'
+// file, with the keys in them: a window that could read those would know
+// every key, whatever the settings it gets say.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -40,14 +42,18 @@ const fsPaths = (): string[] =>
 
 /** The folders of the data folder the windows read from. */
 const READABLE = ["$APPDATA/recordings/", "$APPDATA/recording-playback/"];
+/** The single files of the data folder the windows read, whole names. */
+const READABLE_FILES = ["$APPDATA/workflow-colors.json"];
 
-test("the windows may read the recordings and nothing else of the data folder", () => {
+test("the windows may read the recordings, the workflow's colours and nothing else of the data folder", () => {
   const paths = fsPaths();
   assert.ok(paths.length > 0);
   for (const path of paths) {
     assert.equal(
-      READABLE.some((folder) => path.startsWith(folder)),
+      READABLE.some((folder) => path.startsWith(folder)) ||
+        READABLE_FILES.includes(path),
       true,
+      path,
     );
   }
 });

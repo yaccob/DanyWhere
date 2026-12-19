@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Aktualizace",
     "storage": "Úložiště",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Pracovní postup"
   },
   "manual": {
     "openChapter": "Otevřít příručku: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Odebrat {{pieces}} z: {{collection}}?",
       "moveFailed": "Kousek nebyl přesunut",
       "dragHandle": "Přesunout kousek z {{app}}: přetáhněte ho, nebo použijte šipky nahoru a dolů"
+    },
+    "workflow": {
+      "title": "Pracovní postup",
+      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Jen k prohlížení; zatím tu nelze nic měnit.",
+      "none": "Tento profil už neexistuje.",
+      "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
+      "failed": "Diagram se nepodařilo nakreslit.",
+      "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",
+      "unregistered": "Šedá přerušovaná pole: tento počítač tyto klávesy se současným nastavením neregistruje, takže tu nic nedělají.",
+      "unheard": {
+        "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
+        "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."
+      },
+      "pieces": {
+        "heading": "Pro celý pracovní postup, pokud pole neříká jinak:",
+        "text": "Brát s sebou kousky textu: {{along}} · Kousky textu potom: {{after}}",
+        "context": "Brát s sebou kontext: {{along}} · Kontext potom: {{after}}",
+        "yes": "ano",
+        "no": "ne",
+        "after": {
+          "disabled": "vypnout",
+          "removed": "odebrat",
+          "kept": "nechat aktivní"
+        }
+      },
+      "drawing": {
+        "title": "Pracovní postup",
+        "corner": "{{key}}: zrušit",
+        "press": "stisknout {{key}}",
+        "release": "pustit {{key}}",
+        "hold": "podržet {{key}}",
+        "otherKey": "stisknout jinou klávesu",
+        "busy": "Kreslím diagram …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "spustit nahrávání textu",
+        "startTextAhead": "spustit nahrávání textu předem",
+        "showText": "ukázat nahrávání textu",
+        "discardText": "zahodit nahrávání textu",
+        "discardRecording": "zahodit nahrávání",
+        "passKey": "klávesu propustit",
+        "passBothKeys": "obě klávesy propustit",
+        "finishText": "dokončit nahrávání textu",
+        "startInstruction": "spustit nahrávání pokynu",
+        "finishInstruction": "dokončit nahrávání pokynu",
+        "textRuns": "nahrávání textu běží dál",
+        "instructionRuns": "nahrávání pokynu běží dál",
+        "postProcess": "následně zpracovat",
+        "postProcessWith": "následně zpracovat s „{{prompt}}“",
+        "postProcessInstruction": "následně zpracovat s pokynem",
+        "postProcessInstructionWith": "následně zpracovat s pokynem a „{{prompt}}“",
+        "withEarlier": "s dřívějšími diktáty",
+        "withoutEarlier": "bez dřívějších diktátů",
+        "insert": "vložit",
+        "clipboard": "do schránky",
+        "space": "mezera",
+        "paragraph": "odstavec",
+        "newLine": "nový řádek",
+        "typeText": "„{{text}}“",
+        "unknown": "neznámý krok {{name}}",
+        "textAlong": "s kousky textu",
+        "textNotAlong": "bez kousků textu",
+        "contextAlong": "s kontextem",
+        "contextNotAlong": "bez kontextu",
+        "textAfter": {
+          "disabled": "vypnout kousky textu",
+          "removed": "odebrat kousky textu",
+          "kept": "nechat kousky textu aktivní"
+        },
+        "contextAfter": {
+          "disabled": "vypnout kontext",
+          "removed": "odebrat kontext",
+          "kept": "nechat kontext aktivní"
+        }
+      },
+      "picture": {
+        "label": "Diagram pracovního postupu. Stejný obsah následuje jako seznam.",
+        "smaller": "Menší",
+        "larger": "Větší",
+        "fit": "Přizpůsobit šířce",
+        "percent": "{{percent}} %",
+        "help": "Posun tažením nebo posouváním; Ctrl a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
+      },
+      "list": {
+        "title": "Jako seznam",
+        "caption": "Každé pole diagramu: kruh, ze kterého vychází, jeho klávesa, co se děje a kam vede.",
+        "circle": "Kruh",
+        "key": "Klávesa",
+        "does": "Co se děje",
+        "to": "Vede do",
+        "rest": "Klid (0)",
+        "circleNumber": "kruh {{n}}",
+        "toRest": "zpět do klidu",
+        "nothing": "nic",
+        "notHere": "(tady nefunguje)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} je tu dvakrát; počítá se jen první.",
+        "unreadable": "{{list}} „{{keys}}“ nelze přečíst a vynechává se.",
+        "overlap": "{{keys}} se stiskne společně s {{first}}, které bylo první; {{keys}} se vynechává.",
+        "other": "Klávesa se v pracovním postupu vynechává ({{reason}}).",
+        "lists": {
+          "start": "Spouštěcí zkratka",
+          "hold": "Zkratka pro podržení",
+          "end": "Ukončovací zkratka",
+          "instruction": "Zkratka pro pokyn"
+        }
+      },
+      "hints": {
+        "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
+        "key-twice": "Dvě pole jednoho kruhu reagují na {{keys}}.",
+        "release-without-press": "Pole pouští {{keys}}, která tam není stisknutá.",
+        "time-where-none-runs": "Pole čeká na čas pro {{keys}}, který tam neběží.",
+        "no-way-to-rest": "Z jednoho kruhu nevede žádná cesta zpět do klidu.",
+        "unreachable": "Jeden kruh není z klidu dosažitelný.",
+        "step-needs": "Kroku pro {{keys}} chybí, co potřebuje.",
+        "phase-conflict": "Dvě cesty do jednoho kruhu nechají nahrávání v různých stavech.",
+        "recording-left-running": "Pole pro {{keys}} se vrací do klidu, zatímco nahrávání stále běží.",
+        "exit-twice": "Dvě pole mají stejný název.",
+        "missing-key": "Pole neuvádí žádnou klávesu.",
+        "unreadable-key": "Klávesu nelze přečíst.",
+        "unknown-command": "Příkaz, který tato verze nezná.",
+        "unknown-event": "Událost, kterou tato verze nezná.",
+        "unknown-step": "Krok pro {{keys}}, který tato verze nezná.",
+        "unknown-piece-rule": "Pravidlo pro kousky, které tato verze nezná.",
+        "unknown-prompt": "{{keys}} uvádí prompt, který už neexistuje; diktát se následně zpracuje bez něj.",
+        "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
+        "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
+        "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární."
+      }
     }
   },
   "footer": {

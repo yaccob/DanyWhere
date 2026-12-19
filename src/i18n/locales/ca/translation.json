@@ -85,7 +85,8 @@
     "server": "Servidor",
     "updates": "Actualitzacions",
     "storage": "Emmagatzematge",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "workflow": "Flux de treball"
   },
   "manual": {
     "openChapter": "Obre el manual: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Voleu eliminar {{pieces}} de {{collection}}?",
       "moveFailed": "Peça no moguda",
       "dragHandle": "Mou la peça de {{app}}: arrossegueu-la o feu servir les fletxes amunt i avall"
+    },
+    "workflow": {
+      "title": "Flux de treball",
+      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Només per mirar; aquí encara no es pot canviar res.",
+      "none": "Aquest perfil ja no existeix.",
+      "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
+      "failed": "No s'ha pogut dibuixar el diagrama.",
+      "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
+      "unregistered": "Requadres grisos i discontinus: aquest ordinador no registra aquestes tecles amb la configuració actual, així que aquí no fan res.",
+      "unheard": {
+        "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
+        "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."
+      },
+      "pieces": {
+        "heading": "Per a tot el flux de treball, tret que un requadre digui una altra cosa:",
+        "text": "Portar peces de text: {{along}} · Peces de text després: {{after}}",
+        "context": "Portar el context: {{along}} · Context després: {{after}}",
+        "yes": "sí",
+        "no": "no",
+        "after": {
+          "disabled": "desactiva",
+          "removed": "elimina",
+          "kept": "deixa actives"
+        }
+      },
+      "drawing": {
+        "title": "Flux de treball",
+        "corner": "{{key}}: cancel·la",
+        "press": "prem {{key}}",
+        "release": "deixa anar {{key}}",
+        "hold": "mantén premut {{key}}",
+        "otherKey": "prem una altra tecla",
+        "busy": "Dibuixant el diagrama …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "inicia l'enregistrament del text",
+        "startTextAhead": "inicia l'enregistrament del text per endavant",
+        "showText": "mostra l'enregistrament del text",
+        "discardText": "descarta l'enregistrament del text",
+        "discardRecording": "descarta l'enregistrament",
+        "passKey": "deixa passar la tecla",
+        "passBothKeys": "deixa passar les dues tecles",
+        "finishText": "completa l'enregistrament del text",
+        "startInstruction": "inicia l'enregistrament de la instrucció",
+        "finishInstruction": "completa l'enregistrament de la instrucció",
+        "textRuns": "l'enregistrament del text continua",
+        "instructionRuns": "l'enregistrament de la instrucció continua",
+        "postProcess": "postprocessa",
+        "postProcessWith": "postprocessa amb «{{prompt}}»",
+        "postProcessInstruction": "postprocessa amb la instrucció",
+        "postProcessInstructionWith": "postprocessa amb la instrucció i «{{prompt}}»",
+        "withEarlier": "amb dictats anteriors",
+        "withoutEarlier": "sense dictats anteriors",
+        "insert": "insereix",
+        "clipboard": "al porta-retalls",
+        "space": "espai",
+        "paragraph": "paràgraf",
+        "newLine": "línia nova",
+        "typeText": "«{{text}}»",
+        "unknown": "pas desconegut {{name}}",
+        "textAlong": "amb peces de text",
+        "textNotAlong": "sense peces de text",
+        "contextAlong": "amb context",
+        "contextNotAlong": "sense context",
+        "textAfter": {
+          "disabled": "desactiva les peces de text",
+          "removed": "elimina les peces de text",
+          "kept": "deixa actives les peces de text"
+        },
+        "contextAfter": {
+          "disabled": "desactiva el context",
+          "removed": "elimina el context",
+          "kept": "deixa actiu el context"
+        }
+      },
+      "picture": {
+        "label": "Diagrama del flux de treball. El mateix contingut segueix com a llista.",
+        "smaller": "Més petit",
+        "larger": "Més gran",
+        "fit": "Ajusta a l'amplada",
+        "percent": "{{percent}} %",
+        "help": "Arrossega o desplaça per moure't; Ctrl i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
+      },
+      "list": {
+        "title": "Com a llista",
+        "caption": "Cada requadre del diagrama: el cercle del qual surt, la seva tecla, què passa i on porta.",
+        "circle": "Cercle",
+        "key": "Tecla",
+        "does": "Què passa",
+        "to": "Porta a",
+        "rest": "Repòs (0)",
+        "circleNumber": "cercle {{n}}",
+        "toRest": "de tornada al repòs",
+        "nothing": "res",
+        "notHere": "(aquí no funciona)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} hi és dues vegades; només compta la primera.",
+        "unreadable": "{{list}} «{{keys}}» no es pot llegir i s'omet.",
+        "overlap": "{{keys}} es prem alhora que {{first}}, que va primer; {{keys}} s'omet.",
+        "other": "S'omet una tecla del flux de treball ({{reason}}).",
+        "lists": {
+          "start": "Drecera d'inici",
+          "hold": "Drecera de pulsació llarga",
+          "end": "Drecera de final",
+          "instruction": "Drecera d'instrucció"
+        }
+      },
+      "hints": {
+        "other": "El flux de treball té un problema que aquesta versió no sap anomenar ({{code}}).",
+        "key-twice": "Dos requadres d'un mateix cercle reaccionen a {{keys}}.",
+        "release-without-press": "Un requadre deixa anar {{keys}}, que allà no està premuda.",
+        "time-where-none-runs": "Un requadre espera el temps de {{keys}}, que allà no corre.",
+        "no-way-to-rest": "Des d'un cercle cap camí no torna al repòs.",
+        "unreachable": "Un cercle no es pot assolir des del repòs.",
+        "step-needs": "A un pas de {{keys}} li falta el que necessita.",
+        "phase-conflict": "Dos camins cap a un mateix cercle deixen l'enregistrament en estats diferents.",
+        "recording-left-running": "Un requadre de {{keys}} torna al repòs mentre l'enregistrament encara va.",
+        "exit-twice": "Dos requadres tenen el mateix nom.",
+        "missing-key": "Un requadre no indica cap tecla.",
+        "unreadable-key": "Una tecla no es pot llegir.",
+        "unknown-command": "Una ordre que aquesta versió no coneix.",
+        "unknown-event": "Un esdeveniment que aquesta versió no coneix.",
+        "unknown-step": "Un pas de {{keys}} que aquesta versió no coneix.",
+        "unknown-piece-rule": "Una regla de les peces que aquesta versió no coneix.",
+        "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
+        "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
+        "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
+        "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta."
+      }
     }
   },
   "footer": {

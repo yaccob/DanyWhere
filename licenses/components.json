@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "56c0f5258adcac04b21cde93b4edfee438891841ac35fb0a433f61457eacc5c5"
+    "sha256": "ebb4a13f545b7195880da8d99191ad93fc88b37dd4cb6e0c36af7cc0eacd36d5"
   },
   "cargo": {
     "targets": [
@@ -3070,6 +3070,11 @@
       "name": "devlop",
       "version": "1.1.0",
       "license": "MIT"
+    },
+    {
+      "name": "elkjs",
+      "version": "0.12.2",
+      "license": "EPL-2.0 OR GPL-3.0-or-later"
     },
     {
       "name": "estree-util-is-identifier-name",

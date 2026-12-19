@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Updates",
     "storage": "Speicher",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Workflow"
   },
   "manual": {
     "openChapter": "Handbuch öffnen: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "{{pieces}} aus {{collection}} entfernen?",
       "moveFailed": "Baustein nicht verschoben",
       "dragHandle": "Baustein aus {{app}} verschieben: ziehen, oder mit den Pfeiltasten nach oben und unten"
+    },
+    "workflow": {
+      "title": "Workflow",
+      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Nur zum Ansehen; ändern lässt sich hier noch nichts.",
+      "none": "Dieses Profil gibt es nicht mehr.",
+      "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
+      "failed": "Das Diagramm ließ sich nicht zeichnen.",
+      "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
+      "unregistered": "Graue, gestrichelte Kästen: Diese Tasten meldet dieser Computer mit den jetzigen Einstellungen nicht an, hier bewirken sie nichts.",
+      "unheard": {
+        "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
+        "desktop": "Unter Wayland vergibt der Desktop die Tastenkürzel: Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst."
+      },
+      "pieces": {
+        "heading": "Für den ganzen Workflow, wo ein Kasten nichts anderes sagt:",
+        "text": "Textbausteine mitnehmen: {{along}} · Textbausteine danach: {{after}}",
+        "context": "Kontext mitnehmen: {{along}} · Kontext danach: {{after}}",
+        "yes": "ja",
+        "no": "nein",
+        "after": {
+          "disabled": "deaktivieren",
+          "removed": "löschen",
+          "kept": "aktiv lassen"
+        }
+      },
+      "drawing": {
+        "title": "Workflow",
+        "corner": "{{key}}: abbrechen",
+        "press": "{{key}} drücken",
+        "release": "{{key}} loslassen",
+        "hold": "{{key}} festhalten",
+        "otherKey": "andere Taste drücken",
+        "busy": "Das Diagramm wird gezeichnet …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "Textaufnahme starten",
+        "startTextAhead": "Textaufnahme vorab starten",
+        "showText": "Textaufnahme zeigen",
+        "discardText": "Textaufnahme verwerfen",
+        "discardRecording": "Aufnahme verwerfen",
+        "passKey": "Taste durchlassen",
+        "passBothKeys": "beide Tasten durchlassen",
+        "finishText": "Textaufnahme abschließen",
+        "startInstruction": "Anweisungsaufnahme starten",
+        "finishInstruction": "Anweisungsaufnahme abschließen",
+        "textRuns": "Textaufnahme läuft weiter",
+        "instructionRuns": "Anweisungsaufnahme läuft weiter",
+        "postProcess": "nachbearbeiten",
+        "postProcessWith": "nachbearbeiten mit „{{prompt}}“",
+        "postProcessInstruction": "mit der Anweisung nachbearbeiten",
+        "postProcessInstructionWith": "mit der Anweisung und „{{prompt}}“ nachbearbeiten",
+        "withEarlier": "mit früheren Diktaten",
+        "withoutEarlier": "ohne frühere Diktate",
+        "insert": "einfügen",
+        "clipboard": "in die Zwischenablage",
+        "space": "Leerzeichen",
+        "paragraph": "Absatz",
+        "newLine": "neue Zeile",
+        "typeText": "„{{text}}“",
+        "unknown": "unbekannter Schritt {{name}}",
+        "textAlong": "mit Textbausteinen",
+        "textNotAlong": "ohne Textbausteine",
+        "contextAlong": "mit Kontext",
+        "contextNotAlong": "ohne Kontext",
+        "textAfter": {
+          "disabled": "Textbausteine deaktivieren",
+          "removed": "Textbausteine löschen",
+          "kept": "Textbausteine aktiv lassen"
+        },
+        "contextAfter": {
+          "disabled": "Kontext deaktivieren",
+          "removed": "Kontext löschen",
+          "kept": "Kontext aktiv lassen"
+        }
+      },
+      "picture": {
+        "label": "Diagramm des Workflows. Derselbe Inhalt folgt als Liste.",
+        "smaller": "Kleiner",
+        "larger": "Größer",
+        "fit": "Auf Breite",
+        "percent": "{{percent}} %",
+        "help": "Ziehen oder scrollen verschiebt; Strg und das Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
+      },
+      "list": {
+        "title": "Als Liste",
+        "caption": "Jeder Kasten des Diagramms: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt.",
+        "circle": "Kreis",
+        "key": "Taste",
+        "does": "Was geschieht",
+        "to": "Führt zu",
+        "rest": "Ruhe (0)",
+        "circleNumber": "Kreis {{n}}",
+        "toRest": "zurück in die Ruhe",
+        "nothing": "nichts",
+        "notHere": "(geht hier nicht)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} steht zweimal da; nur das erste zählt.",
+        "unreadable": "{{list}} „{{keys}}“ lässt sich nicht lesen und bleibt weg.",
+        "overlap": "{{keys}} wird zusammen mit {{first}} gedrückt, das zuerst kam; {{keys}} bleibt weg.",
+        "other": "Eine Taste bleibt aus dem Workflow weg ({{reason}}).",
+        "lists": {
+          "start": "Starttaste",
+          "hold": "Haltetaste",
+          "end": "Endtaste",
+          "instruction": "Anweisungstaste"
+        }
+      },
+      "hints": {
+        "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
+        "key-twice": "Zwei Kästen eines Kreises reagieren auf {{keys}}.",
+        "release-without-press": "Ein Kasten lässt {{keys}} los, das dort nicht gedrückt ist.",
+        "time-where-none-runs": "Ein Kasten wartet auf die Zeit von {{keys}}, die dort nicht läuft.",
+        "no-way-to-rest": "Von einem Kreis führt kein Weg zurück in die Ruhe.",
+        "unreachable": "Ein Kreis ist von der Ruhe aus nicht zu erreichen.",
+        "step-needs": "Einem Schritt von {{keys}} fehlt, was er braucht.",
+        "phase-conflict": "Zwei Wege in einen Kreis lassen die Aufnahme in verschiedenem Zustand.",
+        "recording-left-running": "Ein Kasten von {{keys}} führt in die Ruhe, während die Aufnahme noch läuft.",
+        "exit-twice": "Zwei Kästen haben denselben Namen.",
+        "missing-key": "Ein Kasten nennt keine Taste.",
+        "unreadable-key": "Eine Taste lässt sich nicht lesen.",
+        "unknown-command": "Ein Befehl, den diese Version nicht kennt.",
+        "unknown-event": "Ein Ereignis, das diese Version nicht kennt.",
+        "unknown-step": "Ein Schritt von {{keys}}, den diese Version nicht kennt.",
+        "unknown-piece-rule": "Eine Regel für die Bausteine, die diese Version nicht kennt.",
+        "unknown-prompt": "{{keys}} nennt einen Prompt, den es nicht mehr gibt; das Diktat wird ohne ihn nachbearbeitet.",
+        "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
+        "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
+        "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen."
+      }
     }
   },
   "footer": {

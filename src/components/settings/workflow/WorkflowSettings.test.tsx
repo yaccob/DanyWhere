@@ -1,0 +1,586 @@
+// DanyWhere: the page "Workflow" draws what the program says of a layer's
+// keys (`get_workflow_view`), only to look at. The views are the program's
+// own (`testdata/views.json`, written by the core's test
+// `the_views_the_window_draws_are_the_programs`): the user's keys, the
+// factory's keys of each system, a hold key Windows doesn't register, one
+// single start key, and every layer of every kept settings file.
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import type { WorkflowView } from "@/bindings";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { BULLET, DARK, LIGHT } from "@/lib/workflowDiagram/draw";
+import { drawView } from "@/lib/workflowDiagram/drawView";
+import { mergedGraph } from "@/lib/workflowDiagram/draw";
+import { drawWords, graphOf, keyNames } from "@/lib/workflowDiagram/fromView";
+import { binding, settingsWith } from "@/test/fixtures";
+import { mockCommand, callsOf } from "@/test/bindings-mock";
+import { press, renderPage } from "@/test/render";
+import { switchTestLanguage } from "@/test/i18n";
+import i18n from "@/i18n";
+import { rawTextIn } from "@/test/visible";
+import { WorkflowSettings } from "./WorkflowSettings";
+import stored from "./testdata/views.json";
+
+type Stored = Record<
+  string,
+  WorkflowView | { same_as: string; follows_defaults: boolean }
+>;
+const VIEWS = stored as unknown as Stored;
+
+/** The program's view `name`, as the core's test wrote it. */
+const viewOf = (name: string): WorkflowView => {
+  const kept = VIEWS[name];
+  if ("same_as" in kept)
+    return { ...viewOf(kept.same_as), follows_defaults: kept.follows_defaults };
+  return structuredClone(kept);
+};
+
+/** The settings file of the newest version, `file-<version>`: its name
+ * follows the release the settings model last changed in. */
+const NEWEST_FILE = Object.keys(VIEWS)
+  .filter((name) => name.startsWith("file-") && name.endsWith("-defaults"))
+  .map((name) => name.slice("file-".length, -"-defaults".length))
+  .sort((a, b) => {
+    const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+    for (let i = 0; i < Math.max(x.length, y.length); i++)
+      if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+    return 0;
+  })
+  .map((version) => `file-${version}`)
+  .reverse()[0];
+
+// ELK lays a large picture out in a second or two under happy-dom.
+setDefaultTimeout(30_000);
+
+const WORK = "profile_1795300000001";
+const settings = settingsWith({ profiles: [{ id: WORK, name: "Work" }] });
+
+const show = async (view: WorkflowView | null, scope = DEFAULTS_SCOPE) => {
+  cleanup();
+  mockCommand("getWorkflowView", async () => view);
+  await renderPage(<WorkflowSettings />, { settings, scope });
+  if (view)
+    await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
+};
+
+const pictureSvg = () =>
+  screen.getByTestId("workflow-picture").querySelector("svg")!;
+
+/** Whether some box draws these steps one under the other, each after its
+ * bullet, as the drawer draws a box's steps line by line. */
+const boxHasLines = (lines: string[]) => {
+  const texts = [...pictureSvg().querySelectorAll("text")].map(
+    (text) => text.textContent ?? "",
+  );
+  const bulleted = lines.map((line) => BULLET + line);
+  return texts.some((_, at) =>
+    bulleted.every((line, k) => texts[at + k] === line),
+  );
+};
+
+const notes = () => screen.getByTestId("workflow-notes").textContent ?? "";
+
+afterEach(() => {
+  delete document.documentElement.dataset.theme;
+});
+
+describe("the page Workflow", () => {
+  test("asks the program for its layer's view and draws it", async () => {
+    await show(viewOf("factory-macos"), { kind: "profile", id: WORK });
+    expect(callsOf("getWorkflowView")).toEqual([
+      [{ kind: "profile", id: WORK }],
+    ]);
+    const svg = pictureSvg();
+    expect(svg.querySelectorAll("circle").length > 3).toBe(true);
+    expect(svg.textContent).toContain("Workflow");
+    expect(svg.textContent).toContain("press ⌃ Space");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says once for the whole workflow what becomes of the pieces", async () => {
+    await show(viewOf("factory-macos"));
+    const pieces = screen.getByTestId("workflow-pieces").textContent;
+    expect(pieces).toContain(
+      "Take text pieces along: yes · Text pieces afterwards: disable",
+    );
+    expect(pieces).toContain(
+      "Take context along: yes · Context afterwards: leave active",
+    );
+    // No box speaks of the pieces where no key differs.
+    expect(pictureSvg().textContent).not.toContain("text pieces");
+  });
+
+  test("in a box says only where its key differs from the workflow's pieces", async () => {
+    const view = viewOf("factory-macos");
+    const ending = view.diagram.transitions.find((t) =>
+      t.steps.some((s) => s.action === "insert"),
+    )!;
+    view.exit_pieces = [
+      {
+        exit: ending.exit!,
+        pieces: {
+          text: { along: false, after: "disabled" },
+          context: { along: true, after: "kept" },
+        },
+      },
+    ];
+    await show(view);
+    expect(boxHasLines(["insert", "space", "without text pieces"])).toBe(true);
+  });
+
+  test("a box names only what happens, as the approved drawing does", async () => {
+    await show(viewOf("users-keys"));
+    const text = pictureSvg().textContent ?? "";
+    expect(
+      boxHasLines([
+        "finish instruction recording",
+        "post-process with the instruction",
+        "insert",
+        "Enter",
+      ]),
+    ).toBe(true);
+    expect(
+      boxHasLines(["finish text recording", "start instruction recording"]),
+    ).toBe(true);
+    expect(text).toContain("start text recording ahead");
+    for (const step of ["recognize", "history", "stop"])
+      expect(text).not.toContain(step);
+  });
+
+  test('a hold time names the keys pressed and "hold", in every language\'s words', async () => {
+    await switchTestLanguage("de");
+    await show(viewOf("users-keys"));
+    const german = pictureSvg().textContent ?? "";
+    expect(german).toContain("⌃ Leertaste festhalten");
+    expect(german).toContain("⇥ festhalten");
+    expect(german).not.toContain("abgelaufen");
+    await switchTestLanguage("en");
+    await show(viewOf("users-keys"));
+    expect(pictureSvg().textContent ?? "").toContain("hold ⌃ Space");
+  });
+
+  test("a profile that follows the defaults says so and shows theirs", async () => {
+    await show(viewOf(`${NEWEST_FILE}-profile_1795300000002`), {
+      kind: "profile",
+      id: WORK,
+    });
+    expect(screen.getByTestId("workflow-follows").textContent).toBe(
+      "This profile follows the workflow of the defaults; the diagram shows theirs.",
+    );
+    await show(viewOf(`${NEWEST_FILE}-defaults`));
+    expect(screen.queryByTestId("workflow-follows") === null).toBe(true);
+  });
+
+  test("a key this computer doesn't register is grey and dashed, and said", async () => {
+    const view = viewOf("windows-unregistered-f8");
+    expect(view.unregistered.length > 0).toBe(true);
+    await show(view);
+    expect(pictureSvg().innerHTML).toContain('stroke-dasharray="4 3"');
+    expect(notes()).toContain("Grey, dashed boxes");
+    await press(screen.getByText("As a List"));
+    const list = screen.getByTestId("workflow-list");
+    expect(within(list).getAllByText("(doesn't work here)").length > 0).toBe(
+      true,
+    );
+  });
+
+  test("where no key is heard it says why", async () => {
+    const view = viewOf("factory-linux");
+    view.keys_unheard = "desktop";
+    await show(view);
+    expect(notes()).toContain("On Wayland the desktop hands out the shortcuts");
+    expect(notes()).not.toContain("Grey, dashed boxes");
+    view.keys_unheard = "no_library";
+    await show(view);
+    expect(notes()).toContain("Keyboard Implementation is set to None");
+  });
+
+  test("what the lists leave out and the checks' hints stand under the picture", async () => {
+    const view = viewOf("factory-macos");
+    view.left_out = [
+      { kind: "twice", list: "end", keys: "shift+return" },
+      { kind: "unreadable", list: "hold", keys: "ctrl+nonsense" },
+      { kind: "overlap", first: "ctrl+space", keys: "ctrl_left+space" },
+    ];
+    view.hints = [
+      {
+        code: "unknown-prompt",
+        error: false,
+        exit: "x3",
+        keys: "ctrl+return",
+        command: null,
+      },
+    ];
+    await show(view);
+    expect(notes()).toContain(
+      "End shortcut ⇧↩ is there twice; only the first counts.",
+    );
+    expect(notes()).toContain(
+      "Hold shortcut “ctrl+nonsense” can't be read and is left out.",
+    );
+    expect(notes()).toContain(
+      "Left ⌃ Space is pressed together with ⌃ Space, which came first",
+    );
+    expect(notes()).toContain(
+      "⌃↩ names a prompt that's no longer there; the dictation post-processes without it.",
+    );
+    expect(notes()).toContain("Not drawn: the commands from outside");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the whole app's keys beside the picture, never in its corner", async () => {
+    cleanup();
+    mockCommand("getWorkflowView", async () => viewOf("factory-macos"));
+    mockCommand("getSelectionOnRequest", async () => true);
+    await renderPage(<WorkflowSettings />, {
+      settings: settingsWith({
+        profiles: [{ id: WORK, name: "Work" }],
+        app: {
+          bindings: {
+            add_collected_context: binding(
+              "add_collected_context",
+              "ctrl+shift+c",
+            ),
+            copy_last_transcript: binding("copy_last_transcript", ""),
+          },
+        },
+      }),
+      scope: DEFAULTS_SCOPE,
+    });
+    await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
+    const appKeys =
+      screen.queryByTestId("workflow-app-keys")?.textContent ?? "";
+    expect(appKeys).toContain("Shortcuts for the Whole App");
+    expect(appKeys).toContain("⌃⇧C: Add to Context");
+    // A shortcut without keys isn't listed.
+    expect(appKeys).not.toContain("End Without Inserting");
+    // The corner keeps cancelling alone.
+    const corner = pictureSvg().textContent ?? "";
+    expect(corner).toContain("esc: cancel");
+    expect(corner).not.toContain("⌃⇧C");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a command's hint names the command as typed, never its id", async () => {
+    const view = viewOf("factory-macos");
+    view.hints = [
+      {
+        code: "unknown-prompt",
+        error: false,
+        exit: "x5",
+        keys: null,
+        command: "toggle_post_process",
+      },
+      {
+        code: "unknown-prompt",
+        error: false,
+        exit: "x6",
+        keys: null,
+        command: "toggle",
+      },
+    ];
+    await show(view);
+    expect(notes()).toContain(
+      "--toggle-post-process names a prompt that's no longer there",
+    );
+    expect(notes()).toContain(
+      "--toggle-transcription names a prompt that's no longer there",
+    );
+    expect(notes().toLowerCase().includes("toggle_post_process")).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the same content as a list: circle, key, what happens, where it leads", async () => {
+    await show(viewOf("factory-macos"));
+    await press(screen.getByText("As a List"));
+    const rows = within(screen.getByTestId("workflow-list")).getAllByRole(
+      "row",
+    );
+    expect(rows.length > 2).toBe(true);
+    const first = rows[1].textContent ?? "";
+    expect(first).toContain("Rest (0)");
+    expect(first).toContain("start text recording");
+    expect(first).toContain("circle 1");
+    expect(
+      rows.some((row) => (row.textContent ?? "").includes("back to rest")),
+    ).toBe(true);
+    expect(
+      screen.getByTestId("workflow-picture").getAttribute("aria-label"),
+    ).toBe("Diagram of the workflow. The same content follows as a list.");
+  });
+
+  test("a profile that isn't there any more says so", async () => {
+    mockCommand("getWorkflowView", async () => null);
+    await renderPage(<WorkflowSettings />, {
+      settings,
+      scope: { kind: "profile", id: WORK },
+    });
+    await screen.findByText("This profile isn't there any more.");
+  });
+
+  test("dark draws the same picture in the dark colours", async () => {
+    document.documentElement.dataset.theme = "dark";
+    await show(viewOf("one-start-key"));
+    const html = pictureSvg().outerHTML;
+    expect(html).toContain(`fill="${DARK.background}"`);
+    expect(html).not.toContain(`fill="${LIGHT.circleFill}"`);
+  });
+
+  test("German and Hebrew words come from the locale files", async () => {
+    await switchTestLanguage("de");
+    await show(viewOf("factory-macos"));
+    const german = pictureSvg().textContent ?? "";
+    expect(german).toContain("⌃ Leertaste drücken");
+    expect(german).toContain("Textaufnahme starten");
+    await switchTestLanguage("he");
+    await show(viewOf("factory-macos"));
+    const hebrew = pictureSvg().textContent ?? "";
+    expect(hebrew).toContain(i18n.t("settings.workflow.steps.startText"));
+    expect(i18n.t("settings.workflow.steps.startText")).not.toBe(
+      "start text recording",
+    );
+  });
+});
+
+/** The boxes of `name`'s picture with their lines, in `lang`'s words. */
+const linedBoxes = (name: string, lang = "en", os: "macos" = "macos") => {
+  const t = i18n.getFixedT(lang);
+  const view = viewOf(name);
+  const merged = mergedGraph(
+    graphOf(view, os, t),
+    keyNames(os, t),
+    drawWords(view, os, t),
+  );
+  return merged.boxes.map((box) => {
+    const lines = (box as { steps?: string[] }).steps;
+    return {
+      on: box.on,
+      to: box.to,
+      actions: (JSON.parse(box.sig) as { action: string }[][])[0].map(
+        (step) => step.action,
+      ),
+      lines: lines ?? [],
+      text: box.text,
+    };
+  });
+};
+
+describe("the words of a box: text recording and instruction recording", () => {
+  test("a box gives every step a line of its own and swallows none", () => {
+    // The circles where a tap-through hold key is down and the recording
+    // runs ahead: another of rest's keys discards it, lets the held key
+    // through and does what it does at rest: three for each of the five
+    // circles in the user's keys.
+    const boxes = linedBoxes("users-keys").filter(
+      (box) =>
+        box.actions.includes("discard_recording") &&
+        (box.actions.includes("start_recording") ||
+          box.actions.includes("start_secret")),
+    );
+    expect(boxes.length).toBe(15);
+    for (const box of boxes) {
+      const start = box.actions.includes("start_secret")
+        ? "start text recording ahead"
+        : "start text recording";
+      expect(box.lines).toEqual([
+        "discard text recording",
+        "let the key through",
+        start,
+      ]);
+      expect(box.text).toBe(
+        `discard text recording, let the key through, ${start}`,
+      );
+    }
+  });
+
+  test("the way to the instruction finishes the text recording and starts the instruction recording", () => {
+    const boxes = linedBoxes("users-keys").filter((box) =>
+      box.actions.includes("start_instruction"),
+    );
+    expect(boxes.length > 0).toBe(true);
+    for (const box of boxes)
+      expect(box.lines).toEqual([
+        "finish text recording",
+        "start instruction recording",
+      ]);
+  });
+
+  test("every end finishes its recording first, the text's or the instruction's", () => {
+    for (const name of ["users-keys", "factory-macos", "factory-linux"]) {
+      const ends = linedBoxes(name).filter(
+        (box) => box.to === null && box.actions.includes("stop_recording"),
+      );
+      expect([name, ends.length > 0]).toEqual([name, true]);
+      for (const box of ends) {
+        const instruction = box.actions.includes(
+          "post_process_with_instruction",
+        );
+        expect([
+          name,
+          ["finish text recording", "finish instruction recording"].includes(
+            box.lines[0],
+          ),
+        ]).toEqual([name, true]);
+        if (instruction)
+          expect(box.lines.slice(0, 2)).toEqual([
+            "finish instruction recording",
+            "post-process with the instruction",
+          ]);
+      }
+    }
+    const users = linedBoxes("users-keys").filter((box) => box.to === null);
+    expect(
+      users.some((box) => box.lines[0] === "finish instruction recording"),
+    ).toBe(true);
+    expect(users.some((box) => box.lines[0] === "finish text recording")).toBe(
+      true,
+    );
+    // Recognizing and History happen at every end and stand in no box.
+    for (const box of users)
+      expect(box.lines.join(" ")).not.toMatch(/recogni|history/i);
+  });
+
+  test("a tap that locks the recording says it keeps running", () => {
+    const users = linedBoxes("users-keys");
+    expect(
+      users.some(
+        (box) =>
+          box.on === "release" &&
+          box.lines.join() === "text recording keeps running",
+      ),
+    ).toBe(true);
+    expect(
+      users.some(
+        (box) =>
+          box.on === "release" &&
+          box.lines.join() === "instruction recording keeps running",
+      ),
+    ).toBe(true);
+    // The factory's one combination starts and holds: a tap locks.
+    expect(
+      linedBoxes("factory-macos").some(
+        (box) => box.lines.join() === "text recording keeps running",
+      ),
+    ).toBe(true);
+    // A hold time that runs out says nothing.
+    for (const box of users.filter((box) => box.on === "time"))
+      expect(box.lines.every((line) => line === "show text recording")).toBe(
+        true,
+      );
+  });
+
+  test("the start ahead and its showing, a discard alone", () => {
+    const users = linedBoxes("users-keys");
+    const ahead = users.filter((box) => box.actions.join() === "start_secret");
+    expect(ahead.length > 0).toBe(true);
+    for (const box of ahead)
+      expect(box.lines).toEqual(["start text recording ahead"]);
+    const shown = users.filter(
+      (box) => box.actions.join() === "reveal_recording",
+    );
+    expect(shown.length > 0).toBe(true);
+    for (const box of shown) expect(box.lines).toEqual(["show text recording"]);
+    const both = users.filter(
+      (box) => box.actions.join() === "discard_recording,pass_key,pass_key",
+    );
+    expect(both.length > 0).toBe(true);
+    for (const box of both)
+      expect(box.lines).toEqual([
+        "discard text recording",
+        "let both keys through",
+      ]);
+  });
+
+  test("German says Textaufnahme and Anweisungsaufnahme, never Mikrofon", () => {
+    const lines = linedBoxes("users-keys", "de").flatMap((box) => box.lines);
+    for (const word of [
+      "Textaufnahme starten",
+      "Textaufnahme vorab starten",
+      "Textaufnahme zeigen",
+      "Textaufnahme verwerfen",
+      "Textaufnahme abschließen",
+      "Anweisungsaufnahme starten",
+      "Anweisungsaufnahme abschließen",
+      "Textaufnahme läuft weiter",
+      "Anweisungsaufnahme läuft weiter",
+      "mit der Anweisung nachbearbeiten",
+    ])
+      expect([word, lines.includes(word)]).toEqual([word, true]);
+    expect(lines.some((line) => line.includes("Mikrofon"))).toBe(false);
+  });
+});
+
+describe("the picture in a small window", () => {
+  test("fits the width at first, grows and shrinks with its buttons and keys", async () => {
+    await show(viewOf("users-keys"));
+    const frame = screen.getByTestId("workflow-picture");
+    const inner = frame.firstElementChild as HTMLElement;
+    const width = () => parseFloat(inner.style.width);
+    const first = width();
+    await press(screen.getByRole("button", { name: "Larger" }));
+    expect(width() > first).toBe(true);
+    await press(screen.getByRole("button", { name: "Smaller" }));
+    await press(screen.getByRole("button", { name: "Smaller" }));
+    expect(width() < first).toBe(true);
+    await act(async () => {
+      frame.focus();
+      frame.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "0", bubbles: true }),
+      );
+    });
+    expect(width()).toBe(first);
+    await act(async () => {
+      frame.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "+", bubbles: true }),
+      );
+    });
+    expect(width() > first).toBe(true);
+    // It stays a picture of lines and letters, sharp at every size.
+    expect(inner.querySelector("svg")?.getAttribute("viewBox")).toBeTruthy();
+  });
+});
+
+describe("every layer of every kept settings file", () => {
+  test("draws without a problem", async () => {
+    const t = i18n.getFixedT("en");
+    const names = Object.keys(VIEWS).filter((name) => name.startsWith("file-"));
+    expect(names.length >= 27).toBe(true);
+    for (const name of names) {
+      const view = viewOf(name);
+      const drawn = await drawView(view, "macos", t);
+      expect([name, drawn.problems]).toEqual([name, []]);
+      expect([name, drawn.boxes.length > 0]).toEqual([name, true]);
+      expect([name, view.hints.filter((h) => h.error)]).toEqual([name, []]);
+    }
+  }, 120_000);
+
+  test("no two boxes of one circle carry the same words for their key", () => {
+    for (const lang of ["en", "de"]) {
+      const t = i18n.getFixedT(lang);
+      for (const name of Object.keys(VIEWS))
+        for (const os of ["macos", "windows", "linux"] as const) {
+          const view = viewOf(name);
+          const merged = mergedGraph(
+            graphOf(view, os, t),
+            keyNames(os, t),
+            drawWords(view, os, t),
+          );
+          const alike: string[] = [];
+          const seen = new Map<string, string>();
+          for (const box of merged.boxes) {
+            const words = `${box.from}: ${box.event}`;
+            const what = `${box.on} ${box.key} ${box.other}`;
+            if (seen.has(words) && seen.get(words) !== what)
+              alike.push(`${words} (${seen.get(words)} / ${what})`);
+            seen.set(words, what);
+          }
+          expect([lang, name, os, alike]).toEqual([lang, name, os, []]);
+        }
+    }
+  });
+
+  test("waits for the drawing", async () => {
+    await show(viewOf("factory-windows"));
+    await waitFor(() => expect(pictureSvg()).toBeTruthy());
+  });
+});

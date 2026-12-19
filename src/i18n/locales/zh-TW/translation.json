@@ -85,7 +85,8 @@
     "server": "伺服器",
     "updates": "更新",
     "storage": "儲存空間",
-    "profile": "設定檔"
+    "profile": "設定檔",
+    "workflow": "工作流程"
   },
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "要從{{collection}}移除 {{pieces}} 嗎？",
       "moveFailed": "片段未移動",
       "dragHandle": "移動來自 {{app}} 的片段：拖曳它，或使用上下方向鍵"
+    },
+    "workflow": {
+      "title": "工作流程",
+      "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。僅供檢視，這裡暫時還不能更改。",
+      "none": "此設定檔已不存在。",
+      "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
+      "failed": "無法繪製圖表。",
+      "commands": "未繪製：來自外部的指令（--toggle-transcription、--toggle-post-process），它們會在閒置時開始文字錄音，並完成任何正在顯示的錄音。",
+      "unregistered": "灰色虛線方框：在目前設定下，這台電腦不會註冊這些按鍵，因此在這裡它們不起作用。",
+      "unheard": {
+        "no_library": "鍵盤實作設為「無」：DanyWhere 不註冊任何按鍵，因此圖中的按鍵在這裡不起作用；來自外部的指令可以開始並完成文字錄音。",
+        "desktop": "在 Wayland 上，快捷鍵由桌面分配：圖中的按鍵只有在你於桌面設定中綁定後才會生效。"
+      },
+      "pieces": {
+        "heading": "適用於整個工作流程，除非方框另有說明：",
+        "text": "攜帶文字片段：{{along}} · 之後的文字片段：{{after}}",
+        "context": "攜帶上下文：{{along}} · 之後的上下文：{{after}}",
+        "yes": "是",
+        "no": "否",
+        "after": {
+          "disabled": "停用",
+          "removed": "移除",
+          "kept": "保持啟用"
+        }
+      },
+      "drawing": {
+        "title": "工作流程",
+        "corner": "{{key}}：取消",
+        "press": "按下 {{key}}",
+        "release": "放開 {{key}}",
+        "hold": "按住 {{key}}",
+        "otherKey": "按下另一個鍵",
+        "busy": "正在繪製圖表 …"
+      },
+      "steps": {
+        "separator": "、",
+        "startText": "開始文字錄音",
+        "startTextAhead": "預先開始文字錄音",
+        "showText": "顯示文字錄音",
+        "discardText": "捨棄文字錄音",
+        "discardRecording": "捨棄錄音",
+        "passKey": "放行該按鍵",
+        "passBothKeys": "放行兩個按鍵",
+        "finishText": "完成文字錄音",
+        "startInstruction": "開始指令錄音",
+        "finishInstruction": "完成指令錄音",
+        "textRuns": "文字錄音繼續",
+        "instructionRuns": "指令錄音繼續",
+        "postProcess": "後處理",
+        "postProcessWith": "使用「{{prompt}}」後處理",
+        "postProcessInstruction": "依指令後處理",
+        "postProcessInstructionWith": "依指令和「{{prompt}}」後處理",
+        "withEarlier": "帶上之前的聽寫",
+        "withoutEarlier": "不帶之前的聽寫",
+        "insert": "插入",
+        "clipboard": "到剪貼簿",
+        "space": "空格",
+        "paragraph": "段落",
+        "newLine": "換行",
+        "typeText": "「{{text}}」",
+        "unknown": "未知步驟 {{name}}",
+        "textAlong": "帶文字片段",
+        "textNotAlong": "不帶文字片段",
+        "contextAlong": "帶上下文",
+        "contextNotAlong": "不帶上下文",
+        "textAfter": {
+          "disabled": "停用文字片段",
+          "removed": "移除文字片段",
+          "kept": "保持文字片段啟用"
+        },
+        "contextAfter": {
+          "disabled": "停用上下文",
+          "removed": "移除上下文",
+          "kept": "保持上下文啟用"
+        }
+      },
+      "picture": {
+        "label": "工作流程圖表。相同內容接下來以清單呈現。",
+        "smaller": "縮小",
+        "larger": "放大",
+        "fit": "符合寬度",
+        "percent": "{{percent}}%",
+        "help": "拖曳或捲動以移動；Ctrl 加滾輪、雙指縮放、+ 和 − 可調整大小；0 符合寬度。"
+      },
+      "list": {
+        "title": "清單形式",
+        "caption": "圖表中的每個方框：它離開的圓、它的按鍵、發生的事以及通向哪裡。",
+        "circle": "圓",
+        "key": "按鍵",
+        "does": "發生的事",
+        "to": "通向",
+        "rest": "閒置 (0)",
+        "circleNumber": "圓 {{n}}",
+        "toRest": "回到閒置",
+        "nothing": "無",
+        "notHere": "（在這裡不起作用）"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} 出現了兩次；只有第一個有效。",
+        "unreadable": "{{list}}「{{keys}}」無法讀取，已被忽略。",
+        "overlap": "{{keys}} 與先出現的 {{first}} 同時按下；{{keys}} 被忽略。",
+        "other": "工作流程中有一個按鍵被忽略（{{reason}}）。",
+        "lists": {
+          "start": "開始快捷鍵",
+          "hold": "按住快捷鍵",
+          "end": "結束快捷鍵",
+          "instruction": "指令快捷鍵"
+        }
+      },
+      "hints": {
+        "other": "工作流程存在一個此版本無法命名的問題（{{code}}）。",
+        "key-twice": "同一個圓的兩個方框對 {{keys}} 都有反應。",
+        "release-without-press": "有個方框放開了 {{keys}}，但它在那裡並未按下。",
+        "time-where-none-runs": "有個方框在等待 {{keys}} 的時間，但那裡並沒有計時。",
+        "no-way-to-rest": "有個圓沒有任何路徑可回到閒置。",
+        "unreachable": "有個圓無法從閒置到達。",
+        "step-needs": "{{keys}} 的某個步驟缺少所需內容。",
+        "phase-conflict": "通向同一個圓的兩條路徑使錄音處於不同狀態。",
+        "recording-left-running": "{{keys}} 的某個方框在錄音仍在進行時回到了閒置。",
+        "exit-twice": "有兩個方框同名。",
+        "missing-key": "有個方框沒有指定按鍵。",
+        "unreadable-key": "有個按鍵無法讀取。",
+        "unknown-command": "此版本不認識的指令。",
+        "unknown-event": "此版本不認識的事件。",
+        "unknown-step": "{{keys}} 的此版本不認識的步驟。",
+        "unknown-piece-rule": "此版本不認識的片段規則。",
+        "unknown-prompt": "{{keys}} 指向一個已不存在的提示詞；聽寫將不使用它進行後處理。",
+        "not-on-this-system": "{{keys}} 未在這台電腦上註冊。",
+        "insert-before-post-process": "{{keys}} 會在後處理之前插入文字。",
+        "pieces-in-part": "片段規則只設定了一部分；其餘由出廠規則補全。"
+      }
     }
   },
   "footer": {

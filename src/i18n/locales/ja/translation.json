@@ -85,7 +85,8 @@
     "server": "サーバー",
     "updates": "アップデート",
     "storage": "ストレージ",
-    "profile": "プロファイル"
+    "profile": "プロファイル",
+    "workflow": "ワークフロー"
   },
   "manual": {
     "openChapter": "マニュアルを開く: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "{{collection}} から {{pieces}} を削除しますか？",
       "moveFailed": "ピースを移動できませんでした",
       "dragHandle": "{{app}} のピースを移動: ドラッグするか、上下の矢印キーを使います"
+    },
+    "workflow": {
+      "title": "ワークフロー",
+      "description": "キーが何をするかを1枚の図にまとめました。丸は状態、四角は状態を進めるキーとその後に起こることを表します。見るだけで、ここではまだ何も変更できません。",
+      "none": "このプロファイルはもう存在しません。",
+      "follows": "このプロファイルは基本設定のワークフローに従っています。図には基本設定のものを表示しています。",
+      "failed": "図を描画できませんでした。",
+      "commands": "描画していないもの: 外部からのコマンド（--toggle-transcription、--toggle-post-process）。待機中ならテキスト録音を開始し、表示中の録音を完了します。",
+      "unregistered": "グレーの破線の四角: この PC では現在の設定でこれらのキーを登録しないため、ここでは何も起こりません。",
+      "unheard": {
+        "no_library": "キーボード実装が「なし」に設定されています。DanyWhere はキーを登録しないため、図のキーはここでは何もしません。外部からのコマンドでテキスト録音を開始・完了できます。",
+        "desktop": "Wayland ではデスクトップ側がショートカットを割り当てます。図のキーは、デスクトップの設定で割り当てた後に初めて動作します。"
+      },
+      "pieces": {
+        "heading": "ワークフロー全体に適用されます（四角に別の指定がある場合を除く）:",
+        "text": "テキストのピースを含める: {{along}} ・ 後のテキストのピース: {{after}}",
+        "context": "コンテキストを含める: {{along}} ・ 後のコンテキスト: {{after}}",
+        "yes": "はい",
+        "no": "いいえ",
+        "after": {
+          "disabled": "無効にする",
+          "removed": "削除する",
+          "kept": "有効のままにする"
+        }
+      },
+      "drawing": {
+        "title": "ワークフロー",
+        "corner": "{{key}}: キャンセル",
+        "press": "{{key}} を押す",
+        "release": "{{key}} を離す",
+        "hold": "{{key}} を押し続ける",
+        "otherKey": "別のキーを押す",
+        "busy": "図を描画中 …"
+      },
+      "steps": {
+        "separator": "、",
+        "startText": "テキスト録音を開始",
+        "startTextAhead": "テキスト録音を前もって開始",
+        "showText": "テキスト録音を表示",
+        "discardText": "テキスト録音を破棄",
+        "discardRecording": "録音を破棄",
+        "passKey": "キーを通す",
+        "passBothKeys": "両方のキーを通す",
+        "finishText": "テキスト録音を完了",
+        "startInstruction": "指示録音を開始",
+        "finishInstruction": "指示録音を完了",
+        "textRuns": "テキスト録音は続く",
+        "instructionRuns": "指示録音は続く",
+        "postProcess": "後処理",
+        "postProcessWith": "「{{prompt}}」で後処理",
+        "postProcessInstruction": "指示で後処理",
+        "postProcessInstructionWith": "指示と「{{prompt}}」で後処理",
+        "withEarlier": "以前の音声入力を含める",
+        "withoutEarlier": "以前の音声入力を含めない",
+        "insert": "挿入",
+        "clipboard": "クリップボードへ",
+        "space": "スペース",
+        "paragraph": "段落",
+        "newLine": "改行",
+        "typeText": "「{{text}}」",
+        "unknown": "不明なステップ {{name}}",
+        "textAlong": "テキストのピースを含める",
+        "textNotAlong": "テキストのピースを含めない",
+        "contextAlong": "コンテキストを含める",
+        "contextNotAlong": "コンテキストを含めない",
+        "textAfter": {
+          "disabled": "テキストのピースを無効にする",
+          "removed": "テキストのピースを削除する",
+          "kept": "テキストのピースを有効のままにする"
+        },
+        "contextAfter": {
+          "disabled": "コンテキストを無効にする",
+          "removed": "コンテキストを削除する",
+          "kept": "コンテキストを有効のままにする"
+        }
+      },
+      "picture": {
+        "label": "ワークフローの図です。同じ内容を次にリストで示します。",
+        "smaller": "縮小",
+        "larger": "拡大",
+        "fit": "幅に合わせる",
+        "percent": "{{percent}}%",
+        "help": "ドラッグまたはスクロールで移動、Ctrl とホイール・ピンチ・+ と − でサイズ変更、0 で幅に合わせます。"
+      },
+      "list": {
+        "title": "リストで見る",
+        "caption": "図のすべての四角: 出発する丸、キー、起こること、行き先。",
+        "circle": "丸",
+        "key": "キー",
+        "does": "起こること",
+        "to": "行き先",
+        "rest": "待機 (0)",
+        "circleNumber": "丸 {{n}}",
+        "toRest": "待機に戻る",
+        "nothing": "なし",
+        "notHere": "（ここでは動作しません）"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} が2回あります。最初のものだけが有効です。",
+        "unreadable": "{{list}}「{{keys}}」は読み取れないため除外されます。",
+        "overlap": "{{keys}} は先にある {{first}} と同時に押されるため、{{keys}} は除外されます。",
+        "other": "ワークフローからキーが1つ除外されました（{{reason}}）。",
+        "lists": {
+          "start": "開始ショートカット",
+          "hold": "長押しショートカット",
+          "end": "終了ショートカット",
+          "instruction": "指示ショートカット"
+        }
+      },
+      "hints": {
+        "other": "このバージョンでは名前を特定できない問題がワークフローにあります（{{code}}）。",
+        "key-twice": "同じ丸の2つの四角が {{keys}} に反応します。",
+        "release-without-press": "ある四角が、そこでは押されていない {{keys}} を離します。",
+        "time-where-none-runs": "ある四角が、そこでは進まない {{keys}} の時間を待っています。",
+        "no-way-to-rest": "ある丸から待機に戻る経路がありません。",
+        "unreachable": "待機から到達できない丸があります。",
+        "step-needs": "{{keys}} のステップに必要なものが足りません。",
+        "phase-conflict": "同じ丸へ入る2つの経路で、録音の状態が異なります。",
+        "recording-left-running": "{{keys}} の四角が、録音がまだ続いているのに待機に戻ります。",
+        "exit-twice": "2つの四角が同じ名前です。",
+        "missing-key": "キーが指定されていない四角があります。",
+        "unreadable-key": "読み取れないキーがあります。",
+        "unknown-command": "このバージョンが知らないコマンドです。",
+        "unknown-event": "このバージョンが知らないイベントです。",
+        "unknown-step": "{{keys}} のこのバージョンが知らないステップです。",
+        "unknown-piece-rule": "このバージョンが知らないピースのルールです。",
+        "unknown-prompt": "{{keys}} は存在しないプロンプトを指しています。音声入力はそれなしで後処理されます。",
+        "not-on-this-system": "{{keys}} はこの PC に登録されていません。",
+        "insert-before-post-process": "{{keys}} は後処理の前にテキストを挿入します。",
+        "pieces-in-part": "ピースのルールは一部しか設定されていません。残りは初期設定で補われます。"
+      }
     }
   },
   "footer": {

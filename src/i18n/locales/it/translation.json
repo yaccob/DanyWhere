@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Aggiornamenti",
     "storage": "Archiviazione",
-    "profile": "Profilo"
+    "profile": "Profilo",
+    "workflow": "Flusso di lavoro"
   },
   "manual": {
     "openChapter": "Apri il manuale: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Rimuovere {{pieces}} da {{collection}}?",
       "moveFailed": "Pezzo non spostato",
       "dragHandle": "Sposta il pezzo da {{app}}: trascinalo, oppure usa le frecce su e giù"
+    },
+    "workflow": {
+      "title": "Flusso di lavoro",
+      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Solo da guardare; qui per ora non si può modificare nulla.",
+      "none": "Questo profilo non esiste più.",
+      "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
+      "failed": "Non è stato possibile disegnare il diagramma.",
+      "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
+      "unregistered": "Riquadri grigi tratteggiati: questo computer non registra questi tasti con le impostazioni attuali, quindi qui non fanno nulla.",
+      "unheard": {
+        "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
+        "desktop": "Su Wayland è il desktop a distribuire le scorciatoie: i tasti del diagramma funzionano solo dopo averli assegnati nelle impostazioni del desktop."
+      },
+      "pieces": {
+        "heading": "Per l'intero flusso di lavoro, salvo diversa indicazione di un riquadro:",
+        "text": "Porta con te i pezzi di testo: {{along}} · Pezzi di testo dopo: {{after}}",
+        "context": "Porta con te il contesto: {{along}} · Contesto dopo: {{after}}",
+        "yes": "sì",
+        "no": "no",
+        "after": {
+          "disabled": "disattiva",
+          "removed": "rimuovi",
+          "kept": "lascia attivi"
+        }
+      },
+      "drawing": {
+        "title": "Flusso di lavoro",
+        "corner": "{{key}}: annulla",
+        "press": "premi {{key}}",
+        "release": "rilascia {{key}}",
+        "hold": "tieni premuto {{key}}",
+        "otherKey": "premi un altro tasto",
+        "busy": "Disegno del diagramma …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "avvia la registrazione del testo",
+        "startTextAhead": "avvia la registrazione del testo in anticipo",
+        "showText": "mostra la registrazione del testo",
+        "discardText": "scarta la registrazione del testo",
+        "discardRecording": "scarta la registrazione",
+        "passKey": "lascia passare il tasto",
+        "passBothKeys": "lascia passare entrambi i tasti",
+        "finishText": "completa la registrazione del testo",
+        "startInstruction": "avvia la registrazione dell'istruzione",
+        "finishInstruction": "completa la registrazione dell'istruzione",
+        "textRuns": "la registrazione del testo continua",
+        "instructionRuns": "la registrazione dell'istruzione continua",
+        "postProcess": "post-elabora",
+        "postProcessWith": "post-elabora con «{{prompt}}»",
+        "postProcessInstruction": "post-elabora con l'istruzione",
+        "postProcessInstructionWith": "post-elabora con l'istruzione e «{{prompt}}»",
+        "withEarlier": "con le dettature precedenti",
+        "withoutEarlier": "senza le dettature precedenti",
+        "insert": "inserisci",
+        "clipboard": "negli appunti",
+        "space": "spazio",
+        "paragraph": "paragrafo",
+        "newLine": "a capo",
+        "typeText": "«{{text}}»",
+        "unknown": "passaggio sconosciuto {{name}}",
+        "textAlong": "con pezzi di testo",
+        "textNotAlong": "senza pezzi di testo",
+        "contextAlong": "con contesto",
+        "contextNotAlong": "senza contesto",
+        "textAfter": {
+          "disabled": "disattiva i pezzi di testo",
+          "removed": "rimuovi i pezzi di testo",
+          "kept": "lascia attivi i pezzi di testo"
+        },
+        "contextAfter": {
+          "disabled": "disattiva il contesto",
+          "removed": "rimuovi il contesto",
+          "kept": "lascia attivo il contesto"
+        }
+      },
+      "picture": {
+        "label": "Diagramma del flusso di lavoro. Lo stesso contenuto segue come elenco.",
+        "smaller": "Più piccolo",
+        "larger": "Più grande",
+        "fit": "Adatta alla larghezza",
+        "percent": "{{percent}}%",
+        "help": "Trascina o scorri per spostarti; Ctrl e la rotellina, un pizzico, + e − cambiano la dimensione; 0 adatta alla larghezza."
+      },
+      "list": {
+        "title": "Come elenco",
+        "caption": "Ogni riquadro del diagramma: il cerchio da cui parte, il suo tasto, che cosa succede e dove porta.",
+        "circle": "Cerchio",
+        "key": "Tasto",
+        "does": "Che cosa succede",
+        "to": "Porta a",
+        "rest": "Riposo (0)",
+        "circleNumber": "cerchio {{n}}",
+        "toRest": "di nuovo a riposo",
+        "nothing": "niente",
+        "notHere": "(qui non funziona)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} compare due volte; conta solo la prima.",
+        "unreadable": "{{list}} «{{keys}}» non è leggibile e viene ignorata.",
+        "overlap": "{{keys}} si preme insieme a {{first}}, che viene prima; {{keys}} viene ignorata.",
+        "other": "Un tasto viene ignorato nel flusso di lavoro ({{reason}}).",
+        "lists": {
+          "start": "Scorciatoia di avvio",
+          "hold": "Scorciatoia da tenere premuta",
+          "end": "Scorciatoia di fine",
+          "instruction": "Scorciatoia di istruzione"
+        }
+      },
+      "hints": {
+        "other": "Il flusso di lavoro ha un problema che questa versione non sa nominare ({{code}}).",
+        "key-twice": "Due riquadri di uno stesso cerchio reagiscono a {{keys}}.",
+        "release-without-press": "Un riquadro rilascia {{keys}}, che lì non è premuto.",
+        "time-where-none-runs": "Un riquadro attende il tempo di {{keys}}, che lì non scorre.",
+        "no-way-to-rest": "Da un cerchio nessun percorso riporta a riposo.",
+        "unreachable": "Un cerchio non è raggiungibile dal riposo.",
+        "step-needs": "A un passaggio di {{keys}} manca ciò che gli serve.",
+        "phase-conflict": "Due percorsi verso uno stesso cerchio lasciano la registrazione in stati diversi.",
+        "recording-left-running": "Un riquadro di {{keys}} torna a riposo mentre la registrazione è ancora in corso.",
+        "exit-twice": "Due riquadri hanno lo stesso nome.",
+        "missing-key": "Un riquadro non indica alcun tasto.",
+        "unreadable-key": "Un tasto non è leggibile.",
+        "unknown-command": "Un comando che questa versione non conosce.",
+        "unknown-event": "Un evento che questa versione non conosce.",
+        "unknown-step": "Un passaggio di {{keys}} che questa versione non conosce.",
+        "unknown-piece-rule": "Una regola per i pezzi che questa versione non conosce.",
+        "unknown-prompt": "{{keys}} indica un prompt che non esiste più; la dettatura viene post-elaborata senza.",
+        "not-on-this-system": "{{keys}} non è registrata su questo computer.",
+        "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
+        "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto."
+      }
     }
   },
   "footer": {

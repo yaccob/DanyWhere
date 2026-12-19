@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Updates",
     "storage": "Storage",
-    "profile": "Profile"
+    "profile": "Profile",
+    "workflow": "Workflow"
   },
   "manual": {
     "openChapter": "Open the manual: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Remove {{pieces}} from {{collection}}?",
       "moveFailed": "Piece Not Moved",
       "dragHandle": "Move the piece from {{app}}: drag it, or use the up and down arrow keys"
+    },
+    "workflow": {
+      "title": "Workflow",
+      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Only to look at; nothing can be changed here yet.",
+      "none": "This profile isn't there any more.",
+      "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
+      "failed": "The diagram couldn't be drawn.",
+      "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",
+      "unregistered": "Grey, dashed boxes: this computer doesn't register these keys with the current settings, so they do nothing here.",
+      "unheard": {
+        "no_library": "Keyboard Implementation is set to None: DanyWhere registers no keys, so the keys in the diagram do nothing here; the commands from outside start a text recording and finish it.",
+        "desktop": "On Wayland the desktop hands out the shortcuts: the keys in the diagram work only once you bind them in the desktop's settings."
+      },
+      "pieces": {
+        "heading": "For the whole workflow, unless a box says otherwise:",
+        "text": "Take text pieces along: {{along}} · Text pieces afterwards: {{after}}",
+        "context": "Take context along: {{along}} · Context afterwards: {{after}}",
+        "yes": "yes",
+        "no": "no",
+        "after": {
+          "disabled": "disable",
+          "removed": "remove",
+          "kept": "leave active"
+        }
+      },
+      "drawing": {
+        "title": "Workflow",
+        "corner": "{{key}}: cancel",
+        "press": "press {{key}}",
+        "release": "release {{key}}",
+        "hold": "hold {{key}}",
+        "otherKey": "press another key",
+        "busy": "Drawing the diagram …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "start text recording",
+        "startTextAhead": "start text recording ahead",
+        "showText": "show text recording",
+        "discardText": "discard text recording",
+        "discardRecording": "discard the recording",
+        "passKey": "let the key through",
+        "passBothKeys": "let both keys through",
+        "finishText": "finish text recording",
+        "startInstruction": "start instruction recording",
+        "finishInstruction": "finish instruction recording",
+        "textRuns": "text recording keeps running",
+        "instructionRuns": "instruction recording keeps running",
+        "postProcess": "post-process",
+        "postProcessWith": "post-process with “{{prompt}}”",
+        "postProcessInstruction": "post-process with the instruction",
+        "postProcessInstructionWith": "post-process with the instruction and “{{prompt}}”",
+        "withEarlier": "with earlier dictations",
+        "withoutEarlier": "without earlier dictations",
+        "insert": "insert",
+        "clipboard": "to the clipboard",
+        "space": "space",
+        "paragraph": "paragraph",
+        "newLine": "new line",
+        "typeText": "“{{text}}”",
+        "unknown": "unknown step {{name}}",
+        "textAlong": "with text pieces",
+        "textNotAlong": "without text pieces",
+        "contextAlong": "with context",
+        "contextNotAlong": "without context",
+        "textAfter": {
+          "disabled": "disable text pieces",
+          "removed": "remove text pieces",
+          "kept": "leave text pieces active"
+        },
+        "contextAfter": {
+          "disabled": "disable context",
+          "removed": "remove context",
+          "kept": "leave context active"
+        }
+      },
+      "picture": {
+        "label": "Diagram of the workflow. The same content follows as a list.",
+        "smaller": "Smaller",
+        "larger": "Larger",
+        "fit": "Fit Width",
+        "percent": "{{percent}} %",
+        "help": "Drag or scroll to move; Ctrl and the wheel, a pinch, + and − change the size; 0 fits the width."
+      },
+      "list": {
+        "title": "As a List",
+        "caption": "Every box of the diagram: the circle it leaves, its key, what happens and where it leads.",
+        "circle": "Circle",
+        "key": "Key",
+        "does": "What happens",
+        "to": "Leads to",
+        "rest": "Rest (0)",
+        "circleNumber": "circle {{n}}",
+        "toRest": "back to rest",
+        "nothing": "nothing",
+        "notHere": "(doesn't work here)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} is there twice; only the first counts.",
+        "unreadable": "{{list}} “{{keys}}” can't be read and is left out.",
+        "overlap": "{{keys}} is pressed together with {{first}}, which came first; {{keys}} is left out.",
+        "other": "A key is left out of the workflow ({{reason}}).",
+        "lists": {
+          "start": "Start shortcut",
+          "hold": "Hold shortcut",
+          "end": "End shortcut",
+          "instruction": "Instruction shortcut"
+        }
+      },
+      "hints": {
+        "other": "The workflow has a problem this version can't name ({{code}}).",
+        "key-twice": "Two boxes of one circle react to {{keys}}.",
+        "release-without-press": "A box releases {{keys}}, which isn't down there.",
+        "time-where-none-runs": "A box waits for the time of {{keys}}, which doesn't run there.",
+        "no-way-to-rest": "From one circle no way leads back to rest.",
+        "unreachable": "One circle can't be reached from rest.",
+        "step-needs": "A step of {{keys}} lacks what it needs.",
+        "phase-conflict": "Two ways into one circle leave the recording in different states.",
+        "recording-left-running": "A box of {{keys}} goes back to rest while the recording still runs.",
+        "exit-twice": "Two boxes have the same name.",
+        "missing-key": "A box names no key.",
+        "unreadable-key": "A key can't be read.",
+        "unknown-command": "A command this version doesn't know.",
+        "unknown-event": "An event this version doesn't know.",
+        "unknown-step": "A step of {{keys}} this version doesn't know.",
+        "unknown-piece-rule": "A rule for the pieces this version doesn't know.",
+        "unknown-prompt": "{{keys}} names a prompt that's no longer there; the dictation post-processes without it.",
+        "not-on-this-system": "{{keys}} isn't registered on this computer.",
+        "insert-before-post-process": "{{keys}} inserts the text before it is post-processed.",
+        "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest."
+      }
     }
   },
   "footer": {
