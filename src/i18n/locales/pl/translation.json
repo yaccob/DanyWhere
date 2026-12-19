@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do modelu językowego serwera DanyWhere.",
         "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do {{provider}} z kluczem API profilu.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
+        "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je {{provider}}.",
         "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z {{provider}}: wymaga innego dostawcy postprocesu z modelem.",
         "setUpPostProcessing": "Skonfiguruj postproces",

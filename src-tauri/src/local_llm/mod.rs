@@ -14,6 +14,9 @@
 //! due ([`prepare`]) and warms it up earlier than a recording's start.
 
 pub mod activity;
+/// Whether the model is loaded now, and its start for the next request.
+mod loaded;
+pub use loaded::{loaded_now, start_for_next};
 pub mod catalog;
 pub mod engine;
 pub mod fit;
@@ -703,7 +706,7 @@ mod tests {
 
     const GIB: u64 = 1024 * 1024 * 1024;
 
-    fn provider(id: &str, base_url: &str) -> PostProcessProvider {
+    pub(super) fn provider(id: &str, base_url: &str) -> PostProcessProvider {
         PostProcessProvider {
             id: id.to_string(),
             label: id.to_string(),
@@ -994,7 +997,7 @@ mod tests {
     }
 
     /// The model downloaded into `dir`, with the helper there.
-    fn downloaded(dir: &Path) -> Paths {
+    pub(super) fn downloaded(dir: &Path) -> Paths {
         downloaded_models(dir, &[*catalog::testing::gemma_4_12b()])
     }
 

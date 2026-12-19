@@ -63,6 +63,9 @@ pub(crate) struct AskedProvider<'a> {
     pub api_key: &'a str,
     /// The effort the job asks for.
     pub effort: Option<&'a str>,
+    /// Whether a request goes with a system message and the answer's
+    /// schema (`claude_at_openrouter::takes_schema` for a post-processing).
+    pub structured: bool,
     /// Without an effort, ask the provider to skip reasoning.
     pub disable_reasoning: bool,
     /// The way the job's request takes at OpenRouter, where that is the
@@ -118,7 +121,7 @@ impl flow::Model for AskedProvider<'_> {
     }
 
     fn structured(&self) -> bool {
-        self.provider.supports_structured_output
+        self.structured
     }
 
     async fn ask_structured(

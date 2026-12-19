@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika DanyWhere.",
         "llmCheckDescriptionServerForward": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje strežniku {{server}}, ki ga s ključem API profila preda ponudniku {{provider}}.",
         "llmCheckNeedsModel": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom ali strežnik z jezikovnim modelom, ki zapisuje vaše nareke.",
+        "llmCheckServerTooOld": "Zdaj ne: {{server}} teče v starejši različici, ki ne zna preverjati imen, in kjer strežnik ne opravi naknadne obdelave, obdržite besedilo, kot je bilo narekovano. Posodobite strežnik ali na strani {{page}} nastavite »{{fallback}}« na »{{choice}}«: potem jih preveri {{provider}}.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
         "llmCheckNotWith": "Ni na voljo s ponudnikom {{provider}}: potrebuje drugega ponudnika za naknadno obdelavo z izbranim modelom.",
         "setUpPostProcessing": "Nastavi naknadno obdelavo",

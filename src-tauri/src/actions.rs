@@ -386,9 +386,14 @@ impl<'a> ProfileModel<'a> {
         // Ask these providers to skip reasoning/thinking — post-processing rarely
         // benefits from it and it adds seconds of latency. llm_client picks the
         // field the endpoint understands and retries without it if rejected.
-        // DanyWhere: an effort chosen for the profile wins over this.
+        // DanyWhere: an effort chosen for the profile wins over this, and
+        // Claude through OpenRouter thinks as its default has it
+        // (`claude_at_openrouter`).
         crate::llm_client::ReasoningRequest {
-            disable_by_default: matches!(self.provider.id.as_str(), "custom" | "openrouter"),
+            disable_by_default: danywhere_core::claude_at_openrouter::skips_thinking_by_default(
+                &self.provider.id,
+                self.model,
+            ),
             effort: self.effort.clone(),
             extra_fields: self.extra_fields.clone(),
             answer_limit,
@@ -458,8 +463,10 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
         &self.provider.id
     }
 
+    // DanyWhere: Claude through OpenRouter is asked as at Anthropic, in
+    // one message (`claude_at_openrouter`).
     fn structured(&self) -> bool {
-        self.provider.supports_structured_output
+        danywhere_core::claude_at_openrouter::takes_schema(self.provider, self.model)
     }
 
     async fn ask_structured(

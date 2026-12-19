@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée au modèle de langage du serveur de DanyWhere.",
         "llmCheckDescriptionServerForward": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à {{provider}} avec la clé API du profil.",
         "llmCheckNeedsModel": "Nécessite un fournisseur de post-traitement avec un modèle, ou un serveur avec un modèle de langage qui transcrit vos dictées.",
+        "llmCheckServerTooOld": "Pas maintenant : {{server}} tourne dans une ancienne version qui ne sait pas vérifier les noms, et là où le serveur ne post-traite pas, vous gardez le texte tel que dicté. Mettez le serveur à jour, ou sur la page {{page}} réglez « {{fallback}} » sur « {{choice}} » : {{provider}} les vérifie alors.",
         "llmCheckNever": "Pas tant que le post-traitement est réglé sur « {{mode}} » : rien n'est alors envoyé à un fournisseur.",
         "llmCheckNotWith": "Pas avec {{provider}} : nécessite un autre fournisseur de post-traitement avec un modèle.",
         "setUpPostProcessing": "Configurer le post-traitement",

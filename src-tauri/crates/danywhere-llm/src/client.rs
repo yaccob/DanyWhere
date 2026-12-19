@@ -44,7 +44,8 @@ use transport::{create_client, sanitized_url};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ReasoningRequest {
     /// Without an effort, ask the endpoint to skip reasoning (Handy's
-    /// `disable_reasoning`, for custom endpoints and OpenRouter).
+    /// `disable_reasoning`, for custom endpoints and OpenRouter, but not
+    /// for Anthropic's models there: `claude_at_openrouter`).
     pub disable_by_default: bool,
     /// The effort chosen for the profile; `None` = the model's default.
     pub effort: Option<String>,

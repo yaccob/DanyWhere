@@ -25,6 +25,7 @@ pub mod autostart;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
+pub mod claude_at_openrouter;
 pub mod collected_context;
 pub mod collected_pill;
 pub mod context_collection;

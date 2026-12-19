@@ -10,7 +10,7 @@ use crate::chosen_server::PostProcessServer;
 use crate::llm_client::{Completion, ReasoningRequest};
 use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::profile_layers::Scope;
-use danywhere_core::settings::AppSettings;
+use danywhere_core::settings::{AppSettings, PostProcessProvider};
 use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::{
     AskProvider, Asker, CheckAnswer, CheckAsks, CheckNames, CheckRequest, ServerSide,
@@ -74,6 +74,16 @@ pub fn settings_in(app: &AppHandle, scope: Option<&Scope>) -> AppSettings {
 pub struct LlmProvider;
 
 impl AskProvider for LlmProvider {
+    /// DanyWhere's local model answers now only where it is loaded; else
+    /// it is started for the next dictation, and the check doesn't wait.
+    fn ready_now(&self, provider: &PostProcessProvider, model: &str) -> bool {
+        if provider.id != crate::local_llm::PROVIDER_ID || crate::local_llm::loaded_now(model) {
+            return true;
+        }
+        crate::local_llm::start_for_next(provider, model);
+        false
+    }
+
     fn ask(
         &self,
         settings: &AppSettings,
