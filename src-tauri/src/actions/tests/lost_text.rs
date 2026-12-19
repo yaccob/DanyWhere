@@ -26,9 +26,11 @@ fn an_answer_that_would_lose_text_inserts_the_text_as_it_was_and_history_keeps_i
             FailureReason::EmptyReply,
         ),
         (
+            // With an instruction one entry, or one per part: two for one
+            // part don't fit (without one they are its paragraphs).
             "the wrong count",
             "hallo welt",
-            None,
+            Some("mach es höflicher"),
             None,
             r#"{"parts":["Hallo.","Welt."]}"#,
             FailureReason::ImplausibleReply,

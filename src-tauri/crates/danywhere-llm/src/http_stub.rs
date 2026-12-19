@@ -153,6 +153,9 @@ struct Shared {
     abandoned: AtomicUsize,
     /// The connections taken, whatever came over them.
     connections: AtomicUsize,
+    /// The bytes that came over the connections a silent stub took
+    /// ([`HttpStub::silent`]), which it reads and never answers.
+    heard: AtomicUsize,
 }
 
 /// What stubs answer and what they were asked. Several stubs may share one:
@@ -202,6 +205,13 @@ impl Exchange {
     pub fn connections(&self) -> usize {
         self.0.connections.load(Ordering::SeqCst)
     }
+
+    /// How many bytes came over the connections of a silent stub: once any
+    /// came, whoever connected has its connection standing and sends over
+    /// it (a request, or TLS's first message).
+    pub fn heard(&self) -> usize {
+        self.0.heard.load(Ordering::SeqCst)
+    }
 }
 
 /// The stub: it listens on `127.0.0.1` until it is dropped.
@@ -235,7 +245,8 @@ impl HttpStub {
     /// A stub on a free port that takes every connection and says nothing
     /// over it, neither an answer nor TLS's part of a handshake, until it is
     /// dropped: a provider that takes the connection and never answers.
-    /// [`Exchange::connections`] counts them.
+    /// [`Exchange::connections`] counts them, [`Exchange::heard`] what came
+    /// over them.
     pub fn silent() -> Self {
         Self::serving(0, Exchange::default(), Manner::Silent).expect("a free port on this computer")
     }
@@ -308,7 +319,7 @@ fn accept(listener: &TcpListener, exchange: &Exchange, stopped: &Arc<AtomicBool>
                         Manner::Answers => {
                             let _ = serve(stream, &exchange, &stopped);
                         }
-                        Manner::Silent => keep_silent(stream, &stopped),
+                        Manner::Silent => keep_silent(stream, &exchange, &stopped),
                     });
             }
             Err(_) => thread::sleep(POLL),
@@ -316,10 +327,28 @@ fn accept(listener: &TcpListener, exchange: &Exchange, stopped: &Arc<AtomicBool>
     }
 }
 
-/// Holds `stream` open without a word until the stub is stopped.
-fn keep_silent(stream: TcpStream, stopped: &AtomicBool) {
+/// Holds `stream` open without a word until the stub is stopped, and counts
+/// what comes over it ([`Exchange::heard`]).
+fn keep_silent(mut stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) {
+    // Where a connection inherits the listener's mode, it would not wait.
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(POLL));
+    let mut buffer = [0; 4096];
     while !stopped.load(Ordering::SeqCst) {
-        thread::sleep(POLL);
+        match stream.read(&mut buffer) {
+            Ok(0) => thread::sleep(POLL),
+            Ok(read) => {
+                exchange.0.heard.fetch_add(read, Ordering::SeqCst);
+            }
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                        | io::ErrorKind::Interrupted
+                ) => {}
+            Err(_) => thread::sleep(POLL),
+        }
     }
     drop(stream);
 }

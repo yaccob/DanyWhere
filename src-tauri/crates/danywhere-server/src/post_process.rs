@@ -11,7 +11,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobModel};
+use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobModel, UnusableAnswer};
 use danywhere_core::server_protocol::{ErrorCode, PostProcessOffer};
 use danywhere_core::settings::Secret;
 
@@ -32,7 +32,7 @@ pub enum JobEvent {
 }
 
 /// A job or a warm-up that gave nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JobFailed {
     /// [`ErrorCode::PostProcessFailed`] when it ran and failed;
     /// [`ErrorCode::EngineFailed`] when what was to run it broke.
@@ -41,6 +41,9 @@ pub struct JobFailed {
     pub reason: Option<JobFailure>,
     /// The provider's status, where the reason is one.
     pub status: Option<u16>,
+    /// What the model answered where that couldn't be used, for the app
+    /// ([`JobError::answer`]).
+    pub answer: Option<UnusableAnswer>,
     /// How long it waited for its turn, in milliseconds.
     pub waited_ms: u64,
     /// How long it ran, in milliseconds.
@@ -122,9 +125,33 @@ impl PostProcessing for NoPostProcessing {
     }
 }
 
-/// Why a job that ran failed, and the provider's status where the reason
-/// is one.
-pub type JobError = (JobFailure, Option<u16>);
+/// Why a job that ran failed, the provider's status where the reason is
+/// one, and what its model answered where that couldn't be used without
+/// losing text, which goes back to the app for its History and nowhere
+/// else.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobError {
+    pub failure: JobFailure,
+    pub status: Option<u16>,
+    pub answer: Option<UnusableAnswer>,
+}
+
+impl JobError {
+    /// `failure` with `status`, and no answer.
+    pub const fn new(failure: JobFailure, status: Option<u16>) -> Self {
+        Self {
+            failure,
+            status,
+            answer: None,
+        }
+    }
+}
+
+impl From<(JobFailure, Option<u16>)> for JobError {
+    fn from((failure, status): (JobFailure, Option<u16>)) -> Self {
+        Self::new(failure, status)
+    }
+}
 
 /// A model of the server's own that post-processes. Its calls block; the
 /// thread of the model's queue makes them, one at a time.
