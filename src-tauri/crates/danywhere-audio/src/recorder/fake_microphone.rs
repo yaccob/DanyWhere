@@ -2,6 +2,7 @@ use super::*;
 /// DanyWhere: the fake microphone's type, for the tests of other crates,
 /// which don't name handy-recorder.
 pub use handy_recorder::testing::FakeMic;
+use std::sync::Condvar;
 
 /// A device at the rate and channels a recording delivers, so its
 /// samples come through unchanged.
@@ -85,6 +86,20 @@ pub struct FakeLevel {
     /// The steps a set is rounded to, `k / steps`, as a device with a
     /// coarse volume control rounds; `None` keeps what is set.
     steps: Arc<Mutex<Option<u32>>>,
+    /// Whether every read and set waits until the test lets them go.
+    gate: Arc<(Mutex<Gate>, Condvar)>,
+}
+
+/// DanyWhere: the answers a [`FakeLevel`] holds back.
+#[derive(Default)]
+struct Gate {
+    /// Every read and set waits while this is on.
+    held: bool,
+    /// When the hold ends by itself, so that a test whose code under test
+    /// waits for the device ends rather than hangs.
+    until: Option<Instant>,
+    /// The reads and sets waiting now.
+    waiting: usize,
 }
 
 impl FakeLevel {
@@ -119,6 +134,60 @@ impl FakeLevel {
     /// Each read and set takes `delay` from now on.
     pub fn answer_after(&self, delay: Duration) {
         *self.delay.lock().unwrap() = delay;
+    }
+
+    /// Every read and set from now on waits until
+    /// [`let_answers_go`](Self::let_answers_go), or `limit` from now, after
+    /// which [`holds_answers`](Self::holds_answers) says no: a device that
+    /// doesn't answer, as long as a test likes, without a clock in the
+    /// test's verdict.
+    pub fn hold_answers(&self, limit: Duration) {
+        let mut gate = self.gate.0.lock().unwrap();
+        gate.held = true;
+        gate.until = Some(Instant::now() + limit);
+    }
+
+    /// The reads and sets waiting go on, and every later one answers at once.
+    pub fn let_answers_go(&self) {
+        let (gate, changed) = &*self.gate;
+        let mut gate = gate.lock().unwrap();
+        gate.held = false;
+        gate.until = None;
+        changed.notify_all();
+    }
+
+    /// Whether the device still holds its answers: neither the test let them
+    /// go nor the hold's limit passed.
+    pub fn holds_answers(&self) -> bool {
+        let gate = self.gate.0.lock().unwrap();
+        gate.held && gate.until.is_some_and(|until| Instant::now() < until)
+    }
+
+    /// Waits up to `limit` for a read or set to wait at the held device:
+    /// whether one does.
+    pub fn wait_for_a_held_call(&self, limit: Duration) -> bool {
+        let (gate, changed) = &*self.gate;
+        let gate = gate.lock().unwrap();
+        let (gate, _) = changed
+            .wait_timeout_while(gate, limit, |gate| gate.waiting == 0)
+            .unwrap();
+        gate.waiting > 0
+    }
+
+    /// A read or set waits here while the answers are held.
+    fn pass_gate(&self) {
+        let (gate, changed) = &*self.gate;
+        let mut gate = gate.lock().unwrap();
+        gate.waiting += 1;
+        changed.notify_all();
+        while let (true, Some(until)) = (gate.held, gate.until) {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            gate = changed.wait_timeout(gate, left).unwrap().0;
+        }
+        gate.waiting -= 1;
     }
 
     /// Every set from now on lands on the nearest of `steps` even steps.
@@ -165,6 +234,7 @@ impl FakeLevel {
 
 impl input_level::InputLevel for FakeLevel {
     fn read(&self, device: &str) -> Option<Vec<f32>> {
+        self.pass_gate();
         std::thread::sleep(*self.delay.lock().unwrap());
         self.calls
             .lock()
@@ -174,6 +244,7 @@ impl input_level::InputLevel for FakeLevel {
     }
 
     fn set(&self, device: &str, levels: &[f32]) -> bool {
+        self.pass_gate();
         std::thread::sleep(*self.delay.lock().unwrap());
         self.calls
             .lock()
