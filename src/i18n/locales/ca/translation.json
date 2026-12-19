@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Acabat amb «{{name}}» ({{keys}})",
         "noResultBecause": "Postprocessament sol·licitat, sense resultat: {{reason}}"
       },
+      "failedStep": {
+        "label": "Últim postprocessament fallit",
+        "line": "Ha fallat: {{step}}",
+        "after": "després de {{seconds}} s",
+        "heading": "Postprocessament fallit",
+        "answer": "La resposta: «{{answer}}»",
+        "nothingSent": "No s’ha enviat res.",
+        "maybeSent": "No ha arribat cap resposta, així que pot haver arribat.",
+        "job": "Enviat al servidor com a tasca: el servidor construeix la sol·licitud a partir d’aquests valors."
+      },
       "context": {
         "label": "Context:",
         "fromWindow_zero": "{{count}} dictats anteriors d'aquesta finestra",

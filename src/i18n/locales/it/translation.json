@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Terminato con «{{name}}» ({{keys}})",
         "noResultBecause": "Post-elaborazione richiesta, senza risultato: {{reason}}"
       },
+      "failedStep": {
+        "label": "Ultima post-elaborazione non riuscita",
+        "line": "Non riuscita: {{step}}",
+        "after": "dopo {{seconds}} s",
+        "heading": "Post-elaborazione non riuscita",
+        "answer": "La risposta: «{{answer}}»",
+        "nothingSent": "Non è stato inviato nulla.",
+        "maybeSent": "Non è arrivata alcuna risposta, quindi potrebbe essere arrivata.",
+        "job": "Inviato al server come attività: il server crea la richiesta da questi valori."
+      },
       "context": {
         "label": "Contesto:",
         "fromWindow_zero": "{{count}} dettature precedenti da questa finestra",

@@ -20,6 +20,9 @@ mod context_sent;
 // DanyWhere: a provider's error answer stays out of the log
 // (`actions/tests/log_without_words.rs`).
 mod log_without_words;
+// DanyWhere: a post-processing that gave no text keeps its step for
+// History (`actions/tests/failed_step.rs`).
+mod failed_step;
 // DanyWhere: an answer that would lose text inserts the text as it was
 // (`actions/tests/lost_text.rs`).
 mod lost_text;

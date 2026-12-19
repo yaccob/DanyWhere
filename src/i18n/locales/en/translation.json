@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Ended with “{{name}}” ({{keys}})",
         "noResultBecause": "Post-processing requested, without a result: {{reason}}"
       },
+      "failedStep": {
+        "label": "Last failed post-processing",
+        "line": "Failed: {{step}}",
+        "after": "after {{seconds}} s",
+        "heading": "Failed post-processing",
+        "answer": "The answer: “{{answer}}”",
+        "nothingSent": "Nothing was sent.",
+        "maybeSent": "No answer came, so it may have arrived.",
+        "job": "Sent to the server as a job: the server builds the request from these values."
+      },
       "context": {
         "label": "Context:",
         "fromWindow_zero": "{{count}} earlier dictations from this window",

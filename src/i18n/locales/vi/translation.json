@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Kết thúc bằng “{{name}}” ({{keys}})",
         "noResultBecause": "Đã yêu cầu xử lý sau nhưng không có kết quả: {{reason}}"
       },
+      "failedStep": {
+        "label": "Lần hậu xử lý thất bại gần nhất",
+        "line": "Thất bại: {{step}}",
+        "after": "sau {{seconds}} giây",
+        "heading": "Hậu xử lý thất bại",
+        "answer": "Câu trả lời: “{{answer}}”",
+        "nothingSent": "Không có gì được gửi.",
+        "maybeSent": "Không có câu trả lời, nên có thể yêu cầu đã đến nơi.",
+        "job": "Đã gửi đến máy chủ dưới dạng tác vụ: máy chủ tạo yêu cầu từ các giá trị này."
+      },
       "context": {
         "label": "Ngữ cảnh:",
         "fromWindow_zero": "{{count}} lần đọc chính tả trước từ cửa sổ này",

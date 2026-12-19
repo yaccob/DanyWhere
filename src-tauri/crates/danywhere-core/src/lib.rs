@@ -57,6 +57,8 @@ pub mod events;
 pub mod factory_prompts;
 // DanyWhere: where the request of a failed post-processing went.
 pub mod failed_request;
+// DanyWhere: the last post-processing of an entry that gave no text, as History shows it.
+pub mod failed_step;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).

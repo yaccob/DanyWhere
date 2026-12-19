@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Končano s „{{name}}“ ({{keys}})",
         "noResultBecause": "Naknadna obdelava zahtevana, brez rezultata: {{reason}}"
       },
+      "failedStep": {
+        "label": "Zadnja neuspela naknadna obdelava",
+        "line": "Neuspešno: {{step}}",
+        "after": "po {{seconds}} s",
+        "heading": "Neuspela naknadna obdelava",
+        "answer": "Odgovor: »{{answer}}«",
+        "nothingSent": "Nič ni bilo poslano.",
+        "maybeSent": "Odgovor ni prišel, zato je morda prispelo.",
+        "job": "Poslano strežniku kot opravilo: strežnik iz teh vrednosti sestavi zahtevo."
+      },
       "context": {
         "label": "Kontekst:",
         "fromWindow_zero": "{{count}} prejšnjih narekov iz tega okna",

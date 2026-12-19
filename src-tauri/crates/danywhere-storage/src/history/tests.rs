@@ -38,7 +38,8 @@ fn setup_conn() -> Connection {
                 post_process_failure TEXT,
                 delivered TEXT,
                 context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT,
-                server_needed TEXT, own_post_process_requested TEXT, recording_servers TEXT
+                server_needed TEXT, own_post_process_requested TEXT, recording_servers TEXT,
+                failed_step TEXT
             );",
     )
     .expect("create transcription_history table");
@@ -1520,6 +1521,8 @@ fn saving_a_post_processed_dictation_keeps_what_made_it() {
             context_entry_ids: vec![5],
         }),
         server: None,
+        // DanyWhere: and how long it took.
+        took_ms: Some(1_234),
         text_pieces: 0,
     };
 
@@ -1546,6 +1549,7 @@ fn saving_a_post_processed_dictation_keeps_what_made_it() {
         .expect("save entry");
 
     let step = &saved.versions[1].steps[0];
+    assert_eq!(step.took_ms, Some(1_234));
     assert_eq!(step.prompts, details.prompts);
     assert_eq!(step.profile, details.profile);
     assert_eq!(step.provider, details.provider);

@@ -1235,6 +1235,11 @@ impl TranscriptionJobManager {
         // DanyWhere: whom a request whose text isn't kept went to
         // (`failed_request`).
         keep_request_without_result(&hm, entry.id, &processed, cancelled);
+        // DanyWhere: and the step that gave no text, as History shows it.
+        keep_failed_step(&hm, entry.id, &processed, cancelled, |step| {
+            let stored = self.stored_settings();
+            step.in_profile(&stored.profiles, &stored.active_profile_id)
+        });
         // Post-processing can take a while; a cancel during it still wins.
         if cancelled.load(Ordering::Acquire) {
             keep_recording();
@@ -1405,6 +1410,15 @@ impl TranscriptionJobManager {
         // DanyWhere: whom a request whose text isn't kept went to
         // (`failed_request`).
         keep_request_without_result(hm, entry.id, &processed, cancelled);
+        // DanyWhere: and the step that gave no text, as History shows it,
+        // in the profile it ran in.
+        keep_failed_step(hm, entry.id, &processed, cancelled, |step| match run {
+            Some(run) => step.in_profile(&run.settings.profiles, &run.profile_id),
+            None => {
+                let stored = self.stored_settings();
+                step.in_profile(&stored.profiles, &stored.active_profile_id)
+            }
+        });
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
@@ -1487,6 +1501,33 @@ fn keep_request_without_result(
     };
     if let Err(e) = hm.add_failed_request(id, &request) {
         warn!("Failed to keep where the failed post-processing of entry {id} went: {e}");
+    }
+}
+
+/// DanyWhere: keeps History's post-processing `processed` of entry `id`
+/// that gave no text as the entry's last failed step (`failed_step`),
+/// `in_profile` saying in which profile it ran; a cancelled job keeps none.
+fn keep_failed_step(
+    hm: &HistoryManager,
+    id: i64,
+    processed: &ProcessedTranscription,
+    cancelled: &AtomicBool,
+    in_profile: impl FnOnce(
+        danywhere_core::failed_step::FailedStep,
+    ) -> danywhere_core::failed_step::FailedStep,
+) {
+    if cancelled.load(Ordering::Acquire) {
+        return;
+    }
+    let Some(step) = processed
+        .post_process_failure
+        .as_ref()
+        .and(processed.post_process_failed_step.clone())
+    else {
+        return;
+    };
+    if let Err(e) = hm.keep_failed_step(id, &in_profile(step).from_history()) {
+        warn!("Failed to keep the failed post-processing of entry {id}: {e}");
     }
 }
 

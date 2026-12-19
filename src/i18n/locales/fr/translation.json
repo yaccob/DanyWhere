@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Terminé avec « {{name}} » ({{keys}})",
         "noResultBecause": "Post-traitement demandé, sans résultat : {{reason}}"
       },
+      "failedStep": {
+        "label": "Dernier post-traitement échoué",
+        "line": "Échec : {{step}}",
+        "after": "après {{seconds}} s",
+        "heading": "Post-traitement échoué",
+        "answer": "La réponse : « {{answer}} »",
+        "nothingSent": "Rien n’a été envoyé.",
+        "maybeSent": "Aucune réponse n’est venue, elle a donc pu arriver.",
+        "job": "Envoyé au serveur comme tâche : le serveur construit la requête à partir de ces valeurs."
+      },
       "context": {
         "label": "Contexte :",
         "fromWindow_zero": "{{count}} dictées précédentes de cette fenêtre",

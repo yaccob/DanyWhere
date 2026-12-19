@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Beendet mit „{{name}}“ ({{keys}})",
         "noResultBecause": "Nachbearbeitung angefordert, ohne Ergebnis: {{reason}}"
       },
+      "failedStep": {
+        "label": "Letzte gescheiterte Nachbearbeitung",
+        "line": "Gescheitert: {{step}}",
+        "after": "nach {{seconds}} s",
+        "heading": "Gescheiterte Nachbearbeitung",
+        "answer": "Die Antwort: „{{answer}}“",
+        "nothingSent": "Es wurde nichts gesendet.",
+        "maybeSent": "Es kam keine Antwort, sie kann also angekommen sein.",
+        "job": "Als Auftrag an den Server gesendet: Die Anfrage baut der Server aus diesen Werten."
+      },
       "context": {
         "label": "Kontext:",
         "fromWindow_zero": "{{count}} frühere Diktate aus diesem Fenster",

@@ -51,6 +51,7 @@ fn made_by(snapshot: &DictationSnapshot) -> DictationRecord {
         delivered: None,
         failed_requests: Vec::new(),
         server_needed: None,
+        failed_step: None,
     }
 }
 
@@ -146,6 +147,29 @@ fn a_failed_post_processing_keeps_its_reason() {
     assert_eq!(detail["reason"], "unreachable");
     assert_eq!(record.end.unwrap().id, POST_PROCESS_ID);
     assert_eq!(record.delivered.unwrap().text, "hello");
+}
+
+/// DanyWhere: a dictation whose post-processing failed keeps that step as
+/// its last failed one, with the profile it ran in, what it tried to send and
+/// that nothing reached anybody; one that wasn't asked for keeps none.
+#[test]
+fn a_failed_post_processing_keeps_its_step() {
+    let snapshot = snapshot_of(post_process_settings(&no_server()), None, post_processing());
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let step = record_of(&ports).failed_step.expect("the failed step");
+    assert_eq!(step.reached, danywhere_core::failed_request::Reached::No);
+    assert_eq!(step.step.provider.as_deref(), Some("openai"));
+    assert!(step.step.profile.is_some(), "{:?}", step.step);
+    assert!(!step.step.added_later);
+    assert!(step.step.took_ms.is_some());
+    let request = step.step.request.expect("the request it tried");
+    assert!(request.user.contains("hello"), "{}", request.user);
+    assert!(step.failure.contains("unreachable"), "{}", step.failure);
+
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot_with(get_default_settings()));
+    assert_eq!(record_of(&ports).failed_step, None);
 }
 
 /// DanyWhere: the request a failed post-processing kept: whom it was for

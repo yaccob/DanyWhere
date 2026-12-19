@@ -121,6 +121,7 @@ pub struct FakeRedo {
     /// the overlay's sign.
     pub switch_while_transcribing: Option<AppSettings>,
     switched: Mutex<Option<AppSettings>>,
+    failed_steps: Mutex<Vec<(i64, crate::failed_step::FailedStep)>>,
     /// DanyWhere: the server was to post-process and didn't, and the
     /// profile's provider takes it over from this computer: each
     /// post-processing tells the overlay's ➤ of the redo's run
@@ -228,7 +229,16 @@ impl FakeRedo {
             switched: Mutex::new(None),
             outcomes: Mutex::new(Vec::new()),
             failed_requests: Mutex::new(Vec::new()),
+            failed_steps: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: the failed steps kept, each with its entry's id, in order.
+    pub fn failed_steps_kept(&self) -> Vec<(i64, crate::failed_step::FailedStep)> {
+        self.failed_steps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: the failed requests kept, each with its entry, in order.
@@ -443,6 +453,19 @@ impl RedoPorts for FakeRedo {
             // DanyWhere: a failure's request reached the profile's
             // provider, as a refused key's does.
             post_process_sent: failure.as_ref().map(|_| sent_to_provider()),
+            post_process_failed_step: failure.as_ref().map(|failure| {
+                crate::failed_step::FailedStep::new(
+                    1_795_300_000_000,
+                    &crate::history_versions::AiStepDetails {
+                        provider: Some("openai".to_string()),
+                        took_ms: Some(412),
+                        ..Default::default()
+                    },
+                    failure,
+                    None,
+                    crate::failed_request::Reached::Yes,
+                )
+            }),
             post_process_failure: failure,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
@@ -499,6 +522,18 @@ impl RedoPorts for FakeRedo {
 
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()> {
         self.push(RedoCall::MarkSelectionSent(entry_id));
+        Ok(())
+    }
+
+    fn keep_failed_step(
+        &self,
+        entry_id: i64,
+        step: &crate::failed_step::FailedStep,
+    ) -> anyhow::Result<()> {
+        self.failed_steps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((entry_id, step.clone()));
         Ok(())
     }
 

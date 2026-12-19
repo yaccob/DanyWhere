@@ -2089,6 +2089,16 @@
         "endedWithNamed": "“{{name}}”({{keys}})(으)로 종료",
         "noResultBecause": "후처리를 요청했지만 결과가 없습니다: {{reason}}"
       },
+      "failedStep": {
+        "label": "마지막으로 실패한 후처리",
+        "line": "실패: {{step}}",
+        "after": "{{seconds}}초 후",
+        "heading": "실패한 후처리",
+        "answer": "응답: “{{answer}}”",
+        "nothingSent": "아무것도 보내지 않았습니다.",
+        "maybeSent": "응답이 없었으므로 도착했을 수 있습니다.",
+        "job": "작업으로 서버에 보냄: 요청은 서버가 이 값들로 만듭니다."
+      },
       "context": {
         "label": "컨텍스트:",
         "fromWindow_zero": "이 창의 이전 받아쓰기 {{count}}개",

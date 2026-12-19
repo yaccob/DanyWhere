@@ -2089,6 +2089,16 @@
         "endedWithNamed": "הסתיים עם „{{name}}” ({{keys}})",
         "noResultBecause": "התבקש עיבוד משלים, ללא תוצאה: {{reason}}"
       },
+      "failedStep": {
+        "label": "העיבוד המאוחר האחרון שנכשל",
+        "line": "נכשל: {{step}}",
+        "after": "אחרי {{seconds}} שנ׳",
+        "heading": "עיבוד מאוחר שנכשל",
+        "answer": "התשובה: „{{answer}}”",
+        "nothingSent": "לא נשלח דבר.",
+        "maybeSent": "לא הגיעה תשובה, כך שייתכן שהבקשה הגיעה.",
+        "job": "נשלח לשרת כמשימה: השרת בונה את הבקשה מהערכים האלה."
+      },
       "context": {
         "label": "הקשר:",
         "fromWindow_zero": "{{count}} הכתבות קודמות מהחלון הזה",

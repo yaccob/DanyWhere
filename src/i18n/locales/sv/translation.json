@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Avslutad med ”{{name}}” ({{keys}})",
         "noResultBecause": "Efterbearbetning begärd, utan resultat: {{reason}}"
       },
+      "failedStep": {
+        "label": "Senaste misslyckade efterbearbetning",
+        "line": "Misslyckades: {{step}}",
+        "after": "efter {{seconds}} s",
+        "heading": "Misslyckad efterbearbetning",
+        "answer": "Svaret: ”{{answer}}”",
+        "nothingSent": "Inget skickades.",
+        "maybeSent": "Inget svar kom, så det kan ha kommit fram.",
+        "job": "Skickat till servern som uppdrag: servern bygger begäran av dessa värden."
+      },
       "context": {
         "label": "Kontext:",
         "fromWindow_zero": "{{count}} tidigare dikteringar från det här fönstret",

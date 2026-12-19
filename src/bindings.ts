@@ -3907,7 +3907,14 @@ failed_requests?: FailedRequest[];
  * the notice is gone; dropped once the entry is transcribed. A kind
  * this build doesn't know reads as [`ServerNeeded::Unknown`].
  */
-server_needed?: ServerNeeded | null }
+server_needed?: ServerNeeded | null; 
+/**
+ * DanyWhere: its last post-processing that gave no text, the
+ * dictation's or History's, as History shows it beside the steps that
+ * worked (`failed_step`). Only the last: a later failure replaces it,
+ * a later success leaves it.
+ */
+failed_step?: FailedStep | null }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -4231,6 +4238,38 @@ inferred?: boolean;
  * never in the log.
  */
 answer?: string | null }
+/**
+ * The last post-processing of an entry that gave no text.
+ */
+export type FailedStep = { 
+/**
+ * What made it, as a step that worked keeps it: its time, prompts,
+ * profile, provider, model, instruction, selection, the request as it
+ * went out, the server's part and how long it took.
+ */
+step: VersionStep; 
+/**
+ * Why it failed: the detail of the notice that said so
+ * (`PostProcessFailure::notice_detail`, read by the frontend's
+ * `postProcessFailure.ts`), without anything that looks like a key;
+ * `"{}"` for a reason not known.
+ */
+failure: string; 
+/**
+ * What the provider answered, as far as it may be shown
+ * ([`answer_shown`]); `None` without an answer, or for 401 and 403.
+ */
+answer?: string | null; 
+/**
+ * Whether its request reached anybody: `No` says that nothing was
+ * sent.
+ */
+reached: Reached; 
+/**
+ * For a job a server got: the job's values, from which the server
+ * builds the request; `None` for a request this computer sent.
+ */
+job?: SentJob | null }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that
@@ -6705,6 +6744,29 @@ export type SelectionUse =
  */
 "rework"
 /**
+ * The values of a post-processing's job a server got
+ * (`post_process_job::Job`), as History shows them: the prompts and the
+ * instruction are the step's own.
+ */
+export type SentJob = { 
+/**
+ * The dictation's text.
+ */
+text: string; 
+/**
+ * The word lists' terms in effect.
+ */
+known_terms?: string[]; 
+/**
+ * The earlier dictations that went along as context, each as text.
+ */
+earlier?: string[]; 
+/**
+ * How many pieces of collected context went along; the entry keeps
+ * their texts where a model read them.
+ */
+pieces?: number }
+/**
  * DanyWhere: the request an AI step sent, as it went out (user, 2026-12-06).
  */
 export type SentRequest = { 
@@ -8203,6 +8265,12 @@ text_pieces?: number;
  * nothing of the dictation's own; false for steps kept before this.
  */
 added_later?: boolean; 
+/**
+ * DanyWhere: for an AI step, how long it took, in milliseconds, from
+ * its request to the answer or the end of the wait; `None` before it
+ * was recorded. Left out of the column when `None`.
+ */
+took_ms?: number | null; 
 /**
  * DanyWhere: the dictation's own AI step it took the place of (`replaced`).
  */

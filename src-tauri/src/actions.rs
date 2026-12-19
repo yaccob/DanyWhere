@@ -329,6 +329,9 @@ struct ProfileModel<'a> {
     effort: Option<String>,
     /// What OpenRouter's sign-in says the request needs.
     extra_fields: serde_json::Map<String, serde_json::Value>,
+    /// DanyWhere: the client's error of the last request that failed, for
+    /// History's failed step (`failed_step::answer_shown`).
+    said: std::sync::Mutex<Option<String>>,
 }
 
 impl<'a> ProfileModel<'a> {
@@ -357,7 +360,24 @@ impl<'a> ProfileModel<'a> {
                 settings,
                 &provider.id,
             ),
+            said: std::sync::Mutex::new(None),
         }
+    }
+
+    /// DanyWhere: the client's error of the last request that failed.
+    fn said(&self) -> Option<String> {
+        self.said
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// DanyWhere: a request failed with the client's `error`.
+    fn failed_with(&self, error: &str) {
+        *self
+            .said
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error.to_string());
     }
 
     /// What a request says about reasoning, with the longest answer the
@@ -469,6 +489,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
                 form: AnswerForm::Json,
             }),
             Err(e) => {
+                self.failed_with(&e);
                 let reason = self.reason(&e).await;
                 // DanyWhere: what happened, without the provider's words
                 // (`log_without_words`); the notice keeps them.
@@ -499,6 +520,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
                 form: AnswerForm::Text,
             }),
             Err(e) => {
+                self.failed_with(&e);
                 error!(
                     "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
                     self.provider.id,
@@ -653,7 +675,7 @@ async fn post_process_outcome(
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
-    let asked = ProfileModel::new(settings, &provider, &model);
+    let profile_model = ProfileModel::new(settings, &provider, &model);
 
     // DanyWhere: once this request is over, however it ends, OpenRouter's
     // tier is asked again in the background when the key is on the free
@@ -665,12 +687,21 @@ async fn post_process_outcome(
     // gives no text says whether it reached the provider
     // (`failed_request`), also when the time runs out meanwhile.
     at_server.provider_asked(&provider.id, &model);
-    let asked = danywhere_llm::flow::Logged {
-        model: &asked,
+    let logged = danywhere_llm::flow::Logged {
+        model: &profile_model,
         log: at_server.provider_log(),
+    };
+    // DanyWhere: and what went out, with its time, for History's failed
+    // step (`failed_step`), also when the time runs out meanwhile.
+    let asked = danywhere_llm::flow::Noted {
+        model: &logged,
+        log: at_server.sent_log(),
     };
     let asked_at = Instant::now();
     let answer = danywhere_llm::flow::ask(&request, &asked).await;
+    if answer.is_err() {
+        at_server.answered(profile_model.said().as_deref());
+    }
     log::info!(
         "{}",
         timing::from_here(&provider.id, &model, asked_at.elapsed(), &answer)
@@ -930,6 +961,7 @@ pub(crate) async fn process_transcription_through(
     let mut post_process_details = danywhere_core::history_versions::AiStepDetails::default();
     let mut post_process_failure: Option<PostProcessFailure> = None;
     let mut post_process_sent: Option<danywhere_core::failed_request::FailedRequest> = None;
+    let mut post_process_failed_step: Option<danywhere_core::failed_step::FailedStep> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut post_process_server_fallback = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
@@ -1039,9 +1071,30 @@ pub(crate) async fn process_transcription_through(
             context_entry_ids = carried.entry_ids;
             pieces_sent = carried.pieces;
         }
+        // DanyWhere: the selection an old entry kept, where it went along
+        // as its last piece, and what for.
+        let selection_sent = context_block
+            .as_ref()
+            .and_then(|block| block.kept_selection.as_ref())
+            .filter(|_| !pieces_sent.is_empty())
+            .map(|kept| kept.used);
         match outcome {
             PostProcessOutcome::Skipped => {}
             PostProcessOutcome::Failed(failure) => {
+                // DanyWhere: the step as History shows it beside the steps
+                // that worked: what was sent, to whom, the error and how
+                // long it took (`failed_step`).
+                post_process_failed_step = Some(at_server.failed_step(
+                    chrono::Utc::now().timestamp_millis(),
+                    danywhere_core::history_versions::AiStepDetails {
+                        prompts: step_prompts.clone(),
+                        instruction: spoken_instruction.map(str::to_string),
+                        selection: selection_sent,
+                        ..Default::default()
+                    },
+                    &failure,
+                    context_block.as_ref(),
+                ));
                 post_process_failure = Some(failure);
                 // DanyWhere: whom its request was for and how far it got
                 // (`failed_request`); a failure before anybody was asked
@@ -1089,17 +1142,13 @@ pub(crate) async fn process_transcription_through(
                     provider,
                     model,
                     instruction: spoken_instruction.map(str::to_string),
-                    // DanyWhere: the selection an old entry kept, where it
-                    // went along as its last piece, and what for.
-                    selection: context_block
-                        .as_ref()
-                        .and_then(|block| block.kept_selection.as_ref())
-                        .filter(|_| !pieces_sent.is_empty())
-                        .map(|kept| kept.used),
+                    selection: selection_sent,
                     // DanyWhere: and the request word for word (user,
                     // 2026-12-06).
                     request: Some(request),
                     server: step_server,
+                    // DanyWhere: and how long it took.
+                    took_ms: at_server.took_ms(),
                     text_pieces: 0,
                 };
             }
@@ -1124,6 +1173,7 @@ pub(crate) async fn process_transcription_through(
         post_process_details,
         post_process_failure,
         post_process_sent,
+        post_process_failed_step,
         post_process_effort_refused_by,
         post_process_server_fallback,
         context_entry_ids,

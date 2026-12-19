@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Afsluttet med “{{name}}” ({{keys}})",
         "noResultBecause": "Efterbehandling bestilt, uden resultat: {{reason}}"
       },
+      "failedStep": {
+        "label": "Seneste mislykkede efterbehandling",
+        "line": "Mislykkedes: {{step}}",
+        "after": "efter {{seconds}} s",
+        "heading": "Mislykket efterbehandling",
+        "answer": "Svaret: »{{answer}}«",
+        "nothingSent": "Intet blev sendt.",
+        "maybeSent": "Der kom intet svar, så det kan være nået frem.",
+        "job": "Sendt til serveren som opgave: serveren bygger forespørgslen ud fra disse værdier."
+      },
       "context": {
         "label": "Kontekst:",
         "fromWindow_zero": "{{count}} tidligere dikteringer fra dette vindue",

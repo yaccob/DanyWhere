@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Encerrado com “{{name}}” ({{keys}})",
         "noResultBecause": "Pós-processamento solicitado, sem resultado: {{reason}}"
       },
+      "failedStep": {
+        "label": "Último pós-processamento com falha",
+        "line": "Falhou: {{step}}",
+        "after": "após {{seconds}} s",
+        "heading": "Pós-processamento com falha",
+        "answer": "A resposta: “{{answer}}”",
+        "nothingSent": "Nada foi enviado.",
+        "maybeSent": "Não veio resposta, então pode ter chegado.",
+        "job": "Enviado ao servidor como tarefa: o servidor monta a solicitação a partir destes valores."
+      },
       "context": {
         "label": "Contexto:",
         "fromWindow_zero": "{{count}} ditados anteriores desta janela",

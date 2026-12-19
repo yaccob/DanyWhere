@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Ukončeno pomocí „{{name}}“ ({{keys}})",
         "noResultBecause": "Následné zpracování vyžádáno, bez výsledku: {{reason}}"
       },
+      "failedStep": {
+        "label": "Poslední neúspěšné následné zpracování",
+        "line": "Neúspěšné: {{step}}",
+        "after": "po {{seconds}} s",
+        "heading": "Neúspěšné následné zpracování",
+        "answer": "Odpověď: „{{answer}}“",
+        "nothingSent": "Nic nebylo odesláno.",
+        "maybeSent": "Nepřišla žádná odpověď, takže mohlo dorazit.",
+        "job": "Odesláno na server jako úloha: server sestaví požadavek z těchto hodnot."
+      },
       "context": {
         "label": "Kontext:",
         "fromWindow_zero": "{{count}} dřívějších diktátů z tohoto okna",
