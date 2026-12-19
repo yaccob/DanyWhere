@@ -431,11 +431,10 @@ async getServerTextHands() : Promise<ServerHands | null> {
     return await TAURI_INVOKE("get_server_text_hands");
 },
 /**
- * DanyWhere: whether handing on to the provider set in the profile, chosen
- * on the server in use over an encrypted connection, is off since the
- * server's address has no encryption
- * (`danywhere_core::server_post_process_choice::forward_held_back`), for
- * the page Server's group to say why.
+ * DanyWhere: whether handing on to the profile's provider, chosen on the
+ * server in use over an encrypted connection, is off since the server's
+ * address has none (`danywhere_core::server_post_process_choice::forward_held_back`),
+ * for the page Server's group to say why.
  */
 async getForwardHeldBack() : Promise<boolean> {
     return await TAURI_INVOKE("get_forward_held_back");
@@ -6829,8 +6828,10 @@ export type SentTo =
 /**
  * The person's choice of `server_post_processing` on one server: the
  * server by its kind and its host ([`server_key`]: what the connection
- * reaches, however the address was typed, without a scheme, a port, a
- * user, a password, a path or a query), and the value chosen there.
+ * reaches, however the address was typed, without a port, a user, a
+ * password, a path or a query, and without a scheme but for handing on
+ * chosen without encryption, `ws://host` or `http://host`), and the value
+ * chosen there.
  */
 export type ServerChoice = { kind: ServerKind; address: string; value: ServerPostProcessing }
 /**
