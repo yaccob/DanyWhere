@@ -2836,7 +2836,7 @@
       "notSetUpTitle": "Post proceso no configurado",
       "rateLimited": "{{provider}} limita cuánto se puede enviar por minuto; espera un momento y vuelve a dictar.",
       "localModelMissing": "El modelo de este ordenador no está descargado; vuelve a configurarlo en Post proceso.",
-      "tooLittleMemory": "No hay suficiente memoria gráfica libre: otro programa la está usando.",
+      "tooLittleMemory": "El modelo no tenía suficiente memoria libre para cargarse o responder, tampoco en el segundo intento.",
       "serverDidNotPostProcess": "El servidor no respondió o no pudo hacerlo. El texto quedó tal como se dictó y no se envió nada a ningún otro proveedor.",
       "actions": {
         "setUp": "Configurar",

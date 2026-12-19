@@ -2836,7 +2836,7 @@
       "notSetUpTitle": "Postproces nieskonfigurowany",
       "rateLimited": "{{provider}}: obowiązuje limit tego, ile można wysłać na minutę; odczekaj chwilę i podyktuj ponownie.",
       "localModelMissing": "Model na tym komputerze nie jest pobrany; skonfiguruj go ponownie w sekcji Postproces.",
-      "tooLittleMemory": "Za mało wolnej pamięci graficznej: używa jej inny program.",
+      "tooLittleMemory": "Model miał za mało wolnej pamięci, by się wczytać lub odpowiedzieć, także przy drugiej próbie.",
       "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady. Tekst pozostał taki, jak został podyktowany, i nic nie trafiło do innego dostawcy.",
       "actions": {
         "setUp": "Skonfiguruj",

@@ -1,8 +1,10 @@
 //! DanyWhere: whether what the local post-processing model's helper said
 //! (`danywhere-llm-host`, on Sharplight) means that memory was missing, the
-//! one place that knows its words. A game or another model holds the
-//! graphics memory, and the helper can't load the model or can't compute
-//! an answer: the post-processing is tried once more after a pause
+//! one place that knows its words. Something holds the memory the model
+//! needs (a game, another model, DanyWhere's own speech model where the
+//! processor computes, or on a DanyWhere server whatever holds its memory),
+//! and the helper can't load the model or can't compute an answer; who it
+//! is isn't known, so the notice names nobody: the post-processing is tried once more after a pause
 //! (`danywhere_llm::flow`), and the notice names the reason
 //! (`post_process_failure::FailureReason::TooLittleMemory`).
 //!

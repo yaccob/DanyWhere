@@ -36,7 +36,7 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
-//! | `too-little-memory` | the model on this computer: its helper had too little memory to load it or to answer, since another program holds the graphics memory (`memory_shortage`; [`classify_provider_error`]); tried once more before (`danywhere_llm::flow`) | |
+//! | `too-little-memory` | the model on this computer: its helper had too little memory to load it or to answer, since something else holds the memory it needs, which isn't known (`memory_shortage`; [`classify_provider_error`]); tried once more before (`danywhere_llm::flow`) | |
 //! | `profile-gone`    | History's wand with the profile of the entry's application: that profile was deleted after the menu named it (`entry_app_profile`); nothing was sent | |
 //! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
 //!

@@ -2836,7 +2836,7 @@
       "notSetUpTitle": "Post-elaborazione non configurata",
       "rateLimited": "{{provider}} limita quanto si può inviare al minuto; aspetta un momento e detta di nuovo.",
       "localModelMissing": "Il modello su questo computer non è scaricato; configuralo di nuovo in Post-Elaborazione.",
-      "tooLittleMemory": "Memoria grafica libera insufficiente: un altro programma la sta usando.",
+      "tooLittleMemory": "Il modello non aveva abbastanza memoria libera per caricarsi o rispondere, nemmeno al secondo tentativo.",
       "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito. Il testo è rimasto così come è stato dettato e nulla è andato a un altro provider.",
       "actions": {
         "setUp": "Configura",

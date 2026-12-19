@@ -2836,7 +2836,7 @@
       "notSetUpTitle": "Postprocessament no configurat",
       "rateLimited": "{{provider}} limita quant es pot enviar per minut; espereu una mica i torneu a dictar.",
       "localModelMissing": "El model d'aquest ordinador no està baixat; torneu-lo a configurar a Postprocessament.",
-      "tooLittleMemory": "No hi ha prou memòria gràfica lliure: un altre programa l'està fent servir.",
+      "tooLittleMemory": "El model no tenia prou memòria lliure per carregar-se o respondre, tampoc al segon intent.",
       "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho. El text s'ha quedat tal com s'ha dictat i no s'ha enviat res a cap altre proveïdor.",
       "actions": {
         "setUp": "Configura",
