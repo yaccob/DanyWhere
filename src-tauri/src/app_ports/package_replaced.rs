@@ -23,12 +23,13 @@ use danywhere_core::transcription_coordinator::StartsHolder;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::updates::install::{AppWork, DictationGate};
 use danywhere_core::updates::replaced::{
-    self, AppEnd, Busy, CopyKind, Replaced, ReplacedHost, RestartNote, WindowLook, WindowSignal,
-    WindowUse,
+    self, AppEnd, Busy, CopyKind, Ending, Replaced, ReplacedHost, RestartNote, WindowLook,
+    WindowShut, WindowSignal, WindowUse,
 };
 use danywhere_platform::package_on_disk::DiskPackage;
 use log::{info, warn};
 use tauri::{AppHandle, Manager};
+use tauri_specta::Event as _;
 
 use super::AppSide;
 
@@ -39,9 +40,12 @@ const NOTE_FILE: &str = "package_restart.json";
 /// restart was under way, or it was given up), in the data folder.
 const STOP_FILE: &str = "package_restart_stop";
 
-/// How long the window, taken off the screen for a restart, may still
-/// tell of text typed in the last moment.
-const WINDOW_TELLS_WITHIN: std::time::Duration = std::time::Duration::from_millis(300);
+/// How long the window, taken off the screen for a restart and asked
+/// whether it holds text typed and not saved, has to answer: its answer
+/// comes after whatever it told before (`WindowUse::ask`), so a slow way
+/// from the page to the app costs time, never a draft. No answer keeps the
+/// restart off (`WindowUse::unsaved_by_answer`).
+const WINDOW_ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// In a debug build: look all the same, for a try with real packages.
 const TRY_SWITCH: &str = "DANYWHERE_PACKAGE_WATCH_TRY";
@@ -69,6 +73,14 @@ pub(crate) fn unsaved_input(app: &AppHandle, unsaved: bool) {
     }
 }
 
+/// The main window answered the question `asked` (`UnsavedInputAsked`):
+/// it holds text typed and not saved, or not.
+pub(crate) fn unsaved_input_answered(app: &AppHandle, asked: u32, unsaved: bool) {
+    if let Some(window) = app.try_state::<MainWindowUse>() {
+        window.0.answered(asked, unsaved);
+    }
+}
+
 /// The main window's page began to load anew (a reload, a web process
 /// that ended and was loaded again), or the window is gone: what was
 /// typed there went with it.
@@ -78,32 +90,51 @@ pub(crate) fn main_page_gone(app: &AppHandle) {
     }
 }
 
-/// The app ends: a package replaced on disk restarts nothing from now on.
-/// `by_person`: the tray's Quit; else an end the app hears of (⌘Q, the
-/// Dock, a signal, or the restart's own). Where a restart had begun and
-/// this end isn't its own, its starter is told to start nothing.
-pub(crate) fn app_ends(app: &AppHandle, by_person: bool) {
+/// The app ends, as `ending` says: a package replaced on disk restarts
+/// nothing from now on. Where a restart had begun and this end isn't its
+/// own, its starter is told to start nothing. Whether the app is to end:
+/// not where it is the end a restart given up asked for (the caller keeps
+/// it from happening, `ExitRequestApi::prevent_exit`).
+pub(crate) fn app_ends<R: tauri::Runtime>(app: &AppHandle<R>, ending: Ending) -> bool {
     let Some(watching) = app.try_state::<Watching>() else {
-        return;
+        return true;
     };
-    match watching.0.app_ends(by_person) {
-        AppEnd::NoRestart => {}
-        AppEnd::Restarts => info!("Package: the app ends for its restart"),
+    match watching.0.app_ends(ending) {
+        AppEnd::NoRestart => true,
+        AppEnd::Restarts => {
+            info!("Package: the app ends for its restart");
+            true
+        }
         AppEnd::StopStarter => {
             info!("Package: the app is quit while its restart is under way; nothing starts again");
             write_stop(app);
+            true
+        }
+        AppEnd::KeepRunning => {
+            info!("Package: the end a restart given up asked for doesn't happen; the app runs on");
+            false
         }
     }
 }
 
-fn stop_path(app: &AppHandle) -> Option<PathBuf> {
+/// How the app's end with `code` came (`RunEvent::ExitRequested`): the
+/// restart's own end has its exit code (`replaced::RESTART_EXIT_CODE`).
+pub(crate) fn ending_of(code: Option<i32>) -> Ending {
+    if code == Some(replaced::RESTART_EXIT_CODE) {
+        Ending::OwnRestart
+    } else {
+        Ending::Other
+    }
+}
+
+fn stop_path<R: tauri::Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     app.state::<AppPaths>()
         .data_dir()
         .ok()
         .map(|dir| dir.join(STOP_FILE))
 }
 
-fn write_stop(app: &AppHandle) {
+fn write_stop<R: tauri::Runtime>(app: &AppHandle<R>) {
     let Some(path) = stop_path(app) else {
         warn!("Package: no data folder for the starter's word to stop");
         return;
@@ -219,9 +250,21 @@ impl ReplacedHost for Host {
         let copy = app
             .try_state::<danywhere_platform::clipboard_copy::Copies>()
             .is_some_and(|copies| copies.at_work());
+        // Only a notice that is still there: one the person dismissed in
+        // the window waits for the overlay no more.
+        let active = app
+            .try_state::<danywhere_core::notices::NoticeStore>()
+            .map(|store| danywhere_core::notices::active(&store))
+            .unwrap_or_default();
         let notice = app
             .try_state::<danywhere_core::dictation_state::DictationState>()
-            .is_some_and(|state| state.notice_owed());
+            .is_some_and(|state| {
+                state.notice_owed(|source, code| {
+                    active
+                        .iter()
+                        .any(|notice| notice.source == source && notice.code == code)
+                })
+            });
         Busy {
             dictation: false,
             context_keys,
@@ -259,28 +302,54 @@ impl ReplacedHost for Host {
 
     // Asked on the looking thread: the window's getters wait for the main
     // thread, which holds no lock this thread does.
-    fn shut_window(&self) -> bool {
+    fn shut_window(&self) -> WindowShut {
         let Some(window) = self.0.get_webview_window("main") else {
-            return false;
+            return WindowShut::default();
         };
-        let shown = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
-        if !shown {
-            return false;
+        let was_shown =
+            window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+        if was_shown {
+            if let Err(error) = window.hide() {
+                warn!("Package: the window isn't hidden for the restart ({error})");
+            }
         }
-        if let Err(error) = window.hide() {
-            warn!("Package: the window isn't hidden for the restart ({error})");
+        // Asked also of a hidden window: what it told last may still be on
+        // its way. Its answer comes after it.
+        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
+            return WindowShut {
+                was_shown,
+                unsaved_or_unknown: false,
+            };
+        };
+        let asked = window_use.0.ask();
+        let answer = match (crate::app_events::UnsavedInputAsked { asked }).emit(&self.0) {
+            Ok(()) => window_use.0.answer_within(asked, WINDOW_ANSWERS_WITHIN),
+            Err(error) => {
+                warn!("Package: the window isn't asked for text typed ({error})");
+                None
+            }
+        };
+        if answer.is_none() {
+            warn!(
+                "Package: the window didn't say within {}s whether it holds text typed",
+                WINDOW_ANSWERS_WITHIN.as_secs()
+            );
         }
-        std::thread::sleep(WINDOW_TELLS_WITHIN);
-        true
+        WindowShut {
+            was_shown,
+            unsaved_or_unknown: window_use.0.unsaved_by_answer(answer),
+        }
+    }
+
+    fn window_used_since(&self, since: Instant) -> bool {
+        self.0
+            .try_state::<MainWindowUse>()
+            .is_some_and(|window| window.0.used_since(since))
     }
 
     fn reopen_window(&self) {
-        if let Some(window) = self.0.get_webview_window("main") {
-            info!("Package: text was typed as the restart began; the window comes back");
-            if let Err(error) = window.show() {
-                warn!("Package: the window doesn't come back ({error})");
-            }
-        }
+        info!("Package: the restart doesn't come; the window comes back");
+        super::main_window::show_main_window_by_app(&self.0);
     }
 
     fn forget_stop(&self) {
@@ -298,16 +367,11 @@ impl ReplacedHost for Host {
     }
 
     /// Ends DanyWhere through `RunEvent::Exit` (the settings' last change,
-    /// the clipboard, the sound given back); the starter starts the package
-    /// on disk once this process ended, hidden: nobody asked for the
-    /// window.
-    fn exit(&self, restarter_started: bool) {
-        if restarter_started {
-            self.0.exit(0);
-        } else {
-            warn!("Package: no restarter started; Tauri restarts");
-            self.0.request_restart();
-        }
+    /// the clipboard, the sound given back), with the restart's own exit
+    /// code; the starter starts the package on disk once this process
+    /// ended, hidden: nobody asked for the window.
+    fn exit(&self) {
+        self.0.exit(replaced::RESTART_EXIT_CODE);
     }
 }
 
@@ -319,9 +383,11 @@ fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
 /// The restarter on Linux, for `/bin/sh -c`: its arguments are the old
 /// process's id, the tenths of a second it waits for it to end, the tenths
 /// it waits after asking it to end (TERM) before it ends it (KILL), its
-/// note, the word to stop (a file whose presence, once the old process is
-/// gone, starts nothing: the person quit during the restart, or it was
-/// given up), then the program and its arguments. It starts the program only
+/// note, the word to stop (a file whose presence starts nothing and ends
+/// nothing, whenever it comes: the person quit during the restart, or it
+/// was given up; the old process may then take as long as its Quit needs,
+/// an install that asks for a password, and is never asked to end), then
+/// the program and its arguments. It starts the program only
 /// once the old process is gone: before, the single-instance check of the
 /// new one would find the old one and hand its start over, and no
 /// DanyWhere would run. A process that ended and wasn't reaped yet (a
@@ -337,24 +403,28 @@ gone() {
   state=$(sed -n 's/^.*) \(.\).*$/\1/p' "/proc/$pid/stat" 2>/dev/null)
   [ "$state" = Z ] || [ "$state" = X ]
 }
-wait_for() { n=0; while ! gone && [ "$n" -lt "$1" ]; do sleep 0.1; n=$((n + 1)); done; }
+told() { [ -n "$stop" ] && [ -e "$stop" ]; }
+stopped() {
+  told || return 1
+  rm -f "$stop"
+  say "the app was quit, or its restart given up; nothing started, nothing ended"
+}
+wait_for() { n=0; while ! gone && ! told && [ "$n" -lt "$1" ]; do sleep 0.1; n=$((n + 1)); done; }
 : >"$note"
 wait_for "$ends"
+stopped && exit 0
 if ! gone; then
   say "the old process $pid still runs after $ends tenths of a second; asked to end (TERM)"
   kill -TERM "$pid" 2>/dev/null
   wait_for "$killed"
 fi
+stopped && exit 0
 if ! gone; then
   say "the old process $pid still runs after TERM; ended (KILL)"
   kill -KILL "$pid" 2>/dev/null
   wait_for 50
 fi
-if gone && [ -n "$stop" ] && [ -e "$stop" ]; then
-  rm -f "$stop"
-  say "the old process $pid ended; the app was quit, or its restart given up; nothing started"
-  exit 0
-fi
+stopped && exit 0
 if gone; then
   say "the old process $pid ended; starting $1"
   exec "$@" </dev/null >/dev/null 2>>"$note"
@@ -679,5 +749,156 @@ mod tests {
         assert!(!stop.exists(), "the word goes");
         let said = std::fs::read_to_string(restarters_note(&note)).unwrap();
         assert!(said.contains("nothing started"), "{said}");
+    }
+
+    /// The person quits while the restarter waits, with an install at the
+    /// Quit that takes longer than the restarter's wait: its word to stop
+    /// ends the wait at once, and the old process is never asked to end
+    /// nor ended, and nothing starts.
+    #[test]
+    fn a_word_to_stop_while_it_waits_ends_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let stop = folder.path().join("stop");
+        let pid = old_process(false);
+        let word = stop.clone();
+        let quit = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(200));
+            std::fs::write(word, "").unwrap();
+        });
+        let started = Instant::now();
+        assert!(restart_unless(pid, 10, 10, &note, &stop).success());
+        quit.join().unwrap();
+        assert!(alive(pid), "neither asked to end nor ended");
+        assert!(!note.exists(), "nothing started");
+        assert!(
+            started.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            started.elapsed()
+        );
+        let said = std::fs::read_to_string(restarters_note(&note)).unwrap();
+        assert!(!said.contains("TERM"), "{said}");
+        let _ = Command::new("kill").arg(pid.to_string()).status();
+    }
+}
+
+/// The app's side of an end of the app, on Tauri's mock runtime: what a
+/// Quit leaves on disk for the starter, and what the restart's own end
+/// does once the restart was given up.
+#[cfg(test)]
+mod app_end_tests {
+    use super::*;
+    use danywhere_core::app_paths::SystemDirs;
+    use danywhere_core::updates::install::StartsGate;
+    use danywhere_core::updates::replaced::{OnDisk, PackageOnDisk, Step, SETTLED_AFTER};
+
+    struct Disk;
+    impl PackageOnDisk for Disk {
+        fn look(&self) -> OnDisk {
+            OnDisk::whole("99.0.0")
+        }
+    }
+
+    struct Gate;
+    impl StartsGate for Gate {
+        fn idle(&self) -> bool {
+            true
+        }
+        fn hold_if_idle(&self) -> bool {
+            true
+        }
+        fn hold(&self) {}
+        fn release(&self) {}
+    }
+
+    struct Quiet;
+    impl ReplacedHost for Quiet {
+        fn busy(&self) -> Busy {
+            Busy::default()
+        }
+        fn waiting(&self, _version: Option<&str>) {}
+        fn keep_note(&self, _note: Option<&RestartNote>) {}
+        fn shut_window(&self) -> WindowShut {
+            WindowShut::default()
+        }
+        fn window_used_since(&self, _since: Instant) -> bool {
+            false
+        }
+        fn reopen_window(&self) {}
+        fn forget_stop(&self) {}
+        fn start_restarter(&self) -> bool {
+            true
+        }
+        fn stop_starter(&self) {}
+        fn exit(&self) {}
+    }
+
+    /// A mock app whose data folder is `folder`, with a restart for a
+    /// replaced package under way since `t0`.
+    fn app_restarting(folder: &std::path::Path) -> (tauri::App<tauri::test::MockRuntime>, Instant) {
+        let app = tauri::test::mock_builder()
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("the mock app");
+        app.manage(AppPaths::new(
+            SystemDirs::default(),
+            Some(folder.to_path_buf()),
+            None,
+        ));
+        let replaced = Replaced::new("0.11.0", None, Disk, Gate, Quiet);
+        let t0 = Instant::now();
+        replaced.look(t0);
+        assert_eq!(
+            replaced.look(t0 + SETTLED_AFTER),
+            Step::Restarts("99.0.0".into())
+        );
+        app.manage(Watching(Arc::new(replaced)));
+        (app, t0)
+    }
+
+    /// The tray's Quit, or ⌘Q or a signal before the restart's own end,
+    /// after the restart began: the word to stop lies in the data folder
+    /// for the starter, and the app ends.
+    #[test]
+    fn a_quit_after_the_restart_began_leaves_the_word_to_stop() {
+        for ending in [Ending::Person, Ending::Other] {
+            let folder = tempfile::tempdir().unwrap();
+            let (app, _) = app_restarting(folder.path());
+            assert!(app_ends(app.handle(), ending), "{ending:?}");
+            assert!(folder.path().join(STOP_FILE).exists(), "{ending:?}");
+        }
+    }
+
+    /// The restart's own end, told by its exit code, leaves no word, and
+    /// the `RunEvent::Exit` after it none either.
+    #[test]
+    fn the_restarts_own_end_leaves_no_word_to_stop() {
+        assert_eq!(
+            ending_of(Some(replaced::RESTART_EXIT_CODE)),
+            Ending::OwnRestart
+        );
+        assert_eq!(ending_of(Some(0)), Ending::Other);
+        assert_eq!(ending_of(None), Ending::Other);
+        let folder = tempfile::tempdir().unwrap();
+        let (app, _) = app_restarting(folder.path());
+        assert!(app_ends(app.handle(), Ending::OwnRestart));
+        assert!(app_ends(app.handle(), Ending::Other));
+        assert!(!folder.path().join(STOP_FILE).exists());
+    }
+
+    /// A restart given up (no end heard within its limit): the end it
+    /// asked for, heard afterwards, is kept from happening.
+    #[test]
+    fn the_end_a_given_up_restart_asked_for_is_kept_from_happening() {
+        let folder = tempfile::tempdir().unwrap();
+        let (app, t0) = app_restarting(folder.path());
+        let watching = app.state::<Watching>();
+        watching
+            .0
+            .look(t0 + SETTLED_AFTER + replaced::RESTART_GIVEN_UP_AFTER);
+        assert!(!app_ends(app.handle(), Ending::OwnRestart), "runs on");
+        assert!(
+            app_ends(app.handle(), Ending::Person),
+            "a Quit still ends it"
+        );
     }
 }

@@ -264,6 +264,15 @@ pub struct UpdateAnnounced {
     pub version: String,
 }
 
+/// DanyWhere: a restart into a package replaced on disk took the settings
+/// window off the screen and asks it whether it holds text typed and not
+/// saved: the window answers with `answer_unsaved_input` and this number,
+/// after whatever it told before (`app_ports::package_replaced`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UnsavedInputAsked {
+    pub asked: u32,
+}
+
 /// DanyWhere: the person asked for the news of a new version (the
 /// notification's click, the tray's top line, or the next opening of the
 /// app where the click didn't come): the window, shown, opens them for
@@ -605,6 +614,7 @@ mod tests {
         assert_eq!(UserThemeChanged::NAME, "user-theme-changed");
         assert_eq!(CheckForUpdates::NAME, "check-for-updates");
         assert_eq!(UpdateAnnounced::NAME, "update-announced");
+        assert_eq!(UnsavedInputAsked::NAME, "unsaved-input-asked");
         assert_eq!(UpdateNewsAsked::NAME, "update-news-asked");
         assert_eq!(
             crate::shortcut::handy_keys::HandyKeysEvent::NAME,

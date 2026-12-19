@@ -209,7 +209,14 @@ impl Copies {
             .name("clipboard-copies".into())
             .spawn(move || {
                 for (text, asked, then) in queue {
-                    then(copy_asked(&text, asked, wait, &*waits));
+                    // A panic of the copy or of what follows it ends this
+                    // copy only: it is over, and the next ones run.
+                    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        then(copy_asked(&text, asked, wait, &*waits))
+                    }));
+                    if ran.is_err() {
+                        warn!("A copy failed on its way (a panic); it is over");
+                    }
                     over.fetch_sub(1, Ordering::SeqCst);
                 }
             });
@@ -232,13 +239,34 @@ impl Copies {
     /// Copies `text` as [`copy_now`] does, counting from now, then runs
     /// `then` with what the copy did, on the copies' thread. Returns at once.
     pub fn copy(&self, text: String, then: impl FnOnce(Result<Copied, String>) + Send + 'static) {
-        let asked = Asked::now(&self.host);
+        self.copy_unless_held(text, || false, then);
+    }
+
+    /// [`Copies::copy`], unless `held` says DanyWhere starts again or
+    /// quits (its starts are held): then nothing is queued, `then` isn't
+    /// run, and the caller tells the person. Whether it was queued. The
+    /// copy counts as at work before `held` is asked, so a restart that
+    /// holds starts and then looks at the work finds it, or the copy finds
+    /// the hold, never neither.
+    pub fn copy_unless_held(
+        &self,
+        text: String,
+        held: impl FnOnce() -> bool,
+        then: impl FnOnce(Result<Copied, String>) + Send + 'static,
+    ) -> bool {
         self.under_way.fetch_add(1, Ordering::SeqCst);
+        if held() {
+            self.under_way.fetch_sub(1, Ordering::SeqCst);
+            info!("A copy wasn't made: DanyWhere starts again or quits");
+            return false;
+        }
+        let asked = Asked::now(&self.host);
         if let Err(mpsc::SendError((_, _, then))) = self.jobs.send((text, asked, Box::new(then))) {
             self.under_way.fetch_sub(1, Ordering::SeqCst);
             info!("The copies' thread is gone; nothing copied");
             then(Err("the copies' thread is gone".into()));
         }
+        true
     }
 }
 

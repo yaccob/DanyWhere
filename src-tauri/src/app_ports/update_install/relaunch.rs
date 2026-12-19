@@ -54,9 +54,11 @@ pub(crate) const NEW_STAYS: Duration = Duration::from_secs(3);
 /// the bundle, the program's name in `Contents/MacOS`, the note, the
 /// `open` to run, the three times in tenths of a second, the word to stop
 /// (a file; empty for none), then the app's own arguments. Where the word
-/// to stop lies once the old process ended (the person quit while a
-/// restart for a replaced package was under way, or the restart was given
-/// up), it starts nothing, and removes it.
+/// to stop comes (the person quit while a restart for a replaced package
+/// was under way, or the restart was given up), it starts nothing, and
+/// removes it: at once also while the old process still runs, which then
+/// takes as long as its Quit needs. Only a process of this user counts as
+/// the new one: another signed-in user's DanyWhere has the same name.
 const SCRIPT: &str = r#"pid=$1; bundle=$2; exe=$3; note=$4; open=$5; ends=$6; runs=$7; stays=$8; stop=$9
 shift 9
 say() { printf '%s\n' "$*" >>"$note"; }
@@ -65,10 +67,11 @@ stopped() {
   rm -f "$stop"
   say "the app was quit, or its restart given up; nothing started"
 }
-others() { pgrep -x "$exe" | grep -vx "$pid"; }
+others() { pgrep -x -U "$(id -u)" "$exe" | grep -vx "$pid"; }
 : >"$note"
 n=0
 while kill -0 "$pid" 2>/dev/null; do
+  stopped && exit 0
   if [ "$n" -ge "$ends" ]; then
     say "the old process $pid still runs after $n tenths of a second; starting the new version all the same"
     break

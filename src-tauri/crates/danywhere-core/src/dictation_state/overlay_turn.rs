@@ -111,6 +111,23 @@ impl RecordingSessions {
     pub fn notice_owed(&self) -> bool {
         self.owed().is_some()
     }
+
+    /// [`RecordingSessions::notice_owed`] while the notice is still
+    /// `active`; one that isn't is forgotten.
+    pub fn notice_owed_while(
+        &self,
+        active: impl Fn(NoticeSource, crate::notices::NoticeCode) -> bool,
+    ) -> bool {
+        let mut owed = self.owed();
+        match owed.as_ref() {
+            Some(notice) if active(notice.source, notice.code) => true,
+            Some(_) => {
+                *owed = None;
+                false
+            }
+            None => false,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -372,6 +389,29 @@ mod tests {
         );
         assert!(!sessions.notice_owed(), "shown");
         assert_eq!(sessions.overlay_free(false), None, "once");
+    }
+
+    /// A notice owed to the overlay that the person dismissed in the
+    /// window, or that a newer one replaced, waits no more: it would hold
+    /// a restart for a replaced package up until the next dictation.
+    #[test]
+    fn a_notice_owed_and_dismissed_waits_no_more() {
+        let sessions = RecordingSessions::default();
+        let app = FakeApp::new();
+        let older = sessions.begin();
+        let _newer = sessions.begin();
+        *app.look.lock().unwrap() = Look::Session(2);
+        sessions.raise_for(
+            older,
+            Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation),
+            &app,
+        );
+        assert!(sessions.notice_owed_while(|source, code| {
+            source == NoticeSource::Dictation && code == NoticeCode::PasteFailed
+        }));
+        assert!(!sessions.notice_owed_while(|_, _| false), "dismissed");
+        assert!(!sessions.notice_owed(), "forgotten");
+        assert_eq!(sessions.overlay_free(false), None);
     }
 
     #[test]

@@ -234,10 +234,17 @@ pub async fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), Strin
     let copies = app
         .try_state::<danywhere_platform::clipboard_copy::Copies>()
         .ok_or("the copies aren't started")?;
+    // DanyWhere starts again or quits: the copy would go down with it.
+    let board = app
+        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .map(|coordinator| coordinator.phase_board());
+    let held = || board.as_ref().is_some_and(|board| board.starts_held());
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    copies.copy(text, move |copied| {
+    if !copies.copy_unless_held(text, held, move |copied| {
         let _ = tx.send(copied);
-    });
+    }) {
+        return Err("DanyWhere starts again; nothing copied".into());
+    }
     tauri::async_runtime::spawn_blocking(move || rx.recv())
         .await
         .map_err(|e| e.to_string())?

@@ -762,7 +762,7 @@ pub(crate) fn quit(app: &AppHandle) {
         return;
     }
     // A package replaced on disk restarts nothing once the person quits.
-    super::package_replaced::app_ends(app, true);
+    super::package_replaced::app_ends(app, danywhere_core::updates::replaced::Ending::Person);
     let app = app.clone();
     std::thread::spawn(move || {
         if let Some(installer) = installer(&app) {

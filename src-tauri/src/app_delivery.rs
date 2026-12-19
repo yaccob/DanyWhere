@@ -73,8 +73,15 @@ fn copy_for_person(
         error!("Can't copy {what}: the copies aren't started");
         return;
     };
+    // DanyWhere starts again (an update, a package replaced on disk) or
+    // quits: the copy would go down with it.
+    let board = app
+        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .map(|coordinator| coordinator.phase_board());
+    let held = || board.as_ref().is_some_and(|board| board.starts_held());
+    let teller = app.clone();
     let app = app.clone();
-    copies.copy(text, move |copied| match copied {
+    let queued = copies.copy_unless_held(text, held, move |copied| match copied {
         Ok(Copied::Written) => {
             info!("Put {what} on the clipboard.");
             written(&app);
@@ -90,6 +97,15 @@ fn copy_for_person(
         }
         Err(err) => error!("Failed to put {what} on the clipboard: {err}"),
     });
+    if !queued {
+        danywhere_core::notices::raise(
+            &crate::app_ports::AppSide::of(&teller),
+            danywhere_core::notices::Notice::new(
+                danywhere_core::notices::NoticeCode::RestartingForUpdate,
+                danywhere_core::notices::NoticeSource::Dictation,
+            ),
+        );
+    }
 }
 
 /// DanyWhere: puts the most recent completed transcript on the clipboard,
