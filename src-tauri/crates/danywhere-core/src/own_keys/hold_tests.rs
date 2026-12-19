@@ -9,30 +9,50 @@
 //! ([`Keyboards`]).
 
 use super::*;
+use std::cell::RefCell;
 use std::sync::mpsc;
 
 fn ms(n: u64) -> Duration {
     Duration::from_millis(n)
 }
 
-/// handy-keys as the pinned fork processes key events.
+/// handy-keys as the pinned fork processes key events: each shortcut
+/// registered under an id of its own, a new one at each registration, and
+/// the ids of the shortcuts pressed, which an unregistration leaves as
+/// they are (`unregister` takes a shortcut off `hotkeys` only), so the
+/// release of a shortcut pressed before it was taken off and registered
+/// again reports nothing.
 struct HandyKeys {
     /// The modifiers of every keyboard together, ours too.
     modifiers: Modifiers,
-    registered: Vec<(&'static str, Hotkey)>,
-    pressed: Vec<&'static str>,
+    registered: Vec<(u32, &'static str, Hotkey)>,
+    pressed: Vec<u32>,
+    next_id: u32,
 }
 
 impl HandyKeys {
     fn with(combinations: &[&'static str]) -> Self {
-        Self {
+        let mut handy = Self {
             modifiers: Modifiers::empty(),
-            registered: combinations
-                .iter()
-                .map(|name| (*name, name.parse().unwrap()))
-                .collect(),
+            registered: Vec::new(),
             pressed: Vec::new(),
+            next_id: 0,
+        };
+        for name in combinations {
+            handy.register(name);
         }
+        handy
+    }
+
+    fn register(&mut self, name: &'static str) {
+        self.registered
+            .push((self.next_id, name, name.parse().unwrap()));
+        self.next_id += 1;
+    }
+
+    fn unregister(&mut self, name: &str) {
+        self.registered
+            .retain(|(_, registered, _)| *registered != name);
     }
 
     /// A modifier key of any keyboard goes down or up: what handy-keys
@@ -53,22 +73,57 @@ impl HandyKeys {
 
     fn event(&mut self, key: Option<Key>, down: bool) -> Vec<(&'static str, Edge)> {
         let mut reported = Vec::new();
-        for (name, hotkey) in &self.registered {
-            let is_pressed = self.pressed.contains(name);
+        for (id, name, hotkey) in &self.registered {
+            let is_pressed = self.pressed.contains(id);
             if down {
                 if hotkey.modifiers.matches(self.modifiers) && hotkey.key == key && !is_pressed {
-                    self.pressed.push(name);
+                    self.pressed.push(*id);
                     reported.push((*name, Edge::Down));
                 }
             } else if is_pressed
                 && ((key.is_some() && hotkey.key == key)
                     || (key.is_none() && !hotkey.modifiers.matches(self.modifiers)))
             {
-                self.pressed.retain(|pressed| pressed != name);
+                self.pressed.retain(|pressed| pressed != id);
                 reported.push((*name, Edge::Up));
             }
         }
         reported
+    }
+}
+
+/// The app's shortcuts stepping aside on handy-keys: those taken off are
+/// unregistered, and registered again at `put_back`.
+struct HandyAside<'a> {
+    handy: &'a RefCell<HandyKeys>,
+    off: Vec<&'static str>,
+}
+
+impl StepAside for HandyAside<'_> {
+    fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+        Ok(false)
+    }
+
+    fn take_off_modifiers(&mut self, aside: &ModifiersAside) -> Result<bool, String> {
+        let mut handy = self.handy.borrow_mut();
+        let off: Vec<&'static str> = handy
+            .registered
+            .iter()
+            .map(|(_, name, _)| *name)
+            .filter(|name| aside.takes_off(name))
+            .collect();
+        for name in &off {
+            handy.unregister(name);
+        }
+        self.off.extend(&off);
+        Ok(!off.is_empty())
+    }
+
+    fn put_back(&mut self) {
+        let mut handy = self.handy.borrow_mut();
+        for name in self.off.drain(..) {
+            handy.register(name);
+        }
     }
 }
 
@@ -112,7 +167,7 @@ impl PersonsKeyboard {
 /// handy-keys, the person's keyboard and the ledger, with what reaches the
 /// coordinator in its order: a shortcut's edges the person made.
 struct Desk {
-    handy: HandyKeys,
+    handy: RefCell<HandyKeys>,
     keyboard: PersonsKeyboard,
     own: OwnKeys,
     reached: mpsc::Receiver<(&'static str, Edge)>,
@@ -125,7 +180,7 @@ impl Desk {
         own.read_keyboards_with(Arc::new(keyboard.clone()));
         let (reach, reached) = mpsc::channel();
         Self {
-            handy: HandyKeys::with(combinations),
+            handy: RefCell::new(HandyKeys::with(combinations)),
             keyboard,
             own,
             reached,
@@ -151,20 +206,20 @@ impl Desk {
     /// The person presses or lets go of `modifier` at `at`.
     fn person(&mut self, modifier: Modifiers, down: bool, at: Instant) {
         self.keyboard.set(modifier, down);
-        let reported = self.handy.modifier(modifier, down);
+        let reported = self.handy.borrow_mut().modifier(modifier, down);
         self.report(reported, at);
     }
 
     /// The person presses or lets go of the key `key` at `at`.
     fn person_key(&mut self, key: Key, down: bool, at: Instant) {
         self.keyboard.set_key(key, down);
-        let reported = self.handy.key(key, down);
+        let reported = self.handy.borrow_mut().key(key, down);
         self.report(reported, at);
     }
 
     /// Our uinput device presses or lets go of `modifier` at `at`.
     fn ours(&mut self, modifier: Modifiers, down: bool, at: Instant) {
-        let reported = self.handy.modifier(modifier, down);
+        let reported = self.handy.borrow_mut().modifier(modifier, down);
         self.report(reported, at);
     }
 
@@ -173,9 +228,9 @@ impl Desk {
     fn our_ctrl_enter(&mut self, at: Instant, ctrl_up: Duration) -> Outgoing {
         let outgoing = self.own.sending_heard(AppendKey::CtrlEnter);
         self.ours(Modifiers::CTRL_LEFT, true, at);
-        let reported = self.handy.key(Key::Return, true);
+        let reported = self.handy.borrow_mut().key(Key::Return, true);
         self.report(reported, at);
-        let reported = self.handy.key(Key::Return, false);
+        let reported = self.handy.borrow_mut().key(Key::Return, false);
         self.report(reported, at);
         self.ours(Modifiers::CTRL_LEFT, false, at + ctrl_up);
         outgoing
@@ -615,4 +670,131 @@ fn the_keyboards_are_read_only_while_ours_are_out_and_let_go_of_after() {
     outgoing.went_out(t0 + ms(3));
     own.heard("ctrl+alt+space", UP, t0 + ms(3) + RETURN_WITHIN * 2);
     assert_eq!(*keyboards.let_go.lock().unwrap(), 1, "nothing waits now");
+}
+
+impl Desk {
+    /// Our paste's Ctrl+V through dotool from `at` on, as the platform
+    /// sends it (`clipboard::send_paste_chord`): the shortcuts on Ctrl
+    /// alone step aside on handy-keys ([`with_modifiers_aside`]), and the
+    /// Ctrl counts as ours while it goes out.
+    fn our_paste(&self, at: Instant) {
+        let mut aside = HandyAside {
+            handy: &self.handy,
+            off: Vec::new(),
+        };
+        with_modifiers_aside(
+            Some(&self.own),
+            &mut aside,
+            CTRL,
+            |_| {},
+            || {
+                let outgoing = self.own.modifiers_going(CTRL);
+                let reported = self.handy.borrow_mut().modifier(CTRL, true);
+                self.report(reported, at);
+                let reported = self.handy.borrow_mut().key(Key::V, true);
+                self.report(reported, at);
+                let reported = self.handy.borrow_mut().key(Key::V, false);
+                self.report(reported, at);
+                let reported = self.handy.borrow_mut().modifier(CTRL, false);
+                self.report(reported, at + ms(10));
+                outgoing.went_out(at + ms(10));
+            },
+        );
+    }
+}
+
+/// The stand-in's unregistration as the pinned handy-keys' (`unregister`,
+/// `register` with a new id): the release of a shortcut pressed before it
+/// was taken off and registered again reports nothing.
+#[test]
+fn the_stand_in_forgets_the_release_of_a_shortcut_registered_again() {
+    let mut handy = HandyKeys::with(&["ctrl"]);
+    assert_eq!(handy.modifier(CTRL, true), [("ctrl", DOWN)]);
+    handy.unregister("ctrl");
+    handy.register("ctrl");
+    assert_eq!(handy.modifier(CTRL, false), [], "the release is lost");
+}
+
+/// The person holds the hold shortcut on Ctrl alone for the next dictation
+/// while our paste's Ctrl+V goes out through dotool: it doesn't step aside
+/// (handy-keys would never report its release once registered again), and
+/// the person's release ends the hold.
+#[test]
+fn a_hold_on_ctrl_alone_the_person_holds_through_our_paste_ends_at_their_release() {
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.person(CTRL, true, t0);
+    assert_eq!(desk.reached(), [("ctrl", DOWN)]);
+    desk.our_paste(t0 + ms(10));
+    for at in [40, 200, 1000] {
+        desk.look(t0 + ms(at));
+    }
+    assert_eq!(desk.reached(), [], "held all the while");
+    desk.person(CTRL, false, t0 + ms(1100));
+    desk.look(t0 + ms(1120));
+    assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
+}
+
+/// The same where the person's keyboard can't be read: whether they hold
+/// it can't be told, so it doesn't step aside, and the hold ends (once our
+/// keys are out, as any hold whose keyboard can't be read).
+#[test]
+fn a_hold_on_ctrl_alone_through_our_paste_ends_where_the_keyboard_cant_be_read() {
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::unreadable());
+    desk.person(CTRL, true, t0);
+    desk.our_paste(t0 + ms(10));
+    desk.person(CTRL, false, t0 + ms(1100));
+    desk.look(t0 + ms(1120));
+    assert_eq!(desk.reached(), [("ctrl", DOWN), ("ctrl", UP)]);
+}
+
+/// Where the person holds nothing, the shortcut on Ctrl alone steps aside
+/// for the paste and comes back: our Ctrl sets nothing off, and a later
+/// press and release of the person's reach the coordinator.
+#[test]
+fn a_shortcut_on_ctrl_alone_nobody_holds_steps_aside_for_our_paste() {
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    let mut aside = HandyAside {
+        handy: &desk.handy,
+        off: Vec::new(),
+    };
+    let going = ModifiersAside {
+        modifiers: CTRL,
+        held: Some(HeldKeys::default()),
+    };
+    assert_eq!(aside.take_off_modifiers(&going), Ok(true));
+    aside.put_back();
+    desk.our_paste(t0);
+    desk.look(t0 + ms(200));
+    assert_eq!(desk.reached(), [], "our Ctrl sets nothing off");
+    desk.person(CTRL, true, t0 + ms(300));
+    desk.person(CTRL, false, t0 + ms(500));
+    desk.look(t0 + ms(520));
+    assert_eq!(desk.reached(), [("ctrl", DOWN), ("ctrl", UP)]);
+}
+
+/// Which shortcuts step aside for our modifiers: one they set off by
+/// themselves, unless the person holds it or whether they do can't be told.
+#[test]
+fn a_shortcut_steps_aside_for_our_modifiers_only_where_the_person_doesnt_hold_it() {
+    let held = |modifiers: Modifiers| ModifiersAside {
+        modifiers: CTRL,
+        held: Some(HeldKeys {
+            modifiers,
+            keys: Vec::new(),
+        }),
+    };
+    assert!(held(Modifiers::empty()).takes_off("ctrl"));
+    assert!(!held(CTRL).takes_off("ctrl"));
+    assert!(!held(Modifiers::CTRL_RIGHT).takes_off("ctrl"));
+    assert!(held(Modifiers::CTRL_RIGHT).takes_off("ctrl_left"));
+    assert!(held(Modifiers::SHIFT_LEFT).takes_off("ctrl"));
+    assert!(!held(Modifiers::empty()).takes_off("ctrl+v"));
+    let unread = ModifiersAside {
+        modifiers: CTRL,
+        held: None,
+    };
+    assert!(!unread.takes_off("ctrl"));
 }

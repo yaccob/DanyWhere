@@ -4,9 +4,9 @@
 
 use std::time::{Duration, Instant};
 
-use super::{FrontWindow, OwnKeys, Place, Reach};
+use super::{FrontWindow, HeldKeys, OwnKeys, Place, Reach};
 use crate::append_text::AppendKey;
-use crate::key_combo::Modifiers;
+use crate::key_combo::{Hotkey, Modifiers};
 
 /// How often a key looks whether the modifier keys are up.
 pub const MODIFIER_POLL: Duration = Duration::from_millis(20);
@@ -81,20 +81,48 @@ pub trait StepAside {
     /// the moment of the key: whether one did (it stood in the key's way);
     /// an error where that can't be done now.
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String>;
-    /// Takes off every shortcut registered now on modifiers alone that
-    /// DanyWhere's `modifiers` set off by themselves
-    /// ([`super::set_off_by_modifiers`]), for the moment they are out:
-    /// whether one did; an error where that can't be done now. Only where
-    /// the shortcuts hear DanyWhere's modifiers alone
-    /// ([`Reach::modifiers_heard`]).
-    fn take_off_modifiers(&mut self, modifiers: Modifiers) -> Result<bool, String> {
-        let _ = modifiers;
+    /// Takes off every shortcut registered now that `aside` names
+    /// ([`ModifiersAside::takes_off`]: on modifiers alone that DanyWhere's
+    /// modifiers set off by themselves, and that the person doesn't hold),
+    /// for the moment they are out: whether one did; an error where that
+    /// can't be done now. Only where the shortcuts hear DanyWhere's
+    /// modifiers alone ([`Reach::modifiers_heard`]).
+    fn take_off_modifiers(&mut self, aside: &ModifiersAside) -> Result<bool, String> {
+        let _ = aside;
         Err("no shortcuts on modifiers alone to step aside".to_string())
     }
     /// Registers what is to be registered now: the shortcuts taken off come
     /// back, unless the recording whose they were ended meanwhile or the
     /// settings changed them.
     fn put_back(&mut self);
+}
+
+/// DanyWhere's modifiers about to go out by a way the shortcuts hear them
+/// alone, with the keys the person's keyboards hold as they go
+/// ([`Keyboards`](super::Keyboards), `None` where they can't be read):
+/// which shortcuts on modifiers alone step aside for them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModifiersAside {
+    pub modifiers: Modifiers,
+    pub held: Option<HeldKeys>,
+}
+
+impl ModifiersAside {
+    /// Whether a shortcut on `combination` steps aside: one DanyWhere's
+    /// modifiers set off by themselves ([`super::set_off_by_modifiers`]),
+    /// unless the person holds it now, or whether they do can't be told.
+    /// handy-keys gives a shortcut taken off and registered again a new
+    /// id and never reports the release of one pressed before, so a hold
+    /// the person began would never end; it stays, and the ledger holds
+    /// its release back until the keyboard lets go
+    /// ([`OwnKeys::heard_then`]). The paste's Ctrl+V may then arrive as
+    /// "v", as before shortcuts stepped aside.
+    pub fn takes_off(&self, combination: &str) -> bool {
+        super::set_off_by_modifiers(combination, self.modifiers)
+            && combination
+                .parse::<Hotkey>()
+                .is_ok_and(|bound| self.held.as_ref().is_some_and(|held| !held.hold(&bound)))
+    }
 }
 
 /// A [`StepAside`] that can't take anything off, with why.
@@ -105,7 +133,7 @@ impl StepAside for CannotStepAside {
         Err(self.0.to_string())
     }
 
-    fn take_off_modifiers(&mut self, _modifiers: Modifiers) -> Result<bool, String> {
+    fn take_off_modifiers(&mut self, _aside: &ModifiersAside) -> Result<bool, String> {
         Err(self.0.to_string())
     }
 
@@ -290,8 +318,12 @@ impl OwnKeys {
         // ([`OwnKeys::key_modifiers_going`]).
         let modifiers = super::combination_of(key).modifiers;
         if !modifiers.is_empty() && sender.modifiers_heard() {
+            let aside = ModifiersAside {
+                modifiers,
+                held: self.keys_held(),
+            };
             back.0
-                .take_off_modifiers(modifiers)
+                .take_off_modifiers(&aside)
                 .map_err(Why::ShortcutsStay)?;
         }
         front.after_a_wait(sender)?;
@@ -301,6 +333,7 @@ impl OwnKeys {
         sender.pause(pace.settle);
         drop(back);
         outgoing.went_out(Instant::now());
+        self.let_go_of_keyboards_if_idle();
         pressed.map_err(Why::Failed)
     }
 }
@@ -311,19 +344,26 @@ impl OwnKeys {
 /// The shortcuts on those modifiers alone step aside while it runs
 /// ([`StepAside::take_off_modifiers`]): handy-keys would otherwise keep a
 /// modifier that sets one off from the application (the paste's Ctrl+V
-/// would arrive as "v"), and start a recording with it. [`Pace::settle`]
+/// would arrive as "v"), and start a recording with it; not one the person
+/// holds as read from `own`'s keyboards, nor any where they can't be read
+/// ([`ModifiersAside::takes_off`]). [`Pace::settle`]
 /// is waited (`pause`) after it where one was taken off, so the system
 /// hands the keys on before they come back, and they come back however it
 /// went. Where they can't be taken off, `send` runs all the same: a paste
 /// or a text not sent is worse than a letter without its modifier.
 pub fn with_modifiers_aside<T>(
+    own: Option<&OwnKeys>,
     aside: &mut dyn StepAside,
     modifiers: Modifiers,
     pause: impl FnOnce(Duration),
     send: impl FnOnce() -> T,
 ) -> T {
     let back = Back(aside);
-    let taken_off = match back.0.take_off_modifiers(modifiers) {
+    let going = ModifiersAside {
+        modifiers,
+        held: own.and_then(OwnKeys::keys_held),
+    };
+    let taken_off = match back.0.take_off_modifiers(&going) {
         Ok(taken_off) => taken_off,
         Err(error) => {
             log::warn!(
@@ -338,6 +378,9 @@ pub fn with_modifiers_aside<T>(
         pause(Pace::WORKER.settle);
     }
     drop(back);
+    if let Some(own) = own {
+        own.let_go_of_keyboards_if_idle();
+    }
     sent
 }
 

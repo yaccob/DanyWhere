@@ -22,18 +22,19 @@ pub fn take_off(
 }
 
 /// DanyWhere: takes off the shortcuts registered now on modifiers alone that
-/// DanyWhere's `modifiers` set off by themselves
-/// (`own_keys::set_off_by_modifiers`), for the moment those go out by a way
-/// the shortcuts hear (dotool or ydotool under handy-keys on Linux); as
-/// [`take_off`] otherwise.
+/// DanyWhere's modifiers set off by themselves and the person doesn't hold
+/// (`own_keys::ModifiersAside::takes_off`), for the moment those go out by
+/// a way the shortcuts hear (dotool or ydotool under handy-keys on Linux);
+/// as [`take_off`] otherwise.
 pub fn take_off_modifiers(
     app: &AppHandle,
-    modifiers: danywhere_core::key_combo::Modifiers,
+    aside: &danywhere_core::own_keys::ModifiersAside,
 ) -> Result<bool, String> {
+    let aside = aside.clone();
     take_off_those(
         app,
         "take shortcuts off for modifiers of DanyWhere's",
-        move |combination| danywhere_core::own_keys::set_off_by_modifiers(combination, modifiers),
+        move |combination| aside.takes_off(combination),
     )
 }
 

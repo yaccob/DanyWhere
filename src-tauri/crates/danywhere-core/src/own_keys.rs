@@ -95,7 +95,9 @@
 //! and a typed text ([`StepAside::take_off_modifiers`],
 //! [`with_modifiers_aside`], [`set_off_by_modifiers`]): handy-keys would
 //! otherwise also keep the modifier from the application (dotool's Ctrl+V
-//! would arrive as "v"). And while the way that hears them sends them
+//! would arrive as "v"). Not one the person holds, nor any where the
+//! keyboard can't be read ([`ModifiersAside::takes_off`]): handy-keys
+//! would never report its release once it came back. And while the way that hears them sends them
 //! ([`OwnKeys::key_modifiers_going`], [`OwnKeys::modifiers_going`]: never
 //! wtype, xdotool or Enigo, which handy-keys doesn't hear, even where
 //! dotool is further down the list), until [`RETURN_WITHIN`] after it, a
@@ -131,8 +133,8 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    with_modifiers_aside, CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside,
-    Unsent, Why, MODIFIER_POLL,
+    with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside, Pace, ShortcutsOnKey,
+    StayPut, StepAside, Unsent, Why, MODIFIER_POLL,
 };
 pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};

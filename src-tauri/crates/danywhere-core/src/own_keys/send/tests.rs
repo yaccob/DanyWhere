@@ -171,9 +171,9 @@ impl StepAside for Aside {
     }
     fn take_off_modifiers(
         &mut self,
-        modifiers: crate::key_combo::Modifiers,
+        aside: &crate::own_keys::ModifiersAside,
     ) -> Result<bool, String> {
-        self.0.note(TakeOffModifiers(modifiers));
+        self.0.note(TakeOffModifiers(aside.modifiers));
         if self.0.take_off_fails {
             Err("busy".into())
         } else {
@@ -1396,9 +1396,9 @@ fn a_key_whose_modifiers_shortcuts_cant_step_aside_is_not_sent() {
         }
         fn take_off_modifiers(
             &mut self,
-            modifiers: crate::key_combo::Modifiers,
+            aside: &crate::own_keys::ModifiersAside,
         ) -> Result<bool, String> {
-            self.0.note(TakeOffModifiers(modifiers));
+            self.0.note(TakeOffModifiers(aside.modifiers));
             Err("busy".into())
         }
         fn put_back(&mut self) {
@@ -1458,6 +1458,7 @@ fn shortcuts_on_modifiers_alone_step_aside_around_a_send() {
     use crate::own_keys::with_modifiers_aside;
     let script = Script::default();
     let sent = with_modifiers_aside(
+        None,
         &mut Aside(script.clone()),
         Modifiers::CTRL_LEFT,
         |time| script.note(Pause(time)),
@@ -1482,6 +1483,7 @@ fn shortcuts_on_modifiers_alone_step_aside_around_a_send() {
         ..Script::default()
     };
     with_modifiers_aside(
+        None,
         &mut Aside(script.clone()),
         Modifiers::CTRL_LEFT,
         |time| script.note(Pause(time)),

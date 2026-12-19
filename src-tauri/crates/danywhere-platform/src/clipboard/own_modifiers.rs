@@ -30,9 +30,13 @@ pub(super) fn send_paste_chord(
     // a list with a way that is heard has the shortcuts on its modifiers
     // alone step aside, which costs nothing where a way that isn't takes
     // them after all.
-    danywhere_core::own_keys::with_modifiers_aside(aside, modifiers, std::thread::sleep, || {
-        super::linux_tools::send_through(ways, &mut each)
-    })
+    danywhere_core::own_keys::with_modifiers_aside(
+        own,
+        aside,
+        modifiers,
+        std::thread::sleep,
+        || super::linux_tools::send_through(ways, &mut each),
+    )
 }
 
 /// Runs `send`, which sends DanyWhere's `modifiers` by one way: where the
@@ -88,9 +92,13 @@ pub(super) fn type_through(
         return typing();
     }
     let modifiers = typing_modifiers(way);
-    danywhere_core::own_keys::with_modifiers_aside(aside, modifiers, std::thread::sleep, || {
-        noted_as_own(own, true, modifiers, typing)
-    })
+    danywhere_core::own_keys::with_modifiers_aside(
+        own,
+        aside,
+        modifiers,
+        std::thread::sleep,
+        || noted_as_own(own, true, modifiers, typing),
+    )
 }
 
 #[cfg(test)]
@@ -111,9 +119,9 @@ mod tests {
         }
         fn take_off_modifiers(
             &mut self,
-            modifiers: danywhere_core::key_combo::Modifiers,
+            aside: &danywhere_core::own_keys::ModifiersAside,
         ) -> Result<bool, String> {
-            self.0.push(format!("take off {modifiers:?}"));
+            self.0.push(format!("take off {:?}", aside.modifiers));
             Ok(true)
         }
         fn put_back(&mut self) {
