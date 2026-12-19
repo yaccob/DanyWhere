@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
         "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+        "forwardHeldBack": "Die Weitergabe an den im Profil eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, der API-Schlüssel des Profils ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.",
         "forwardsTo": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an {{recipient}} weitergibt.",
         "notHandedOn": "Der Server gibt nichts weiter: Dieser Computer fragt {{recipient}} selbst.",
         "fallbackTo": "Bearbeitet der Server nicht nach, schickt dieser Computer das Diktat an {{recipient}}.",

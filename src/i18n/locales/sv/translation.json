@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Dikteringen går till servern; ingen annan leverantör får den.",
         "forwardNote": "Dikteringen och profilens API-nyckel går till servern, som frågar leverantören.",
+        "forwardHeldBack": "Vidarebefordran till leverantören som angetts i profilen är av: den valdes över en krypterad anslutning, och serverns adress är nu okrypterad, så profilens API-nyckel skulle skickas okrypterad. Välj den igen för att vidarebefordra ändå, eller ge servern en krypterad adress (wss:// eller https://), så kommer den tillbaka.",
         "forwardsTo": "Dikteringen och profilens API-nyckel skickas till servern, som skickar dikteringen vidare till {{recipient}}.",
         "notHandedOn": "Servern skickar inget vidare: den här datorn frågar {{recipient}} själv.",
         "fallbackTo": "Om servern inte efterbearbetar skickar den här datorn dikteringen till {{recipient}}.",

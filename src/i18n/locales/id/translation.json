@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
         "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
+        "forwardHeldBack": "Penerusan ke penyedia yang diatur di profil dimatikan: penerusan dipilih melalui koneksi terenkripsi, dan alamat server kini tidak terenkripsi, sehingga kunci API profil akan terkirim tanpa enkripsi. Pilih lagi untuk tetap meneruskan, atau beri server alamat terenkripsi (wss:// atau https://), maka penerusan kembali.",
         "forwardsTo": "Dikte dan kunci API profil dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
         "notHandedOn": "Server tidak meneruskan apa pun: komputer ini menanyai {{recipient}} sendiri.",
         "fallbackTo": "Jika server tidak melakukan pascapemrosesan, komputer ini mengirim dikte ke {{recipient}}.",

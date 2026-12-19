@@ -1209,6 +1209,7 @@
         },
         "modelNote": "El dictado va al servidor; ningún otro proveedor lo recibe.",
         "forwardNote": "El dictado y la clave API del perfil van al servidor, que pregunta al proveedor.",
+        "forwardHeldBack": "El reenvío al proveedor configurado en el perfil está desactivado: se eligió con una conexión cifrada y la dirección del servidor ya no está cifrada, así que la clave API del perfil saldría sin cifrar. Elígelo de nuevo para reenviar de todos modos, o da al servidor una dirección cifrada (wss:// o https://) y volverá.",
         "forwardsTo": "El dictado y la clave API del perfil van al servidor, que pasa el dictado a {{recipient}}.",
         "notHandedOn": "El servidor no pasa nada: este ordenador consulta a {{recipient}} directamente.",
         "fallbackTo": "Si el servidor no hace el posprocesado, este ordenador envía el dictado a {{recipient}}.",

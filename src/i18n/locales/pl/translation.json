@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
         "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
+        "forwardHeldBack": "Przekazywanie do dostawcy ustawionego w profilu jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc klucz API profilu zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
         "forwardsTo": "Dyktando i klucz API profilu trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
         "notHandedOn": "Serwer niczego nie przekazuje: ten komputer sam pyta {{recipient}}.",
         "fallbackTo": "Jeśli serwer nie przetworzy dyktanda, ten komputer wyśle je do: {{recipient}}.",

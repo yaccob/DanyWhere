@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
         "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
+        "forwardHeldBack": "Profilde ayarlı sağlayıcıya iletme kapalı: şifreli bir bağlantı üzerinden seçildi ve sunucunun adresi artık şifresiz, bu yüzden profilin API anahtarı şifresiz giderdi. Yine de iletmek için yeniden seçin ya da sunucuya şifreli bir adres verin (wss:// veya https://), o zaman geri gelir.",
         "forwardsTo": "Dikte ve profilin API anahtarı sunucuya gider; sunucu dikteyi şuraya iletir: {{recipient}}.",
         "notHandedOn": "Sunucu hiçbir şey iletmez: bu bilgisayar {{recipient}} ile kendisi iletişim kurar.",
         "fallbackTo": "Sunucu son işlemeyi yapmazsa bu bilgisayar dikteyi şuraya gönderir: {{recipient}}.",

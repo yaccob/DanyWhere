@@ -1209,6 +1209,7 @@
         },
         "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
         "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
+        "forwardHeldBack": "La transmissió al proveïdor definit al perfil està desactivada: es va triar amb una connexió xifrada i l'adreça del servidor ara no està xifrada, de manera que la clau API del perfil sortiria sense xifrar. Torna-la a triar per transmetre igualment, o dona al servidor una adreça xifrada (wss:// o https://) i tornarà.",
         "forwardsTo": "El dictat i la clau API del perfil van al servidor, que passa el dictat a {{recipient}}.",
         "notHandedOn": "El servidor no passa res: aquest ordinador consulta {{recipient}} directament.",
         "fallbackTo": "Si el servidor no fa el postprocessament, aquest ordinador envia el dictat a {{recipient}}.",

@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
         "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
+        "forwardHeldBack": "Posredovanje ponudniku, nastavljenemu v profilu, je izklopljeno: izbrano je bilo prek šifrirane povezave, naslov strežnika pa zdaj ni šifriran, zato bi ključ API profila odšel nešifriran. Izberite ga znova, če želite vseeno posredovati, ali strežniku dajte šifriran naslov (wss:// ali https://) in se vrne.",
         "forwardsTo": "Narek in ključ API profila gresta na strežnik, ki narek posreduje k: {{recipient}}.",
         "notHandedOn": "Strežnik ničesar ne posreduje: ta računalnik sam vpraša {{recipient}}.",
         "fallbackTo": "Če strežnik ne opravi naknadne obdelave, ta računalnik pošlje narek k: {{recipient}}.",

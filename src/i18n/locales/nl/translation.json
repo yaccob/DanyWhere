@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
         "forwardNote": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die de provider vraagt.",
+        "forwardHeldBack": "Doorgeven aan de in het profiel ingestelde aanbieder staat uit: het is gekozen via een versleutelde verbinding en het adres van de server is nu onversleuteld, dus de API-sleutel van het profiel zou onversleuteld verstuurd worden. Kies het opnieuw om toch door te geven, of geef de server een versleuteld adres (wss:// of https://), dan komt het terug.",
         "forwardsTo": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die het dictaat doorgeeft aan {{recipient}}.",
         "notHandedOn": "De server geeft niets door: deze computer vraagt {{recipient}} zelf.",
         "fallbackTo": "Als de server niet nabewerkt, stuurt deze computer het dictaat naar {{recipient}}.",

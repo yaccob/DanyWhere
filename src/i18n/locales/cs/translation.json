@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
         "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
+        "forwardHeldBack": "Předávání poskytovateli nastavenému v profilu je vypnuté: bylo zvoleno přes šifrované připojení a adresa serveru je nyní nešifrovaná, takže klíč API profilu by odešel nešifrovaně. Zvolte je znovu, chcete-li přesto předávat, nebo dejte serveru šifrovanou adresu (wss:// nebo https://) a vrátí se.",
         "forwardsTo": "Diktát a klíč API profilu jdou na server, který diktát předá k: {{recipient}}.",
         "notHandedOn": "Server nic nepředává: tento počítač se ptá {{recipient}} sám.",
         "fallbackTo": "Pokud server diktát nezpracuje, pošle ho tento počítač k: {{recipient}}.",

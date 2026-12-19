@@ -431,6 +431,16 @@ async getServerTextHands() : Promise<ServerHands | null> {
     return await TAURI_INVOKE("get_server_text_hands");
 },
 /**
+ * DanyWhere: whether handing on to the provider set in the profile, chosen
+ * on the server in use over an encrypted connection, is off since the
+ * server's address has no encryption
+ * (`danywhere_core::server_post_process_choice::forward_held_back`), for
+ * the page Server's group to say why.
+ */
+async getForwardHeldBack() : Promise<boolean> {
+    return await TAURI_INVOKE("get_forward_held_back");
+},
+/**
  * DanyWhere: the way of the check of the word lists' names for a
  * dictation in `scope` (`None`: the profile a dictation started now gets)
  * as it would start now, where it goes through the server in use

@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
         "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
+        "forwardHeldBack": "Videregivelse til udbyderen, der er angivet i profilen, er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så profilens API-nøgle ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
         "forwardsTo": "Dikteringen og profilens API-nøgle sendes til serveren, som sender dikteringen videre til {{recipient}}.",
         "notHandedOn": "Serveren sender intet videre: denne computer spørger selv {{recipient}}.",
         "fallbackTo": "Hvis serveren ikke efterbehandler, sender denne computer dikteringen til {{recipient}}.",

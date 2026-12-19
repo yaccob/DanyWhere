@@ -44,8 +44,10 @@ pub fn preferred_model(offer: &PostProcessOffer) -> Option<&str> {
 
 /// The person's choice of `server_post_processing` on one server: the
 /// server by its kind and its host ([`server_key`]: what the connection
-/// reaches, however the address was typed, without a scheme, a port, a
-/// user, a password, a path or a query), and the value chosen there.
+/// reaches, however the address was typed, without a port, a user, a
+/// password, a path or a query, and without a scheme but for handing on
+/// chosen without encryption, `ws://host` or `http://host`), and the value
+/// chosen there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ServerChoice {
     pub kind: ServerKind,
@@ -63,7 +65,7 @@ const CHOICES_KEPT: usize = 8;
 pub fn set_by_person(settings: &mut AppSettings, value: ServerPostProcessing) {
     settings.server_post_processing = value;
     settings.server_post_processing_chosen = true;
-    keep_choice(settings, server_of(settings), None);
+    keep_current(settings);
 }
 
 /// Whether the person chose `server_post_processing` themselves for the
@@ -74,38 +76,115 @@ pub fn chosen_by_person(settings: &AppSettings) -> bool {
     settings.server_post_processing_chosen
 }
 
-/// The server the settings use, as far as a choice for it goes: its kind
-/// and its host ([`server_key`]).
-fn server_of(settings: &AppSettings) -> (ServerKind, String) {
+/// A server as far as a choice for it goes: its kind, its host
+/// ([`server_key`]) and whether its address is encrypted ([`encrypted`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Server {
+    kind: ServerKind,
+    key: String,
+    encrypted: bool,
+}
+
+impl Server {
+    /// The same server, however its address is written.
+    fn is(&self, other: &Server) -> bool {
+        self.kind == other.kind && self.key == other.key
+    }
+}
+
+/// The server the settings use, as far as a choice for it goes.
+fn server_of(settings: &AppSettings) -> Server {
     let address = match settings.server_kind {
         ServerKind::Sharplight => &settings.sharplight_address,
         ServerKind::Danywhere => &settings.server_address,
     };
-    (settings.server_kind, server_key(address))
+    Server {
+        kind: settings.server_kind,
+        key: server_key(address),
+        encrypted: encrypted(address),
+    }
 }
 
-/// The server an address reaches, as far as a choice for it goes: its
-/// host, in lower case, read as the connection reads it (a DanyWhere
-/// server's address without a scheme is `ws://`, as
-/// `danywhere-transcription`'s `server_client::wire` dials it). The scheme
-/// and the port are left out, so http and https or another port on the
-/// same host keep the choice; a user and a password before an `@`, a path,
-/// a query and a fragment never count and are never kept. Empty where the
-/// address names no host.
-pub fn server_key(address: &str) -> String {
+/// `address` read as the connection reads it: a DanyWhere server's address
+/// without a scheme is `ws://`, as `danywhere-transcription`'s
+/// `server_client::wire` dials it.
+fn read(address: &str) -> Option<url::Url> {
     let address = address.trim();
     let url = if address.contains("://") {
         address.to_string()
     } else {
         format!("ws://{address}")
     };
-    url::Url::parse(&url)
-        .ok()
+    url::Url::parse(&url).ok()
+}
+
+/// The server an address reaches, as far as a choice for it goes: its
+/// host, in lower case, read as the connection reads it ([`read`]). The
+/// scheme and the port are left out, so http and https or another port on
+/// the same host keep the choice (but see [`encrypted`]); a user and a
+/// password before an `@`, a path, a query and a fragment never count and
+/// are never kept. Empty where the address names no host.
+pub fn server_key(address: &str) -> String {
+    read(address)
         .and_then(|url| {
             url.host_str()
                 .map(|host| host.trim_matches(['[', ']']).to_lowercase())
         })
         .unwrap_or_default()
+}
+
+/// Whether the connection to `address` is encrypted: `wss://` (a DanyWhere
+/// server's) or `https://` (a Sharplight server's). An address without a
+/// scheme is `ws://` ([`read`]), and one that doesn't read is none. The
+/// same for every host, `localhost` and the local network included: a
+/// change of the scheme is the person's, and choosing again takes one
+/// click.
+fn encrypted(address: &str) -> bool {
+    read(address).is_some_and(|url| matches!(url.scheme(), "wss" | "https"))
+}
+
+/// Whether `choice` was made over an encrypted connection. A choice is kept
+/// by its host alone, except handing on chosen without encryption, which
+/// keeps the scheme before it ([`kept_address`]); an entry an earlier build
+/// kept with its whole address says it by its scheme.
+fn made_encrypted(choice: &ServerChoice) -> bool {
+    !choice.address.contains("://") || encrypted(&choice.address)
+}
+
+/// The address a choice of `value` on the server `key` is kept under: the
+/// host, and for handing on chosen without encryption the scheme without
+/// it before the host (`ws://` for a DanyWhere server, `http://` for a
+/// Sharplight server), so that it comes back over such an address
+/// ([`held_back`]). Never a port, a user, a password, a path or a query.
+fn kept_address(
+    kind: ServerKind,
+    key: &str,
+    made_encrypted: bool,
+    value: &ServerPostProcessing,
+) -> String {
+    // An IPv6 host keeps its brackets, so that it reads again.
+    let host = if key.contains(':') {
+        format!("[{key}]")
+    } else {
+        key.to_string()
+    };
+    if made_encrypted || *value != ServerPostProcessing::Forward {
+        return host;
+    }
+    let scheme = match kind {
+        ServerKind::Danywhere => "ws",
+        ServerKind::Sharplight => "http",
+    };
+    format!("{scheme}://{host}")
+}
+
+/// Whether `value`, chosen over encryption or not (`made_encrypted`), is
+/// held back on `server`: handing on, which sends the profile's provider's
+/// key through the server, chosen over an encrypted connection, never goes
+/// out over one without encryption until the person chooses it there. A
+/// model of the server's own sends no key and is never held back.
+fn held_back(value: &ServerPostProcessing, made_encrypted: bool, server: &Server) -> bool {
+    *value == ServerPostProcessing::Forward && made_encrypted && !server.encrypted
 }
 
 /// Whether `choice` is what a server of its kind gets without a choice of
@@ -116,23 +195,24 @@ fn is_factorys(kind: ServerKind, value: &ServerPostProcessing) -> bool {
     kind == ServerKind::Danywhere && *value == ServerPostProcessing::Off
 }
 
-/// The choices as they are kept: each server by its key ([`server_key`]),
-/// an entry an earlier build kept with its whole address read anew (its
-/// last for a server counts), none for an address without a host, and
-/// none that holds what the server gets anyway ([`is_factorys`]). Whether
-/// anything changed.
+/// The choices as they are kept: each server by its key ([`server_key`],
+/// with the scheme for handing on chosen without encryption,
+/// [`kept_address`]), an entry an earlier build kept with its whole
+/// address read anew (its last for a server counts), none for an address
+/// without a host, and none that holds what the server gets anyway
+/// ([`is_factorys`]). Whether anything changed.
 pub fn tidy(settings: &mut AppSettings) -> bool {
     let before = settings.server_post_processing_choices.clone();
     let mut kept: Vec<ServerChoice> = Vec::new();
     for choice in &before {
-        let address = server_key(&choice.address);
-        kept.retain(|other| other.kind != choice.kind || other.address != address);
-        if address.is_empty() || is_factorys(choice.kind, &choice.value) {
+        let key = server_key(&choice.address);
+        kept.retain(|other| other.kind != choice.kind || server_key(&other.address) != key);
+        if key.is_empty() || is_factorys(choice.kind, &choice.value) {
             continue;
         }
         kept.push(ServerChoice {
             kind: choice.kind,
-            address,
+            address: kept_address(choice.kind, &key, made_encrypted(choice), &choice.value),
             value: choice.value.clone(),
         });
     }
@@ -158,54 +238,77 @@ pub fn note_from_before(settings: &mut AppSettings) -> bool {
     true
 }
 
-/// Notes the person's choice in `settings` (or `value`, where given) as
-/// the one for `server`, in place of an earlier one for it.
+/// Notes `value` as the person's choice for `server`, made over encryption
+/// or not (`made_encrypted`), in place of an earlier one for it.
 fn keep_choice(
     settings: &mut AppSettings,
-    (kind, address): (ServerKind, String),
-    value: Option<ServerPostProcessing>,
+    server: &Server,
+    value: ServerPostProcessing,
+    made_encrypted: bool,
 ) {
-    let value = value.unwrap_or_else(|| settings.server_post_processing.clone());
     let choices = &mut settings.server_post_processing_choices;
-    choices.retain(|choice| choice.kind != kind || server_key(&choice.address) != address);
+    choices.retain(|choice| !is_for(choice, server));
     choices.push(ServerChoice {
-        kind,
-        address,
+        kind: server.kind,
+        address: kept_address(server.kind, &server.key, made_encrypted, &value),
         value,
     });
     tidy(settings);
 }
 
-fn is_for(choice: &ServerChoice, (kind, address): &(ServerKind, String)) -> bool {
-    choice.kind == *kind && server_key(&choice.address) == *address
+/// Notes what `settings` hold now as the person's choice on the server
+/// they use, made over its connection as it is.
+fn keep_current(settings: &mut AppSettings) {
+    let server = server_of(settings);
+    let value = settings.server_post_processing.clone();
+    let encrypted = server.encrypted;
+    keep_choice(settings, &server, value, encrypted);
 }
 
-/// The value the person chose on `server`, as `settings` keep it.
-fn choice_for(
-    settings: &AppSettings,
-    server: &(ServerKind, String),
-) -> Option<ServerPostProcessing> {
+/// Notes `before`'s choice for the server it used, as the person made it:
+/// where the same value is kept for that server already, over the
+/// connection it was made over then, else over the one `before` used.
+fn keep_before(before: &AppSettings, after: &mut AppSettings) {
+    let old = server_of(before);
+    let value = before.server_post_processing.clone();
+    let made = choice_for(before, &old)
+        .filter(|(kept, _)| *kept == value)
+        .map_or(old.encrypted, |(_, made)| made);
+    keep_choice(after, &old, value, made);
+}
+
+fn is_for(choice: &ServerChoice, server: &Server) -> bool {
+    choice.kind == server.kind && server_key(&choice.address) == server.key
+}
+
+/// The value the person chose on `server`, as `settings` keep it, and
+/// whether it was chosen over an encrypted connection.
+fn choice_for(settings: &AppSettings, server: &Server) -> Option<(ServerPostProcessing, bool)> {
     settings
         .server_post_processing_choices
         .iter()
         .find(|choice| is_for(choice, server))
-        .map(|choice| choice.value.clone())
+        .map(|choice| (choice.value.clone(), made_encrypted(choice)))
 }
 
 /// After a change of the settings from `before` to `after`: where the
-/// change names another server (another kind, another address: a sign-in
+/// change names another server (another kind, another host: a sign-in
 /// to another server), the person's choice for the old one is kept with
 /// that server, and the new one's counts: its value comes back and the app
 /// leaves it ([`model_to_choose`]); a server the person chose nothing on
 /// has none, and the app may fill the setting for it; handing on to the
-/// profile's provider is off there. A choice made in the
-/// same change is the new server's. The switch "Use Server", a key or a
-/// sign-in to the same server change nothing. A setting stored before
-/// choices had their server holds the note alone: it is the choice of the
-/// server set then, and is kept with it once the server changes. Called by
-/// every change of the settings (`settings::update`), so a settings file
-/// loses nothing that wasn't changed. The choices kept are tidied
-/// ([`tidy`]) with every change.
+/// profile's provider is off there. Where the address of the same server
+/// goes from encryption to none (`wss://` to `ws://`, `https://` to
+/// `http://`), handing on chosen over encryption is off until the person
+/// chooses it again or the address is encrypted again ([`held_back`],
+/// [`forward_held_back`]); the other way, and another port, keep the
+/// choice. A choice made in the same change is the new server's. The
+/// switch "Use Server", a key or a sign-in to the same server change
+/// nothing. A setting stored before choices had their server holds the
+/// note alone: it is the choice of the server set then, and is kept with
+/// it once the server changes. Called by every change of the settings
+/// (`settings::update`), so a settings file loses nothing that wasn't
+/// changed. The choices kept are tidied ([`tidy`]) with every change.
 pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
     follow(before, after);
     tidy(after);
@@ -220,42 +323,60 @@ fn follow(before: &AppSettings, after: &mut AppSettings) {
     if chosen_now {
         // Made with this change: the new server's, and the old one keeps
         // what it had, wherever in the change the choice was noted.
-        if old != new {
+        if !old.is(&new) {
             let old_choice = choice_for(before, &old).or_else(|| {
                 before
                     .server_post_processing_chosen
-                    .then(|| before.server_post_processing.clone())
+                    .then(|| (before.server_post_processing.clone(), old.encrypted))
             });
             after
                 .server_post_processing_choices
                 .retain(|choice| !is_for(choice, &old));
-            if let Some(value) = old_choice {
-                keep_choice(after, old, Some(value));
+            if let Some((value, made)) = old_choice {
+                keep_choice(after, &old, value, made);
             }
         }
-        keep_choice(after, new, None);
+        keep_current(after);
         return;
     }
     if old == new {
         return;
     }
     if before.server_post_processing_chosen {
-        keep_choice(after, old, Some(before.server_post_processing.clone()));
+        keep_before(before, after);
     }
     match choice_for(after, &new) {
-        Some(value) => {
+        Some((value, made)) if !held_back(&value, made, &new) => {
             after.server_post_processing = value;
             after.server_post_processing_chosen = true;
         }
-        None => {
+        None if old.is(&new) => {
+            // The same server, its scheme changed, and nothing the person
+            // chose kept for it (the app's model): it stays.
+        }
+        _ => {
             // What a server without a choice gets: Off, which the app
             // fills with a model of a Sharplight server's own. Another
             // server's model or handing on (which sends the text and the
-            // provider's key) goes there only where the person chose it.
+            // provider's key) goes there only where the person chose it,
+            // and handing on chosen over encryption not over a connection
+            // without it.
             after.server_post_processing_chosen = false;
             after.server_post_processing = ServerPostProcessing::Off;
         }
     }
+}
+
+/// Whether handing on to the profile's provider, chosen on the server in
+/// use over an encrypted connection, is off since the server's address has
+/// no encryption ([`held_back`]), for the page Server to say why: it comes
+/// back once the address is encrypted again, or the person chooses again.
+pub fn forward_held_back(settings: &AppSettings) -> bool {
+    let server = server_of(settings);
+    !settings.server_post_processing_chosen
+        && settings.server_post_processing == ServerPostProcessing::Off
+        && choice_for(settings, &server)
+            .is_some_and(|(value, made)| held_back(&value, made, &server))
 }
 
 /// The model the app chooses for post-processing now, by its id in the
@@ -806,6 +927,195 @@ mod tests {
                 "{from} -> {to}"
             );
         }
+    }
+
+    // ---- Handing on, and a connection without encryption ---------------------
+
+    fn stored_value(file: &MemoryFile) -> ServerPostProcessing {
+        crate::settings::load(file).server_post_processing
+    }
+
+    #[test]
+    fn handing_on_chosen_over_encryption_is_off_once_the_address_has_none() {
+        // Handing on sends the profile's key: chosen over wss://, it never
+        // goes out over ws:// (or an address without a scheme, which is
+        // ws://) until the person chooses it there.
+        for (from, to) in [
+            ("wss://server.example", "ws://server.example"),
+            ("wss://server.example:8443", "server.example:8443"),
+            ("wss://server.example", "ws://server.example:9000"),
+            ("wss://127.0.0.1:8443", "ws://127.0.0.1:8443"),
+            ("wss://[::1]:8443", "ws://[::1]:8443"),
+        ] {
+            let file = danywhere_choice_at(from, ServerPostProcessing::Forward);
+            change(&file, |s| s.server_address = to.to_string());
+            assert_eq!(
+                stored_value(&file),
+                ServerPostProcessing::Off,
+                "{from} -> {to}"
+            );
+            assert!(!chosen(&file), "{from} -> {to}");
+            assert!(
+                forward_held_back(&crate::settings::load(&file)),
+                "{from} -> {to}"
+            );
+        }
+    }
+
+    #[test]
+    fn handing_on_held_back_comes_back_with_encryption() {
+        let file = danywhere_choice_at("wss://server.example", ServerPostProcessing::Forward);
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        // Another port without encryption holds it back still.
+        change(&file, |s| {
+            s.server_address = "ws://server.example:81".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Off);
+        change(&file, |s| {
+            s.server_address = "wss://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Forward);
+        assert!(chosen(&file));
+        assert!(!forward_held_back(&crate::settings::load(&file)));
+    }
+
+    #[test]
+    fn handing_on_held_back_ends_with_a_choice_of_the_person_s() {
+        let file = danywhere_choice_at("wss://server.example", ServerPostProcessing::Forward);
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        change(&file, |s| set_by_person(s, ServerPostProcessing::Forward));
+        assert_eq!(stored_value(&file), ServerPostProcessing::Forward);
+        assert!(!forward_held_back(&crate::settings::load(&file)));
+        let file = danywhere_choice_at("wss://server.example", ServerPostProcessing::Forward);
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        change(&file, |s| set_by_person(s, ServerPostProcessing::Off));
+        assert!(!forward_held_back(&crate::settings::load(&file)));
+        // Off chosen over ws:// is Off over wss:// too.
+        change(&file, |s| {
+            s.server_address = "wss://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Off);
+    }
+
+    #[test]
+    fn handing_on_chosen_without_encryption_stays_with_it_or_without() {
+        for (from, to) in [
+            ("ws://server.example", "wss://server.example"),
+            ("ws://server.example", "ws://server.example:9000"),
+            ("server.example", "ws://server.example"),
+            ("wss://server.example", "wss://server.example:9443"),
+        ] {
+            let file = danywhere_choice_at(from, ServerPostProcessing::Forward);
+            change(&file, |s| s.server_address = to.to_string());
+            assert_eq!(
+                stored_value(&file),
+                ServerPostProcessing::Forward,
+                "{from} -> {to}"
+            );
+            assert!(chosen(&file), "{from} -> {to}");
+            assert!(!forward_held_back(&crate::settings::load(&file)));
+        }
+    }
+
+    #[test]
+    fn handing_on_chosen_without_encryption_comes_back_from_another_server() {
+        let file = danywhere_choice_at("ws://server.example", ServerPostProcessing::Forward);
+        change(&file, |s| {
+            s.server_address = "wss://other.example".to_string()
+        });
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Forward);
+        // Chosen over wss://, it comes back there and not over ws://.
+        let file = danywhere_choice_at("wss://server.example", ServerPostProcessing::Forward);
+        change(&file, |s| {
+            s.server_address = "wss://other.example".to_string()
+        });
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Off);
+        assert!(forward_held_back(&crate::settings::load(&file)));
+        change(&file, |s| {
+            s.server_address = "wss://other.example".to_string()
+        });
+        change(&file, |s| {
+            s.server_address = "wss://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Forward);
+    }
+
+    #[test]
+    fn an_ipv6_server_keeps_its_choice_while_another_is_used() {
+        for (address, value) in [
+            ("wss://[::1]:8443", ServerPostProcessing::Forward),
+            ("ws://[::1]:8443", ServerPostProcessing::Forward),
+            ("wss://[fd00::5]", model("gemma-4-12b")),
+        ] {
+            let file = danywhere_choice_at(address, value.clone());
+            change(&file, |s| {
+                s.server_address = "wss://other.example".to_string()
+            });
+            change(&file, |s| s.server_address = address.to_string());
+            assert_eq!(stored_value(&file), value, "{address}");
+            assert!(chosen(&file), "{address}");
+        }
+    }
+
+    #[test]
+    fn a_model_of_the_server_s_own_stays_without_encryption() {
+        // No key goes along with it, so the scheme changes nothing.
+        let file = danywhere_choice_at("wss://server.example", model("gemma-4-12b"));
+        change(&file, |s| {
+            s.server_address = "ws://server.example".to_string()
+        });
+        assert_eq!(stored_value(&file), model("gemma-4-12b"));
+        assert!(!forward_held_back(&crate::settings::load(&file)));
+    }
+
+    #[test]
+    fn a_sharplight_server_from_https_to_http_holds_handing_on_back_too() {
+        let file = MemoryFile::default();
+        change(&file, |s| {
+            *s = on_the_server();
+            set_by_person(s, ServerPostProcessing::Forward);
+        });
+        change(&file, |s| {
+            s.sharplight_address = "http://api.danywhere.net/v1".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Off);
+        assert!(forward_held_back(&crate::settings::load(&file)));
+        change(&file, |s| {
+            s.sharplight_address = "https://api.danywhere.net/v1".to_string()
+        });
+        assert_eq!(stored_value(&file), ServerPostProcessing::Forward);
+    }
+
+    #[test]
+    fn handing_on_kept_for_a_server_says_whether_it_was_chosen_without_encryption() {
+        let file = danywhere_choice_at(
+            "ws://one.example:81/x?token=abc",
+            ServerPostProcessing::Forward,
+        );
+        change(&file, |s| {
+            s.server_address = "wss://two.example".to_string()
+        });
+        let settings = crate::settings::load(&file);
+        let kept: Vec<&str> = settings
+            .server_post_processing_choices
+            .iter()
+            .map(|choice| choice.address.as_str())
+            .collect();
+        assert_eq!(kept, ["ws://one.example"]);
+        let mut again = settings.clone();
+        assert!(!tidy(&mut again));
     }
 
     #[test]

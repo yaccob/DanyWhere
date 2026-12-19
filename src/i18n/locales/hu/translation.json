@@ -1209,6 +1209,7 @@
         },
         "modelNote": "A diktálás a szerverhez kerül; más szolgáltató nem kapja meg.",
         "forwardNote": "A diktálás és a profil API-kulcsa a szerverhez kerül, amely a szolgáltatóhoz fordul.",
+        "forwardHeldBack": "A profilban beállított szolgáltatónak való továbbítás ki van kapcsolva: titkosított kapcsolaton keresztül választották, a szerver címe viszont most titkosítatlan, így a profil API-kulcsa titkosítatlanul menne ki. Válaszd ki újra, ha mégis továbbítanál, vagy adj a szervernek titkosított címet (wss:// vagy https://), és visszatér.",
         "forwardsTo": "A diktálás és a profil API-kulcsa a szerverre kerül, amely a diktálást továbbadja ide: {{recipient}}.",
         "notHandedOn": "A szerver semmit sem ad tovább: ez a számítógép maga kérdezi meg ezt: {{recipient}}.",
         "fallbackTo": "Ha a szerver nem végzi el az utófeldolgozást, ez a számítógép ide küldi a diktálást: {{recipient}}.",

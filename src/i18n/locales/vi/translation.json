@@ -1209,6 +1209,7 @@
         },
         "modelNote": "Bản đọc chính tả được gửi đến máy chủ; không nhà cung cấp nào khác nhận được.",
         "forwardNote": "Bản đọc chính tả và khóa API của hồ sơ được gửi đến máy chủ, rồi máy chủ hỏi nhà cung cấp.",
+        "forwardHeldBack": "Việc chuyển tiếp đến nhà cung cấp được đặt trong hồ sơ đang tắt: nó được chọn qua một kết nối mã hóa, còn địa chỉ của máy chủ giờ không mã hóa, nên khóa API của hồ sơ sẽ bị gửi đi không mã hóa. Hãy chọn lại để vẫn chuyển tiếp, hoặc cho máy chủ một địa chỉ mã hóa (wss:// hoặc https://), và nó sẽ trở lại.",
         "forwardsTo": "Bản đọc chính tả và khóa API của hồ sơ được gửi tới máy chủ, máy chủ chuyển bản đọc chính tả tới {{recipient}}.",
         "notHandedOn": "Máy chủ không chuyển tiếp gì: máy tính này tự hỏi {{recipient}}.",
         "fallbackTo": "Nếu máy chủ không hậu xử lý, máy tính này gửi bản đọc chính tả tới {{recipient}}.",

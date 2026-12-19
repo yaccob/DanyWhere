@@ -1209,6 +1209,7 @@
         },
         "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
         "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
+        "forwardHeldBack": "L'inoltro al provider impostato nel profilo è disattivato: è stato scelto su una connessione cifrata e l'indirizzo del server ora non è cifrato, quindi la chiave API del profilo uscirebbe in chiaro. Sceglilo di nuovo per inoltrare comunque, oppure dai al server un indirizzo cifrato (wss:// o https://) e tornerà.",
         "forwardsTo": "La dettatura e la chiave API del profilo vanno al server, che inoltra la dettatura a {{recipient}}.",
         "notHandedOn": "Il server non inoltra nulla: questo computer interroga direttamente {{recipient}}.",
         "fallbackTo": "Se il server non esegue la post-elaborazione, questo computer invia la dettatura a {{recipient}}.",

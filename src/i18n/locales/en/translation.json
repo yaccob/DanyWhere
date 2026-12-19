@@ -1209,6 +1209,7 @@
         },
         "modelNote": "The dictation goes to the server; no other provider gets it.",
         "forwardNote": "The dictation and the profile's API key go to the server, which asks the provider.",
+        "forwardHeldBack": "Handing on to the provider set in the profile is off: it was chosen over an encrypted connection, and the server's address has none now, so the profile's API key would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.",
         "forwardsTo": "The dictation and the profile's API key go to the server, which passes the dictation on to {{recipient}}.",
         "notHandedOn": "The server passes nothing on: this computer asks {{recipient}} itself.",
         "fallbackTo": "If the server doesn't post-process, this computer sends the dictation to {{recipient}}.",

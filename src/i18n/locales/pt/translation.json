@@ -1209,6 +1209,7 @@
         },
         "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
         "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
+        "forwardHeldBack": "O reencaminhamento para o fornecedor definido no perfil está desativado: foi escolhido numa ligação encriptada e o endereço do servidor já não é encriptado, pelo que a chave API do perfil sairia sem encriptação. Escolha-o de novo para reencaminhar mesmo assim, ou dê ao servidor um endereço encriptado (wss:// ou https://) e ele volta.",
         "forwardsTo": "O ditado e a chave de API do perfil vão para o servidor, que repassa o ditado a {{recipient}}.",
         "notHandedOn": "O servidor não repassa nada: este computador consulta {{recipient}} diretamente.",
         "fallbackTo": "Se o servidor não fizer o pós-processamento, este computador envia o ditado para {{recipient}}.",

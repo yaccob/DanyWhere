@@ -1209,6 +1209,7 @@
         },
         "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
         "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
+        "forwardHeldBack": "La transmission au fournisseur défini dans le profil est désactivée : elle a été choisie sur une connexion chiffrée, et l'adresse du serveur n'est plus chiffrée, la clé API du profil partirait donc en clair. Choisissez-la à nouveau pour transmettre malgré tout, ou donnez au serveur une adresse chiffrée (wss:// ou https://), et elle revient.",
         "forwardsTo": "La dictée et la clé API du profil sont envoyées au serveur, qui transmet la dictée à {{recipient}}.",
         "notHandedOn": "Le serveur ne transmet rien : cet ordinateur interroge lui-même {{recipient}}.",
         "fallbackTo": "Si le serveur ne fait pas le post-traitement, cet ordinateur envoie la dictée à {{recipient}}.",
