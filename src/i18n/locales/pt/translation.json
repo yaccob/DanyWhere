@@ -736,7 +736,7 @@
         "notYetHere": "Ainda não ocupado no Windows e no Linux: até que passar um toque breve ao app tenha sido verificado lá, uma tecla sem Ctrl, Alt ou Win/Super se perderia para a digitação. Adicione uma delas.",
         "fnNotReported": "O teclado não informa a tecla Fn ao Windows.",
         "takenElsewhere": "Outro programa já usa estas teclas.",
-        "cannotRegister": "Estas teclas não podem ser registadas aqui."
+        "cannotRegister": "Estas teclas não podem ser registradas aqui."
       },
       "refName": "Atalho de início {{shortcut}}",
       "errors": {
