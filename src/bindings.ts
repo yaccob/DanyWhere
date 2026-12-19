@@ -6723,8 +6723,9 @@ export type SentTo =
 { kind: "server"; name: string }
 /**
  * The person's choice of `server_post_processing` on one server: the
- * server by its kind and its address, written the same however it was
- * typed, and the value chosen there.
+ * server by its kind and its host ([`server_key`]: what the connection
+ * reaches, however the address was typed, without a scheme, a port, a
+ * user, a password, a path or a query), and the value chosen there.
  */
 export type ServerChoice = { kind: ServerKind; address: string; value: ServerPostProcessing }
 /**
