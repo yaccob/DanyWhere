@@ -38,6 +38,14 @@
 //!                   registered on that combination now, through the
 //!                   shortcut handler (`shortcut::door`; handy-keys is
 //!                   played in memory while the door is open)
+//!   press <combination> <ms>  a press of that combination held <ms>
+//!                   (1 to 600000) by the door itself, then its release:
+//!                   a press's length is the script's, not the time the
+//!                   door takes to look at two commands (every `EVERY`,
+//!                   later on a busy computer), which would make a tap a
+//!                   hold; answers JSON with `pressed`, `released` (`Ok`
+//!                   or `Err`: Escape's release finds nothing once it
+//!                   cancelled) and `down_ms`, `up_ms` (wall clock)
 //!   phase           answers the coordinator's phase as JSON (`idle`,
 //!                   `phase`), so a case can tell the app is at rest
 //!   cancel          the coordinator's cancel, as Escape or the tray's
@@ -208,6 +216,7 @@ pub(crate) enum Command {
     Set { field: String, value: Value },
     Keys,
     Key { combination: String, down: bool },
+    Press { combination: String, held: Duration },
     Phase,
     Cancel,
     EndReleasedInProcessing { combination: String },
@@ -250,6 +259,10 @@ pub(crate) fn parse(text: &str) -> Result<Command, String> {
             combination: (*combination).to_string(),
             down: *edge == "down",
         }),
+        ["press", combination, ms] => Ok(Command::Press {
+            combination: (*combination).to_string(),
+            held: held_for(ms)?,
+        }),
         ["set", field, _, ..] => {
             // The value is the rest of the text after the field, spaces and all.
             let rest = text.trim_start().strip_prefix("set").unwrap_or_default();
@@ -270,6 +283,14 @@ fn count(text: &str) -> Result<usize, String> {
     match text.parse::<usize>() {
         Ok(n) if (1..=100).contains(&n) => Ok(n),
         _ => Err(format!("{text:?} is no number of keys from 1 to 100")),
+    }
+}
+
+/// How long a press is held, 1 ms to 10 minutes.
+fn held_for(text: &str) -> Result<Duration, String> {
+    match text.parse::<u64>() {
+        Ok(ms) if (1..=600_000).contains(&ms) => Ok(Duration::from_millis(ms)),
+        _ => Err(format!("{text:?} is no time held from 1 to 600000 ms")),
     }
 }
 
@@ -454,6 +475,20 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
         .map(|()| format!("{field} set in the defaults")),
         Command::Keys => Ok(crate::shortcut::door::listed(app)),
         Command::Key { combination, down } => crate::shortcut::door::key(app, &combination, down),
+        Command::Press { combination, held } => {
+            let down_ms = now_ms();
+            let pressed = crate::shortcut::door::key(app, &combination, true)?;
+            std::thread::sleep(held);
+            let up_ms = now_ms();
+            let released = crate::shortcut::door::key(app, &combination, false);
+            Ok(json!({
+                "pressed": pressed,
+                "released": released,
+                "down_ms": down_ms,
+                "up_ms": up_ms,
+            })
+            .to_string())
+        }
         Command::Phase => app
             .try_state::<TranscriptionCoordinator>()
             .map(|coordinator| phase_answer(coordinator.phase()))
@@ -664,6 +699,29 @@ mod tests {
                 down: false
             })
         );
+        assert_eq!(
+            parse("press ctrl+space 80\n"),
+            Ok(Command::Press {
+                combination: "ctrl+space".into(),
+                held: Duration::from_millis(80)
+            })
+        );
+        assert_eq!(
+            parse(" press\tescape  600000"),
+            Ok(Command::Press {
+                combination: "escape".into(),
+                held: Duration::from_secs(600)
+            })
+        );
+        for refused in [
+            "press ctrl+space 0",
+            "press ctrl+space 600001",
+            "press ctrl+space -5",
+            "press ctrl+space 80ms",
+            "press ctrl+space",
+        ] {
+            assert!(parse(refused).is_err(), "{refused}");
+        }
         assert_eq!(
             parse("set hold_keys [{\"id\": \"alone\", \"shortcut\": \"ctrl+alt+h\"}]\n"),
             Ok(Command::Set {

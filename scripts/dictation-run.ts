@@ -35,7 +35,9 @@
 // and the door presses a combination only where it is registered now, to
 // that binding, through handy-keys' rules (a tap-through hold shortcut's
 // Pressed, then Tapped before its hold time or Held after it, paused while
-// a recording shows) and its log line into the shortcut handler. What that
+// a recording shows) and its log line into the shortcut handler. A press is
+// one command (`press <combination> <ms>`), which the door holds itself, so
+// a tap stays a tap however late the door looks at its folder. What that
 // leaves unchecked: the keyboard itself and the system's event tap (another
 // key during a held-back press, a tapped key handed on to the application),
 // and Accessibility's way of inserting into another application's text
@@ -473,6 +475,9 @@ export type Found = {
   expected: string | null;
   texts: string[];
   entries: Entry[];
+  /** When each end came, in milliseconds of the wall clock: the door's
+   * press (or release, for a hold) that ended a dictation. */
+  ends: number[];
   /** Milliseconds from each end to its text in History. */
   endToText: (number | null)[];
   /** Milliseconds from each end to History's note of its delivery. */
@@ -721,18 +726,32 @@ async function registered(door: Door, combination: string, within = 10_000) {
   );
 }
 
-/** A press of `combination` held `heldMs`. The press must reach a
- * binding; its release may find none where the press let go of it (Escape
- * cancels and its shortcut goes), as a system reports no release then. */
+/** A press of `combination` held `heldMs`, in one command of the door,
+ * which holds it itself (`press`): as two commands, key down and key up,
+ * the press would be held as long as the door takes to look twice, which
+ * on a busy computer passes the hold time and makes a tap a hold. The
+ * press must reach a binding; its release may find none where the press
+ * let go of it (Escape cancels and its shortcut goes), as a system reports
+ * no release then. */
 async function press(door: Door, combination: string, heldMs: number) {
-  const down = await door.must(`key down ${combination}`);
-  await sleep(heldMs);
-  const up = await door.ask(`key up ${combination}`);
-  const released = up.ok ? "" : `; its release reached nothing: ${up.answer}`;
+  const done = await door.must(
+    `press ${combination} ${Math.round(heldMs)}`,
+    heldMs + 20_000,
+  );
+  const said = JSON.parse(String(done.answer)) as {
+    pressed: string;
+    released: { Ok?: string; Err?: string };
+    down_ms: number;
+    up_ms: number;
+  };
+  const released =
+    said.released.Err === undefined
+      ? ""
+      : `; its release reached nothing: ${said.released.Err}`;
   return {
-    down: Number(down.at_ms),
-    up: Number(up.at_ms),
-    answer: `${down.answer}${released}`,
+    down: said.down_ms,
+    up: said.up_ms,
+    answer: `${said.pressed}${released}`,
   };
 }
 
@@ -1214,6 +1233,7 @@ async function main(options: Options): Promise<boolean> {
           (entry) => entry.post_processed_text ?? entry.transcription_text,
         ),
         entries,
+        ends,
         endToText: timed(textAt),
         endToDelivered: timed(deliveredAt),
         problems: problems(lines).map(show),
