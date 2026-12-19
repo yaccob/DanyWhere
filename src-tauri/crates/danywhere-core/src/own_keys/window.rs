@@ -53,9 +53,10 @@ impl FrontWindow {
 /// way the person could switch windows in (`paused`): the receipt-sequenced
 /// paste waits for the application to read the text and for its reads to
 /// go quiet, "Forward Typed Keys" pastes the keys typed meanwhile, the
-/// input method waits for its answer. Such a pause counts as a wait for
-/// the modifier keys does: the key goes out only into the same place
-/// ([`FrontWindow::still`]).
+/// input method waits for its answer, a paste script of the person's own
+/// runs as long as it takes ([`Place::before_a_script`]). Such a pause
+/// counts as a wait for the modifier keys does: the key goes out only into
+/// the same place ([`FrontWindow::still`]).
 #[derive(Debug, Clone, Default)]
 pub struct Place {
     pub window: Option<FrontWindow>,
@@ -64,11 +65,24 @@ pub struct Place {
 
 impl Place {
     /// `window`, taken right before the text went in, the key following at
-    /// once: a paste, typing or script and its short wait.
+    /// once: a paste or typing and its short wait.
     pub fn right_before(window: Option<FrontWindow>) -> Self {
         Self {
             window,
             paused: false,
+        }
+    }
+
+    /// `window`, taken right before a paste script of the person's own
+    /// put the text in: its time is a pause, since nothing says how long
+    /// it runs and the person may switch windows meanwhile. Where the
+    /// system names no window (Wayland) the key goes out at once after the
+    /// script, as before, rather than never: there is nothing to compare,
+    /// and such a script is a usual way there.
+    pub fn before_a_script(window: Option<FrontWindow>) -> Self {
+        Self {
+            paused: window.is_some(),
+            window,
         }
     }
 

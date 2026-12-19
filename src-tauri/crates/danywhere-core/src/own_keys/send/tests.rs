@@ -1276,6 +1276,63 @@ fn after_a_pause_a_window_the_system_doesnt_name_lets_no_key_out() {
     );
 }
 
+// A paste script of the person's own runs as long as it takes: its time is
+// such a pause where the system names the window, and where it doesn't
+// (Wayland) the key goes out at once after it, as before.
+
+#[test]
+fn after_an_own_script_a_key_goes_only_into_the_window_the_text_went_into() {
+    for (now, sent) in [(mail(), Err(Why::WindowChanged)), (chat(), Ok(()))] {
+        let script = Script {
+            own_flags: true,
+            ..Script::default()
+        }
+        .windows(&[now]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[Reach::Marked]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                Place::before_a_script(chat()),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            sent.clone().map_err(|why| Unsent {
+                keys: vec![AppendKey::Enter],
+                why
+            }),
+        );
+        assert!(script.calls().contains(&Window), "the window was looked at");
+    }
+}
+
+#[test]
+fn after_an_own_script_a_window_the_system_doesnt_name_lets_the_key_out_as_before() {
+    let script = Script {
+        own_flags: true,
+        ..Script::default()
+    }
+    .reaches(&[Reach::Marked]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(
+            &[AppendKey::Enter],
+            Place::before_a_script(None),
+            &mut sender,
+            &mut aside,
+            PACE
+        ),
+        Ok(())
+    );
+    let calls = script.calls();
+    assert!(!calls.contains(&Window), "nothing to look at: {calls:?}");
+    assert!(calls.iter().any(|call| matches!(call, Press(..))));
+}
+
 #[test]
 fn right_before_the_paste_and_without_a_wait_a_key_goes_out_without_a_look() {
     // The plain case: the paste may itself have opened a list of
