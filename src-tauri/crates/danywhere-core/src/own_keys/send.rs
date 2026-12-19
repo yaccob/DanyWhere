@@ -49,8 +49,11 @@ pub trait KeySender {
     fn front_window(&mut self) -> Option<FrontWindow>;
     /// Whether a key can go out with the mark ([`Reach::Marked`]).
     fn can_mark(&mut self) -> bool;
-    /// Whether the shortcuts hear the modifiers of a key that goes out now
-    /// as the person's ([`Reach::modifiers_heard`]).
+    /// Whether the shortcuts may hear the modifiers of a key that goes out
+    /// now as the person's ([`Reach::modifiers_heard`]: a way among those
+    /// tried does): the shortcuts on them alone step aside for it. Which
+    /// way takes it is known only once those before it failed, so the way
+    /// itself notes them as DanyWhere's ([`OwnKeys::key_modifiers_going`]).
     fn modifiers_heard(&mut self) -> bool {
         false
     }
@@ -281,12 +284,18 @@ impl OwnKeys {
         let back = Back(aside);
         // A few milliseconds, no time to switch windows: no wait.
         back.0.take_off(key).map_err(Why::ShortcutsStay)?;
+        // Where the shortcuts hear the key's modifiers alone, those on
+        // them alone step aside too. The modifiers count as ours only on
+        // the way that sends them, which notes them itself
+        // ([`OwnKeys::key_modifiers_going`]).
+        let modifiers = super::combination_of(key).modifiers;
+        if !modifiers.is_empty() && sender.modifiers_heard() {
+            back.0
+                .take_off_modifiers(modifiers)
+                .map_err(Why::ShortcutsStay)?;
+        }
         front.after_a_wait(sender)?;
-        let outgoing = if sender.modifiers_heard() {
-            self.sending_heard(key)
-        } else {
-            self.sending(key)
-        };
+        let outgoing = self.sending(key);
         let marked = sender.can_mark();
         let pressed = sender.press(key, marked);
         sender.pause(pace.settle);
@@ -299,14 +308,37 @@ impl OwnKeys {
 /// Runs `send`, which sends DanyWhere's `modifiers` by a way on which the
 /// shortcuts hear them alone (the paste's keys or a typed text through
 /// dotool or ydotool under handy-keys on Linux, [`Reach::modifiers_heard`]).
+/// The shortcuts on those modifiers alone step aside while it runs
+/// ([`StepAside::take_off_modifiers`]): handy-keys would otherwise keep a
+/// modifier that sets one off from the application (the paste's Ctrl+V
+/// would arrive as "v"), and start a recording with it. [`Pace::settle`]
+/// is waited (`pause`) after it where one was taken off, so the system
+/// hands the keys on before they come back, and they come back however it
+/// went. Where they can't be taken off, `send` runs all the same: a paste
+/// or a text not sent is worse than a letter without its modifier.
 pub fn with_modifiers_aside<T>(
     aside: &mut dyn StepAside,
     modifiers: Modifiers,
     pause: impl FnOnce(Duration),
     send: impl FnOnce() -> T,
 ) -> T {
-    let _ = (aside, modifiers, pause);
-    send()
+    let back = Back(aside);
+    let taken_off = match back.0.take_off_modifiers(modifiers) {
+        Ok(taken_off) => taken_off,
+        Err(error) => {
+            log::warn!(
+                "The shortcuts on {modifiers:?} alone couldn't step aside ({error}); the keys go \
+                 all the same"
+            );
+            false
+        }
+    };
+    let sent = send();
+    if taken_off {
+        pause(Pace::WORKER.settle);
+    }
+    drop(back);
+    sent
 }
 
 /// Waits up to `wait` until no modifier key is held: whether it waited at

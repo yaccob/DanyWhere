@@ -64,6 +64,16 @@ impl StepAside for ShortcutsAside {
         Ok(profile || cancel || carbon)
     }
 
+    /// Only the profile's shortcuts: Escape is no modifier, and the Carbon
+    /// hot keys of macOS never hear DanyWhere's modifiers alone (only
+    /// handy-keys on Linux does, `Reach::modifiers_heard`).
+    fn take_off_modifiers(
+        &mut self,
+        modifiers: danywhere_core::key_combo::Modifiers,
+    ) -> Result<bool, String> {
+        crate::shortcut::profile_sync::take_off_modifiers(&self.app, modifiers)
+    }
+
     fn put_back(&mut self) {
         let app = self.app.clone();
         crate::shortcut::profile_sync::put_back(&self.app, move || {

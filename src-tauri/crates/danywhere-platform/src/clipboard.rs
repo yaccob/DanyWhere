@@ -24,9 +24,13 @@ use crate::utils::is_wayland;
 #[cfg(target_os = "linux")]
 pub(crate) mod linux_tools;
 #[cfg(target_os = "linux")]
+mod own_modifiers;
+#[cfg(target_os = "linux")]
 pub use linux_tools::get_available_typing_tools;
 #[cfg(target_os = "linux")]
 use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard_via_wl_copy};
+#[cfg(target_os = "linux")]
+use own_modifiers::{send_paste_chord, type_through};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
@@ -379,61 +383,6 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), Insert
 
     #[cfg(not(target_os = "linux"))]
     enigo(*paste_method)
-}
-
-/// Sends the paste's keys, whose modifiers are `modifiers`, through the
-/// first of `ways` that takes them (`send`). Where the shortcuts hear its
-/// modifiers alone as the person's (`heard`, `Reach::modifiers_heard`:
-/// dotool and ydotool through a uinput device under handy-keys), they
-/// count as DanyWhere's in `own` while it is out
-/// (`OwnKeys::modifiers_going`), so its Ctrl starts and ends no shortcut.
-/// Tauri's shortcuts need a key besides their modifiers, and the paste's
-/// key is none of theirs.
-#[cfg(target_os = "linux")]
-fn send_paste_chord(
-    own: Option<&danywhere_core::own_keys::OwnKeys>,
-    heard: impl Fn(danywhere_core::own_keys::KeyWay) -> bool,
-    aside: &mut dyn danywhere_core::own_keys::StepAside,
-    ways: &[danywhere_core::own_keys::KeyWay],
-    modifiers: danywhere_core::key_combo::Modifiers,
-    mut send: impl FnMut(danywhere_core::own_keys::KeyWay) -> Result<(), linux_tools::WayFailure>,
-) -> Result<danywhere_core::own_keys::KeyWay, String> {
-    let _ = aside;
-    let out = match own {
-        Some(own) if ways.iter().any(|way| heard(*way)) => Some(own.modifiers_going(modifiers)),
-        _ => None,
-    };
-    let sent = linux_tools::send_through(ways, &mut send);
-    if let Some(out) = out {
-        out.went_out(std::time::Instant::now());
-    }
-    sent
-}
-
-/// The modifiers a typing tool that sends through a uinput device presses
-/// for a text: Shift for a capital letter, and with dotool, which types by
-/// the keyboard's layout, AltGr (the right Alt) for a character of its
-/// third level.
-#[cfg(target_os = "linux")]
-fn typing_modifiers(way: danywhere_core::own_keys::KeyWay) -> danywhere_core::key_combo::Modifiers {
-    use danywhere_core::key_combo::Modifiers;
-    match way {
-        danywhere_core::own_keys::KeyWay::Dotool => Modifiers::SHIFT_LEFT | Modifiers::OPT_RIGHT,
-        _ => Modifiers::SHIFT_LEFT,
-    }
-}
-
-/// Types a text through `way` with `typing`.
-#[cfg(target_os = "linux")]
-fn type_through(
-    own: Option<&danywhere_core::own_keys::OwnKeys>,
-    heard: bool,
-    aside: &mut dyn danywhere_core::own_keys::StepAside,
-    way: danywhere_core::own_keys::KeyWay,
-    typing: &mut dyn FnMut() -> Result<(), String>,
-) -> Result<(), String> {
-    let _ = (own, heard, aside, way);
-    typing()
 }
 
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
@@ -916,193 +865,6 @@ fn paste_as_configured(
 
 #[cfg(test)]
 mod tests {
-
-    /// A step aside that notes what it is asked.
-    #[cfg(target_os = "linux")]
-    #[derive(Default)]
-    struct NotedAside(Vec<String>);
-
-    #[cfg(target_os = "linux")]
-    impl danywhere_core::own_keys::StepAside for NotedAside {
-        fn take_off(
-            &mut self,
-            key: danywhere_core::append_text::AppendKey,
-        ) -> Result<bool, String> {
-            self.0.push(format!("take off {key:?}"));
-            Ok(true)
-        }
-        fn take_off_modifiers(
-            &mut self,
-            modifiers: danywhere_core::key_combo::Modifiers,
-        ) -> Result<bool, String> {
-            self.0.push(format!("take off {modifiers:?}"));
-            Ok(true)
-        }
-        fn put_back(&mut self) {
-            self.0.push("put back".into());
-        }
-    }
-
-    /// The paste's Ctrl+V under handy-keys: its Ctrl starts and ends no
-    /// shortcut while dotool or ydotool sends it, and counts as nobody's
-    /// while wtype or xdotool does, whose keys handy-keys never hears,
-    /// even where dotool is a way further down the list.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn the_paste_keys_modifiers_are_ours_only_while_a_way_the_shortcuts_hear_sends_them() {
-        use danywhere_core::key_combo::Modifiers;
-        use danywhere_core::own_keys::{Edge, KeyWay, OwnKeys};
-        use std::time::Instant;
-        let ctrl = Modifiers::CTRL_LEFT;
-        let heard = |way: KeyWay| way.through_input_device();
-        let ours_now = |own: &OwnKeys| own.is_own("ctrl", Edge::Down, Instant::now());
-
-        let own = OwnKeys::new();
-        let mut seen = Vec::new();
-        let sent = send_paste_chord(
-            Some(&own),
-            heard,
-            &mut NotedAside::default(),
-            &[KeyWay::Dotool, KeyWay::Enigo],
-            ctrl,
-            |way| {
-                seen.push((way, ours_now(&own)));
-                Ok(())
-            },
-        );
-        assert_eq!(sent, Ok(KeyWay::Dotool));
-        assert_eq!(seen, [(KeyWay::Dotool, true)]);
-        let later = Instant::now() + danywhere_core::own_keys::RETURN_WITHIN * 2;
-        assert!(!own.is_own("ctrl", Edge::Down, later));
-
-        // wtype takes it: nothing of ours is out.
-        let own = OwnKeys::new();
-        let mut seen = Vec::new();
-        let sent = send_paste_chord(
-            Some(&own),
-            heard,
-            &mut NotedAside::default(),
-            &[KeyWay::Wtype, KeyWay::Dotool, KeyWay::Enigo],
-            ctrl,
-            |way| {
-                seen.push((way, ours_now(&own)));
-                Ok(())
-            },
-        );
-        assert_eq!(sent, Ok(KeyWay::Wtype));
-        assert_eq!(seen, [(KeyWay::Wtype, false)]);
-        assert!(!ours_now(&own), "a person's press after it is theirs");
-
-        // wtype fails, dotool takes over: ours only while dotool sends.
-        let own = OwnKeys::new();
-        let mut seen = Vec::new();
-        send_paste_chord(
-            Some(&own),
-            heard,
-            &mut NotedAside::default(),
-            &[KeyWay::Wtype, KeyWay::Dotool],
-            ctrl,
-            |way| {
-                seen.push((way, ours_now(&own)));
-                match way {
-                    KeyWay::Wtype => Err("no virtual keyboard".to_string().into()),
-                    _ => Ok(()),
-                }
-            },
-        )
-        .unwrap();
-        assert_eq!(seen, [(KeyWay::Wtype, false), (KeyWay::Dotool, true)]);
-
-        // Where the shortcuts never hear the paste's modifiers alone
-        // (Tauri's shortcuts, whose X11 grab hears every way but needs a
-        // key), nothing is noted: the person's release of a hold in that
-        // moment is theirs.
-        let own = OwnKeys::new();
-        send_paste_chord(
-            Some(&own),
-            |_| false,
-            &mut NotedAside::default(),
-            &[KeyWay::Dotool],
-            ctrl,
-            |_| {
-                assert!(!ours_now(&own));
-                assert!(!own.is_own("ctrl+space", Edge::Up, Instant::now()));
-                Ok(())
-            },
-        )
-        .unwrap();
-    }
-
-    /// A start shortcut on Ctrl alone: handy-keys would keep dotool's Ctrl
-    /// from the application, which would get a "v". It steps aside while
-    /// the paste's keys are out, as one on the very same key does, and
-    /// comes back after them, whichever way took them; where no way of
-    /// the list is heard, nothing steps aside.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn shortcuts_on_the_paste_modifiers_alone_step_aside_for_its_keys() {
-        use danywhere_core::key_combo::Modifiers;
-        use danywhere_core::own_keys::KeyWay;
-        let ctrl = Modifiers::CTRL_LEFT;
-        let heard = |way: KeyWay| way.through_input_device();
-        let mut aside = NotedAside::default();
-        let mut during = Vec::new();
-        send_paste_chord(None, heard, &mut aside, &[KeyWay::Ydotool], ctrl, |_| {
-            during.push(());
-            Ok(())
-        })
-        .unwrap();
-        assert_eq!(aside.0, ["take off Modifiers(CTRL_LEFT)", "put back"]);
-
-        let mut aside = NotedAside::default();
-        send_paste_chord(
-            None,
-            heard,
-            &mut aside,
-            &[KeyWay::Wtype, KeyWay::Xdotool, KeyWay::Enigo],
-            ctrl,
-            |_| Ok(()),
-        )
-        .unwrap();
-        assert!(aside.0.is_empty(), "{:?}", aside.0);
-    }
-
-    /// Typing through dotool or ydotool: the Shift of a capital letter is
-    /// DanyWhere's while it types, and a shortcut on Shift alone steps
-    /// aside meanwhile, so it neither starts a recording nor keeps the
-    /// Shift from the application. Not where the shortcuts don't hear it.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn typing_through_a_uinput_way_says_its_shift_is_ours() {
-        use danywhere_core::own_keys::{Edge, KeyWay, OwnKeys};
-        use std::time::Instant;
-        for (way, heard) in [
-            (KeyWay::Dotool, true),
-            (KeyWay::Ydotool, true),
-            (KeyWay::Dotool, false),
-        ] {
-            let own = OwnKeys::new();
-            let mut aside = NotedAside::default();
-            let mut shift_ours = None;
-            type_through(Some(&own), heard, &mut aside, way, &mut || {
-                shift_ours = Some(own.is_own("shift", Edge::Down, Instant::now()));
-                Ok(())
-            })
-            .unwrap();
-            assert_eq!(shift_ours, Some(heard), "{way:?}, heard {heard}");
-            let expected: Vec<String> = if heard {
-                vec![
-                    format!("take off {:?}", typing_modifiers(way)),
-                    "put back".into(),
-                ]
-            } else {
-                Vec::new()
-            };
-            assert_eq!(aside.0, expected, "{way:?}");
-        }
-        assert!(typing_modifiers(KeyWay::Ydotool)
-            .contains(danywhere_core::key_combo::Modifiers::SHIFT_LEFT));
-    }
 
     use super::*;
     use std::cell::Cell;

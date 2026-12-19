@@ -635,6 +635,11 @@ pub(crate) fn ydotool_release_args(chord: Chord) -> Vec<String> {
         .collect()
 }
 
+/// Runs a typing tool that types through a uinput device (its way, and
+/// the run itself), for the text's modifiers (`clipboard::type_through`).
+pub(super) type Typed<'a> =
+    dyn FnMut(KeyWay, &mut dyn FnMut() -> Result<(), String>) -> Result<(), String> + 'a;
+
 /// Attempts to type text directly using Linux-native tools.
 /// Returns how the text went in if a native tool handled it (kwtype or
 /// another, for the keys after it), `Ok(None)` to fall back to enigo.
@@ -645,7 +650,7 @@ pub(crate) fn ydotool_release_args(chord: Chord) -> Vec<String> {
 pub(super) fn try_direct_typing_linux(
     text: &str,
     preferred_tool: TypingTool,
-    typed: &mut dyn FnMut(KeyWay, &mut dyn FnMut() -> Result<(), String>) -> Result<(), String>,
+    typed: &mut Typed<'_>,
 ) -> Result<Option<TextWay>, String> {
     // If user specified a tool, try only that one
     if preferred_tool != TypingTool::Auto {

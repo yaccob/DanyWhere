@@ -6,7 +6,8 @@
 //!
 //! Linux reads the kernel's key state of each input device (`EVIOCGKEY`
 //! on `/dev/input/event*`, which handy-keys reads already and so can be
-//! opened), and leaves out the devices DanyWhere's own keys go through
+//! opened), keeps the devices open between the reads until the core lets
+//! go of them (`Kept`), and leaves out the devices DanyWhere's own keys go through
 //! (dotool's, ydotoold's) and handy-keys' copies of the keyboards it grabs,
 //! which repeat a keyboard's keys. A keyboard handy-keys grabbed still has
 //! its state read: a grab changes where the events go, not the state.
@@ -232,15 +233,27 @@ trait DeviceDir: Send + Sync {
 }
 
 /// The keyboards of a [`DeviceDir`], read for the core's `Keyboards`.
+/// The devices stay open between the reads, which come every 20 ms while
+/// a release waits for the person to let go (`own_keys::held_back`), until
+/// the ledger lets go of them ([`Keyboards::let_go`]): each look reads the
+/// device nodes' names and the key state of those open, and opens only a
+/// node that came. A node that went is closed, and so is one that can't be
+/// read any more; DanyWhere's own devices and handy-keys' copies are
+/// closed once their name is read, and remembered as left out.
 #[cfg(any(test, target_os = "linux"))]
 struct Kept<D: DeviceDir> {
     dir: D,
+    /// The nodes looked at so far: open, or `None` where left out.
+    open: std::sync::Mutex<std::collections::BTreeMap<std::path::PathBuf, Option<D::Device>>>,
 }
 
 #[cfg(any(test, target_os = "linux"))]
 impl<D: DeviceDir> Kept<D> {
     fn new(dir: D) -> Self {
-        Self { dir }
+        Self {
+            dir,
+            open: std::sync::Mutex::default(),
+        }
     }
 }
 
@@ -249,21 +262,49 @@ impl<D: DeviceDir> Keyboards for Kept<D> {
     /// `None` where no device could be read: no right to open them, or
     /// none there.
     fn held(&self) -> Option<HeldKeys> {
-        let mut codes = Vec::new();
-        let mut read_any = false;
-        for path in self.dir.list()? {
-            let Some(device) = self.dir.open(&path) else {
+        let nodes = self.dir.list()?;
+        let mut open = self
+            .open
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        open.retain(|node, _| nodes.contains(node));
+        for node in &nodes {
+            if open.contains_key(node) {
+                continue;
+            }
+            // One that can't be opened is tried again at the next look.
+            let Some(device) = self.dir.open(node) else {
                 continue;
             };
-            if self.dir.name(&device).is_some_and(|name| left_out(&name)) {
+            let kept = !self.dir.name(&device).is_some_and(|name| left_out(&name));
+            open.insert(node.clone(), kept.then_some(device));
+        }
+        let mut codes = Vec::new();
+        let mut read_any = false;
+        let mut unreadable = Vec::new();
+        for (node, device) in open.iter() {
+            let Some(device) = device else {
                 continue;
-            }
-            if let Some(down) = self.dir.keys_down(&device) {
-                read_any = true;
-                codes.extend(down);
+            };
+            match self.dir.keys_down(device) {
+                Some(down) => {
+                    read_any = true;
+                    codes.extend(down);
+                }
+                None => unreadable.push(node.clone()),
             }
         }
+        for node in unreadable {
+            open.remove(&node);
+        }
         read_any.then(|| held_of(codes))
+    }
+
+    fn let_go(&self) {
+        self.open
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
     }
 }
 
@@ -414,12 +455,15 @@ mod tests {
         assert_eq!(held_of([]), HeldKeys::default());
     }
 
+    /// A device node: its path, its name and the codes it holds.
+    type Node = (String, String, Option<Vec<u16>>);
+
     /// Devices that count how often they are opened and how many are open.
     #[derive(Clone, Default)]
     struct Devices {
         /// Each node with its name and the codes it holds; `None` codes:
         /// it can't be read.
-        nodes: Arc<Mutex<Vec<(String, String, Option<Vec<u16>>)>>>,
+        nodes: Arc<Mutex<Vec<Node>>>,
         opened: Arc<AtomicUsize>,
         open_now: Arc<AtomicUsize>,
     }
@@ -444,7 +488,7 @@ mod tests {
         fn remove(&self, node: &str) {
             self.nodes.lock().unwrap().retain(|(n, _, _)| n != node);
         }
-        fn entry(&self, node: &str) -> Option<(String, String, Option<Vec<u16>>)> {
+        fn entry(&self, node: &str) -> Option<Node> {
             self.nodes
                 .lock()
                 .unwrap()
