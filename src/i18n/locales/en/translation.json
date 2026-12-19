@@ -2687,6 +2687,7 @@
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "failed": "The diagram couldn't be drawn.",
+      "viewFailed": "The workflow couldn't be worked out.",
       "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",
       "unregistered": "Grey, dashed boxes: this computer doesn't register these keys with the current settings, so they do nothing here.",
       "unheard": {

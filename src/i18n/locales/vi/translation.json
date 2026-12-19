@@ -2687,6 +2687,7 @@
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "failed": "Không thể vẽ sơ đồ.",
+      "viewFailed": "Không thể tính toán quy trình làm việc.",
       "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
       "unregistered": "Ô xám nét đứt: máy tính này không đăng ký các phím này với cài đặt hiện tại, nên ở đây chúng không làm gì.",
       "unheard": {

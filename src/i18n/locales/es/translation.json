@@ -2687,6 +2687,7 @@
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "failed": "No se pudo dibujar el diagrama.",
+      "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",
       "unregistered": "Recuadros grises y discontinuos: este equipo no registra estas teclas con los ajustes actuales, así que aquí no hacen nada.",
       "unheard": {

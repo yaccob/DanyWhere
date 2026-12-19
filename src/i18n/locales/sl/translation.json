@@ -2687,6 +2687,7 @@
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "failed": "Diagrama ni bilo mogoče narisati.",
+      "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",
       "unregistered": "Sivi črtkani okvirji: ta računalnik teh tipk s trenutnimi nastavitvami ne registrira, zato tu ne naredijo ničesar.",
       "unheard": {

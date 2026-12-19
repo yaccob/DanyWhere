@@ -2687,6 +2687,7 @@
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
+      "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
       "unregistered": "Graue, gestrichelte Kästen: Diese Tasten meldet dieser Computer mit den jetzigen Einstellungen nicht an, hier bewirken sie nichts.",
       "unheard": {

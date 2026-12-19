@@ -1042,12 +1042,18 @@ async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTest
 /**
  * DanyWhere: what the page "Workflow" shows of the defaults' or a
  * profile's keys, only to look at (`danywhere_core::workflow::view`);
- * `None` for a profile that isn't there. Async and on a thread for
- * blocking work: many hold keys unfold into many circles, and the main
- * thread doesn't wait for them.
+ * `None` for a profile that isn't there, an error where the thread that
+ * worked it out ended without a view. Async and on a thread for blocking
+ * work: many hold keys unfold into many circles, and the main thread
+ * doesn't wait for them.
  */
-async getWorkflowView(scope: Scope) : Promise<WorkflowView | null> {
-    return await TAURI_INVOKE("get_workflow_view", { scope });
+async getWorkflowView(scope: Scope) : Promise<Result<WorkflowView | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_workflow_view", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * Stores the active profile's instruction shortcuts (the whole list, as

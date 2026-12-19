@@ -2687,6 +2687,7 @@
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "failed": "No s'ha pogut dibuixar el diagrama.",
+      "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
       "unregistered": "Requadres grisos i discontinus: aquest ordinador no registra aquestes tecles amb la configuració actual, així que aquí no fan res.",
       "unheard": {

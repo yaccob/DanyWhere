@@ -13,11 +13,12 @@ import { drawView } from "@/lib/workflowDiagram/drawView";
 import { mergedGraph } from "@/lib/workflowDiagram/draw";
 import { drawWords, graphOf, keyNames } from "@/lib/workflowDiagram/fromView";
 import { binding, settingsWith } from "@/test/fixtures";
-import { mockCommand, callsOf } from "@/test/bindings-mock";
+import { mockCommand, callsOf, err, ok } from "@/test/bindings-mock";
+import { ipcCalls, mockIpc } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
-import { rawTextIn } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -57,7 +58,7 @@ const settings = settingsWith({ profiles: [{ id: WORK, name: "Work" }] });
 
 const show = async (view: WorkflowView | null, scope = DEFAULTS_SCOPE) => {
   cleanup();
-  mockCommand("getWorkflowView", async () => view);
+  mockCommand("getWorkflowView", async () => ok(view));
   await renderPage(<WorkflowSettings />, { settings, scope });
   if (view)
     await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
@@ -230,7 +231,7 @@ describe("the page Workflow", () => {
 
   test("names the whole app's keys beside the picture, never in its corner", async () => {
     cleanup();
-    mockCommand("getWorkflowView", async () => viewOf("factory-macos"));
+    mockCommand("getWorkflowView", async () => ok(viewOf("factory-macos")));
     mockCommand("getSelectionOnRequest", async () => true);
     await renderPage(<WorkflowSettings />, {
       settings: settingsWith({
@@ -310,12 +311,50 @@ describe("the page Workflow", () => {
   });
 
   test("a profile that isn't there any more says so", async () => {
-    mockCommand("getWorkflowView", async () => null);
+    mockCommand("getWorkflowView", async () => ok(null));
     await renderPage(<WorkflowSettings />, {
       settings,
       scope: { kind: "profile", id: WORK },
     });
     await screen.findByText("This profile isn't there any more.");
+  });
+
+  test("a view the program couldn't work out says so, never that the profile is gone", async () => {
+    mockCommand("getWorkflowView", async () =>
+      err("the task working it out was cancelled"),
+    );
+    await renderPage(<WorkflowSettings />, {
+      settings,
+      scope: { kind: "profile", id: WORK },
+    });
+    await screen.findByText("The workflow couldn't be worked out.");
+    expect(visibleText()).not.toContain("isn't there any more");
+    expect(visibleText()).not.toContain("cancelled");
+  });
+
+  test("draws in the colours workflow-colors.json names, read again for each picture", async () => {
+    // Colours the light side never has by itself.
+    let background = DARK.background;
+    mockIpc("plugin:fs|exists", () => true);
+    mockIpc("plugin:fs|read_text_file", () =>
+      Array.from(
+        new TextEncoder().encode(JSON.stringify({ light: { background } })),
+      ),
+    );
+    await show(viewOf("one-start-key"));
+    expect(pictureSvg().outerHTML).toContain(`fill="${background}"`);
+    const read = ipcCalls().filter(
+      (call) => call.cmd === "plugin:fs|read_text_file",
+    );
+    expect(JSON.stringify(read[0].args)).toContain("workflow-colors.json");
+    background = DARK.circleFill;
+    await show(viewOf("one-start-key"));
+    expect(pictureSvg().outerHTML).toContain(`fill="${background}"`);
+  });
+
+  test("without workflow-colors.json the approved colours stay", async () => {
+    await show(viewOf("one-start-key"));
+    expect(pictureSvg().outerHTML).toContain(`fill="${LIGHT.background}"`);
   });
 
   test("dark draws the same picture in the dark colours", async () => {

@@ -2687,6 +2687,7 @@
       "none": "Este perfil já não existe.",
       "follows": "Este perfil segue o fluxo de trabalho das configurações básicas; o diagrama mostra o delas.",
       "failed": "Não foi possível desenhar o diagrama.",
+      "viewFailed": "Não foi possível calcular o fluxo de trabalho.",
       "commands": "Não desenhados: os comandos externos (--toggle-transcription, --toggle-post-process), que em repouso iniciam uma gravação do texto e concluem qualquer gravação que esteja visível.",
       "unregistered": "Caixas cinzentas e tracejadas: este computador não regista estas teclas com as configurações atuais, por isso aqui não fazem nada.",
       "unheard": {

@@ -2687,6 +2687,7 @@
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
       "failed": "無法繪製圖表。",
+      "viewFailed": "無法計算工作流程。",
       "commands": "未繪製：來自外部的指令（--toggle-transcription、--toggle-post-process），它們會在閒置時開始文字錄音，並完成任何正在顯示的錄音。",
       "unregistered": "灰色虛線方框：在目前設定下，這台電腦不會註冊這些按鍵，因此在這裡它們不起作用。",
       "unheard": {

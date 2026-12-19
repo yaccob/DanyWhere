@@ -2687,6 +2687,7 @@
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "failed": "Het diagram kon niet worden getekend.",
+      "viewFailed": "De workflow kon niet worden bepaald.",
       "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
       "unregistered": "Grijze, onderbroken vakken: deze computer registreert deze toetsen niet met de huidige instellingen, dus ze doen hier niets.",
       "unheard": {

@@ -2687,6 +2687,7 @@
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "failed": "Diagrammet kunne ikke tegnes.",
+      "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
       "unregistered": "Grå, stiplede bokse: denne computer registrerer ikke disse taster med de nuværende indstillinger, så de gør ingenting her.",
       "unheard": {

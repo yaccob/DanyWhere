@@ -2687,6 +2687,7 @@
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "failed": "Le schéma n'a pas pu être dessiné.",
+      "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
       "unregistered": "Boîtes grises en pointillés : cet ordinateur n'enregistre pas ces touches avec les réglages actuels ; elles ne font rien ici.",
       "unheard": {

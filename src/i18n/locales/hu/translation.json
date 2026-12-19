@@ -2687,6 +2687,7 @@
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "failed": "Az ábrát nem sikerült megrajzolni.",
+      "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
       "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
       "unregistered": "Szürke, szaggatott dobozok: ez a számítógép a jelenlegi beállításokkal nem regisztrálja ezeket a billentyűket, így itt nem csinálnak semmit.",
       "unheard": {

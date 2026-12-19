@@ -2687,6 +2687,7 @@
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "failed": "Non è stato possibile disegnare il diagramma.",
+      "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
       "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
       "unregistered": "Riquadri grigi tratteggiati: questo computer non registra questi tasti con le impostazioni attuali, quindi qui non fanno nulla.",
       "unheard": {

@@ -1,7 +1,8 @@
 /**
  * workflow-colors.json in the app's data folder, beside the settings file,
  * as the app reads it: through the file plugin, whose scope lets the
- * windows read this one file of the folder (`src-tauri/capabilities/`,
+ * settings window read this one file of the folder
+ * (`src-tauri/capabilities/workflow-colours.json`,
  * `scripts/webview-access.test.ts`). A page that draws a workflow asks
  * `workflowColours()` before each picture, so a colour changed in the file
  * shows at the next one, without a new build or a restart.

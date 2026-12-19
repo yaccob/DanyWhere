@@ -2687,6 +2687,7 @@
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "failed": "Şema çizilemedi.",
+      "viewFailed": "İş akışı hesaplanamadı.",
       "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
       "unregistered": "Gri, kesikli kutular: bu bilgisayar bu tuşları geçerli ayarlarla kaydetmiyor, bu yüzden burada hiçbir şey yapmazlar.",
       "unheard": {

@@ -2687,6 +2687,7 @@
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "failed": "Diagram se nepodařilo nakreslit.",
+      "viewFailed": "Pracovní postup se nepodařilo zjistit.",
       "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",
       "unregistered": "Šedá přerušovaná pole: tento počítač tyto klávesy se současným nastavením neregistruje, takže tu nic nedělají.",
       "unheard": {

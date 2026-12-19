@@ -11,8 +11,9 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { DARK, LIGHT, type Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
+import { workflowColours } from "@/lib/workflowDiagram/appColours";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { WorkflowPicture } from "./WorkflowPicture";
 import { WorkflowList } from "./WorkflowList";
@@ -104,6 +105,7 @@ export const WorkflowSettings: React.FC = () => {
   const [view, setView] = useState<WorkflowView | null | undefined>(undefined);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [failed, setFailed] = useState(false);
+  const [viewFailed, setViewFailed] = useState(false);
   // The shortcuts of the whole app (`danywhere_core::app_keys`) do the same
   // in every circle and end nothing: they stand beside the picture, never
   // in it, each with its keys and name as Application settings name it.
@@ -126,10 +128,22 @@ export const WorkflowSettings: React.FC = () => {
     void commands
       .getWorkflowView(JSON.parse(scopeKey))
       .then((answer) => {
-        if (current) setView(answer);
+        if (!current) return;
+        // A view the program couldn't work out is no profile that is gone.
+        if (answer.status === "ok") {
+          setViewFailed(false);
+          setView(answer.data);
+        } else {
+          setViewFailed(true);
+          setView(undefined);
+          setDrawn(null);
+        }
       })
       .catch(() => {
-        if (current) setFailed(true);
+        if (!current) return;
+        setViewFailed(true);
+        setView(undefined);
+        setDrawn(null);
       });
     return () => {
       current = false;
@@ -139,7 +153,14 @@ export const WorkflowSettings: React.FC = () => {
   useEffect(() => {
     if (!view) return;
     let current = true;
-    drawView(view, os, t, dark ? DARK : LIGHT)
+    // The colours as workflow-colors.json in the data folder says them
+    // now, read again for each picture (`appColours.ts`).
+    workflowColours()
+      .then((colours) => {
+        if (colours.problems.length)
+          console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
+        return drawView(view, os, t, dark ? colours.dark : colours.light);
+      })
       .then((picture) => {
         if (current) {
           setDrawn(picture);
@@ -188,6 +209,11 @@ export const WorkflowSettings: React.FC = () => {
                 <li>{ruleLine(t, "context", view.pieces.context)}</li>
               </ul>
             </div>
+          )}
+          {viewFailed && (
+            <p className="text-sm text-error">
+              {t("settings.workflow.viewFailed")}
+            </p>
           )}
           {failed && (
             <p className="text-sm text-error">

@@ -2687,6 +2687,7 @@
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "failed": "Nie udało się narysować diagramu.",
+      "viewFailed": "Nie udało się ustalić przepływu pracy.",
       "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
       "unregistered": "Szare, przerywane pola: ten komputer nie rejestruje tych klawiszy przy obecnych ustawieniach, więc tutaj nic nie robią.",
       "unheard": {
