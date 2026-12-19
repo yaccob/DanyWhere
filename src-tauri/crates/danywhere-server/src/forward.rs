@@ -24,7 +24,10 @@
 //! on at all: a dictation the app would send with the data policy never
 //! leaves a server without it. A 429 on the free way asks OpenRouter's key
 //! info, at the site of the factory's address, whether it is the free
-//! models' daily limit (`job_run`).
+//! models' daily limit (`job_run`). It is asked to skip reasoning unless a
+//! job asks for an effort, and Anthropic's models there are asked as at
+//! Anthropic, in one message and with their own thinking, by the app's
+//! rule (`claude_at_openrouter`).
 //!
 //! The key of a job is used for its request and nothing else: it reaches no
 //! log line and no error.
@@ -32,6 +35,7 @@
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use danywhere_core::claude_at_openrouter;
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure};
 use danywhere_core::post_process_place::stays_here;
 use danywhere_core::settings::{
@@ -41,11 +45,6 @@ use tokio::runtime::Handle;
 
 use crate::job_run::{run_blocking, AskedProvider, LONGEST_JOB};
 use crate::post_process::{Forwarder, JobError};
-
-/// The provider that is asked to skip reasoning unless a job asks for an
-/// effort, as the app asks it (`src-tauri/src/actions.rs`, `ProfileModel`;
-/// the app's other such provider, "custom", is never handed on).
-const SKIPS_REASONING: &str = "openrouter";
 
 /// What a job gets whose provider this forwarder doesn't hand on to. The
 /// queue refuses such a job before it gets here, so this is the answer to
@@ -185,7 +184,7 @@ impl Forwarder for ProviderForwarder {
             model,
             api_key: api_key.expose(),
             effort: job.effort.as_deref(),
-            disable_reasoning: provider.id == SKIPS_REASONING,
+            disable_reasoning: claude_at_openrouter::skips_thinking_by_default(&provider.id, model),
             openrouter_way: job.way_at(&provider.id),
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
@@ -663,6 +662,8 @@ mod tests {
     // too and nothing reaches OpenRouter itself.
 
     const HAIKU: &str = "anthropic/claude-haiku-5.5";
+    /// A model at OpenRouter that is asked with the schema.
+    const GPT: &str = "openai/gpt-5-mini";
     const FREE: [&str; 4] = [
         "particle-ai/particle-1:free",
         "nvidia/nemotron-3.5-super-vl:free",
@@ -736,7 +737,7 @@ mod tests {
     fn with_credit_openrouter_is_asked_only_for_providers_that_do_not_collect_data() {
         let runtime = runtime();
         let stub = HttpStub::start();
-        stub.exchange().reply(Reply::transcription(WRITTEN));
+        stub.exchange().reply(Reply::completion(WRITTEN));
         let done =
             run_at(&runtime, &stub, HAIKU, &on(OpenRouterWay::Credit)).expect("the job runs");
         assert_eq!(done.text, WRITTEN);
@@ -763,7 +764,7 @@ mod tests {
         stub.exchange().reply(Reply::status(500, "{}"));
         stub.exchange().reply(Reply::status(400, "{}"));
         stub.exchange().reply(Reply::completion(WRITTEN));
-        let done = run_at(&runtime, &stub, HAIKU, &on(OpenRouterWay::Credit))
+        let done = run_at(&runtime, &stub, GPT, &on(OpenRouterWay::Credit))
             .expect("the one message is answered");
         assert_eq!(done.text, WRITTEN);
         let asked = stub.exchange().asked();
@@ -821,6 +822,91 @@ mod tests {
         assert!(body.get("models").is_none(), "{body}");
         assert!(body.get("provider").is_none(), "{body}");
         assert_eq!(body["model"], HAIKU);
+    }
+
+    // Anthropic's models at OpenRouter are asked as at Anthropic, as the
+    // app asks them (`claude_at_openrouter`): one message with everything
+    // in it, no system message, no schema, nothing about thinking.
+    #[test]
+    fn claude_at_openrouter_is_asked_in_one_message_with_its_own_thinking() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        for (at, model) in [HAIKU, "anthropic/claude-haiku-5.5:beta"]
+            .into_iter()
+            .enumerate()
+        {
+            stub.exchange().reply(Reply::completion(WRITTEN));
+            let done =
+                run_at(&runtime, &stub, model, &on(OpenRouterWay::ByHand)).expect("the job runs");
+            assert_eq!(done.text, WRITTEN);
+            assert_eq!(done.request.system, None, "{model}");
+            let asked = stub.exchange().asked();
+            assert_eq!(asked.len(), at + 1, "{model}: {asked:?}");
+            assert_eq!(
+                asked[at].json(),
+                json!({
+                    "model": model,
+                    "messages": [{"role": "user", "content": done.request.user}],
+                    "stream": false,
+                }),
+                "{model}"
+            );
+        }
+    }
+
+    // Every other model at OpenRouter is asked as before: a system message,
+    // the schema and thinking switched off.
+    #[test]
+    fn another_model_at_openrouter_is_asked_with_the_schema_and_without_thinking() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        let model = "openai/gpt-5-mini";
+        stub.exchange().reply(Reply::transcription(WRITTEN));
+        let done =
+            run_at(&runtime, &stub, model, &on(OpenRouterWay::ByHand)).expect("the job runs");
+        assert_eq!(done.text, WRITTEN);
+        let system = done.request.system.clone().expect("a system message");
+        let body = stub.exchange().asked()[0].json();
+        let schema = danywhere_core::llm_request::answer_schema(
+            1,
+            false,
+            danywhere_core::llm_request::counts_at("openrouter"),
+        );
+        assert_eq!(
+            body,
+            json!({
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": done.request.user},
+                ],
+                "stream": false,
+                "response_format": {"type": "json_schema", "json_schema": {
+                    "name": "transcription_output", "strict": true, "schema": schema
+                }},
+                "reasoning": {"effort": "none", "exclude": true},
+            })
+        );
+    }
+
+    // An effort a job asks for goes out for Claude too, as before.
+    #[test]
+    fn an_effort_goes_out_with_claude_at_openrouter_as_before() {
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::completion(WRITTEN));
+        let job = Job {
+            effort: Some("high".to_string()),
+            ..on(OpenRouterWay::ByHand)
+        };
+        run_at(&runtime, &stub, HAIKU, &job).expect("the job runs");
+        let body = stub.exchange().asked()[0].json();
+        assert_eq!(
+            body["reasoning"],
+            json!({"effort": "high", "exclude": true})
+        );
+        assert!(body.get("response_format").is_none(), "{body}");
+        assert_eq!(body["messages"].as_array().map(Vec::len), Some(1), "{body}");
     }
 
     // An app of a build before the way says none. It may be signed in for

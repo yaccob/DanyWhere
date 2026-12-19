@@ -117,8 +117,10 @@ impl flow::Model for AskedProvider<'_> {
         &self.provider.id
     }
 
+    // Claude through OpenRouter is asked as at Anthropic, in one message,
+    // as the app asks it (`claude_at_openrouter`).
     fn structured(&self) -> bool {
-        self.provider.supports_structured_output
+        danywhere_core::claude_at_openrouter::takes_schema(self.provider, self.model)
     }
 
     async fn ask_structured(
