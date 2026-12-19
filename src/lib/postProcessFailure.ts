@@ -132,9 +132,11 @@ const reasonSentence = (t: Translate, failure: Failure): string | null => {
     // deleted in Storage (sidecar qa 2026-11-28_1346).
     case "local-model-missing":
       return t(`${KEY}.localModelMissing`);
-    // DanyWhere: the model on this computer had too little memory to load
-    // or to answer, also when asked once more: another program holds the
-    // graphics memory (src-tauri/crates/danywhere-core/src/memory_shortage.rs).
+    // DanyWhere: the model (here or a server's) had too little memory to load
+    // or to answer, also when asked once more. Who holds the memory isn't
+    // known (another program, DanyWhere's own speech model, or the memory of
+    // a DanyWhere server), so the sentence names nobody
+    // (src-tauri/crates/danywhere-core/src/memory_shortage.rs).
     case "too-little-memory":
       return t(`${KEY}.tooLittleMemory`);
     case "rate-limited":

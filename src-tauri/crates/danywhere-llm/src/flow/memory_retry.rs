@@ -1,6 +1,7 @@
 //! DanyWhere: a model on this computer that had too little memory to load
-//! or to answer (`FailureReason::TooLittleMemory`): a game or another model
-//! holds the graphics memory, and may let go of it a moment later. The
+//! or to answer (`FailureReason::TooLittleMemory`): something holds the
+//! memory it needs (a game, another model, DanyWhere's own speech model),
+//! and may let go of it a moment later. The
 //! request is asked once more after [`MEMORY_PAUSE`], within the time limit
 //! that is there already; nobody waits longer than before.
 
