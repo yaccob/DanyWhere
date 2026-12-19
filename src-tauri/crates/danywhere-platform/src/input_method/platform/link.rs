@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader};
 use std::net::Shutdown;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use super::messages::{parse_line, to_line, CatchKey, FromInputMethod, ToInputMethod};
 
-/// How long a write to the input method may block.
+/// How long one message to the input method may take to go out, in all.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(1);
 /// How often the listening thread looks up from waiting for a connection.
 const POLL: Duration = Duration::from_millis(250);
@@ -135,17 +135,115 @@ pub trait ImLink: Send + Sync {
     fn armed(&self) -> Option<u64> {
         None
     }
-    /// Stage 2: for a key caught and not yet released, sends `release` with
-    /// `text` and waits up to `timeout` for its `held`; an answer that came
-    /// before (the hold ran out) without sending. `None` when no key is
-    /// caught: the text goes in with `insert`.
-    fn release(&self, text: &str, timeout: Duration) -> Option<Result<HeldAnswer, LinkError>> {
-        let _ = (text, timeout);
+    /// Stage 2: the id of the `catch` whose key is caught and not yet
+    /// released, if any.
+    fn caught(&self) -> Option<u64> {
+        None
+    }
+    /// Stage 2: for the key of `catch`, caught and not yet released, sends
+    /// `release` with `text` and waits up to `timeout` for its `held`; an
+    /// answer that came before (the hold ran out) without sending. `None`
+    /// when no key of that catch is caught (none, or another catch's): the
+    /// text goes in with `insert`, and another catch's key stays caught.
+    fn release(
+        &self,
+        catch: u64,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
+        let _ = (catch, text, timeout);
         None
     }
     /// Whom to tell of caught keys and text fields; set once.
     fn when_keys_come(&self, listeners: Listeners) {
         let _ = listeners;
+    }
+}
+
+/// Writes all of `bytes` within `limit`, counted for the whole message.
+/// A socket's own write timeout bounds only each wait for room inside one
+/// call, so a reader that takes a little now and then keeps a blocking call
+/// of a large message going until it is through, and the link's lock with
+/// it; and macOS doesn't honour `MSG_DONTWAIT` on a Unix stream socket's
+/// send (measured, 2026-12-19: the call blocked 79 s for 4 MiB). So each
+/// call waits for room with `poll`, for the time that is left, and then
+/// writes at most the socket's low-water mark: `poll` says room only where
+/// that much fits, so the call goes through without waiting. The write
+/// timeout stays a backstop for the time that is left.
+fn write_within(stream: &UnixStream, mut bytes: &[u8], limit: Duration) -> io::Result<()> {
+    let deadline = Instant::now() + limit;
+    let piece = low_water_mark(stream);
+    let timed_out = || io::Error::new(io::ErrorKind::TimedOut, "the message didn't go out in time");
+    while !bytes.is_empty() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || !writable(stream, left)? {
+            return Err(timed_out());
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(timed_out());
+        }
+        stream.set_write_timeout(Some(left))?;
+        match io::Write::write(&mut &*stream, &bytes[..bytes.len().min(piece)]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => bytes = &bytes[n..],
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::Interrupted
+                        | io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                ) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+/// How many bytes `poll`'s room on `stream` guarantees to fit
+/// (`SO_SNDLOWAT`; 2048 on macOS), at least one; 2048 where it can't be read.
+fn low_water_mark(stream: &UnixStream) -> usize {
+    let mut value: libc::c_int = 0;
+    let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
+    // SAFETY: a valid socket, and a c_int with its length for the answer.
+    let read = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_SNDLOWAT,
+            (&mut value as *mut libc::c_int).cast(),
+            &mut len,
+        )
+    };
+    if read != 0 {
+        return 2048;
+    }
+    usize::try_from(value).unwrap_or(1).max(1)
+}
+
+/// Waits up to `timeout` for room to write on `stream`; whether there is
+/// some (an error or a hang-up counts, so that the next send says which).
+fn writable(stream: &UnixStream, timeout: Duration) -> io::Result<bool> {
+    let mut poll = libc::pollfd {
+        fd: stream.as_raw_fd(),
+        events: libc::POLLOUT,
+        revents: 0,
+    };
+    // Rounded up, so a wait under a millisecond isn't no wait at all.
+    let millis = timeout.as_nanos().div_ceil(1_000_000);
+    let millis = libc::c_int::try_from(millis).unwrap_or(libc::c_int::MAX);
+    // SAFETY: one valid pollfd for the duration of the call.
+    match unsafe { libc::poll(&mut poll, 1, millis) } {
+        ready if ready > 0 => Ok(true),
+        0 => Ok(false),
+        _ => {
+            let e = io::Error::last_os_error();
+            if e.kind() == io::ErrorKind::Interrupted {
+                Ok(true)
+            } else {
+                Err(e)
+            }
+        }
     }
 }
 
@@ -172,19 +270,22 @@ struct State {
     caught: Option<u64>,
     /// Stage 2: how the holds ended, by id, until a release takes it.
     held: HashMap<u64, HeldAnswer>,
+    /// How long one message may take to go out ([`WRITE_TIMEOUT`]).
+    write_limit: Duration,
 }
 
 impl State {
-    /// Sends one message. A write that fails or times out
-    /// ([`WRITE_TIMEOUT`]) may have left part of a line on the socket, which
-    /// would run into the next message: the connection is closed then (the
+    /// Sends one message. A write that fails or doesn't go out within
+    /// [`WRITE_TIMEOUT`], counted for the whole message ([`write_within`]),
+    /// may have left part of a line on the socket, which would run into
+    /// the next message: the connection is closed then (the
     /// input method connects again). Callers wake the waiters
     /// ([`Shared::changed`]) after a failure.
     fn write(&mut self, message: &ToInputMethod) -> Result<(), LinkError> {
-        let Some(stream) = self.connection.as_mut() else {
+        let Some(stream) = self.connection.as_ref() else {
             return Err(LinkError::NotConnected);
         };
-        if let Err(e) = stream.write_all(to_line(message).as_bytes()) {
+        if let Err(e) = write_within(stream, to_line(message).as_bytes(), self.write_limit) {
             log::warn!("Input method link: sending failed ({e}); closing the connection");
             self.disconnect();
             return Err(LinkError::Io(e.to_string()));
@@ -367,6 +468,7 @@ impl Link {
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
                 next_id: 1,
+                write_limit: WRITE_TIMEOUT,
                 ..State::default()
             }),
             changed: Condvar::new(),
@@ -564,9 +666,21 @@ impl ImLink for Link {
         self.shared.lock().armed.as_ref().map(|(id, _)| *id)
     }
 
-    fn release(&self, text: &str, timeout: Duration) -> Option<Result<HeldAnswer, LinkError>> {
+    fn caught(&self) -> Option<u64> {
+        self.shared.lock().caught
+    }
+
+    fn release(
+        &self,
+        catch: u64,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
         let (id, generation) = {
             let mut state = self.shared.lock();
+            if state.caught != Some(catch) {
+                return None;
+            }
             let id = state.caught.take()?;
             // The hold ran out before the text came: nothing to send.
             if let Some(answer) = state.held.remove(&id) {
@@ -730,7 +844,6 @@ impl Server {
                 return;
             }
         };
-        let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let generation = {
             let mut state = self.shared.lock();
             if state.connection.is_some() {
@@ -880,13 +993,57 @@ mod tests {
             let mut stream = None;
             assert!(
                 wait_until(|| {
-                    stream = UnixStream::connect(path).ok();
+                    stream = FakeIm::dial(path).ok();
                     stream.is_some()
                 }),
                 "could not connect to {path:?}"
             );
-            let stream = stream.unwrap();
-            stream.set_read_timeout(Some(WAIT)).unwrap();
+            FakeIm::of(stream.unwrap())
+        }
+
+        /// A connection to the link at `path`, its reads bounded by `WAIT`
+        /// from before it connects: the link may close it at once, and macOS
+        /// refuses to set the timeout of a socket whose other end is closed
+        /// (EINVAL).
+        fn dial(path: &Path) -> io::Result<UnixStream> {
+            use std::os::fd::{FromRawFd, OwnedFd};
+            use std::os::unix::ffi::OsStrExt;
+            // SAFETY: a new socket, owned at once.
+            let fd = unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM, 0) };
+            if fd < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: `fd` is a socket nothing else owns.
+            let stream = UnixStream::from(unsafe { OwnedFd::from_raw_fd(fd) });
+            stream.set_read_timeout(Some(WAIT))?;
+            // SAFETY: an all-zero sockaddr_un is a valid empty address.
+            let mut address: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+            let bytes = path.as_os_str().as_bytes();
+            if bytes.len() >= address.sun_path.len() {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            for (to, from) in address.sun_path.iter_mut().zip(bytes) {
+                *to = *from as libc::c_char;
+            }
+            let len = std::mem::size_of::<libc::sockaddr_un>();
+            address.sun_family = libc::AF_UNIX as libc::sa_family_t;
+            address.sun_len = len as u8;
+            // SAFETY: a valid address of `len` bytes for the duration of the call.
+            let connected = unsafe {
+                libc::connect(
+                    fd,
+                    (&address as *const libc::sockaddr_un).cast(),
+                    len as libc::socklen_t,
+                )
+            };
+            if connected != 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(stream)
+        }
+
+        /// The fake on a stream from [`FakeIm::dial`].
+        fn of(stream: UnixStream) -> FakeIm {
             FakeIm {
                 reader: BufReader::new(stream.try_clone().unwrap()),
                 writer: stream,
@@ -1077,6 +1234,36 @@ mod tests {
 
     const RETURN: CatchKey = CatchKey { code: 36, mods: 0 };
 
+    /// Releases the key caught now, whichever catch's it is.
+    fn release_caught(
+        link: &Link,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
+        link.release(link.caught().unwrap_or(u64::MAX), text, timeout)
+    }
+
+    #[test]
+    fn a_release_for_another_catch_leaves_the_key_caught() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 4000);
+        let id = im.read()["id"].as_u64().unwrap();
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().len() == 1));
+        assert_eq!(link.caught(), Some(id));
+        assert_eq!(link.release(id + 1, "Hallo", WAIT), None);
+        assert_eq!(link.caught(), Some(id), "still caught for its own text");
+        // Nothing went out: the next line the input method reads is the
+        // insert after it.
+        let fake = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
+        assert!(link.insert("Hallo", WAIT).is_ok());
+        drop(link);
+        assert_eq!(fake.join().unwrap()["type"], "insert");
+    }
+
     #[test]
     fn a_caught_key_is_told_and_its_text_released_with_it() {
         let dir = tempfile::tempdir().unwrap();
@@ -1101,7 +1288,7 @@ mod tests {
             let _ = im.read_line_or_eof();
             release
         });
-        let answer = link.release("Hallo", WAIT);
+        let answer = release_caught(&link, "Hallo", WAIT);
         assert_eq!(
             answer,
             Some(Ok(HeldAnswer::Released {
@@ -1109,7 +1296,10 @@ mod tests {
             }))
         );
         // The next text has no key left to go with.
-        assert_eq!(link.release("Noch was", Duration::from_millis(50)), None);
+        assert_eq!(
+            release_caught(&link, "Noch was", Duration::from_millis(50)),
+            None
+        );
         drop(link);
         let release = fake.join().unwrap();
         assert_eq!(release["type"], "release");
@@ -1129,7 +1319,10 @@ mod tests {
         im.send(&json!({"type": "held", "id": id, "outcome": "timed_out"}).to_string());
         assert!(wait_until(|| caught.lock().unwrap().len() == 1));
         assert!(wait_until(|| link.shared.lock().held.contains_key(&id)));
-        assert_eq!(link.release("Hallo", WAIT), Some(Ok(HeldAnswer::TimedOut)));
+        assert_eq!(
+            release_caught(&link, "Hallo", WAIT),
+            Some(Ok(HeldAnswer::TimedOut))
+        );
         // Nothing went out: the next line the input method reads is the
         // insert after it.
         let fake = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
@@ -1164,7 +1357,10 @@ mod tests {
             Some(json!({"type": "release", "id": id, "text": ""}))
         );
         assert!(caught.lock().unwrap().is_empty(), "no end for the key");
-        assert_eq!(link.release("Hallo", Duration::from_millis(50)), None);
+        assert_eq!(
+            release_caught(&link, "Hallo", Duration::from_millis(50)),
+            None
+        );
     }
 
     #[test]
@@ -1196,7 +1392,7 @@ mod tests {
             release
         });
         assert_eq!(
-            link.release("Hallo", WAIT),
+            release_caught(&link, "Hallo", WAIT),
             Some(Ok(HeldAnswer::Released { client: None }))
         );
         drop(link);
@@ -1223,7 +1419,10 @@ mod tests {
             Some(json!({"type": "release", "id": old, "text": ""}))
         );
         assert!(caught.lock().unwrap().is_empty());
-        assert_eq!(link.release("Hallo", Duration::from_millis(50)), None);
+        assert_eq!(
+            release_caught(&link, "Hallo", Duration::from_millis(50)),
+            None
+        );
     }
 
     #[test]
@@ -1251,7 +1450,7 @@ mod tests {
             release
         });
         assert_eq!(
-            link.release("Hallo", WAIT),
+            release_caught(&link, "Hallo", WAIT),
             Some(Ok(HeldAnswer::Released { client: None }))
         );
         drop(link);
@@ -1472,6 +1671,22 @@ mod tests {
     }
 
     #[test]
+    fn a_fake_whose_connection_the_app_closed_at_once_reads_its_end() {
+        // The link refuses and closes a peer as soon as it accepts it, which
+        // may be before the fake bounds its reads: macOS refuses to set a
+        // socket's timeout once its other end is closed (EINVAL), Linux
+        // doesn't. Played here in that order, without a race.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("refusing.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let refuse = std::thread::spawn(move || drop(listener.accept().unwrap()));
+        let stream = FakeIm::dial(&path).unwrap();
+        refuse.join().unwrap();
+        let mut fake = FakeIm::of(stream);
+        assert_eq!(fake.closed(), Some(Vec::new()));
+    }
+
+    #[test]
     fn layout_and_restore_reach_the_input_method_now_and_later() {
         let dir = tempfile::tempdir().unwrap();
         let link = start(dir.path());
@@ -1517,16 +1732,74 @@ mod tests {
         let link = start(dir.path());
         let mut im = FakeIm::greet(&link, "0.3.3", 1);
         // Far more than the socket holds while the input method reads
-        // nothing.
+        // nothing. That the write gives up at its limit, however the
+        // input method reads, is the_write_limit_counts_for_the_whole_message.
         let text = "x".repeat(4 << 20);
-        let started = Instant::now();
         assert!(matches!(link.insert(&text, WAIT), Err(LinkError::Io(_))));
-        assert!(started.elapsed() < WAIT, "{:?}", started.elapsed());
         assert!(!link.connected(), "the connection is closed");
         assert!(im.closed().is_some(), "the input method sees it closed");
         // Nothing more goes out on it.
         assert_eq!(link.insert("y", WAIT), Err(LinkError::NotConnected));
         assert!(!link.quit());
+    }
+
+    #[test]
+    fn the_write_limit_counts_for_the_whole_message() {
+        // An input method that keeps reading, but too slowly for the
+        // message to go out within the limit: each write moves a little
+        // and none times out by itself, so a limit per write would hold
+        // the link's lock until the whole message is through.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        link.shared.lock().write_limit = Duration::from_millis(200);
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let mut reader = im.reader.into_inner();
+        let trickle = std::thread::spawn(move || {
+            // Reads until the link closes the connection, 8 KiB every
+            // 5 ms: 4 MiB would take far longer than the limit.
+            let mut chunk = vec![0; 8 << 10];
+            let mut got = 0;
+            loop {
+                match reader.read(&mut chunk) {
+                    Ok(0) | Err(_) => return got,
+                    Ok(n) => got += n,
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+        let text = "x".repeat(4 << 20);
+        let sent = link.insert(&text, Duration::ZERO);
+        assert!(
+            matches!(sent, Err(LinkError::Io(_))),
+            "the message didn't go out within the limit: {sent:?}"
+        );
+        assert!(!link.connected(), "the connection is closed");
+        let got = trickle.join().unwrap();
+        assert!(got < text.len(), "{got} bytes went out");
+    }
+
+    #[test]
+    fn a_large_message_goes_out_whole_to_an_input_method_that_keeps_reading() {
+        // Written piece by piece within the limit: nothing is lost or
+        // given up on while the input method reads.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let mut reader = im.reader;
+        let text = "x".repeat(256 << 10);
+        let expected = to_line(&ToInputMethod::Insert {
+            id: 1,
+            text: text.clone(),
+        })
+        .len();
+        let read = std::thread::spawn(move || {
+            let mut line = String::new();
+            reader.read_line(&mut line).map(|_| line.len())
+        });
+        // Sent whole: no answer comes, and none is waited for.
+        assert_eq!(link.insert(&text, Duration::ZERO), Err(LinkError::Timeout));
+        assert!(link.connected());
+        assert_eq!(read.join().unwrap().unwrap(), expected);
     }
 
     #[test]

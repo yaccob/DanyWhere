@@ -60,6 +60,9 @@ NSString *DWTestSocketPath(NSString *tag);
 @property (atomic, copy, nullable) NSString *current;
 /// The application in front; nil: can't be told.
 @property (atomic, copy, nullable) NSString *front;
+/// What `applicationOfFieldIn:` answers, by bundle id ("?": nil, can't be
+/// told); a bundle id not in it: itself (a regular application).
+@property (atomic, copy) NSDictionary<NSString *, NSString *> *fieldOwners;
 @property (atomic, readonly) NSArray<NSString *> *selected;
 /// Every override set; NSNull for "back to the default".
 @property (atomic, readonly) NSArray *overrides;

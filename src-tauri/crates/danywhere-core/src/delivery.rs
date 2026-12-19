@@ -32,7 +32,7 @@ use crate::accessibility_choice::AccessibilityChoice;
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_keys::EndKey;
 use crate::history_entry::HistoryEntry;
-use crate::insertion::{InputMethod, PasteOutcome};
+use crate::insertion::{HoldId, HoldKind, InputMethod, PasteOutcome};
 use crate::own_keys::FrontWindow;
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
@@ -249,13 +249,25 @@ pub fn goes_into_app_in_front(settings: &AppSettings, context: InsertionContext)
 /// recording starts while the previous dictation's text is still being
 /// inserted); the input method selects the source from before again only
 /// when the last hold ends.
-pub struct InputSourceHold(Arc<dyn InputMethod>);
+pub struct InputSourceHold(Arc<dyn InputMethod>, HoldId);
 
 impl InputSourceHold {
-    /// Begins a hold on `input_method`'s source.
+    /// Begins a hold on `input_method`'s source right before a text goes
+    /// in ([`HoldKind::Insertion`]).
     pub fn begin(input_method: Arc<dyn InputMethod>) -> Self {
-        input_method.begin();
-        Self(input_method)
+        Self::begin_as(input_method, HoldKind::Insertion)
+    }
+
+    /// Begins a hold of `kind` on `input_method`'s source.
+    pub fn begin_as(input_method: Arc<dyn InputMethod>, kind: HoldKind) -> Self {
+        let id = input_method.begin(kind);
+        Self(input_method, id)
+    }
+
+    /// The hold's id, which each insertion in it names
+    /// (`InputMethod::insert`).
+    pub fn id(&self) -> HoldId {
+        self.1
     }
 }
 
@@ -276,7 +288,7 @@ pub fn begin_input_source(
 ) -> Option<InputSourceHold> {
     inserts_through_input_method(settings, input_method.added()).then(|| {
         info!("Selecting DanyWhere's input source for this recording.");
-        InputSourceHold::begin(Arc::clone(input_method))
+        InputSourceHold::begin_as(Arc::clone(input_method), HoldKind::Recording)
     })
 }
 
@@ -588,7 +600,7 @@ fn paste_last_into<P: PasteLastPorts>(
     } else {
         None
     };
-    let outcome = match input_method.insert(&with_append) {
+    let outcome = match input_method.insert(&with_append, hold.id()) {
         Ok(inserted) => {
             info!(
                 "Inserted the last transcript through DanyWhere's input method (into {:?}).",

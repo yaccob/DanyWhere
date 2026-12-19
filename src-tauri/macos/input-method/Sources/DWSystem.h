@@ -17,6 +17,13 @@ NS_ASSUME_NONNULL_BEGIN
 /// Bundle id of the application in front (NSWorkspace's
 /// frontmostApplication); nil when it can't be told.
 - (nullable NSString *)frontmostApplicationID;
+/// The application the process of a text field of `bundleID` works for:
+/// `bundleID` for a regular application; for a process that is no regular
+/// application, the regular application responsible for it (a sandboxed
+/// application's save panel, a pane of System Settings), or "" where it
+/// works for nobody but itself (Spotlight, Raycast, Alfred). nil where it
+/// can't be told.
+- (nullable NSString *)applicationOfFieldIn:(NSString *)bundleID;
 @end
 
 /// The real one, on Text Input Sources and NSWorkspace. Main thread only.

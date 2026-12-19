@@ -123,16 +123,33 @@ static NSString *ClockTime(void) {
                                       Shown([_system frontmostApplicationID]), Shown([_system currentInputSourceID])];
 }
 
+/// Whether a field of `bundleID` is one the person can type into while
+/// `front` is the application in front: the application in front's own, a
+/// panel that works for nobody but itself and takes the keys without coming
+/// to the front (Spotlight, Raycast, Alfred), or a process that works for
+/// the application in front (a sandboxed application's save panel). Never
+/// one that works for an application behind (a pane of System Settings
+/// open behind), nor one whose process can't be told.
+- (BOOL)fieldOf:(NSString *)bundleID typedIntoWith:(NSString *)front {
+    if ([bundleID isEqualToString:front]) return YES;
+    if (bundleID.length == 0) return NO;
+    NSString *owner = [_system applicationOfFieldIn:bundleID];
+    return owner && (owner.length == 0 || [owner isEqualToString:front]);
+}
+
 /// The field the input method has: of the fields activated and not yet
-/// deactivated, the one activated last of the application in front. A field
-/// of an application behind it is never it (test stand, 2026-12-19: the
-/// Keyboard pane of System Settings, open behind TextEdit, was activated in
-/// the same instant as TextEdit's field, and took the dictation). Where the
-/// application in front can't be told, the one activated last.
+/// deactivated, the one activated last that the person can type into
+/// ([fieldOf:typedIntoWith:]). A field that works for an application
+/// behind is never it (test stand, 2026-12-19: the Keyboard pane of System
+/// Settings, open behind TextEdit, was activated in the same instant as
+/// TextEdit's field, and took the dictation), and a panel in front of the
+/// application (Spotlight over TextEdit) is, though TextEdit's field may
+/// still be activated behind it. Where the application in front can't be
+/// told, the one activated last.
 - (nullable id<DWTextClient>)fieldOfTheFront {
     NSString *front = [_system frontmostApplicationID];
     for (id<DWTextClient> client in _fields.reverseObjectEnumerator) {
-        if (front.length == 0 || [client.clientBundleID isEqualToString:front]) return client;
+        if (front.length == 0 || [self fieldOf:client.clientBundleID ?: @"" typedIntoWith:front]) return client;
     }
     return nil;
 }
@@ -174,8 +191,9 @@ static NSString *ClockTime(void) {
         if (_layoutSource) [self applyLayout];
     } else {
         if ([self fieldOfTheFront] != client) {
-            DWLogEvent(@"activate: %@ isn't the application in front; not the field that has the input method",
-                       Shown(bundleID));
+            DWLogEvent(@"activate: %@ isn't the application in front (works for %@); not the field that has the "
+                       @"input method",
+                       Shown(bundleID), Shown([_system applicationOfFieldIn:bundleID]));
         }
         [self settleField];
     }

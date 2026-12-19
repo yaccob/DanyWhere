@@ -228,6 +228,12 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
     return self.front;
 }
 
+- (NSString *)applicationOfFieldIn:(NSString *)bundleID {
+    NSString *owner = self.fieldOwners[bundleID];
+    if (!owner) return bundleID;
+    return [owner isEqual:@"?"] ? nil : owner;
+}
+
 - (BOOL)selectInputSourceWithID:(NSString *)sourceID reason:(NSString **)reason {
     @synchronized(self) {
         [_selected addObject:sourceID];

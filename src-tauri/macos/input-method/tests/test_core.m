@@ -276,6 +276,77 @@ DW_TEST(core_an_insert_goes_into_the_field_of_the_application_in_front) {
     [rig tearDown];
 }
 
+static NSString *const kSpotlight = @"com.apple.Spotlight";
+static NSString *const kSavePanel = @"com.apple.appkit.xpc.openAndSavePanelService";
+
+DW_TEST(core_a_panel_in_front_of_the_application_takes_the_text) {
+    // Spotlight, Raycast and Alfred take the keys without coming to the
+    // front, and the application's own field may stay activated behind
+    // them: the text goes where the person types, into the panel.
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"panel"];
+    rig.system.front = @"com.apple.TextEdit";
+    rig.system.fieldOwners = @{kSpotlight: @""};
+    CHECK([rig connect]);
+    DWFakeClient *textEdit = TextEdit();
+    DWFakeClient *spotlight = [[DWFakeClient alloc] initWithBundleID:kSpotlight];
+    [rig onMain:^{ [rig.core clientActivated:textEdit]; }];
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.TextEdit\"}");
+    [rig onMain:^{ [rig.core clientActivated:spotlight]; }];
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.Spotlight\"}");
+    CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":7,\"text\":\"x\"}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":7,\"ok\":true,\"client\":\"com.apple.Spotlight\"}");
+    CHECK_EQ_OBJ(spotlight.inserted, @[@"x"]);
+    CHECK_EQ_INT(textEdit.insertCalls, 0);
+    // The panel closes: TextEdit's field, still activated, has it again.
+    [rig onMain:^{ [rig.core clientDeactivated:spotlight]; }];
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.TextEdit\"}");
+    [rig tearDown];
+}
+
+DW_TEST(core_a_save_panel_of_the_application_in_front_takes_the_text) {
+    // A sandboxed application's save panel is a process of its own that
+    // works for the application in front.
+    DWCoreRig *rig = [DWCoreRig rigWithTag:@"save"];
+    rig.system.front = @"com.apple.TextEdit";
+    rig.system.fieldOwners = @{kSavePanel: @"com.apple.TextEdit"};
+    CHECK([rig connect]);
+    DWFakeClient *textEdit = TextEdit();
+    DWFakeClient *panel = [[DWFakeClient alloc] initWithBundleID:kSavePanel];
+    [rig onMain:^{
+        [rig.core clientActivated:textEdit];
+        [rig.core clientActivated:panel];
+    }];
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.TextEdit\"}");
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.appkit.xpc.openAndSavePanelService\"}");
+    CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":7,\"text\":\"x\"}"]);
+    CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":7,\"ok\":true,\"client\":\"com.apple.appkit.xpc.openAndSavePanelService\"}");
+    CHECK_EQ_OBJ(panel.inserted, @[@"x"]);
+    CHECK_EQ_INT(textEdit.insertCalls, 0);
+    [rig tearDown];
+}
+
+DW_TEST(core_a_process_that_works_for_an_application_behind_or_for_nobody_known_takes_nothing) {
+    // The pane of System Settings open behind TextEdit works for System
+    // Settings; a process that can't be told is no field to type into.
+    for (NSString *owner in @[@"com.apple.systempreferences", @"?"]) {
+        DWCoreRig *rig = [DWCoreRig rigWithTag:@"behind"];
+        rig.system.front = @"com.apple.TextEdit";
+        rig.system.fieldOwners = @{kKeyboardPane: owner};
+        CHECK([rig connect]);
+        DWFakeClient *front = TextEdit();
+        DWFakeClient *behind = [[DWFakeClient alloc] initWithBundleID:kKeyboardPane];
+        [rig onMain:^{
+            [rig.core clientActivated:front];
+            [rig.core clientActivated:behind];
+        }];
+        CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"active\",\"client\":\"com.apple.TextEdit\"}");
+        CHECK([rig.server sendLine:@"{\"type\":\"insert\",\"id\":7,\"text\":\"x\"}"]);
+        CHECK_EQ_OBJ([rig nextLine], @"{\"type\":\"inserted\",\"id\":7,\"ok\":true,\"client\":\"com.apple.TextEdit\"}");
+        CHECK_EQ_INT(behind.insertCalls, 0);
+        [rig tearDown];
+    }
+}
+
 DW_TEST(core_the_field_of_the_application_that_comes_to_the_front_is_told) {
     // IMK may activate the field of the application that comes to the front
     // before the input method hears that it is in front.

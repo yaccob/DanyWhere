@@ -159,13 +159,15 @@ impl DictationInputSource {
     }
 
     /// Before inserting through the input method: a hold of the dictation's
-    /// own, unless its recording's start took one.
-    fn hold(&mut self) {
-        if self.hold.is_none() {
-            self.hold = Some(crate::delivery::InputSourceHold::begin(Arc::clone(
-                &self.input_method,
-            )));
-        }
+    /// own, unless its recording's start took one; the hold's id, which the
+    /// insertion names (a key caught at its recording's end goes out with
+    /// its text only).
+    fn hold(&mut self) -> crate::insertion::HoldId {
+        self.hold
+            .get_or_insert_with(|| {
+                crate::delivery::InputSourceHold::begin(Arc::clone(&self.input_method))
+            })
+            .id()
     }
 }
 
@@ -1376,14 +1378,14 @@ fn deliver_text<P: Deliver>(
         then_copy,
     } = insertion
     {
-        input_source.hold();
+        let hold = input_source.hold();
         // The place the keys after it go to, before the text goes in.
         let window = if then_keys {
             crate::delivery::key_window_for(append_text, || ports.key_window())
         } else {
             None
         };
-        match input_source.input_method().insert(with_append) {
+        match input_source.input_method().insert(with_append, hold) {
             Ok(inserted) => {
                 log::info!(
                     "Inserted this dictation through DanyWhere's input method (into {:?}).",

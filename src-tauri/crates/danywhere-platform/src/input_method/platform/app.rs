@@ -14,7 +14,9 @@ use super::paths::BundledInputMethod;
 use super::sources::InputSources;
 use crate::input_method::app_caches::{self, CacheState};
 use danywhere_core::input_method_catch::CatchKey;
-use danywhere_core::insertion::{InputMethod, InputMethodStatus, InsertFailure, Inserted};
+use danywhere_core::insertion::{
+    HoldId, HoldKind, InputMethod, InputMethodStatus, InsertFailure, Inserted,
+};
 
 /// How long an insertion waits for each step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +84,75 @@ struct Holds {
     remembered: Option<Remembered>,
 }
 
+/// Whose text a caught key goes out with (`InputMethod::insert`): the end
+/// key of the recording that ran when it was caught, so the text of that
+/// recording's hold ([`HoldKind::Recording`]), never another dictation's
+/// still being post-processed or "Paste Last"'s. Moments are counted on one
+/// clock: each hold's id is the moment it began.
+#[derive(Debug, Default)]
+struct CatchOwners {
+    clock: u64,
+    /// The id of the hold begun last.
+    last_hold: u64,
+    /// The moment an armed catch was last disarmed: a recording's end.
+    disarmed_at: u64,
+    /// The ids of the latest holds that recordings' starts took.
+    recording_holds: std::collections::VecDeque<u64>,
+    /// The latest caught keys, by catch id: the moment the catch was last
+    /// disarmed before the key was caught, and the moment it was caught.
+    caught: std::collections::VecDeque<(u64, u64, u64)>,
+}
+
+/// How many recordings' holds and caught keys [`CatchOwners`] keeps: one
+/// recording runs at a time, so a few are plenty.
+const OWNERS_KEPT: usize = 8;
+
+impl CatchOwners {
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
+
+    fn began(&mut self, kind: HoldKind) -> HoldId {
+        let id = self.tick();
+        self.last_hold = id;
+        if kind == HoldKind::Recording {
+            if self.recording_holds.len() == OWNERS_KEPT {
+                self.recording_holds.pop_front();
+            }
+            self.recording_holds.push_back(id);
+        }
+        HoldId(id)
+    }
+
+    fn disarmed(&mut self) {
+        self.disarmed_at = self.tick();
+    }
+
+    fn key_caught(&mut self, catch: u64) {
+        let at = self.tick();
+        if self.caught.len() == OWNERS_KEPT {
+            self.caught.pop_front();
+        }
+        self.caught.push_back((catch, self.disarmed_at, at));
+    }
+
+    /// The hold whose text the key of `catch` goes out with: the newest
+    /// recording's hold begun before its key was caught, and after the
+    /// previous recording's catch was disarmed (that recording's hold is
+    /// its own dictation's, which may still be post-processed). `None`
+    /// where none is (a recording that took no hold): the key's hold runs
+    /// out, it goes nowhere, and the text goes in without it.
+    fn owner(&self, catch: u64) -> Option<HoldId> {
+        let (_, disarmed_at, caught_at) = self.caught.iter().rev().find(|c| c.0 == catch)?;
+        self.recording_holds
+            .iter()
+            .rev()
+            .find(|&&id| id > *disarmed_at && id < *caught_at)
+            .map(|&id| HoldId(id))
+    }
+}
+
 /// What this run did to the applications' input source caches
 /// (`app_caches`): an application whose cache lacks the DanyWhere source
 /// ignores the source until it restarts with a new cache.
@@ -117,6 +188,8 @@ pub struct AppInputMethod {
     /// The armed catch whose lost field was brought back last
     /// (`InputMethod::keep_field`): once per catch.
     field_kept_for: Mutex<Option<u64>>,
+    /// Whose text each caught key goes out with.
+    owners: Arc<Mutex<CatchOwners>>,
 }
 
 impl AppInputMethod {
@@ -130,7 +203,7 @@ impl AppInputMethod {
         host: Arc<dyn Host>,
         timeouts: Timeouts,
     ) -> Self {
-        AppInputMethod {
+        let im = AppInputMethod {
             bundled,
             installed,
             sources,
@@ -140,7 +213,78 @@ impl AppInputMethod {
             holds: Mutex::new(Holds::default()),
             app_caches: Mutex::new(AppCaches::default()),
             field_kept_for: Mutex::new(None),
+            owners: Arc::new(Mutex::new(CatchOwners::default())),
+        };
+        // Caught keys are noted from the start, whoever listens later.
+        im.listen(Box::new(|_| {}), Box::new(|| {}));
+        im
+    }
+
+    fn owners(&self) -> std::sync::MutexGuard<'_, CatchOwners> {
+        self.owners
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Hands the link `caught` and `field`, noting first, for each caught
+    /// key, when it was caught ([`CatchOwners::key_caught`]): before the
+    /// listener ends the recording with it.
+    fn listen(
+        &self,
+        caught: Box<dyn Fn(CatchKey) + Send + Sync>,
+        field: Box<dyn Fn() + Send + Sync>,
+    ) {
+        let link = Arc::downgrade(&self.link);
+        let owners = Arc::clone(&self.owners);
+        self.link.when_keys_come(Listeners {
+            caught: Box::new(move |key| {
+                if let Some(catch) = link.upgrade().and_then(|link| link.caught()) {
+                    owners
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .key_caught(catch);
+                }
+                caught(key)
+            }),
+            field,
+        });
+    }
+
+    /// The caught key whose text `hold` is, if one is caught now.
+    fn caught_for(&self, hold: HoldId) -> Option<u64> {
+        let catch = self.link.caught()?;
+        let owner = self.owners().owner(catch);
+        if owner == Some(hold) {
+            return Some(catch);
         }
+        log::info!(
+            "Input method: the key it holds is another dictation's end key ({}); this text goes in without it",
+            match owner {
+                Some(owner) => format!("hold #{}", owner.0),
+                None => "no hold of a recording".into(),
+            }
+        );
+        None
+    }
+
+    /// Only for tests: the hold begun last.
+    #[cfg(test)]
+    fn newest_hold(&self) -> HoldId {
+        HoldId(self.owners().last_hold)
+    }
+
+    /// Whether the recording [`InputMethod::keep_field`] brings a field
+    /// back for still runs: a hold is on the source and `armed` is still
+    /// the catch armed. Asked again before each step that changes
+    /// something, since each of them waits.
+    fn still_keeping(&self, armed: u64, holds: &Holds) -> bool {
+        let running = holds.count > 0 && self.link.armed() == Some(armed);
+        if !running {
+            log::info!(
+                "Input method: the recording of catch #{armed} ended while its field was being brought back; nothing more is done"
+            );
+        }
+        running
     }
 
     /// Everything an insertion needs before its message: the source added and selected, the input method linked,
@@ -484,7 +628,8 @@ impl InputMethod for AppInputMethod {
         }
     }
 
-    fn begin(&self) {
+    fn begin(&self, kind: HoldKind) -> HoldId {
+        let hold = self.owners().began(kind);
         let added = {
             // Counted whatever happens below: its `end` comes all the same.
             let mut holds = self.holds();
@@ -503,13 +648,16 @@ impl InputMethod for AppInputMethod {
         if let Some(id) = added {
             self.renew_app_caches(id);
         }
+        hold
     }
 
-    fn insert(&self, text: &str) -> Result<Inserted, InsertFailure> {
+    fn insert(&self, text: &str, hold: HoldId) -> Result<Inserted, InsertFailure> {
         let started = Instant::now();
+        // Stage 2: only the recording's own text releases its end key.
+        let caught = self.caught_for(hold);
         // The test stand's switch: what an application does with a key
         // held that long.
-        if !self.timeouts.release_delay.is_zero() && self.link.holds_a_key() {
+        if !self.timeouts.release_delay.is_zero() && caught.is_some() {
             log::info!(
                 "Input method: holding back the text of the key it holds for {} ms (test build switch)",
                 self.timeouts.release_delay.as_millis()
@@ -518,7 +666,9 @@ impl InputMethod for AppInputMethod {
         }
         // Stage 2: the key the input method caught for this text goes
         // through right after it.
-        if let Some(released) = self.link.release(text, self.timeouts.answer) {
+        if let Some(released) =
+            caught.and_then(|catch| self.link.release(catch, text, self.timeouts.answer))
+        {
             match released {
                 Ok(HeldAnswer::Released { client }) => {
                     log::info!(
@@ -616,6 +766,9 @@ impl InputMethod for AppInputMethod {
     }
 
     fn catch_keys(&self, keys: &[CatchKey], hold_ms: u64) -> bool {
+        if keys.is_empty() && self.link.armed().is_some() {
+            self.owners().disarmed();
+        }
         self.link
             .catch(keys, self.timeouts.hold_ms.unwrap_or(hold_ms));
         // A field that went before the catch was armed told nobody to keep
@@ -670,8 +823,16 @@ impl InputMethod for AppInputMethod {
             return;
         };
         if current != id {
+            // Under the holds' lock, which `end` takes too: once the
+            // recording ended, its source is put back and stays.
+            let mut holds = self.holds();
+            if !self.still_keeping(armed, &holds) {
+                return;
+            }
             log::info!("Input method: no text field has it during the recording, and {current} became the current input source; selecting its own again");
-            if self.select_ours(&mut self.holds(), id).is_err() {
+            let selected = self.select_ours(&mut holds, id);
+            drop(holds);
+            if selected.is_err() {
                 return;
             }
             if self.link.wait_active(self.timeouts.client) {
@@ -683,6 +844,9 @@ impl InputMethod for AppInputMethod {
             }
         } else {
             log::info!("Input method: no text field has it during the recording, while its source is still the current one; taking the activation round");
+        }
+        if !self.still_keeping(armed, &self.holds()) {
+            return;
         }
         let went_back = self.sources.reconnect_focused_field();
         let reported = match self.bundled.as_ref() {
@@ -716,7 +880,7 @@ impl InputMethod for AppInputMethod {
         caught: Box<dyn Fn(CatchKey) + Send + Sync>,
         field: Box<dyn Fn() + Send + Sync>,
     ) {
-        self.link.when_keys_come(Listeners { caught, field });
+        self.listen(caught, field);
     }
 
     fn set_up(&self) -> Result<(), String> {

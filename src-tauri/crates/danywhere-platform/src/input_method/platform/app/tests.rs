@@ -16,6 +16,8 @@ const NAME: &str = "DanyWhere Input.app";
 /// The link, played by the test: logs what it was asked.
 struct FakeLink {
     state: Mutex<LinkState>,
+    /// Whom a caught key is told, as the real link tells it.
+    listeners: Mutex<Option<Arc<Listeners>>>,
 }
 
 struct LinkState {
@@ -38,6 +40,11 @@ struct LinkState {
     quit_disconnects: bool,
     /// Stage 2: what a release gets; `None`: no key caught.
     released: Option<Result<HeldAnswer, LinkError>>,
+    /// Stage 2: the catch whose key is caught.
+    caught: Option<u64>,
+    /// Called once, with nothing of the link locked, as a waiter begins
+    /// to wait for a text field: what happens meanwhile.
+    while_waiting: Option<Box<dyn FnOnce() + Send>>,
     /// Stage 2: the id of the catch armed now, and how many were armed.
     armed: Option<u64>,
     catches: u64,
@@ -59,10 +66,13 @@ impl FakeLink {
                 }),
                 quit_disconnects: true,
                 released: None,
+                caught: None,
+                while_waiting: None,
                 armed: None,
                 catches: 0,
                 log: Vec::new(),
             }),
+            listeners: Mutex::new(None),
         }
     }
 
@@ -78,9 +88,37 @@ impl FakeLink {
         self.state.lock().unwrap().answer = answer;
     }
 
-    /// A key was caught; its release gets `answer`.
+    /// A key was caught, for the catch armed now (a catch of its own where
+    /// none is), and told; its release gets `answer`.
     fn caught_then(&self, answer: Result<HeldAnswer, LinkError>) {
-        self.state.lock().unwrap().released = Some(answer);
+        {
+            let mut state = self.state.lock().unwrap();
+            state.released = Some(answer);
+            let catch = match state.armed {
+                Some(armed) => armed,
+                None => {
+                    state.catches += 1;
+                    state.catches
+                }
+            };
+            state.caught = Some(catch);
+        }
+        let listeners = self.listeners.lock().unwrap().clone();
+        if let Some(listeners) = listeners {
+            (listeners.caught)(CatchKey { code: 36, mods: 0 });
+        }
+    }
+
+    /// What happens once a waiter begins to wait for a text field.
+    fn while_waiting(&self, then: impl FnOnce() + Send + 'static) {
+        self.state.lock().unwrap().while_waiting = Some(Box::new(then));
+    }
+
+    fn run_while_waiting(&self) {
+        let then = self.state.lock().unwrap().while_waiting.take();
+        if let Some(then) = then {
+            then();
+        }
     }
 }
 
@@ -115,6 +153,7 @@ impl ImLink for FakeLink {
     }
 
     fn wait_active(&self, timeout: Duration) -> bool {
+        self.run_while_waiting();
         let after = {
             let mut state = self.state.lock().unwrap();
             state.log.push("wait for a text field".into());
@@ -138,6 +177,7 @@ impl ImLink for FakeLink {
     }
 
     fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool {
+        self.run_while_waiting();
         let started = Instant::now();
         {
             let mut state = self.state.lock().unwrap();
@@ -216,14 +256,31 @@ impl ImLink for FakeLink {
         self.state.lock().unwrap().released.is_some()
     }
 
-    fn release(&self, text: &str, _timeout: Duration) -> Option<Result<HeldAnswer, LinkError>> {
+    fn caught(&self) -> Option<u64> {
+        let state = self.state.lock().unwrap();
+        state.released.as_ref().and(state.caught)
+    }
+
+    fn release(
+        &self,
+        catch: u64,
+        text: &str,
+        _timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
         let mut state = self.state.lock().unwrap();
+        if state.caught != Some(catch) {
+            return None;
+        }
         let answer = state.released.take()?;
         // As the real link: one that ran out before sends nothing.
         if answer != Ok(HeldAnswer::TimedOut) {
             state.log.push(format!("release {text}"));
         }
         Some(answer)
+    }
+
+    fn when_keys_come(&self, listeners: Listeners) {
+        *self.listeners.lock().unwrap() = Some(Arc::new(listeners));
     }
 
     fn quit(&self) -> bool {
@@ -384,8 +441,11 @@ fn status_reports_each_part() {
 #[test]
 fn without_the_source_nothing_is_selected() {
     let s = setup(true, false, true);
-    s.im.begin();
-    assert_eq!(s.im.insert("Hallo"), Err(InsertFailure::NotAdded));
+    s.im.begin(HoldKind::Recording);
+    assert_eq!(
+        s.im.insert("Hallo", s.im.newest_hold()),
+        Err(InsertFailure::NotAdded)
+    );
     s.im.end();
     assert!(s.sources.selected().is_empty());
     assert!(
@@ -400,7 +460,7 @@ fn without_the_source_nothing_is_selected() {
 #[test]
 fn begin_selects_ours_and_end_goes_back() {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert_eq!(s.sources.current(), OURS);
     assert_eq!(
         s.link.log(),
@@ -429,7 +489,7 @@ fn the_layout_sent_is_the_one_in_use() {
         .added
         .push("com.apple.inputmethod.Kotoeri".into());
     s.sources.user_selects("com.apple.inputmethod.Kotoeri");
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert_eq!(
         s.link.log(),
         vec![
@@ -445,7 +505,7 @@ fn the_layout_sent_is_the_one_in_use() {
 fn begin_with_ours_already_current_remembers_nothing() {
     let s = ready();
     s.sources.user_selects(OURS);
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.end();
     assert!(
         s.sources.selected().is_empty(),
@@ -458,7 +518,7 @@ fn begin_with_ours_already_current_remembers_nothing() {
 #[test]
 fn a_source_the_user_chose_meanwhile_stays() {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.sources.user_selects(FRENCH);
     s.im.end();
     assert_eq!(s.sources.selected(), vec![OURS]);
@@ -468,9 +528,9 @@ fn a_source_the_user_chose_meanwhile_stays() {
 #[test]
 fn insert_after_begin_goes_straight_through() {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert_eq!(
-        s.im.insert("Hallo Welt"),
+        s.im.insert("Hallo Welt", s.im.newest_hold()),
         Ok(Inserted {
             client: Some("com.apple.TextEdit".into())
         })
@@ -507,8 +567,8 @@ fn a_field_that_reports_only_after_the_activation_went_round_gets_the_text() {
     s.sources.when_reconnected(move || {
         link.state.lock().unwrap().active = Some("com.apple.Safari".into());
     });
-    s.im.begin();
-    assert!(s.im.insert("Zweites Diktat").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("Zweites Diktat", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.reconnects(), 1);
     s.im.end();
 }
@@ -526,9 +586,9 @@ fn danywhere_s_own_field_after_the_activation_went_round_gets_nothing() {
     s.sources.when_reconnected(move || {
         link.state.lock().unwrap().active = Some(APP.into());
     });
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert_eq!(
-        s.im.insert("Diktat für TextEdit"),
+        s.im.insert("Diktat für TextEdit", s.im.newest_hold()),
         Err(InsertFailure::NoClient)
     );
     assert!(
@@ -553,9 +613,10 @@ fn the_field_in_front_that_reports_after_danywhere_s_own_window_gets_the_text() 
         state.active = Some(APP.into());
         state.reports_next = Some("com.apple.TextEdit".into());
     });
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert!(
-        s.im.insert("Diktat für TextEdit").is_ok(),
+        s.im.insert("Diktat für TextEdit", s.im.newest_hold())
+            .is_ok(),
         "log: {:?}",
         s.link.log()
     );
@@ -569,8 +630,8 @@ fn danywhere_in_front_with_its_own_field_gets_the_text() {
     // the input method before any round.
     let s = ready();
     s.link.state.lock().unwrap().active = Some(APP.into());
-    s.im.begin();
-    assert!(s.im.insert("Ein Prompt").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("Ein Prompt", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.reconnects(), 0);
     s.im.end();
 }
@@ -578,8 +639,8 @@ fn danywhere_in_front_with_its_own_field_gets_the_text() {
 #[test]
 fn a_field_that_has_the_input_method_needs_no_round() {
     let s = ready();
-    s.im.begin();
-    assert!(s.im.insert("Erstes Diktat").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("Erstes Diktat", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.reconnects(), 0);
     s.im.end();
 }
@@ -588,8 +649,8 @@ fn a_field_that_has_the_input_method_needs_no_round() {
 fn a_field_that_reports_soon_after_the_selection_needs_no_round() {
     let s = without_a_text_field();
     s.link.state.lock().unwrap().active_after = Some(Duration::from_millis(10));
-    s.im.begin();
-    assert!(s.im.insert("Erstes Diktat").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("Erstes Diktat", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.reconnects(), 0);
     s.im.end();
 }
@@ -599,8 +660,11 @@ fn without_any_field_even_after_the_round_the_text_goes_as_without_it() {
     // The Finder, the desktop: the activation goes round once, then the
     // text waits as before.
     let s = without_a_text_field();
-    s.im.begin();
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NoClient));
+    s.im.begin(HoldKind::Recording);
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NoClient)
+    );
     assert_eq!(s.sources.reconnects(), 1);
     s.im.end();
 }
@@ -628,8 +692,8 @@ fn an_input_method_that_doesnt_start_at_the_first_selection_starts_at_the_next()
             state.active = Some("com.apple.TextEdit".into());
         }
     });
-    s.im.begin();
-    assert!(s.im.insert("Nach dem Update").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("Nach dem Update", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.selected(), vec![OURS, GERMAN, OURS]);
     s.im.end();
     assert_eq!(s.sources.current(), GERMAN);
@@ -638,8 +702,11 @@ fn an_input_method_that_doesnt_start_at_the_first_selection_starts_at_the_next()
 #[test]
 fn an_input_method_that_never_starts_is_selected_once_more_then_given_up() {
     let s = setup(true, true, false);
-    s.im.begin();
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NotConnected));
+    s.im.begin(HoldKind::Recording);
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NotConnected)
+    );
     assert_eq!(s.sources.selected(), vec![OURS, GERMAN, OURS]);
     s.im.end();
     assert_eq!(s.sources.current(), GERMAN);
@@ -649,10 +716,10 @@ fn an_input_method_that_never_starts_is_selected_once_more_then_given_up() {
 fn insert_selects_ours_where_begin_could_not_and_end_goes_back() {
     let s = ready();
     s.sources.state.lock().unwrap().select_fails = true;
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert!(s.sources.selected().is_empty());
     s.sources.state.lock().unwrap().select_fails = false;
-    assert!(s.im.insert("Paste Last").is_ok());
+    assert!(s.im.insert("Paste Last", s.im.newest_hold()).is_ok());
     assert_eq!(s.sources.selected(), vec![OURS]);
     assert_eq!(
         s.link.log()[..2],
@@ -665,9 +732,9 @@ fn insert_selects_ours_where_begin_could_not_and_end_goes_back() {
 #[test]
 fn insert_after_the_user_switched_returns_to_their_choice() {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.sources.user_selects(FRENCH);
-    assert!(s.im.insert("x").is_ok());
+    assert!(s.im.insert("x", s.im.newest_hold()).is_ok());
     s.im.end();
     assert_eq!(s.sources.selected(), vec![OURS, OURS, FRENCH]);
     assert_eq!(s.sources.current(), FRENCH);
@@ -679,7 +746,7 @@ fn an_end_without_its_begin_changes_nothing() {
     s.im.end();
     assert!(s.sources.selected().is_empty());
     assert!(s.link.log().is_empty(), "{:?}", s.link.log());
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.end();
     s.im.end();
     assert_eq!(
@@ -705,8 +772,8 @@ fn overlapping_holds_go_back_only_when_the_last_ends() {
     let s = ready();
     // A dictation's recording, then the next one's while the first
     // one's text is still being inserted.
-    s.im.begin();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
+    s.im.begin(HoldKind::Recording);
     assert_eq!(s.sources.selected(), vec![OURS], "selected once");
     s.im.end();
     assert_eq!(s.sources.current(), OURS, "the second recording keeps it");
@@ -727,15 +794,15 @@ fn overlapping_holds_go_back_only_when_the_last_ends() {
 #[test]
 fn three_overlapping_operations_go_back_once_at_the_end() {
     let s = ready();
-    s.im.begin(); // dictation A
-    s.im.begin(); // dictation B records while A's text goes in
-    assert!(s.im.insert("A").is_ok());
+    s.im.begin(HoldKind::Recording); // dictation A
+    s.im.begin(HoldKind::Recording); // dictation B records while A's text goes in
+    assert!(s.im.insert("A", s.im.newest_hold()).is_ok());
     s.im.end(); // A is in
-    s.im.begin(); // "Paste Last" during B's recording
-    assert!(s.im.insert("Paste Last").is_ok());
+    s.im.begin(HoldKind::Recording); // "Paste Last" during B's recording
+    assert!(s.im.insert("Paste Last", s.im.newest_hold()).is_ok());
     s.im.end();
     assert_eq!(s.sources.current(), OURS, "B still records");
-    assert!(s.im.insert("B").is_ok());
+    assert!(s.im.insert("B", s.im.newest_hold()).is_ok());
     s.im.end(); // B is in
     assert_eq!(s.sources.current(), GERMAN);
     assert_eq!(
@@ -748,9 +815,9 @@ fn three_overlapping_operations_go_back_once_at_the_end() {
 #[test]
 fn inserting_changes_no_hold() {
     let s = ready();
-    s.im.begin();
-    assert!(s.im.insert("x").is_ok());
-    assert!(s.im.insert("y").is_ok());
+    s.im.begin(HoldKind::Recording);
+    assert!(s.im.insert("x", s.im.newest_hold()).is_ok());
+    assert!(s.im.insert("y", s.im.newest_hold()).is_ok());
     s.im.end();
     assert_eq!(s.sources.current(), GERMAN, "one end for one begin");
 }
@@ -765,7 +832,7 @@ fn current_unknown(s: &Setup, unknown: bool) {
 fn begin_selects_nothing_while_the_current_source_is_unknown() {
     let s = ready();
     current_unknown(&s, true);
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert!(
         s.sources.selected().is_empty(),
         "{:?}",
@@ -781,8 +848,11 @@ fn begin_selects_nothing_while_the_current_source_is_unknown() {
 fn insert_falls_back_while_the_current_source_is_unknown() {
     let s = ready();
     current_unknown(&s, true);
-    s.im.begin();
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NotSelected));
+    s.im.begin(HoldKind::Recording);
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NotSelected)
+    );
     assert!(
         s.sources.selected().is_empty(),
         "{:?}",
@@ -801,9 +871,9 @@ fn insert_falls_back_while_the_current_source_is_unknown() {
 fn a_hold_that_began_unknown_remembers_once_the_source_is_known() {
     let s = ready();
     current_unknown(&s, true);
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     current_unknown(&s, false);
-    assert!(s.im.insert("x").is_ok());
+    assert!(s.im.insert("x", s.im.newest_hold()).is_ok());
     s.im.end();
     assert_eq!(s.sources.selected(), vec![OURS, GERMAN]);
 }
@@ -813,7 +883,7 @@ fn the_last_end_goes_back_when_the_current_source_cant_be_read() {
     // Better back to the source from before than DanyWhere's left
     // selected.
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     current_unknown(&s, true);
     s.im.end();
     assert_eq!(s.sources.selected(), vec![OURS, GERMAN]);
@@ -823,7 +893,10 @@ fn the_last_end_goes_back_when_the_current_source_cant_be_read() {
 fn a_source_that_cant_be_selected() {
     let s = ready();
     s.sources.state.lock().unwrap().select_fails = true;
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NotSelected));
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NotSelected)
+    );
     assert!(!s.link.log().iter().any(|l| l.starts_with("insert")));
 }
 
@@ -831,7 +904,10 @@ fn a_source_that_cant_be_selected() {
 fn no_link_in_time_is_not_connected() {
     let s = setup(true, true, false);
     let started = Instant::now();
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NotConnected));
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NotConnected)
+    );
     let took = started.elapsed();
     assert!(took >= short().link, "{took:?}");
     // Not how long the machine took: how long it meant to wait.
@@ -851,7 +927,7 @@ fn it_waits_for_a_text_field_before_sending() {
         client: Some("com.apple.Notes".into()),
     }));
     assert_eq!(
-        s.im.insert("x"),
+        s.im.insert("x", s.im.newest_hold()),
         Ok(Inserted {
             client: Some("com.apple.Notes".into())
         })
@@ -867,7 +943,10 @@ fn without_a_text_field_it_still_asks_the_input_method() {
     let s = ready();
     s.link.state.lock().unwrap().active = None;
     s.link.answer_with(Ok(InsertAnswer::NoClient));
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::NoClient));
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::NoClient)
+    );
     assert!(s.link.log().contains(&"insert x".to_string()));
 }
 
@@ -875,16 +954,25 @@ fn without_a_text_field_it_still_asks_the_input_method() {
 fn failures_of_the_input_method_are_failures() {
     let s = ready();
     s.link.answer_with(Ok(InsertAnswer::Error("error".into())));
-    assert!(matches!(s.im.insert("x"), Err(InsertFailure::Failed(_))));
+    assert!(matches!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::Failed(_))
+    ));
 }
 
 #[test]
 fn a_sent_insertion_without_an_answer_may_have_arrived() {
     let s = ready();
     s.link.answer_with(Err(LinkError::Disconnected));
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::Unanswered));
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::Unanswered)
+    );
     s.link.answer_with(Err(LinkError::Timeout));
-    assert_eq!(s.im.insert("x"), Err(InsertFailure::Unanswered));
+    assert_eq!(
+        s.im.insert("x", s.im.newest_hold()),
+        Err(InsertFailure::Unanswered)
+    );
 }
 
 #[test]
@@ -896,7 +984,7 @@ fn an_insertion_takes_at_most_the_total_time() {
         state.answer = Err(LinkError::Timeout);
     }
     let started = Instant::now();
-    assert!(s.im.insert("x").is_err());
+    assert!(s.im.insert("x", s.im.newest_hold()).is_err());
     let took = started.elapsed();
     assert!(
         took >= short().total - Duration::from_millis(20),
@@ -1136,7 +1224,7 @@ fn no_cache_is_removed_while_the_source_isnt_added() {
     let s = setup(true, false, true);
     let caches = with_caches(&s);
     install_then_prepare(&s);
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.end();
     assert!(has_app_cache(caches.path(), TEXTEDIT));
     assert!(!s.im.restart_needed(TEXTEDIT));
@@ -1152,7 +1240,7 @@ fn the_first_begin_after_the_source_was_added_removes_the_caches_once() {
     assert!(has_app_cache(caches.path(), TEXTEDIT));
     s.sources.state.lock().unwrap().added.push(OURS.into());
 
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.end();
     assert!(!has_app_cache(caches.path(), TEXTEDIT));
     assert!(!has_app_cache(caches.path(), OUTLOOK));
@@ -1160,7 +1248,7 @@ fn the_first_begin_after_the_source_was_added_removes_the_caches_once() {
 
     // Once per run: a cache written since stays for the next start.
     write_app_cache(caches.path(), OUTLOOK, &[GERMAN]);
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.end();
     assert!(has_app_cache(caches.path(), OUTLOOK));
 }
@@ -1250,7 +1338,7 @@ fn a_selection_a_running_dictation_holds_is_no_leftover() {
         if chosen_by_hand {
             s.sources.user_selects(OURS);
         }
-        s.im.begin();
+        s.im.begin(HoldKind::Recording);
         assert!(!s.im.leave_leftover_selection(), "by hand {chosen_by_hand}");
         assert_eq!(s.sources.current(), OURS, "by hand {chosen_by_hand}");
     }
@@ -1264,7 +1352,7 @@ const RETURN_KEY: CatchKey = CatchKey { code: 36, mods: 0 };
 /// gone: what the test stand saw, 2026-12-19.
 fn recording_without_field() -> Setup {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.catch_keys(&[RETURN_KEY], 4000);
     s.link.state.lock().unwrap().active = None;
     s
@@ -1359,7 +1447,7 @@ fn no_field_is_brought_back_without_a_hold_or_an_armed_catch() {
     assert_eq!(s.sources.current(), GERMAN);
     // A recording without an end key to catch.
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.link.state.lock().unwrap().active = None;
     s.im.keep_field();
     assert_eq!(s.sources.reconnects(), 0);
@@ -1387,7 +1475,7 @@ fn a_field_lost_before_its_catch_was_armed_is_brought_back_once_it_is() {
     // DanyWhere's. The field's change came before the catch, when nothing
     // was armed to keep a field for.
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.link.state.lock().unwrap().active = Some("com.apple.TextEdit".into());
     s.link.state.lock().unwrap().active = None;
     s.im.keep_field(); // the field's listener: no catch armed yet
@@ -1410,7 +1498,7 @@ fn a_field_lost_before_its_catch_was_armed_is_brought_back_once_it_is() {
 #[test]
 fn arming_with_a_field_or_disarming_brings_nothing_back() {
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     assert!(!s.im.catch_keys(&[RETURN_KEY], 4000), "a field has it");
     s.link.state.lock().unwrap().active = None;
     assert!(!s.im.catch_keys(&[], 4000), "nothing armed");
@@ -1428,7 +1516,7 @@ fn the_test_builds_hold_takes_the_place_of_the_apps() {
             ..short()
         },
     );
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.catch_keys(&[RETURN_KEY], 1500);
     assert_eq!(
         s.link.log().last().map(String::as_str),
@@ -1436,10 +1524,48 @@ fn the_test_builds_hold_takes_the_place_of_the_apps() {
     );
     // Elsewhere the app's.
     let s = ready();
-    s.im.begin();
+    s.im.begin(HoldKind::Recording);
     s.im.catch_keys(&[RETURN_KEY], 1500);
     assert_eq!(
         s.link.log().last().map(String::as_str),
         Some("catch 1 key(s) for 1500 ms")
     );
+}
+
+#[test]
+fn a_recording_that_ends_while_its_field_is_brought_back_keeps_the_persons_source() {
+    // The person's own input source (a Japanese input method, say) came
+    // back during the recording; the recording ends while `keep_field`
+    // still waits for a field to come by itself. Its end put the person's
+    // source back, and nothing may select DanyWhere's after it.
+    let s = recording_without_field();
+    s.sources.user_selects(GERMAN);
+    let im = Arc::clone(&s.im);
+    s.link.while_waiting(move || {
+        im.catch_keys(&[], 4000);
+        im.end();
+    });
+    let selected = s.sources.selected();
+    s.im.keep_field();
+    assert_eq!(s.sources.current(), GERMAN);
+    assert_eq!(
+        s.sources.selected(),
+        selected,
+        "nothing selected after the end"
+    );
+    assert_eq!(s.sources.reconnects(), 0);
+}
+
+#[test]
+fn a_catch_disarmed_while_its_field_is_brought_back_takes_no_activation_round() {
+    // The recording ended (its catch disarmed) while another dictation
+    // still holds the source: no round for a recording that is over.
+    let s = recording_without_field();
+    let im = Arc::clone(&s.im);
+    s.link.while_waiting(move || {
+        im.catch_keys(&[], 4000);
+    });
+    s.im.keep_field();
+    assert_eq!(s.sources.reconnects(), 0);
+    s.im.end();
 }

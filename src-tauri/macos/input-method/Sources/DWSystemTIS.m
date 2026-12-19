@@ -2,6 +2,23 @@
 
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#import <dlfcn.h>
+
+/// The process macOS holds responsible for `pid` (the application that
+/// launched an XPC service or an extension); 0 where it can't be told.
+/// libsystem's `responsibility_get_pid_responsible_for_pid` has no header,
+/// so it is looked up, and its absence tells nothing.
+static pid_t ResponsibleFor(pid_t pid) {
+    typedef pid_t (*Lookup)(pid_t);
+    static Lookup lookup;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lookup = (Lookup)dlsym(RTLD_DEFAULT, "responsibility_get_pid_responsible_for_pid");
+    });
+    if (!lookup) return 0;
+    pid_t responsible = lookup(pid);
+    return responsible > 0 ? responsible : 0;
+}
 
 /// The input source with that id: enabled ones first, then every installed
 /// one (a keyboard layout override need not be enabled).
@@ -63,6 +80,23 @@ static TISInputSourceRef CopySource(NSString *sourceID) {
 
 - (NSString *)frontmostApplicationID {
     return [NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier copy];
+}
+
+- (NSString *)applicationOfFieldIn:(NSString *)bundleID {
+    if (bundleID.length == 0) return nil;
+    NSArray<NSRunningApplication *> *running = [NSRunningApplication runningApplicationsWithBundleIdentifier:bundleID];
+    if (running.count == 0) return nil;
+    for (NSRunningApplication *app in running) {
+        if (app.activationPolicy == NSApplicationActivationPolicyRegular) return bundleID;
+    }
+    pid_t pid = running.firstObject.processIdentifier;
+    pid_t responsible = ResponsibleFor(pid);
+    if (responsible == 0) return nil;
+    if (responsible == pid) return @"";
+    NSRunningApplication *host = [NSRunningApplication runningApplicationWithProcessIdentifier:responsible];
+    if (!host) return nil;
+    if (host.activationPolicy != NSApplicationActivationPolicyRegular) return @"";
+    return host.bundleIdentifier.length > 0 ? [host.bundleIdentifier copy] : nil;
 }
 
 @end
