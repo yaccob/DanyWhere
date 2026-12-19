@@ -1,8 +1,7 @@
 //! Generates the tray's and the notices' strings from the frontend's locale
 //! files (`tray_i18n`), moved here with that module from the app's build
 //! script; the list of the factory prompt's translations
-//! (`factory_prompts`); and the languages' names in every app language
-//! (`languages`).
+//! (`factory_prompts`); and the languages' names in every app language (`languages`).
 
 fn main() {
     generate_tray_translations();

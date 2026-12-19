@@ -21,6 +21,8 @@ danywhere-transcription = { path = "../danywhere-transcription" }
 # A post-processing as a job, run against a model the server holds or a
 # provider it hands the job on to.
 danywhere-llm = { path = "../danywhere-llm" }
+# The lists of common words beside the program (`common_words::Folder`).
+danywhere-storage = { path = "../danywhere-storage" }
 log = { workspace = true }
 # The configuration file.
 serde = { workspace = true }

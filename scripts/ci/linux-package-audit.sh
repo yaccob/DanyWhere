@@ -157,6 +157,13 @@ smoke_binary() {
   echo "${label} --version names commit ${EXPECTED_COMMIT}"
 }
 
+# The lists of common words lie in <resources>/resources/common-words
+# (resources: /usr/lib/<LIBDIR>), as the source tree has them: the app
+# and danywhere-server read them there at run time.
+common_words() {
+  bash "${workspace}/scripts/ci/common-words-check.sh" "$1/usr/lib/${LIBDIR}/resources/common-words" "$2"
+}
+
 # danywhere-llm-host sits at <resources>/danywhere-llm-host/, where
 # local_llm::engine looks (resources: /usr/lib/<LIBDIR>), executable,
 # and starts: --version loads the .NET runtime (or the Native AOT
@@ -286,6 +293,7 @@ if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
     dpkg-deb -x "$deb" "$root"
     own_openssl "$root" "deb"
     smoke_binary "$root" "deb"
+    common_words "$root" "deb"
     if [ "$LLM_HOST" = true ]; then
       require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
       llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "deb"
@@ -349,6 +357,7 @@ if compgen -G "${BUNDLE_DIR}/rpm/*.rpm" > /dev/null; then
     (cd "$root" && cpio -idm --quiet < "$root.cpio")
     rm -f "$root.cpio"
     own_openssl "$root" "rpm"
+    common_words "$root" "rpm"
     if [ "$LLM_HOST" = true ] || [ "$LIVE_HOST" = true ] || [ "$SERVER" = true ]; then
       if [ "$LLM_HOST" = true ]; then
         require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
@@ -409,6 +418,7 @@ if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
       # (libkrb5-3, libshout3); the programs don't.
       own_openssl "$(pwd)/squashfs-root" "AppImage"
       smoke_binary "$(pwd)/squashfs-root" "AppImage"
+      common_words "$(pwd)/squashfs-root" "AppImage"
       if [ "$LLM_HOST" = true ]; then
         llm_host_smoke "squashfs-root/usr/lib/${LIBDIR}/danywhere-llm-host" "AppImage"
       fi

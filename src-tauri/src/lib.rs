@@ -1263,6 +1263,18 @@ pub fn run(cli_args: CliArgs) {
             );
             danywhere_platform::system_languages::log_system_languages();
             log_file::log_adoption();
+            // The lists of common words the choice of the collected context's
+            // names reads (`known_terms_choice::set_common_words`), out of
+            // the folder the package put among the resources; handed over
+            // before any post-processing, which comes after `setup`.
+            match app.path().resource_dir() {
+                Ok(resources) => danywhere_core::known_terms_choice::set_common_words(Box::new(
+                    danywhere_storage::common_words::Folder::in_resources(&resources),
+                )),
+                Err(error) => log::warn!(
+                    "No resource folder for the common words ({error}): the collected context's names are chosen without them"
+                ),
+            }
 
             specta_builder.mount_events(app);
 

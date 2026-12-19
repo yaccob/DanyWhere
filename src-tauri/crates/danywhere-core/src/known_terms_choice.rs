@@ -34,16 +34,37 @@ use std::collections::HashSet;
 
 use crate::transcript_text::letters::{self, Fold};
 
+mod context;
+pub use context::{from_context, set_common_words, CommonWordsSource, COMMON_WORD_LANGUAGES};
+#[cfg(any(test, feature = "test-support"))]
+pub use context::{from_context_reading, SourceTreeWords};
+
 /// The fold of sounds, in its order: each is replaced everywhere before
 /// the next, and doubled letters become one at the end (user, 2026-12-16,
 /// as measured).
+///
+/// What sounds like "ts" or "tsch" is one sound with "z" and "sch": "tsch",
+/// "tz", Polish "cz", Slavic "cv", and "c" before e, i and y ("Cecilie" as
+/// "Zezilie", "Czeczot" as "Tschetschot", "Cvetkova" as "Zwetkowa"); a
+/// name the context names was heard that
+/// way and stood just outside the distance without it (user, 2026-12-19).
+/// Those are [`ADDED`]; a spelling is compared by both folds, with and
+/// without them ([`Folds`]), so the addition takes no term away that the
+/// measured fold found ("Ciavan" said with a k, heard as "Kievan").
 const SOUNDS: &[(&str, &str)] = &[
     ("ß", "ss"),
+    ("tsch", "s"),
     ("sch", "s"),
     ("sh", "s"),
     ("ph", "f"),
     ("th", "t"),
     ("ck", "k"),
+    ("tz", "s"),
+    ("cz", "s"),
+    ("cv", "sv"),
+    ("ce", "se"),
+    ("ci", "si"),
+    ("cy", "si"),
     ("qu", "kw"),
     ("wh", "w"),
     ("gh", ""),
@@ -74,8 +95,30 @@ const LEAST_LONGEST_STRETCH: usize = 3;
 /// [`SOUNDS`], doubled letters as one. Empty for a word without a Latin
 /// letter.
 pub fn sound(key: &str) -> String {
+    fold(key, Folds::WithAddition)
+}
+
+/// The entries of [`SOUNDS`] that came after the measurement (user,
+/// 2026-12-19).
+const ADDED: &[&str] = &["tsch", "tz", "cz", "cv", "ce", "ci", "cy"];
+
+/// The two folds of sounds: as measured, and with [`ADDED`].
+#[derive(Clone, Copy)]
+enum Folds {
+    AsMeasured,
+    WithAddition,
+}
+
+/// Both folds, as a spelling is compared by them.
+const BOTH: [Folds; 2] = [Folds::AsMeasured, Folds::WithAddition];
+
+/// `key` folded by [`SOUNDS`], with [`ADDED`] where `folds` says so.
+fn fold(key: &str, folds: Folds) -> String {
     let mut folded: String = key.chars().filter(char::is_ascii_lowercase).collect();
     for (from, to) in SOUNDS {
+        if matches!(folds, Folds::AsMeasured) && ADDED.contains(from) {
+            continue;
+        }
         if folded.contains(from) {
             folded = folded.replace(from, to);
         }
@@ -203,8 +246,8 @@ fn within<T: PartialEq + Copy>(a: &[T], b: &[T], most: usize) -> bool {
 /// The stretches of the texts, each spelling once, by their length.
 #[derive(Default)]
 struct Stretches {
-    /// By sound ([`sound`]), as bytes.
-    sounds: Vec<Spelling<u8>>,
+    /// By sound, as bytes, one list per fold of [`BOTH`].
+    sounds: [Vec<Spelling<u8>>; 2],
     /// By letters (`letters::key`).
     letters: Vec<Spelling<char>>,
 }
@@ -234,13 +277,15 @@ impl Stretches {
             }
         }
         let mut stretches = Stretches::default();
-        let mut sounds: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut sounds: [std::collections::HashMap<String, usize>; 2] = Default::default();
         for (joined, words) in joined_keys {
             if by_sound {
-                let folded = sound(&joined);
-                if !folded.is_empty() {
-                    let least = sounds.entry(folded).or_insert(words);
-                    *least = (*least).min(words);
+                for (folds, sounds) in BOTH.iter().zip(sounds.iter_mut()) {
+                    let folded = fold(&joined, *folds);
+                    if !folded.is_empty() {
+                        let least = sounds.entry(folded).or_insert(words);
+                        *least = (*least).min(words);
+                    }
                 }
             }
             if by_letters {
@@ -249,13 +294,13 @@ impl Stretches {
                     .push(Spelling::new(joined.chars().collect(), words));
             }
         }
-        stretches.sounds = sounds
-            .into_iter()
-            .map(|(folded, words)| Spelling::new(folded.into_bytes(), words))
-            .collect();
-        stretches
-            .sounds
-            .sort_by_key(|spelling| spelling.letters.len());
+        for (sounds, stretched) in sounds.into_iter().zip(stretches.sounds.iter_mut()) {
+            *stretched = sounds
+                .into_iter()
+                .map(|(folded, words)| Spelling::new(folded.into_bytes(), words))
+                .collect();
+            stretched.sort_by_key(|spelling| spelling.letters.len());
+        }
         stretches
             .letters
             .sort_by_key(|spelling| spelling.letters.len());
@@ -331,8 +376,8 @@ impl Lowered {
 
 /// How a term is compared with the texts.
 enum Compared {
-    /// By its sound ([`sound`]).
-    Sound(Spelling<u8>),
+    /// By its sound, by each fold of [`BOTH`].
+    Sound([Spelling<u8>; 2]),
     /// By its letters, where the fold of sounds leaves nothing.
     Letters(Spelling<char>),
     /// Not at all: it goes along.
@@ -347,9 +392,9 @@ fn compared(term: &str) -> Compared {
     match letters::key(term, Fold::Plain) {
         None => Compared::Always,
         Some(key) => {
-            let by_sound = sound(&key);
-            if key.is_ascii() && !by_sound.is_empty() {
-                Compared::Sound(Spelling::new(by_sound.into_bytes(), 1))
+            let by_sound = BOTH.map(|folds| fold(&key, folds));
+            if key.is_ascii() && by_sound.iter().all(|folded| !folded.is_empty()) {
+                Compared::Sound(by_sound.map(|folded| Spelling::new(folded.into_bytes(), 1)))
             } else {
                 Compared::Letters(Spelling::new(key.chars().collect(), 1))
             }
@@ -473,7 +518,10 @@ pub fn chosen(terms: &[String], texts: &[&str]) -> Vec<String> {
             }
             match way {
                 Compared::Always => true,
-                Compared::Sound(spelling) => near_one(spelling, &stretches.sounds, words),
+                Compared::Sound(spellings) => spellings
+                    .iter()
+                    .zip(&stretches.sounds)
+                    .any(|(spelling, sounds)| near_one(spelling, sounds, words)),
                 Compared::Letters(spelling) => near_one(spelling, &stretches.letters, words),
             }
         })
