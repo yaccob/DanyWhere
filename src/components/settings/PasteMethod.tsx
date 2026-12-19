@@ -113,6 +113,7 @@ export const PasteMethodSetting: React.FC<PasteMethodProps> = React.memo(
           />
           {selectedMethod === "external_script" && (
             <Input
+              data-saves-on-blur
               type="text"
               value={externalScriptPath}
               onChange={(e) =>

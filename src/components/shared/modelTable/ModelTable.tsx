@@ -311,6 +311,7 @@ export const ModelTable: React.FC<ModelTableProps> = ({
               </span>
               {/* No clear button: Escape clears. */}
               <input
+                data-not-a-draft
                 ref={searchRef}
                 type="search"
                 value={filters.query}

@@ -52,11 +52,19 @@ pub(crate) const NEW_STAYS: Duration = Duration::from_secs(3);
 
 /// The relauncher, for `/bin/sh -c`. Its arguments: the old process's id,
 /// the bundle, the program's name in `Contents/MacOS`, the note, the
-/// `open` to run, the three times in tenths of a second, then the app's
-/// own arguments.
-const SCRIPT: &str = r#"pid=$1; bundle=$2; exe=$3; note=$4; open=$5; ends=$6; runs=$7; stays=$8
-shift 8
+/// `open` to run, the three times in tenths of a second, the word to stop
+/// (a file; empty for none), then the app's own arguments. Where the word
+/// to stop lies once the old process ended (the person quit while a
+/// restart for a replaced package was under way, or the restart was given
+/// up), it starts nothing, and removes it.
+const SCRIPT: &str = r#"pid=$1; bundle=$2; exe=$3; note=$4; open=$5; ends=$6; runs=$7; stays=$8; stop=$9
+shift 9
 say() { printf '%s\n' "$*" >>"$note"; }
+stopped() {
+  [ -n "$stop" ] && [ -e "$stop" ] || return 1
+  rm -f "$stop"
+  say "the app was quit, or its restart given up; nothing started"
+}
 others() { pgrep -x "$exe" | grep -vx "$pid"; }
 : >"$note"
 n=0
@@ -69,6 +77,7 @@ while kill -0 "$pid" 2>/dev/null; do
   n=$((n + 1))
 done
 [ "$n" -lt "$ends" ] && say "the old process $pid ended after $n tenths of a second"
+stopped && exit 0
 if said=$("$open" -n -g "$bundle" --args "$@" 2>&1); then
   say "LaunchServices (open -n -g) answered 0"
   n=0
@@ -88,6 +97,7 @@ if said=$("$open" -n -g "$bundle" --args "$@" 2>&1); then
 else
   say "LaunchServices (open -n -g) failed: $said"
 fi
+stopped && exit 0
 say "starting $exe directly"
 exec "$bundle/Contents/MacOS/$exe" "$@" </dev/null >/dev/null 2>>"$note"
 "#;
@@ -104,6 +114,9 @@ pub(crate) struct Relaunch {
     pub(crate) old_ends_within: Duration,
     pub(crate) new_runs_within: Duration,
     pub(crate) new_stays: Duration,
+    /// The word to stop: a file whose presence, once the old process
+    /// ended, starts nothing.
+    pub(crate) stop: Option<PathBuf>,
 }
 
 impl Relaunch {
@@ -127,6 +140,7 @@ impl Relaunch {
             old_ends_within: OLD_ENDS_WITHIN,
             new_runs_within: NEW_RUNS_WITHIN,
             new_stays: NEW_STAYS,
+            stop: None,
         })
     }
 
@@ -149,6 +163,7 @@ impl Relaunch {
             .arg(tenths(self.old_ends_within))
             .arg(tenths(self.new_runs_within))
             .arg(tenths(self.new_stays))
+            .arg(self.stop.as_deref().unwrap_or(Path::new("")))
             .args(&self.args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -178,6 +193,19 @@ pub(crate) fn bundle_of(binary: &Path) -> Option<(PathBuf, String)> {
 /// spawn), and the caller restarts as Tauri does.
 #[cfg(target_os = "macos")]
 pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
+    after_this_process_with(app, &[], None)
+}
+
+/// [`after_this_process`], the new process started with `extra` beside
+/// the arguments this one was started with (`--start-hidden` after a
+/// replaced package, `app_ports::package_replaced`), each once, and
+/// nothing started where `stop` lies once this process ended.
+#[cfg(target_os = "macos")]
+pub(crate) fn after_this_process_with(
+    app: &tauri::AppHandle,
+    extra: &[&str],
+    stop: Option<PathBuf>,
+) -> bool {
     use tauri::Manager as _;
     let env = app.env();
     let binary = match tauri::process::current_binary(&env) {
@@ -191,11 +219,17 @@ pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
         Ok(dir) => dir.join(NOTE_FILE),
         Err(_) => std::env::temp_dir().join(NOTE_FILE),
     };
-    let args = env.args_os.iter().skip(1).cloned().collect();
-    let Some(relaunch) = Relaunch::of(std::process::id(), &binary, args, note) else {
+    let mut args: Vec<OsString> = env.args_os.iter().skip(1).cloned().collect();
+    for extra in extra {
+        if !args.iter().any(|arg| arg == extra) {
+            args.push(OsString::from(extra));
+        }
+    }
+    let Some(mut relaunch) = Relaunch::of(std::process::id(), &binary, args, note) else {
         log::warn!("Updates: the program lies in no app bundle; Tauri restarts");
         return false;
     };
+    relaunch.stop = stop;
     match relaunch.command().spawn() {
         Ok(_) => {
             log::info!(
@@ -210,9 +244,10 @@ pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
     }
 }
 
-/// At the start: what the relauncher of the restart before did, into the
-/// log, and its note removed.
-#[cfg(target_os = "macos")]
+/// At the start: what the relauncher of the restart before did (on
+/// Linux the restarter after a replaced package), into the log, and its
+/// note removed.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) fn tell_at_start(app: &tauri::AppHandle) {
     use tauri::Manager as _;
     let Ok(dir) = app.state::<danywhere_core::app_paths::AppPaths>().log_dir() else {

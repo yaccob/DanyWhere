@@ -105,6 +105,12 @@ impl RecordingSessions {
         }
         self.owed().take()
     }
+
+    /// Whether an older dictation's notice waits for the overlay: a
+    /// restart now would never show it.
+    pub fn notice_owed(&self) -> bool {
+        self.owed().is_some()
+    }
 }
 
 #[cfg(test)]
@@ -357,11 +363,14 @@ mod tests {
             Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation),
             &app,
         );
+        assert!(sessions.notice_owed(), "it waits");
         assert_eq!(sessions.overlay_free(true), None, "a recording has it");
+        assert!(sessions.notice_owed(), "it still waits");
         assert_eq!(
             sessions.overlay_free(false).map(|notice| notice.code),
             Some(NoticeCode::PasteFailed)
         );
+        assert!(!sessions.notice_owed(), "shown");
         assert_eq!(sessions.overlay_free(false), None, "once");
     }
 

@@ -95,7 +95,9 @@ impl AppTypedKeys {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn holding(&self) -> bool {
+    /// Keys typed during a dictation are held back now (also for
+    /// `app_ports::package_replaced`, which waits for them).
+    pub(crate) fn holding(&self) -> bool {
         self.lock().holding()
     }
 

@@ -1923,7 +1923,7 @@ mod follow;
 mod instruction;
 use instruction::InstructionPress;
 mod phase;
-pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange};
+pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder, StartsHolders};
 
 mod tap_through;
 pub use tap_through::TapThroughPhase;

@@ -169,9 +169,13 @@ fn clones_share_the_ledger() {
 #[test]
 fn a_notice_raised_while_a_recording_runs_is_owed_to_the_overlay() {
     let own = OwnKeys::new();
+    assert!(!own.notice_owed());
     assert_eq!(own.not_sent(true), Tell::WithoutOverlay);
+    assert!(own.notice_owed(), "a restart now would never show it");
     assert!(!own.overlay_free(true), "not while a recording has it");
+    assert!(own.notice_owed());
     assert!(own.overlay_free(false), "once the overlay is free");
+    assert!(!own.notice_owed(), "shown");
     assert!(!own.overlay_free(false), "once");
 }
 
@@ -179,6 +183,7 @@ fn a_notice_raised_while_a_recording_runs_is_owed_to_the_overlay() {
 fn a_notice_raised_without_a_recording_takes_the_overlay_at_once() {
     let own = OwnKeys::new();
     assert_eq!(own.not_sent(false), Tell::OnOverlay);
+    assert!(!own.notice_owed(), "nothing owed");
     assert!(!own.overlay_free(false), "nothing owed");
 }
 

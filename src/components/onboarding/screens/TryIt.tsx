@@ -911,6 +911,7 @@ export const TryIt: React.FC<TryItProps> = ({
             <div className="try-note">
               <p className="try-note-title">{t("onboarding.demo.noteTitle")}</p>
               <textarea
+                data-not-a-draft
                 ref={e.field}
                 className="try-note-page"
                 placeholder={t("onboarding.try.placeholder")}

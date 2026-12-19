@@ -24,6 +24,9 @@
 //!   inside the program;
 //! - [`install`]: loading an update while the person dictates on, and
 //!   installing it only after a dictation, or when DanyWhere quits;
+//! - [`replaced`]: the package replaced on disk while DanyWhere runs
+//!   (Homebrew, apt, dnf): DanyWhere starts again as the version there once
+//!   nothing runs;
 //! - [`leftovers`]: which of what an update left in the system's temporary
 //!   folder (the updater's installer on Windows) the new version removes.
 
@@ -34,6 +37,7 @@ pub mod install;
 pub mod leftovers;
 pub mod notes;
 pub mod notice;
+pub mod replaced;
 pub mod shown;
 pub mod version;
 pub mod way;

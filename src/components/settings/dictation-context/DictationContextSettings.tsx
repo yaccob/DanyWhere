@@ -87,6 +87,7 @@ const LimitField: React.FC<{
     >
       <div className="flex items-center gap-2">
         <Input
+          data-saves-on-blur
           variant="compact"
           className={`w-20 text-end ${invalid ? "border-invalid" : ""}`}
           inputMode="numeric"
@@ -251,6 +252,7 @@ const ExcludedApps: React.FC = () => {
       grouped={true}
     >
       <Textarea
+        data-saves-on-blur
         variant="compact"
         className="w-full"
         value={appsDraft}

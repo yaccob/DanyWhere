@@ -24,6 +24,7 @@ export const BaseUrlField: React.FC<BaseUrlFieldProps> = React.memo(
 
     return (
       <Input
+        data-saves-on-blur
         type="text"
         value={localValue}
         onChange={(event) => setLocalValue(event.target.value)}

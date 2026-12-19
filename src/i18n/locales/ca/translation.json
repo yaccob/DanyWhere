@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
     "wrongPackageTitle": "Versió per a un altre processador",
+    "packageReplacedTitle": "Nova versió instal·lada",
+    "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi en aquesta finestra (tancada, minimitzada o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
     "keyNotSentTitle": "Text inserit, tecla no enviada",
     "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix."
   },

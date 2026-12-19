@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "指令失敗 – 文字已就緒",
     "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，「複製最近的轉錄」可將其放入剪貼簿。",
     "wrongPackageTitle": "適用於其他處理器的版本",
+    "packageReplacedTitle": "已安裝新版本",
+    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 執行期間安裝。一旦沒有人在此視窗中操作（已關閉、已最小化或已離開十分鐘）、視窗中沒有已輸入但未儲存的內容、也沒有進行中的聽寫或下載，它會自動以新版本重新啟動。你也可以自行結束 DanyWhere 後再開啟。",
     "keyNotSentTitle": "文字已插入，按鍵未送出",
     "keyNotSent": "文字已插入，但 DanyWhere 無法按下其後的按鍵，因此訊息可能未送出。請自行按下該鍵。"
   },

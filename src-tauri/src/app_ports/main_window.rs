@@ -29,7 +29,21 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
 #[derive(Debug, Clone, Copy)]
 pub struct MainWindowMinSize(pub f64, pub f64);
 
+/// Shows the main window as the person asked for it (the tray, the Dock, a
+/// second start, a click in a notice): a use of the window, which holds a
+/// restart for a package replaced on disk off for a while.
 pub(crate) fn show_main_window(app: &AppHandle) {
+    crate::app_ports::package_replaced::window_heard(
+        app,
+        danywhere_core::updates::replaced::WindowSignal::OpenedByPerson,
+    );
+    show_main_window_by_app(app);
+}
+
+/// Shows the main window as DanyWhere does by itself (at the start, for a
+/// permission or an offer the page asks for): nobody opened it.
+pub(crate) fn show_main_window_by_app(app: &AppHandle) {
+    log::info!("Showing the main window");
     if let Some(main_window) = app.get_webview_window("main") {
         // DanyWhere: a window the person is looking at stays where it is,
         // as does a maximized or full-screen one; any other coming from

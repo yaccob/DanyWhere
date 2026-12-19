@@ -51,6 +51,7 @@ export const ClipboardNoticeSetting: React.FC<ClipboardNoticeProps> =
       >
         <div className="flex items-center gap-2">
           <Input
+            data-saves-on-blur
             variant="compact"
             className={`w-20 text-end ${invalid ? "border-invalid" : ""}`}
             inputMode="decimal"

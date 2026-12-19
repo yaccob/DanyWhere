@@ -335,6 +335,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // DanyWhere: the app runs in the package for another processor
   // (`package_fit`); the detail is the right package's id, whose download
   // the button opens (lib/rightPackage.ts).
+  // DanyWhere: another version was put in DanyWhere's place while it ran
+  // (Homebrew, apt, dnf); it starts again by itself once nothing runs.
+  PackageReplaced: {
+    title: "errors.packageReplacedTitle",
+    explanation: (t, detail) =>
+      t("errors.packageReplaced", { version: detail ?? "" }),
+    detailInExplanation: true,
+  },
   WrongPackage: {
     title: "errors.wrongPackageTitle",
     explanation: (t, detail) => {

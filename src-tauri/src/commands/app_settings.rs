@@ -234,7 +234,9 @@ pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Res
 #[tauri::command]
 #[specta::specta]
 pub fn show_main_window_command(app: AppHandle) -> Result<(), String> {
-    crate::app_ports::main_window::show_main_window(&app);
+    // The page shows its own window (a permission, an offer): nobody
+    // opened it.
+    crate::app_ports::main_window::show_main_window_by_app(&app);
     Ok(())
 }
 

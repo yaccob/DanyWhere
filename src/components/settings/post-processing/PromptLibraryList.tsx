@@ -65,6 +65,7 @@ const PlaceField = React.forwardRef<
   const label = t("settings.postProcessing.prompts.library.place", { name });
   return (
     <input
+      data-saves-on-blur
       ref={ref}
       type="text"
       inputMode="numeric"

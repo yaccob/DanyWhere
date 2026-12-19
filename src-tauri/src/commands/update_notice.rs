@@ -61,9 +61,10 @@ fn store_notice(
 #[specta::specta]
 pub fn get_update_offer(app: AppHandle, found: String) -> Option<UpdateOffer> {
     let settings = crate::settings_store::get_settings(&app);
+    // A version Homebrew or apt put on disk meanwhile is no update.
     offer(
         &settings.update_notice,
-        &installed(&app),
+        &crate::app_ports::package_replaced::installed_now(&app),
         &found,
         moment(&app),
     )
@@ -146,4 +147,26 @@ pub fn update_news_seen(app: AppHandle, opened: String) -> Result<(), String> {
         setting: "whats_new_last_seen_version",
     });
     Ok(())
+}
+
+/// DanyWhere: a key, a click or a scroll came in the settings window
+/// (told at most every `replaced::WINDOW_USE_TOLD_EVERY`): a restart into
+/// a package replaced on disk waits while somebody works in it.
+#[tauri::command]
+#[specta::specta]
+pub fn note_window_use(app: AppHandle) {
+    crate::app_ports::package_replaced::window_heard(
+        &app,
+        danywhere_core::updates::replaced::WindowSignal::Input,
+    );
+}
+
+/// DanyWhere: whether the settings window holds text the person typed and
+/// nothing saved yet (`useUnsavedInputNote`): a restart into a package
+/// replaced on disk waits for it, whether the window is shown, closed to
+/// the tray or minimized.
+#[tauri::command]
+#[specta::specta]
+pub fn note_unsaved_input(app: AppHandle, unsaved: bool) {
+    crate::app_ports::package_replaced::unsaved_input(&app, unsaved);
 }

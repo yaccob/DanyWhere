@@ -181,6 +181,12 @@ pub trait UpdatePackage: Send + Sync + 'static {
     fn install_ends_process(&self) -> bool;
     /// Ends DanyWhere and starts the installed version.
     fn restart(&self);
+    /// The version of the whole package on disk now, where it can be read
+    /// and another way (Homebrew, apt, dnf) may replace it while
+    /// DanyWhere runs (`updates::replaced`); `None` where it can't.
+    fn version_on_disk(&self) -> Option<String> {
+        None
+    }
     /// Keeps `wish` on disk beside the package loaded last, so that it
     /// outlives a shutdown or a crash; `None` lets it go (the package stays
     /// until a newer one or the next start's tidying takes it).
@@ -208,6 +214,9 @@ pub struct DictationGate<J> {
     board: crate::transcription_coordinator::PhaseBoard,
     work: AppWork,
     jobs_at_work: J,
+    /// Whose holds this gate takes and lets go of: the update's out of
+    /// the box ([`Self::held_as`]).
+    holder: crate::transcription_coordinator::StartsHolder,
 }
 
 impl<J: Fn() -> bool + Send + Sync + 'static> DictationGate<J> {
@@ -220,7 +229,16 @@ impl<J: Fn() -> bool + Send + Sync + 'static> DictationGate<J> {
             board,
             work,
             jobs_at_work,
+            holder: crate::transcription_coordinator::StartsHolder::Update,
         }
+    }
+
+    /// The same gate taking and letting go of `holder`'s holds only, so
+    /// that its release never lets go of another's hold (the Quit's while
+    /// a replaced package's restart looks).
+    pub fn held_as(mut self, holder: crate::transcription_coordinator::StartsHolder) -> Self {
+        self.holder = holder;
+        self
     }
 }
 
@@ -234,24 +252,24 @@ impl<J: Fn() -> bool + Send + Sync + 'static> StartsGate for DictationGate<J> {
     fn hold_if_idle(&self) -> bool {
         // Work first: once held, no job can be queued, so a queue found
         // empty stays empty.
-        if !self.work.hold_if_idle() {
+        if !self.work.hold_if_idle_as(self.holder) {
             return false;
         }
-        if (self.jobs_at_work)() || !self.board.hold_starts_if_idle() {
-            self.work.release();
+        if (self.jobs_at_work)() || !self.board.hold_starts_if_idle_as(self.holder) {
+            self.work.release_as(self.holder);
             return false;
         }
         true
     }
 
     fn hold(&self) {
-        self.work.hold();
-        self.board.hold_starts();
+        self.work.hold_as(self.holder);
+        self.board.hold_starts_as(self.holder);
     }
 
     fn release(&self) {
-        self.board.release_starts();
-        self.work.release();
+        self.board.release_starts_as(self.holder);
+        self.work.release_as(self.holder);
     }
 }
 
@@ -688,6 +706,12 @@ impl UpdateInstaller {
         if !self.wait_for_dictation(run, &version, false, ready) {
             return;
         }
+        if self.superseded_on_disk(run, &version) {
+            if ends_process && !self.state().quitting {
+                gate.release();
+            }
+            return;
+        }
         // Looked at and taken in one step: the run is still the newest,
         // nobody quits, it is still wanted now and the package still here.
         let mut taken = false;
@@ -749,6 +773,32 @@ impl UpdateInstaller {
         self.0.package.restart();
     }
 
+    /// Whether the package on disk is `version` or newer already, put
+    /// there another way while DanyWhere ran (Homebrew, apt, dnf): then
+    /// `version` is never installed over it, and nothing of it waits any
+    /// more, neither for the Quit nor for the next start. The restart into
+    /// what is on disk is `updates::replaced`'s.
+    fn superseded_on_disk(&self, run: u64, version: &str) -> bool {
+        let Some(on_disk) = self.0.package.version_on_disk() else {
+            return false;
+        };
+        if super::version::newer(version, &on_disk) {
+            return false;
+        }
+        log::info!(
+            "Updates: {on_disk} is on disk already, put there another way; {version} isn't installed over it"
+        );
+        self.0.package.remember(None);
+        self.change(run, |state| {
+            if state.loaded.as_deref() == Some(version) {
+                state.loaded = None;
+            }
+            state.failed_before = None;
+            Some(UpdateLoad::Idle)
+        });
+        true
+    }
+
     /// The person quits DanyWhere: new starts are held off, an install
     /// under way is waited for, and a package loaded and not installed yet
     /// is installed now, without starting again; whether one was. It
@@ -786,6 +836,9 @@ impl UpdateInstaller {
             state.run += 1;
             (state.run, version)
         };
+        if self.superseded_on_disk(run, &version) {
+            return false;
+        }
         // Nothing may begin while it installs: the process ends after it.
         self.0.gate.hold();
         self.set(

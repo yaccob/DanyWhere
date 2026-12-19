@@ -48,6 +48,8 @@ import { WhatsNewGate } from "./components/whats-new";
 import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
+import { useWindowUseNote } from "./hooks/useWindowUseNote";
+import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useNavigationRequest } from "./stores/navigationRequestStore";
@@ -75,6 +77,10 @@ function App() {
   // DanyWhere: a selection here is DanyWhere's own for "Add to Text" on
   // Linux's Wayland, which names no selection's owner.
   useOwnSelectionNote();
+  useWindowUseNote();
+  // DanyWhere: text typed and not saved holds a restart into a replaced
+  // package up, wherever the window is.
+  useUnsavedInputNote();
   const [onboardingStep, setOnboardingStep] = useState<OnboardingStep | null>(
     null,
   );

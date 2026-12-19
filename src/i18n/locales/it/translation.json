@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti.",
     "wrongPackageTitle": "Versione per un altro processore",
+    "packageReplacedTitle": "Nuova versione installata",
+    "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà in questa finestra (chiusa, ridotta a icona o lasciata da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
     "keyNotSentTitle": "Testo inserito, tasto non inviato",
     "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto."
   },

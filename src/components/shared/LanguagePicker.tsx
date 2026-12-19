@@ -271,6 +271,7 @@ export const LanguageSearchField: React.FC<{
         />
       ))}
       <input
+        data-not-a-draft
         ref={inputRef}
         type="text"
         autoComplete="off"

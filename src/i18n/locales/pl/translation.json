@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
     "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
     "wrongPackageTitle": "Wersja dla innego procesora",
+    "packageReplacedTitle": "Zainstalowano nową wersję",
+    "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w tym oknie (zamknięte, zminimalizowane lub nieużywane od dziesięciu minut), nie będzie w nim niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
     "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
     "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie."
   },

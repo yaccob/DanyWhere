@@ -34,6 +34,7 @@ pub mod keyboards;
 pub mod menu_quit;
 pub mod microphone_permission;
 pub mod own_keys_out;
+pub mod package_on_disk;
 pub mod paste_tx;
 pub mod platform_host;
 #[cfg(target_os = "linux")]

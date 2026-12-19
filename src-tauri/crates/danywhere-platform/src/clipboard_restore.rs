@@ -181,6 +181,13 @@ pub(crate) fn pickup_until(host: &dyn PlatformHost) -> Option<Instant> {
     due
 }
 
+/// Whether a paste's clipboard is still to be put back: a restart now
+/// would put it back at once (`settle_now` at the app's end), before a
+/// slow application in front read the dictation (`updates::replaced`).
+pub fn restore_pending(host: &dyn PlatformHost) -> bool {
+    pickup_until(host).is_some()
+}
+
 /// How many copies went on the clipboard without waiting for a paste any
 /// longer: a paste that sees this move while it runs puts nothing back.
 pub(crate) fn copied_over(host: &dyn PlatformHost) -> u64 {

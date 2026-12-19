@@ -21,6 +21,7 @@ pub(crate) mod key_lock;
 pub(crate) mod key_test;
 pub(crate) mod main_window;
 pub(crate) mod package_fit;
+pub(crate) mod package_replaced;
 // DanyWhere's own keys after a text (`danywhere_core::own_keys`).
 pub(crate) mod own_keys;
 pub(crate) mod platform;

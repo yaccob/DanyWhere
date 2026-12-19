@@ -36,7 +36,9 @@
 //! on, and the copy's sound and "on the clipboard" notice come once the text
 //! is there, unless a recording runs by then.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
+use std::sync::Arc;
 use std::sync::TryLockError;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -188,6 +190,9 @@ type Waits = Box<dyn Fn() + Send + Sync>;
 pub struct Copies {
     host: Host,
     jobs: mpsc::Sender<(String, Asked, Then)>,
+    /// Copies asked for and not over yet: queued, waiting or being
+    /// written.
+    under_way: Arc<AtomicUsize>,
 }
 
 impl Copies {
@@ -198,24 +203,39 @@ impl Copies {
 
     fn start_with(host: Host, wait: Duration, waits: Waits) -> Self {
         let (jobs, queue) = mpsc::channel::<(String, Asked, Then)>();
+        let under_way = Arc::new(AtomicUsize::new(0));
+        let over = under_way.clone();
         let spawned = thread::Builder::new()
             .name("clipboard-copies".into())
             .spawn(move || {
                 for (text, asked, then) in queue {
                     then(copy_asked(&text, asked, wait, &*waits));
+                    over.fetch_sub(1, Ordering::SeqCst);
                 }
             });
         if let Err(e) = spawned {
             warn!("The thread for copies didn't start: {e}");
         }
-        Self { host, jobs }
+        Self {
+            host,
+            jobs,
+            under_way,
+        }
+    }
+
+    /// Whether a copy is asked for and not over yet: a restart now would
+    /// lose it.
+    pub fn at_work(&self) -> bool {
+        self.under_way.load(Ordering::SeqCst) > 0
     }
 
     /// Copies `text` as [`copy_now`] does, counting from now, then runs
     /// `then` with what the copy did, on the copies' thread. Returns at once.
     pub fn copy(&self, text: String, then: impl FnOnce(Result<Copied, String>) + Send + 'static) {
         let asked = Asked::now(&self.host);
+        self.under_way.fetch_add(1, Ordering::SeqCst);
         if let Err(mpsc::SendError((_, _, then))) = self.jobs.send((text, asked, Box::new(then))) {
+            self.under_way.fetch_sub(1, Ordering::SeqCst);
             info!("The copies' thread is gone; nothing copied");
             then(Err("the copies' thread is gone".into()));
         }

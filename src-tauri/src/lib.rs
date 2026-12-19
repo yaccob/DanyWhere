@@ -811,6 +811,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_sharplight_address_setting,
             commands::server_sign_in::get_server_sign_in,
             commands::server_offer::get_server_offer,
+            commands::update_notice::note_window_use,
+            commands::update_notice::note_unsaved_input,
             commands::update_notice::get_update_offer,
             commands::update_notice::choose_for_update,
             commands::update_notice::take_back_update_skip,
@@ -1321,6 +1323,10 @@ pub fn run(cli_args: CliArgs) {
             // (sound_file.rs).
             danywhere_audio::sound_file::init(&app.state::<danywhere_core::app_paths::AppPaths>());
 
+            // DanyWhere: whether the settings window is in use, from its
+            // first use on (`app_ports::package_replaced`).
+            app_ports::package_replaced::keep_window_use(app.handle());
+
             // Create main window programmatically so we can set data_directory
             // for portable mode (redirects WebView2 cache to portable Data dir)
             let mut win_builder =
@@ -1449,6 +1455,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: loading and installing updates, after the
             // coordinator and History's jobs it keeps out of the way of.
             app_ports::update_install::manage(&app_handle);
+            // DanyWhere: a package Homebrew, apt or dnf replaced while it
+            // runs: DanyWhere starts again as it once nothing runs.
+            app_ports::package_replaced::start(&app_handle);
 
             // DanyWhere: what opening the settings file found (a file set
             // aside, settings from a backup or the factory), as a notice.
@@ -1525,10 +1534,18 @@ pub fn run(cli_args: CliArgs) {
             // Keep in sync with `app_ports::main_window::apply_startup_activation_policy` (macOS).
             let tray_available = settings.show_tray_icon && !cli_args.no_tray;
             if should_force_show || !should_hide || !tray_available {
-                app_ports::main_window::show_main_window(&app_handle);
+                app_ports::main_window::show_main_window_by_app(&app_handle);
             }
 
             Ok(())
+        })
+        // DanyWhere: the main window's page loaded anew (a reload, a web
+        // process that ended and was loaded again) holds nothing typed.
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Started
+            {
+                app_ports::package_replaced::main_page_gone(webview.app_handle());
+            }
         })
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
@@ -1551,6 +1568,18 @@ pub fn run(cli_args: CliArgs) {
                     }
                     // No tray: keep the dock icon visible so the user can reopen
                 }
+            }
+            // DanyWhere: whether somebody works in the settings window, for
+            // the restart into a package replaced on disk.
+            tauri::WindowEvent::Focused(_) if window.label() == "main" => {
+                app_ports::package_replaced::window_heard(
+                    window.app_handle(),
+                    danywhere_core::updates::replaced::WindowSignal::Focused,
+                );
+            }
+            // DanyWhere: a window that is gone holds nothing typed.
+            tauri::WindowEvent::Destroyed if window.label() == "main" => {
+                app_ports::package_replaced::main_page_gone(window.app_handle());
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
@@ -1593,8 +1622,14 @@ pub fn run(cli_args: CliArgs) {
             // come (macOS activates the app instead), its news open now.
             app_ports::update_announce::app_opened(app);
         }
+        // DanyWhere: once the app ends, a package replaced on disk restarts
+        // nothing (`app_ports::package_replaced::app_ends`).
+        tauri::RunEvent::ExitRequested { .. } => {
+            app_ports::package_replaced::app_ends(app, false);
+        }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
+            app_ports::package_replaced::app_ends(app, false);
             // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
             // here without the tray's Quit; what waits for the Quit is
             // installed first (`app_ports::update_install::at_exit`).

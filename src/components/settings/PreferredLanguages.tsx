@@ -134,6 +134,7 @@ const LanguageMenu: React.FC<{
       <label className="flex items-center gap-2 border-b border-line px-3 text-ink-3">
         <SearchIcon />
         <input
+          data-not-a-draft
           ref={inputRef}
           type="text"
           autoComplete="off"
