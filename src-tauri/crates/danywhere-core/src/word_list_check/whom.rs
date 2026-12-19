@@ -83,6 +83,12 @@ pub enum Whom {
     },
     /// Nobody is set up: no provider ready, and no server that may be asked.
     Missing,
+    /// The server that was to post-process the dictation is of an older
+    /// build that doesn't know the check, and the person keeps the text
+    /// where the server can't, so the provider ready beside it isn't
+    /// asked either: updating the server, or allowing the way back
+    /// (`ServerFallback::ProfileProvider`), lets the check run.
+    ServerCantCheck { name: String },
 }
 
 /// [`Whom`] as the page Word Lists shows it: never a key, and a server by
@@ -109,6 +115,10 @@ pub enum CheckAsks {
     Unsupported { provider_id: String },
     /// Nobody is set up who may be asked.
     Missing,
+    /// The server `name` can't take the check (an older build), and the
+    /// person keeps the text where it can't: the profile's provider
+    /// `provider_id`, ready, would be asked once they allow the way back.
+    ServerCantCheck { name: String, provider_id: String },
 }
 
 impl From<&Whom> for CheckAsks {
@@ -130,6 +140,10 @@ impl From<&Whom> for CheckAsks {
                 provider_id: provider_id.clone(),
             },
             Whom::Missing => Self::Missing,
+            Whom::ServerCantCheck { name } => Self::ServerCantCheck {
+                name: name.clone(),
+                provider_id: String::new(),
+            },
         }
     }
 }

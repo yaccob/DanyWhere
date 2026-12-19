@@ -670,4 +670,173 @@ mod tests {
             None
         );
     }
+
+    // ---- The same server, however its address is written ---------------------
+
+    /// The person's Off on a DanyWhere server at `address`.
+    fn danywhere_choice_at(address: &str, value: ServerPostProcessing) -> MemoryFile {
+        let file = MemoryFile::default();
+        change(&file, |settings| {
+            *settings = on_the_server();
+            settings.server_kind = ServerKind::Danywhere;
+            settings.server_address = address.to_string();
+            set_by_person(settings, value);
+        });
+        file
+    }
+
+    #[test]
+    fn the_same_server_written_differently_keeps_the_choice() {
+        for (from, to) in [
+            ("server.example:8443", "ws://server.example:8443"),
+            ("ws://server.example:8443", "wss://server.example:8443/"),
+            ("wss://server.example:8443", "wss://Server.Example:9443"),
+            ("wss://server.example", "wss://anna:secret@server.example"),
+        ] {
+            let file = danywhere_choice_at(from, ServerPostProcessing::Forward);
+            change(&file, |settings| settings.server_address = to.to_string());
+            assert!(chosen(&file), "{from} -> {to}");
+            assert_eq!(
+                crate::settings::load(&file).server_post_processing,
+                ServerPostProcessing::Forward,
+                "{from} -> {to}"
+            );
+        }
+        // A Sharplight server from http to https, or on another port.
+        for to in [
+            "https://api.danywhere.net/v1",
+            "http://api.danywhere.net:8080/v1",
+        ] {
+            let file = turned_off_by_the_person();
+            change(&file, |s| s.sharplight_address = to.to_string());
+            assert!(chosen(&file), "{to}");
+        }
+    }
+
+    #[test]
+    fn another_host_is_another_server_however_it_is_written() {
+        for (from, to) in [
+            ("server.example:8443", "ws://other.example:8443"),
+            ("wss://server.example", "wss://server.example.other.example"),
+            ("wss://server.example", "wss://server.example@other.example"),
+        ] {
+            let file = danywhere_choice_at(from, ServerPostProcessing::Forward);
+            change(&file, |settings| settings.server_address = to.to_string());
+            assert!(!chosen(&file), "{from} -> {to}");
+            assert_eq!(
+                crate::settings::load(&file).server_post_processing,
+                ServerPostProcessing::Off,
+                "{from} -> {to}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_model_stored_before_the_note_counts_as_chosen_on_the_server_set_then() {
+        for value in [model("gemma-4-12b"), ServerPostProcessing::Forward] {
+            let mut stored = serde_json::to_value({
+                let mut settings = on_the_server();
+                settings.server_post_processing = value.clone();
+                settings
+            })
+            .expect("json");
+            let object = stored.as_object_mut().expect("object");
+            object.remove("server_post_processing_chosen");
+            object.remove("server_post_processing_choices");
+            let file = MemoryFile::holding(stored);
+            assert!(chosen(&file), "{value:?}");
+            // So the app fills nothing in over it, and it goes with its
+            // server and comes back with it.
+            change(&file, |s| {
+                s.sharplight_address = "https://sharplight.example/v1".to_string()
+            });
+            assert!(!chosen(&file), "{value:?}");
+            change(&file, |s| {
+                s.sharplight_address = "https://api.danywhere.net/v1".to_string()
+            });
+            assert!(chosen(&file), "{value:?}");
+            assert_eq!(
+                crate::settings::load(&file).server_post_processing,
+                value
+            );
+        }
+    }
+
+    // ---- What the settings file keeps of earlier servers ---------------------
+
+    fn stored_text(file: &MemoryFile) -> String {
+        file.stored().expect("stored").to_string()
+    }
+
+    #[test]
+    fn a_kept_server_holds_neither_a_password_nor_a_token() {
+        let file = danywhere_choice_at(
+            "wss://anna:geheim@one.example:8443/path?token=abc123#x",
+            ServerPostProcessing::Forward,
+        );
+        change(&file, |s| {
+            s.server_address = "wss://two.example:8443".to_string()
+        });
+        let text = stored_text(&file);
+        for secret in ["anna", "geheim", "token", "abc123", "path"] {
+            assert!(!text.contains(secret), "{secret} in {text}");
+        }
+        // And the choice still comes back with its server.
+        change(&file, |s| s.server_address = "wss://one.example".to_string());
+        assert!(chosen(&file));
+    }
+
+    #[test]
+    fn a_server_whose_choice_is_the_factorys_anyway_is_not_kept() {
+        // Off on a DanyWhere server is what it gets without a choice.
+        let file = danywhere_choice_at("wss://one.example", ServerPostProcessing::Off);
+        change(&file, |s| {
+            s.server_address = "wss://two.example".to_string()
+        });
+        let text = stored_text(&file);
+        assert!(!text.contains("one.example"), "{text}");
+        // Back there it is Off, as it was.
+        change(&file, |s| {
+            s.server_address = "wss://one.example".to_string()
+        });
+        assert_eq!(
+            crate::settings::load(&file).server_post_processing,
+            ServerPostProcessing::Off
+        );
+        // Off on a Sharplight server is the person's (the app would fill a
+        // model in) and stays.
+        let file = turned_off_by_the_person();
+        change(&file, |s| {
+            s.sharplight_address = "https://sharplight.example/v1".to_string()
+        });
+        assert!(stored_text(&file).contains("api.danywhere.net"));
+    }
+
+    #[test]
+    fn choices_kept_by_an_earlier_build_are_tidied_at_the_load() {
+        let mut stored = serde_json::to_value(on_the_server()).expect("json");
+        stored["server_post_processing_choices"] = serde_json::json!([
+            { "kind": "danywhere", "address": "wss://anna:geheim@one.example:8443", "value": { "kind": "forward" } },
+            { "kind": "sharplight", "address": "https://two.example/v1?key=abc123", "value": { "kind": "off" } },
+            { "kind": "danywhere", "address": "wss://three.example", "value": { "kind": "off" } },
+        ]);
+        let file = MemoryFile::holding(stored);
+        let settings = crate::settings::load(&file);
+        let kept: Vec<(ServerKind, String)> = settings
+            .server_post_processing_choices
+            .iter()
+            .map(|choice| (choice.kind, choice.address.clone()))
+            .collect();
+        assert_eq!(
+            kept,
+            vec![
+                (ServerKind::Danywhere, "one.example".to_string()),
+                (ServerKind::Sharplight, "two.example".to_string()),
+            ]
+        );
+        let text = stored_text(&file);
+        for secret in ["anna", "geheim", "abc123", "three.example"] {
+            assert!(!text.contains(secret), "{secret} in {text}");
+        }
+    }
 }

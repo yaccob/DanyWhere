@@ -3515,7 +3515,13 @@ export type CheckAsks =
 /**
  * Nobody is set up who may be asked.
  */
-{ kind: "missing" }
+{ kind: "missing" } | 
+/**
+ * The server `name` can't take the check (an older build), and the
+ * person keeps the text where it can't: the profile's provider
+ * `provider_id`, ready, would be asked once they allow the way back.
+ */
+{ kind: "server_cant_check"; name: string; provider_id: string }
 /**
  * The tray's "Check for Updates": the main window checks now
  * (`UpdateChecker.tsx`).
