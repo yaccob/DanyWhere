@@ -50,7 +50,7 @@ use crate::post_process::{Forwarder, JobError};
 /// What a job gets whose provider this forwarder doesn't hand on to. The
 /// queue refuses such a job before it gets here, so this is the answer to
 /// a forwarder asked past its queue: nothing leaves the server.
-pub const NOT_HANDED_ON: JobError = (JobFailure::NoProvider, None);
+pub const NOT_HANDED_ON: JobError = JobError::new(JobFailure::NoProvider, None);
 
 /// Why a provider is one the server can't be allowed to hand jobs on to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -590,25 +590,25 @@ mod tests {
         for _ in 0..4 {
             stub.exchange().reply(Reply::status(401, refused));
         }
-        assert_eq!(run(KEY), Err((JobFailure::KeyRefused, None)));
-        assert_eq!(run(""), Err((JobFailure::NoApiKey, None)));
+        assert_eq!(run(KEY), Err(JobError::new(JobFailure::KeyRefused, None)));
+        assert_eq!(run(""), Err(JobError::new(JobFailure::NoApiKey, None)));
         assert_eq!(stub.exchange().asked().len(), 4);
         // Too many requests: the same request as one message would meet it
         // again, so it is not asked.
         stub.exchange().reply(Reply::status(429, "{}"));
-        assert_eq!(run(KEY), Err((JobFailure::RateLimited, None)));
+        assert_eq!(run(KEY), Err(JobError::new(JobFailure::RateLimited, None)));
         assert_eq!(stub.exchange().asked().len(), 5);
         // A status that says nothing more goes back as the status.
         stub.exchange().reply(Reply::status(502, "{}"));
         stub.exchange().reply(Reply::status(502, "{}"));
-        assert_eq!(run(KEY), Err((JobFailure::Status, Some(502))));
+        assert_eq!(run(KEY), Err(JobError::new(JobFailure::Status, Some(502))));
         // An answer nobody can read is an error with a text of its own,
         // and the text stays here.
         stub.exchange()
             .reply(Reply::status(200, "Schwalbenschwanz"));
         stub.exchange()
             .reply(Reply::status(200, "Schwalbenschwanz"));
-        assert_eq!(run(KEY), Err((JobFailure::Other, None)));
+        assert_eq!(run(KEY), Err(JobError::new(JobFailure::Other, None)));
     }
 
     #[test]
@@ -634,7 +634,7 @@ mod tests {
                 &short,
                 &not_cancelled()
             ),
-            Err((JobFailure::Timeout, None))
+            Err(JobError::new(JobFailure::Timeout, None))
         );
         assert!(began.elapsed() < WAIT, "it waited {:?}", began.elapsed());
 
@@ -1032,7 +1032,7 @@ mod tests {
                 &on(free(&FREE[..2])),
                 &not_cancelled()
             ),
-            Err((JobFailure::RateLimited, None))
+            Err(JobError::new(JobFailure::RateLimited, None))
         );
         assert_eq!(stub.exchange().asked().len(), 3);
     }
@@ -1045,7 +1045,7 @@ mod tests {
         stub.exchange().reply(key_info(0));
         assert_eq!(
             run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
-            Err((JobFailure::FreeDailyLimit, None))
+            Err(JobError::new(JobFailure::FreeDailyLimit, None))
         );
         // The key info was asked once, where the provider is, with the key
         // that came with the job; and the request was not sent again as one
@@ -1072,7 +1072,7 @@ mod tests {
         stub.exchange().reply(key_info(7));
         assert_eq!(
             run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
-            Err((JobFailure::RateLimited, None))
+            Err(JobError::new(JobFailure::RateLimited, None))
         );
         assert_eq!(stub.exchange().asked().len(), 2);
         // A key info that can't be read changes nothing either.
@@ -1080,7 +1080,7 @@ mod tests {
         stub.exchange().reply(Reply::status(500, "{}"));
         assert_eq!(
             run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
-            Err((JobFailure::RateLimited, None))
+            Err(JobError::new(JobFailure::RateLimited, None))
         );
         assert_eq!(stub.exchange().asked().len(), 4);
     }
@@ -1095,7 +1095,7 @@ mod tests {
             stub.exchange().reply(Reply::status(429, RATE_LIMITED));
             assert_eq!(
                 run_at(&runtime, &stub, HAIKU, &on(way.clone())),
-                Err((JobFailure::RateLimited, None)),
+                Err(JobError::new(JobFailure::RateLimited, None)),
                 "{way:?}"
             );
         }
@@ -1104,7 +1104,7 @@ mod tests {
         stub.exchange().reply(Reply::status(401, "{}"));
         assert_eq!(
             run_at(&runtime, &stub, FREE[0], &on(free(&FREE[..2]))),
-            Err((JobFailure::KeyRefused, None))
+            Err(JobError::new(JobFailure::KeyRefused, None))
         );
         let asked = stub.exchange().asked();
         assert_eq!(asked.len(), 4, "{asked:?}");
@@ -1143,7 +1143,7 @@ mod tests {
             500,
             format!("{{\"error\":\"Sumpfdotterblume, said of {MARKED_KEY}\"}}"),
         ));
-        assert_eq!(run(), Err((JobFailure::RateLimited, None)));
+        assert_eq!(run(), Err(JobError::new(JobFailure::RateLimited, None)));
         // … and one more, with a key info that says none is left and names
         // the key.
         stub.exchange()
@@ -1156,7 +1156,7 @@ mod tests {
             }})
             .to_string(),
         ));
-        assert_eq!(run(), Err((JobFailure::FreeDailyLimit, None)));
+        assert_eq!(run(), Err(JobError::new(JobFailure::FreeDailyLimit, None)));
 
         // OpenRouter did get the models to fall back on, and the key for
         // both kinds of request …
@@ -1218,12 +1218,12 @@ mod tests {
         // request with the schema and to the one message.
         stub.exchange().reply(Reply::status(500, echo.clone()));
         stub.exchange().reply(Reply::status(500, echo.clone()));
-        assert_eq!(run(), Err((JobFailure::Status, Some(500))));
+        assert_eq!(run(), Err(JobError::new(JobFailure::Status, Some(500))));
         // And it says the same where an answer should be, to the request
         // with the schema: an answer that can't be read is not asked again
         // as one message (`flow::asks_again`).
         stub.exchange().reply(Reply::status(200, echo));
-        assert_eq!(run(), Err((JobFailure::Other, None)));
+        assert_eq!(run(), Err(JobError::new(JobFailure::Other, None)));
 
         // The provider did get all of it, with the key …
         let asked = stub.exchange().asked();

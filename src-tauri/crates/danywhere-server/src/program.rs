@@ -780,6 +780,7 @@ mod tests {
                 code: ErrorCode::RequestTooLarge,
                 reason: None,
                 status: None,
+                answer: None,
             }
         );
         assert_eq!(launcher.exchange().asked().len(), 1);

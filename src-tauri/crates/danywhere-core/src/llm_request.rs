@@ -902,7 +902,9 @@ fn without_fence(content: &str) -> &str {
 /// The text of an answer after [`answer_schema`] to a request with
 /// `parts` and a spoken instruction or not (`commanded`): one entry per
 /// part, or with an instruction one entry for all of them, which stands as
-/// it is; entries per part joined by what the dictation puts between the
+/// it is; one part without an instruction may come back in several entries,
+/// its paragraphs, where the schema can't say how many entries it takes
+/// ([`Counts::LeftOut`]), joined with an empty line; entries per part joined by what the dictation puts between the
 /// parts that went out (`context_collection::join_as`), the tags they had
 /// as they had them ([`restore_tags`]). Invisible characters go before the
 /// check; an empty entry fails it unless its part says nothing
@@ -963,6 +965,21 @@ fn read_entries(
         return Err(Malformed::Empty);
     }
     let count = parts.len().max(1);
+    // One part without an instruction that came back in several entries,
+    // as a model does where the schema can't say how many it takes
+    // (`Counts::LeftOut`): its paragraphs, joined with an empty line, an
+    // empty entry standing nowhere.
+    if !commanded && count == 1 && entries.len() > 1 {
+        let paragraphs: Vec<&str> = entries
+            .iter()
+            .map(|entry| entry.trim())
+            .filter(|entry| !entry.is_empty())
+            .collect();
+        return Ok(restore_tags(
+            &paragraphs.join(crate::context_collection::BETWEEN_PARTS),
+            parts,
+        ));
+    }
     // With an instruction one entry or one per part, as the request asks.
     let fits = entries.len() == count || (commanded && entries.len() == 1);
     if !fits {
