@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::input_method_catch::CatchKey;
 use crate::settings::PasteMethod;
 
 /// What a paste (`clipboard::paste_with_values`) did with the text.
@@ -178,7 +179,53 @@ pub trait InputMethod: Send + Sync {
     /// field has selected, as typing does. `NotSelected` when the current
     /// source can't be read. Blocks for at most about two seconds; never
     /// call it on the main thread.
+    ///
+    /// Where the input method caught a key for it and still holds it
+    /// ([`Self::catch_keys`]), the text goes in with that key's release
+    /// and the key goes through right after it; where the text can't go in
+    /// there, the key goes nowhere; and where the hold ran out first, the
+    /// key went nowhere and the text goes in as without it.
     fn insert(&self, text: &str) -> Result<Inserted, InsertFailure>;
+
+    /// Stage 2 (`input_method_catch`): has the input method catch the next
+    /// press of one of `keys` in the text field it has and hold it for the
+    /// next [`Self::insert`], at most `hold_ms`; an empty list stops
+    /// catching. Nothing without a link. True where keys are armed while no
+    /// text field has the input method: the caller brings one back with
+    /// [`Self::keep_field`], off its thread (on the test stand a field went
+    /// a millisecond before the catch was armed, so no field's change came
+    /// after it).
+    fn catch_keys(&self, keys: &[CatchKey], hold_ms: u64) -> bool {
+        let _ = (keys, hold_ms);
+        false
+    }
+
+    /// Whether a text field has the input method now: only then does it see
+    /// the person's keys, and only then can it catch one.
+    fn has_field(&self) -> bool {
+        false
+    }
+
+    /// During a recording whose end keys the input method is armed for
+    /// ([`Self::catch_keys`]): no text field has it any more, so it would
+    /// see no end key. Brings the field of the application in front back to
+    /// it, once per armed catch: waits a moment for one to come by itself,
+    /// selects DanyWhere's source again where another one became current,
+    /// and takes the activation round where still none came. Blocks for up
+    /// to about two seconds; never call it on the main thread. Nothing
+    /// without a hold ([`Self::begin`]) or an armed catch.
+    fn keep_field(&self) {}
+
+    /// Tells `caught` of each key the input method caught, and `field` each
+    /// time a text field gets or loses the input method: on a thread of the
+    /// link, never under one of its locks. Set once, at startup.
+    fn when_keys_come(
+        &self,
+        caught: Box<dyn Fn(CatchKey) + Send + Sync>,
+        field: Box<dyn Fn() + Send + Sync>,
+    ) {
+        let _ = (caught, field);
+    }
 
     /// Ends one hold ([`Self::begin`]), whatever its operation's outcome.
     /// Only when the last hold ends: selects the remembered input source

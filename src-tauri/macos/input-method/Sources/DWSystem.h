@@ -14,9 +14,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// id; nil sets the most recently used ASCII-capable layout, which is what
 /// macOS uses without an override.
 - (BOOL)setKeyboardLayoutOverrideWithID:(nullable NSString *)sourceID reason:(NSString *_Nullable *_Nullable)reason;
+/// Bundle id of the application in front (NSWorkspace's
+/// frontmostApplication); nil when it can't be told.
+- (nullable NSString *)frontmostApplicationID;
 @end
 
-/// The real one, on Text Input Sources. Main thread only.
+/// The real one, on Text Input Sources and NSWorkspace. Main thread only.
 @interface DWSystemTIS : NSObject <DWSystem>
 @end
 

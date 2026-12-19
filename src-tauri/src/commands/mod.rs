@@ -227,6 +227,16 @@ pub fn skip_accessibility_permission(app: AppHandle) -> Vec<String> {
         "Continuing without Accessibility permission; reset bindings: {:?}",
         reset_bindings
     );
+    // DanyWhere: where the input source is added, the factory ends that
+    // press a key come back, off the main thread, which the question about
+    // the source may wait for.
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            crate::shortcut::input_method_keys::follow_input_method(&app, None)
+        });
+    }
     reset_bindings
 }
 

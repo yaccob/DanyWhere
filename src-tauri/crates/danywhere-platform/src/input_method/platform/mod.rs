@@ -95,6 +95,15 @@ fn app_input_method(
         Arc::new(CarbonInputSources::new(host)),
         link,
         Arc::new(MacHost),
-        Timeouts::default(),
+        Timeouts {
+            // Read only in a test build.
+            release_delay: danywhere_core::input_method_catch::test_release_delay(app_id, || {
+                std::env::var_os(danywhere_core::input_method_catch::TEST_RELEASE_DELAY_ENV)
+            }),
+            hold_ms: danywhere_core::input_method_catch::test_hold_ms(app_id, || {
+                std::env::var_os(danywhere_core::input_method_catch::TEST_HOLD_ENV)
+            }),
+            ..Timeouts::default()
+        },
     )
 }

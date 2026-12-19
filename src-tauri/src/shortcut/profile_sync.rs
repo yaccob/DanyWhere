@@ -451,7 +451,7 @@ impl Following {
 /// [`lies_on`].
 static FOLLOWING: Mutex<Following> = Mutex::new(Following::new());
 /// Whether a recording runs (its end shortcuts are wanted).
-static RECORDING: AtomicBool = AtomicBool::new(false);
+pub(super) static RECORDING: AtomicBool = AtomicBool::new(false);
 
 fn lock(following: &Mutex<Following>) -> std::sync::MutexGuard<'_, Following> {
     following
@@ -543,12 +543,10 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
     let front = frontmost.clone();
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
     let failures = table.sync(backend.as_ref(), || Target {
-        wanted: desired(
-            &now,
-            RECORDING.load(Ordering::SeqCst),
-            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
-            &kept_workflows(app),
-        ),
+        wanted: super::input_method_keys::wanted(app, &now, |recording| {
+            let service = danywhere_core::delivery::INSERT_SERVICE_AVAILABLE;
+            desired(&now, recording, service, &kept_workflows(app))
+        }),
         frozen: crate::app_dictation_keys::released_bindings(),
         label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
     });

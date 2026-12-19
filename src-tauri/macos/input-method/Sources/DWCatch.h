@@ -26,6 +26,11 @@ NSUInteger DWChordModifiers(NSUInteger modifierFlags);
 /// of the keys, not an auto-repeat, and a text field has the input method.
 /// A caught press disarms (one press per `catch`).
 - (BOOL)takeKeyCode:(uint16_t)code modifierFlags:(NSUInteger)flags isRepeat:(BOOL)isRepeat hasClient:(BOOL)hasClient;
+/// Called for every key-down before `takeKeyCode:…`. YES for an auto-repeat
+/// of the key caught last while it is still held: a held Enter repeats once
+/// it is let through, and each repeat would send another Enter. Any other
+/// key-down (a fresh press, another key's repeat) ends that.
+- (BOOL)swallowsRepeatOfCode:(uint16_t)code isRepeat:(BOOL)isRepeat;
 @end
 
 typedef NS_ENUM(NSInteger, DWHoldOutcome) {

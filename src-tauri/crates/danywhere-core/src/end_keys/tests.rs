@@ -1633,3 +1633,140 @@ fn a_profile_that_keeps_the_collected_context_home_keeps_that_when_the_defaults_
 }
 
 mod beginner;
+
+// --- without Accessibility, the factory ends that press a key follow
+// DanyWhere's input source (its input method lets their own key through,
+// `input_method_catch`) ---
+
+fn macos_factory(names: &FactoryEndNames) -> Vec<EndKey> {
+    variant_b_end_keys_on(KeyPlatform::Macos, names)
+}
+
+fn presses_no_key(ends: &[EndKey]) -> Vec<EndKey> {
+    ends.iter()
+        .filter(|end| {
+            crate::append_text::for_value(&end.append_text)
+                .keys
+                .is_empty()
+        })
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn without_the_input_source_the_factory_ends_that_press_a_key_go() {
+    let names = FactoryEndNames::for_locale("de");
+    let mut ends = macos_factory(&names);
+    assert!(follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut ends,
+        false,
+        &names
+    ));
+    assert_eq!(ends, presses_no_key(&macos_factory(&names)));
+    assert_eq!(ends.len(), 4);
+    // Gone already: nothing changes.
+    assert!(!follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut ends,
+        false,
+        &names
+    ));
+}
+
+#[test]
+fn with_the_input_source_the_factory_ends_stay() {
+    let names = FactoryEndNames::for_locale("de");
+    let mut ends = macos_factory(&names);
+    assert!(!follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut ends,
+        true,
+        &names
+    ));
+    assert_eq!(ends, macos_factory(&names));
+}
+
+#[test]
+fn the_input_source_added_later_brings_them_back_in_their_place() {
+    let names = FactoryEndNames::for_locale("de");
+    let mut ends = presses_no_key(&macos_factory(&names));
+    // The four that stayed keep the names they have, typed or not.
+    ends[2].name = "Absatz, meiner".into();
+    assert!(follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut ends,
+        true,
+        &names
+    ));
+    let mut expected = macos_factory(&names);
+    expected[2].name = "Absatz, meiner".into();
+    assert_eq!(ends, expected);
+    assert_eq!(
+        ends.iter().map(|end| end.id.as_str()).collect::<Vec<_>>(),
+        [
+            "direct_space",
+            "direct_no_space",
+            "direct_paragraph",
+            "direct_line",
+            "direct_enter",
+            "direct_shift_enter",
+        ]
+    );
+    // And removed again, they go again.
+    assert!(follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut ends,
+        false,
+        &names
+    ));
+    assert_eq!(ends.len(), 4);
+    assert_eq!(ends[2].name, "Absatz, meiner");
+}
+
+#[test]
+fn a_users_own_list_and_a_new_installations_never_follow() {
+    let names = FactoryEndNames::for_locale("en");
+    let mut own = presses_no_key(&macos_factory(&names));
+    own[0].append_text = "  ".into();
+    let before = own.clone();
+    assert!(!follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut own,
+        true,
+        &names
+    ));
+    assert_eq!(own, before);
+    let mut fewer = presses_no_key(&macos_factory(&names));
+    fewer.pop();
+    let before = fewer.clone();
+    assert!(!follow_input_method_on(
+        KeyPlatform::Macos,
+        &mut fewer,
+        true,
+        &names
+    ));
+    assert_eq!(fewer, before);
+    for added in [false, true] {
+        let mut new = factory_end_keys_on(KeyPlatform::Macos);
+        assert!(!follow_input_method_on(
+            KeyPlatform::Macos,
+            &mut new,
+            added,
+            &names
+        ));
+        assert_eq!(new, factory_end_keys_on(KeyPlatform::Macos));
+    }
+}
+
+#[test]
+fn elsewhere_no_factory_end_presses_a_key_and_nothing_follows() {
+    let names = FactoryEndNames::default();
+    for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
+        for added in [false, true] {
+            let mut ends = variant_b_end_keys_on(platform, &names);
+            assert!(!follow_input_method_on(platform, &mut ends, added, &names));
+            assert_eq!(ends, variant_b_end_keys_on(platform, &names));
+        }
+    }
+}

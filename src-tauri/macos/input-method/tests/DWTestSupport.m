@@ -193,6 +193,8 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
         _insertCalls++;
         if (self.failure) return self.failure;
         [_inserted addObject:[text copy]];
+        self.fieldLength += (NSInteger)text.length;
+        self.caretLocation += (NSInteger)text.length;
         return nil;
     }
 }
@@ -220,6 +222,10 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
 
 - (NSString *)currentInputSourceID {
     return self.current;
+}
+
+- (NSString *)frontmostApplicationID {
+    return self.front;
 }
 
 - (BOOL)selectInputSourceWithID:(NSString *)sourceID reason:(NSString **)reason {

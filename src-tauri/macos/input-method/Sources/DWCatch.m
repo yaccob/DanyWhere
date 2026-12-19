@@ -10,6 +10,9 @@ NSUInteger DWChordModifiers(NSUInteger modifierFlags) {
 
 @implementation DWCatchState {
     NSArray<DWKeyChord *> *_keys;
+    /// The key caught last, while its auto-repeats are swallowed.
+    uint16_t _caughtCode;
+    BOOL _repeating;
 }
 
 - (void)armWithID:(long long)catchID keys:(NSArray<DWKeyChord *> *)keys holdMs:(NSInteger)holdMs {
@@ -34,9 +37,17 @@ NSUInteger DWChordModifiers(NSUInteger modifierFlags) {
     for (DWKeyChord *key in _keys) {
         if (key.code == code && DWChordModifiers(key.mods) == mods) {
             [self disarm];
+            _caughtCode = code;
+            _repeating = YES;
             return YES;
         }
     }
+    return NO;
+}
+
+- (BOOL)swallowsRepeatOfCode:(uint16_t)code isRepeat:(BOOL)isRepeat {
+    if (_repeating && isRepeat && code == _caughtCode) return YES;
+    _repeating = NO;
     return NO;
 }
 

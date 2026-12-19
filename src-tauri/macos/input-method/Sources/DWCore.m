@@ -12,8 +12,35 @@ static NSString *Shown(NSString *bundleID) {
     return bundleID.length > 0 ? bundleID : @"?";
 }
 
+/// How long a text is and how many line breaks it holds, for the log; never
+/// the text.
+static NSString *Measured(NSString *text) {
+    NSUInteger breaks = 0;
+    for (NSUInteger i = 0; i < text.length; i++) {
+        if ([text characterAtIndex:i] == '\n') breaks++;
+    }
+    return [NSString stringWithFormat:@"%lu characters, %lu line break(s)", (unsigned long)text.length,
+                                      (unsigned long)breaks];
+}
+
 static double MillisecondsSince(CFAbsoluteTime start) {
     return (CFAbsoluteTimeGetCurrent() - start) * 1000.0;
+}
+
+/// How long after a held key went through a press of the same key counts as
+/// the key coming once more, for the log.
+static const double kOnceMoreMs = 1000.0;
+
+/// A wall-clock time with milliseconds, local, as the log's lines have it.
+static NSString *ClockTime(void) {
+    static NSDateFormatter *formatter;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        formatter = [[NSDateFormatter alloc] init];
+        formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+        formatter.dateFormat = @"HH:mm:ss.SSS";
+    });
+    return [formatter stringFromDate:[NSDate date]];
 }
 
 @implementation DWCore {
@@ -24,6 +51,17 @@ static double MillisecondsSince(CFAbsoluteTime start) {
     /// `clientWait`.
     DWIncoming *_pendingInsert;
     uint64_t _pendingGeneration;
+    /// The application `active` named for the current field, which its
+    /// `inactive` names again (a closed client may no longer say it).
+    NSString *_currentBundleID;
+    /// The fields activated and not yet deactivated or closed, in the
+    /// order of their activation.
+    NSMutableArray<id<DWTextClient>> *_fields;
+    /// The catch whose key went through last, its key and when, so that the
+    /// log tells a press of it that comes once more right after.
+    long long _wentThroughID;
+    uint16_t _wentThroughCode;
+    CFAbsoluteTime _wentThroughAt;
 }
 
 + (DWCore *)shared {
@@ -46,6 +84,7 @@ static double MillisecondsSince(CFAbsoluteTime start) {
         _catchState = [[DWCatchState alloc] init];
         _holdGate = [[DWHoldGate alloc] init];
         _clientWait = 0.5;
+        _fields = [NSMutableArray array];
         _quitHandler = ^{
             [[DWLog shared] flush];
             exit(0);
@@ -77,13 +116,46 @@ static double MillisecondsSince(CFAbsoluteTime start) {
 
 #pragma mark - Text fields
 
-- (void)clientActivated:(id<DWTextClient>)client {
-    _currentClient = client;
-    NSString *bundleID = client.clientBundleID ?: @"";
-    DWLogEvent(@"activate: %@", Shown(bundleID));
+/// `bundleID`, the application in front and the selected source, for the
+/// log: what tells apart why a field lost the input method.
+- (NSString *)describedField:(NSString *)bundleID {
+    return [NSString stringWithFormat:@"%@ (front %@, source %@)", Shown(bundleID),
+                                      Shown([_system frontmostApplicationID]), Shown([_system currentInputSourceID])];
+}
+
+/// The field the input method has: of the fields activated and not yet
+/// deactivated, the one activated last of the application in front. A field
+/// of an application behind it is never it (test stand, 2026-12-19: the
+/// Keyboard pane of System Settings, open behind TextEdit, was activated in
+/// the same instant as TextEdit's field, and took the dictation). Where the
+/// application in front can't be told, the one activated last.
+- (nullable id<DWTextClient>)fieldOfTheFront {
+    NSString *front = [_system frontmostApplicationID];
+    for (id<DWTextClient> client in _fields.reverseObjectEnumerator) {
+        if (front.length == 0 || [client.clientBundleID isEqualToString:front]) return client;
+    }
+    return nil;
+}
+
+/// Makes the field of the application in front the current one, and tells
+/// the app where that changed: `active` for a new one, `inactive` naming
+/// what the last `active` named where none is left. An `insert` waiting for
+/// a field goes into a new one.
+- (void)settleField {
+    id<DWTextClient> field = [self fieldOfTheFront];
+    if (field == _currentClient) return;
+    if (!field) {
+        NSString *bundleID = _currentBundleID ?: @"";
+        _currentClient = nil;
+        _currentBundleID = nil;
+        [_link send:[DWOutgoing inactiveWithClient:bundleID]];
+        return;
+    }
+    _currentClient = field;
+    NSString *bundleID = field.clientBundleID ?: @"";
+    _currentBundleID = bundleID;
     [_link send:[DWOutgoing activeWithClient:bundleID]];
     if (_layoutSource) [self applyLayout];
-    if (!_link.connected) [_link connect];
     DWIncoming *pending = _pendingInsert;
     if (pending) {
         _pendingInsert = nil;
@@ -91,15 +163,57 @@ static double MillisecondsSince(CFAbsoluteTime start) {
     }
 }
 
+- (void)clientActivated:(id<DWTextClient>)client {
+    NSString *bundleID = client.clientBundleID ?: @"";
+    DWLogEvent(@"activate: %@", [self describedField:bundleID]);
+    [_fields removeObjectIdenticalTo:client];
+    [_fields addObject:client];
+    if (client == _currentClient) {
+        // The same field again: told again, as each activate was.
+        [_link send:[DWOutgoing activeWithClient:bundleID]];
+        if (_layoutSource) [self applyLayout];
+    } else {
+        if ([self fieldOfTheFront] != client) {
+            DWLogEvent(@"activate: %@ isn't the application in front; not the field that has the input method",
+                       Shown(bundleID));
+        }
+        [self settleField];
+    }
+    if (!_link.connected) [_link connect];
+}
+
+/// IMK may activate the next field before it deactivates the one before,
+/// and the app knows a field by its application alone: a late `inactive`
+/// of another field tells nothing, since the field that has the input
+/// method stays.
 - (void)clientDeactivated:(id<DWTextClient>)client {
     NSString *bundleID = client.clientBundleID ?: @"";
-    DWLogEvent(@"deactivate: %@", Shown(bundleID));
-    [_link send:[DWOutgoing inactiveWithClient:bundleID]];
-    if (_currentClient == client) _currentClient = nil;
+    DWLogEvent(@"deactivate: %@", [self describedField:bundleID]);
+    if (client != _currentClient) {
+        DWLogEvent(@"deactivate: %@ isn't the field that has the input method; nothing told", Shown(bundleID));
+    }
+    [_fields removeObjectIdenticalTo:client];
+    [self settleField];
 }
 
 - (void)clientClosed:(id<DWTextClient>)client {
-    if (_currentClient == client) _currentClient = nil;
+    if ([_fields indexOfObjectIdenticalTo:client] == NSNotFound) return;
+    if (client == _currentClient) {
+        DWLogEvent(@"closed: %@, the field that had the input method", Shown(_currentBundleID));
+    }
+    [_fields removeObjectIdenticalTo:client];
+    [self settleField];
+}
+
+- (void)frontApplicationChanged {
+    DWLogEvent(@"front: %@ (source %@)", Shown([_system frontmostApplicationID]),
+               Shown([_system currentInputSourceID]));
+    [self settleField];
+}
+
+- (void)sourceChanged {
+    DWLogEvent(@"source: %@ (front %@)", Shown([_system currentInputSourceID]),
+               Shown([_system frontmostApplicationID]));
 }
 
 - (void)applyLayout {
@@ -156,7 +270,7 @@ static double MillisecondsSince(CFAbsoluteTime start) {
         [_link send:[DWOutgoing insertedFailedWithID:message.messageID reason:failure]];
         return;
     }
-    DWLogEvent(@"insert %lld into %@ ok (%.0f ms)", message.messageID, Shown(bundleID), ms);
+    DWLogEvent(@"insert %lld into %@ ok (%.0f ms, %@)", message.messageID, Shown(bundleID), ms, Measured(message.text));
     [_link send:[DWOutgoing insertedOKWithID:message.messageID client:bundleID]];
 }
 
@@ -204,7 +318,10 @@ static double MillisecondsSince(CFAbsoluteTime start) {
 - (void)link:(DWLink *)link didReceiveRelease:(DWIncoming *)message {
     // On the link's queue: the main thread may be waiting in handleKeyDown.
     if (![_holdGate releaseID:message.messageID text:message.text]) {
+        // Too late (the hold timed out and said so) or unknown: nothing is
+        // inserted, and the app inserts the text with `insert`.
         DWLogEvent(@"catch %lld: release dropped, no key is held for it (too late or unknown)", message.messageID);
+        [_link send:[DWOutgoing heldWithID:message.messageID outcome:DWHeldNotHeld client:nil reason:nil]];
     }
 }
 
@@ -245,34 +362,84 @@ static double MillisecondsSince(CFAbsoluteTime start) {
                 modifierFlags:(NSUInteger)flags
                      isRepeat:(BOOL)isRepeat
                        client:(id<DWTextClient>)client {
+    if ([_catchState swallowsRepeatOfCode:code isRepeat:isRepeat]) return YES;
+    if (!isRepeat && _wentThroughAt != 0 && code == _wentThroughCode) {
+        double since = MillisecondsSince(_wentThroughAt);
+        if (since < kOnceMoreMs) {
+            DWLogEvent(@"catch %lld: the key came once more, %.0f ms after handleEvent gave it back", _wentThroughID,
+                       since);
+        }
+        _wentThroughAt = 0;
+    }
     if (!_catchState.armed) return NO;
     long long catchID = _catchState.armedID;
     NSInteger holdMs = _catchState.holdMs;
     if (![_catchState takeKeyCode:code modifierFlags:flags isRepeat:isRepeat hasClient:client != nil]) return NO;
 
     NSString *bundleID = Shown(client.clientBundleID);
+    // Numbers only: whether the application went on with the key while it
+    // was held (the test stand saw its line break before the text).
+    NSInteger lengthBefore = client.fieldLength, caretBefore = client.caretLocation;
     [_holdGate beginForID:catchID];
     [_link send:[DWOutgoing caughtWithID:catchID code:code mods:DWChordModifiers(flags)]];
-    DWLogEvent(@"catch %lld: caught in %@, holding the key up to %ld ms", catchID, bundleID, (long)holdMs);
+    DWLogEvent(@"catch %lld: caught in %@, holding the key up to %ld ms (field length %ld, caret %ld)", catchID,
+               bundleID, (long)holdMs, (long)lengthBefore, (long)caretBefore);
 
     CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
     NSString *text = nil;
     DWHoldOutcome outcome = [_holdGate waitMilliseconds:holdMs text:&text];
     double waited = MillisecondsSince(start);
+    NSInteger lengthAfter = client.fieldLength, caretAfter = client.caretLocation;
+    if (lengthAfter == lengthBefore && caretAfter == caretBefore) {
+        DWLogEvent(@"catch %lld: the field didn't change while the key was held", catchID);
+    } else {
+        DWLogEvent(@"catch %lld: the field changed while the key was held (length %ld -> %ld, caret %ld -> %ld): %@ "
+                   @"went on without waiting for the input method",
+                   catchID, (long)lengthBefore, (long)lengthAfter, (long)caretBefore, (long)caretAfter, bundleID);
+    }
     if (outcome == DWHoldTimedOut) {
         DWLogEvent(@"catch %lld: timed out after %.0f ms, key swallowed (the text comes with insert)", catchID, waited);
-        return YES;
+        [_link send:[DWOutgoing heldWithID:catchID outcome:DWHeldTimedOut client:nil reason:nil]];
+        return [self giveBack:YES catchID:catchID code:code];
+    }
+    if (text.length == 0) {
+        // The app had disarmed when the press came: nothing to insert, and
+        // the key goes through as if nothing had been armed.
+        DWLogEvent(@"catch %lld: released after %.0f ms without a text; key goes through", catchID, waited);
+        [_link send:[DWOutgoing heldWithID:catchID outcome:DWHeldReleased client:client.clientBundleID reason:nil]];
+        return [self giveBack:NO catchID:catchID code:code];
     }
     CFAbsoluteTime insertStart = CFAbsoluteTimeGetCurrent();
     NSString *failure = [client insertText:text];
     if (failure) {
-        DWLogEvent(@"catch %lld: released after %.0f ms, insert into %@ failed: %@; key goes through", catchID, waited,
+        // The key without its text would send what the field holds without
+        // the dictation: it is swallowed, and the app goes on as after a
+        // failed `insert`.
+        DWLogEvent(@"catch %lld: released after %.0f ms, insert into %@ failed: %@; key swallowed", catchID, waited,
                    bundleID, failure);
-    } else {
-        DWLogEvent(@"catch %lld: released after %.0f ms, inserted into %@ (%.0f ms); key goes through", catchID, waited,
-                   bundleID, MillisecondsSince(insertStart));
+        [_link send:[DWOutgoing heldWithID:catchID outcome:DWHeldInsertFailed client:nil reason:failure]];
+        return [self giveBack:YES catchID:catchID code:code];
     }
-    return NO;
+    DWLogEvent(@"catch %lld: released after %.0f ms, inserted into %@ (%.0f ms, %@); key goes through", catchID,
+               waited, bundleID, MillisecondsSince(insertStart), Measured(text));
+    [_link send:[DWOutgoing heldWithID:catchID outcome:DWHeldReleased client:client.clientBundleID reason:nil]];
+    return [self giveBack:NO catchID:catchID code:code];
+}
+
+/// What handleEvent returns for a held key, logged with the moment it goes
+/// back to IMK; a key that goes through is remembered for a press of it
+/// that comes once more.
+- (BOOL)giveBack:(BOOL)swallowed catchID:(long long)catchID code:(uint16_t)code {
+    DWLogEvent(@"catch %lld: handleEvent %@ at %@", catchID,
+               swallowed ? @"swallowed the key (YES)" : @"gave the key back (NO)", ClockTime());
+    if (swallowed) {
+        _wentThroughAt = 0;
+    } else {
+        _wentThroughID = catchID;
+        _wentThroughCode = code;
+        _wentThroughAt = CFAbsoluteTimeGetCurrent();
+    }
+    return swallowed;
 }
 
 @end

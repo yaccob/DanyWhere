@@ -18,6 +18,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// Inserts at the insertion point, replacing what the field has selected,
 /// as typing does; nil on success, else DWReasonNoClient or DWReasonError.
 - (nullable NSString *)insertText:(NSString *)text;
+/// How many characters the field holds, and where its selection begins:
+/// numbers only, for the log (stage 2: did the application go on while a
+/// key was held?). -1 where the field doesn't say.
+@property (nonatomic, readonly) NSInteger fieldLength;
+@property (nonatomic, readonly) NSInteger caretLocation;
 @end
 
 @interface DWCore : NSObject <DWLinkDelegate>
@@ -31,7 +36,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, readonly, copy) NSString *inputSourceID;
 @property (nonatomic, readonly) DWLink *link;
-/// The text field of the last activateServer, until its deactivateServer.
+/// The text field that has the input method: of the fields activated and
+/// not yet deactivated, the one activated last of the application in front
+/// (any, where that can't be told).
 @property (nonatomic, readonly, nullable) id<DWTextClient> currentClient;
 /// From `layout`; nil = no override.
 @property (nonatomic, readonly, copy, nullable) NSString *layoutSource;
@@ -58,6 +65,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)clientDeactivated:(id<DWTextClient>)client;
 /// inputControllerWillClose: forget the client without a message.
 - (void)clientClosed:(id<DWTextClient>)client;
+/// NSWorkspace's application in front changed.
+- (void)frontApplicationChanged;
+/// The selected input source changed (kTISNotifySelectedKeyboardInputSourceChanged).
+- (void)sourceChanged;
 
 /// handleEvent:client: for a key-down. Returns what IMK should get: NO lets
 /// the key through, YES swallows it. Outside a stage-2 catch always NO.

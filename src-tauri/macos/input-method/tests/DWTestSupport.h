@@ -47,6 +47,10 @@ NSString *DWTestSocketPath(NSString *tag);
 @property (nonatomic, copy, nullable) NSString *clientBundleID;
 /// What insertText: returns (nil = success).
 @property (nonatomic, copy, nullable) NSString *failure;
+/// What the field says of itself (0 at first); a test changes them to play
+/// an application that went on while a key was held.
+@property (nonatomic) NSInteger fieldLength;
+@property (nonatomic) NSInteger caretLocation;
 @property (atomic, readonly) NSArray<NSString *> *inserted;
 @property (atomic, readonly) int insertCalls;
 @end
@@ -54,6 +58,8 @@ NSString *DWTestSocketPath(NSString *tag);
 /// Fake input sources: records what was selected and overridden.
 @interface DWFakeSystem : NSObject <DWSystem>
 @property (atomic, copy, nullable) NSString *current;
+/// The application in front; nil: can't be told.
+@property (atomic, copy, nullable) NSString *front;
 @property (atomic, readonly) NSArray<NSString *> *selected;
 /// Every override set; NSNull for "back to the default".
 @property (atomic, readonly) NSArray *overrides;

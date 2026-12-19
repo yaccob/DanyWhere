@@ -47,6 +47,27 @@
     }
 }
 
+- (NSInteger)fieldLength {
+    id<IMKTextInput> client = [self client];
+    if (!client) return -1;
+    @try {
+        return [client length];
+    } @catch (NSException *exception) {
+        return -1;
+    }
+}
+
+- (NSInteger)caretLocation {
+    id<IMKTextInput> client = [self client];
+    if (!client) return -1;
+    @try {
+        NSRange selected = [client selectedRange];
+        return selected.location == NSNotFound ? -1 : (NSInteger)selected.location;
+    } @catch (NSException *exception) {
+        return -1;
+    }
+}
+
 - (NSString *)insertText:(NSString *)text {
     id<IMKTextInput> client = [self client];
     if (!client) return DWReasonNoClient;

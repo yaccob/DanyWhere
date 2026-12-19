@@ -1,5 +1,6 @@
 #import "DWSystem.h"
 
+#import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 
 /// The input source with that id: enabled ones first, then every installed
@@ -58,6 +59,10 @@ static TISInputSourceRef CopySource(NSString *sourceID) {
         return NO;
     }
     return YES;
+}
+
+- (NSString *)frontmostApplicationID {
+    return [NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier copy];
 }
 
 @end
