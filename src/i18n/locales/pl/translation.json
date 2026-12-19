@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} wskazuje prompt, którego już nie ma; dyktando jest przetwarzane końcowo bez niego.",
         "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
         "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
+        "instruction-as-dictation": "{{keys}} rozpoczyna polecenie głosowe, ale ten profil nigdy nie wykonuje przetwarzania końcowego: nagrywa zwykłe dyktowanie.",
         "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne."
       }
     }

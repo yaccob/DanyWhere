@@ -969,6 +969,32 @@ pub fn begin_instruction(
     cut
 }
 
+/// DanyWhere: the recording that just started under `binding_id` is the
+/// spoken instruction from its first moment (a workflow's exit at rest
+/// that takes A8, `dictation_flow::instruction::begin_from_rest`).
+/// `settings` are the dictation's now (`app_profiles::CurrentDictation`),
+/// `pieces` the rule of the exit that started it
+/// (`workflow::decide::pieces_at_instruction_start`).
+/// `false`: an instruction waits for this recording already.
+pub fn begin_from_rest(
+    app: &tauri::AppHandle,
+    settings: AppSettings,
+    binding_id: &str,
+    pieces: &danywhere_core::workflow::Pieces,
+) -> bool {
+    let ports = AppPorts::for_recording(app, settings.clone());
+    let values = ProfileValues::from_settings(&settings);
+    instruction::begin_from_rest(
+        &ports,
+        super::dictation_state(app).instruction(),
+        instruction::FromRest {
+            session: crate::actions::current_recording_session(app),
+            binding_id,
+            goes: instruction::goes_from_rest(&values, pieces),
+        },
+    )
+}
+
 /// The app's notices and overlay as a dictation's end reaches them
 /// (`overlay_turn`).
 struct AppVoice<'a>(&'a AppHandle);

@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} indica un prompt che non esiste più; la dettatura viene post-elaborata senza.",
         "not-on-this-system": "{{keys}} non è registrata su questo computer.",
         "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
+        "instruction-as-dictation": "{{keys}} avvia un'istruzione parlata, ma questo profilo non fa mai la post-elaborazione: registra una normale dettatura.",
         "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto."
       }
     }

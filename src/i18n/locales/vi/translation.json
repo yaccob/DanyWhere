@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} nêu một prompt không còn nữa; lần đọc chính tả được xử lý sau mà không có nó.",
         "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
         "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
+        "instruction-as-dictation": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng hồ sơ này không bao giờ hậu xử lý: nó ghi một bản đọc chính tả thông thường.",
         "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung."
       }
     }

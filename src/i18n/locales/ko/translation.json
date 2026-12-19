@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}}이(가) 더 이상 없는 프롬프트를 가리킵니다. 받아쓰기는 그것 없이 후처리됩니다.",
         "not-on-this-system": "{{keys}}은(는) 이 컴퓨터에 등록되어 있지 않습니다.",
         "insert-before-post-process": "{{keys}}은(는) 후처리하기 전에 텍스트를 삽입합니다.",
+        "instruction-as-dictation": "{{keys}}은(는) 음성 지시를 시작하지만 이 프로필은 후처리를 하지 않으므로 일반 받아쓰기로 녹음합니다.",
         "pieces-in-part": "조각 규칙이 일부만 설정되어 있습니다. 나머지는 기본 규칙이 채웁니다."
       }
     }

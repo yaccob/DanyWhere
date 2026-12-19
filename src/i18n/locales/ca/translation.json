@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
+        "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
         "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta."
       }
     }

@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
+        "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
         "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten."
       }
     }

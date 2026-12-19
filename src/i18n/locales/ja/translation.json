@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} は存在しないプロンプトを指しています。音声入力はそれなしで後処理されます。",
         "not-on-this-system": "{{keys}} はこの PC に登録されていません。",
         "insert-before-post-process": "{{keys}} は後処理の前にテキストを挿入します。",
+        "instruction-as-dictation": "{{keys}} は音声指示を開始しますが、このプロファイルは後処理を行いません。通常の音声入力として録音します。",
         "pieces-in-part": "ピースのルールは一部しか設定されていません。残りは初期設定で補われます。"
       }
     }

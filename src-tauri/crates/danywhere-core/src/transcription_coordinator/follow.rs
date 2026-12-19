@@ -68,6 +68,9 @@ const BEFORE_FIRST: Duration = Duration::from_secs(3600);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Done {
     Start(String),
+    /// A recording started as the spoken instruction from its first
+    /// moment (A8 at rest).
+    StartInstruction(String),
     Secret(String),
     Reveal,
     Discard,
@@ -207,7 +210,10 @@ impl Follow {
             Ok(decided) => {
                 for done in decided.into_iter().filter_map(done_of) {
                     let done = self.as_begun(&kept, done);
-                    if matches!(done, Done::Start(_) | Done::Secret(_)) {
+                    if matches!(
+                        done,
+                        Done::Start(_) | Done::Secret(_) | Done::StartInstruction(_)
+                    ) {
                         self.began = Some(kept.clone());
                     }
                     self.decided.push(done);
@@ -295,6 +301,33 @@ impl Follow {
             Done::Secret(id) if secretly => Some(id.clone()),
             _ => None,
         })
+    }
+
+    /// The binding a press at rest starts the spoken instruction under, as
+    /// the run decided it (A8 at rest); nothing where it decided none or
+    /// doesn't rule.
+    pub(super) fn starts_instruction(&self) -> Option<String> {
+        self.ruling()?.iter().find_map(|done| match done {
+            Done::StartInstruction(id) => Some(id.clone()),
+            _ => None,
+        })
+    }
+
+    /// Whether `binding_id` is one an exit at rest of the workflow followed
+    /// starts the spoken instruction under (A8 at rest): a press of it
+    /// remembered while a dictation was at work starts the instruction.
+    pub(super) fn instruction_binding(&self, binding_id: &str) -> bool {
+        let Some(kept) = self.kept.as_ref() else {
+            return false;
+        };
+        kept.made
+            .workflow
+            .exits_from(REST)
+            .filter_map(|exit| crate::workflow::decide::of_exit(&kept.made, exit).ok())
+            .flatten()
+            .any(|decision| {
+                matches!(decision, Decision::StartInstruction { binding_id: of } if of == binding_id)
+            })
     }
 
     /// A combination went down.
@@ -412,6 +445,9 @@ impl Follow {
     pub(super) fn saw(&mut self, effect: &Effect) {
         let done = match effect {
             Effect::Start { binding_id, .. } => Done::Start(binding_id.clone()),
+            Effect::StartInstruction { binding_id, .. } => {
+                Done::StartInstruction(binding_id.clone())
+            }
             Effect::StartSecret { binding_id, .. } => Done::Secret(binding_id.clone()),
             Effect::Reveal { .. } => Done::Reveal,
             Effect::Discard { .. } | Effect::DiscardSecret { .. } => Done::Discard,
@@ -483,6 +519,7 @@ fn done_of(decision: Decision) -> Option<Done> {
         Decision::Discard => Done::Discard,
         Decision::Instruction { id } => Done::Instruction(id),
         Decision::Stop(end) => Done::Stop(end),
+        Decision::StartInstruction { binding_id } => Done::StartInstruction(binding_id),
         Decision::PassKey(_) => return None,
     })
 }

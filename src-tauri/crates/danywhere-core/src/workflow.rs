@@ -75,6 +75,12 @@
 //! the log (the coordinator still decides by its own rules, which the proof
 //! holds alike, at every key of every sequence).
 //!
+//! An exit at rest whose steps begin with A8 starts the recording as the
+//! spoken instruction from its first moment ([`decide::Decision::StartInstruction`]),
+//! nothing dictated before it; the coordinator and the dictation's flow
+//! carry it out. The lists never make one: only a workflow built otherwise
+//! has it.
+//!
 //! What is here, and nothing uses yet:
 //! - the types and their file form ([`Workflow`]), which keeps every field
 //!   it doesn't know, so a newer app's workflow survives an older one, and

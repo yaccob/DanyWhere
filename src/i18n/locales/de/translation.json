@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} nennt einen Prompt, den es nicht mehr gibt; das Diktat wird ohne ihn nachbearbeitet.",
         "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
         "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
+        "instruction-as-dictation": "{{keys}} startet eine gesprochene Anweisung, aber dieses Profil bearbeitet nie nach: Es nimmt ein gewöhnliches Diktat auf.",
         "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen."
       }
     }

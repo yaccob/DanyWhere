@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} uvádí prompt, který už neexistuje; diktát se následně zpracuje bez něj.",
         "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
+        "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
         "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární."
       }
     }

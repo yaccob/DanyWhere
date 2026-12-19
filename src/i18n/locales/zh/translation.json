@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} 指向一个已不存在的提示词；听写将不使用它进行后处理。",
         "not-on-this-system": "{{keys}} 未在这台电脑上注册。",
         "insert-before-post-process": "{{keys}} 会在后处理之前插入文本。",
+        "instruction-as-dictation": "{{keys}} 开始一条口述指令，但此配置文件从不进行后处理：它会录制一段普通的听写。",
         "pieces-in-part": "片段规则只设置了一部分；其余由出厂规则补全。"
       }
     }

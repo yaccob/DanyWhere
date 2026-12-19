@@ -212,6 +212,19 @@ impl DictationSnapshot {
             ..self
         }
     }
+
+    /// DanyWhere: the snapshot of a dictation whose recording was the
+    /// spoken instruction from its first moment
+    /// (`dictation_flow::instruction::begin_from_rest`): as
+    /// [`with_spoken_instruction`](Self::with_spoken_instruction), without
+    /// earlier dictations, which never go along with an instruction alone,
+    /// and without the live text, which ended at its start.
+    pub fn with_instruction_from_rest(self) -> Self {
+        Self {
+            with_context: false,
+            ..self.with_spoken_instruction(false)
+        }
+    }
 }
 
 /// DanyWhere: whether a dictation with `values`, those of the profile it

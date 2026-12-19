@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
+        "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
         "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste."
       }
     }

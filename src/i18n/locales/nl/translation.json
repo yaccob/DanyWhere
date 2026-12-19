@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} noemt een prompt die er niet meer is; het dictaat wordt zonder naverwerkt.",
         "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
+        "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
         "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan."
       }
     }

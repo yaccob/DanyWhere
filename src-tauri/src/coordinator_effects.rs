@@ -407,6 +407,33 @@ impl EffectRunner for AppEffects {
         )
     }
 
+    /// DanyWhere: a workflow's exit at rest that starts the spoken
+    /// instruction (A8): a start as every start, its microphone, sound and
+    /// profile, whose recording is the instruction from its first moment.
+    fn start_instruction(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        if !self.start(binding_id, hotkey) {
+            return false;
+        }
+        let settings = crate::settings_store::get_settings(&self.app);
+        let dictation = self
+            .app
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
+            .settings(&settings);
+        // What becomes of the pieces is the rule of the exit at rest that
+        // started it, in the workflow the keys followed at its press.
+        let kept = self
+            .keys_now
+            .as_ref()
+            .map(|(_, kept)| Arc::clone(kept))
+            .unwrap_or_else(|| self.read_keys_now().1);
+        let pieces =
+            danywhere_core::workflow::decide::pieces_at_instruction_start(&kept.made, binding_id);
+        crate::app_ports::dictation_flow::begin_from_rest(
+            &self.app, dictation, binding_id, &pieces,
+        );
+        true
+    }
+
     /// DanyWhere: the instruction key's release still reaches the dictation
     /// where the application in front changes to a profile in which it means
     /// nothing (A239, 4).

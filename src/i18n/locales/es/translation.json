@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} nombra un prompt que ya no existe; el dictado se postprocesa sin él.",
         "not-on-this-system": "{{keys}} no está registrada en este equipo.",
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
+        "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
         "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto."
       }
     }

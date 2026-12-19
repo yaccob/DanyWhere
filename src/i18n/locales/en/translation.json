@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} names a prompt that's no longer there; the dictation post-processes without it.",
         "not-on-this-system": "{{keys}} isn't registered on this computer.",
         "insert-before-post-process": "{{keys}} inserts the text before it is post-processed.",
+        "instruction-as-dictation": "{{keys}} starts a spoken instruction, but this profile never post-processes: it records an ordinary dictation.",
         "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest."
       }
     }

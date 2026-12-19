@@ -11,9 +11,17 @@
 //! An exit whose steps start, cut or end a recording and that stands for
 //! no entry can't be carried out: [`Unnamed`] names it. A workflow made of
 //! lists has none (`workflow/tests/decide.rs`).
+//!
+//! An exit at rest whose steps begin with A8 starts the recording as the
+//! spoken instruction from its first moment ([`Decision::StartInstruction`]):
+//! under the binding it stands for, or, where it stands for none, under a
+//! binding named after it ([`binding_of_exit`]). The exit that ends such a
+//! recording ends it as the end it stands for, as every end does; one that
+//! stands for none is [`Unnamed`] until an end can be read from an exit's
+//! steps alone.
 
 use super::from_lists::{Made, Origin};
-use super::model::{Action, Exit, REST};
+use super::model::{Action, Exit, Pieces, REST};
 use crate::end_keys::EndChoice;
 
 /// One thing to carry out, in the order of the exits and their steps.
@@ -36,6 +44,33 @@ pub enum Decision {
     Instruction { id: String },
     /// The recording ends as this choice does.
     Stop(EndChoice),
+    /// A recording begins under this binding as a spoken instruction from
+    /// its first moment: nothing is dictated before it (A8 at rest).
+    StartInstruction { binding_id: String },
+}
+
+/// The binding a recording runs under that an exit at rest starts without
+/// standing for an entry of the lists: named after the exit.
+pub fn binding_of_exit(exit_id: &str) -> String {
+    format!("workflow:{exit_id}")
+}
+
+/// What becomes of the pieces for a spoken instruction from rest that
+/// started under `binding_id` in `made`'s workflow: the rule of the exit at
+/// rest that starts it (the workflow's defaults with the exit's own changes
+/// laid over them), the workflow's defaults where no such exit is found.
+pub fn pieces_at_instruction_start(made: &Made, binding_id: &str) -> Pieces {
+    made.workflow
+        .exits
+        .iter()
+        .find(|exit| {
+            matches!(
+                of_exit(made, exit).as_deref(),
+                Ok([Decision::StartInstruction { binding_id: of }, ..]) if of == binding_id
+            )
+        })
+        .map(|exit| made.workflow.pieces_of(exit))
+        .unwrap_or_else(|| made.workflow.default_pieces())
 }
 
 /// An exit whose steps need an entry of the lists and that stands for none.
@@ -79,6 +114,16 @@ pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
             Action::PassKey => {
                 decisions.push(Decision::PassKey(step.key.clone().unwrap_or_default()))
             }
+            // A8 at rest: the recording is the spoken instruction from its
+            // first moment, under the binding the exit stands for, or one
+            // named after the exit where it stands for none.
+            Action::StartInstruction if exit.from == REST && decisions.is_empty() => decisions
+                .push(Decision::StartInstruction {
+                    binding_id: match origin {
+                        Some(Origin::Starts { binding_id }) => binding_id.clone(),
+                        _ => binding_of_exit(&exit.id),
+                    },
+                }),
             Action::StartInstruction => match origin {
                 Some(Origin::Instructs { id }) => {
                     decisions.push(Decision::Instruction { id: id.clone() })

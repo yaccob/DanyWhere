@@ -45,6 +45,10 @@ mod own_sound_flow;
 #[path = "start_sound_time_flow.rs"]
 mod start_sound_time_flow;
 
+// DanyWhere: a spoken instruction started at rest, nothing dictated before.
+#[path = "instruction_from_rest_flow.rs"]
+mod instruction_from_rest_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.

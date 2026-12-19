@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
+        "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
         "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar."
       }
     }

@@ -1305,10 +1305,11 @@ pub fn stop_transcription(
         // asked with at a change of profile.
         let snapshot =
             take_dictation_snapshot(app, &stored, end, binding_id, settled.transcription_differs);
-        let snapshot = match &instruction {
-            Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
-            None => snapshot,
-        };
+        // DanyWhere: with its spoken instruction, after a cut or from rest;
+        // one from rest in a profile that never post-processes is an
+        // ordinary dictation (`dictation_flow::instruction::at_the_end`).
+        let (snapshot, instruction) =
+            danywhere_core::dictation_flow::instruction::at_the_end(snapshot, instruction);
 
         // DanyWhere: the rest of the dictation goes through its ports
         // (`dictation_flow`): what shows and sounds now that the recording

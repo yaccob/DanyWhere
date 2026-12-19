@@ -2809,6 +2809,7 @@
         "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
+        "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascapemrosesan: ia merekam dikte biasa.",
         "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya."
       }
     }
