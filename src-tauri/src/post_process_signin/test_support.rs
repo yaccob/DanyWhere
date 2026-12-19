@@ -16,7 +16,6 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 pub(super) const STORED_MODELS: &str = include_str!("testdata/openrouter_models.json");
@@ -154,58 +153,31 @@ pub(super) struct Seen {
 pub(super) type Handler = Arc<dyn Fn(&Seen) -> (String, String) + Send + Sync>;
 
 /// Answers every request with what `handler` says (status, which may
-/// carry header lines after it, and body), and keeps the requests.
+/// carry header lines after it, and body), and keeps the requests
+/// (`llm_test_server::http_server_answering`: only a request below its own
+/// path, each connection on a thread of its own). A request's line names
+/// its target below that path.
 pub(super) async fn serve(handler: Handler) -> (String, Arc<Mutex<Vec<Seen>>>) {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let kept = seen.clone();
-    tokio::spawn(async move {
-        loop {
-            let Ok((mut stream, _)) = listener.accept().await else {
-                return;
-            };
-            let mut request = Vec::new();
-            let mut buffer = [0_u8; 8192];
-            let mut got = None;
-            loop {
-                let n = stream.read(&mut buffer).await.unwrap_or(0);
-                if n == 0 {
-                    break;
-                }
-                request.extend_from_slice(&buffer[..n]);
-                let text = String::from_utf8_lossy(&request).to_string();
-                if let Some(end) = text.find("\r\n\r\n") {
-                    let length = text[..end]
-                        .lines()
-                        .find_map(|line| {
-                            line.to_ascii_lowercase()
-                                .strip_prefix("content-length:")
-                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
-                    if request.len() >= end + 4 + length {
-                        let first = text.lines().next().unwrap_or("");
-                        let line = first.rsplit_once(' ').map_or(first, |(l, _)| l);
-                        got = Some(Seen {
-                            line: line.to_string(),
-                            body: text[end + 4..].to_string(),
-                        });
-                        break;
-                    }
-                }
-            }
-            let Some(seen) = got else { continue };
-            kept.lock().unwrap().push(seen.clone());
-            let (status, body) = handler(&seen);
-            let response = format!(
-                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            let _ = stream.write_all(response.as_bytes()).await;
-        }
+    let url = danywhere_core::llm_test_server::http_server_answering(move |request| {
+        let line = request.line();
+        let seen = Seen {
+            line: line
+                .rsplit_once(' ')
+                .map_or(line.as_str(), |(l, _)| l)
+                .to_string(),
+            body: request.body.clone(),
+        };
+        kept.lock().unwrap().push(seen.clone());
+        let (status, body) = handler(&seen);
+        Some(danywhere_core::llm_test_server::Reply::whole(
+            status,
+            "application/json",
+            &body,
+        ))
     });
-    (format!("http://{address}"), seen)
+    (url, seen)
 }
 
 pub(super) fn lines(seen: &Arc<Mutex<Vec<Seen>>>) -> Vec<String> {

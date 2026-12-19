@@ -448,23 +448,15 @@ mod tests {
     use super::body::ANTHROPIC_MAX_TOKENS_WITH_EFFORT;
     use super::testing::{anthropic_format_provider, effort, provider, serve_one_response};
     use super::*;
+    use danywhere_core::llm_test_server::{http_server, http_server_calling, Reply};
     use danywhere_core::post_process_effort::rejected_efforts;
     use std::sync::Mutex;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[tokio::test]
     async fn the_model_list_request_gives_up_at_the_given_time_limit() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let (_hold, release) = tokio::sync::oneshot::channel::<()>();
-        tokio::spawn(async move {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let mut request = [0_u8; 2048];
-            let _ = stream.read(&mut request).await;
-            // Keep the connection open without a reply.
-            let _ = release.await;
-        });
-        let provider = provider("custom", &format!("http://{address}"));
+        // Keeps the connection open without a reply, far past the limit.
+        let (url, _requests) = http_server(vec![Reply::silent_for(Duration::from_secs(30))]);
+        let provider = provider("custom", &url);
 
         let started = std::time::Instant::now();
         let result = tokio::time::timeout(
@@ -538,7 +530,7 @@ mod tests {
     /// client gives for an answer `status` with `body`
     /// (`post_process_failure`), sent with `api_key`.
     async fn reason_for_answer(
-        status: &str,
+        status: &'static str,
         body: &str,
         api_key: &str,
     ) -> danywhere_core::post_process_failure::FailureReason {
@@ -694,51 +686,23 @@ mod tests {
     // ---- DanyWhere: the effort (`post_process_effort`) ------------------
 
     /// Answers one request per entry of `responses`, in turn, and keeps the
-    /// JSON bodies of the requests.
+    /// JSON bodies of the requests (`llm_test_server::http_server`: only a
+    /// request below its own path, each connection on a thread of its own).
+    /// A body is kept before its answer goes out.
     async fn serve_in_turn(
         responses: Vec<(&'static str, &'static str)>,
     ) -> (String, std::sync::Arc<Mutex<Vec<Value>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
         let bodies = std::sync::Arc::new(Mutex::new(Vec::new()));
         let kept = bodies.clone();
-        tokio::spawn(async move {
-            for (status, body) in responses {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            let json =
-                                serde_json::from_str(&text[end + 4..]).unwrap_or(Value::Null);
-                            kept.lock().unwrap().push(json);
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                stream.write_all(response.as_bytes()).await.unwrap();
-            }
+        let replies = responses
+            .into_iter()
+            .map(|(status, body)| Reply::whole(status, "application/json", body))
+            .collect();
+        let url = http_server_calling(replies, move |request| {
+            let json = serde_json::from_str(&request.body).unwrap_or(Value::Null);
+            kept.lock().unwrap().push(json);
         });
-        (format!("http://{address}"), bodies)
+        (url, bodies)
     }
 
     const CHAT_OK: &str =
@@ -1104,44 +1068,17 @@ mod tests {
 
     // ---- DanyWhere: the warm-up of a model on this computer ----------------
 
-    /// Answers one request with 200 and hands back what was sent.
+    /// Answers one request with 200 and hands back what was sent, its head
+    /// and its body (`llm_test_server::http_server`).
     async fn capture_one_request() -> (String, tokio::task::JoinHandle<String>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let handle = tokio::spawn(async move {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let mut received = Vec::new();
-            let mut buffer = [0_u8; 4096];
-            loop {
-                let read = stream.read(&mut buffer).await.unwrap();
-                received.extend_from_slice(&buffer[..read]);
-                let text = String::from_utf8_lossy(&received).to_string();
-                if let Some(head_end) = text.find("\r\n\r\n") {
-                    let length = text[..head_end]
-                        .lines()
-                        .find_map(|line| {
-                            line.to_ascii_lowercase()
-                                .strip_prefix("content-length:")
-                                .map(|value| value.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
-                    if received.len() >= head_end + 4 + length || read == 0 {
-                        break;
-                    }
-                }
-                if read == 0 {
-                    break;
-                }
-            }
-            let body = "{}";
-            let response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            stream.write_all(response.as_bytes()).await.unwrap();
-            String::from_utf8_lossy(&received).to_string()
+        let (url, requests) = http_server(vec![Reply::whole("200 OK", "application/json", "{}")]);
+        let handle = tokio::task::spawn_blocking(move || {
+            let request = requests
+                .recv_timeout(Duration::from_secs(30))
+                .expect("a request");
+            format!("{}\r\n\r\n{}", request.head, request.body)
         });
-        (format!("http://{address}/v1"), handle)
+        (format!("{url}/v1"), handle)
     }
 
     #[tokio::test]

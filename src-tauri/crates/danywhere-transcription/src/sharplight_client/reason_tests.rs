@@ -995,17 +995,36 @@ fn an_ask_ends_in_its_time_and_lets_a_tokens_renewal_finish() {
 
 /// A server whose first connection answers the model list and the map, stays
 /// open and ends at the next request without an answer, as a connection does
-/// that died while the computer slept. Every later connection answers.
+/// that died while the computer slept. Every later connection answers. It
+/// keeps its connections open, which `llm_test_server::http_server` doesn't,
+/// but keeps that server's rules: only a connection whose request lies below
+/// the server's own path counts and is answered, so another test's stray
+/// request is neither its first connection nor answered, and each connection
+/// is read on a thread of its own with a time limit.
 fn server_whose_first_connection_dies() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
     use std::io::{Read, Write};
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}/v1", listener.local_addr().unwrap());
+    let path = format!(
+        "/test-server-{}-dies-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    );
+    let base = format!("http://{}{path}/v1", listener.local_addr().unwrap());
     let connections = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = Arc::clone(&connections);
     std::thread::spawn(move || {
         for mut stream in listener.incoming().flatten() {
-            let first = counted.fetch_add(1, Ordering::SeqCst) == 0;
+            let counted = Arc::clone(&counted);
+            let path = path.clone();
             std::thread::spawn(move || {
+                if stream
+                    .set_read_timeout(Some(std::time::Duration::from_secs(60)))
+                    .is_err()
+                {
+                    return;
+                }
+                let mut first = None;
                 let mut answered = 0;
                 let mut head = Vec::new();
                 let mut buffer = [0u8; 4096];
@@ -1017,10 +1036,21 @@ fn server_whose_first_connection_dies() -> (String, Arc<std::sync::atomic::Atomi
                     if !head.windows(4).any(|window| window == b"\r\n\r\n") {
                         continue;
                     }
+                    let line = String::from_utf8_lossy(&head)
+                        .lines()
+                        .next()
+                        .unwrap_or_default()
+                        .to_string();
+                    let target = line.split(' ').nth(1).unwrap_or_default();
+                    if !target.starts_with(&format!("{path}/")) {
+                        return;
+                    }
+                    let first =
+                        *first.get_or_insert_with(|| counted.fetch_add(1, Ordering::SeqCst) == 0);
                     if first && answered == 2 {
                         return;
                     }
-                    let body = if head.starts_with(b"GET /v1/models") {
+                    let body = if line.starts_with(&format!("GET {path}/v1/models")) {
                         MODELS
                     } else {
                         MAP

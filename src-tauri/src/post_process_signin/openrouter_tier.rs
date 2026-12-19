@@ -428,13 +428,13 @@ fn unix_now() -> i64 {
 mod tests {
     use super::*;
     use crate::post_process_signin::sign_ins;
+    use danywhere_core::llm_test_server::{http_server_answering, Reply};
     use danywhere_core::post_process_setup::OpenRouterConnection;
     use danywhere_core::profile_layers;
     use danywhere_core::profile_layers::Scope;
     use danywhere_core::settings::get_default_settings;
     use serde_json::{json, Value};
     use std::sync::atomic::AtomicUsize;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const KEY: &str = "sk-or-v1-key-for-the-tier-test";
     const FREE: [&str; 2] = [
@@ -511,54 +511,27 @@ mod tests {
     type Handler = Arc<dyn Fn(&str) -> (String, String) + Send + Sync>;
 
     /// Answers every request by its request line with what `handler` says
-    /// (status and body), and keeps the requests.
+    /// (status and body), and keeps the requests
+    /// (`llm_test_server::http_server_answering`: only a request below its
+    /// own path, each connection on a thread of its own). A request's line
+    /// names its target below that path.
     async fn serve(handler: Handler) -> (String, Arc<Mutex<Vec<Seen>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
         let seen = Arc::new(Mutex::new(Vec::new()));
         let kept = seen.clone();
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                let mut head = None;
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        head = Some(text[..end].to_string());
-                        break;
-                    }
-                }
-                let Some(head) = head else { continue };
-                let first = head.lines().next().unwrap_or("");
-                let line = first.rsplit_once(' ').map_or(first, |(l, _)| l).to_string();
-                let authorization = head.lines().find_map(|header| {
-                    let (name, value) = header.split_once(':')?;
-                    name.trim()
-                        .eq_ignore_ascii_case("authorization")
-                        .then(|| value.trim().to_string())
-                });
-                kept.lock().unwrap().push(Seen {
-                    line: line.clone(),
-                    authorization,
-                });
-                let (status, body) = handler(&line);
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes()).await;
-            }
+        let url = http_server_answering(move |request| {
+            let full = request.line();
+            let line = full
+                .rsplit_once(' ')
+                .map_or(full.as_str(), |(l, _)| l)
+                .to_string();
+            kept.lock().unwrap().push(Seen {
+                line: line.clone(),
+                authorization: request.header("authorization"),
+            });
+            let (status, body) = handler(&line);
+            Some(Reply::whole(status, "application/json", &body))
         });
-        (format!("http://{address}"), seen)
+        (url, seen)
     }
 
     /// The key info as `key_body` says.
@@ -816,14 +789,7 @@ mod tests {
     #[tokio::test]
     async fn the_check_gives_up_at_its_own_short_timeout() {
         // Accepts and never answers.
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let site = format!("http://{}", listener.local_addr().unwrap());
-        let held = tokio::spawn(async move {
-            let mut open = Vec::new();
-            while let Ok((stream, _)) = listener.accept().await {
-                open.push(stream);
-            }
-        });
+        let site = http_server_answering(|_| Some(Reply::silent_for(Duration::from_secs(30))));
         let settings = with_defaults(&signed_in(true));
         let started = Instant::now();
         let found = check_tier(
@@ -840,7 +806,6 @@ mod tests {
         let error = found.expect_err("gives up");
         assert!(error.contains("timeout"), "{error}");
         assert!(!error.contains(KEY), "{error}");
-        held.abort();
     }
 
     // --- the daily limit -------------------------------------------------------

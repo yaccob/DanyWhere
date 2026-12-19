@@ -1020,53 +1020,27 @@ fn three_pieces_dont_hold_up_the_end_of_a_dictation() {
 
 /// A provider that answers [`POLISHED`] to one request only once the test
 /// lets it: the request's body comes at once, the answer when `release`
-/// gets a word. Returns its URL, the body and the release.
+/// gets a word. Returns its URL, the body and the release
+/// (`llm_test_server::http_server`: only a request below its own path).
 fn held_llm_server() -> (
     String,
     std::sync::mpsc::Receiver<serde_json::Value>,
     std::sync::mpsc::Sender<()>,
 ) {
-    use std::io::{Read, Write};
-
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
     let (bodies, body) = std::sync::mpsc::channel();
     let (release, released) = std::sync::mpsc::channel::<()>();
-    std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut request = Vec::new();
-        let mut buffer = [0; 8192];
-        loop {
-            let n = stream.read(&mut buffer).unwrap_or(0);
-            if n == 0 {
-                break;
-            }
-            request.extend_from_slice(&buffer[..n]);
-            let text = String::from_utf8_lossy(&request).to_string();
-            let Some(end) = text.find("\r\n\r\n") else {
-                continue;
-            };
-            let length = text[..end]
-                .lines()
-                .find_map(|line| {
-                    line.to_ascii_lowercase()
-                        .strip_prefix("content-length:")
-                        .and_then(|n| n.trim().parse::<usize>().ok())
-                })
-                .unwrap_or(0);
-            if request.len() >= end + 4 + length {
-                let _ = bodies.send(serde_json::from_str(&text[end + 4..]).unwrap_or_default());
-                break;
-            }
-        }
-        let _ = released.recv_timeout(LONG);
-        let response = format!(
-            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{POLISHED}",
-            POLISHED.len()
-        );
-        let _ = stream.write_all(response.as_bytes());
-    });
-    (format!("http://{address}"), body, release)
+    let url = danywhere_core::llm_test_server::http_server_calling(
+        vec![danywhere_core::llm_test_server::Reply::whole(
+            "200 OK",
+            "application/json",
+            POLISHED,
+        )],
+        move |request| {
+            let _ = bodies.send(serde_json::from_str(&request.body).unwrap_or_default());
+            let _ = released.recv_timeout(LONG);
+        },
+    );
+    (url, body, release)
 }
 
 /// The app's side of the collected context's shortcuts, made up: the
