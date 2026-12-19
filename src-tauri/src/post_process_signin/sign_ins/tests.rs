@@ -576,7 +576,7 @@ async fn a_try_replaced_while_its_code_is_exchanged_and_failing_still_sends_its_
             openrouter(seen)
         })
     };
-    let (base, seen) = serve(handler).await;
+    let (base, _seen) = serve(handler).await;
     *base_of_fake.lock().unwrap() = base.clone();
 
     let first = start_openrouter(&sign_ins, &host, &base, WAIT);
