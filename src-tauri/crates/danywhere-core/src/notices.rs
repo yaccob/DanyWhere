@@ -357,7 +357,8 @@ impl NoticeCode {
             | Self::WrongPackage
             // Nothing is wrong.
             | Self::UpdateAvailable
-            | Self::RestartingForUpdate => Person,
+            | Self::RestartingForUpdate
+            | Self::PackageReplaced => Person,
             // The settings or History couldn't be read or written, a panic
             // stopped the dictation, or the recording couldn't be saved:
             // nothing the person did, and nothing they can do.
@@ -1199,6 +1200,7 @@ mod tests {
             | NoticeCode::UpdateAvailable
             | NoticeCode::HistoryUnavailable
             | NoticeCode::RestartingForUpdate
+            | NoticeCode::PackageReplaced
             | NoticeCode::RecordingCutShort
             | NoticeCode::ServerDidNotTranscribe
             | NoticeCode::ServerDidNotPostProcess
