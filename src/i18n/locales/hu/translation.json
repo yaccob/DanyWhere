@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Befejezve ezzel: „{{name}}” ({{keys}})",
         "noResultBecause": "Utófeldolgozás kérve, eredmény nélkül: {{reason}}"
       },
+      "failedStep": {
+        "label": "Utolsó sikertelen utófeldolgozás",
+        "line": "Sikertelen: {{step}}",
+        "after": "{{seconds}} s után",
+        "heading": "Sikertelen utófeldolgozás",
+        "answer": "A válasz: „{{answer}}”",
+        "nothingSent": "Semmi sem lett elküldve.",
+        "maybeSent": "Nem jött válasz, így lehet, hogy megérkezett.",
+        "job": "Feladatként elküldve a szervernek: a kérést a szerver állítja össze ezekből az értékekből."
+      },
       "context": {
         "label": "Kontextus:",
         "fromWindow_zero": "{{count}} korábbi diktálás ebből az ablakból",

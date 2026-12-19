@@ -824,6 +824,7 @@ mod tests {
                 delivered: None,
                 failed_requests: Vec::new(),
                 server_needed: None,
+                failed_step: None,
             }),
             window: None,
             instruction: None,

@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Beëindigd met ‘{{name}}’ ({{keys}})",
         "noResultBecause": "Naverwerking gevraagd, zonder resultaat: {{reason}}"
       },
+      "failedStep": {
+        "label": "Laatste mislukte nabewerking",
+        "line": "Mislukt: {{step}}",
+        "after": "na {{seconds}} s",
+        "heading": "Mislukte nabewerking",
+        "answer": "Het antwoord: ‘{{answer}}’",
+        "nothingSent": "Er is niets verzonden.",
+        "maybeSent": "Er kwam geen antwoord, dus het kan zijn aangekomen.",
+        "job": "Als opdracht naar de server gestuurd: de server bouwt het verzoek uit deze waarden."
+      },
       "context": {
         "label": "Context:",
         "fromWindow_zero": "{{count}} eerdere dicteringen uit dit venster",

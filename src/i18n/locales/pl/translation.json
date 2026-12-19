@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Zakończono przez „{{name}}” ({{keys}})",
         "noResultBecause": "Zlecono postproces, bez wyniku: {{reason}}"
       },
+      "failedStep": {
+        "label": "Ostatnie nieudane przetwarzanie końcowe",
+        "line": "Nieudane: {{step}}",
+        "after": "po {{seconds}} s",
+        "heading": "Nieudane przetwarzanie końcowe",
+        "answer": "Odpowiedź: „{{answer}}”",
+        "nothingSent": "Nic nie zostało wysłane.",
+        "maybeSent": "Nie przyszła żadna odpowiedź, więc mogło dotrzeć.",
+        "job": "Wysłano do serwera jako zadanie: serwer tworzy żądanie z tych wartości."
+      },
       "context": {
         "label": "Kontekst:",
         "fromWindow_zero": "{{count}} wcześniejszych dyktowań z tego okna",

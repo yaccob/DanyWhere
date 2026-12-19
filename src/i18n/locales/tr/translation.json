@@ -2089,6 +2089,16 @@
         "endedWithNamed": "“{{name}}” ({{keys}}) ile bitirildi",
         "noResultBecause": "Son işlem istendi, sonuç yok: {{reason}}"
       },
+      "failedStep": {
+        "label": "Son başarısız son işlem",
+        "line": "Başarısız: {{step}}",
+        "after": "{{seconds}} sn sonra",
+        "heading": "Başarısız son işlem",
+        "answer": "Yanıt: “{{answer}}”",
+        "nothingSent": "Hiçbir şey gönderilmedi.",
+        "maybeSent": "Yanıt gelmedi, bu yüzden ulaşmış olabilir.",
+        "job": "Sunucuya iş olarak gönderildi: isteği bu değerlerden sunucu oluşturur."
+      },
       "context": {
         "label": "Bağlam:",
         "fromWindow_zero": "bu pencereden {{count}} önceki dikte",

@@ -2089,6 +2089,16 @@
         "endedWithNamed": "「{{name}}」({{keys}})で終了",
         "noResultBecause": "後処理を要求しましたが、結果はありません：{{reason}}"
       },
+      "failedStep": {
+        "label": "最後に失敗した後処理",
+        "line": "失敗: {{step}}",
+        "after": "{{seconds}} 秒後",
+        "heading": "失敗した後処理",
+        "answer": "応答: 「{{answer}}」",
+        "nothingSent": "何も送信されませんでした。",
+        "maybeSent": "応答がなかったため、届いた可能性があります。",
+        "job": "ジョブとしてサーバーに送信: リクエストはサーバーがこれらの値から作成します。"
+      },
       "context": {
         "label": "コンテキスト：",
         "fromWindow_zero": "このウインドウの以前の音声入力 {{count}} 件",

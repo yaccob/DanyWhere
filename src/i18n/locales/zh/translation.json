@@ -2089,6 +2089,16 @@
         "endedWithNamed": "以“{{name}}”({{keys}})结束",
         "noResultBecause": "已请求后处理，但没有结果：{{reason}}"
       },
+      "failedStep": {
+        "label": "最近一次失败的后处理",
+        "line": "失败：{{step}}",
+        "after": "{{seconds}} 秒后",
+        "heading": "失败的后处理",
+        "answer": "回复：“{{answer}}”",
+        "nothingSent": "未发送任何内容。",
+        "maybeSent": "没有收到回复，因此可能已送达。",
+        "job": "作为任务发送到服务器：服务器根据这些值构建请求。"
+      },
       "context": {
         "label": "上下文：",
         "fromWindow_zero": "此窗口的 {{count}} 条早前听写",

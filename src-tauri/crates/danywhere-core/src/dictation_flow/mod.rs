@@ -913,6 +913,13 @@ async fn finish_transcribed<P: DictationPorts>(
                 );
                 // DanyWhere: and the word lists' check, sent before it.
                 record.failed_requests.splice(0..0, word_check_sent);
+                // DanyWhere: and the failed step, as History shows it
+                // (`failed_step`), in the profile it ends with.
+                record.failed_step = processed
+                    .post_process_failure
+                    .as_ref()
+                    .and(processed.post_process_failed_step.clone())
+                    .map(|step| step.in_profile(&snapshot.settings.profiles, &snapshot.profile_id));
                 record
             }),
         ) {

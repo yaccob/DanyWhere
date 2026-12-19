@@ -97,6 +97,9 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: the servers that got the entry's recording, apart from its
     // versions (`sent_recording_history`).
     "recording_servers",
+    // DanyWhere: the entry's last post-processing that gave no text
+    // (`failed_step_history`).
+    "failed_step",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -108,7 +111,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
     failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested, \
-    recording_servers";
+    recording_servers, failed_step";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {

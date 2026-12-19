@@ -581,13 +581,23 @@ pub fn server() -> Option<&'static server::LocalServer> {
 }
 
 /// A request to `provider` that runs from now until the value is dropped:
-/// for the local model a use, which no idle time ends (`server/idle.rs`);
-/// `None` for any other provider.
+/// for the local model a use, which no idle time ends (`server/idle.rs`),
+/// and whose answer somebody waits for; `None` for any other provider.
 pub fn request_runs(provider: &PostProcessProvider) -> Option<server::RequestRuns> {
     (provider.id == PROVIDER_ID)
         .then(|| SERVER.get())
         .flatten()
         .map(server::LocalServer::request_runs)
+}
+
+/// A warm-up of `provider` that runs from now until the value is dropped:
+/// for the local model a use as [`request_runs`], whose answer nobody waits
+/// for; `None` for any other provider.
+pub fn warm_up_runs(provider: &PostProcessProvider) -> Option<server::RequestRuns> {
+    (provider.id == PROVIDER_ID)
+        .then(|| SERVER.get())
+        .flatten()
+        .map(server::LocalServer::warm_up_runs)
 }
 
 /// Stops the server when DanyWhere quits.

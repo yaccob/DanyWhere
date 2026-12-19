@@ -247,8 +247,10 @@ tauri = { version = "~2.12.7", features = ["test"] }
 # without it.
 handy-recorder = { version = "0.1.1", features = ["test-backend"] }
 # Test-only tokio features for the local socket servers exercising the
-# resumable HTTP downloader; normal builds keep the leaner feature set.
-tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }
+# resumable HTTP downloader, and its paused clock for the tests that play
+# seconds of the local model's start through at once; normal builds keep the
+# leaner feature set.
+tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread", "test-util"] }
 
 # DanyWhere: the test against a real X server that a shortcut Tauri's plugin
 # took off lets the next key through at once (`shortcut::tauri_impl`): the

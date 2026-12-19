@@ -349,7 +349,7 @@ pub async fn send_warmup_with_schema(
     }
     // DanyWhere: for the local model this starts its server; nobody waits
     // for a warm-up's answer (`local_llm::Asker`).
-    let _runs = crate::local_llm::request_runs(provider);
+    let _runs = crate::local_llm::warm_up_runs(provider);
     let (resolved, api_key) =
         crate::local_llm::resolve(provider, api_key, model, crate::local_llm::Asker::WarmUp)
             .await?;

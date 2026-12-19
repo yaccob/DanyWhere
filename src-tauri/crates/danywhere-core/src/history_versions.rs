@@ -137,6 +137,11 @@ pub struct VersionStep {
     /// nothing of the dictation's own; false for steps kept before this.
     #[serde(skip_serializing_if = "is_false", default)]
     pub added_later: bool,
+    /// DanyWhere: for an AI step, how long it took, in milliseconds, from
+    /// its request to the answer or the end of the wait; `None` before it
+    /// was recorded. Left out of the column when `None`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub took_ms: Option<u32>,
     /// DanyWhere: the dictation's own AI step it took the place of (`replaced`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     #[specta(type = VersionStep)] // the exporter finds no end in an Option of itself
@@ -322,6 +327,8 @@ pub struct AiStepDetails {
     /// it ran the step, or it was to and this computer did. `None`: no
     /// server was to run it.
     pub server: Option<StepServer>,
+    /// How long it took, in milliseconds (`VersionStep::took_ms`).
+    pub took_ms: Option<u32>,
     /// How many text pieces its request carried with what was spoken.
     pub text_pieces: u32,
 }
@@ -426,6 +433,7 @@ impl VersionStep {
             server: None,
             text_pieces: 0,
             added_later: false,
+            took_ms: None,
             replaced: None,
         }
     }
@@ -449,6 +457,7 @@ impl VersionStep {
         self.selection = details.selection;
         self.request = details.request.clone();
         self.server = details.server.clone();
+        self.took_ms = details.took_ms;
         self.text_pieces = details.text_pieces;
     }
 }

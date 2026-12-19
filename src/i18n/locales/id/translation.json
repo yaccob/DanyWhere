@@ -2089,6 +2089,16 @@
         "endedWithNamed": "Diakhiri dengan “{{name}}” ({{keys}})",
         "noResultBecause": "Pascaproses diminta, tanpa hasil: {{reason}}"
       },
+      "failedStep": {
+        "label": "Pascaproses terakhir yang gagal",
+        "line": "Gagal: {{step}}",
+        "after": "setelah {{seconds}} dtk",
+        "heading": "Pascaproses yang gagal",
+        "answer": "Jawabannya: “{{answer}}”",
+        "nothingSent": "Tidak ada yang dikirim.",
+        "maybeSent": "Tidak ada jawaban, jadi mungkin sudah sampai.",
+        "job": "Dikirim ke server sebagai tugas: server menyusun permintaan dari nilai-nilai ini."
+      },
       "context": {
         "label": "Konteks:",
         "fromWindow_zero": "{{count}} dikte sebelumnya dari jendela ini",

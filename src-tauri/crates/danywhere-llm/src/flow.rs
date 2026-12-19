@@ -34,8 +34,10 @@ use log::{debug, error, info, warn};
 mod logged;
 mod memory_retry;
 mod name_check;
+mod noted;
 pub use logged::{reached_by, Logged};
 pub use memory_retry::MEMORY_PAUSE;
+pub use noted::{Noted, SentLog};
 
 /// What an answer's text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -2089,6 +2089,16 @@
         "endedWithNamed": "以「{{name}}」({{keys}})結束",
         "noResultBecause": "已要求後處理，但沒有結果：{{reason}}"
       },
+      "failedStep": {
+        "label": "最近一次失敗的後處理",
+        "line": "失敗：{{step}}",
+        "after": "{{seconds}} 秒後",
+        "heading": "失敗的後處理",
+        "answer": "回覆：「{{answer}}」",
+        "nothingSent": "未傳送任何內容。",
+        "maybeSent": "沒有收到回覆，因此可能已送達。",
+        "job": "作為工作傳送到伺服器：伺服器根據這些值建立請求。"
+      },
       "context": {
         "label": "上下文：",
         "fromWindow_zero": "此視窗的 {{count}} 則先前聽寫",
