@@ -2968,7 +2968,7 @@
       "notSetUpTitle": "Pós-processamento não configurado",
       "rateLimited": "{{provider}} limita quanto pode ser enviado por minuto; aguarde um pouco e dite de novo.",
       "localModelMissing": "O modelo deste computador não está baixado; configure-o de novo em Pós-Processamento.",
-      "tooLittleMemory": "Não há memória gráfica livre suficiente: outro programa está usando.",
+      "tooLittleMemory": "O modelo não tinha memória livre suficiente para carregar ou responder, nem na segunda tentativa.",
       "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu. O texto ficou como foi ditado, e nada foi enviado a outro provedor.",
       "actions": {
         "setUp": "Configurar",

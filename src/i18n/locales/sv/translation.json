@@ -2968,7 +2968,7 @@
       "notSetUpTitle": "Efterbearbetning inte inställd",
       "rateLimited": "{{provider}} begränsar hur mycket som får skickas per minut; vänta en stund och diktera igen.",
       "localModelMissing": "Modellen på den här datorn är inte nedladdad; ställ in den igen under Efterbearbetning.",
-      "tooLittleMemory": "För lite ledigt grafikminne: ett annat program använder det.",
+      "tooLittleMemory": "Modellen hade för lite ledigt minne för att läsas in eller svara, även vid andra försöket.",
       "serverDidNotPostProcess": "Servern svarade inte eller kunde inte. Texten förblev som den dikterades, och inget gick till någon annan leverantör.",
       "actions": {
         "setUp": "Ställ in",

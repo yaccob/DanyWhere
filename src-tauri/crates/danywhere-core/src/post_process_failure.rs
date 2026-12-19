@@ -36,7 +36,7 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
-//! | `too-little-memory` | the model on this computer: its helper had too little memory to load it or to answer, since another program holds the graphics memory (`memory_shortage`; [`classify_provider_error`]); tried once more before (`danywhere_llm::flow`) | |
+//! | `too-little-memory` | the model on this computer: its helper had too little memory to load it or to answer, since something else holds the memory it needs, which isn't known (`memory_shortage`; [`classify_provider_error`]); tried once more before (`danywhere_llm::flow`) | |
 //! | `profile-gone`    | History's wand with the profile of the entry's application: that profile was deleted after the menu named it (`entry_app_profile`); nothing was sent | |
 //! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
 //!
@@ -125,8 +125,8 @@ pub enum FailureReason {
     /// downloaded, or deleted in Storage).
     LocalModelMissing,
     /// DanyWhere: the model on this computer had too little memory to load
-    /// or to answer: another program (a game, another model) holds the
-    /// graphics memory (`memory_shortage`).
+    /// or to answer: something holds the memory it needs, which isn't known
+    /// (`memory_shortage`).
     TooLittleMemory,
     /// DanyWhere: a DanyWhere server was to post-process and didn't: no
     /// session with it, a model it doesn't offer, a full queue, a job it
@@ -497,8 +497,8 @@ pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool
     if reason == FailureReason::Truncated || context_exceeded {
         return FailureReason::TooLongForLocalModel;
     }
-    // DanyWhere: another program holds the graphics memory; the helper's
-    // answer or its end while it loaded says so (`memory_shortage`).
+    // DanyWhere: the model had too little memory; the helper's answer or
+    // its end while it loaded says so (`memory_shortage`).
     if crate::memory_shortage::says_too_little_memory(error) {
         return FailureReason::TooLittleMemory;
     }

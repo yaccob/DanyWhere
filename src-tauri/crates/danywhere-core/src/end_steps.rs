@@ -69,6 +69,49 @@ pub fn steps_of(
     (steps, pieces)
 }
 
+/// One exit's steps and its own rule for the pieces, as a dictation's end
+/// or start reads its values from them (`workflow::ExitValues::of`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExitSteps {
+    pub steps: Vec<Step>,
+    pub pieces: Option<PiecesOverride>,
+}
+
+impl ExitSteps {
+    /// What these steps run with in a layer of values `layer`, under the
+    /// workflow's defaults as long as workflows aren't stored
+    /// (`workflow::Defaults::factory`).
+    pub fn values_in(&self, layer: &crate::profiles::ProfileValues) -> crate::workflow::ExitValues {
+        crate::workflow::ExitValues::of(
+            &self.steps,
+            self.pieces.as_ref(),
+            &crate::workflow::Defaults::factory(),
+            layer,
+        )
+    }
+
+    /// The steps of the exit `end` takes, read for their values, with its
+    /// post-processing step as it is after an instruction ([`steps_of`]
+    /// with `instruction`, which every mode gives one): its prompt and
+    /// whether earlier dictations and the collected context go along are
+    /// the end's whether the dictation post-processes because of the end,
+    /// because an instruction followed, or not at all, as before; a
+    /// dictation that doesn't post-process reads none of them.
+    pub fn of_end(end: &EndKey, mode: PostProcessMode) -> Self {
+        let (steps, pieces) = steps_of(end, mode, true, false, KeyPlatform::current());
+        Self { steps, pieces }
+    }
+
+    /// The steps of a start that begins a recording: the start alone, with
+    /// no value of its own, as `workflow::from_lists` makes every start.
+    pub fn of_start() -> Self {
+        Self {
+            steps: vec![Step::of(Action::StartRecording)],
+            pieces: None,
+        }
+    }
+}
+
 /// The steps that take `end`'s text where it goes, once it is recognized
 /// and post-processed: insert, the appended text, the key presses, with the
 /// key names of `platform`.
@@ -141,6 +184,20 @@ fn instruction_with(
         (Some(prompt), None) => Some(prompt.to_string()),
         (None, spoken) => spoken.map(str::to_string),
     }
+}
+
+/// The instruction a post-processing of `transcription` sends in a spoken
+/// instruction's place where its step names the prompt `prompt_id`
+/// (`workflow::ExitValues::prompt_id`): that prompt while the library holds
+/// it with a text, then what was spoken ([`instruction_with`]).
+pub fn step_request_instruction(
+    prompt_id: Option<&str>,
+    library: &[LLMPrompt],
+    transcription: &str,
+    spoken: Option<&str>,
+) -> Option<String> {
+    let prompt = prompt_id.and_then(|id| library_prompt(id, library));
+    instruction_with(prompt, transcription, spoken)
 }
 
 /// The instruction a post-processing of `transcription`, ended with `end`,

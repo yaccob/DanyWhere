@@ -1,5 +1,5 @@
-//! A model on this computer that had too little memory, since another
-//! program holds the graphics memory: asked once more after a pause, within
+//! A model on this computer that had too little memory, since something
+//! else holds the memory it needs: asked once more after a pause, within
 //! the time limit, and never past it.
 
 use super::*;

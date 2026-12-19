@@ -18,6 +18,10 @@
 //!   by the recording's phase, which every way into a circle has to agree
 //!   on ([`Problem::PhaseConflict`]), and no exit into rest that leaves a
 //!   recording running ([`Problem::RecordingLeftRunning`]);
+//! - a step's own value of a parameter this version doesn't know, of
+//!   another action's, or that doesn't read as its kind
+//!   ([`Problem::StepValue`], [`super::step_values::wrong`]); a prompt or
+//!   "earlier dictations" on a step that doesn't post-process too;
 //! - and the form: each exit's id once, a key for every event but a
 //!   command's other than "any other key" readable as a combination, a
 //!   command, event, action and piece rule this version knows.
@@ -160,6 +164,14 @@ pub enum Problem {
     /// A rule for the pieces this version doesn't know, in the workflow's
     /// defaults (no exit) or an exit's.
     UnknownPieceRule { exit: Option<String> },
+    /// Step `step` holds a value of its own named `name` that can't run
+    /// (`wrong`).
+    StepValue {
+        exit: String,
+        step: usize,
+        name: String,
+        wrong: super::step_values::Wrong,
+    },
     /// A prompt the library doesn't hold (any more). A hint.
     UnknownPrompt { exit: String, step: usize },
     /// A press of a key this system doesn't register with this keyboard
@@ -201,6 +213,11 @@ impl Problem {
             Self::UnknownEvent { .. } => "unknown-event",
             Self::UnknownStep { .. } => "unknown-step",
             Self::UnknownPieceRule { .. } => "unknown-piece-rule",
+            Self::StepValue { wrong, .. } => match wrong {
+                super::step_values::Wrong::Unknown => "unknown-step-value",
+                super::step_values::Wrong::NotOfAction => "step-value-not-of-action",
+                super::step_values::Wrong::Kind => "step-value-of-wrong-kind",
+            },
             Self::UnknownPrompt { .. } => "unknown-prompt",
             Self::NotOnThisSystem { .. } => "not-on-this-system",
             Self::InsertBeforePostProcess { .. } => "insert-before-post-process",
@@ -318,6 +335,27 @@ fn form(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
                     exit: id(),
                     step: index,
                 });
+            }
+            let mut value_wrong = |name: &str, wrong| {
+                problems.push(Problem::StepValue {
+                    exit: id(),
+                    step: index,
+                    name: name.to_string(),
+                    wrong,
+                })
+            };
+            for (name, value) in &step.values {
+                if let Some(wrong) = super::step_values::wrong(&step.action, name, value) {
+                    value_wrong(name, wrong);
+                }
+            }
+            if !super::step_values::post_processes(&step.action) {
+                if step.prompt_id.is_some() {
+                    value_wrong("prompt_id", super::step_values::Wrong::NotOfAction);
+                }
+                if step.earlier_dictations.is_some() {
+                    value_wrong("earlier_dictations", super::step_values::Wrong::NotOfAction);
+                }
             }
             let prompt = step.prompt_id.as_deref().map(str::trim);
             if let (Some(prompt), Some(known)) = (prompt, &context.prompts) {

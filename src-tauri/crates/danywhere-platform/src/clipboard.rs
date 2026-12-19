@@ -755,8 +755,12 @@ fn paste_as_configured(
     // paste, the typing or the script, unless the caller took it before an
     // earlier part of the text went in, a pause since; the keys go only
     // there after a wait or a pause (`own_keys_out`, `own_keys::Place`).
+    // The person's own script is such a pause: it runs as long as it takes.
     let place = match key_window {
         _ if append_keys.is_empty() => danywhere_core::own_keys::Place::default(),
+        KeyWindow::BeforeThePaste if paste_method == PasteMethod::ExternalScript => {
+            danywhere_core::own_keys::Place::before_a_script(host.front_window())
+        }
         KeyWindow::BeforeThePaste => {
             danywhere_core::own_keys::Place::right_before(host.front_window())
         }
@@ -1736,7 +1740,90 @@ mod tests {
                 });
             assert_eq!(pasted, Ok(PasteOutcome::Pasted));
             assert!(mark.exists(), "the script ran");
-            assert_eq!(*asked.lock().unwrap(), ["before"]);
+            // Taken before the script, and looked at again after it: the
+            // script's time was a pause (see below).
+            assert_eq!(*asked.lock().unwrap(), ["before", "after"]);
+        }
+
+        /// Pastes "Hallo" with `{Enter}` through a script of the person's
+        /// own that marks a file, with `before` in front until the mark is
+        /// there and `after` from then on (`None`: the system names no
+        /// window), and gives what the host was told of the key.
+        #[cfg(unix)]
+        fn enter_after_a_script(
+            before: Option<&'static str>,
+            after: Option<&'static str>,
+        ) -> Vec<Result<(), danywhere_core::own_keys::Unsent>> {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = tempfile::tempdir().unwrap();
+            let mark = dir.path().join("pasted");
+            let script = dir.path().join("paste.sh");
+            danywhere_core::test_program::write(
+                &script,
+                &format!("#!/bin/sh\ntouch '{}'\n", mark.display()),
+            );
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+            let mut settings = get_default_settings();
+            settings.paste_method = PasteMethod::ExternalScript;
+            settings.external_script_path = Some(script.display().to_string());
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::None;
+            let fake = FakeHost::with_settings(&settings);
+            let seen = mark.clone();
+            *fake.front.lock().unwrap() = Some(Box::new(move || {
+                let front = if seen.exists() { after } else { before };
+                front.map(danywhere_core::own_keys::FrontWindow::named)
+            }));
+            let (fake, host) = fake.host();
+            let pasted =
+                danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
+                    paste_with_values("Hallo".into(), host.clone(), None, "{Enter}", &|_| {})
+                });
+            assert_eq!(pasted, Ok(PasteOutcome::Pasted));
+            assert!(mark.exists(), "the script ran");
+            let told = fake.keys_told.lock().unwrap().clone();
+            told
+        }
+
+        /// The fake host has no Enigo: a key that got past the look at the
+        /// window fails there.
+        #[cfg(unix)]
+        fn reached_enigo() -> Vec<Result<(), danywhere_core::own_keys::Unsent>> {
+            vec![Err(danywhere_core::own_keys::Unsent {
+                keys: vec![AppendKey::Enter],
+                why: danywhere_core::own_keys::Why::Failed("Enigo state not initialized".into()),
+            })]
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn after_an_own_script_a_key_goes_only_into_the_window_the_text_went_into() {
+            // The person switched to the mail while their script pasted.
+            assert_eq!(
+                enter_after_a_script(Some("chat"), Some("mail")),
+                vec![Err(danywhere_core::own_keys::Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: danywhere_core::own_keys::Why::WindowChanged
+                })]
+            );
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn after_an_own_script_the_same_window_gets_the_key() {
+            assert_eq!(
+                enter_after_a_script(Some("chat"), Some("chat")),
+                reached_enigo()
+            );
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn after_an_own_script_a_system_that_names_no_window_gets_the_key_as_before() {
+            // Wayland names no window in front: the key goes out at once
+            // after the script, as before, rather than never.
+            assert_eq!(enter_after_a_script(None, None), reached_enigo());
         }
 
         #[test]

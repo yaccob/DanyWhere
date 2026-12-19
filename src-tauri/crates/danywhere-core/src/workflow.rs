@@ -101,7 +101,11 @@
 //!   `end_keys::expected_end` wherever that tap ends it;
 //! - what the page "Workflow" shows of a layer, only to look at
 //!   ([`view::view`]), with the workflow unfolded by the keys down for the
-//!   drawing ([`diagram::diagram`]).
+//!   drawing ([`diagram::diagram`]);
+//! - the values a step runs with ([`step_values`]): the workflow's
+//!   defaults, a view of the layer's values, with a step's own laid over
+//!   them ([`ExitValues::of`]), which the dictation's start and end read
+//!   through.
 
 mod checks;
 pub mod commands;
@@ -117,6 +121,7 @@ mod model;
 pub mod registration;
 pub mod roles;
 pub mod run;
+pub mod step_values;
 pub mod view;
 mod walk;
 
@@ -131,6 +136,7 @@ pub use model::{
     Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride, RuleOverride, Step,
     Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+pub use step_values::{ExitValues, Parameter, PARAMETERS};
 
 #[cfg(test)]
 pub(crate) mod tests;
