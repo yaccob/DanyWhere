@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { useState } from "react";
-import { callsOf } from "@/test/bindings-mock";
+import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { useUnsavedInputNote } from "./useUnsavedInputNote";
 
 function Window({ children }: { children: React.ReactNode }) {
@@ -188,5 +188,68 @@ describe("useUnsavedInputNote", () => {
     expect(told()).toEqual([true]);
     await act(() => new Promise((done) => setTimeout(done, 600)));
     expect(told()).toEqual([true]);
+  });
+
+  test("a field that saves by a button and keeps its text holds nothing once saved", async () => {
+    // Renaming a word list: the field shows the saved name afterwards.
+    function Rename() {
+      const [saved, setSaved] = useState("Names");
+      const [draft, setDraft] = useState("Names");
+      return (
+        <Window>
+          <input
+            id="name"
+            type="text"
+            data-saved-text={saved}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button id="rename" onClick={() => setSaved(draft)} />
+        </Window>
+      );
+    }
+    render(<Rename />);
+    const name = byId("name") as HTMLInputElement;
+    act(() => {
+      name.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    });
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      set?.call(name, "Names of people");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(told()).toEqual([true]);
+    await act(async () => byId("rename").click());
+    expect(told()).toEqual([true, false]);
+    // Typed again and not saved: it holds again.
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      set?.call(name, "Names of people!");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(told()).toEqual([true, false, true]);
+  });
+
+  test("the window answers the restart's question with what it holds now", async () => {
+    render(
+      <Window>
+        <textarea id="draft" />
+      </Window>,
+    );
+    await act(async () => {});
+    await act(async () => emitEvent("unsavedInputAsked", { asked: 7 }));
+    expect(callsOf("answerUnsavedInput")).toEqual([[7, false]]);
+    type(byId("draft"), "a draft");
+    await act(async () => emitEvent("unsavedInputAsked", { asked: 8 }));
+    expect(callsOf("answerUnsavedInput")).toEqual([
+      [7, false],
+      [8, true],
+    ]);
   });
 });

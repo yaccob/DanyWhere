@@ -379,3 +379,43 @@ fn a_word_to_stop_starts_nothing() {
     let note = std::fs::read_to_string(bundle.root.join(NOTE_FILE)).unwrap();
     assert!(note.contains("nothing started"), "{note}");
 }
+
+/// The word to stop comes while the old process still runs (the person
+/// quit with an install at the Quit that takes longer than the wait): the
+/// relauncher ends at once and starts nothing, neither the new version
+/// beside the old one after its wait nor later.
+#[test]
+fn a_word_to_stop_while_the_old_process_runs_starts_nothing() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("3");
+    let open = bundle.open(old, r#""$exe" 30 >/dev/null 2>&1 </dev/null &"#);
+    let stop = bundle.root.join("stop");
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.old_ends_within = Duration::from_secs(1);
+    relaunch.stop = Some(stop.clone());
+    let word = stop.clone();
+    let quit = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        std::fs::write(word, "").unwrap();
+    });
+    let began = std::time::Instant::now();
+    let status = relaunch.command().status().unwrap();
+    let took = began.elapsed();
+    quit.join().unwrap();
+    assert!(status.success(), "{status:?}");
+    assert!(took < Duration::from_millis(900), "ends at once: {took:?}");
+    assert!(bundle.opened().is_empty(), "{:?}", bundle.opened());
+    assert!(bundle.running().is_empty(), "{:?}", bundle.running());
+    assert!(!stop.exists(), "the word goes");
+    ended.join().unwrap();
+}
+
+/// Another signed-in user's DanyWhere has the same name: the relauncher
+/// counts only a process of this user as the new one.
+#[test]
+fn only_a_process_of_this_user_counts_as_the_new_one() {
+    assert!(
+        super::SCRIPT.contains(r#"pgrep -x -U "$(id -u)" "$exe""#),
+        "the new process is looked for among this user's"
+    );
+}

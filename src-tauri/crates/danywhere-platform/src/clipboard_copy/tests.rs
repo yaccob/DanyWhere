@@ -434,3 +434,52 @@ fn a_copy_is_at_work_from_its_ask_until_it_is_over() {
     assert!(!copies.at_work(), "over once written");
     settled(&fake);
 }
+
+/// A copy asked for while DanyWhere starts again (an update, a package
+/// replaced on disk) or quits: nothing is queued, so nothing goes down with
+/// the app, and the caller tells the person. Asked otherwise it is queued.
+/// It counts as at work before the hold is asked, so a restart that holds
+/// starts and then looks at the work finds it.
+#[test]
+fn a_copy_asked_for_while_starts_are_held_is_not_queued() {
+    let (fake, host) = host_holding(text("vorher"), true);
+    let (copies, _heard) = copies_with(host, AT_MOST);
+    let mut at_work_when_asked = false;
+    assert!(!copies.copy_unless_held(
+        "kopiert".into(),
+        || {
+            at_work_when_asked = copies.at_work();
+            true
+        },
+        |_| panic!("not run"),
+    ));
+    assert!(at_work_when_asked, "at work before the hold is asked");
+    assert!(!copies.at_work(), "nothing queued");
+    let (tx, rx) = mpsc::channel();
+    assert!(copies.copy_unless_held(
+        "kopiert".into(),
+        || false,
+        move |copied| {
+            let _ = tx.send(copied);
+        }
+    ));
+    assert_eq!(done(&rx), Ok(Copied::Written));
+    settled(&fake);
+}
+
+/// What follows a copy panics: the copy is over all the same, so a restart
+/// doesn't wait for it for ever, and the copies after it still run.
+#[test]
+fn a_copy_whose_end_panics_is_over_and_the_next_runs() {
+    let (fake, host) = host_holding(text("vorher"), true);
+    let (copies, _heard) = copies_with(host, AT_MOST);
+    copies.copy("eins".into(), |_| panic!("its end fails"));
+    let after = copy(&copies, "zwei");
+    assert_eq!(done(&after), Ok(Copied::Written));
+    let deadline = Instant::now() + AT_MOST;
+    while copies.at_work() && Instant::now() < deadline {
+        std::thread::sleep(ms(5));
+    }
+    assert!(!copies.at_work(), "over");
+    settled(&fake);
+}

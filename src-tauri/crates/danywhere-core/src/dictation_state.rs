@@ -128,9 +128,17 @@ impl DictationState {
     }
 
     /// Whether a notice waits for the overlay to be free: a dictation's
-    /// that a newer session kept from it, or that of keys not sent.
-    pub fn notice_owed(&self) -> bool {
-        self.sessions.notice_owed() || self.own_keys.notice_owed()
+    /// that a newer session kept from it, or that of keys not sent, while
+    /// it is still `active` (the notices hold one of its source and code).
+    /// One the person dismissed, or a newer notice replaced, waits no more
+    /// and is forgotten, whatever became of the overlay meanwhile.
+    pub fn notice_owed(
+        &self,
+        active: impl Fn(crate::notices::NoticeSource, crate::notices::NoticeCode) -> bool,
+    ) -> bool {
+        let sessions = self.sessions.notice_owed_while(&active);
+        let keys = self.own_keys.notice_owed_while(&active);
+        sessions || keys
     }
 
     /// What the last dictation was made with.

@@ -20,8 +20,13 @@
 //! across the restart. Until then the person is told that the new version
 //! waits ([`ReplacedHost::waiting`]). Once the app ends (a Quit, a signal,
 //! [`Replaced::app_ends`]) nothing restarts any more, and a starter already
-//! started is told to start nothing. A restart that doesn't end the app
-//! within [`RESTART_GIVEN_UP_AFTER`] is given up and tried again later.
+//! started is told to start nothing; the app tells the restart's own end
+//! from any other by its exit code ([`RESTART_EXIT_CODE`]). A restart that
+//! doesn't end the app within [`RESTART_GIVEN_UP_AFTER`], or whose starter
+//! doesn't start, is given up: what it did is undone (its hold of new
+//! starts, the window it took off the screen, its note, its starter, and
+//! the end of the app it asked for, which the app then keeps from
+//! happening, [`AppEnd::KeepRunning`]), and it is tried again later.
 //!
 //! A restart that brought the same old version back (the package names a
 //! version it isn't) is never tried again for that version: the restart
@@ -64,6 +69,12 @@ pub const SETTLED_AFTER: Duration = Duration::from_secs(20);
 /// asks the process to end and ends it 10 s later; macOS's starts the new
 /// version after 60 s and looks 18 s at most for it.
 pub const RESTART_GIVEN_UP_AFTER: Duration = Duration::from_secs(120);
+
+/// The exit code the restart ends the app with ([`ReplacedHost::exit`]):
+/// how the app tells the restart's own end from a Quit, the system's or a
+/// signal's, all of which end it with 0 ([`Ending`]). EX_TEMPFAIL: the
+/// program comes back at once.
+pub const RESTART_EXIT_CODE: i32 = 75;
 
 /// How long the settings window counts as in use after it was last used
 /// while it stays open: somebody who left it for that long doesn't hold
@@ -218,13 +229,29 @@ pub struct WindowLook {
 /// doesn't hold the restart up for longer; the restart comes back without
 /// a window, as it started.
 #[derive(Debug, Default)]
-pub struct WindowUse(Mutex<WindowState>);
+pub struct WindowUse {
+    state: Mutex<WindowState>,
+    /// Woken by an answer to [`WindowUse::ask`].
+    answered: std::sync::Condvar,
+}
 
 #[derive(Debug, Default)]
 struct WindowState {
     last_used: Option<Instant>,
     unsaved: bool,
+    /// The number of the last question to the window, and its answer once
+    /// it came.
+    asked: u32,
+    answer: Option<(u32, bool)>,
+    /// Questions in a row that got no answer.
+    unanswered: u32,
 }
+
+/// How many questions in a row the window may leave without an answer
+/// before its last word counts ([`WindowUse::unsaved_by_answer`]): a page
+/// that doesn't run any more (WebKitGTK's web process ended and wasn't
+/// loaded again) can't hold the restart off for ever.
+pub const UNANSWERED_AT_MOST: u32 = 3;
 
 /// What the app hears of the settings window ([`WindowUse::heard`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -251,9 +278,13 @@ impl WindowUse {
         }
     }
 
+    fn state(&self) -> MutexGuard<'_, WindowState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// The window was used at `now`.
     pub fn used(&self, now: Instant) {
-        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut state = self.state();
         if state.last_used.is_none_or(|last| last < now) {
             state.last_used = Some(now);
         }
@@ -261,10 +292,72 @@ impl WindowUse {
 
     /// Whether the window holds text typed and not saved.
     pub fn unsaved(&self, unsaved: bool) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .unsaved = unsaved;
+        self.state().unsaved = unsaved;
+    }
+
+    /// Whether the window was used at `since` or later: a key, a click or
+    /// the person's opening, also of a window hidden now (it was taken off
+    /// the screen for the restart meanwhile).
+    pub fn used_since(&self, since: Instant) -> bool {
+        self.state().last_used.is_some_and(|last| last >= since)
+    }
+
+    /// A new question to the window whether it holds text typed and not
+    /// saved: its number, which its answer names ([`WindowUse::answered`]).
+    /// Asked once the window is off the screen, so its answer comes after
+    /// whatever it told before, however slow its way to the app is.
+    pub fn ask(&self) -> u32 {
+        let mut state = self.state();
+        state.asked = state.asked.wrapping_add(1);
+        state.answer = None;
+        state.asked
+    }
+
+    /// The window answered question `asked`: it holds text typed and not
+    /// saved (`unsaved`) or not. An answer to an older question is only
+    /// what it holds now.
+    pub fn answered(&self, asked: u32, unsaved: bool) {
+        let mut state = self.state();
+        state.unsaved = unsaved;
+        if asked == state.asked {
+            state.answer = Some((asked, unsaved));
+            self.answered.notify_all();
+        }
+    }
+
+    /// Waits up to `within` for the answer to question `asked`: whether
+    /// the window holds text typed and not saved, `None` where no answer
+    /// came (a page that doesn't run, a window gone).
+    pub fn answer_within(&self, asked: u32, within: Duration) -> Option<bool> {
+        let state = self.state();
+        let (state, _) = self
+            .answered
+            .wait_timeout_while(state, within, |state| {
+                state.asked == asked && state.answer.is_none()
+            })
+            .unwrap_or_else(PoisonError::into_inner);
+        state
+            .answer
+            .filter(|(answered, _)| *answered == asked)
+            .map(|(_, unsaved)| unsaved)
+    }
+
+    /// What a question's answer (`None`: none came in time) means for the
+    /// restart: text typed and not saved, or not known, keeps it off,
+    /// except that after [`UNANSWERED_AT_MOST`] questions in a row without
+    /// an answer the window's last word counts.
+    pub fn unsaved_by_answer(&self, answer: Option<bool>) -> bool {
+        let mut state = self.state();
+        match answer {
+            Some(unsaved) => {
+                state.unanswered = 0;
+                unsaved
+            }
+            None => {
+                state.unanswered = state.unanswered.saturating_add(1);
+                state.unanswered < UNANSWERED_AT_MOST || state.unsaved
+            }
+        }
     }
 
     /// The window's page was loaded anew (a reload, a web process that
@@ -276,7 +369,7 @@ impl WindowUse {
 
     /// Whether the window looked at as `look` is in use at `now`.
     pub fn in_use(&self, look: WindowLook, now: Instant) -> bool {
-        let state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = self.state();
         if state.unsaved {
             return true;
         }
@@ -307,11 +400,17 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// Keeps the note on disk, or lets it go.
     fn keep_note(&self, note: Option<&RestartNote>);
     /// Takes the settings window off the screen where it shows, so nothing
-    /// more can be typed into it, and waits a moment for what it still
-    /// tells ([`WindowUse::unsaved`]); whether it showed.
-    fn shut_window(&self) -> bool;
-    /// Shows the settings window again, after [`ReplacedHost::shut_window`]
-    /// took it off for a restart that doesn't come.
+    /// more can be typed into it, and asks it whether it holds text typed
+    /// and not saved, waiting for its answer ([`WindowUse::ask`]): what
+    /// came of it.
+    fn shut_window(&self) -> WindowShut;
+    /// Whether the settings window was used at `since` or later
+    /// ([`WindowUse::used_since`]): a key or click in it, or the person
+    /// opening it, also while it was being taken off the screen.
+    fn window_used_since(&self, since: Instant) -> bool;
+    /// Shows the settings window again, with the focus, after
+    /// [`ReplacedHost::shut_window`] took it off for a restart that doesn't
+    /// come.
     fn reopen_window(&self);
     /// Lets go of a word to a starter to start nothing that an earlier
     /// restart left ([`ReplacedHost::stop_starter`]).
@@ -322,9 +421,32 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// Tells a starter that runs, or one about to start, to start nothing:
     /// the person quit, or the restart was given up.
     fn stop_starter(&self);
-    /// Ends this process for the restart: through the starter where it
-    /// started (`restarter_started`), else as the system restarts.
-    fn exit(&self, restarter_started: bool);
+    /// Asks the app to end for the restart, with [`RESTART_EXIT_CODE`], so
+    /// that it tells this end from any other ([`Ending::OwnRestart`]).
+    fn exit(&self);
+}
+
+/// What [`ReplacedHost::shut_window`] came to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WindowShut {
+    /// The window showed and was taken off the screen.
+    pub was_shown: bool,
+    /// The window holds text typed and not saved, by its answer, or no
+    /// answer came: either keeps the restart off.
+    pub unsaved_or_unknown: bool,
+}
+
+/// How an end of the app came ([`Replaced::app_ends`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    /// The person's own Quit, the tray's.
+    Person,
+    /// The end the restart asked for itself ([`ReplacedHost::exit`]), told
+    /// by its exit code ([`RESTART_EXIT_CODE`]).
+    OwnRestart,
+    /// Any other end the app hears of: the system's ⌘Q, the Dock's or the
+    /// app menu's Quit, a log-out, a signal, the last window closed.
+    Other,
 }
 
 /// What an end of the app means for a restart ([`Replaced::app_ends`]).
@@ -337,6 +459,9 @@ pub enum AppEnd {
     StopStarter,
     /// The restart's own end of the app.
     Restarts,
+    /// The end the restart asked for, after it was given up: the app keeps
+    /// it from happening and runs on.
+    KeepRunning,
 }
 
 /// Tells the person that `version` waits for a restart (`Some`), or ends
@@ -403,9 +528,16 @@ struct Watch {
     /// The restart began, at that moment: nothing more until it is given
     /// up ([`RESTART_GIVEN_UP_AFTER`]).
     restarting: Option<Instant>,
-    /// The restart ends the app itself from now on: an end of the app
-    /// that isn't a person's is its own.
-    own_exit: bool,
+    /// The app heard the restart's own end ([`Ending::OwnRestart`]): the
+    /// end that follows it (`RunEvent::Exit`) is its own too.
+    own_end_heard: bool,
+    /// The restart took the settings window off the screen: given up, it
+    /// shows it again.
+    window_shut: bool,
+    /// No restart is tried before this moment: one whose starter didn't
+    /// start isn't tried again at once, which would take the window off
+    /// the screen and give it back at every look.
+    not_before: Option<Instant>,
     /// The app ends: no restart any more.
     ending: bool,
     /// The version of the whole package the last look found.
@@ -461,7 +593,9 @@ impl Replaced {
                 told: None,
                 refused,
                 restarting: None,
-                own_exit: false,
+                own_end_heard: false,
+                window_shut: false,
+                not_before: None,
                 ending: false,
                 seen: None,
             }),
@@ -486,22 +620,46 @@ impl Replaced {
         self.watch().seen.clone()
     }
 
-    /// The app ends: no look restarts from now on. `by_person`: the
-    /// person's own Quit (the tray's), else an end the app hears of (the
-    /// system's ⌘Q, a signal, or the restart's own end, which it can't tell
-    /// apart). Where a restart had begun and this end isn't its own, the
-    /// starter is told to start nothing, so DanyWhere doesn't come back
-    /// after a Quit ([`AppEnd::StopStarter`]); the host does that.
+    /// The app ends, as `ending` says: no look restarts from now on. Where
+    /// a restart had begun and this end isn't its own (a Quit, a signal,
+    /// also one in the moment the restart asked for its end), the starter
+    /// is told to start nothing, so DanyWhere doesn't come back after a
+    /// Quit ([`AppEnd::StopStarter`]); the host does that. The restart's own
+    /// end, heard after the restart was given up, isn't to happen
+    /// ([`AppEnd::KeepRunning`]): the app runs on, and nothing ends.
     ///
     /// Takes no lock a look holds while it asks the disk or the app, so a
     /// Quit never waits for a look.
-    pub fn app_ends(&self, by_person: bool) -> AppEnd {
+    pub fn app_ends(&self, ending: Ending) -> AppEnd {
         let mut watch = self.watch();
-        watch.ending = true;
-        match watch.restarting {
-            None => AppEnd::NoRestart,
-            Some(_) if by_person || !watch.own_exit => AppEnd::StopStarter,
-            Some(_) => AppEnd::Restarts,
+        match ending {
+            Ending::OwnRestart if watch.restarting.is_none() && !watch.ending => {
+                AppEnd::KeepRunning
+            }
+            Ending::OwnRestart if watch.ending && !watch.own_end_heard => {
+                // Another end came first and told the starter to stop.
+                AppEnd::NoRestart
+            }
+            Ending::OwnRestart => {
+                watch.ending = true;
+                watch.own_end_heard = watch.restarting.is_some();
+                if watch.own_end_heard {
+                    AppEnd::Restarts
+                } else {
+                    AppEnd::NoRestart
+                }
+            }
+            Ending::Person | Ending::Other => {
+                let first = !watch.ending;
+                watch.ending = true;
+                match watch.restarting {
+                    None => AppEnd::NoRestart,
+                    // `RunEvent::Exit` after the restart's own end.
+                    Some(_) if ending == Ending::Other && watch.own_end_heard => AppEnd::Restarts,
+                    Some(_) if first || ending == Ending::Person => AppEnd::StopStarter,
+                    Some(_) => AppEnd::NoRestart,
+                }
+            }
         }
     }
 
@@ -557,7 +715,9 @@ impl Replaced {
                 now
             }
         };
-        if now.saturating_duration_since(since) < SETTLED_AFTER {
+        if now.saturating_duration_since(since) < SETTLED_AFTER
+            || watch.not_before.is_some_and(|not_before| now < not_before)
+        {
             return Step::Settling(version);
         }
         drop(watch);
@@ -585,9 +745,10 @@ impl Replaced {
         // what runs looked at once more, so a key typed in the last moment
         // keeps the restart off rather than goes with it.
         let shut = self.host.shut_window();
-        let busy = self.busy();
+        let mut busy = self.busy();
+        busy.window |= shut.unsaved_or_unknown || self.host.window_used_since(now);
         if busy.any() {
-            if shut {
+            if shut.was_shown {
                 self.host.reopen_window();
             }
             self.gate.release();
@@ -606,6 +767,7 @@ impl Replaced {
                 return Step::Nothing;
             }
             watch.restarting = Some(now);
+            watch.window_shut = shut.was_shown;
         }
         log::info!(
             "Package: {version} replaced {} on disk; DanyWhere starts again as it",
@@ -616,25 +778,49 @@ impl Replaced {
             to: version.clone(),
         }));
         let started = self.host.start_restarter();
-        {
+        if self.watch().ending {
             // A Quit while the starter started told it to stop
             // ([`Replaced::app_ends`]); the app ends by that Quit.
-            let mut watch = self.watch();
-            if watch.ending {
-                return Step::Restarts(version);
-            }
-            watch.own_exit = true;
+            return Step::Restarts(version);
         }
-        self.host.exit(started);
+        if !started {
+            // Nothing would start the new version once this process ended:
+            // no end, and tried again later.
+            self.give_up(&version, "its starter didn't start");
+            self.watch().not_before = Some(now + RESTART_GIVEN_UP_AFTER);
+            return Step::Nothing;
+        }
+        self.host.exit();
         Step::Restarts(version)
     }
 
+    /// Undoes what the restart as `version` did, for `why`: its starter is
+    /// told to start nothing, its note goes, the window it took off the
+    /// screen comes back and new starts go again; the package settles anew.
+    /// An end of the app it asked for, heard later, doesn't happen
+    /// ([`AppEnd::KeepRunning`]).
+    fn give_up(&self, version: &str, why: &str) {
+        let shut = {
+            let mut watch = self.watch();
+            watch.restarting = None;
+            watch.own_end_heard = false;
+            watch.candidate = None;
+            std::mem::take(&mut watch.window_shut)
+        };
+        log::warn!("Package: the restart as {version} is given up ({why}); tried again later");
+        self.host.stop_starter();
+        self.host.keep_note(None);
+        if shut {
+            self.host.reopen_window();
+        }
+        self.gate.release();
+    }
+
     /// While a restart is under way: what it is, or, once it took longer
-    /// than [`RESTART_GIVEN_UP_AFTER`] without ending the app, nothing: it
-    /// is given up, new starts go again, its starter is told to start
-    /// nothing and its note goes, and the package settles anew.
+    /// than [`RESTART_GIVEN_UP_AFTER`] without the app hearing of an end,
+    /// nothing: it is given up ([`Replaced::give_up`]).
     fn restarting(&self, now: Instant) -> Option<Step> {
-        let mut watch = self.watch();
+        let watch = self.watch();
         let began = watch.restarting?;
         let version = watch
             .candidate
@@ -644,17 +830,14 @@ impl Replaced {
         if watch.ending || now.saturating_duration_since(began) < RESTART_GIVEN_UP_AFTER {
             return Some(Step::Restarts(version));
         }
-        watch.restarting = None;
-        watch.own_exit = false;
-        watch.candidate = None;
         drop(watch);
-        log::warn!(
-            "Package: the restart as {version} didn't end the app within {}s; given up, tried again later",
-            RESTART_GIVEN_UP_AFTER.as_secs()
+        self.give_up(
+            &version,
+            &format!(
+                "the app didn't end within {}s",
+                RESTART_GIVEN_UP_AFTER.as_secs()
+            ),
         );
-        self.host.stop_starter();
-        self.host.keep_note(None);
-        self.gate.release();
         None
     }
 

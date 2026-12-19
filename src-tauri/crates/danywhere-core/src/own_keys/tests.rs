@@ -426,3 +426,17 @@ fn the_modifiers_of_the_paste_keys_count_as_ours_while_they_are_out() {
     outgoing.went_out(t0 + ms(10));
     assert!(!own.is_own("ctrl", DOWN, t0 + ms(11) + RETURN_WITHIN));
 }
+
+/// The notice of keys not sent, owed to the overlay and dismissed by the
+/// person in the window meanwhile: it waits no more.
+#[test]
+fn a_notice_owed_and_dismissed_waits_no_more() {
+    let own = OwnKeys::new();
+    own.not_sent(true);
+    assert!(own.notice_owed_while(|source, code| {
+        source == NoticeSource::Keys && code == crate::notices::NoticeCode::KeyNotSent
+    }));
+    assert!(!own.notice_owed_while(|_, _| false), "dismissed");
+    assert!(!own.notice_owed(), "forgotten");
+    assert!(!own.overlay_free(false));
+}

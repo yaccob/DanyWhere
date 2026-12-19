@@ -265,6 +265,7 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
                 <Input
                   type="text"
                   value={draftName}
+                  data-saved-text={editing.name}
                   onChange={(e) => setDraftName(e.target.value)}
                   placeholder={t("settings.advanced.wordLists.namePlaceholder")}
                   variant="compact"

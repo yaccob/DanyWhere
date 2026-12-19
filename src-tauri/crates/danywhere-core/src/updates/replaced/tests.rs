@@ -20,6 +20,8 @@ struct Seen {
     calls: Vec<&'static str>,
     /// What the app's end came to, where the fake ended it.
     ends: Vec<AppEnd>,
+    /// When the world began, on the clock.
+    t0: Option<Instant>,
 }
 
 /// The app to end, and whether the person ends it.
@@ -39,6 +41,37 @@ struct Host {
     /// The app ends while the starter starts: by the person's Quit
     /// (`true`) or one the app hears of.
     quit_while_starting: Arc<Mutex<Option<QuitWhileStarting>>>,
+    /// The settings window's use, as the app keeps it.
+    window: Arc<WindowUse>,
+    /// What shutting the window does: it is used meanwhile (`.0`), and
+    /// what it answers (`.1`).
+    on_shut_window: Arc<Mutex<(bool, WindowShut)>>,
+    /// The starter doesn't start.
+    starter_fails: Arc<AtomicBool>,
+}
+
+impl Host {
+    fn new() -> Self {
+        Self {
+            busy: Arc::default(),
+            busy_after_first: Arc::default(),
+            seen: Arc::new(Mutex::new(Seen {
+                t0: Some(Instant::now()),
+                ..Seen::default()
+            })),
+            on_shut: Arc::default(),
+            quit_while_starting: Arc::default(),
+            window: Arc::default(),
+            on_shut_window: Arc::new(Mutex::new((
+                false,
+                WindowShut {
+                    was_shown: true,
+                    unsaved_or_unknown: false,
+                },
+            ))),
+            starter_fails: Arc::default(),
+        }
+    }
 }
 
 impl ReplacedHost for Host {
@@ -62,12 +95,22 @@ impl ReplacedHost for Host {
     fn keep_note(&self, note: Option<&RestartNote>) {
         self.seen.lock().unwrap().notes.push(note.cloned());
     }
-    fn shut_window(&self) -> bool {
+    fn shut_window(&self) -> WindowShut {
         self.seen.lock().unwrap().calls.push("shut_window");
         if let Some(then) = self.on_shut.lock().unwrap().take() {
             *self.busy.lock().unwrap() = then;
         }
-        true
+        let (used, shut) = *self.on_shut_window.lock().unwrap();
+        if used {
+            self.window.used(Instant::now());
+        }
+        shut
+    }
+    fn window_used_since(&self, _since: Instant) -> bool {
+        // The looks' times lie ahead of the clock: a use since the world
+        // began counts.
+        let t0 = self.seen.lock().unwrap().t0;
+        t0.is_some_and(|t0| self.window.used_since(t0))
     }
     fn reopen_window(&self) {
         self.seen.lock().unwrap().calls.push("reopen_window");
@@ -79,17 +122,20 @@ impl ReplacedHost for Host {
         self.seen.lock().unwrap().calls.push("start_restarter");
         let quit = self.quit_while_starting.lock().unwrap().take();
         if let Some((replaced, by_person)) = quit {
-            let end = replaced.app_ends(by_person);
+            let end = replaced.app_ends(if by_person {
+                Ending::Person
+            } else {
+                Ending::Other
+            });
             self.seen.lock().unwrap().ends.push(end);
         }
-        true
+        !self.starter_fails.load(Ordering::SeqCst)
     }
     fn stop_starter(&self) {
         self.seen.lock().unwrap().calls.push("stop_starter");
     }
-    fn exit(&self, restarter_started: bool) {
+    fn exit(&self) {
         let mut seen = self.seen.lock().unwrap();
-        assert!(restarter_started);
         seen.calls.push("exit");
         seen.restarts += 1;
     }
@@ -120,13 +166,7 @@ fn world_with(note: Option<RestartNote>) -> World {
     let jobs = Arc::new(AtomicBool::new(false));
     let jobs_seen = jobs.clone();
     let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(RUNNING))));
-    let host = Host {
-        busy: Arc::default(),
-        busy_after_first: Arc::default(),
-        seen: Arc::default(),
-        on_shut: Arc::default(),
-        quit_while_starting: Arc::default(),
-    };
+    let host = Host::new();
     let replaced = Replaced::new(
         RUNNING,
         note,
@@ -422,13 +462,7 @@ impl StartsGate for StartInTheMoment {
 #[test]
 fn a_dictation_that_begins_in_the_moment_of_the_restart_wins() {
     let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(NEW))));
-    let host = Host {
-        busy: Arc::default(),
-        busy_after_first: Arc::default(),
-        seen: Arc::default(),
-        on_shut: Arc::default(),
-        quit_while_starting: Arc::default(),
-    };
+    let host = Host::new();
     let replaced = Replaced::new(RUNNING, None, disk, StartInTheMoment, host.clone());
     let t0 = Instant::now();
     replaced.look(t0);
@@ -478,13 +512,7 @@ fn a_restart_that_brought_the_same_version_back_is_never_tried_again_for_it() {
 fn a_restart_that_brought_the_new_version_lets_its_note_go() {
     let world_after = {
         let board = PhaseBoard::default();
-        let host = Host {
-            busy: Arc::default(),
-            busy_after_first: Arc::default(),
-            seen: Arc::default(),
-            on_shut: Arc::default(),
-            quit_while_starting: Arc::default(),
-        };
+        let host = Host::new();
         let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(NEW))));
         let replaced = Replaced::new(
             NEW,
@@ -626,13 +654,7 @@ fn what_the_last_look_found_is_read_while_a_look_waits_for_the_disk() {
         asked: Arc::new(std::sync::Barrier::new(2)),
         go_on: Arc::new(std::sync::Barrier::new(2)),
     };
-    let host = Host {
-        busy: Arc::default(),
-        busy_after_first: Arc::default(),
-        seen: Arc::default(),
-        on_shut: Arc::default(),
-        quit_while_starting: Arc::default(),
-    };
+    let host = Host::new();
     let replaced = Arc::new(Replaced::new(
         RUNNING,
         None,
@@ -690,7 +712,10 @@ impl ReplacedHost for ReadsWhileAsked {
     }
     fn waiting(&self, _version: Option<&str>) {}
     fn keep_note(&self, _note: Option<&RestartNote>) {}
-    fn shut_window(&self) -> bool {
+    fn shut_window(&self) -> WindowShut {
+        WindowShut::default()
+    }
+    fn window_used_since(&self, _since: Instant) -> bool {
         false
     }
     fn reopen_window(&self) {}
@@ -699,7 +724,7 @@ impl ReplacedHost for ReadsWhileAsked {
         true
     }
     fn stop_starter(&self) {}
-    fn exit(&self, _started: bool) {}
+    fn exit(&self) {}
 }
 
 #[test]
@@ -738,13 +763,7 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
     let work = AppWork::default();
     let replaced_gate = DictationGate::new(board.clone(), work.clone(), || false)
         .held_as(crate::transcription_coordinator::StartsHolder::Replaced);
-    let host = Host {
-        busy: Arc::default(),
-        busy_after_first: Arc::default(),
-        seen: Arc::default(),
-        on_shut: Arc::default(),
-        quit_while_starting: Arc::default(),
-    };
+    let host = Host::new();
     struct QuitsInBetween {
         host: Host,
         quit: DictationGate<fn() -> bool>,
@@ -767,8 +786,11 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
         fn keep_note(&self, note: Option<&RestartNote>) {
             self.host.keep_note(note)
         }
-        fn shut_window(&self) -> bool {
+        fn shut_window(&self) -> WindowShut {
             self.host.shut_window()
+        }
+        fn window_used_since(&self, since: Instant) -> bool {
+            self.host.window_used_since(since)
         }
         fn reopen_window(&self) {
             self.host.reopen_window()
@@ -782,8 +804,8 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
         fn stop_starter(&self) {
             self.host.stop_starter()
         }
-        fn exit(&self, started: bool) {
-            self.host.exit(started)
+        fn exit(&self) {
+            self.host.exit()
         }
     }
     let replaced = Replaced::new(
@@ -837,8 +859,11 @@ fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
         fn keep_note(&self, note: Option<&RestartNote>) {
             self.host.keep_note(note)
         }
-        fn shut_window(&self) -> bool {
+        fn shut_window(&self) -> WindowShut {
             self.host.shut_window()
+        }
+        fn window_used_since(&self, since: Instant) -> bool {
+            self.host.window_used_since(since)
         }
         fn reopen_window(&self) {
             self.host.reopen_window()
@@ -852,17 +877,11 @@ fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
         fn stop_starter(&self) {
             self.host.stop_starter()
         }
-        fn exit(&self, started: bool) {
-            self.host.exit(started)
+        fn exit(&self) {
+            self.host.exit()
         }
     }
-    let host = Host {
-        busy: Arc::default(),
-        busy_after_first: Arc::default(),
-        seen: Arc::default(),
-        on_shut: Arc::default(),
-        quit_while_starting: Arc::default(),
-    };
+    let host = Host::new();
     let replaced = Replaced::new(
         RUNNING,
         None,
@@ -1004,7 +1023,7 @@ fn the_apps_end_is_never_a_restart() {
     let world = world();
     world.replaced_and_settled();
     assert_eq!(
-        world.replaced.app_ends(false),
+        world.replaced.app_ends(Ending::Other),
         AppEnd::NoRestart,
         "no restart had begun"
     );
@@ -1025,12 +1044,17 @@ fn a_quit_after_the_restart_began_stops_its_starter() {
     assert_eq!(world.at(20), Step::Restarts(NEW.into()));
     assert_eq!(world.restarts(), 1);
     assert_eq!(
-        world.replaced.app_ends(false),
+        world.replaced.app_ends(Ending::OwnRestart),
         AppEnd::Restarts,
         "its own end"
     );
     assert_eq!(
-        world.replaced.app_ends(true),
+        world.replaced.app_ends(Ending::Other),
+        AppEnd::Restarts,
+        "`RunEvent::Exit` after its own end"
+    );
+    assert_eq!(
+        world.replaced.app_ends(Ending::Person),
         AppEnd::StopStarter,
         "the person's Quit"
     );
@@ -1145,7 +1169,7 @@ fn a_restart_while_the_app_ends_is_not_given_up() {
     let world = world();
     world.replaced_and_settled();
     assert_eq!(world.at(20), Step::Restarts(NEW.into()));
-    world.replaced.app_ends(false);
+    world.replaced.app_ends(Ending::Other);
     assert_eq!(world.at(1000), Step::Restarts(NEW.into()));
     assert!(world.board.starts_held());
 }
@@ -1214,4 +1238,193 @@ fn a_window_the_app_showed_itself_at_a_hidden_start_holds_nothing_up() {
     let other = WindowUse::default();
     other.heard(WindowSignal::Input, t0);
     assert!(other.in_use(shown(), t0 + Duration::from_secs(1)));
+}
+
+/// ⌘Q, the Dock's Quit, a log-out or a signal after the restart asked for
+/// its end and before the app heard it: not the restart's own end (that
+/// one comes with its own exit code), so its starter is told to start
+/// nothing; the own end heard after it changes nothing.
+#[test]
+fn a_quit_of_the_systems_in_the_moment_of_the_restart_stops_its_starter() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    assert_eq!(world.replaced.app_ends(Ending::Other), AppEnd::StopStarter);
+    assert_eq!(
+        world.replaced.app_ends(Ending::OwnRestart),
+        AppEnd::NoRestart,
+        "the starter stays told"
+    );
+    assert_eq!(world.replaced.app_ends(Ending::Other), AppEnd::NoRestart);
+}
+
+/// The restart asked for the app's end and the app didn't hear of it
+/// within `RESTART_GIVEN_UP_AFTER` (its event loop hung): given up, the
+/// window it took off the screen comes back, and the end it asked for,
+/// heard once the event loop runs again, doesn't happen: the app runs on,
+/// and a dictation begun since isn't cut off.
+#[test]
+fn an_end_the_given_up_restart_asked_for_keeps_the_app_running() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    let given_up = 20 + RESTART_GIVEN_UP_AFTER.as_secs();
+    assert_eq!(world.at(given_up), Step::Settling(NEW.into()));
+    assert_eq!(
+        world.host.seen.lock().unwrap().calls,
+        vec![
+            "shut_window",
+            "forget_stop",
+            "start_restarter",
+            "exit",
+            "stop_starter",
+            "reopen_window"
+        ],
+        "the window comes back"
+    );
+    world.board.publish(DictationPhase::Starting);
+    assert_eq!(
+        world.replaced.app_ends(Ending::OwnRestart),
+        AppEnd::KeepRunning
+    );
+    // A Quit after it ends the app as any Quit does.
+    assert_eq!(world.replaced.app_ends(Ending::Person), AppEnd::NoRestart);
+}
+
+/// A starter that doesn't start: the app isn't ended (Tauri's own restart
+/// would know nothing of a Quit's word to stop), the restart is given up at
+/// once, the window comes back, dictations start again, and it is tried
+/// again after `RESTART_GIVEN_UP_AFTER`, not at every look.
+#[test]
+fn a_starter_that_doesnt_start_ends_nothing_and_is_tried_again() {
+    let world = world();
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Nothing);
+    {
+        let seen = world.host.seen.lock().unwrap();
+        assert!(!seen.calls.contains(&"exit"), "{:?}", seen.calls);
+        assert!(seen.calls.contains(&"reopen_window"), "{:?}", seen.calls);
+    }
+    assert!(!world.board.starts_held());
+    assert!(!world.work.held());
+    assert_eq!(world.notes(), vec![Some(note(RUNNING, NEW)), None]);
+    world.host.starter_fails.store(false, Ordering::SeqCst);
+    assert_eq!(world.at(25), Step::Settling(NEW.into()));
+    let again = 20 + RESTART_GIVEN_UP_AFTER.as_secs();
+    assert_eq!(
+        world.at(again - 1),
+        Step::Settling(NEW.into()),
+        "not at every look"
+    );
+    assert_eq!(world.at(again), Step::Restarts(NEW.into()));
+    assert_eq!(world.restarts(), 1);
+}
+
+/// The person opens the window from the tray, or clicks in it, between the
+/// second look and the moment it is taken off the screen: the third look
+/// sees the use although the window is hidden by then, so the restart
+/// doesn't come and the window comes back.
+#[test]
+fn a_use_of_the_window_while_it_is_shut_keeps_the_restart_off() {
+    let world = world();
+    world.replaced_and_settled();
+    world.host.on_shut_window.lock().unwrap().0 = true;
+    assert!(matches!(
+        world.at(20),
+        Step::Waits {
+            busy: Busy { window: true, .. },
+            ..
+        }
+    ));
+    assert_eq!(world.restarts(), 0);
+    assert_eq!(
+        world.host.seen.lock().unwrap().calls,
+        vec!["shut_window", "reopen_window"]
+    );
+    assert!(!world.board.starts_held());
+}
+
+/// The window, asked once it is off the screen, says it holds text typed
+/// and not saved, or doesn't answer at all: the restart doesn't come.
+#[test]
+fn a_window_that_answers_unsaved_or_not_at_all_keeps_the_restart_off() {
+    let world = world();
+    world.replaced_and_settled();
+    world.host.on_shut_window.lock().unwrap().1 = WindowShut {
+        was_shown: false,
+        unsaved_or_unknown: true,
+    };
+    assert!(matches!(
+        world.at(20),
+        Step::Waits {
+            busy: Busy { window: true, .. },
+            ..
+        }
+    ));
+    assert_eq!(world.restarts(), 0);
+    assert!(!world.board.starts_held());
+}
+
+/// The window's answer to the question asked once it is off the screen:
+/// one that comes later than any fixed wait counts, an answer to an older
+/// question is no answer, and none within the limit is `None`.
+#[test]
+fn the_windows_answer_is_waited_for() {
+    let window = Arc::new(WindowUse::default());
+    let asked = window.ask();
+    let answering = window.clone();
+    let late = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(400));
+        answering.answered(asked, true);
+    });
+    assert_eq!(
+        window.answer_within(asked, Duration::from_secs(5)),
+        Some(true)
+    );
+    late.join().unwrap();
+    assert!(window.in_use(WindowLook::default(), Instant::now()));
+    let again = window.ask();
+    window.answered(asked, false);
+    assert_eq!(
+        window.answer_within(again, Duration::from_millis(50)),
+        None,
+        "an old question's answer"
+    );
+    assert!(!window.in_use(WindowLook::default(), Instant::now()));
+}
+
+/// A use of the window counts from its moment on, whatever shows now.
+#[test]
+fn a_use_counts_since_its_moment() {
+    let window = WindowUse::default();
+    let t0 = Instant::now();
+    assert!(!window.used_since(t0));
+    window.heard(WindowSignal::OpenedByPerson, t0 + Duration::from_secs(1));
+    assert!(window.used_since(t0));
+    assert!(!window.used_since(t0 + Duration::from_secs(2)));
+}
+
+/// A window that doesn't answer keeps the restart off, as one with text
+/// typed and not saved does, but not for ever: after `UNANSWERED_AT_MOST`
+/// questions in a row its last word counts; an answer starts the count
+/// anew.
+#[test]
+fn a_window_that_never_answers_holds_the_restart_off_a_few_times_only() {
+    let window = WindowUse::default();
+    assert!(window.unsaved_by_answer(Some(true)));
+    assert!(!window.unsaved_by_answer(Some(false)));
+    for _ in 1..UNANSWERED_AT_MOST {
+        assert!(window.unsaved_by_answer(None), "not known");
+    }
+    assert!(
+        !window.unsaved_by_answer(None),
+        "its last word: nothing typed"
+    );
+    assert!(!window.unsaved_by_answer(Some(false)));
+    assert!(window.unsaved_by_answer(None), "counted anew");
+    window.unsaved(true);
+    for _ in 0..UNANSWERED_AT_MOST + 2 {
+        assert!(window.unsaved_by_answer(None), "its last word: typed");
+    }
 }

@@ -13,10 +13,18 @@
 // saves as it is left or at every change says so with `data-saves-on-blur`
 // and counts only while it is being typed in; one whose text is nothing to
 // keep (a search box) says so with `data-not-a-draft`, on itself or on an
-// element around it. A field nobody marked holds the restart up longer
-// than it would have to, never shorter.
+// element around it. A field that saves by a button and keeps its text
+// afterwards (renaming a word list) names what is stored with
+// `data-saved-text`: it holds a draft exactly while its text, white space
+// at its ends aside, differs from that. A field nobody marked holds the restart up longer than it would
+// have to, never shorter.
+//
+// The restart, once it took the window off the screen, asks it
+// (`UnsavedInputAsked`), and the window answers with what it holds now
+// (`answer_unsaved_input`): the answer comes after anything told before,
+// however slow the way to the app.
 import { useEffect } from "react";
-import { commands } from "@/bindings";
+import { commands, events } from "@/bindings";
 
 /** The input types somebody types text into. */
 const TEXT_TYPES = new Set([
@@ -73,6 +81,8 @@ export function useUnsavedInputNote(): void {
     const holdsTyped = (field: Field) => {
       if (!field.isConnected) return false;
       const text = textOf(field);
+      const saved = field.getAttribute("data-saved-text");
+      if (saved !== null) return text.trim() !== saved.trim();
       if (text === entered.get(field)) return false;
       return !(text === "" && text !== lastTyped.get(field));
     };
@@ -127,7 +137,12 @@ export function useUnsavedInputNote(): void {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["value"],
+      attributeFilter: ["value", "data-saved-text"],
+    });
+
+    const asked = events.unsavedInputAsked.listen((event) => {
+      tell();
+      void commands.answerUnsavedInput(event.payload.asked, typed.size > 0);
     });
 
     document.addEventListener("focusin", focusIn, true);
@@ -135,6 +150,7 @@ export function useUnsavedInputNote(): void {
     document.addEventListener("focusout", focusOut, true);
     return () => {
       changed.disconnect();
+      void asked.then((stop) => stop());
       if (looking !== undefined) clearInterval(looking);
       document.removeEventListener("focusin", focusIn, true);
       document.removeEventListener("input", input, true);
