@@ -122,9 +122,12 @@ forbid_leftovers() {
 }
 
 # The package's own programs carry OpenSSL themselves: none may need
-# libssl or libcrypto from the system (Fedora 45 ships OpenSSL 4 only).
-# The program by name, so that a file readelf can't read fails, and
-# every ELF file in the app's own folder: the server, the helpers.
+# libssl or libcrypto from the system at its start (Fedora 45 ships
+# OpenSSL 4 only). The program by name, so that a file readelf can't read
+# fails, and every ELF file in the app's own folder: the server, the
+# helpers. Only what a file names as NEEDED is read: a library a program
+# opens itself while it runs (dlopen, as .NET's helpers do for OpenSSL
+# where they use it) isn't seen here.
 own_openssl() {
   local root="$1"
   local label="$2"
