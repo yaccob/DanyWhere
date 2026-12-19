@@ -114,19 +114,20 @@ impl Deliver for Ports {
         text: String,
         _values: Option<ProfileValues>,
         append_text: &str,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, crate::insertion::InsertError> {
         self.push(format!("paste {text:?} + {append_text:?}"));
         self.paste
             .borrow_mut()
             .pop_front()
             .unwrap_or(Ok(PasteOutcome::Pasted))
+            .map_err(Into::into)
     }
     fn paste_append(
         &self,
         _values: Option<ProfileValues>,
         append_text: &str,
         window: Option<FrontWindow>,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, crate::insertion::InsertError> {
         let into = if window.is_some() {
             " into the window"
         } else {
@@ -137,6 +138,7 @@ impl Deliver for Ports {
             .borrow_mut()
             .pop_front()
             .unwrap_or(Ok(PasteOutcome::Pasted))
+            .map_err(Into::into)
     }
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         self.push(format!("leave_on_clipboard {text:?}"));
@@ -253,7 +255,7 @@ fn deliver(ports: &Ports, settings: &AppSettings, steps: &[Step], stored: &str) 
 }
 
 fn delivered(outcome: &ByStepsOutcome) -> Result<Delivered, String> {
-    outcome.delivered.clone()
+    outcome.delivered.clone().map_err(|error| error.message)
 }
 
 // ---- The freer orders of the card's goal ---------------------------------
@@ -513,7 +515,7 @@ fn a_key_before_the_text_that_failed_keeps_the_text_out() {
         ["key_window", r#"paste_append "{Tab}" into the window"#]
     );
     assert!(
-        matches!(&outcome.delivered, Err(error) if error.contains("before the text")),
+        matches!(&outcome.delivered, Err(error) if error.message.contains("before the text")),
         "{:?}",
         outcome.delivered
     );

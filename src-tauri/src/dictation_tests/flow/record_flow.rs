@@ -342,7 +342,7 @@ fn copy_last_transcript_is_kept_as_copied() {
 #[test]
 fn a_failed_or_blocked_paste_is_kept_as_such() {
     for (paste, way) in [
-        (Err("Enigo said no".to_string()), DeliveryWay::Failed),
+        (Err("Enigo said no".into()), DeliveryWay::Failed),
         (Ok(PasteOutcome::Blocked), DeliveryWay::Blocked),
     ] {
         let ports = FakePorts::new(Script {

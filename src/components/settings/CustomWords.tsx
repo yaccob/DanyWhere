@@ -39,6 +39,7 @@ export const WordInput: React.FC<WordInputProps> = ({
     const result = addWord(words, newWord);
     if (result.kind === "duplicate") {
       notify({
+        cause: "person",
         title: t("settings.advanced.customWords.duplicate", {
           word: result.word,
         }),

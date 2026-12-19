@@ -299,9 +299,15 @@ impl StartReport for AppReport {
                 };
                 self.tm.raise_model_load_failed(&model, &error);
             }
-            StartNotice::RecordingFailed { code, detail } => notices::raise(
+            StartNotice::RecordingFailed {
+                code,
+                detail,
+                origin,
+            } => notices::raise(
                 &AppSide::of(&self.app),
-                Notice::new(code, NoticeSource::Dictation).with_detail(detail),
+                Notice::new(code, NoticeSource::Dictation)
+                    .with_detail(detail)
+                    .with_origin(origin),
             ),
             // DanyWhere: over the overlay of the recording that starts, so
             // it is seen at once (`dictation_start`).

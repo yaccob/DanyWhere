@@ -136,7 +136,10 @@ export const usePermissions = (preview: boolean): Permissions => {
           if (satisfied) await onAllGranted();
         } catch (error) {
           console.error("Failed to check macOS permissions:", error);
-          notify({ title: t("onboarding.permissions.errors.checkFailed") });
+          notify({
+            cause: { app: "PermissionsNotAsked" },
+            title: t("onboarding.permissions.errors.checkFailed"),
+          });
           setAccessibility("needed");
           setMicrophone("needed");
           setNeeded(true);
@@ -188,7 +191,10 @@ export const usePermissions = (preview: boolean): Permissions => {
         errorCountRef.current += 1;
         if (errorCountRef.current >= MAX_POLLING_ERRORS) {
           stopPolling();
-          notify({ title: t("onboarding.permissions.errors.checkFailed") });
+          notify({
+            cause: { app: "PermissionsNotAsked" },
+            title: t("onboarding.permissions.errors.checkFailed"),
+          });
         }
       }
     }, 1000);
@@ -244,7 +250,10 @@ export const usePermissions = (preview: boolean): Permissions => {
       startPolling();
     } catch (error) {
       console.error("Failed to request accessibility permission:", error);
-      notify({ title: t("onboarding.permissions.errors.requestFailed") });
+      notify({
+        cause: { app: "PermissionsNotAsked" },
+        title: t("onboarding.permissions.errors.requestFailed"),
+      });
     }
   };
 
@@ -268,7 +277,10 @@ export const usePermissions = (preview: boolean): Permissions => {
       startPolling();
     } catch (error) {
       console.error("Failed to request microphone permission:", error);
-      notify({ title: t("onboarding.permissions.errors.requestFailed") });
+      notify({
+        cause: { app: "PermissionsNotAsked" },
+        title: t("onboarding.permissions.errors.requestFailed"),
+      });
     }
   };
 
@@ -282,6 +294,7 @@ export const usePermissions = (preview: boolean): Permissions => {
       setAccessibilitySkipped(true);
       if (resetBindings.length > 0)
         notify({
+          cause: "person",
           title: t("onboarding.permissions.accessibility.shortcutsReset"),
           level: "warning",
         });
@@ -292,7 +305,10 @@ export const usePermissions = (preview: boolean): Permissions => {
       }
     } catch (error) {
       console.error("Failed to continue without accessibility:", error);
-      notify({ title: t("onboarding.permissions.errors.requestFailed") });
+      notify({
+        cause: { app: "PermissionsNotAsked" },
+        title: t("onboarding.permissions.errors.requestFailed"),
+      });
     }
   };
 

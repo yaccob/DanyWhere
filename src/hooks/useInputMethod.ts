@@ -113,12 +113,14 @@ export const useInputMethod = ({
       const result = await commands.setUpInputMethod();
       if (result.status === "error")
         notify({
+          cause: { app: "InputMethodNotSetUp" },
           title: t("settings.inputMethod.setUpFailed"),
           detail: result.error,
         });
     } catch (error) {
       console.error("Failed to set up the input method:", error);
       notify({
+        cause: { app: "InputMethodNotSetUp" },
         title: t("settings.inputMethod.setUpFailed"),
         detail: String(error),
       });

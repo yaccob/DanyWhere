@@ -8,8 +8,29 @@
 
 use super::*;
 use danywhere_core::dictation_flow::ports::RecordingFault;
+use danywhere_core::notices::{NoticeCause, NoticeOrigin};
 
-const FAULTS: [RecordingFault; 2] = [RecordingFault::MicrophoneLost, RecordingFault::StopFailed];
+const FAULTS: [RecordingFault; 3] = [
+    RecordingFault::MicrophoneLost,
+    RecordingFault::StopFailed,
+    RecordingFault::RecorderFailed,
+];
+
+/// The notice of a recording that broke off, by why: a microphone that
+/// failed is the person's to look at, a recording that couldn't be
+/// stopped or that our recorder broke off is ours, and only those offer
+/// "Report a Problem".
+fn interrupted(fault: RecordingFault) -> Notice {
+    let (origin, cause) = match fault {
+        RecordingFault::MicrophoneLost => (NoticeOrigin::Microphone, NoticeCause::Person),
+        RecordingFault::StopFailed | RecordingFault::RecorderFailed => {
+            (NoticeOrigin::Recorder, NoticeCause::App)
+        }
+    };
+    let notice = notice(NoticeCode::RecordingInterrupted).with_origin(origin);
+    assert_eq!(notice.cause, cause, "{fault:?}");
+    notice
+}
 
 #[test]
 fn a_recording_that_broke_off_with_nothing_in_it_says_so() {
@@ -29,7 +50,7 @@ fn a_recording_that_broke_off_with_nothing_in_it_says_so() {
             after(&ports.take_events(), &Event::StopRecording),
             vec![
                 Event::CancelStream,
-                Event::Raise(notice(NoticeCode::RecordingInterrupted)),
+                Event::Raise(interrupted(fault)),
                 Event::Complete(TranscriptionOutcome::Failed, 0),
                 Event::Finished,
             ],
@@ -77,7 +98,7 @@ fn a_recording_cut_short_before_any_words_says_it_broke_off() {
     assert_eq!(
         after(&ports.take_events(), &Event::Hook(String::new())),
         vec![
-            Event::Raise(notice(NoticeCode::RecordingInterrupted)),
+            Event::Raise(interrupted(RecordingFault::MicrophoneLost)),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
@@ -88,7 +109,7 @@ fn a_recording_cut_short_before_any_words_says_it_broke_off() {
 fn a_failed_paste_keeps_its_own_notice_on_a_recording_cut_short() {
     let ports = FakePorts::new(Script {
         recording_fault: Some(RecordingFault::MicrophoneLost),
-        paste: Err("the paste failed".to_string()),
+        paste: Err("the paste failed".into()),
         ..Script::default()
     });
     finish(&ports, snapshot_with(get_default_settings()));

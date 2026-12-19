@@ -73,6 +73,9 @@ pub struct TxState {
     pub injected_at: Option<Instant>,
     /// The chord could not be sent; short-circuit the wait.
     pub injection_failed: bool,
+    /// DanyWhere: it couldn't because DanyWhere's own way of pressing keys
+    /// broke ([`InsertError::ours`](danywhere_core::insertion::InsertError)).
+    pub injection_ours: bool,
     /// Times at which a consumer requested the clipboard data.
     pub receipts: Vec<Instant>,
     /// Someone else took clipboard ownership (user copied elsewhere, ...).
@@ -100,6 +103,7 @@ impl TxState {
             published_at: Instant::now(),
             injected_at: None,
             injection_failed: false,
+            injection_ours: false,
             receipts: Vec::new(),
             ownership_lost: false,
             cancelled: false,
@@ -178,17 +182,22 @@ const CHORD_HOLD_MS: u64 = 100;
 pub fn send_chord(
     enigo: &mut enigo::Enigo,
     paste_method: &danywhere_core::settings::PasteMethod,
-) -> Result<(), String> {
+) -> Result<(), danywhere_core::insertion::InsertError> {
+    use danywhere_core::insertion::InsertError;
     use danywhere_core::settings::PasteMethod;
     match paste_method {
         PasteMethod::CtrlV => crate::input::send_paste_ctrl_v(enigo, CHORD_HOLD_MS),
         PasteMethod::CtrlShiftV => crate::input::send_paste_ctrl_shift_v(enigo, CHORD_HOLD_MS),
         PasteMethod::ShiftInsert => crate::input::send_paste_shift_insert(enigo, CHORD_HOLD_MS),
-        other => Err(format!(
-            "Invalid paste method for clipboard paste: {:?}",
-            other
-        )),
+        // DanyWhere: a paste method it doesn't know is DanyWhere's own.
+        other => {
+            return Err(InsertError::ours(format!(
+                "Invalid paste method for clipboard paste: {:?}",
+                other
+            )))
+        }
     }
+    .map_err(InsertError::from)
 }
 
 /// DanyWhere: how a reliable paste ended, as its "Append" keys see it.
@@ -199,6 +208,9 @@ pub(crate) struct Settled {
     /// The paste keys themselves couldn't be sent
     /// (`TxState::injection_failed`).
     pub chord_failed: bool,
+    /// DanyWhere: because DanyWhere's own way of pressing keys broke
+    /// (`TxState::injection_ours`).
+    pub chord_ours: bool,
 }
 
 impl Settled {
@@ -206,6 +218,7 @@ impl Settled {
         Self {
             receipt: state.any_receipt_after_injection(),
             chord_failed: state.injection_failed,
+            chord_ours: state.injection_ours,
         }
     }
 }
@@ -235,7 +248,15 @@ pub(crate) fn keys_at_settle(
     }
     if settled.chord_failed {
         log::warn!("[reliable-paste] {keys:?} not sent: the paste keys couldn't be sent");
-        crate::own_keys_out::not_sent(host, keys, Why::PasteFailed);
+        crate::own_keys_out::not_sent(
+            host,
+            keys,
+            Why::PasteFailed(
+                settled
+                    .chord_ours
+                    .then_some(danywhere_core::notices::NoticeOrigin::KeysInside),
+            ),
+        );
         return;
     }
     if !settled.receipt {
@@ -318,6 +339,7 @@ mod tests {
         const READ: Settled = Settled {
             receipt: true,
             chord_failed: false,
+            chord_ours: false,
         };
 
         /// What the host was told of the keys after a settle as `settled`
@@ -384,6 +406,7 @@ mod tests {
                 Settled {
                     receipt: false,
                     chord_failed: false,
+                    chord_ours: false,
                 },
                 Ok(()),
             );
@@ -395,11 +418,15 @@ mod tests {
         fn paste_keys_that_couldnt_be_sent_are_told_as_a_failed_paste_and_no_key_goes() {
             // Something read the clipboard meanwhile (a clipboard manager)
             // or nothing did: either way the text isn't in.
-            for receipt in [true, false] {
+            // DanyWhere: where the paste keys broke inside DanyWhere (a
+            // paste method it doesn't know), it says so, as the dictation's
+            // own paste does (`InsertError::origin`).
+            for (receipt, ours) in [(true, false), (false, false), (true, true), (false, true)] {
                 let (told, got) = settle(
                     Settled {
                         receipt,
                         chord_failed: true,
+                        chord_ours: ours,
                     },
                     Ok(()),
                 );
@@ -407,9 +434,11 @@ mod tests {
                     told,
                     vec![Err(Unsent {
                         keys: vec![AppendKey::Enter],
-                        why: Why::PasteFailed
+                        why: Why::PasteFailed(
+                            ours.then_some(danywhere_core::notices::NoticeOrigin::KeysInside)
+                        )
                     })],
-                    "receipt {receipt}"
+                    "receipt {receipt}, ours {ours}"
                 );
                 assert!(got.is_none(), "receipt {receipt}: nothing sent");
             }
@@ -423,9 +452,25 @@ mod tests {
                 Settled::of(&state),
                 Settled {
                     receipt: false,
-                    chord_failed: true
+                    chord_failed: true,
+                    chord_ours: false,
                 }
             );
+            state.injection_ours = true;
+            assert!(Settled::of(&state).chord_ours);
+        }
+
+        #[test]
+        fn a_paste_method_it_doesn_t_know_is_ours_a_refused_chord_not() {
+            use danywhere_core::settings::PasteMethod;
+            let mut enigo = match enigo::Enigo::new(&enigo::Settings::default()) {
+                Ok(enigo) => enigo,
+                // No display or no Accessibility here: nothing to send with.
+                Err(_) => return,
+            };
+            let error = super::super::send_chord(&mut enigo, &PasteMethod::Direct)
+                .expect_err("Direct is no chord");
+            assert!(error.ours, "{error}");
         }
 
         #[test]

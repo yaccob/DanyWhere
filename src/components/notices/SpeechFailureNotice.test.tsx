@@ -11,7 +11,13 @@ import { rawTextIn, visibleText } from "@/test/visible";
 import { NoticePanel } from "./NoticePanel";
 
 const showToast = async (code: NoticeCode, detail: string | null) => {
-  const notice: Notice = { code, level: "error", source: "dictation", detail };
+  const notice: Notice = {
+    code,
+    level: "error",
+    source: "dictation",
+    detail,
+    cause: "person",
+  };
   await renderPage(<NoticePanel />);
   await act(async () => {
     useNoticeStore.setState({ notices: [notice], toasts: [notice.source] });

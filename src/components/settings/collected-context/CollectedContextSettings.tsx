@@ -466,7 +466,11 @@ export const CollectedContextSettings: React.FC = () => {
   }, [refocus, asking]);
 
   const failed = (title: string, error: string) =>
-    notify({ title: t(title), detail: error });
+    notify({
+      cause: { app: "PiecesNotChanged" },
+      title: t(title),
+      detail: error,
+    });
 
   const enableOne = async (id: string) => {
     setBusy(true);

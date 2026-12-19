@@ -2,6 +2,7 @@ use anyhow::Result;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, DownloadEvent, EventSink};
 use danywhere_core::settings::SettingsFile;
+use danywhere_core::speech_failure::ModelMissing;
 use hf_hub::api::tokio::CancellationToken;
 use log::{debug, info, warn};
 use std::collections::{HashMap, HashSet};
@@ -655,21 +656,27 @@ impl ModelManager {
         self.events.send(CoreEvent::ModelsUpdated);
     }
 
+    /// DanyWhere: fails with a [`ModelMissing`] where the model isn't
+    /// known, isn't downloaded, is still downloading or its file went,
+    /// which the person puts right (`notices::NoticeOrigin::ModelMissing`).
     pub fn get_model_path(&self, model_id: &str) -> Result<PathBuf> {
         let model_info = self
             .get_model_info(model_id)
-            .ok_or_else(|| anyhow::anyhow!("Model not found: {}", model_id))?;
+            .ok_or_else(|| ModelMissing::error(format!("Model not found: {}", model_id)))?;
 
         if !model_info.is_downloaded {
-            return Err(anyhow::anyhow!("Model not available: {}", model_id));
+            return Err(ModelMissing::error(format!(
+                "Model not available: {}",
+                model_id
+            )));
         }
 
         // Ensure we don't return partial files/directories
         if model_info.is_downloading {
-            return Err(anyhow::anyhow!(
+            return Err(ModelMissing::error(format!(
                 "Model is currently downloading: {}",
                 model_id
-            ));
+            )));
         }
 
         if let ModelSource::HuggingFace { repo_id, revision } = &model_info.source {
@@ -692,10 +699,10 @@ impl ModelManager {
                 return Ok(local_path);
             }
             self.mark_model_unavailable(model_id);
-            return Err(anyhow::anyhow!(
+            return Err(ModelMissing::error(format!(
                 "Complete model file not found in HF cache or models dir: {}",
                 model_id
-            ));
+            )));
         }
 
         let model_path = self.models_dir.join(&model_info.filename);
@@ -705,13 +712,16 @@ impl ModelManager {
 
         if !model_path.exists() {
             self.mark_model_unavailable(model_id);
-            return Err(anyhow::anyhow!(
+            return Err(ModelMissing::error(format!(
                 "Complete model file not found: {}",
                 model_id
-            ));
+            )));
         }
         if partial_path.exists() {
-            return Err(anyhow::anyhow!("Model file is incomplete: {}", model_id));
+            return Err(ModelMissing::error(format!(
+                "Model file is incomplete: {}",
+                model_id
+            )));
         }
         Ok(model_path)
     }

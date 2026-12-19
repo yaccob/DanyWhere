@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   commands,
+  type NoticeAsked,
   type ProblemReport as Report,
   type ReportField,
 } from "@/bindings";
@@ -43,10 +44,29 @@ export const ProblemReportRow: React.FC = () => {
   );
 };
 
-const ProblemReportDialog: React.FC<{ onClose: () => void }> = ({
-  onClose,
-}) => {
+/** What a report is asked for, without anything else a caller handed in. */
+const onlyAsked = (asked: NoticeAsked | null): NoticeAsked | null => {
+  if (!asked) return null;
+  return asked.kind === "window"
+    ? { kind: "window", fault: asked.fault }
+    : { kind: "notice", code: asked.code, source: asked.source };
+};
+
+/**
+ * The preview itself, also opened from a message's panel for a fault of the
+ * app (`NoticePanel`): `asked` is that notice by its code and source, or the
+ * fault only the window saw, which the report's line "Last notice" names
+ * whatever came since; never its detail.
+ */
+export const ProblemReportDialog: React.FC<{
+  onClose: () => void;
+  asked?: NoticeAsked | null;
+}> = ({ onClose, asked = null }) => {
   const { t } = useTranslation();
+  // The message as it was when the preview opened, by its code and source
+  // or its fault alone: a `Notice` passed in carries its detail, which
+  // never goes.
+  const [askedAtOpen] = useState<NoticeAsked | null>(() => onlyAsked(asked));
   const previewId = useId();
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,7 +81,7 @@ const ProblemReportDialog: React.FC<{ onClose: () => void }> = ({
   React.useEffect(() => {
     let current = true;
     commands
-      .getProblemReport()
+      .getProblemReport(askedAtOpen)
       .then((next) => {
         if (!current) return;
         const out = outAtFirst(next);
@@ -76,7 +96,7 @@ const ProblemReportDialog: React.FC<{ onClose: () => void }> = ({
     return () => {
       current = false;
     };
-  }, []);
+  }, [askedAtOpen]);
 
   const toggle = (field: ReportField) => {
     const next = new Set(leftOutNow.current);

@@ -454,7 +454,7 @@ fn may_have_none(id: &str) -> bool {
 pub fn switch_keyboard_implementation(
     app: &AppHandle,
     implementation: &str,
-) -> Result<ImplementationChangeResult, String> {
+) -> Result<ImplementationChangeResult, danywhere_core::notices::ShortcutsFailure> {
     let work = work::app_work(app);
     let app = app.clone();
     let implementation = implementation.to_string();
@@ -463,7 +463,7 @@ pub fn switch_keyboard_implementation(
         SWITCH_LIMIT,
         move || lifecycle::switch(&lifecycle::AppHost(&app), &implementation),
     )
-    .unwrap_or_else(|| Err("The shortcuts didn't answer in time".to_string()))
+    .unwrap_or_else(|| Err(not_in_time("The shortcuts didn't answer in time")))
 }
 
 /// How long a switch of the keyboard implementation may take: every
@@ -478,7 +478,9 @@ const SWITCH_LIMIT: std::time::Duration = std::time::Duration::from_secs(15);
 /// DanyWhere: waits for the shortcuts' thread at most
 /// `work::WAIT_LIMIT`, and fails after it, having asked for them back;
 /// never call it on the main thread.
-pub fn suspend_all_shortcuts(app: &AppHandle) -> Result<(), String> {
+pub fn suspend_all_shortcuts(
+    app: &AppHandle,
+) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
     // DanyWhere: what is registered is the profile's that applies now. A
     // field that listened while a dictation shortcut may still be
     // registered would start a dictation with the keys it records.
@@ -486,7 +488,36 @@ pub fn suspend_all_shortcuts(app: &AppHandle) -> Result<(), String> {
         Ok(())
     } else {
         resume_all_shortcuts(app);
-        Err("The shortcuts didn't go off in time; try again.".to_string())
+        Err(not_in_time(
+            "The shortcuts didn't go off in time; try again.",
+        ))
+    }
+}
+
+/// DanyWhere: a wait for the shortcuts' thread that ran out, which trying
+/// again may get past (`ShortcutsFailureKind::NotInTime`).
+fn not_in_time(message: &str) -> danywhere_core::notices::ShortcutsFailure {
+    danywhere_core::notices::ShortcutsFailure::new(
+        danywhere_core::notices::ShortcutsFailureKind::NotInTime,
+        message,
+    )
+}
+
+#[cfg(test)]
+mod not_in_time_tests {
+    use danywhere_core::notices::{NoticeCause, ShortcutsFailureKind};
+
+    /// DanyWhere: the shortcuts that didn't go off in time are the
+    /// person's to try again, not a fault to report.
+    #[test]
+    fn shortcuts_that_didn_t_answer_in_time_are_tried_again_not_reported() {
+        let failure = super::not_in_time("The shortcuts didn't go off in time; try again.");
+        assert_eq!(failure.kind, ShortcutsFailureKind::NotInTime);
+        assert_eq!(failure.cause, NoticeCause::Person);
+        assert_eq!(
+            failure.message,
+            "The shortcuts didn't go off in time; try again."
+        );
     }
 }
 

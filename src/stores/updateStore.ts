@@ -215,6 +215,7 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
       // the next try.
       if (!get().viewOpen) {
         notify({
+          cause: "person",
           title: i18n.t("footer.updateInstallFailed"),
           detail: i18n.t(failureReasonKey(failure.reason), {
             error: failure.raw,

@@ -476,7 +476,7 @@ impl Deliver for AppPorts {
         text: String,
         values: Option<ProfileValues>,
         append_text: &str,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> {
         // DanyWhere: a debug build's door notes the paste instead
         // (`shortcut::door::paste_noted`).
         #[cfg(debug_assertions)]
@@ -497,7 +497,7 @@ impl Deliver for AppPorts {
         values: Option<ProfileValues>,
         append_text: &str,
         window: Option<danywhere_core::own_keys::FrontWindow>,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> {
         #[cfg(debug_assertions)]
         if crate::shortcut::door::paste_noted(
             &self.app,

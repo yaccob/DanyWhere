@@ -315,6 +315,7 @@ export const useModelStore = create<ModelsStore>()(
           }),
         );
         notify({
+          cause: "person",
           title: i18n.t("errors.modelDownloadFailed"),
           detail: downloadFailureDetail(
             (key, options) => i18n.t(key, options),

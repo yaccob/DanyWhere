@@ -55,6 +55,9 @@ impl RecordingReadiness {
 pub struct MicrophoneFailure {
     pub code: NoticeCode,
     pub detail: String,
+    /// DanyWhere: the device or DanyWhere's own recorder, which sorts a
+    /// `RecordingFailed` (`notices::NoticeCode::cause`).
+    pub origin: Option<crate::notices::NoticeOrigin>,
 }
 
 impl fmt::Display for MicrophoneFailure {
@@ -71,8 +74,12 @@ pub enum StartNotice {
     /// The selected model's files can't be found, and no load reports it.
     ModelLoadFailed { model: String, error: String },
     /// The microphone didn't start (`recording_notice_code`); `detail` is
-    /// the error with its causes.
-    RecordingFailed { code: NoticeCode, detail: String },
+    /// the error with its causes, `origin` the device or our recorder.
+    RecordingFailed {
+        code: NoticeCode,
+        detail: String,
+        origin: Option<crate::notices::NoticeOrigin>,
+    },
     /// DanyWhere: the model has no files on this computer, and the server
     /// in use can't take the dictation now, for `reason`
     /// (`server_dictation`). The dictation records all the same, for
@@ -671,6 +678,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 ports.report.notice(StartNotice::RecordingFailed {
                     code: failure.code,
                     detail: failure.detail,
+                    origin: failure.origin,
                 });
                 StartOutcome::RecordingFailed
             }
@@ -827,6 +835,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
             ports.report.notice(StartNotice::RecordingFailed {
                 code: failure.code,
                 detail: failure.detail,
+                origin: failure.origin,
             });
             StartOutcome::RecordingFailed
         }
@@ -1550,6 +1559,7 @@ mod tests {
             Err(MicrophoneFailure {
                 code: NoticeCode::RecordingFailed,
                 detail: "a test".to_string(),
+                origin: None,
             })
         }
         fn readiness_current(&self, _generation: u64) -> bool {

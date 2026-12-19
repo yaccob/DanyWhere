@@ -29,8 +29,8 @@ use crate::dictation_context::ContextQuery;
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{SpokenInstruction, TranscribedWith};
-use crate::insertion::{InputMethod, InsertFailure, PasteOutcome};
-use crate::notices::{Notice, NoticeCode, NoticeSource};
+use crate::insertion::{InputMethod, InsertError, InsertFailure, PasteOutcome};
+use crate::notices::{Notice, NoticeCode, NoticeOrigin, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::profile_redo::{ForInsert, Working};
 use crate::profiles::ProfileValues;
@@ -244,10 +244,16 @@ fn finish_interrupted<P: Report + Session>(
     stop_time: Instant,
 ) {
     warn!("The recording broke off before it was ended ({fault:?}); no text came out of it");
-    ports.raise(Notice::new(
-        NoticeCode::RecordingInterrupted,
-        NoticeSource::Dictation,
-    ));
+    // DanyWhere: a microphone that failed is the person's to look at, a
+    // recording that couldn't be stopped or whose recorder failed ours
+    // (`NoticeCode::cause`).
+    let origin = match fault {
+        RecordingFault::MicrophoneLost => NoticeOrigin::Microphone,
+        RecordingFault::StopFailed | RecordingFault::RecorderFailed => NoticeOrigin::Recorder,
+    };
+    ports.raise(
+        Notice::new(NoticeCode::RecordingInterrupted, NoticeSource::Dictation).with_origin(origin),
+    );
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -1202,7 +1208,14 @@ fn fail_transcription<P: DictationPorts>(
         // what helps, the log has the reason (`speech_failure`).
         (NoticeCode::TranscriptionFailed, notice_detail(&err))
     };
-    ports.raise(Notice::new(code, NoticeSource::Dictation).with_detail(detail));
+    // DanyWhere: a model without files here, or one that went, is the
+    // person's (`speech_failure::notice_origin`).
+    let origin = crate::speech_failure::notice_origin(&err);
+    ports.raise(
+        Notice::new(code, NoticeSource::Dictation)
+            .with_detail(detail)
+            .with_origin(origin),
+    );
     ports.complete(
         TranscriptionOutcome::Failed,
         failure.sample_count,
@@ -1313,7 +1326,7 @@ fn deliver_text<P: Deliver>(
     values: Option<ProfileValues>,
     append_text: &str,
     with_append: &str,
-) -> (Result<Delivered, String>, Option<String>) {
+) -> (Result<Delivered, InsertError>, Option<String>) {
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
     if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste) {
@@ -1393,6 +1406,7 @@ fn deliver_text<P: Deliver>(
             ports
                 .leave_on_clipboard(with_append)
                 // Delivered as the settings say, as a paste with method "None".
+                .map_err(InsertError::from)
                 .map(|()| Delivered::AsBefore(PasteOutcome::Pasted))
         }
         Insertion::WaitForService
@@ -1594,7 +1608,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             // version can't run doesn't run at all.
             Err(refused) => {
                 error!("The steps after this dictation can't run ({refused:?}); its text stays in History");
-                (Err(format!("{refused:?}")), None)
+                (Err(InsertError::from(format!("{refused:?}"))), None)
             }
         }
     };
@@ -1645,12 +1659,19 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         ),
         Err(e) => {
             error!("Failed to paste transcription: {}", e);
+            // DanyWhere: steps this version can't run, or our own way of
+            // pressing keys that broke, are ours (`NoticeCode::cause`).
+            let origin = if plan.is_err() {
+                Some(NoticeOrigin::EndSteps)
+            } else {
+                e.origin()
+            };
             (
                 TranscriptionOutcome::Failed,
-                Some(Notice::new(
-                    NoticeCode::PasteFailed,
-                    NoticeSource::Dictation,
-                )),
+                Some(
+                    Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation)
+                        .with_origin(origin),
+                ),
             )
         }
     };

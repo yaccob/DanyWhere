@@ -124,6 +124,7 @@ export const deleteSpeechModel = async (
   const deleted = await store.deleteModel(id);
   if (!deleted) {
     notify({
+      cause: "person",
       title: t("settings.models.deleteFailed", { name }),
       detail: useModelStore.getState().error ?? undefined,
       level: "warning",

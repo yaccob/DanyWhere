@@ -5,6 +5,7 @@ import {
   type Notice,
   type NoticeLevel,
   type NoticeSource,
+  type WindowFault,
 } from "@/bindings";
 
 /** A message from the frontend, so the backend doesn't hold it. */
@@ -16,7 +17,17 @@ export interface LocalNotice {
   action?: { label: string; onClick: () => void };
   /** Waits in the footer after its toast, like a backend notice. */
   kept: boolean;
+  /** DanyWhere: a fault of the app, which its panel offers to report. */
+  fault?: WindowFault;
 }
+
+/**
+ * DanyWhere: whose fault a message of the window is: the person's to put
+ * right (a refusal that says why, a key, a file, the network), or nothing
+ * is wrong, or a fault of the app that only the window saw, by its name in
+ * the core (`notices::WindowFault`), which its panel offers to report.
+ */
+export type NotifyCause = "person" | { app: WindowFault };
 
 export interface NotifyOptions {
   title: string;
@@ -28,6 +39,11 @@ export interface NotifyOptions {
    * key. Without one it's a click's result, and ends with its toast.
    */
   key?: string;
+  /**
+   * DanyWhere: whose fault it is. Required, so no message of the window
+   * builds without being sorted.
+   */
+  cause: NotifyCause;
 }
 
 // The one place the frontend handles notices. A new one pops up as a toast.
@@ -101,13 +117,21 @@ export const useNoticeStore = create<NoticeStore>()((set, get) => ({
     if (!changed) set({ notices });
   },
 
-  notify: ({ title, detail, level = "error", action, key }) =>
+  notify: ({ title, detail, level = "error", action, key, cause }) =>
     set(({ local, toasts, panelOpen }) => {
       // The same failure twice is one row.
       const id = key ?? `${title}|${detail ?? ""}`;
       return {
         local: [
-          { id, level, title, detail, action, kept: key !== undefined },
+          {
+            id,
+            level,
+            title,
+            detail,
+            action,
+            kept: key !== undefined,
+            fault: cause === "person" ? undefined : cause.app,
+          },
           ...local.filter((notice) => notice.id !== id),
         ],
         toasts: panelOpen ? toasts : [...new Set([...toasts, id])],
