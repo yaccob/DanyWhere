@@ -71,6 +71,7 @@ const Field: React.FC<{
         {icon}
       </span>
       <input
+        data-not-a-draft
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}

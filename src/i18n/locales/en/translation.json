@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard.",
     "wrongPackageTitle": "Version for Another Processor",
+    "packageReplacedTitle": "New Version Installed",
+    "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in this window (closed, minimized or left for ten minutes), nothing typed in it is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
     "keyNotSentTitle": "Text Inserted, Key Not Sent",
     "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself."
   },

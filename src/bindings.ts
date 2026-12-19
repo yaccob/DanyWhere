@@ -1243,6 +1243,23 @@ async getServerOffer() : Promise<ServerOffer | null> {
     return await TAURI_INVOKE("get_server_offer");
 },
 /**
+ * DanyWhere: a key, a click or a scroll came in the settings window
+ * (told at most every `replaced::WINDOW_USE_TOLD_EVERY`): a restart into
+ * a package replaced on disk waits while somebody works in it.
+ */
+async noteWindowUse() : Promise<void> {
+    await TAURI_INVOKE("note_window_use");
+},
+/**
+ * DanyWhere: whether the settings window holds text the person typed and
+ * nothing saved yet (`useUnsavedInputNote`): a restart into a package
+ * replaced on disk waits for it, whether the window is shown, closed to
+ * the tray or minimized.
+ */
+async noteUnsavedInput(unsaved: boolean) : Promise<void> {
+    await TAURI_INVOKE("note_unsaved_input", { unsaved });
+},
+/**
  * What `found`, the version `latest.json` named, is to the person now:
  * `None` where it is no update.
  */
@@ -5528,6 +5545,13 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "WrongPackage" | 
 /**
+ * DanyWhere: another version replaced DanyWhere's package on disk
+ * while it ran (Homebrew, apt, dnf), and the restart into it waits
+ * until nothing runs and the settings window is closed
+ * (`updates::replaced`). Source `Package`. Detail: the version.
+ */
+"PackageReplaced" | 
+/**
  * DanyWhere: the text went in, but a key DanyWhere was to press after
  * it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
  * or a shortcut took it from the application: a message may stand
@@ -5577,6 +5601,12 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * DanyWhere: the package the app runs in (`package_fit`).
  */
 "package" | 
+/**
+ * DanyWhere: the package replaced on disk while DanyWhere runs
+ * (`updates::replaced`), apart from `Package`, so neither notice
+ * takes the other's place.
+ */
+"replaced" | 
 /**
  * DanyWhere: the keys DanyWhere presses after a dictation's text
  * (`own_keys`), apart from the dictation, whose own notice a later

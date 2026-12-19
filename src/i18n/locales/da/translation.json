@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen.",
     "wrongPackageTitle": "Version til en anden processor",
+    "packageReplacedTitle": "Ny version installeret",
+    "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dette vindue (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i det, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
     "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
     "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten."
   },

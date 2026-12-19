@@ -115,6 +115,7 @@ impl Bundle {
             old_ends_within: Duration::from_secs(20),
             new_runs_within: Duration::from_secs(5),
             new_stays: Duration::from_millis(800),
+            stop: None,
         }
     }
 
@@ -354,4 +355,27 @@ fn the_note_goes_into_the_log_once() {
     );
     assert!(!note.exists());
     assert!(told(&note).is_empty());
+}
+
+/// The person quit while a restart for a replaced package was under way
+/// (or the restart was given up): its word to stop lies there once the
+/// old process ended, and nothing is started, neither through
+/// LaunchServices nor directly; the word goes.
+#[test]
+fn a_word_to_stop_starts_nothing() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.5");
+    let open = bundle.open(old, r#""$exe" 30 >/dev/null 2>&1 </dev/null &"#);
+    let stop = bundle.root.join("stop");
+    std::fs::write(&stop, "").unwrap();
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.stop = Some(stop.clone());
+    let status = relaunch.command().status().unwrap();
+    ended.join().unwrap();
+    assert!(status.success(), "{status:?}");
+    assert!(bundle.opened().is_empty(), "{:?}", bundle.opened());
+    assert!(bundle.running().is_empty(), "{:?}", bundle.running());
+    assert!(!stop.exists(), "the word goes");
+    let note = std::fs::read_to_string(bundle.root.join(NOTE_FILE)).unwrap();
+    assert!(note.contains("nothing started"), "{note}");
 }

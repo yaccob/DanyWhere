@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Échec de l'instruction – texte prêt",
     "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, « Copier la dernière transcription » le place dans le presse-papiers.",
     "wrongPackageTitle": "Version pour un autre processeur",
+    "packageReplacedTitle": "Nouvelle version installée",
+    "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans cette fenêtre (fermée, réduite ou laissée depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
     "keyNotSentTitle": "Texte inséré, touche non envoyée",
     "keyNotSent": "Le texte est inséré, mais DanyWhere n'a pas pu appuyer sur la touche qui le suit : un message n'a peut-être pas été envoyé. Appuyez vous-même sur la touche."
   },

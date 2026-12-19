@@ -127,6 +127,12 @@ impl DictationState {
         &self.sessions
     }
 
+    /// Whether a notice waits for the overlay to be free: a dictation's
+    /// that a newer session kept from it, or that of keys not sent.
+    pub fn notice_owed(&self) -> bool {
+        self.sessions.notice_owed() || self.own_keys.notice_owed()
+    }
+
     /// What the last dictation was made with.
     pub fn last_dictation(&self) -> &LastDictation {
         &self.last_dictation

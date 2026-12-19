@@ -21,6 +21,7 @@ export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
 
     return (
       <Input
+        data-saves-on-blur
         type="password"
         value={localValue}
         onChange={(event) => setLocalValue(event.target.value)}

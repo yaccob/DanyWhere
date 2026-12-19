@@ -91,6 +91,10 @@ pub enum NoticeSource {
     History,
     /// DanyWhere: the package the app runs in (`package_fit`).
     Package,
+    /// DanyWhere: the package replaced on disk while DanyWhere runs
+    /// (`updates::replaced`), apart from `Package`, so neither notice
+    /// takes the other's place.
+    Replaced,
     /// DanyWhere: the keys DanyWhere presses after a dictation's text
     /// (`own_keys`), apart from the dictation, whose own notice a later
     /// dictation's success ends; it ends when keys go out again.
@@ -232,6 +236,11 @@ pub enum NoticeCode {
     /// Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
     /// per version. Detail: the right package's id (`RightPackage::id`).
     WrongPackage,
+    /// DanyWhere: another version replaced DanyWhere's package on disk
+    /// while it ran (Homebrew, apt, dnf), and the restart into it waits
+    /// until nothing runs and the settings window is closed
+    /// (`updates::replaced`). Source `Package`. Detail: the version.
+    PackageReplaced,
     /// DanyWhere: the text went in, but a key DanyWhere was to press after
     /// it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
     /// or a shortcut took it from the application: a message may stand
@@ -348,7 +357,8 @@ impl NoticeCode {
             | Self::WrongPackage
             // Nothing is wrong.
             | Self::UpdateAvailable
-            | Self::RestartingForUpdate => Person,
+            | Self::RestartingForUpdate
+            | Self::PackageReplaced => Person,
             // The settings or History couldn't be read or written, a panic
             // stopped the dictation, or the recording couldn't be saved:
             // nothing the person did, and nothing they can do.
@@ -408,6 +418,8 @@ impl NoticeCode {
             | Self::ModelNoLongerSupported
             // DanyWhere runs, but not as fast or as fully as it would.
             | Self::WrongPackage
+            // The new version runs once DanyWhere restarts by itself.
+            | Self::PackageReplaced
             // The text came, without the key after it.
             | Self::KeyNotSent => NoticeLevel::Warning,
         }
@@ -452,6 +464,7 @@ impl NoticeCode {
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
             Self::WrongPackage => &strings.wrong_package_title,
+            Self::PackageReplaced => &strings.package_replaced_title,
             Self::KeyNotSent => &strings.key_not_sent_title,
         }
     }
@@ -1187,6 +1200,7 @@ mod tests {
             | NoticeCode::UpdateAvailable
             | NoticeCode::HistoryUnavailable
             | NoticeCode::RestartingForUpdate
+            | NoticeCode::PackageReplaced
             | NoticeCode::RecordingCutShort
             | NoticeCode::ServerDidNotTranscribe
             | NoticeCode::ServerDidNotPostProcess

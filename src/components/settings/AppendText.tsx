@@ -150,6 +150,7 @@ export const AppendTextInput: React.FC<AppendTextInputProps> = React.memo(
       <div className="flex w-full flex-col gap-1">
         <div className="flex w-full flex-wrap items-center gap-2">
           <Input
+            data-saves-on-blur
             variant="compact"
             className="min-w-40 flex-1 font-mono"
             value={draft}

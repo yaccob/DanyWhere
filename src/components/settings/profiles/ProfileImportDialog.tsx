@@ -196,6 +196,7 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
             <label className="flex flex-col gap-1 text-sm">
               <span>{t("settings.profileTransfer.password")}</span>
               <Input
+                data-not-a-draft
                 type="password"
                 autoComplete="new-password"
                 value={password}
