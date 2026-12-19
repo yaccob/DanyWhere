@@ -63,6 +63,9 @@ pub(crate) struct AskedProvider<'a> {
     pub api_key: &'a str,
     /// The effort the job asks for.
     pub effort: Option<&'a str>,
+    /// Whether a request goes with a system message and the answer's
+    /// schema (`claude_at_openrouter::takes_schema` for a post-processing).
+    pub structured: bool,
     /// Without an effort, ask the provider to skip reasoning.
     pub disable_reasoning: bool,
     /// The way the job's request takes at OpenRouter, where that is the
@@ -117,10 +120,8 @@ impl flow::Model for AskedProvider<'_> {
         &self.provider.id
     }
 
-    // Claude through OpenRouter is asked as at Anthropic, in one message,
-    // as the app asks it (`claude_at_openrouter`).
     fn structured(&self) -> bool {
-        danywhere_core::claude_at_openrouter::takes_schema(self.provider, self.model)
+        self.structured
     }
 
     async fn ask_structured(

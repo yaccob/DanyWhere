@@ -27,7 +27,8 @@
 //! models' daily limit (`job_run`). It is asked to skip reasoning unless a
 //! job asks for an effort, and Anthropic's models there are asked as at
 //! Anthropic, in one message and with their own thinking, by the app's
-//! rule (`claude_at_openrouter`).
+//! rule (`claude_at_openrouter`); the word lists' check is asked of them as
+//! of every other model.
 //!
 //! The key of a job is used for its request and nothing else: it reaches no
 //! log line and no error.
@@ -179,12 +180,28 @@ impl Forwarder for ProviderForwarder {
         if !job.says_its_way_to(&provider.id) {
             return Err(NOT_HANDED_ON);
         }
+        // Claude through OpenRouter is post-processed as at Anthropic, in
+        // one message, as the app asks it (`claude_at_openrouter`); the word
+        // lists' check is asked of it as of every other model, as the app
+        // asks it (`word_list_check`).
+        let (structured, disable_reasoning) = if job.name_check.is_some() {
+            (
+                provider.supports_structured_output,
+                claude_at_openrouter::provider_skips_thinking(&provider.id),
+            )
+        } else {
+            (
+                claude_at_openrouter::takes_schema(provider, model),
+                claude_at_openrouter::skips_thinking_by_default(&provider.id, model),
+            )
+        };
         let asked = AskedProvider {
             provider,
             model,
             api_key: api_key.expose(),
             effort: job.effort.as_deref(),
-            disable_reasoning: claude_at_openrouter::skips_thinking_by_default(&provider.id, model),
+            structured,
+            disable_reasoning,
             openrouter_way: job.way_at(&provider.id),
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
@@ -907,6 +924,69 @@ mod tests {
         );
         assert!(body.get("response_format").is_none(), "{body}");
         assert_eq!(body["messages"].as_array().map(Vec::len), Some(1), "{body}");
+    }
+
+    // The word lists' check is no post-processing: it is asked of Claude at
+    // OpenRouter as the app asks it, with its system message, its schema and
+    // thinking switched off, as of every other model there.
+    #[test]
+    fn the_word_list_check_asks_claude_at_openrouter_with_the_schema_and_without_thinking() {
+        use danywhere_core::post_process_job::{JobMisheard, NameCheck};
+        use danywhere_core::transcript_text::WordListMatch;
+        use danywhere_core::word_list_check::{answer_schema, user_content, SYSTEM_PROMPT};
+
+        let runtime = runtime();
+        let stub = HttpStub::start();
+        let heard = "Deniware zeigt das Bild.";
+        let check = Job {
+            text: heard.to_string(),
+            name_check: Some(NameCheck {
+                candidates: vec![JobMisheard {
+                    heard: "Deniware".to_string(),
+                    term: "DanyWhere".to_string(),
+                }],
+            }),
+            time_limit_ms: 30_000,
+            openrouter_way: Some(OpenRouterWay::ByHand),
+            ..Job::default()
+        };
+        let question = user_content(
+            heard,
+            &[WordListMatch {
+                heard: "Deniware".to_string(),
+                term: "DanyWhere".to_string(),
+            }],
+        );
+        for (at, model) in [HAIKU, "anthropic/claude-haiku-5.5:beta", GPT]
+            .into_iter()
+            .enumerate()
+        {
+            stub.exchange()
+                .reply(Reply::completion("{\"replace\": [1]}"));
+            let done = run_at(&runtime, &stub, model, &check).expect("the check runs");
+            assert_eq!(done.text, "{\"replace\": [1]}", "{model}");
+            assert_eq!(
+                done.request.system.as_deref(),
+                Some(SYSTEM_PROMPT),
+                "{model}"
+            );
+            assert_eq!(
+                stub.exchange().asked()[at].json(),
+                json!({
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": question},
+                    ],
+                    "stream": false,
+                    "response_format": {"type": "json_schema", "json_schema": {
+                        "name": "transcription_output", "strict": true, "schema": answer_schema()
+                    }},
+                    "reasoning": {"effort": "none", "exclude": true},
+                }),
+                "{model}"
+            );
+        }
     }
 
     // An app of a build before the way says none. It may be signed in for

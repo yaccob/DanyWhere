@@ -21,11 +21,17 @@ const OPENROUTER: &str = "openrouter";
 /// How OpenRouter's ids of Anthropic's models begin.
 const ANTHROPIC: &str = "anthropic/";
 
+/// How OpenRouter's aliases of a family's newest model begin
+/// (`~anthropic/claude-haiku-latest`).
+const LATEST_ALIAS: &str = "~";
+
 /// Whether `model` at the provider `provider_id` is one of Anthropic's
 /// models asked through OpenRouter: an id `anthropic/…`, whatever variant
-/// follows it (`:beta`, `:thinking`, …).
+/// follows it (`:beta`, `:thinking`, …), or OpenRouter's alias of a
+/// family's newest model, `~anthropic/claude-haiku-latest` and the like.
 pub fn is_claude_at_openrouter(provider_id: &str, model: &str) -> bool {
     let model = model.trim().to_ascii_lowercase();
+    let model = model.strip_prefix(LATEST_ALIAS).unwrap_or(&model);
     provider_id == OPENROUTER
         && model
             .strip_prefix(ANTHROPIC)
@@ -46,7 +52,17 @@ pub fn takes_schema(provider: &PostProcessProvider, model: &str) -> bool {
 /// through OpenRouter, which thinks as its default has it. An effort the
 /// person chose goes out as before, for every model.
 pub fn skips_thinking_by_default(provider_id: &str, model: &str) -> bool {
-    matches!(provider_id, "custom" | OPENROUTER) && !is_claude_at_openrouter(provider_id, model)
+    provider_skips_thinking(provider_id) && !is_claude_at_openrouter(provider_id, model)
+}
+
+/// Whether a request to the provider `provider_id` asks any model to skip
+/// its thinking when the person chose no effort: at a provider of the
+/// person's own and at OpenRouter. The word lists' check, which is no
+/// post-processing, goes by this alone and by the provider's schema, for
+/// Claude through OpenRouter too, in the app (`word_list_check`) and on a
+/// server.
+pub fn provider_skips_thinking(provider_id: &str) -> bool {
+    matches!(provider_id, "custom" | OPENROUTER)
 }
 
 #[cfg(test)]
@@ -70,6 +86,9 @@ mod tests {
             "anthropic/claude-sonnet-4.5:beta",
             "anthropic/claude-3.7-sonnet:thinking",
             " Anthropic/Claude-Haiku-5.5 ",
+            // OpenRouter's aliases of a family's newest model.
+            "~anthropic/claude-haiku-latest",
+            "~anthropic/claude-sonnet-latest",
         ] {
             assert!(is_claude_at_openrouter("openrouter", model), "{model}");
         }
@@ -84,6 +103,9 @@ mod tests {
             "someone/anthropic-style-model",
             "anthropic",
             "anthropic/",
+            "~anthropic/",
+            "~openai/gpt-latest",
+            "~~anthropic/claude-haiku-latest",
             "claude-haiku-5-5",
             "",
         ] {
@@ -107,6 +129,17 @@ mod tests {
         ] {
             assert!(!takes_schema(&openrouter, model), "{model}");
             assert!(!skips_thinking_by_default("openrouter", model), "{model}");
+        }
+    }
+
+    // The word lists' check is no post-processing: Claude through
+    // OpenRouter is asked to skip its thinking there as every model is.
+    #[test]
+    fn the_word_list_check_skips_thinking_at_openrouter_and_a_provider_of_one_s_own() {
+        assert!(provider_skips_thinking("openrouter"));
+        assert!(provider_skips_thinking("custom"));
+        for provider in ["anthropic", "openai", "bedrock_mantle"] {
+            assert!(!provider_skips_thinking(provider), "{provider}");
         }
     }
 
