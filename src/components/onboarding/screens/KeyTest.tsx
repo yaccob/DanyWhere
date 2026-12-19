@@ -11,7 +11,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Check, Copy } from "lucide-react";
 import type { KeyTestReason } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyTextTellingFailure } from "@/lib/clipboard";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { MANUAL_PAGES } from "@/lib/manual";
 import type { OSType } from "@/lib/utils/keyboard";
@@ -197,7 +197,9 @@ const DesktopWay: React.FC<{ command: string }> = ({ command }) => {
           size="sm"
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"
           onMouseDown={(ev) => ev.preventDefault()}
-          onClick={async () => setCopied(await copyToClipboard(command))}
+          onClick={async () =>
+            setCopied((await copyTextTellingFailure(command)) === "copied")
+          }
         >
           {copied ? (
             <Check aria-hidden="true" className="size-[14px]" />
