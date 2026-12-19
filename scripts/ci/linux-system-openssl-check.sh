@@ -6,6 +6,8 @@
 #
 #   scripts/ci/linux-system-openssl-check.sh <file or folder>...
 #
+# Only the NEEDED entries are read, what the program asks for at its start: a library it opens itself while it runs
+# (dlopen, as .NET's runtime does for OpenSSL in the helpers where they use it) isn't seen.
 # A file is read whatever it is and must be ELF; a folder is searched for ELF files (by their first four bytes),
 # and one without any is no failure. scripts/ci/linux-package-audit.sh runs it on each package's own programs.
 # It needs readelf (binutils).
