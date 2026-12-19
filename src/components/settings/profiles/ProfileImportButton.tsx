@@ -56,6 +56,7 @@ export const ProfileImportButton: React.FC = () => {
         ? (error as TransferError).code
         : "internal";
     notify({
+      cause: "person",
       title: t("settings.profileTransfer.importFailed"),
       detail: t(transferErrorKey(code)),
     });
@@ -68,6 +69,7 @@ export const ProfileImportButton: React.FC = () => {
     if (groups.length === 0) return;
     const applications = await commands.listApplications().catch(() => []);
     notify({
+      cause: "person",
       title: t("settings.profileTransfer.droppedAppsTitle"),
       detail: groups
         .map(({ profile, apps }) =>
@@ -85,6 +87,7 @@ export const ProfileImportButton: React.FC = () => {
   const reportLeftOutKeys = (leftOut: LeftOutKey[]) => {
     if (leftOut.length === 0) return;
     notify({
+      cause: "person",
       title: t("settings.profileTransfer.leftOutKeysTitle"),
       detail: leftOut
         .map((key) => {

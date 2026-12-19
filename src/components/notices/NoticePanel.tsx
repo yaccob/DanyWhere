@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import type { NoticeLevel } from "@/bindings";
+import type { NoticeAsked, NoticeLevel } from "@/bindings";
+import { ProblemReportDialog } from "@/components/settings/about/ProblemReport";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { noticeDisplay, noticeTitle, separateDetail } from "@/lib/notices";
 import { noticeActionLabel, runNoticeAction } from "@/lib/noticeActions";
@@ -16,6 +17,8 @@ interface NoticeRowProps {
   explanation?: string;
   detail?: string | null;
   action?: LocalNotice["action"];
+  /** DanyWhere: offers "Report a Problem…" for a fault of the app. */
+  onReport?: () => void;
   onDismiss: () => void;
 }
 
@@ -25,16 +28,20 @@ const NoticeRow: React.FC<NoticeRowProps> = ({
   explanation,
   detail,
   action,
+  onReport,
   onDismiss,
 }) => {
   const { t } = useTranslation();
+  const titleId = useId();
   const color = level === "error" ? "text-error" : "text-warning";
 
   return (
-    <div className="flex items-start gap-2.5 px-3 py-2.5">
+    <div data-notice-row className="flex items-start gap-2.5 px-3 py-2.5">
       <NoticeBadgeIcon className={`mt-[3px] h-3.5 w-3.5 shrink-0 ${color}`} />
       <div className="min-w-0 flex-1 select-text break-words">
-        <p className="text-sm font-medium text-text">{title}</p>
+        <p id={titleId} className="text-sm font-medium text-text">
+          {title}
+        </p>
         {explanation && <p className="mt-0.5">{explanation}</p>}
         {detail && <p className="mt-0.5 text-ink-3">{detail}</p>}
         {action && (
@@ -44,6 +51,18 @@ const NoticeRow: React.FC<NoticeRowProps> = ({
             className="mt-1 cursor-pointer rounded-sm text-text underline underline-offset-2 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
           >
             {action.label}
+          </button>
+        )}
+        {/* DanyWhere: a fault the person can do nothing about offers the
+            report, as a second step beside the notice's own. */}
+        {onReport && (
+          <button
+            type="button"
+            onClick={onReport}
+            aria-describedby={titleId}
+            className="mt-1 block cursor-pointer rounded-sm text-ink-2 underline underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          >
+            {t("settings.about.problemReport.button")}
           </button>
         )}
       </div>
@@ -120,17 +139,29 @@ export const NoticePanel: React.FC = () => {
   const panelOpen = useNoticeStore((s) => s.panelOpen);
   const dismiss = useNoticeStore((s) => s.dismiss);
   const clearLocal = useNoticeStore((s) => s.clearLocal);
+  const hide = useNoticeStore((s) => s.hide);
+  // DanyWhere: the message whose report is open, by its code and source or
+  // the window's fault.
+  const [reportFor, setReportFor] = useState<NoticeAsked | null>(null);
 
   const isShown = (id: string) => panelOpen || toasts.includes(id);
   const rows: (NoticeRowProps & { id: string })[] = [
     ...local
       .filter((notice) => isShown(notice.id))
-      .map(({ id, level, title, detail, action }) => ({
+      .map(({ id, level, title, detail, action, fault }) => ({
         id,
         level,
         title,
         detail,
         action,
+        // DanyWhere: a fault of the app only the window saw, by its name,
+        // never its detail.
+        onReport: fault
+          ? () => {
+              hide();
+              setReportFor({ kind: "window", fault });
+            }
+          : undefined,
         onDismiss: () => clearLocal(id),
       })),
     ...notices
@@ -152,6 +183,19 @@ export const NoticePanel: React.FC = () => {
                 onClick: () => runNoticeAction(next),
               }
             : undefined,
+          // DanyWhere: only a fault of the app (`NoticeCode::cause`), with
+          // its code and source, never its detail.
+          onReport:
+            notice.cause === "app"
+              ? () => {
+                  hide();
+                  setReportFor({
+                    kind: "notice",
+                    code: notice.code,
+                    source: notice.source,
+                  });
+                }
+              : undefined,
           onDismiss: () => dismiss(notice),
         };
       }),
@@ -181,6 +225,12 @@ export const NoticePanel: React.FC = () => {
             <NoticeRow key={id} {...row} />
           ))}
         </NoticeCard>
+      )}
+      {reportFor && (
+        <ProblemReportDialog
+          asked={reportFor}
+          onClose={() => setReportFor(null)}
+        />
       )}
     </>
   );

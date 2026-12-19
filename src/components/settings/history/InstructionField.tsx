@@ -92,7 +92,7 @@ export const InstructionField: React.FC<InstructionFieldProps> = ({
     if (started.status === "ok") {
       setListening(true);
     } else {
-      notify({ title: t(`${KEYS}.dictateFailed`) });
+      notify({ cause: "person", title: t(`${KEYS}.dictateFailed`) });
     }
   };
 

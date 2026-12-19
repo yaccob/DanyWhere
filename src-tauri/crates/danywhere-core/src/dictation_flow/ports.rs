@@ -278,6 +278,10 @@ pub enum RecordingFault {
     /// The microphone failed while recording (unplugged, a Bluetooth
     /// headset gone, the device stopped): the audio before it is kept.
     MicrophoneLost,
+    /// DanyWhere's own recorder failed while recording (its audio
+    /// processing or a sink that stalled, `recorder::fault_of_failure`):
+    /// the audio before it is kept.
+    RecorderFailed,
     /// The recording couldn't be stopped, or its audio processing failed:
     /// what it took, or its end, is lost.
     StopFailed,
@@ -609,7 +613,7 @@ pub trait Deliver {
         text: String,
         values: Option<ProfileValues>,
         append_text: &str,
-    ) -> Result<PasteOutcome, String>;
+    ) -> Result<PasteOutcome, crate::insertion::InsertError>;
     /// DanyWhere: pastes only what an end appends, its text and then its
     /// key presses, after the dictation's text went in on its own (a freer
     /// order of the end's steps, `by_steps`).
@@ -621,7 +625,7 @@ pub trait Deliver {
         values: Option<ProfileValues>,
         append_text: &str,
         window: Option<FrontWindow>,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, crate::insertion::InsertError> {
         let _ = window;
         self.paste(String::new(), values, append_text)
     }

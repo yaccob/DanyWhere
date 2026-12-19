@@ -228,6 +228,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       .then((result) => {
         if (result.status === "error") {
           notify({
+            cause: "person",
             title: t("onboarding.server.modelNotChosen"),
             detail: result.error,
           });
@@ -237,6 +238,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       })
       .catch((error: unknown) =>
         notify({
+          cause: "person",
           title: t("onboarding.server.modelNotChosen"),
           detail: String(error),
         }),

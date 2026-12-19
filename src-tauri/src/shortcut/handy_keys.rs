@@ -42,6 +42,7 @@ use tauri::{AppHandle, Manager};
 use crate::settings_store::get_settings;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
+use danywhere_core::notices::{ShortcutsFailure, ShortcutsFailureKind};
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::TapThroughPhase;
@@ -132,7 +133,7 @@ pub struct HandyKeysEvent {
 
 impl HandyKeysState {
     /// Create a new HandyKeysState
-    pub fn new(app: AppHandle) -> Result<Self, String> {
+    pub fn new(app: AppHandle) -> Result<Self, ShortcutsFailure> {
         let (cmd_tx, cmd_rx) = mpsc::channel::<ManagerCommand>();
 
         // Start the manager thread
@@ -140,8 +141,12 @@ impl HandyKeysState {
         // Create the manager here rather than inside the thread so a startup
         // failure (e.g. missing Accessibility permission) reaches the caller,
         // which can then fall back to the Tauri implementation.
-        let manager = HotkeyManager::new_with_blocking()
-            .map_err(|e| format!("Failed to create HotkeyManager: {e}"))?;
+        let manager = HotkeyManager::new_with_blocking().map_err(|e| {
+            ShortcutsFailure::new(
+                failure_kind(&e),
+                format!("Failed to create HotkeyManager: {e}"),
+            )
+        })?;
         let thread_handle = thread::spawn(move || {
             Self::manager_thread(cmd_rx, app_clone, manager);
         });
@@ -401,14 +406,22 @@ impl HandyKeysState {
     }
 
     /// Start recording mode for a specific binding
-    pub fn start_recording(&self, app: &AppHandle, binding_id: String) -> Result<(), String> {
+    pub fn start_recording(
+        &self,
+        app: &AppHandle,
+        binding_id: String,
+    ) -> Result<(), ShortcutsFailure> {
         if self.is_recording.load(Ordering::SeqCst) {
             return Err("Already recording".into());
         }
 
         // Create a new keyboard listener for recording
-        let listener = KeyboardListener::new()
-            .map_err(|e| format!("Failed to create keyboard listener: {}", e))?;
+        let listener = KeyboardListener::new().map_err(|e| {
+            ShortcutsFailure::new(
+                failure_kind(&e),
+                format!("Failed to create keyboard listener: {}", e),
+            )
+        })?;
 
         {
             let mut recording = self
@@ -838,7 +851,7 @@ pub(crate) fn hold_time_changed(app: &AppHandle, ms: u64) {
 pub(super) fn start(
     app: &AppHandle,
     register: &mut dyn FnMut(&dyn ShortcutBackend),
-) -> Result<(), String> {
+) -> Result<(), ShortcutsFailure> {
     // DanyWhere: a debug build's door plays handy-keys in memory, with no
     // event tap and so without Accessibility (`door::memory`).
     #[cfg(debug_assertions)]
@@ -866,7 +879,7 @@ pub(super) fn start(
 
 /// Starts recording a shortcut for `binding_id`; the work of the command
 /// `start_handy_keys_recording` (`commands::shortcuts`).
-pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), String> {
+pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), ShortcutsFailure> {
     let settings = get_settings(&app);
     if settings.keyboard_implementation != settings::KeyboardImplementation::HandyKeys {
         return Err("handy-keys is not the active keyboard implementation".into());
@@ -879,7 +892,10 @@ pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), Str
     // warning banner appear with the full story.
     if danywhere_platform::secure_input::is_enabled_now() {
         crate::app_ports::secure_input::note_recorder_blocked(&app);
-        return Err("secure-input-active".into());
+        return Err(ShortcutsFailure::new(
+            ShortcutsFailureKind::SecureInput,
+            "secure-input-active",
+        ));
     }
 
     let state = app
@@ -917,10 +933,89 @@ pub fn stop_recording_for(app: AppHandle) -> Result<(), String> {
     result
 }
 
+/// DanyWhere: what kind of failure handy-keys' `error` at its start is:
+/// the keyboard the system keeps from it (Accessibility or Input
+/// Monitoring on macOS, the input devices on Linux, which the person
+/// grants), or anything else, which is ours.
+pub(crate) fn failure_kind(error: &handy_keys::Error) -> ShortcutsFailureKind {
+    use handy_keys::Error;
+    match error {
+        Error::AccessibilityNotGranted => ShortcutsFailureKind::NoKeyboardAccess,
+        // macOS: the tap the system refuses without Accessibility or
+        // Input Monitoring; a tap thread that ended is ours.
+        Error::EventTapCreationFailed(why) if why.starts_with("Failed to create event tap") => {
+            ShortcutsFailureKind::NoKeyboardAccess
+        }
+        Error::Io(io) if io.kind() == std::io::ErrorKind::PermissionDenied => {
+            ShortcutsFailureKind::NoKeyboardAccess
+        }
+        // Linux: handy-keys says only in words that the input devices are
+        // closed to this user (not in the group `input`), the one place
+        // its error carries no kind of its own.
+        Error::Platform(why)
+            if why.contains("permission denied")
+                || why.contains("/dev/uinput")
+                || why.contains("no keyboard-capable input devices") =>
+        {
+            ShortcutsFailureKind::NoKeyboardAccess
+        }
+        _ => ShortcutsFailureKind::Other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// DanyWhere: a keyboard the system keeps from handy-keys is the
+    /// person's to grant (Accessibility or Input Monitoring on macOS, the
+    /// input devices on Linux), so the window offers no report for it; a
+    /// tap whose thread ended, or anything else, is ours.
+    #[test]
+    fn a_keyboard_the_system_keeps_from_handy_keys_is_the_person_s() {
+        use handy_keys::Error;
+        let theirs = [
+            Error::AccessibilityNotGranted,
+            Error::EventTapCreationFailed(
+                "Failed to create event tap. Your terminal app may need accessibility \
+                 permission in System Settings > Privacy & Security > Accessibility"
+                    .to_string(),
+            ),
+            Error::Io(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
+            Error::Platform(
+                "permission denied opening 4 device node(s) under /dev/input. Reading \
+                 keyboard events requires read access to these nodes"
+                    .to_string(),
+            ),
+            Error::Platform(
+                "hotkey blocking requires write access to /dev/uinput (non-blocked \
+                 keystrokes are re-injected through it): Permission denied"
+                    .to_string(),
+            ),
+            Error::Platform("no keyboard-capable input devices found under /dev/input".to_string()),
+        ];
+        for error in &theirs {
+            assert_eq!(
+                failure_kind(error),
+                ShortcutsFailureKind::NoKeyboardAccess,
+                "{error}"
+            );
+            assert_eq!(
+                failure_kind(error).cause(),
+                danywhere_core::notices::NoticeCause::Person
+            );
+        }
+        let ours = [
+            Error::EventTapCreationFailed("Event tap thread terminated unexpectedly".to_string()),
+            Error::RunLoopSourceCreationFailed,
+            Error::Platform("the sluice needs a blocking manager on macOS".to_string()),
+            Error::Io(std::io::Error::other("broken pipe")),
+        ];
+        for error in &ours {
+            assert_eq!(failure_kind(error), ShortcutsFailureKind::Other, "{error}");
+        }
+    }
 
     /// DanyWhere: a registration gives up on handy-keys' thread when it
     /// doesn't answer, as while it runs an action that waits for the

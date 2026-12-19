@@ -34,6 +34,7 @@ fn mac() -> Facts {
             NoticeCode::PasteFailed,
             NoticeSource::Dictation,
         )),
+        window_fault: None,
         accessibility: Some(Accessibility::Granted),
         display: None,
     }
@@ -934,6 +935,7 @@ fn made_up_secrets_in_every_source_never_go_out() {
                 "Quarterly report.docx — Word, profile Profile Secret, 10.0.0.7".into(),
             )),
         ),
+        window_fault: None,
         accessibility: (os == Os::MacOs).then_some(Accessibility::Granted),
         display: (os == Os::Linux).then(|| (Session::Wayland, Some("anna-laptop".into()))),
     };
@@ -1047,4 +1049,91 @@ fn the_forms_fields_are_the_reports() {
     // address that the report doesn't fill.
     assert!(!reported.contains(&"description"));
     assert!(form.contains("Everybody can read this report"));
+}
+
+/// A report asked for from a notice's panel holds that notice's code, also
+/// when a newer one came meanwhile, and none of the made-up secrets its
+/// detail and the newer one's carry.
+#[test]
+fn a_report_asked_from_a_notice_holds_its_code_and_none_of_its_detail() {
+    use crate::events::testing::RecordingSink;
+    use crate::notices::{for_report_asked, NoticeAsked, NoticeStore};
+    let (store, sink) = (NoticeStore::default(), RecordingSink::default());
+    store.raise(
+        &sink,
+        Notice::new(NoticeCode::SettingsReset, NoticeSource::SettingsFile).with_detail(Some(
+            "/home/erika/.config/DanyWhere/settings_store.json.unreadable sk-test-4f9a".into(),
+        )),
+    );
+    store.raise(
+        &sink,
+        Notice::new(NoticeCode::DictationInterrupted, NoticeSource::Dictation).with_detail(Some(
+            "Quarterly report.docx — Word, profile Profile Secret, 10.0.0.7".into(),
+        )),
+    );
+    let facts = Facts {
+        last_notice: for_report_asked(
+            &store,
+            Some(NoticeAsked::Notice {
+                code: NoticeCode::SettingsReset,
+                source: NoticeSource::SettingsFile,
+            }),
+        ),
+        ..linux()
+    };
+    let report = report(&facts);
+    assert_eq!(
+        value_of(&report, ReportField::LastNotice).as_deref(),
+        Some("SettingsReset (SettingsFile)")
+    );
+    for secret in [
+        "erika",
+        "sk-test",
+        "Quarterly",
+        "Profile Secret",
+        "10.0.0.7",
+        "DictationInterrupted",
+    ] {
+        assert!(
+            report
+                .lines
+                .iter()
+                .all(|line| !line.text.contains(secret) && !line.query.contains(secret)),
+            "{secret} went out"
+        );
+    }
+}
+
+/// A report asked for from a message only the window showed names that
+/// fault, with "window" as its source, and no notice the store holds,
+/// whatever came meanwhile.
+#[test]
+fn a_report_asked_from_a_window_s_message_names_its_fault() {
+    use crate::events::testing::RecordingSink;
+    use crate::notices::{
+        for_report_asked, window_fault_asked, NoticeAsked, NoticeStore, WindowFault,
+    };
+    let (store, sink) = (NoticeStore::default(), RecordingSink::default());
+    store.raise(
+        &sink,
+        Notice::new(NoticeCode::SettingsReset, NoticeSource::SettingsFile)
+            .with_detail(Some("/home/erika/settings_store.json".into())),
+    );
+    let asked = Some(NoticeAsked::Window {
+        fault: WindowFault::HistoryNotChanged,
+    });
+    let facts = Facts {
+        last_notice: for_report_asked(&store, asked),
+        window_fault: window_fault_asked(asked),
+        ..linux()
+    };
+    let report = report(&facts);
+    assert_eq!(
+        value_of(&report, ReportField::LastNotice).as_deref(),
+        Some("HistoryNotChanged (window)")
+    );
+    assert!(report
+        .lines
+        .iter()
+        .all(|line| !line.text.contains("SettingsReset") && !line.text.contains("erika")));
 }

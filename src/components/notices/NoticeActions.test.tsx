@@ -33,6 +33,7 @@ const failedWith = (reason: string, provider: object): Notice => ({
   level: "warning",
   source: "dictation",
   detail: JSON.stringify({ reason, ...provider }),
+  cause: "person",
 });
 
 const showToast = async (shown: Notice) => {

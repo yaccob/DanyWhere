@@ -117,8 +117,8 @@ fn any_lies_on(answers: [Option<bool>; 3]) -> Option<bool> {
 /// notice, unless it still waits for the overlay and the person hasn't seen
 /// it (`OwnKeys::went_out`).
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
-    if let Some(code) = after_keys(&AppSide::of(app), own_keys(app).as_ref(), sent) {
-        tell_not_sent(app, code);
+    if let Some(notice) = after_keys(&AppSide::of(app), own_keys(app).as_ref(), sent) {
+        tell_not_sent(app, notice);
     }
 }
 
@@ -128,7 +128,7 @@ fn after_keys<A: NoticeStoreHost>(
     side: &A,
     own: Option<&OwnKeys>,
     sent: &Result<(), Unsent>,
-) -> Option<NoticeCode> {
+) -> Option<Notice> {
     match sent {
         Ok(()) => {
             match own {
@@ -145,12 +145,15 @@ fn after_keys<A: NoticeStoreHost>(
 }
 
 /// The notice for keys not sent for `why`: the paste failed where its own
-/// keys couldn't be sent, since the text isn't in; else the text is in and
-/// the key isn't.
-fn notice_for(why: &Why) -> NoticeCode {
+/// keys couldn't be sent, since the text isn't in, sorted by where that
+/// came from as the dictation's own paste is; else the text is in and the
+/// key isn't.
+fn notice_for(why: &Why) -> Notice {
     match why {
-        Why::PasteFailed => NoticeCode::PasteFailed,
-        _ => NoticeCode::KeyNotSent,
+        Why::PasteFailed(origin) => {
+            Notice::new(NoticeCode::PasteFailed, NoticeSource::Keys).with_origin(*origin)
+        }
+        _ => Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys),
     }
 }
 
@@ -158,7 +161,7 @@ fn notice_for(why: &Why) -> NoticeCode {
 /// it from the application.
 pub fn taken(app: &AppHandle, key: AppendKey, binding_id: &str) {
     log::warn!("{key:?}, which DanyWhere sent, was taken by the shortcut '{binding_id}'");
-    tell_not_sent(app, NoticeCode::KeyNotSent);
+    tell_not_sent(app, Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys));
 }
 
 /// The overlay was hidden: a `KeyNotSent` (or `PasteFailed`, source
@@ -183,12 +186,11 @@ pub fn overlay_hidden(app: &AppHandle) {
     }
 }
 
-/// Raises `code` (`KeyNotSent` or `PasteFailed`) as the keys' notice: on
+/// Raises `notice` (`KeyNotSent` or `PasteFailed`) as the keys' notice: on
 /// the overlay unless a recording or a dictation's session has it, and
 /// then on the overlay once it is free ([`overlay_hidden`]).
-fn tell_not_sent(app: &AppHandle, code: NoticeCode) {
+fn tell_not_sent(app: &AppHandle, notice: Notice) {
     let side = AppSide::of(app);
-    let notice = Notice::new(code, NoticeSource::Keys);
     let taken = recording(app) || crate::overlay::is_session_showing();
     let tell = match own_keys(app) {
         Some(own) => own.not_sent(taken),
@@ -250,9 +252,9 @@ mod tests {
     /// Raises what [`after_keys`] asks for, as `tell_not_sent` does with
     /// a recording on the overlay (`own`'s notice owed to it).
     fn tell(app: &FakeApp, own: &OwnKeys, sent: &Result<(), Unsent>, recording: bool) {
-        if let Some(code) = after_keys(app, Some(own), sent) {
+        if let Some(notice) = after_keys(app, Some(own), sent) {
             own.not_sent(recording);
-            notices::raise_without_overlay(app, Notice::new(code, NoticeSource::Keys));
+            notices::raise_without_overlay(app, notice);
         }
     }
 
@@ -295,10 +297,10 @@ mod tests {
         let app = FakeApp::default();
         let failed = Err(Unsent {
             keys: vec![AppendKey::Enter],
-            why: Why::PasteFailed,
+            why: Why::PasteFailed(None),
         });
         assert_eq!(
-            after_keys(&app, Some(&OwnKeys::new()), &failed),
+            after_keys(&app, Some(&OwnKeys::new()), &failed).map(|notice| notice.code),
             Some(NoticeCode::PasteFailed)
         );
         for why in [
@@ -308,7 +310,36 @@ mod tests {
             Why::WindowUnknown,
             Why::Failed("refused".into()),
         ] {
-            assert_eq!(notice_for(&why), NoticeCode::KeyNotSent, "{why:?}");
+            assert_eq!(notice_for(&why).code, NoticeCode::KeyNotSent, "{why:?}");
+        }
+    }
+
+    // The same failure of the paste keys gets the same answer on the way
+    // of the receipt-sequenced paste as on the dictation's own: the
+    // person's where the system refused them, ours where DanyWhere's own
+    // way of pressing keys broke.
+    #[test]
+    fn a_failed_paste_of_the_keys_way_is_sorted_as_the_dictation_s() {
+        use danywhere_core::insertion::InsertError;
+        use danywhere_core::notices::NoticeCause;
+        for error in [
+            InsertError::from("the system refused the keys"),
+            InsertError::ours("Invalid paste method for clipboard paste: Direct"),
+        ] {
+            let keys = notice_for(&Why::PasteFailed(error.origin()));
+            let dictation = Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation)
+                .with_origin(error.origin());
+            assert_eq!(keys.code, NoticeCode::PasteFailed);
+            assert_eq!(keys.cause, dictation.cause, "{error}");
+            assert_eq!(
+                keys.cause,
+                if error.ours {
+                    NoticeCause::App
+                } else {
+                    NoticeCause::Person
+                },
+                "{error}"
+            );
         }
     }
 }

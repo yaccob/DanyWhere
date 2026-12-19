@@ -155,7 +155,7 @@ fn after_every_end_of_the_flow_the_dictation_is_idle_and_the_overlay_done() {
         (
             "the paste failed",
             Script {
-                paste: Err("no paste".to_string()),
+                paste: Err("no paste".into()),
                 ..Script::default()
             },
             false,

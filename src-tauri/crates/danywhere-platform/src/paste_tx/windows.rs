@@ -667,7 +667,11 @@ pub(super) fn run(
         Err(e) => {
             // Keep the transaction alive: the worker restores the clipboard
             // after the short failed-injection timeout.
-            shared.state.lock().unwrap().injection_failed = true;
+            {
+                let mut state = shared.state.lock().unwrap();
+                state.injection_failed = true;
+                state.injection_ours = e.ours;
+            }
             error!("[reliable-paste] failed to send paste chord: {e}");
         }
     }

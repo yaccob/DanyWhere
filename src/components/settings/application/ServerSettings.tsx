@@ -624,6 +624,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
     const result = await commands.useServerModel(catalogId);
     if (result.status === "error") {
       notify({
+        cause: "person",
         title: t("onboarding.server.modelNotChosen"),
         detail: result.error,
       });

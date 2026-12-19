@@ -274,7 +274,10 @@ impl KeySender for WorkerKeys<'_> {
                 &self.ways,
                 key,
                 |way, chord| crate::clipboard::linux_tools::send_chord_via(way, chord, false),
-                |key| crate::clipboard::with_enigo(host, move |plain| press(plain, key)),
+                |key| {
+                    crate::clipboard::with_enigo(host, move |plain| press(plain, key))
+                        .map_err(|error| error.message)
+                },
             )
         }
         #[cfg(not(target_os = "linux"))]
@@ -288,6 +291,7 @@ impl KeySender for WorkerKeys<'_> {
                     press(plain, key)
                 }
             })
+            .map_err(|error| error.message)
         }
     }
 

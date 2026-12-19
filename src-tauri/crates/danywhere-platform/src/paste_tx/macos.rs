@@ -142,6 +142,7 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
             super::Settled {
                 receipt: false,
                 chord_failed: false,
+                chord_ours: false,
             },
             true,
         ),
@@ -317,6 +318,7 @@ pub(super) fn run(
             // after the short failed-injection timeout.
             if let Ok(mut st) = state.lock() {
                 st.injection_failed = true;
+                st.injection_ours = e.ours;
             }
             error!("[reliable-paste] failed to send paste chord: {e}");
         }

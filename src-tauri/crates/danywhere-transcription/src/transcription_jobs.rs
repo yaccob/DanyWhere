@@ -901,7 +901,9 @@ impl TranscriptionJobManager {
                         danywhere_core::panic_log::without_quoted(&e.to_string())
                     );
                     self.host.notices.raise(
-                        Notice::new(code, NoticeSource::File).with_detail(notice_detail(&e)),
+                        Notice::new(code, NoticeSource::File)
+                            .with_detail(notice_detail(&e))
+                            .with_origin(danywhere_core::speech_failure::notice_origin(&e)),
                     );
                     TranscriptionJobStatus::Failed {
                         error: e.to_string(),

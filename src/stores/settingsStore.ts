@@ -512,6 +512,7 @@ export const useSettingsStore = create<SettingsStore>()(
       }
       // The scoped pages' text for the same case (`profileWriter.ts`).
       notify({
+        cause: { app: "SettingsNotChanged" },
         title: i18n.t("settings.profileView.errors.save"),
         detail: refusal,
         level: "warning",
@@ -616,6 +617,7 @@ export const useSettingsStore = create<SettingsStore>()(
           const t = (key: string, options?: Record<string, unknown>) =>
             i18n.t(key, options);
           notify({
+            cause: "person",
             title:
               shortcutRefusalText(
                 refused,

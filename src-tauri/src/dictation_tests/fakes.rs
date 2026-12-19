@@ -131,7 +131,7 @@ pub struct Script {
     /// The text goes on the clipboard, for this reason.
     pub clipboard_reason: Option<ClipboardReason>,
     /// What pasting gives.
-    pub paste: Result<PasteOutcome, String>,
+    pub paste: Result<PasteOutcome, danywhere_core::insertion::InsertError>,
     /// The user's hook.
     pub hook: Option<fn(&str) -> String>,
     /// The redo for the application in front, and what it shows meanwhile.
@@ -1680,7 +1680,7 @@ impl Deliver for FakePorts {
         text: String,
         values: Option<ProfileValues>,
         append_text: &str,
-    ) -> Result<PasteOutcome, String> {
+    ) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> {
         let sends_keys = values
             .as_ref()
             .is_some_and(|values| danywhere_core::insertion::sends_keys(values.paste_method));
@@ -1692,7 +1692,7 @@ impl Deliver for FakePorts {
         self.cancel_if(CancelAt::Pasting);
         let script = self.script();
         if sends_keys && !script.input_simulation {
-            return Err("Enigo state not initialized".to_string());
+            return Err("Enigo state not initialized".into());
         }
         script.paste.clone()
     }

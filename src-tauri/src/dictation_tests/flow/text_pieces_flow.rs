@@ -931,7 +931,7 @@ fn pieces_given_back_go_once_their_entrys_text_goes_in_later() {
     // The paste fails: the entry keeps the text, the pieces come back.
     let ports = FakePorts::new(Script {
         transcription: Ok(spoken.to_string()),
-        paste: Err("the paste failed".to_string()),
+        paste: Err("the paste failed".into()),
         ..Script::default()
     })
     .with_collection(collection.clone());

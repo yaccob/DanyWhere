@@ -971,6 +971,7 @@ describe("a notice over a running recording", () => {
     level: "warning",
     source: "dictation",
     detail: null,
+    cause: "person",
   };
   const noticeRow = () => document.querySelector(".snotice");
 

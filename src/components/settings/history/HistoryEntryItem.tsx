@@ -475,7 +475,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
 
     const copied = await onCopyText(text);
     if (!copied) {
-      notify({ title: t("settings.history.copyError") });
+      notify({ cause: "person", title: t("settings.history.copyError") });
       return;
     }
 
@@ -510,7 +510,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       show(null);
     } catch (error) {
       console.error("Failed to save the version:", error);
-      notify({ title: t(`${VERSIONS}.saveError`) });
+      notify({
+        cause: { app: "HistoryNotChanged" },
+        title: t(`${VERSIONS}.saveError`),
+      });
     } finally {
       setSaving(false);
     }
@@ -543,7 +546,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       show(follow === null || follow === topAfter ? null : follow);
     } catch (error) {
       console.error("Failed to move or delete a version:", error);
-      notify({ title: t(`${VERSIONS}.changeError`) });
+      notify({
+        cause: { app: "HistoryNotChanged" },
+        title: t(`${VERSIONS}.changeError`),
+      });
     } finally {
       setSaving(false);
     }
@@ -621,7 +627,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       await deleteAudio(entry.id);
     } catch (error) {
       console.error("Failed to delete entry:", error);
-      notify({ title: t("settings.history.deleteError") });
+      notify({
+        cause: { app: "HistoryNotChanged" },
+        title: t("settings.history.deleteError"),
+      });
     }
   };
 

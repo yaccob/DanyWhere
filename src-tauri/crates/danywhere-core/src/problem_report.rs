@@ -23,7 +23,7 @@ use specta::Type;
 
 use crate::app_profiles::SeenFrom;
 use crate::dictation_place::DictationPlace;
-use crate::notices::Notice;
+use crate::notices::{Notice, WindowFault};
 
 /// Whose settings the report's model and place are read from: the person
 /// opens the report in DanyWhere's own window, but the problem is about the
@@ -228,6 +228,10 @@ pub struct Facts {
     /// The notice the problem is most likely about
     /// (`notices::for_report`): its code and source.
     pub last_notice: Option<Notice>,
+    /// The fault only the window saw whose message asked for the report
+    /// (`notices::window_fault_asked`), named in the place of
+    /// `last_notice`.
+    pub window_fault: Option<WindowFault>,
     /// macOS only.
     pub accessibility: Option<Accessibility>,
     /// Linux only: the session's display server and `XDG_CURRENT_DESKTOP`.
@@ -305,7 +309,10 @@ fn value_of(facts: &Facts, field: ReportField) -> Option<String> {
             .as_deref()
             .filter(|name| !name.trim().is_empty())
             .map(gpu_name_of),
-        ReportField::LastNotice => Some(notice_of(facts.last_notice.as_ref())),
+        ReportField::LastNotice => Some(match facts.window_fault {
+            Some(fault) => format!("{fault:?} (window)"),
+            None => notice_of(facts.last_notice.as_ref()),
+        }),
         ReportField::Accessibility => (facts.os == Os::MacOs)
             .then_some(facts.accessibility)
             .flatten()

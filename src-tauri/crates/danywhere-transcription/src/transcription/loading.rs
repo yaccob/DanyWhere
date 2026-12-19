@@ -253,7 +253,9 @@ impl TranscriptionManager {
                     model_name: None,
                     error: Some(error_msg.clone()),
                 }));
-                return Err(anyhow::anyhow!(error_msg));
+                return Err(danywhere_core::speech_failure::ModelMissing::error(
+                    error_msg,
+                ));
             }
         };
 
@@ -467,7 +469,10 @@ impl TranscriptionManager {
             (None, Some(model)) => format!("{}: {error}", model.name),
             (None, None) => error.to_string(),
         };
-        Notice::new(NoticeCode::ModelLoadFailed, source).with_detail(detail)
+        // A model without files here, or one that went, is the person's.
+        Notice::new(NoticeCode::ModelLoadFailed, source)
+            .with_detail(detail)
+            .with_origin(danywhere_core::speech_failure::notice_origin(error))
     }
 
     pub fn raise_model_load_failed(&self, model_id: &str, error: &anyhow::Error) {

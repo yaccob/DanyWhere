@@ -10,12 +10,12 @@ use danywhere_core::settings;
 /// DanyWhere: runs `work` on a thread of the runtime's that may wait, never
 /// on the main thread: a synchronous command runs there, and the shortcuts'
 /// thread may be waiting for it (`shortcut::work`).
-async fn off_main_thread<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+async fn off_main_thread<T: Send + 'static, E: From<String> + Send + 'static>(
+    work: impl FnOnce() -> Result<T, E> + Send + 'static,
+) -> Result<T, E> {
     tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|e| format!("The shortcuts' work ended early: {e}"))?
+        .map_err(|e| E::from(format!("The shortcuts' work ended early: {e}")))?
 }
 
 #[tauri::command]
@@ -39,7 +39,9 @@ pub async fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse
 /// shortcut in the UI. This avoids firing actions while keys are recorded.
 #[tauri::command]
 #[specta::specta]
-pub async fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
+pub async fn suspend_all_bindings(
+    app: AppHandle,
+) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
     off_main_thread(move || shortcut::suspend_all_shortcuts(&app)).await
 }
 
@@ -60,7 +62,7 @@ pub fn resume_all_bindings(app: AppHandle) -> Result<(), String> {
 pub async fn change_keyboard_implementation_setting(
     app: AppHandle,
     implementation: String,
-) -> Result<ImplementationChangeResult, String> {
+) -> Result<ImplementationChangeResult, danywhere_core::notices::ShortcutsFailure> {
     // DanyWhere: with the rollback to Tauri when handy-keys can't start
     // (`lifecycle::switch`).
     off_main_thread(move || shortcut::switch_keyboard_implementation(&app, &implementation)).await
@@ -82,7 +84,10 @@ pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), S
 /// Start key recording mode
 #[tauri::command]
 #[specta::specta]
-pub async fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<(), String> {
+pub async fn start_handy_keys_recording(
+    app: AppHandle,
+    binding_id: String,
+) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
     off_main_thread(move || shortcut::handy_keys::start_recording_for(app, binding_id)).await
 }
 

@@ -62,6 +62,7 @@ export const transcribeFiles = async (paths: string[]): Promise<number> => {
       console.error(`Failed to transcribe ${path}:`, result.error);
       // Keyed by file, so each bad file keeps its own row.
       notify({
+        cause: "person",
         title: i18n.t("settings.history.fileUnsupported", {
           name: fileName(path),
         }),

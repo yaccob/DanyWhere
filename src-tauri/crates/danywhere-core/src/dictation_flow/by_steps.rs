@@ -20,7 +20,7 @@ use crate::append_text::KeyPlatform;
 use crate::delivery::{Insertion, InsertionContext};
 use crate::end_keys::EndKey;
 use crate::end_run::{Goes, Part, PartPorts, Plan, Stop, Went};
-use crate::insertion::PasteOutcome;
+use crate::insertion::{InsertError, PasteOutcome};
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 
@@ -28,7 +28,7 @@ use crate::settings::AppSettings;
 pub(super) struct ByStepsOutcome {
     /// How the text got where it goes, as [`deliver_text`] says; `Err`
     /// also where a step before it failed or the plan was refused.
-    pub delivered: Result<Delivered, String>,
+    pub delivered: Result<Delivered, InsertError>,
     /// The application that ignores DanyWhere's input source until it
     /// restarts ([`deliver_text`]).
     pub app_to_restart: Option<String>,
@@ -77,7 +77,7 @@ fn into_app(settings: &AppSettings, context: InsertionContext) -> bool {
 /// went through the input method with keys after it, or was pasted, the
 /// way after an input method that failed included.
 fn went_of(
-    delivered: &Result<Delivered, String>,
+    delivered: &Result<Delivered, InsertError>,
     settings: &AppSettings,
     context: InsertionContext,
 ) -> Went {
@@ -111,7 +111,7 @@ struct Adapter<'a, P: Deliver + Session> {
     stored: &'a str,
     plan: &'a Plan,
     into_app: bool,
-    delivered: Option<(Result<Delivered, String>, Option<String>)>,
+    delivered: Option<(Result<Delivered, InsertError>, Option<String>)>,
 }
 
 impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
@@ -124,7 +124,8 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
             Some(Goes::Clipboard) => (
                 self.ports
                     .leave_on_clipboard(&self.plan.text_with(&self.text))
-                    .map(|()| Delivered::OnClipboard),
+                    .map(|()| Delivered::OnClipboard)
+                    .map_err(InsertError::from),
                 None,
             ),
             _ => {
@@ -159,7 +160,7 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
         went
     }
 
-    fn append(&mut self, part: &Part) -> Result<(), String> {
+    fn append(&mut self, part: &Part) -> Result<(), InsertError> {
         let value = part.value(KeyPlatform::current());
         let window = crate::delivery::key_window_for(&value, || self.ports.key_window());
         match self
@@ -167,7 +168,7 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
             .paste_append(self.values.clone(), &value, window)?
         {
             PasteOutcome::Pasted => Ok(()),
-            PasteOutcome::Blocked => Err("the window in front takes no input".to_string()),
+            PasteOutcome::Blocked => Err("the window in front takes no input".into()),
         }
     }
 
@@ -232,10 +233,11 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
         }
         (
             Err(match &ran.stopped {
+                // Whose the step's failure was stays with it.
                 Some((_, Stop::BeforeTextFailed(error))) => {
-                    format!("a step before the text failed: {error}")
+                    error.clone().context("a step before the text failed")
                 }
-                _ => "no step put the text anywhere".to_string(),
+                _ => "no step put the text anywhere".into(),
             }),
             None,
         )

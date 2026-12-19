@@ -200,7 +200,11 @@ describe("Add Start Shortcut", () => {
 
   test("doesn't listen while the shortcuts didn't go off", async () => {
     mockCommand("suspendAllBindings", async () =>
-      err("The shortcuts didn't go off in time; try again."),
+      err({
+        kind: "not_in_time" as const,
+        message: "The shortcuts didn't go off in time; try again.",
+        cause: "person" as const,
+      }),
     );
     await renderGeneral();
 

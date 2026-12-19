@@ -36,6 +36,7 @@ export const ProfileExportButton: React.FC<ProfileExportButtonProps> = ({
         ? (error as TransferError).code
         : "internal";
     notify({
+      cause: "person",
       title: t("settings.profileTransfer.exportFailed"),
       detail: t(transferErrorKey(code)),
     });

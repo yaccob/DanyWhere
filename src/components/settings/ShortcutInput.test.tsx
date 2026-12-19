@@ -158,7 +158,11 @@ describe("recording key by key, as without Accessibility", () => {
 describe("recording while macOS Secure Input blocks the keys", () => {
   test("the notice's How to fix shows the manual's Secure Input chapter", async () => {
     mockCommand("startHandyKeysRecording", async () =>
-      err("secure-input-active"),
+      err({
+        kind: "secure_input" as const,
+        message: "secure-input-active",
+        cause: "person" as const,
+      }),
     );
     const shown: (string | undefined)[] = [];
     await renderPage(
@@ -186,6 +190,67 @@ describe("recording while macOS Secure Input blocks the keys", () => {
     expect(
       ipcCalls().filter((call) => call.cmd === "plugin:opener|open_url"),
     ).toEqual([]);
+  });
+});
+
+// A field that can't listen says why, and offers "Report a Problem" only
+// where the backend's kind of failure names it the app's: the keyboard the
+// system keeps from DanyWhere (Accessibility, Input Monitoring, /dev/input)
+// and a thread that didn't answer in time (trying again helps) are the
+// person's.
+describe("a field that can't listen", () => {
+  const faults = () =>
+    useNoticeStore.getState().local.map(({ fault }) => fault ?? "person");
+
+  const renderWith = (implementation: "handy_keys" | "tauri") =>
+    renderPage(<ShortcutInput shortcutId={PASTE} />, {
+      settings: settingsWith({
+        defaults: DEFAULTS,
+        app: { keyboard_implementation: implementation },
+      }),
+      scope: DEFAULTS_SCOPE,
+    });
+
+  test("reading the keyboard without the system's permission is the person's", async () => {
+    mockCommand("startHandyKeysRecording", async () =>
+      err({
+        kind: "no_keyboard_access" as const,
+        message: "Accessibility not granted",
+        cause: "person" as const,
+      }),
+    );
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    expect(faults()).toEqual(["person"]);
+    expect(raisedNotices()).toEqual([
+      "Failed to set shortcut: Accessibility not granted",
+    ]);
+  });
+
+  test("the library failing otherwise is the app's", async () => {
+    mockCommand("startHandyKeysRecording", async () =>
+      err({
+        kind: "other" as const,
+        message: "no event tap",
+        cause: "app" as const,
+      }),
+    );
+    await renderWith("handy_keys");
+    await press(screen.getByText("⌃⇧V"));
+    expect(faults()).toEqual(["KeyFieldNotListening"]);
+  });
+
+  test("shortcuts that didn't go off in time are the person's", async () => {
+    mockCommand("suspendAllBindings", async () =>
+      err({
+        kind: "not_in_time" as const,
+        message: "The shortcuts didn't answer within 5 s",
+        cause: "person" as const,
+      }),
+    );
+    await renderWith("tauri");
+    await press(screen.getByText("⌃⇧V"));
+    expect(faults()).toEqual(["person"]);
   });
 });
 

@@ -48,6 +48,7 @@ export const useTranscriptionJobsStore = create<TranscriptionJobsStore>()(
         // has no new version; without this nothing visible would happen.
         if (status.state === "unchanged") {
           notify({
+            cause: "person",
             title: i18n.t("settings.history.versions.unchanged"),
             level: "warning",
           });

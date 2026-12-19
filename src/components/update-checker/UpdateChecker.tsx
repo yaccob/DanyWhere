@@ -149,6 +149,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       setCheckFailure(failure);
       if (manual) {
         notify({
+          cause: "person",
           title: t("footer.updateCheckFailed"),
           detail: reasonSentence(failure),
         });

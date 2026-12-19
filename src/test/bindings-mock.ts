@@ -73,7 +73,10 @@ const defaultData = (type: string): unknown => {
 };
 
 export const ok = <T>(data: T) => ({ status: "ok" as const, data });
-export const err = (error: string) => ({ status: "error" as const, error });
+export const err = <E = string>(error: E) => ({
+  status: "error" as const,
+  error,
+});
 
 /** The fields that couple entry by entry (`profile_layers::LIST_FIELDS`);
  * every other field couples as a value, which is what `kindOf` assumes for

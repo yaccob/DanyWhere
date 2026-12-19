@@ -227,7 +227,10 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
       const replacementId = p.replacement.id;
       (async () => {
         if (retiredId === targetId && !(await selectModel(replacementId))) {
-          notify({ title: t("onboarding.errors.selectModel") });
+          notify({
+            cause: { app: "SettingsNotChanged" },
+            title: t("onboarding.errors.selectModel"),
+          });
           finalizing.current.delete(retiredId);
           setOutcome(retiredId, "failed");
           return;

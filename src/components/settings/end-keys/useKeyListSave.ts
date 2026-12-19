@@ -36,9 +36,13 @@ export const useKeyListSave = <T>(
         return;
       }
       const result = await command(next);
-      if (result.status === "error") notify({ title: describe(result.error) });
+      if (result.status === "error")
+        notify({ cause: "person", title: describe(result.error) });
     } catch (error) {
-      notify({ title: t(saveKey, { error }) });
+      notify({
+        cause: { app: "SettingsNotChanged" },
+        title: t(saveKey, { error }),
+      });
     } finally {
       // A scoped write refreshes by itself (`writeValue`).
       if (!scope) await refreshSettings();

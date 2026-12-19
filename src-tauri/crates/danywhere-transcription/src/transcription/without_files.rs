@@ -121,7 +121,7 @@ impl TranscriptionManager {
                     "this computer runs no speech models",
                 ))
             } else {
-                anyhow::anyhow!("Model not downloaded")
+                danywhere_core::speech_failure::ModelMissing::error("Model not downloaded")
             }
         };
         match self.server_takes_without_files(model_id) {

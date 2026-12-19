@@ -1777,7 +1777,7 @@ fn a_delivery_that_is_blocked_or_fails_says_so() {
     for access in ACCESS {
         for (pasted, code) in [
             (Ok(PasteOutcome::Blocked), NoticeCode::PasteBlockedElevated),
-            (Err("no keyboard".to_string()), NoticeCode::PasteFailed),
+            (Err("no keyboard".into()), NoticeCode::PasteFailed),
         ] {
             let snapshot = snapshot_with(access.settings(get_default_settings()));
             let values = snapshot.values.clone();
@@ -2901,6 +2901,10 @@ mod language_flow;
 // DanyWhere: a dictation whose recording broke off before the user ended
 // it (`flow/broken_recording_flow.rs`).
 mod broken_recording_flow;
+
+// DanyWhere: a dictation whose paste failed, and whose fault that was
+// (`flow/paste_failed_flow.rs`).
+mod paste_failed_flow;
 
 // DanyWhere: a dictation whose History entry or recording can't be saved
 // (`flow/history_write_flow.rs`).

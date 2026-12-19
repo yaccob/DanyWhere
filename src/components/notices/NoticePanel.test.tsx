@@ -24,7 +24,7 @@ const notice = (
   code: NoticeCode,
   source: NoticeSource,
   detail: string | null,
-): Notice => ({ code, level: "warning", source, detail });
+): Notice => ({ code, level: "warning", source, detail, cause: "person" });
 
 /** The panel with `shown` popped up as a toast. */
 const showToast = async (shown: Notice) => {

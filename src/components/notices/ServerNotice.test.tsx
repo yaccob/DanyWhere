@@ -27,6 +27,7 @@ const serverDidNotTranscribe: Notice = {
   level: "warning",
   source: "model",
   detail: null,
+  cause: "person",
 };
 
 const showToast = async (shown: Notice) => {
@@ -72,6 +73,7 @@ describe("the notice that the server didn't transcribe", () => {
       level: "error",
       source: "model",
       detail: null,
+      cause: "app",
     });
     expectSame(button("Open Server Settings"), null);
   });
@@ -162,6 +164,7 @@ const serverNeeded = (detail: string | null): Notice => ({
   level: "error",
   source: "dictation",
   detail,
+  cause: "person",
 });
 const NEEDED_GENERAL =
   "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.";

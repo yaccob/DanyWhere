@@ -240,7 +240,7 @@ pub trait PartPorts {
     fn deliver(&mut self, part: &Part) -> Went;
     /// Types and presses what `part` holds, without the dictation's text,
     /// into the application in front.
-    fn append(&mut self, part: &Part) -> Result<(), String>;
+    fn append(&mut self, part: &Part) -> Result<(), crate::insertion::InsertError>;
     /// Escape came for this dictation: once its text is in, nothing more
     /// is typed or pressed. Before the text it changes nothing, as Escape
     /// while a paste runs never did.
@@ -270,9 +270,9 @@ pub enum Stop {
     /// The text didn't go in.
     TextFailed,
     /// A part before the text failed; the text didn't go in.
-    BeforeTextFailed(String),
+    BeforeTextFailed(crate::insertion::InsertError),
     /// A part after the text failed.
-    AfterTextFailed(String),
+    AfterTextFailed(crate::insertion::InsertError),
     /// Escape came after the text went in.
     Cancelled,
 }

@@ -41,7 +41,10 @@ const DroppedModelsNotice: React.FC = () => {
     setDeleting(false);
 
     if (deleted < dropped.length) {
-      notify({ title: t("settings.models.retiredNotice.deleteFailed") });
+      notify({
+        cause: "person",
+        title: t("settings.models.retiredNotice.deleteFailed"),
+      });
     }
   };
 

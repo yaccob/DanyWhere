@@ -42,7 +42,10 @@ const RetiredModelsNotice: React.FC = () => {
     setDeleting(false);
 
     if (deleted < retired.length) {
-      notify({ title: t("settings.models.retiredNotice.deleteFailed") });
+      notify({
+        cause: "person",
+        title: t("settings.models.retiredNotice.deleteFailed"),
+      });
     }
   };
 

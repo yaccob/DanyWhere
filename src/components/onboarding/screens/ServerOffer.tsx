@@ -96,7 +96,11 @@ export const ServerOffer: React.FC<ServerOfferProps> = ({
     if (!letIn || chosen.current) return;
     chosen.current = true;
     const failed = (detail: string) =>
-      notify({ title: t("onboarding.server.modelNotChosen"), detail });
+      notify({
+        cause: "person",
+        title: t("onboarding.server.modelNotChosen"),
+        detail,
+      });
     void Promise.resolve()
       .then(() => commands.chooseServerModel())
       .then((result) => {

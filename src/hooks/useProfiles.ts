@@ -47,12 +47,20 @@ export const useProfiles = () => {
     try {
       const result = await action();
       if (result.status === "error") {
-        notify({ title: errorTitle, detail: result.error });
+        notify({
+          cause: { app: "SettingsNotChanged" },
+          title: errorTitle,
+          detail: result.error,
+        });
         return { ok: false };
       }
       return { ok: true, data: result.data };
     } catch (error) {
-      notify({ title: errorTitle, detail: String(error) });
+      notify({
+        cause: { app: "SettingsNotChanged" },
+        title: errorTitle,
+        detail: String(error),
+      });
       return { ok: false };
     } finally {
       await refreshSettings();

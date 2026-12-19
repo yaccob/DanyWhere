@@ -1045,7 +1045,7 @@ async changeInstructionKeysSetting(instructionKeys: EndKey[]) : Promise<Result<n
  * Temporarily unregister all bindings while the user is recording a
  * shortcut in the UI. This avoids firing actions while keys are recorded.
  */
-async suspendAllBindings() : Promise<Result<null, string>> {
+async suspendAllBindings() : Promise<Result<null, ShortcutsFailure>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("suspend_all_bindings") };
 } catch (e) {
@@ -1562,7 +1562,7 @@ async changeWhatsNewLastSeenVersionSetting(version: string) : Promise<Result<nul
  * validate shortcuts for the new implementation (resetting invalid ones to defaults),
  * and register them with the new implementation.
  */
-async changeKeyboardImplementationSetting(implementation: string) : Promise<Result<ImplementationChangeResult, string>> {
+async changeKeyboardImplementationSetting(implementation: string) : Promise<Result<ImplementationChangeResult, ShortcutsFailure>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_keyboard_implementation_setting", { implementation }) };
 } catch (e) {
@@ -1607,7 +1607,7 @@ async getSpeechDevices() : Promise<SpeechDevices> {
 /**
  * Start key recording mode
  */
-async startHandyKeysRecording(bindingId: string) : Promise<Result<null, string>> {
+async startHandyKeysRecording(bindingId: string) : Promise<Result<null, ShortcutsFailure>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("start_handy_keys_recording", { bindingId }) };
 } catch (e) {
@@ -2727,10 +2727,13 @@ async openLicenseNotices() : Promise<Result<null, string>> {
  * The report's lines, gathered once each time the window opens it: the
  * window takes lines out and joins what goes out itself, without asking
  * again. Sends nothing anywhere: the window opens the address once the
- * person presses its button.
+ * person presses its button. `asked`: the message whose panel asked for the
+ * report, a notice by its code and source or a fault only the window saw,
+ * which the report names; without one the report's own choice
+ * (`notices::for_report`).
  */
-async getProblemReport() : Promise<ProblemReport> {
-    return await TAURI_INVOKE("get_problem_report");
+async getProblemReport(asked: NoticeAsked | null) : Promise<ProblemReport> {
+    return await TAURI_INVOKE("get_problem_report", { asked });
 }
 }
 
@@ -5339,7 +5342,35 @@ export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSourc
 /**
  * What only Rust knows, such as a model name or a raw error.
  */
-detail: string | null }
+detail: string | null; 
+/**
+ * DanyWhere: whether the person can put it right or it is the app's
+ * fault ([`NoticeCode::cause`]), made with the notice, its detail and
+ * its origin.
+ */
+cause: NoticeCause }
+/**
+ * DanyWhere: what a report is asked for from a message's panel: a
+ * notice by its code and source, or a fault only the window saw. What the
+ * window hands back can't carry a detail.
+ */
+export type NoticeAsked = { kind: "notice"; code: NoticeCode; source: NoticeSource } | { kind: "window"; fault: WindowFault }
+/**
+ * DanyWhere: whether the person can put right what a notice says, or it is
+ * a fault of DanyWhere's own, which the notice's panel offers to report
+ * ("Report a problem", `problem_report`). [`NoticeCode::cause`] is the one
+ * place that sorts them.
+ */
+export type NoticeCause = 
+/**
+ * The person can put it right (a microphone, a key, a model, a server
+ * that is away, a field that takes no text), or nothing is wrong.
+ */
+"person" | 
+/**
+ * A fault of the app: the person can do nothing about it but tell us.
+ */
+"app"
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
@@ -7211,6 +7242,44 @@ export type SetupWay =
 { kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
+ * DanyWhere: why the shortcuts didn't do what the window asked of them (a
+ * key field that was to listen, a change of the keyboard library), as far
+ * as that decides whose it is: the window shows `message` and offers to
+ * report only what [`cause`](Self::cause) names the app's
+ * (`useShortcutCapture.ts`, `KeyboardImplementationSelector.tsx`).
+ */
+export type ShortcutsFailure = { kind: ShortcutsFailureKind; 
+/**
+ * What failed, in English, as the window showed it before.
+ */
+message: string; 
+/**
+ * Whose it is, by its kind ([`ShortcutsFailureKind::cause`]).
+ */
+cause: NoticeCause }
+/**
+ * What kind of failure a [`ShortcutsFailure`] is.
+ */
+export type ShortcutsFailureKind = 
+/**
+ * The shortcuts' thread didn't answer in time; trying again helps.
+ */
+"not_in_time" | 
+/**
+ * The keyboard library may not read the keyboard: Accessibility or
+ * Input Monitoring on macOS, the input devices (`/dev/input`,
+ * `/dev/uinput`) on Linux, which the person grants.
+ */
+"no_keyboard_access" | 
+/**
+ * macOS Secure Input holds the keys (`secure_input`).
+ */
+"secure_input" | 
+/**
+ * Anything else, which nothing the person did explains.
+ */
+"other"
+/**
  * DanyWhere: the tray's "Look at It …" of a piece asks the window to show
  * the page "Pieces" with that piece open
  * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
@@ -8052,6 +8121,48 @@ replaced?: VersionStep }
  * only when the number changed.
  */
 export type WaitingKeysChanged = { keys: number }
+/**
+ * DanyWhere: a fault of the app that only the window sees: a command that
+ * failed or broke off where nothing the person did or can do explains it,
+ * as opposed to a refusal that says why (a key another shortcut has, a
+ * file that isn't audio, a network that is away). Every message of the
+ * window says whose fault it is (`notify`'s `cause` in
+ * `src/stores/noticeStore.ts`, which doesn't compile without it), and
+ * one of the app's names its fault here, so a report can name it; never
+ * its detail.
+ */
+export type WindowFault = 
+/**
+ * The settings, a profile, a shortcut's list, the keyboard library,
+ * a provider's sign-in or a prompt weren't changed, and the backend
+ * gave no reason the person can act on, or the command broke off.
+ */
+"SettingsNotChanged" | 
+/**
+ * A History entry's version wasn't saved, moved or deleted, or the
+ * entry wasn't deleted.
+ */
+"HistoryNotChanged" | 
+/**
+ * The collected pieces weren't changed.
+ */
+"PiecesNotChanged" | 
+/**
+ * The permissions (macOS) couldn't be read or asked for.
+ */
+"PermissionsNotAsked" | 
+/**
+ * DanyWhere's input method (macOS) couldn't be set up.
+ */
+"InputMethodNotSetUp" | 
+/**
+ * A key field couldn't start listening, other than for Secure Input.
+ */
+"KeyFieldNotListening" | 
+/**
+ * The dialog to choose a file to transcribe broke off.
+ */
+"FileNotPicked"
 /**
  * What the settings show about window titles on this computer.
  */
