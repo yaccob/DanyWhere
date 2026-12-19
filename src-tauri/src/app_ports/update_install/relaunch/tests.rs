@@ -411,11 +411,91 @@ fn a_word_to_stop_while_the_old_process_runs_starts_nothing() {
 }
 
 /// Another signed-in user's DanyWhere has the same name: the relauncher
-/// counts only a process of this user as the new one.
+/// counts only a process of this user as the new one. Run with the
+/// script's own `others` against a process of another user (root's) whose
+/// name no process of this user has, which every system runs; where there
+/// is none (the test runs as root), it says so.
 #[test]
 fn only_a_process_of_this_user_counts_as_the_new_one() {
+    let ours = String::from_utf8(Command::new("id").arg("-u").output().unwrap().stdout).unwrap();
+    let ours = ours.trim();
+    // `pgrep`, as the script asks: `ps` is setuid on macOS, and a sandbox
+    // may not start it.
+    let names_of = |uid: &str| -> Vec<String> {
+        let out = Command::new("pgrep")
+            .args(["-l", "-U", uid, "."])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|line| {
+                line.trim()
+                    .split_once(' ')
+                    .map(|(_, name)| name.trim().to_owned())
+            })
+            .collect()
+    };
+    let mine = names_of(ours);
+    let processes: Vec<(String, String)> = names_of("0")
+        .into_iter()
+        .map(|name| ("0".to_owned(), name))
+        .chain(mine.into_iter().map(|name| (ours.to_owned(), name)))
+        .collect();
+    let theirs = processes.iter().find(|(uid, name)| {
+        uid == "0"
+            && name.len() <= 15
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            && !processes
+                .iter()
+                .any(|(other, same)| other == ours && same == name)
+    });
+    let Some((_, name)) = theirs else {
+        eprintln!("no process of another user whose name none of ours has; nothing to tell apart");
+        return;
+    };
+    let others = super::SCRIPT
+        .lines()
+        .find(|line| line.starts_with("others()"))
+        .expect("the script's others");
+    let found = Command::new("/bin/sh")
+        .arg("-c")
+        .arg(format!("pid=0; exe=$1; {others}\nothers"))
+        .arg("others")
+        .arg(name)
+        .output()
+        .unwrap();
     assert!(
-        super::SCRIPT.contains(r#"pgrep -x -U "$(id -u)" "$exe""#),
-        "the new process is looked for among this user's"
+        String::from_utf8_lossy(&found.stdout).trim().is_empty(),
+        "root's {name} counted as the new process: {:?}",
+        String::from_utf8_lossy(&found.stdout)
     );
+    // The same look without this user's limit finds it: the test sees
+    // what the limit keeps out.
+    let unlimited = Command::new("pgrep").arg("-x").arg(name).output().unwrap();
+    assert!(
+        !String::from_utf8_lossy(&unlimited.stdout).trim().is_empty(),
+        "pgrep finds {name} without the limit"
+    );
+}
+
+/// The log folder is gone or can't be written: the relauncher can't keep
+/// its note and starts the new version all the same (a failed redirection
+/// of a special builtin such as `:` or `exec` would end the shell).
+#[test]
+fn a_note_that_cant_be_kept_still_starts_the_new_version() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.2");
+    let open = bundle.open(old, "exit 0");
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.new_runs_within = Duration::from_secs(1);
+    relaunch.note = bundle.root.join("no-such-folder").join(NOTE_FILE);
+    start(&relaunch);
+    let begun = Instant::now();
+    while bundle.running().is_empty() {
+        assert!(begun.elapsed() < Duration::from_secs(15), "nothing started");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    ended.join().unwrap();
 }

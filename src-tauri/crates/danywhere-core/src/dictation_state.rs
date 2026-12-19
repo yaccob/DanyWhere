@@ -34,6 +34,11 @@ pub use overlay_turn::OverlayVoice;
 
 use notice_return::NoticeReturn;
 
+/// How long an owed notice may be missing from the active ones before it
+/// counts as dismissed ([`DictationState::notice_owed`]): far longer than
+/// the moment between owing a notice and raising it.
+pub const NOTICE_RAISED_WITHIN: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Counts the recording sessions, so a late step of an earlier session
 /// (a paste, a hidden overlay) doesn't touch a newer one: the newest
 /// session has the overlay ([`overlay_turn`]).
@@ -48,6 +53,9 @@ pub struct RecordingSessions {
     turn: Mutex<()>,
     /// An older dictation's notice that waits for the overlay to be free.
     owed: Mutex<Option<Notice>>,
+    /// Since when the restart's looks found the owed notice not among the
+    /// active ones ([`RecordingSessions::notice_owed_while`]).
+    owed_missing_since: Mutex<Option<std::time::Instant>>,
     /// When the newest session began, in milliseconds since the Unix epoch:
     /// a text piece collected after it goes after what is spoken in it
     /// (`context_collection::text`).
@@ -127,17 +135,22 @@ impl DictationState {
         &self.sessions
     }
 
-    /// Whether a notice waits for the overlay to be free: a dictation's
-    /// that a newer session kept from it, or that of keys not sent, while
-    /// it is still `active` (the notices hold one of its source and code).
-    /// One the person dismissed, or a newer notice replaced, waits no more
-    /// and is forgotten, whatever became of the overlay meanwhile.
+    /// Whether a notice waits for the overlay to be free at `now`: a
+    /// dictation's that a newer session kept from it, or that of keys not
+    /// sent, while it is still `active` (the notices hold one of its source
+    /// and code, as read before this question). One the person dismissed,
+    /// or a newer notice replaced, waits no more and is forgotten, whatever
+    /// became of the overlay meanwhile; but only once the looks found it
+    /// missing for [`NOTICE_RAISED_WITHIN`]: each place that owes a notice
+    /// owes it first and raises it after, and a look in between finds it
+    /// owed and not raised yet.
     pub fn notice_owed(
         &self,
         active: impl Fn(crate::notices::NoticeSource, crate::notices::NoticeCode) -> bool,
+        now: std::time::Instant,
     ) -> bool {
-        let sessions = self.sessions.notice_owed_while(&active);
-        let keys = self.own_keys.notice_owed_while(&active);
+        let sessions = self.sessions.notice_owed_while(&active, now);
+        let keys = self.own_keys.notice_owed_while(&active, now);
         sessions || keys
     }
 

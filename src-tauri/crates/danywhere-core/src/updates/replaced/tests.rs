@@ -20,8 +20,10 @@ struct Seen {
     calls: Vec<&'static str>,
     /// What the app's end came to, where the fake ended it.
     ends: Vec<AppEnd>,
-    /// When the world began, on the clock.
-    t0: Option<Instant>,
+    /// Whether new starts were held while the window was asked.
+    held_while_asked: Vec<bool>,
+    /// Whether the window came back with the focus, at each time.
+    reopened_with_focus: Vec<bool>,
 }
 
 /// The app to end, and whether the person ends it.
@@ -48,6 +50,11 @@ struct Host {
     on_shut_window: Arc<Mutex<(bool, WindowShut)>>,
     /// The starter doesn't start.
     starter_fails: Arc<AtomicBool>,
+    /// The moment of the look under way, on the looks' clock: a use while
+    /// the window is shut is a use at that moment.
+    look_at: Arc<Mutex<Option<Instant>>>,
+    /// The coordinator's board, to see whether starts are held.
+    board: Arc<Mutex<Option<PhaseBoard>>>,
 }
 
 impl Host {
@@ -55,10 +62,7 @@ impl Host {
         Self {
             busy: Arc::default(),
             busy_after_first: Arc::default(),
-            seen: Arc::new(Mutex::new(Seen {
-                t0: Some(Instant::now()),
-                ..Seen::default()
-            })),
+            seen: Arc::default(),
             on_shut: Arc::default(),
             quit_while_starting: Arc::default(),
             window: Arc::default(),
@@ -66,10 +70,13 @@ impl Host {
                 false,
                 WindowShut {
                     was_shown: true,
+                    had_focus: true,
                     unsaved_or_unknown: false,
                 },
             ))),
             starter_fails: Arc::default(),
+            look_at: Arc::default(),
+            board: Arc::default(),
         }
     }
 }
@@ -100,20 +107,27 @@ impl ReplacedHost for Host {
         if let Some(then) = self.on_shut.lock().unwrap().take() {
             *self.busy.lock().unwrap() = then;
         }
+        let held = self
+            .board
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|board| board.starts_held());
+        self.seen.lock().unwrap().held_while_asked.push(held);
         let (used, shut) = *self.on_shut_window.lock().unwrap();
         if used {
-            self.window.used(Instant::now());
+            let at = self.look_at.lock().unwrap().unwrap_or_else(Instant::now);
+            self.window.used(at);
         }
         shut
     }
-    fn window_used_since(&self, _since: Instant) -> bool {
-        // The looks' times lie ahead of the clock: a use since the world
-        // began counts.
-        let t0 = self.seen.lock().unwrap().t0;
-        t0.is_some_and(|t0| self.window.used_since(t0))
+    fn window_used_since(&self, since: Instant) -> bool {
+        self.window.used_since(since)
     }
-    fn reopen_window(&self) {
-        self.seen.lock().unwrap().calls.push("reopen_window");
+    fn reopen_window(&self, focus: bool) {
+        let mut seen = self.seen.lock().unwrap();
+        seen.calls.push("reopen_window");
+        seen.reopened_with_focus.push(focus);
     }
     fn forget_stop(&self) {
         self.seen.lock().unwrap().calls.push("forget_stop");
@@ -167,6 +181,7 @@ fn world_with(note: Option<RestartNote>) -> World {
     let jobs_seen = jobs.clone();
     let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(RUNNING))));
     let host = Host::new();
+    *host.board.lock().unwrap() = Some(board.clone());
     let replaced = Replaced::new(
         RUNNING,
         note,
@@ -196,7 +211,9 @@ impl World {
         *self.disk.0.lock().unwrap() = on_disk;
     }
     fn at(&self, seconds: u64) -> Step {
-        self.replaced.look(self.t0 + Duration::from_secs(seconds))
+        let at = self.t0 + Duration::from_secs(seconds);
+        *self.host.look_at.lock().unwrap() = Some(at);
+        self.replaced.look(at)
     }
     fn busy(&self, busy: Busy) {
         self.host.seen.lock().unwrap().busy_asked = 0;
@@ -718,7 +735,7 @@ impl ReplacedHost for ReadsWhileAsked {
     fn window_used_since(&self, _since: Instant) -> bool {
         false
     }
-    fn reopen_window(&self) {}
+    fn reopen_window(&self, _focus: bool) {}
     fn forget_stop(&self) {}
     fn start_restarter(&self) -> bool {
         true
@@ -771,7 +788,8 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
     impl ReplacedHost for QuitsInBetween {
         fn busy(&self) -> Busy {
             let busy = self.host.busy();
-            if self.host.seen.lock().unwrap().busy_asked == 2 {
+            // The look after the hold, the third.
+            if self.host.seen.lock().unwrap().busy_asked == 3 {
                 self.quit.hold();
                 return Busy {
                     update: true,
@@ -792,8 +810,8 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
         fn window_used_since(&self, since: Instant) -> bool {
             self.host.window_used_since(since)
         }
-        fn reopen_window(&self) {
-            self.host.reopen_window()
+        fn reopen_window(&self, focus: bool) {
+            self.host.reopen_window(focus)
         }
         fn forget_stop(&self) {
             self.host.forget_stop()
@@ -865,8 +883,8 @@ fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
         fn window_used_since(&self, since: Instant) -> bool {
             self.host.window_used_since(since)
         }
-        fn reopen_window(&self) {
-            self.host.reopen_window()
+        fn reopen_window(&self, focus: bool) {
+            self.host.reopen_window(focus)
         }
         fn forget_stop(&self) {
             self.host.forget_stop()
@@ -1353,6 +1371,7 @@ fn a_window_that_answers_unsaved_or_not_at_all_keeps_the_restart_off() {
     world.replaced_and_settled();
     world.host.on_shut_window.lock().unwrap().1 = WindowShut {
         was_shown: false,
+        had_focus: false,
         unsaved_or_unknown: true,
     };
     assert!(matches!(
@@ -1427,4 +1446,144 @@ fn a_window_that_never_answers_holds_the_restart_off_a_few_times_only() {
     for _ in 0..UNANSWERED_AT_MOST + 2 {
         assert!(window.unsaved_by_answer(None), "its last word: typed");
     }
+}
+
+/// A use of the window counts for the restart's last look only from the
+/// moment that look began: one before it (seen by the looks before as a
+/// window left alone, or a window hidden since) doesn't keep the restart
+/// off; one while the window is being shut does.
+#[test]
+fn a_use_counts_for_the_last_look_only_from_the_moment_it_began() {
+    let world = world();
+    world.replaced_and_settled();
+    // Used and then hidden by the person, half a minute before the look.
+    world.window_used_at(Duration::from_secs(0));
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    let world = world_with(None);
+    world.replaced_and_settled();
+    world.host.on_shut_window.lock().unwrap().0 = true;
+    assert!(matches!(world.at(20), Step::Waits { .. }), "used meanwhile");
+}
+
+impl World {
+    /// The window was used `after` the world began.
+    fn window_used_at(&self, after: Duration) {
+        self.host.window.used(self.t0 + after);
+    }
+    fn calls(&self) -> Vec<&'static str> {
+        self.host.seen.lock().unwrap().calls.clone()
+    }
+}
+
+/// A window that wasn't on the screen (closed to the tray, minimized) is
+/// never brought back by a restart that doesn't come: only one the restart
+/// took off the screen.
+#[test]
+fn a_window_that_didnt_show_isnt_opened_by_a_restart_that_doesnt_come() {
+    let world = world();
+    world.replaced_and_settled();
+    world.host.on_shut_window.lock().unwrap().1 = WindowShut {
+        unsaved_or_unknown: true,
+        ..WindowShut::default()
+    };
+    assert!(matches!(world.at(20), Step::Waits { .. }));
+    assert!(
+        !world.calls().contains(&"reopen_window"),
+        "{:?}",
+        world.calls()
+    );
+    // The same with a use while it is asked.
+    let world = world_with(None);
+    world.replaced_and_settled();
+    *world.host.on_shut_window.lock().unwrap() = (true, WindowShut::default());
+    assert!(matches!(world.at(20), Step::Waits { .. }));
+    assert!(
+        !world.calls().contains(&"reopen_window"),
+        "{:?}",
+        world.calls()
+    );
+}
+
+/// While the window is asked whether it holds text typed (up to three
+/// seconds), new starts aren't held: a press then starts its dictation,
+/// and the restart waits for it. They are held only once nothing else
+/// keeps the restart off.
+#[test]
+fn starts_go_while_the_window_is_asked() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    assert_eq!(
+        world.host.seen.lock().unwrap().held_while_asked,
+        vec![false],
+        "not held while asked"
+    );
+    assert!(world.board.starts_held(), "held once decided");
+}
+
+/// A starter that didn't start leaves no word to stop behind: there is no
+/// starter to read it.
+#[test]
+fn a_starter_that_didnt_start_is_told_nothing() {
+    let world = world();
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Nothing);
+    assert!(
+        !world.calls().contains(&"stop_starter"),
+        "{:?}",
+        world.calls()
+    );
+}
+
+/// The person quits after a restart was given up and before the end that
+/// restart asked for is heard: the Quit came first, and that end ends the
+/// app with it rather than being kept from happening.
+#[test]
+fn the_end_a_given_up_restart_asked_for_after_a_quit_ends_the_app() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    let given_up = 20 + RESTART_GIVEN_UP_AFTER.as_secs();
+    assert_eq!(world.at(given_up), Step::Settling(NEW.into()));
+    assert_eq!(world.replaced.app_ends(Ending::Person), AppEnd::NoRestart);
+    assert_eq!(
+        world.replaced.app_ends(Ending::OwnRestart),
+        AppEnd::NoRestart,
+        "the app ends"
+    );
+}
+
+/// The window the restart took off the screen comes back with the focus
+/// only where it had it: one shown behind another application stays
+/// behind it, and keys typed meanwhile go where they went.
+#[test]
+fn the_window_comes_back_with_the_focus_only_where_it_had_it() {
+    for had_focus in [false, true] {
+        let world = world();
+        world.replaced_and_settled();
+        *world.host.on_shut_window.lock().unwrap() = (
+            true,
+            WindowShut {
+                was_shown: true,
+                had_focus,
+                unsaved_or_unknown: false,
+            },
+        );
+        assert!(matches!(world.at(20), Step::Waits { .. }));
+        assert_eq!(
+            world.host.seen.lock().unwrap().reopened_with_focus,
+            vec![had_focus]
+        );
+    }
+    // Given up after its time: the same.
+    let world = world();
+    world.replaced_and_settled();
+    world.host.on_shut_window.lock().unwrap().1.had_focus = false;
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    world.at(20 + RESTART_GIVEN_UP_AFTER.as_secs());
+    assert_eq!(
+        world.host.seen.lock().unwrap().reopened_with_focus,
+        vec![false]
+    );
 }

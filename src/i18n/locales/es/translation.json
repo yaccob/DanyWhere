@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Un error interno detuvo este dictado y se descartó su grabación. DanyWhere está listo para el siguiente; el archivo de registro tiene los detalles.",
     "restartingForUpdateTitle": "Reinicio por actualización",
     "restartingForUpdate": "DanyWhere está instalando su actualización y se reiniciará en un momento. No se grabó nada: vuelve a empezar el dictado cuando DanyWhere vuelva.",
+    "copyWhileRestarting": "DanyWhere se reinicia en un momento. No se copió nada: vuelve a copiar cuando DanyWhere vuelva.",
     "instructionGaveNoTextTitle": "Instrucción sin resultado",
     "instructionGaveNoTextPieces": "Las piezas se enviaron con la instrucción, pero la respuesta volvió vacía.",
     "instructionGaveNoTextNothing": "No había nada con qué trabajar: no se dictó nada y no se envió ninguna pieza.",

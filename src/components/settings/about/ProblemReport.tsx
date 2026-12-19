@@ -7,7 +7,7 @@ import {
   type ProblemReport as Report,
   type ReportField,
 } from "@/bindings";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyText } from "@/lib/clipboard";
 import { outAtFirst, reportOut } from "./reportText";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -111,8 +111,14 @@ export const ProblemReportDialog: React.FC<{
   const outNow = () => (report ? reportOut(report, leftOutNow.current) : null);
 
   const copy = async (text: string, done: string) => {
-    const copied = await copyToClipboard(text);
-    setStatus(copied ? done : t("settings.about.problemReport.copyFailed"));
+    const copied = await copyText(text);
+    setStatus(
+      copied === "copied"
+        ? done
+        : copied === "restarting"
+          ? t("errors.copyWhileRestarting")
+          : t("settings.about.problemReport.copyFailed"),
+    );
   };
 
   const openGitHub = async () => {

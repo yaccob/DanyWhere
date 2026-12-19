@@ -13,9 +13,10 @@
 //! context's keys queued or running, no typed key held back, no clipboard
 //! still to be put back after a paste, no copy the person asked for under
 //! way, no notice waiting for the overlay, the settings window not in use
-//! and no text typed in it unsaved ([`WindowUse`]), no download. Once it
-//! is decided, the window is taken off the screen and what runs looked at
-//! once more, so nothing typed in the last moment goes with the restart. Collected
+//! and no text typed in it unsaved ([`WindowUse`]), no download. Then the
+//! window is taken off the screen and asked, while new starts still go, and
+//! what runs looked at once more before and after they are held, so
+//! nothing typed in the last moment goes with the restart. Collected
 //! pieces, text and context alike, don't hold it up: their file keeps them
 //! across the restart. Until then the person is told that the new version
 //! waits ([`ReplacedHost::waiting`]). Once the app ends (a Quit, a signal,
@@ -63,17 +64,21 @@ pub const LOOK_WHILE_WAITING: Duration = Duration::from_secs(5);
 pub const SETTLED_AFTER: Duration = Duration::from_secs(20);
 
 /// How long a restart that began may take to end this process: one that
-/// hasn't by then (the app's end hung, or the starter didn't start it)
-/// is given up, its hold of new starts let go of, and tried again from the
-/// beginning later. Beyond the starters' own waits: Linux's waits 60 s,
-/// asks the process to end and ends it 10 s later; macOS's starts the new
-/// version after 60 s and looks 18 s at most for it.
-pub const RESTART_GIVEN_UP_AFTER: Duration = Duration::from_secs(120);
+/// hasn't by then (the app's end hung) is given up, its hold of new
+/// starts let go of, its starter told to start nothing, and tried again
+/// from the beginning later. Shorter than the starters' own waits for the
+/// old process (60 s on both systems, `relaunch::OLD_ENDS_WITHIN` and
+/// `LINUX_ENDS_WITHIN_TENTHS` in the app), after which Linux's asks it to
+/// end and macOS's starts the new version beside it: the starter hears of
+/// the give-up while it still waits, and does neither. Far beyond the
+/// app's own end, which takes a second or two.
+pub const RESTART_GIVEN_UP_AFTER: Duration = Duration::from_secs(45);
 
 /// The exit code the restart ends the app with ([`ReplacedHost::exit`]):
-/// how the app tells the restart's own end from a Quit, the system's or a
-/// signal's, all of which end it with 0 ([`Ending`]). EX_TEMPFAIL: the
-/// program comes back at once.
+/// how the app tells the restart's own end from any other ([`Ending`]):
+/// the tray's Quit and a signal end it with 0, the system's Quit (⌘Q, the
+/// Dock, a log-out) without a code. EX_TEMPFAIL: the program comes back
+/// at once.
 pub const RESTART_EXIT_CODE: i32 = 75;
 
 /// How long the settings window counts as in use after it was last used
@@ -408,10 +413,10 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// ([`WindowUse::used_since`]): a key or click in it, or the person
     /// opening it, also while it was being taken off the screen.
     fn window_used_since(&self, since: Instant) -> bool;
-    /// Shows the settings window again, with the focus, after
-    /// [`ReplacedHost::shut_window`] took it off for a restart that doesn't
-    /// come.
-    fn reopen_window(&self);
+    /// Shows the settings window again after [`ReplacedHost::shut_window`]
+    /// took it off for a restart that doesn't come, with the focus where
+    /// it had it then (`focus`), else behind whatever has it now.
+    fn reopen_window(&self, focus: bool);
     /// Lets go of a word to a starter to start nothing that an earlier
     /// restart left ([`ReplacedHost::stop_starter`]).
     fn forget_stop(&self);
@@ -431,6 +436,8 @@ pub trait ReplacedHost: Send + Sync + 'static {
 pub struct WindowShut {
     /// The window showed and was taken off the screen.
     pub was_shown: bool,
+    /// It had the focus then.
+    pub had_focus: bool,
     /// The window holds text typed and not saved, by its answer, or no
     /// answer came: either keeps the restart off.
     pub unsaved_or_unknown: bool,
@@ -531,9 +538,9 @@ struct Watch {
     /// The app heard the restart's own end ([`Ending::OwnRestart`]): the
     /// end that follows it (`RunEvent::Exit`) is its own too.
     own_end_heard: bool,
-    /// The restart took the settings window off the screen: given up, it
-    /// shows it again.
-    window_shut: bool,
+    /// What the restart did to the settings window: given up, it shows it
+    /// again where it took it off the screen.
+    window_shut: Option<WindowShut>,
     /// No restart is tried before this moment: one whose starter didn't
     /// start isn't tried again at once, which would take the window off
     /// the screen and give it back at every look.
@@ -594,7 +601,7 @@ impl Replaced {
                 refused,
                 restarting: None,
                 own_end_heard: false,
-                window_shut: false,
+                window_shut: None,
                 not_before: None,
                 ending: false,
                 seen: None,
@@ -726,31 +733,33 @@ impl Replaced {
         if busy.any() {
             return self.waits(version, busy);
         }
+        // The window takes nothing more from here on: off the screen and
+        // asked whether it holds text typed, then what runs looked at once
+        // more, so a key typed in the last moment keeps the restart off
+        // rather than goes with it. New starts still go while it is asked:
+        // a press then starts its dictation, and the restart waits for it.
+        let shut = self.host.shut_window();
+        let mut busy = self.busy();
+        busy.window |= shut.unsaved_or_unknown || self.host.window_used_since(now);
+        if busy.any() {
+            self.give_window_back(shut);
+            return self.waits(version, busy);
+        }
         // Starts held off in one step against a start, then looked at once
-        // more: a piece or a download may have begun meanwhile. The gate
-        // takes and lets go of this restart's hold only.
+        // more: a piece, a download or a use of the window may have begun
+        // meanwhile. The gate takes and lets go of this restart's hold only.
         if !self.gate.hold_if_idle() {
+            self.give_window_back(shut);
             let busy = Busy {
                 dictation: true,
                 ..busy
             };
             return self.waits(version, busy);
         }
-        let busy = self.busy();
-        if busy.any() {
-            self.gate.release();
-            return self.waits(version, busy);
-        }
-        // The window takes nothing more from here on: off the screen, then
-        // what runs looked at once more, so a key typed in the last moment
-        // keeps the restart off rather than goes with it.
-        let shut = self.host.shut_window();
         let mut busy = self.busy();
-        busy.window |= shut.unsaved_or_unknown || self.host.window_used_since(now);
+        busy.window |= self.host.window_used_since(now);
         if busy.any() {
-            if shut.was_shown {
-                self.host.reopen_window();
-            }
+            self.give_window_back(shut);
             self.gate.release();
             return self.waits(version, busy);
         }
@@ -767,7 +776,7 @@ impl Replaced {
                 return Step::Nothing;
             }
             watch.restarting = Some(now);
-            watch.window_shut = shut.was_shown;
+            watch.window_shut = Some(shut);
         }
         log::info!(
             "Package: {version} replaced {} on disk; DanyWhere starts again as it",
@@ -785,8 +794,8 @@ impl Replaced {
         }
         if !started {
             // Nothing would start the new version once this process ended:
-            // no end, and tried again later.
-            self.give_up(&version, "its starter didn't start");
+            // no end, and tried again later. No starter runs to be told.
+            self.give_up(&version, "its starter didn't start", false);
             self.watch().not_before = Some(now + RESTART_GIVEN_UP_AFTER);
             return Step::Nothing;
         }
@@ -794,26 +803,36 @@ impl Replaced {
         Step::Restarts(version)
     }
 
-    /// Undoes what the restart as `version` did, for `why`: its starter is
-    /// told to start nothing, its note goes, the window it took off the
-    /// screen comes back and new starts go again; the package settles anew.
-    /// An end of the app it asked for, heard later, doesn't happen
-    /// ([`AppEnd::KeepRunning`]).
-    fn give_up(&self, version: &str, why: &str) {
+    /// Undoes what the restart as `version` did, for `why`: its starter,
+    /// where one runs (`starter`), is told to start nothing, its note goes,
+    /// the window it took off the screen comes back and new starts go
+    /// again; the package settles anew. An end of the app it asked for,
+    /// heard later, doesn't happen ([`AppEnd::KeepRunning`]).
+    fn give_up(&self, version: &str, why: &str, starter: bool) {
         let shut = {
             let mut watch = self.watch();
             watch.restarting = None;
-            watch.own_end_heard = false;
             watch.candidate = None;
-            std::mem::take(&mut watch.window_shut)
+            watch.window_shut.take()
         };
         log::warn!("Package: the restart as {version} is given up ({why}); tried again later");
-        self.host.stop_starter();
+        if starter {
+            self.host.stop_starter();
+        }
         self.host.keep_note(None);
-        if shut {
-            self.host.reopen_window();
+        if let Some(shut) = shut {
+            self.give_window_back(shut);
         }
         self.gate.release();
+    }
+
+    /// Shows the settings window again where the restart took it off the
+    /// screen, with the focus only where it had it: never a window that
+    /// wasn't on the screen.
+    fn give_window_back(&self, shut: WindowShut) {
+        if shut.was_shown {
+            self.host.reopen_window(shut.had_focus);
+        }
     }
 
     /// While a restart is under way: what it is, or, once it took longer
@@ -837,6 +856,7 @@ impl Replaced {
                 "the app didn't end within {}s",
                 RESTART_GIVEN_UP_AFTER.as_secs()
             ),
+            true,
         );
         None
     }
