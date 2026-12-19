@@ -85,7 +85,8 @@
     "server": "Máy chủ",
     "updates": "Cập nhật",
     "storage": "Lưu trữ",
-    "profile": "Hồ sơ"
+    "profile": "Hồ sơ",
+    "workflow": "Quy trình"
   },
   "manual": {
     "openChapter": "Mở hướng dẫn sử dụng: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Xóa {{pieces}} khỏi {{collection}}?",
       "moveFailed": "Chưa chuyển được mẩu",
       "dragHandle": "Di chuyển mẩu từ {{app}}: kéo nó, hoặc dùng phím mũi tên lên và xuống"
+    },
+    "workflow": {
+      "title": "Quy trình",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Chỉ để xem; ở đây chưa thể thay đổi gì.",
+      "none": "Hồ sơ này không còn nữa.",
+      "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
+      "failed": "Không thể vẽ sơ đồ.",
+      "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
+      "unregistered": "Ô xám nét đứt: máy tính này không đăng ký các phím này với cài đặt hiện tại, nên ở đây chúng không làm gì.",
+      "unheard": {
+        "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
+        "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
+      },
+      "pieces": {
+        "heading": "Cho cả quy trình, trừ khi một ô nói khác:",
+        "text": "Mang theo các mẩu văn bản: {{along}} · Các mẩu văn bản sau đó: {{after}}",
+        "context": "Mang theo ngữ cảnh: {{along}} · Ngữ cảnh sau đó: {{after}}",
+        "yes": "có",
+        "no": "không",
+        "after": {
+          "disabled": "tắt",
+          "removed": "xóa",
+          "kept": "giữ nguyên hoạt động"
+        }
+      },
+      "drawing": {
+        "title": "Quy trình",
+        "corner": "{{key}}: hủy",
+        "press": "nhấn {{key}}",
+        "release": "nhả {{key}}",
+        "hold": "giữ {{key}}",
+        "otherKey": "nhấn phím khác",
+        "busy": "Đang vẽ sơ đồ …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "bắt đầu ghi âm văn bản",
+        "startTextAhead": "bắt đầu ghi âm văn bản trước",
+        "showText": "hiện bản ghi âm văn bản",
+        "discardText": "bỏ bản ghi âm văn bản",
+        "discardRecording": "bỏ bản ghi âm",
+        "passKey": "cho phím đi qua",
+        "passBothKeys": "cho cả hai phím đi qua",
+        "finishText": "hoàn tất ghi âm văn bản",
+        "startInstruction": "bắt đầu ghi âm chỉ dẫn",
+        "finishInstruction": "hoàn tất ghi âm chỉ dẫn",
+        "textRuns": "ghi âm văn bản tiếp tục",
+        "instructionRuns": "ghi âm chỉ dẫn tiếp tục",
+        "postProcess": "xử lý sau",
+        "postProcessWith": "xử lý sau với “{{prompt}}”",
+        "postProcessInstruction": "xử lý sau với chỉ dẫn",
+        "postProcessInstructionWith": "xử lý sau với chỉ dẫn và “{{prompt}}”",
+        "withEarlier": "kèm các lần đọc trước",
+        "withoutEarlier": "không kèm các lần đọc trước",
+        "insert": "chèn",
+        "clipboard": "vào bộ nhớ tạm",
+        "space": "dấu cách",
+        "paragraph": "đoạn văn",
+        "newLine": "dòng mới",
+        "typeText": "“{{text}}”",
+        "unknown": "bước không xác định {{name}}",
+        "textAlong": "kèm các mẩu văn bản",
+        "textNotAlong": "không kèm các mẩu văn bản",
+        "contextAlong": "kèm ngữ cảnh",
+        "contextNotAlong": "không kèm ngữ cảnh",
+        "textAfter": {
+          "disabled": "tắt các mẩu văn bản",
+          "removed": "xóa các mẩu văn bản",
+          "kept": "giữ nguyên hoạt động các mẩu văn bản"
+        },
+        "contextAfter": {
+          "disabled": "tắt ngữ cảnh",
+          "removed": "xóa ngữ cảnh",
+          "kept": "giữ nguyên hoạt động ngữ cảnh"
+        }
+      },
+      "picture": {
+        "label": "Sơ đồ quy trình. Nội dung tương tự theo sau dưới dạng danh sách.",
+        "smaller": "Nhỏ hơn",
+        "larger": "Lớn hơn",
+        "fit": "Vừa chiều rộng",
+        "percent": "{{percent}}%",
+        "help": "Kéo hoặc cuộn để di chuyển; Ctrl và con lăn, thao tác chụm, + và − đổi kích thước; 0 vừa chiều rộng."
+      },
+      "list": {
+        "title": "Dạng danh sách",
+        "caption": "Mọi ô của sơ đồ: vòng tròn nó rời đi, phím của nó, điều xảy ra và nó dẫn đến đâu.",
+        "circle": "Vòng tròn",
+        "key": "Phím",
+        "does": "Điều xảy ra",
+        "to": "Dẫn đến",
+        "rest": "Nghỉ (0)",
+        "circleNumber": "vòng tròn {{n}}",
+        "toRest": "trở về nghỉ",
+        "nothing": "không có gì",
+        "notHere": "(không hoạt động ở đây)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} xuất hiện hai lần; chỉ cái đầu tiên được tính.",
+        "unreadable": "{{list}} “{{keys}}” không đọc được và bị bỏ qua.",
+        "overlap": "{{keys}} được nhấn cùng với {{first}}, cái đến trước; {{keys}} bị bỏ qua.",
+        "other": "Một phím bị bỏ qua khỏi quy trình ({{reason}}).",
+        "lists": {
+          "start": "Phím tắt bắt đầu",
+          "hold": "Phím tắt giữ",
+          "end": "Phím tắt kết thúc",
+          "instruction": "Phím tắt hướng dẫn"
+        }
+      },
+      "hints": {
+        "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
+        "key-twice": "Hai ô của cùng một vòng tròn phản ứng với {{keys}}.",
+        "release-without-press": "Một ô nhả {{keys}}, vốn không được nhấn ở đó.",
+        "time-where-none-runs": "Một ô chờ thời gian của {{keys}}, vốn không chạy ở đó.",
+        "no-way-to-rest": "Từ một vòng tròn không có đường nào trở về nghỉ.",
+        "unreachable": "Không thể đến một vòng tròn từ trạng thái nghỉ.",
+        "step-needs": "Một bước của {{keys}} thiếu thứ nó cần.",
+        "phase-conflict": "Hai đường vào cùng một vòng tròn để bản ghi âm ở các trạng thái khác nhau.",
+        "recording-left-running": "Một ô của {{keys}} trở về nghỉ trong khi bản ghi âm vẫn đang chạy.",
+        "exit-twice": "Hai ô có cùng tên.",
+        "missing-key": "Một ô không nêu phím nào.",
+        "unreadable-key": "Không đọc được một phím.",
+        "unknown-command": "Một lệnh mà phiên bản này không biết.",
+        "unknown-event": "Một sự kiện mà phiên bản này không biết.",
+        "unknown-step": "Một bước của {{keys}} mà phiên bản này không biết.",
+        "unknown-piece-rule": "Một quy tắc về các mẩu mà phiên bản này không biết.",
+        "unknown-prompt": "{{keys}} nêu một prompt không còn nữa; lần đọc chính tả được xử lý sau mà không có nó.",
+        "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
+        "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
+        "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung."
+      }
     }
   },
   "footer": {

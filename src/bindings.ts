@@ -1031,6 +1031,16 @@ async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTest
     return await TAURI_INVOKE("get_key_test_reason", { bindingId, combination });
 },
 /**
+ * DanyWhere: what the page "Workflow" shows of the defaults' or a
+ * profile's keys, only to look at (`danywhere_core::workflow::view`);
+ * `None` for a profile that isn't there. Async and on a thread for
+ * blocking work: many hold keys unfold into many circles, and the main
+ * thread doesn't wait for them.
+ */
+async getWorkflowView(scope: Scope) : Promise<WorkflowView | null> {
+    return await TAURI_INVOKE("get_workflow_view", { scope });
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -4184,6 +4194,10 @@ word_replacements: WordReplacement[];
  */
 context_outcome?: EntryContextOutcome | null }
 /**
+ * An exit whose pieces differ from the workflow's.
+ */
+export type ExitPiecesView = { exit: string; pieces: PiecesView }
+/**
  * A request whose outcome no version's step keeps: whom it was for and
  * whether it reached them. A post-processing's that gave no text, unless
  * [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
@@ -5846,6 +5860,14 @@ export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
+ * One kind of pieces' rule.
+ */
+export type PieceRuleView = { along: boolean; 
+/**
+ * `disabled`, `removed`, `kept`, or a name this version doesn't know.
+ */
+after: string }
+/**
  * One collection's sign in a dictation's pill.
  */
 export type PiecesSign = { 
@@ -5862,6 +5884,10 @@ chars: number;
  * context while its end sends it to post-processing.
  */
 goes: boolean }
+/**
+ * The text pieces' and the context's rules.
+ */
+export type PiecesView = { text: PieceRuleView; context: PieceRuleView }
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
  * fixed format; only the custom provider lets the user change it.
@@ -8260,6 +8286,194 @@ export type WordList = { id: string; name: string; words?: string[] }
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
+/**
+ * The unfolded workflow.
+ */
+export type WorkflowDiagram = { 
+/**
+ * The states, rest with no key down first.
+ */
+states: WorkflowState[]; 
+/**
+ * Every way out of a state, in the order the states were found and
+ * their circles' exits are listed.
+ */
+transitions: WorkflowTransition[] }
+/**
+ * A hint of the checks, with the exit and its key where it names one.
+ */
+export type WorkflowHint = { 
+/**
+ * [`Problem::code`].
+ */
+code: string; error: boolean; exit: string | null; 
+/**
+ * The keys of the exit it names, where they are keys.
+ */
+keys: string | null; 
+/**
+ * The command from outside of the exit it names ([`On::Command`]),
+ * which the diagram doesn't draw.
+ */
+command: string | null }
+/**
+ * Why no key of a workflow is heard on this computer, whatever the
+ * registration of one key says.
+ */
+export type WorkflowKeysUnheard = 
+/**
+ * The settings' keyboard library is none: DanyWhere registers no key,
+ * and the commands from outside start and end a dictation.
+ */
+"no_library" | 
+/**
+ * Linux on Wayland with the system's shortcuts: the desktop hands the
+ * keys out (`key_test::reason`'s `Unheard::Desktop`).
+ */
+"desktop"
+/**
+ * An entry of the lists the workflow leaves out, and why.
+ */
+export type WorkflowLeftOut = 
+/**
+ * `keys` don't read as a combination.
+ */
+{ kind: "unreadable"; list: string; keys: string } | 
+/**
+ * `keys` stand twice in `list`; the first counts.
+ */
+{ kind: "twice"; list: string; keys: string } | 
+/**
+ * One press fires `first` and `keys`; `first` was registered first.
+ */
+{ kind: "overlap"; first: string; keys: string } | 
+/**
+ * A reason this version can't say better.
+ */
+{ kind: "other"; reason: string }
+/**
+ * What moves a transition.
+ */
+export type WorkflowMoves = 
+/**
+ * `keys` go down; [`OTHER_KEY`] is any key the circle names no exit for.
+ */
+"press" | 
+/**
+ * `keys` go up.
+ */
+"release" | 
+/**
+ * `keys` have been down for the hold time.
+ */
+"time"
+/**
+ * A prompt by its id.
+ */
+export type WorkflowPrompt = { id: string; name: string }
+/**
+ * A circle with the keys down in it.
+ */
+export type WorkflowState = { circle: number; 
+/**
+ * The keys down, as the workflow names them, in their order.
+ */
+held: string[]; 
+/**
+ * The main keys of `held`, in the same order: what is down for the
+ * workflow, since a combination ends with its main key. A key of
+ * modifiers only (⌥ right, Fn) is its own main key.
+ */
+main_keys: string[] }
+/**
+ * A step as the drawing names it: its action and the parameters it sets.
+ */
+export type WorkflowStep = { 
+/**
+ * The action's name in the file (`post_process`, `insert`, …).
+ */
+action: string; prompt_id: string | null; earlier_dictations: boolean | null; text: string | null; key: string | null }
+/**
+ * One way out of a state.
+ */
+export type WorkflowTransition = { 
+/**
+ * The index of the state it leaves.
+ */
+from: number; on: WorkflowMoves; 
+/**
+ * The key that moves, as the workflow names it.
+ */
+keys: string; 
+/**
+ * The main key of `keys`: the key that moves.
+ */
+main_key: string; 
+/**
+ * The modifiers that count for it (`ctrl`, `shift`, `option`,
+ * `command`, `fn`): those of the combination a press is taken by;
+ * none for a release or a hold time.
+ */
+modifiers: string[]; 
+/**
+ * The index of the state it leads to; none for rest.
+ */
+to: number | null; 
+/**
+ * The exit it takes; none for a key that goes up where its circle
+ * waits for no release.
+ */
+exit: string | null; steps: WorkflowStep[] }
+/**
+ * One layer's workflow as the page shows it.
+ */
+export type WorkflowView = { 
+/**
+ * A profile's workflow is the defaults' (a profile follows the
+ * defaults' workflow or has a whole one of its own, user, 518 a); always
+ * false for the defaults.
+ */
+follows_defaults: boolean; 
+/**
+ * The hold time.
+ */
+hold_ms: number; 
+/**
+ * What becomes of the pieces in the whole workflow.
+ */
+pieces: PiecesView; diagram: WorkflowDiagram; 
+/**
+ * Where a transition's exit differs from [`Self::pieces`], by exit id.
+ */
+exit_pieces: ExitPiecesView[]; 
+/**
+ * The exits whose press this system doesn't register with the
+ * settings' keyboard library: they stay in the workflow, and don't work
+ * here.
+ */
+unregistered: string[]; 
+/**
+ * The entries of the lists left out, in the lists' order.
+ */
+left_out: WorkflowLeftOut[]; 
+/**
+ * What the checks found, beside the presses not registered here.
+ */
+hints: WorkflowHint[]; 
+/**
+ * Why no key of the workflow is heard on this computer, if so.
+ */
+keys_unheard: WorkflowKeysUnheard | null; 
+/**
+ * The prompts the steps may name, by id.
+ */
+prompts: WorkflowPrompt[]; 
+/**
+ * The layer's key that cancels a recording, outside the workflow and
+ * in every circle where a recording runs (the drawing's corner); none
+ * where it has none.
+ */
+cancel_keys: string | null }
 
 /** tauri-specta globals **/
 

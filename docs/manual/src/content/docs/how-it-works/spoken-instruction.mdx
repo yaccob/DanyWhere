@@ -13,19 +13,21 @@ Sometimes a dictation needs more than tidying up: a reply in Polish, a friendlie
 
 ## Text first, then the instruction
 
+A recording with an instruction has two parts: first the **text recording**, then the **instruction recording**. Each is started and finished. Cancelling is something else: a cancelled dictation gives no text.
+
 <Steps>
 
-1. Start a recording as always, for example with a tap on <kbd>⌃ Space</kbd>, and say your text.
+1. Start the text recording as always, for example with a tap on <kbd>⌃ Space</kbd>, and say your text.
 
-2. Tap the instruction shortcut: <kbd>⇥</kbd> (Tab) on a Mac, <kbd>Tab</kbd> on Windows, <kbd>Ctrl+Alt+Shift+Space</kbd> on Linux. The overlay shows **Instruction**, and with **Audio Feedback** on, as it is out of the box, a short sound tells you too. What you say from now on is the instruction.
+2. Tap the instruction shortcut: <kbd>⇥</kbd> (Tab) on a Mac, <kbd>Tab</kbd> on Windows, <kbd>Ctrl+Alt+Shift+Space</kbd> on Linux. This finishes the text recording and starts the instruction recording. The overlay shows **Instruction**, and with **Audio Feedback** on, as it is out of the box, a short sound tells you too. What you say from now on is the instruction.
 
 3. Say what should happen to the text, such as “translate this into Polish”.
 
-4. End as always, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with that end shortcut's **Append**.
+4. Finish the instruction recording as you'd finish any recording, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with that end shortcut's **Append**.
 
 </Steps>
 
-Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go sends the dictation off, with the instruction shortcut's own **Append** and **Send Context**: on a Mac, **⇥** appends a space.
+Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go finishes the instruction recording and sends the dictation off, with the instruction shortcut's own **Append** and **Send Context**: on a Mac, **⇥** appends a space.
 
 <Diagram
   name="spoken-instruction"
@@ -33,7 +35,7 @@ Or hold the instruction shortcut while you say the instruction, and let go. It s
   alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then the end's Append follows, and the text is inserted."
 />
 
-DanyWhere doesn't wait for the instruction to transcribe the text. It starts the moment you switch, so the text is often ready by the time you've said what to do. <kbd>Esc</kbd>, on a Mac and on Windows, cancels the whole dictation at any point, text and instruction alike. Pressing an instruction shortcut again while you speak the instruction does nothing and plays no sound.
+DanyWhere doesn't wait for the instruction to transcribe the text. It starts the moment the text recording is finished, so the text is often ready by the time you've said what to do. <kbd>Esc</kbd>, on a Mac and on Windows, cancels the whole dictation at any point, text recording and instruction recording alike. Pressing an instruction shortcut again while you speak the instruction does nothing and plays no sound.
 
 ## What you can ask for
 

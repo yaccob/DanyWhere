@@ -102,9 +102,10 @@ check("defaults that never post-process still list Post Process", () =>
 );
 
 // --- Which pages each area has --------------------------------------------
-check("the defaults have today's four pages, in order", () =>
+check("the defaults have their five pages, in order", () =>
   assert.deepEqual(defaultsPages(ctx), [
     "general",
+    "workflow",
     "models",
     "postprocessing",
     "advanced",
@@ -113,6 +114,7 @@ check("the defaults have today's four pages, in order", () =>
 check("the defaults list Post Process also while it is Never", () =>
   assert.deepEqual(defaultsPages(noPostProcess), [
     "general",
+    "workflow",
     "models",
     "postprocessing",
     "advanced",
@@ -122,6 +124,7 @@ check("a profile has the page Profile, then the defaults' pages", () =>
   assert.deepEqual(profilePages(ctx.profiles[0]), [
     "profile",
     "general",
+    "workflow",
     "models",
     "postprocessing",
     "advanced",
@@ -131,6 +134,7 @@ check("a profile that never post-processes lists Post Process too", () =>
   assert.deepEqual(profilePages(ctx.profiles[1]), [
     "profile",
     "general",
+    "workflow",
     "models",
     "postprocessing",
     "advanced",
@@ -166,7 +170,7 @@ check("the page lists name every page there is", () => {
   assert.deepEqual([...DEFAULTS_PAGES], defaultsPages(ctx));
   assert.deepEqual(
     [...PROFILE_PAGES],
-    ["profile", "general", "models", "postprocessing", "advanced"],
+    ["profile", "general", "workflow", "models", "postprocessing", "advanced"],
   );
   assert.deepEqual([...APPLICATION_PAGES], applicationPages(debug));
 });
@@ -430,6 +434,7 @@ check(
     assert.deepEqual(ids(atStart), [
       "defaults",
       "defaults/general",
+      "defaults/workflow",
       "defaults/models",
       "defaults/postprocessing",
       "defaults/advanced",
@@ -448,11 +453,12 @@ check(
     ]),
 );
 check("the chosen profile is open, with its pages under it", () =>
-  assert.deepEqual(ids(inWork).slice(5, 13), [
+  assert.deepEqual(ids(inWork).slice(6, 15), [
     "profiles",
     "profile/work",
     "profile/work/profile",
     "profile/work/general",
+    "profile/work/workflow",
     "profile/work/models",
     "profile/work/postprocessing",
     "profile/work/advanced",

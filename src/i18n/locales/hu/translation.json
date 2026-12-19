@@ -85,7 +85,8 @@
     "server": "Szerver",
     "updates": "Frissítések",
     "storage": "Tárhely",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Munkafolyamat"
   },
   "manual": {
     "openChapter": "Kézikönyv megnyitása: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Eltávolítod innen: {{collection}}? ({{pieces}})",
       "moveFailed": "A darab nem lett áthelyezve",
       "dragHandle": "A(z) {{app}} darabjának áthelyezése: húzd, vagy használd a fel és le nyilat"
+    },
+    "workflow": {
+      "title": "Munkafolyamat",
+      "description": "Mit csinálnak a billentyűid, egyetlen ábrán: minden kör egy állapot, minden doboz egy billentyű, amely továbbvisz, és ami utána jön. Csak megtekintésre; itt még semmit sem lehet módosítani.",
+      "none": "Ez a profil már nincs meg.",
+      "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
+      "failed": "Az ábrát nem sikerült megrajzolni.",
+      "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
+      "unregistered": "Szürke, szaggatott dobozok: ez a számítógép a jelenlegi beállításokkal nem regisztrálja ezeket a billentyűket, így itt nem csinálnak semmit.",
+      "unheard": {
+        "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
+        "desktop": "Waylanden az asztal osztja ki a billentyűparancsokat: az ábra billentyűi csak akkor működnek, ha az asztal beállításaiban hozzájuk rendeled őket."
+      },
+      "pieces": {
+        "heading": "Az egész munkafolyamatra, hacsak egy doboz mást nem mond:",
+        "text": "Szövegdarabok vitele: {{along}} · Szövegdarabok utána: {{after}}",
+        "context": "Kontextus vitele: {{along}} · Kontextus utána: {{after}}",
+        "yes": "igen",
+        "no": "nem",
+        "after": {
+          "disabled": "letiltás",
+          "removed": "eltávolítás",
+          "kept": "aktívan hagyás"
+        }
+      },
+      "drawing": {
+        "title": "Munkafolyamat",
+        "corner": "{{key}}: mégse",
+        "press": "{{key}} lenyomása",
+        "release": "{{key}} felengedése",
+        "hold": "{{key}} nyomva tartása",
+        "otherKey": "másik billentyű lenyomása",
+        "busy": "Az ábra rajzolása …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "szövegfelvétel indítása",
+        "startTextAhead": "szövegfelvétel előre indítása",
+        "showText": "a szövegfelvétel megjelenítése",
+        "discardText": "a szövegfelvétel elvetése",
+        "discardRecording": "a felvétel elvetése",
+        "passKey": "a billentyű átengedése",
+        "passBothKeys": "mindkét billentyű átengedése",
+        "finishText": "a szövegfelvétel lezárása",
+        "startInstruction": "utasításfelvétel indítása",
+        "finishInstruction": "az utasításfelvétel lezárása",
+        "textRuns": "a szövegfelvétel folytatódik",
+        "instructionRuns": "az utasításfelvétel folytatódik",
+        "postProcess": "utófeldolgozás",
+        "postProcessWith": "utófeldolgozás ezzel: „{{prompt}}”",
+        "postProcessInstruction": "utófeldolgozás az utasítással",
+        "postProcessInstructionWith": "utófeldolgozás az utasítással és ezzel: „{{prompt}}”",
+        "withEarlier": "korábbi diktálásokkal",
+        "withoutEarlier": "korábbi diktálások nélkül",
+        "insert": "beszúrás",
+        "clipboard": "a vágólapra",
+        "space": "szóköz",
+        "paragraph": "bekezdés",
+        "newLine": "új sor",
+        "typeText": "„{{text}}”",
+        "unknown": "ismeretlen lépés: {{name}}",
+        "textAlong": "szövegdarabokkal",
+        "textNotAlong": "szövegdarabok nélkül",
+        "contextAlong": "kontextussal",
+        "contextNotAlong": "kontextus nélkül",
+        "textAfter": {
+          "disabled": "szövegdarabok letiltása",
+          "removed": "szövegdarabok eltávolítása",
+          "kept": "szövegdarabok aktívan hagyása"
+        },
+        "contextAfter": {
+          "disabled": "kontextus letiltása",
+          "removed": "kontextus eltávolítása",
+          "kept": "kontextus aktívan hagyása"
+        }
+      },
+      "picture": {
+        "label": "A munkafolyamat ábrája. Ugyanez a tartalom listaként következik.",
+        "smaller": "Kisebb",
+        "larger": "Nagyobb",
+        "fit": "Szélességhez igazítás",
+        "percent": "{{percent}}%",
+        "help": "Húzással vagy görgetéssel mozgathatod; a Ctrl és a görgő, egy csípés, a + és a − a méretet változtatja; a 0 a szélességhez igazít."
+      },
+      "list": {
+        "title": "Listaként",
+        "caption": "Az ábra minden doboza: a kör, amelyből kiindul, a billentyűje, mi történik és hová vezet.",
+        "circle": "Kör",
+        "key": "Billentyű",
+        "does": "Mi történik",
+        "to": "Ide vezet",
+        "rest": "Nyugalom (0)",
+        "circleNumber": "{{n}}. kör",
+        "toRest": "vissza a nyugalomba",
+        "nothing": "semmi",
+        "notHere": "(itt nem működik)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} kétszer szerepel; csak az első számít.",
+        "unreadable": "{{list}} „{{keys}}” nem olvasható, kimarad.",
+        "overlap": "{{keys}} lenyomása egybeesik a(z) {{first}} lenyomásával, amely előbb jött; {{keys}} kimarad.",
+        "other": "Egy billentyű kimarad a munkafolyamatból ({{reason}}).",
+        "lists": {
+          "start": "Indítóbillentyű",
+          "hold": "Nyomva tartott billentyű",
+          "end": "Záróbillentyű",
+          "instruction": "Utasításbillentyű"
+        }
+      },
+      "hints": {
+        "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
+        "key-twice": "Egy kör két doboza ugyanarra reagál: {{keys}}.",
+        "release-without-press": "Egy doboz felengedi a(z) {{keys}} billentyűt, amely ott nincs lenyomva.",
+        "time-where-none-runs": "Egy doboz a(z) {{keys}} idejére vár, amely ott nem fut.",
+        "no-way-to-rest": "Egy körből nem vezet út vissza a nyugalomba.",
+        "unreachable": "Egy kör nem érhető el a nyugalomból.",
+        "step-needs": "A(z) {{keys}} egyik lépéséből hiányzik, amire szüksége van.",
+        "phase-conflict": "Egy körbe vezető két út különböző állapotban hagyja a felvételt.",
+        "recording-left-running": "A(z) {{keys}} egyik doboza visszatér a nyugalomba, miközben a felvétel még fut.",
+        "exit-twice": "Két doboznak ugyanaz a neve.",
+        "missing-key": "Egy doboz nem nevez meg billentyűt.",
+        "unreadable-key": "Egy billentyű nem olvasható.",
+        "unknown-command": "Egy parancs, amelyet ez a verzió nem ismer.",
+        "unknown-event": "Egy esemény, amelyet ez a verzió nem ismer.",
+        "unknown-step": "A(z) {{keys}} egy lépése, amelyet ez a verzió nem ismer.",
+        "unknown-piece-rule": "Egy szabály a darabokhoz, amelyet ez a verzió nem ismer.",
+        "unknown-prompt": "{{keys}} olyan promptot nevez meg, amely már nincs meg; a diktálást enélkül dolgozza fel utólag.",
+        "not-on-this-system": "{{keys}} nincs regisztrálva ezen a számítógépen.",
+        "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
+        "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki."
+      }
     }
   },
   "footer": {

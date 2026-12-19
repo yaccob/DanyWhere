@@ -85,7 +85,8 @@
     "server": "Sunucu",
     "updates": "Güncellemeler",
     "storage": "Depolama",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "İş Akışı"
   },
   "manual": {
     "openChapter": "Kılavuzu aç: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "{{collection}} içinden {{pieces}} kaldırılsın mı?",
       "moveFailed": "Parça Taşınmadı",
       "dragHandle": "{{app}} parçasını taşı: sürükleyin ya da yukarı ve aşağı ok tuşlarını kullanın"
+    },
+    "workflow": {
+      "title": "İş Akışı",
+      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Yalnızca bakmak için; burada henüz hiçbir şey değiştirilemez.",
+      "none": "Bu profil artık yok.",
+      "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
+      "failed": "Şema çizilemedi.",
+      "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
+      "unregistered": "Gri, kesikli kutular: bu bilgisayar bu tuşları geçerli ayarlarla kaydetmiyor, bu yüzden burada hiçbir şey yapmazlar.",
+      "unheard": {
+        "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
+        "desktop": "Wayland'de kısayolları masaüstü dağıtır: şemadaki tuşlar ancak masaüstünün ayarlarında bağladığında çalışır."
+      },
+      "pieces": {
+        "heading": "Bir kutu aksini söylemedikçe, tüm iş akışı için:",
+        "text": "Metin parçalarını götür: {{along}} · Sonrasında metin parçaları: {{after}}",
+        "context": "Bağlamı götür: {{along}} · Sonrasında bağlam: {{after}}",
+        "yes": "evet",
+        "no": "hayır",
+        "after": {
+          "disabled": "devre dışı bırak",
+          "removed": "kaldır",
+          "kept": "etkin bırak"
+        }
+      },
+      "drawing": {
+        "title": "İş Akışı",
+        "corner": "{{key}}: iptal",
+        "press": "{{key}} tuşuna bas",
+        "release": "{{key}} tuşunu bırak",
+        "hold": "{{key}} tuşunu basılı tut",
+        "otherKey": "başka bir tuşa bas",
+        "busy": "Şema çiziliyor …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "metin kaydını başlat",
+        "startTextAhead": "metin kaydını önceden başlat",
+        "showText": "metin kaydını göster",
+        "discardText": "metin kaydını at",
+        "discardRecording": "kaydı at",
+        "passKey": "tuşu geçir",
+        "passBothKeys": "iki tuşu da geçir",
+        "finishText": "metin kaydını tamamla",
+        "startInstruction": "talimat kaydını başlat",
+        "finishInstruction": "talimat kaydını tamamla",
+        "textRuns": "metin kaydı sürüyor",
+        "instructionRuns": "talimat kaydı sürüyor",
+        "postProcess": "son işle",
+        "postProcessWith": "“{{prompt}}” ile son işle",
+        "postProcessInstruction": "talimatla son işle",
+        "postProcessInstructionWith": "talimat ve “{{prompt}}” ile son işle",
+        "withEarlier": "önceki diktelerle",
+        "withoutEarlier": "önceki dikteler olmadan",
+        "insert": "ekle",
+        "clipboard": "panoya",
+        "space": "boşluk",
+        "paragraph": "paragraf",
+        "newLine": "yeni satır",
+        "typeText": "“{{text}}”",
+        "unknown": "bilinmeyen adım {{name}}",
+        "textAlong": "metin parçalarıyla",
+        "textNotAlong": "metin parçaları olmadan",
+        "contextAlong": "bağlamla",
+        "contextNotAlong": "bağlam olmadan",
+        "textAfter": {
+          "disabled": "metin parçalarını devre dışı bırak",
+          "removed": "metin parçalarını kaldır",
+          "kept": "metin parçalarını etkin bırak"
+        },
+        "contextAfter": {
+          "disabled": "bağlamı devre dışı bırak",
+          "removed": "bağlamı kaldır",
+          "kept": "bağlamı etkin bırak"
+        }
+      },
+      "picture": {
+        "label": "İş akışının şeması. Aynı içerik liste olarak devam eder.",
+        "smaller": "Küçült",
+        "larger": "Büyüt",
+        "fit": "Genişliğe Sığdır",
+        "percent": "%{{percent}}",
+        "help": "Taşımak için sürükle veya kaydır; Ctrl ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
+      },
+      "list": {
+        "title": "Liste Olarak",
+        "caption": "Şemanın her kutusu: ayrıldığı daire, tuşu, ne olduğu ve nereye çıktığı.",
+        "circle": "Daire",
+        "key": "Tuş",
+        "does": "Ne olur",
+        "to": "Nereye çıkar",
+        "rest": "Bekleme (0)",
+        "circleNumber": "daire {{n}}",
+        "toRest": "beklemeye dön",
+        "nothing": "hiçbir şey",
+        "notHere": "(burada çalışmaz)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} iki kez var; yalnızca ilki sayılır.",
+        "unreadable": "{{list}} “{{keys}}” okunamıyor ve dışarıda bırakıldı.",
+        "overlap": "{{keys}}, ilk gelen {{first}} ile birlikte basılıyor; {{keys}} dışarıda bırakıldı.",
+        "other": "İş akışında bir tuş dışarıda bırakıldı ({{reason}}).",
+        "lists": {
+          "start": "Başlatma kısayolu",
+          "hold": "Basılı tutma kısayolu",
+          "end": "Bitirme kısayolu",
+          "instruction": "Talimat kısayolu"
+        }
+      },
+      "hints": {
+        "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
+        "key-twice": "Aynı dairenin iki kutusu {{keys}} tuşuna tepki veriyor.",
+        "release-without-press": "Bir kutu, orada basılı olmayan {{keys}} tuşunu bırakıyor.",
+        "time-where-none-runs": "Bir kutu, orada işlemeyen {{keys}} süresini bekliyor.",
+        "no-way-to-rest": "Bir daireden beklemeye dönen hiçbir yol yok.",
+        "unreachable": "Bir daireye beklemeden ulaşılamıyor.",
+        "step-needs": "{{keys}} için bir adımın ihtiyaç duyduğu şey eksik.",
+        "phase-conflict": "Aynı daireye giden iki yol, kaydı farklı durumlarda bırakıyor.",
+        "recording-left-running": "{{keys}} için bir kutu, kayıt hâlâ sürerken beklemeye dönüyor.",
+        "exit-twice": "İki kutunun adı aynı.",
+        "missing-key": "Bir kutu hiçbir tuşu belirtmiyor.",
+        "unreadable-key": "Bir tuş okunamıyor.",
+        "unknown-command": "Bu sürümün tanımadığı bir komut.",
+        "unknown-event": "Bu sürümün tanımadığı bir olay.",
+        "unknown-step": "{{keys}} için bu sürümün tanımadığı bir adım.",
+        "unknown-piece-rule": "Parçalar için bu sürümün tanımadığı bir kural.",
+        "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
+        "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
+        "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
+        "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar."
+      }
     }
   },
   "footer": {

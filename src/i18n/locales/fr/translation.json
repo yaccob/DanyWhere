@@ -85,7 +85,8 @@
     "server": "Serveur",
     "updates": "Mises à jour",
     "storage": "Stockage",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Flux de travail"
   },
   "manual": {
     "openChapter": "Ouvrir le manuel : {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Retirer {{pieces}} de {{collection}} ?",
       "moveFailed": "Morceau non déplacé",
       "dragHandle": "Déplacer le morceau de {{app}} : faites-le glisser, ou utilisez les flèches haut et bas"
+    },
+    "workflow": {
+      "title": "Flux de travail",
+      "description": "Ce que font tes touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. À consulter seulement ; rien ne se modifie encore ici.",
+      "none": "Ce profil n'existe plus.",
+      "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
+      "failed": "Le schéma n'a pas pu être dessiné.",
+      "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
+      "unregistered": "Boîtes grises en pointillés : cet ordinateur n'enregistre pas ces touches avec les réglages actuels ; elles ne font rien ici.",
+      "unheard": {
+        "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
+        "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
+      },
+      "pieces": {
+        "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",
+        "text": "Emporter les morceaux de texte : {{along}} · Morceaux de texte ensuite : {{after}}",
+        "context": "Emporter le contexte : {{along}} · Contexte ensuite : {{after}}",
+        "yes": "oui",
+        "no": "non",
+        "after": {
+          "disabled": "désactiver",
+          "removed": "supprimer",
+          "kept": "laisser actifs"
+        }
+      },
+      "drawing": {
+        "title": "Flux de travail",
+        "corner": "{{key}} : annuler",
+        "press": "appuyer sur {{key}}",
+        "release": "relâcher {{key}}",
+        "hold": "maintenir {{key}}",
+        "otherKey": "appuyer sur une autre touche",
+        "busy": "Dessin du schéma …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "démarrer l'enregistrement du texte",
+        "startTextAhead": "démarrer l'enregistrement du texte par avance",
+        "showText": "afficher l'enregistrement du texte",
+        "discardText": "écarter l'enregistrement du texte",
+        "discardRecording": "écarter l'enregistrement",
+        "passKey": "laisser passer la touche",
+        "passBothKeys": "laisser passer les deux touches",
+        "finishText": "achever l'enregistrement du texte",
+        "startInstruction": "démarrer l'enregistrement de l'instruction",
+        "finishInstruction": "achever l'enregistrement de l'instruction",
+        "textRuns": "l'enregistrement du texte continue",
+        "instructionRuns": "l'enregistrement de l'instruction continue",
+        "postProcess": "post-traiter",
+        "postProcessWith": "post-traiter avec « {{prompt}} »",
+        "postProcessInstruction": "post-traiter avec l'instruction",
+        "postProcessInstructionWith": "post-traiter avec l'instruction et « {{prompt}} »",
+        "withEarlier": "avec les dictées précédentes",
+        "withoutEarlier": "sans les dictées précédentes",
+        "insert": "insérer",
+        "clipboard": "dans le presse-papiers",
+        "space": "espace",
+        "paragraph": "paragraphe",
+        "newLine": "nouvelle ligne",
+        "typeText": "« {{text}} »",
+        "unknown": "étape inconnue {{name}}",
+        "textAlong": "avec les morceaux de texte",
+        "textNotAlong": "sans les morceaux de texte",
+        "contextAlong": "avec le contexte",
+        "contextNotAlong": "sans le contexte",
+        "textAfter": {
+          "disabled": "désactiver les morceaux de texte",
+          "removed": "supprimer les morceaux de texte",
+          "kept": "laisser les morceaux de texte actifs"
+        },
+        "contextAfter": {
+          "disabled": "désactiver le contexte",
+          "removed": "supprimer le contexte",
+          "kept": "laisser le contexte actif"
+        }
+      },
+      "picture": {
+        "label": "Schéma du flux de travail. Le même contenu suit sous forme de liste.",
+        "smaller": "Plus petit",
+        "larger": "Plus grand",
+        "fit": "Ajuster à la largeur",
+        "percent": "{{percent}} %",
+        "help": "Glisse ou fais défiler pour te déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+      },
+      "list": {
+        "title": "En liste",
+        "caption": "Toutes les boîtes du schéma : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
+        "circle": "Cercle",
+        "key": "Touche",
+        "does": "Ce qui se passe",
+        "to": "Mène à",
+        "rest": "Repos (0)",
+        "circleNumber": "cercle {{n}}",
+        "toRest": "retour au repos",
+        "nothing": "rien",
+        "notHere": "(ne fonctionne pas ici)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} apparaît deux fois ; seule la première compte.",
+        "unreadable": "{{list}} « {{keys}} » est illisible et ignoré.",
+        "overlap": "{{keys}} s'appuie en même temps que {{first}}, venu en premier ; {{keys}} est ignoré.",
+        "other": "Une touche est ignorée dans le flux de travail ({{reason}}).",
+        "lists": {
+          "start": "Raccourci de début",
+          "hold": "Raccourci de maintien",
+          "end": "Raccourci de fin",
+          "instruction": "Raccourci d'instruction"
+        }
+      },
+      "hints": {
+        "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
+        "key-twice": "Deux boîtes d'un même cercle réagissent à {{keys}}.",
+        "release-without-press": "Une boîte relâche {{keys}}, qui n'est pas enfoncée à cet endroit.",
+        "time-where-none-runs": "Une boîte attend le délai de {{keys}}, qui ne court pas à cet endroit.",
+        "no-way-to-rest": "Depuis un cercle, aucun chemin ne ramène au repos.",
+        "unreachable": "Un cercle est inaccessible depuis le repos.",
+        "step-needs": "Une étape de {{keys}} manque de ce dont elle a besoin.",
+        "phase-conflict": "Deux chemins vers un même cercle laissent l'enregistrement dans des états différents.",
+        "recording-left-running": "Une boîte de {{keys}} revient au repos alors que l'enregistrement tourne encore.",
+        "exit-twice": "Deux boîtes portent le même nom.",
+        "missing-key": "Une boîte ne nomme aucune touche.",
+        "unreadable-key": "Une touche est illisible.",
+        "unknown-command": "Une commande inconnue de cette version.",
+        "unknown-event": "Un événement inconnu de cette version.",
+        "unknown-step": "Une étape de {{keys}} inconnue de cette version.",
+        "unknown-piece-rule": "Une règle sur les morceaux inconnue de cette version.",
+        "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
+        "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
+        "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
+        "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste."
+      }
     }
   },
   "footer": {

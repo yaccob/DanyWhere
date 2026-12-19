@@ -85,7 +85,8 @@
     "server": "Strežnik",
     "updates": "Posodobitve",
     "storage": "Shramba",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Potek dela"
   },
   "manual": {
     "openChapter": "Odpri priročnik: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Odstranim {{pieces}} iz: {{collection}}?",
       "moveFailed": "Košček ni bil premaknjen",
       "dragHandle": "Premakni košček iz {{app}}: povlecite ga ali uporabite puščici gor in dol"
+    },
+    "workflow": {
+      "title": "Potek dela",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Samo za ogled; tu se zaenkrat ne da ničesar spremeniti.",
+      "none": "Tega profila ni več.",
+      "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
+      "failed": "Diagrama ni bilo mogoče narisati.",
+      "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",
+      "unregistered": "Sivi črtkani okvirji: ta računalnik teh tipk s trenutnimi nastavitvami ne registrira, zato tu ne naredijo ničesar.",
+      "unheard": {
+        "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
+        "desktop": "V Waylandu bližnjice razdeli namizje: tipke v diagramu delujejo šele, ko jih določiš v nastavitvah namizja."
+      },
+      "pieces": {
+        "heading": "Za ves potek dela, razen če okvir pravi drugače:",
+        "text": "Vzemi koščke besedila s seboj: {{along}} · Koščki besedila potem: {{after}}",
+        "context": "Vzemi kontekst s seboj: {{along}} · Kontekst potem: {{after}}",
+        "yes": "da",
+        "no": "ne",
+        "after": {
+          "disabled": "onemogoči",
+          "removed": "odstrani",
+          "kept": "pusti aktivne"
+        }
+      },
+      "drawing": {
+        "title": "Potek dela",
+        "corner": "{{key}}: prekliči",
+        "press": "pritisni {{key}}",
+        "release": "spusti {{key}}",
+        "hold": "pridrži {{key}}",
+        "otherKey": "pritisni drugo tipko",
+        "busy": "Rišem diagram …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "začni snemanje besedila",
+        "startTextAhead": "začni snemanje besedila vnaprej",
+        "showText": "pokaži snemanje besedila",
+        "discardText": "zavrzi snemanje besedila",
+        "discardRecording": "zavrzi posnetek",
+        "passKey": "spusti tipko skozi",
+        "passBothKeys": "spusti obe tipki skozi",
+        "finishText": "dokončaj snemanje besedila",
+        "startInstruction": "začni snemanje navodila",
+        "finishInstruction": "dokončaj snemanje navodila",
+        "textRuns": "snemanje besedila teče naprej",
+        "instructionRuns": "snemanje navodila teče naprej",
+        "postProcess": "naknadno obdelaj",
+        "postProcessWith": "naknadno obdelaj z „{{prompt}}“",
+        "postProcessInstruction": "naknadno obdelaj z navodilom",
+        "postProcessInstructionWith": "naknadno obdelaj z navodilom in „{{prompt}}“",
+        "withEarlier": "s prejšnjimi narekovanji",
+        "withoutEarlier": "brez prejšnjih narekovanj",
+        "insert": "vstavi",
+        "clipboard": "v odložišče",
+        "space": "presledek",
+        "paragraph": "odstavek",
+        "newLine": "nova vrstica",
+        "typeText": "„{{text}}“",
+        "unknown": "neznan korak {{name}}",
+        "textAlong": "s koščki besedila",
+        "textNotAlong": "brez koščkov besedila",
+        "contextAlong": "s kontekstom",
+        "contextNotAlong": "brez konteksta",
+        "textAfter": {
+          "disabled": "onemogoči koščke besedila",
+          "removed": "odstrani koščke besedila",
+          "kept": "pusti koščke besedila aktivne"
+        },
+        "contextAfter": {
+          "disabled": "onemogoči kontekst",
+          "removed": "odstrani kontekst",
+          "kept": "pusti kontekst aktiven"
+        }
+      },
+      "picture": {
+        "label": "Diagram poteka dela. Ista vsebina sledi kot seznam.",
+        "smaller": "Manjše",
+        "larger": "Večje",
+        "fit": "Prilagodi širini",
+        "percent": "{{percent}} %",
+        "help": "Povleci ali drsi za premik; Ctrl in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
+      },
+      "list": {
+        "title": "Kot seznam",
+        "caption": "Vsak okvir diagrama: krog, ki ga zapušča, njegova tipka, kaj se zgodi in kam vodi.",
+        "circle": "Krog",
+        "key": "Tipka",
+        "does": "Kaj se zgodi",
+        "to": "Vodi v",
+        "rest": "Mirovanje (0)",
+        "circleNumber": "krog {{n}}",
+        "toRest": "nazaj v mirovanje",
+        "nothing": "nič",
+        "notHere": "(tu ne deluje)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} je dvakrat; šteje samo prva.",
+        "unreadable": "{{list}} „{{keys}}“ ni berljiva in je izpuščena.",
+        "overlap": "{{keys}} se pritisne skupaj s {{first}}, ki je bila prva; {{keys}} je izpuščena.",
+        "other": "Tipka je izpuščena iz poteka dela ({{reason}}).",
+        "lists": {
+          "start": "Bližnjica za začetek",
+          "hold": "Bližnjica za držanje",
+          "end": "Bližnjica za konec",
+          "instruction": "Bližnjica za navodilo"
+        }
+      },
+      "hints": {
+        "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
+        "key-twice": "Dva okvirja istega kroga se odzivata na {{keys}}.",
+        "release-without-press": "Okvir spusti {{keys}}, ki tam ni pritisnjena.",
+        "time-where-none-runs": "Okvir čaka na čas za {{keys}}, ki tam ne teče.",
+        "no-way-to-rest": "Iz enega kroga nobena pot ne vodi nazaj v mirovanje.",
+        "unreachable": "Enega kroga ni mogoče doseči iz mirovanja.",
+        "step-needs": "Koraku za {{keys}} manjka, kar potrebuje.",
+        "phase-conflict": "Dve poti v isti krog pustita snemanje v različnih stanjih.",
+        "recording-left-running": "Okvir za {{keys}} se vrne v mirovanje, medtem ko snemanje še teče.",
+        "exit-twice": "Dva okvirja imata isto ime.",
+        "missing-key": "Okvir ne navaja nobene tipke.",
+        "unreadable-key": "Tipke ni mogoče prebrati.",
+        "unknown-command": "Ukaz, ki ga ta različica ne pozna.",
+        "unknown-event": "Dogodek, ki ga ta različica ne pozna.",
+        "unknown-step": "Korak za {{keys}}, ki ga ta različica ne pozna.",
+        "unknown-piece-rule": "Pravilo za koščke, ki ga ta različica ne pozna.",
+        "unknown-prompt": "{{keys}} navaja prompt, ki ga ni več; narekovanje se naknadno obdela brez njega.",
+        "not-on-this-system": "{{keys}} ni registrirana v tem računalniku.",
+        "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
+        "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška."
+      }
     }
   },
   "footer": {

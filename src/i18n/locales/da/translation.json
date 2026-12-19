@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Opdateringer",
     "storage": "Lagring",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Arbejdsgang"
   },
   "manual": {
     "openChapter": "Åbn brugervejledningen: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Fjern {{pieces}} fra {{collection}}?",
       "moveFailed": "Brik ikke flyttet",
       "dragHandle": "Flyt brikken fra {{app}}: træk den, eller brug piletasterne op og ned"
+    },
+    "workflow": {
+      "title": "Arbejdsgang",
+      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Kun til at se på; her kan intet ændres endnu.",
+      "none": "Denne profil findes ikke mere.",
+      "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
+      "failed": "Diagrammet kunne ikke tegnes.",
+      "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
+      "unregistered": "Grå, stiplede bokse: denne computer registrerer ikke disse taster med de nuværende indstillinger, så de gør ingenting her.",
+      "unheard": {
+        "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
+        "desktop": "På Wayland deler skrivebordet genvejene ud: tasterne i diagrammet virker først, når du binder dem i skrivebordets indstillinger."
+      },
+      "pieces": {
+        "heading": "For hele arbejdsgangen, medmindre en boks siger andet:",
+        "text": "Tag tekstbrikker med: {{along}} · Tekstbrikker bagefter: {{after}}",
+        "context": "Tag kontekst med: {{along}} · Kontekst bagefter: {{after}}",
+        "yes": "ja",
+        "no": "nej",
+        "after": {
+          "disabled": "deaktivér",
+          "removed": "fjern",
+          "kept": "lad være aktive"
+        }
+      },
+      "drawing": {
+        "title": "Arbejdsgang",
+        "corner": "{{key}}: annullér",
+        "press": "tryk på {{key}}",
+        "release": "slip {{key}}",
+        "hold": "hold {{key}} nede",
+        "otherKey": "tryk på en anden tast",
+        "busy": "Tegner diagrammet …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "start tekstoptagelsen",
+        "startTextAhead": "start tekstoptagelsen på forhånd",
+        "showText": "vis tekstoptagelsen",
+        "discardText": "kassér tekstoptagelsen",
+        "discardRecording": "kassér optagelsen",
+        "passKey": "lad tasten passere",
+        "passBothKeys": "lad begge taster passere",
+        "finishText": "afslut tekstoptagelsen",
+        "startInstruction": "start instruktionsoptagelsen",
+        "finishInstruction": "afslut instruktionsoptagelsen",
+        "textRuns": "tekstoptagelsen kører videre",
+        "instructionRuns": "instruktionsoptagelsen kører videre",
+        "postProcess": "efterbehandl",
+        "postProcessWith": "efterbehandl med »{{prompt}}«",
+        "postProcessInstruction": "efterbehandl med instruktionen",
+        "postProcessInstructionWith": "efterbehandl med instruktionen og »{{prompt}}«",
+        "withEarlier": "med tidligere dikteringer",
+        "withoutEarlier": "uden tidligere dikteringer",
+        "insert": "indsæt",
+        "clipboard": "til udklipsholderen",
+        "space": "mellemrum",
+        "paragraph": "afsnit",
+        "newLine": "ny linje",
+        "typeText": "»{{text}}«",
+        "unknown": "ukendt trin {{name}}",
+        "textAlong": "med tekstbrikker",
+        "textNotAlong": "uden tekstbrikker",
+        "contextAlong": "med kontekst",
+        "contextNotAlong": "uden kontekst",
+        "textAfter": {
+          "disabled": "deaktivér tekstbrikker",
+          "removed": "fjern tekstbrikker",
+          "kept": "lad tekstbrikker være aktive"
+        },
+        "contextAfter": {
+          "disabled": "deaktivér kontekst",
+          "removed": "fjern kontekst",
+          "kept": "lad kontekst være aktiv"
+        }
+      },
+      "picture": {
+        "label": "Diagram over arbejdsgangen. Det samme indhold følger som liste.",
+        "smaller": "Mindre",
+        "larger": "Større",
+        "fit": "Tilpas bredde",
+        "percent": "{{percent}} %",
+        "help": "Træk eller rul for at flytte; Ctrl og hjulet, et knib, + og − ændrer størrelsen; 0 tilpasser bredden."
+      },
+      "list": {
+        "title": "Som liste",
+        "caption": "Hver boks i diagrammet: den cirkel, den forlader, dens tast, hvad der sker, og hvor den fører hen.",
+        "circle": "Cirkel",
+        "key": "Tast",
+        "does": "Hvad der sker",
+        "to": "Fører til",
+        "rest": "Hvile (0)",
+        "circleNumber": "cirkel {{n}}",
+        "toRest": "tilbage til hvile",
+        "nothing": "ingenting",
+        "notHere": "(virker ikke her)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} er der to gange; kun den første tæller.",
+        "unreadable": "{{list}} »{{keys}}« kan ikke læses og udelades.",
+        "overlap": "{{keys}} trykkes samtidig med {{first}}, som kom først; {{keys}} udelades.",
+        "other": "En tast udelades af arbejdsgangen ({{reason}}).",
+        "lists": {
+          "start": "Startgenvej",
+          "hold": "Holdegenvej",
+          "end": "Afslutningsgenvej",
+          "instruction": "Instruktionsgenvej"
+        }
+      },
+      "hints": {
+        "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
+        "key-twice": "To bokse i én cirkel reagerer på {{keys}}.",
+        "release-without-press": "En boks slipper {{keys}}, som ikke er nede dér.",
+        "time-where-none-runs": "En boks venter på tiden for {{keys}}, som ikke løber dér.",
+        "no-way-to-rest": "Fra en cirkel fører ingen vej tilbage til hvile.",
+        "unreachable": "En cirkel kan ikke nås fra hvile.",
+        "step-needs": "Et trin for {{keys}} mangler det, det har brug for.",
+        "phase-conflict": "To veje ind i én cirkel efterlader optagelsen i forskellige tilstande.",
+        "recording-left-running": "En boks for {{keys}} går tilbage til hvile, mens optagelsen stadig kører.",
+        "exit-twice": "To bokse har samme navn.",
+        "missing-key": "En boks nævner ingen tast.",
+        "unreadable-key": "En tast kan ikke læses.",
+        "unknown-command": "En kommando, som denne version ikke kender.",
+        "unknown-event": "En hændelse, som denne version ikke kender.",
+        "unknown-step": "Et trin for {{keys}}, som denne version ikke kender.",
+        "unknown-piece-rule": "En regel for brikkerne, som denne version ikke kender.",
+        "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
+        "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
+        "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
+        "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten."
+      }
     }
   },
   "footer": {

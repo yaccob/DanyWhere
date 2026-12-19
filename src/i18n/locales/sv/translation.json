@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Uppdateringar",
     "storage": "Lagring",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Arbetsflöde"
   },
   "manual": {
     "openChapter": "Öppna handboken: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Ta bort {{pieces}} ur {{collection}}?",
       "moveFailed": "Biten flyttades inte",
       "dragHandle": "Flytta biten från {{app}}: dra den, eller använd piltangenterna upp och ned"
+    },
+    "workflow": {
+      "title": "Arbetsflöde",
+      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Bara för att titta på; här kan inget ändras ännu.",
+      "none": "Den här profilen finns inte längre.",
+      "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
+      "failed": "Diagrammet kunde inte ritas.",
+      "commands": "Ritas inte: kommandona utifrån (--toggle-transcription, --toggle-post-process), som i vila startar en textinspelning och slutför varje inspelning som syns.",
+      "unregistered": "Grå, streckade rutor: den här datorn registrerar inte dessa tangenter med de nuvarande inställningarna, så de gör ingenting här.",
+      "unheard": {
+        "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
+        "desktop": "På Wayland delar skrivbordet ut kortkommandona: tangenterna i diagrammet fungerar först när du binder dem i skrivbordets inställningar."
+      },
+      "pieces": {
+        "heading": "För hela arbetsflödet, om inte en ruta säger något annat:",
+        "text": "Ta med textbitar: {{along}} · Textbitar efteråt: {{after}}",
+        "context": "Ta med kontext: {{along}} · Kontext efteråt: {{after}}",
+        "yes": "ja",
+        "no": "nej",
+        "after": {
+          "disabled": "inaktivera",
+          "removed": "ta bort",
+          "kept": "låt vara aktiva"
+        }
+      },
+      "drawing": {
+        "title": "Arbetsflöde",
+        "corner": "{{key}}: avbryt",
+        "press": "tryck på {{key}}",
+        "release": "släpp {{key}}",
+        "hold": "håll ned {{key}}",
+        "otherKey": "tryck på en annan tangent",
+        "busy": "Ritar diagrammet …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "starta textinspelningen",
+        "startTextAhead": "starta textinspelningen i förväg",
+        "showText": "visa textinspelningen",
+        "discardText": "kasta textinspelningen",
+        "discardRecording": "kasta inspelningen",
+        "passKey": "släpp igenom tangenten",
+        "passBothKeys": "släpp igenom båda tangenterna",
+        "finishText": "slutför textinspelningen",
+        "startInstruction": "starta instruktionsinspelningen",
+        "finishInstruction": "slutför instruktionsinspelningen",
+        "textRuns": "textinspelningen fortsätter",
+        "instructionRuns": "instruktionsinspelningen fortsätter",
+        "postProcess": "efterbearbeta",
+        "postProcessWith": "efterbearbeta med ”{{prompt}}”",
+        "postProcessInstruction": "efterbearbeta med instruktionen",
+        "postProcessInstructionWith": "efterbearbeta med instruktionen och ”{{prompt}}”",
+        "withEarlier": "med tidigare diktat",
+        "withoutEarlier": "utan tidigare diktat",
+        "insert": "infoga",
+        "clipboard": "till urklipp",
+        "space": "mellanslag",
+        "paragraph": "stycke",
+        "newLine": "ny rad",
+        "typeText": "”{{text}}”",
+        "unknown": "okänt steg {{name}}",
+        "textAlong": "med textbitar",
+        "textNotAlong": "utan textbitar",
+        "contextAlong": "med kontext",
+        "contextNotAlong": "utan kontext",
+        "textAfter": {
+          "disabled": "inaktivera textbitar",
+          "removed": "ta bort textbitar",
+          "kept": "låt textbitar vara aktiva"
+        },
+        "contextAfter": {
+          "disabled": "inaktivera kontext",
+          "removed": "ta bort kontext",
+          "kept": "låt kontext vara aktiv"
+        }
+      },
+      "picture": {
+        "label": "Diagram över arbetsflödet. Samma innehåll följer som lista.",
+        "smaller": "Mindre",
+        "larger": "Större",
+        "fit": "Anpassa till bredd",
+        "percent": "{{percent}} %",
+        "help": "Dra eller scrolla för att flytta; Ctrl och hjulet, ett nyp, + och − ändrar storleken; 0 anpassar till bredden."
+      },
+      "list": {
+        "title": "Som lista",
+        "caption": "Varje ruta i diagrammet: cirkeln den lämnar, dess tangent, vad som händer och vart den leder.",
+        "circle": "Cirkel",
+        "key": "Tangent",
+        "does": "Vad som händer",
+        "to": "Leder till",
+        "rest": "Vila (0)",
+        "circleNumber": "cirkel {{n}}",
+        "toRest": "tillbaka till vila",
+        "nothing": "ingenting",
+        "notHere": "(fungerar inte här)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} finns två gånger; bara den första räknas.",
+        "unreadable": "{{list}} ”{{keys}}” kan inte läsas och utelämnas.",
+        "overlap": "{{keys}} trycks samtidigt som {{first}}, som kom först; {{keys}} utelämnas.",
+        "other": "En tangent utelämnas ur arbetsflödet ({{reason}}).",
+        "lists": {
+          "start": "Startkortkommando",
+          "hold": "Hållkortkommando",
+          "end": "Avslutningskortkommando",
+          "instruction": "Instruktionskortkommando"
+        }
+      },
+      "hints": {
+        "other": "Arbetsflödet har ett problem som den här versionen inte kan namnge ({{code}}).",
+        "key-twice": "Två rutor i en cirkel reagerar på {{keys}}.",
+        "release-without-press": "En ruta släpper {{keys}}, som inte är nedtryckt där.",
+        "time-where-none-runs": "En ruta väntar på tiden för {{keys}}, som inte löper där.",
+        "no-way-to-rest": "Från en cirkel leder ingen väg tillbaka till vila.",
+        "unreachable": "En cirkel kan inte nås från vila.",
+        "step-needs": "Ett steg för {{keys}} saknar det det behöver.",
+        "phase-conflict": "Två vägar in i en cirkel lämnar inspelningen i olika tillstånd.",
+        "recording-left-running": "En ruta för {{keys}} går tillbaka till vila medan inspelningen fortfarande pågår.",
+        "exit-twice": "Två rutor har samma namn.",
+        "missing-key": "En ruta nämner ingen tangent.",
+        "unreadable-key": "En tangent kan inte läsas.",
+        "unknown-command": "Ett kommando som den här versionen inte känner till.",
+        "unknown-event": "En händelse som den här versionen inte känner till.",
+        "unknown-step": "Ett steg för {{keys}} som den här versionen inte känner till.",
+        "unknown-piece-rule": "En regel för bitarna som den här versionen inte känner till.",
+        "unknown-prompt": "{{keys}} nämner en prompt som inte finns längre; diktatet efterbearbetas utan den.",
+        "not-on-this-system": "{{keys}} är inte registrerad på den här datorn.",
+        "insert-before-post-process": "{{keys}} infogar texten innan den har efterbearbetats.",
+        "pieces-in-part": "Reglerna för bitarna är bara delvis satta; fabrikens fyller i resten."
+      }
     }
   },
   "footer": {

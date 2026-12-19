@@ -795,6 +795,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_practice_keys_setting,
             commands::key_lists::check_key_choice,
             commands::key_lists::get_key_test_reason,
+            commands::key_lists::get_workflow_view,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,

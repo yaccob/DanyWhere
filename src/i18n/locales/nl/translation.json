@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Updates",
     "storage": "Opslag",
-    "profile": "Profiel"
+    "profile": "Profiel",
+    "workflow": "Workflow"
   },
   "manual": {
     "openChapter": "Handleiding openen: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "{{pieces}} uit {{collection}} verwijderen?",
       "moveFailed": "Stukje niet verplaatst",
       "dragHandle": "Stukje uit {{app}} verplaatsen: sleep het, of gebruik de pijltjestoetsen omhoog en omlaag"
+    },
+    "workflow": {
+      "title": "Workflow",
+      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Alleen om te bekijken; hier kan nog niets worden gewijzigd.",
+      "none": "Dit profiel bestaat niet meer.",
+      "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
+      "failed": "Het diagram kon niet worden getekend.",
+      "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
+      "unregistered": "Grijze, onderbroken vakken: deze computer registreert deze toetsen niet met de huidige instellingen, dus ze doen hier niets.",
+      "unheard": {
+        "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
+        "desktop": "Onder Wayland deelt de desktop de sneltoetsen uit: de toetsen in het diagram werken pas als je ze in de instellingen van de desktop koppelt."
+      },
+      "pieces": {
+        "heading": "Voor de hele workflow, tenzij een vak iets anders zegt:",
+        "text": "Tekststukjes meenemen: {{along}} · Tekststukjes daarna: {{after}}",
+        "context": "Context meenemen: {{along}} · Context daarna: {{after}}",
+        "yes": "ja",
+        "no": "nee",
+        "after": {
+          "disabled": "uitschakelen",
+          "removed": "verwijderen",
+          "kept": "actief laten"
+        }
+      },
+      "drawing": {
+        "title": "Workflow",
+        "corner": "{{key}}: annuleren",
+        "press": "{{key}} indrukken",
+        "release": "{{key}} loslaten",
+        "hold": "{{key}} ingedrukt houden",
+        "otherKey": "een andere toets indrukken",
+        "busy": "Diagram tekenen …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "tekstopname starten",
+        "startTextAhead": "tekstopname vooraf starten",
+        "showText": "tekstopname tonen",
+        "discardText": "tekstopname verwerpen",
+        "discardRecording": "opname verwerpen",
+        "passKey": "toets doorlaten",
+        "passBothKeys": "beide toetsen doorlaten",
+        "finishText": "tekstopname afronden",
+        "startInstruction": "instructieopname starten",
+        "finishInstruction": "instructieopname afronden",
+        "textRuns": "tekstopname loopt door",
+        "instructionRuns": "instructieopname loopt door",
+        "postProcess": "naverwerken",
+        "postProcessWith": "naverwerken met “{{prompt}}”",
+        "postProcessInstruction": "naverwerken met de instructie",
+        "postProcessInstructionWith": "naverwerken met de instructie en “{{prompt}}”",
+        "withEarlier": "met eerdere dictaten",
+        "withoutEarlier": "zonder eerdere dictaten",
+        "insert": "invoegen",
+        "clipboard": "naar het klembord",
+        "space": "spatie",
+        "paragraph": "alinea",
+        "newLine": "nieuwe regel",
+        "typeText": "“{{text}}”",
+        "unknown": "onbekende stap {{name}}",
+        "textAlong": "met tekststukjes",
+        "textNotAlong": "zonder tekststukjes",
+        "contextAlong": "met context",
+        "contextNotAlong": "zonder context",
+        "textAfter": {
+          "disabled": "tekststukjes uitschakelen",
+          "removed": "tekststukjes verwijderen",
+          "kept": "tekststukjes actief laten"
+        },
+        "contextAfter": {
+          "disabled": "context uitschakelen",
+          "removed": "context verwijderen",
+          "kept": "context actief laten"
+        }
+      },
+      "picture": {
+        "label": "Diagram van de workflow. Dezelfde inhoud volgt als lijst.",
+        "smaller": "Kleiner",
+        "larger": "Groter",
+        "fit": "Op breedte passen",
+        "percent": "{{percent}}%",
+        "help": "Sleep of scroll om te verplaatsen; Ctrl en het wiel, een knijpbeweging, + en − wijzigen de grootte; 0 past op de breedte."
+      },
+      "list": {
+        "title": "Als lijst",
+        "caption": "Elk vak van het diagram: de cirkel waaruit het vertrekt, de toets, wat er gebeurt en waar het heen leidt.",
+        "circle": "Cirkel",
+        "key": "Toets",
+        "does": "Wat er gebeurt",
+        "to": "Leidt naar",
+        "rest": "Rust (0)",
+        "circleNumber": "cirkel {{n}}",
+        "toRest": "terug naar rust",
+        "nothing": "niets",
+        "notHere": "(werkt hier niet)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} staat er twee keer in; alleen de eerste telt.",
+        "unreadable": "{{list}} “{{keys}}” is onleesbaar en wordt weggelaten.",
+        "overlap": "{{keys}} wordt samen met {{first}} ingedrukt, die eerder kwam; {{keys}} wordt weggelaten.",
+        "other": "Een toets wordt weggelaten uit de workflow ({{reason}}).",
+        "lists": {
+          "start": "Startsneltoets",
+          "hold": "Vasthoudsneltoets",
+          "end": "Eindsneltoets",
+          "instruction": "Instructiesneltoets"
+        }
+      },
+      "hints": {
+        "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
+        "key-twice": "Twee vakken van één cirkel reageren op {{keys}}.",
+        "release-without-press": "Een vak laat {{keys}} los, die daar niet is ingedrukt.",
+        "time-where-none-runs": "Een vak wacht op de tijd van {{keys}}, die daar niet loopt.",
+        "no-way-to-rest": "Vanuit een cirkel leidt geen weg terug naar rust.",
+        "unreachable": "Een cirkel is vanuit rust niet te bereiken.",
+        "step-needs": "Een stap van {{keys}} mist wat hij nodig heeft.",
+        "phase-conflict": "Twee wegen naar één cirkel laten de opname in verschillende toestanden achter.",
+        "recording-left-running": "Een vak van {{keys}} gaat terug naar rust terwijl de opname nog loopt.",
+        "exit-twice": "Twee vakken hebben dezelfde naam.",
+        "missing-key": "Een vak noemt geen toets.",
+        "unreadable-key": "Een toets is onleesbaar.",
+        "unknown-command": "Een opdracht die deze versie niet kent.",
+        "unknown-event": "Een gebeurtenis die deze versie niet kent.",
+        "unknown-step": "Een stap van {{keys}} die deze versie niet kent.",
+        "unknown-piece-rule": "Een regel voor de stukjes die deze versie niet kent.",
+        "unknown-prompt": "{{keys}} noemt een prompt die er niet meer is; het dictaat wordt zonder naverwerkt.",
+        "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
+        "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
+        "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan."
+      }
     }
   },
   "footer": {

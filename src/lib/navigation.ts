@@ -13,6 +13,7 @@ import { pageOfValue } from "./profileFields";
 /** The pages of the defaults: today's pages minus the application settings. */
 export const DEFAULTS_PAGES = [
   "general",
+  "workflow",
   "models",
   "postprocessing",
   "advanced",
@@ -182,6 +183,7 @@ const PAGE_LABELS: Record<
   string
 > = {
   general: "sidebar.general",
+  workflow: "sidebar.workflow",
   models: "sidebar.models",
   postprocessing: "sidebar.postProcessing",
   advanced: "sidebar.advanced",

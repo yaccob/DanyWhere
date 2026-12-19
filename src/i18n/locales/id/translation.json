@@ -85,7 +85,8 @@
     "server": "Server",
     "updates": "Pembaruan",
     "storage": "Penyimpanan",
-    "profile": "Profil"
+    "profile": "Profil",
+    "workflow": "Alur Kerja"
   },
   "manual": {
     "openChapter": "Buka panduan: {{chapter}}",
@@ -2665,6 +2666,137 @@
       "clearQuestion": "Hapus {{pieces}} dari {{collection}}?",
       "moveFailed": "Potongan Tidak Dipindahkan",
       "dragHandle": "Pindahkan potongan dari {{app}}: seret, atau gunakan tombol panah atas dan bawah"
+    },
+    "workflow": {
+      "title": "Alur Kerja",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Hanya untuk dilihat; di sini belum ada yang bisa diubah.",
+      "none": "Profil ini sudah tidak ada.",
+      "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
+      "failed": "Diagram tidak dapat digambar.",
+      "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",
+      "unregistered": "Kotak abu-abu putus-putus: komputer ini tidak mendaftarkan tombol-tombol ini dengan pengaturan saat ini, jadi tidak berfungsi di sini.",
+      "unheard": {
+        "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
+        "desktop": "Di Wayland, desktop yang membagikan pintasan: tombol di diagram baru berfungsi setelah kamu menetapkannya di pengaturan desktop."
+      },
+      "pieces": {
+        "heading": "Untuk seluruh alur kerja, kecuali kotak menyatakan lain:",
+        "text": "Bawa potongan teks: {{along}} · Potongan teks sesudahnya: {{after}}",
+        "context": "Bawa konteks: {{along}} · Konteks sesudahnya: {{after}}",
+        "yes": "ya",
+        "no": "tidak",
+        "after": {
+          "disabled": "nonaktifkan",
+          "removed": "hapus",
+          "kept": "biarkan aktif"
+        }
+      },
+      "drawing": {
+        "title": "Alur Kerja",
+        "corner": "{{key}}: batalkan",
+        "press": "tekan {{key}}",
+        "release": "lepas {{key}}",
+        "hold": "tahan {{key}}",
+        "otherKey": "tekan tombol lain",
+        "busy": "Menggambar diagram …"
+      },
+      "steps": {
+        "separator": ", ",
+        "startText": "mulai rekaman teks",
+        "startTextAhead": "mulai rekaman teks lebih dulu",
+        "showText": "tampilkan rekaman teks",
+        "discardText": "buang rekaman teks",
+        "discardRecording": "buang rekaman",
+        "passKey": "teruskan tombolnya",
+        "passBothKeys": "teruskan kedua tombolnya",
+        "finishText": "selesaikan rekaman teks",
+        "startInstruction": "mulai rekaman instruksi",
+        "finishInstruction": "selesaikan rekaman instruksi",
+        "textRuns": "rekaman teks terus berjalan",
+        "instructionRuns": "rekaman instruksi terus berjalan",
+        "postProcess": "pascaproses",
+        "postProcessWith": "pascaproses dengan “{{prompt}}”",
+        "postProcessInstruction": "pascaproses dengan instruksi",
+        "postProcessInstructionWith": "pascaproses dengan instruksi dan “{{prompt}}”",
+        "withEarlier": "dengan dikte sebelumnya",
+        "withoutEarlier": "tanpa dikte sebelumnya",
+        "insert": "sisipkan",
+        "clipboard": "ke papan klip",
+        "space": "spasi",
+        "paragraph": "paragraf",
+        "newLine": "baris baru",
+        "typeText": "“{{text}}”",
+        "unknown": "langkah tidak dikenal {{name}}",
+        "textAlong": "dengan potongan teks",
+        "textNotAlong": "tanpa potongan teks",
+        "contextAlong": "dengan konteks",
+        "contextNotAlong": "tanpa konteks",
+        "textAfter": {
+          "disabled": "nonaktifkan potongan teks",
+          "removed": "hapus potongan teks",
+          "kept": "biarkan potongan teks aktif"
+        },
+        "contextAfter": {
+          "disabled": "nonaktifkan konteks",
+          "removed": "hapus konteks",
+          "kept": "biarkan konteks aktif"
+        }
+      },
+      "picture": {
+        "label": "Diagram alur kerja. Konten yang sama menyusul sebagai daftar.",
+        "smaller": "Lebih kecil",
+        "larger": "Lebih besar",
+        "fit": "Sesuaikan Lebar",
+        "percent": "{{percent}}%",
+        "help": "Seret atau gulir untuk menggeser; Ctrl dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
+      },
+      "list": {
+        "title": "Sebagai Daftar",
+        "caption": "Setiap kotak diagram: lingkaran asalnya, tombolnya, apa yang terjadi, dan ke mana menuju.",
+        "circle": "Lingkaran",
+        "key": "Tombol",
+        "does": "Yang terjadi",
+        "to": "Menuju",
+        "rest": "Diam (0)",
+        "circleNumber": "lingkaran {{n}}",
+        "toRest": "kembali ke diam",
+        "nothing": "tidak ada",
+        "notHere": "(tidak berfungsi di sini)"
+      },
+      "leftOut": {
+        "twice": "{{list}} {{keys}} muncul dua kali; hanya yang pertama dihitung.",
+        "unreadable": "{{list}} “{{keys}}” tidak dapat dibaca dan dilewati.",
+        "overlap": "{{keys}} ditekan bersamaan dengan {{first}}, yang datang lebih dulu; {{keys}} dilewati.",
+        "other": "Sebuah tombol dilewati dari alur kerja ({{reason}}).",
+        "lists": {
+          "start": "Pintasan mulai",
+          "hold": "Pintasan tahan",
+          "end": "Pintasan akhir",
+          "instruction": "Pintasan instruksi"
+        }
+      },
+      "hints": {
+        "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
+        "key-twice": "Dua kotak pada satu lingkaran bereaksi terhadap {{keys}}.",
+        "release-without-press": "Sebuah kotak melepas {{keys}}, yang tidak sedang ditekan di sana.",
+        "time-where-none-runs": "Sebuah kotak menunggu waktu {{keys}}, yang tidak berjalan di sana.",
+        "no-way-to-rest": "Dari satu lingkaran tidak ada jalan kembali ke diam.",
+        "unreachable": "Satu lingkaran tidak dapat dicapai dari diam.",
+        "step-needs": "Sebuah langkah {{keys}} kekurangan apa yang dibutuhkannya.",
+        "phase-conflict": "Dua jalur ke satu lingkaran meninggalkan rekaman dalam keadaan berbeda.",
+        "recording-left-running": "Sebuah kotak {{keys}} kembali ke diam saat rekaman masih berjalan.",
+        "exit-twice": "Dua kotak memiliki nama yang sama.",
+        "missing-key": "Sebuah kotak tidak menyebut tombol.",
+        "unreadable-key": "Sebuah tombol tidak dapat dibaca.",
+        "unknown-command": "Perintah yang tidak dikenal versi ini.",
+        "unknown-event": "Peristiwa yang tidak dikenal versi ini.",
+        "unknown-step": "Langkah {{keys}} yang tidak dikenal versi ini.",
+        "unknown-piece-rule": "Aturan potongan yang tidak dikenal versi ini.",
+        "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
+        "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
+        "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
+        "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya."
+      }
     }
   },
   "footer": {
