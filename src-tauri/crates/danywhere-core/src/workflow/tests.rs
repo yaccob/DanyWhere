@@ -15,6 +15,7 @@ mod roles;
 mod run;
 pub(crate) mod sequences;
 mod settings_files;
+pub(crate) mod step_values;
 pub(crate) mod users_keys;
 
 use super::*;

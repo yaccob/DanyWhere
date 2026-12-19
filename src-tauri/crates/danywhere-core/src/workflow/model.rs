@@ -45,6 +45,10 @@ pub struct Workflow {
 
 /// The values every step works with unless it says otherwise; the
 /// profile's values (`ProfileValues`) are the rest of them.
+///
+/// They are a view of the layer's values, never a copy
+/// ([`super::step_values`]): only the two values that had no profile value
+/// before are here.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct Defaults {
     /// Whether a post-processing gets earlier dictations as context; out of
@@ -58,6 +62,19 @@ pub struct Defaults {
     pub pieces: PiecesOverride,
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+impl Defaults {
+    /// The factory's: no earlier dictations, the pieces' rules of
+    /// [`Pieces::factory`], every value written. Every workflow has them
+    /// until workflows are stored.
+    pub fn factory() -> Self {
+        Self {
+            earlier_dictations: false,
+            pieces: PiecesOverride::factory(),
+            extra: Extra::new(),
+        }
+    }
 }
 
 /// What becomes of the collected pieces, the text pieces and the context
@@ -275,6 +292,13 @@ pub struct Step {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// Its own values of the workflow's defaults, by the names of
+    /// `ProfileValues`' fields ([`super::step_values::PARAMETERS`]): only
+    /// where it differs. Kept as read, so the checks name a value this
+    /// version doesn't know or that doesn't read
+    /// ([`super::Problem::StepValue`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -288,6 +312,7 @@ impl Step {
             earlier_dictations: None,
             text: None,
             key: None,
+            values: BTreeMap::new(),
             extra: Extra::new(),
         }
     }
@@ -367,10 +392,7 @@ impl Workflow {
         Self {
             format: FORMAT,
             hold_ms,
-            defaults: Defaults {
-                pieces: PiecesOverride::factory(),
-                ..Defaults::default()
-            },
+            defaults: Defaults::factory(),
             exits: Vec::new(),
             extra: Extra::new(),
         }

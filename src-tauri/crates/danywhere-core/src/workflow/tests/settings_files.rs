@@ -62,3 +62,99 @@ fn every_kept_settings_file_makes_workflows_that_pass_every_check() {
         folder.display()
     );
 }
+
+/// The facts of the three Linux sessions the old files' tests open them in
+/// (`danywhere-storage`'s `settings_disk/old_files.rs`), and of macOS and
+/// Windows.
+fn sessions() -> Vec<SystemFacts> {
+    let linux = |layer_shell: bool, reads: bool| SystemFacts {
+        platform: Some(KeyPlatform::Linux),
+        overlay_layer_shell: layer_shell,
+        selection_on_request: Some(reads),
+        ..SystemFacts::default()
+    };
+    let other = |platform| SystemFacts {
+        platform: Some(platform),
+        ..SystemFacts::default()
+    };
+    vec![
+        linux(false, true),
+        linux(true, true),
+        linux(false, false),
+        other(KeyPlatform::Macos),
+        other(KeyPlatform::Windows),
+    ]
+}
+
+#[test]
+fn every_kept_settings_file_runs_its_steps_with_its_profiles_values_as_before() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../danywhere-storage/settings-files");
+    let mut files = 0;
+    for entry in std::fs::read_dir(&folder).unwrap() {
+        let path = entry.unwrap().path().join("settings_store.json");
+        if !path.is_file() {
+            continue;
+        }
+        files += 1;
+        let text = std::fs::read_to_string(&path).unwrap();
+        let stored: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for facts in sessions() {
+            let platform = facts.platform.unwrap();
+            let settings = crate::settings::loaded_for(&facts, stored["settings"].clone());
+            let workflows = for_settings(&settings, platform);
+            let mut layers = vec![(
+                "defaults".to_string(),
+                crate::profiles::default_values(&settings),
+                workflows.defaults,
+            )];
+            for (id, made) in workflows.profiles {
+                let values = crate::profiles::values_of(&settings, &id).unwrap();
+                layers.push((id, values, made));
+            }
+            for (layer, values, made) in layers {
+                let case = |what: &str| format!("{}, {layer}, {facts:?}, {what}", path.display());
+                // Every exit runs with the layer's values: no step has
+                // one of its own.
+                for exit in &made.workflow.exits {
+                    let taken = ExitValues::of(
+                        &exit.steps,
+                        exit.pieces.as_ref(),
+                        &made.workflow.defaults,
+                        &values,
+                    );
+                    assert!(!taken.own, "{}", case(&exit.id));
+                    assert_eq!(taken.values, values, "{}", case(&exit.id));
+                }
+                // Each end reads what its fields said.
+                let ends = values
+                    .end_keys
+                    .iter()
+                    .chain(&values.hold_keys)
+                    .chain(&values.instruction_keys);
+                for end in ends {
+                    let taken = crate::end_steps::ExitSteps::of_end(end, values.post_process_mode)
+                        .values_in(&values);
+                    assert_eq!(
+                        taken.earlier_dictations,
+                        end.send_context,
+                        "{}",
+                        case(&end.id)
+                    );
+                    assert_eq!(
+                        taken.collected_context,
+                        end.send_collected_context,
+                        "{}",
+                        case(&end.id)
+                    );
+                    assert_eq!(
+                        taken.prompt_id.unwrap_or_default(),
+                        crate::end_steps::recorded_prompt_id(end),
+                        "{}",
+                        case(&end.id)
+                    );
+                }
+            }
+        }
+    }
+    assert!(files >= 9, "only {files} settings files");
+}

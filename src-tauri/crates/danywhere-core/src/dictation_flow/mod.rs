@@ -787,13 +787,14 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: with the snapshot's settings; a
     // change made meanwhile applies from the next
     // dictation on.
-    // DanyWhere: the end's prompt goes in a spoken instruction's place,
-    // before what was spoken (`end_steps`, stage 1 of the workflows);
+    // DanyWhere: the prompt its post-processing step names goes in a
+    // spoken instruction's place, before what was spoken (`end_steps`,
+    // `workflow::ExitValues::prompt_id`);
     // History keeps only what was spoken. A dictation that doesn't
     // post-process sends nothing, and passes on what was spoken as before.
     let request_instruction = if snapshot.post_process {
-        crate::end_steps::request_instruction(
-            &snapshot.end,
+        crate::end_steps::step_request_instruction(
+            snapshot.taken.prompt_id.as_deref(),
             &snapshot.settings.post_process_prompts,
             &dictation_text,
             spoken_instruction,
@@ -901,10 +902,10 @@ async fn finish_transcribed<P: DictationPorts>(
             // DanyWhere (V6): its profile, its end, and why its
             // post-processing failed, if it did.
             Some({
-                let mut record = crate::dictation_record::DictationRecord::of_dictation(
+                let mut record = crate::dictation_record::DictationRecord::of_recorded_end(
                     &snapshot.settings.profiles,
                     &snapshot.profile_id,
-                    &snapshot.end,
+                    snapshot.recorded_end(),
                     processed.post_process_failure.as_ref(),
                     // DanyWhere: and whom its request was for, and whether
                     // it reached them (`failed_request`).
@@ -1185,10 +1186,10 @@ fn fail_transcription<P: DictationPorts>(
             // got a request (`failed_request`).
             Some(crate::dictation_record::DictationRecord {
                 server_needed,
-                ..crate::dictation_record::DictationRecord::of_dictation(
+                ..crate::dictation_record::DictationRecord::of_recorded_end(
                     &snapshot.settings.profiles,
                     &snapshot.profile_id,
-                    &snapshot.end,
+                    snapshot.recorded_end(),
                     None,
                     snapshot
                         .post_process
