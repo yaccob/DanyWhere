@@ -322,9 +322,13 @@ impl OwnKeys {
                 modifiers,
                 held: self.keys_held(),
             };
-            back.0
+            if back
+                .0
                 .take_off_modifiers(&aside)
-                .map_err(Why::ShortcutsStay)?;
+                .map_err(Why::ShortcutsStay)?
+            {
+                self.stepped_aside(|combination| aside.takes_off(combination));
+            }
         }
         front.after_a_wait(sender)?;
         let outgoing = self.sending(key);
@@ -373,6 +377,11 @@ pub fn with_modifiers_aside<T>(
             false
         }
     };
+    if taken_off {
+        if let Some(own) = own {
+            own.stepped_aside(|combination| going.takes_off(combination));
+        }
+    }
     let sent = send();
     if taken_off {
         pause(Pace::WORKER.settle);

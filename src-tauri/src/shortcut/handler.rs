@@ -46,9 +46,10 @@ pub fn handle_shortcut_event(
 ) {
     // DanyWhere: a key DanyWhere sent after a dictation's text (`own_keys`)
     // is nobody's shortcut. A release its modifiers hid is handed on as it
-    // is now once the person let go.
+    // is now once the person let go, and so is the release of a press
+    // whose shortcut stepped aside before it came (`OwnKeys::stepped_aside`).
     let edge = if is_pressed { Edge::Down } else { Edge::Up };
-    let release = (!is_pressed).then(|| {
+    let release: Release = {
         let (app, binding_id, hotkey_string, combination) = (
             app.clone(),
             binding_id.to_string(),
@@ -63,9 +64,9 @@ pub fn handle_shortcut_event(
                 combination.as_deref(),
                 Instant::now(),
             )
-        }) as Release
-    });
-    if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
+        })
+    };
+    if sent_by_danywhere(app, binding_id, hotkey_string, edge, Some(release)) {
         return;
     }
     if !is_pressed {
@@ -250,7 +251,9 @@ fn hand_on_tap_through(
 /// DanyWhere sent itself and has now heard back (`own_keys`): a shortcut
 /// took it from the application after all, which the person is told. A
 /// release DanyWhere's modifiers hid goes on with `release` once the
-/// person let go (`OwnKeys::heard_then`).
+/// person let go (`OwnKeys::heard_then`), and a press keeps it for a
+/// release its shortcut's stepping aside would lose (a tap-through key's
+/// press keeps none: no such key steps aside for modifiers alone).
 fn sent_by_danywhere(
     app: &AppHandle,
     binding_id: &str,
