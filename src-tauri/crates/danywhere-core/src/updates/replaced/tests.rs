@@ -28,6 +28,9 @@ struct Seen {
     not_restarting: Vec<String>,
 }
 
+/// Work done while the window is asked.
+type OnShut = Box<dyn FnOnce() + Send>;
+
 /// The app to end, and whether the person ends it.
 type QuitWhileStarting = (Arc<Replaced>, bool);
 
@@ -61,6 +64,15 @@ struct Host {
     start_on_shut: Arc<AtomicBool>,
     /// The window is used at this moment while it is shut.
     used_on_shut_at: Arc<Mutex<Option<Instant>>>,
+    /// Done while the window is asked: work that begins then.
+    on_shut_do: Arc<Mutex<Option<OnShut>>>,
+    /// The looks' clock where a test runs one ([`run_looks`]): shutting the
+    /// window takes `shut_takes` on it, and the starter's start and its
+    /// word to stop are noted on it.
+    clock: Arc<Mutex<Option<Instant>>>,
+    shut_takes: Arc<Mutex<Duration>>,
+    starter_started_at: Arc<Mutex<Option<Instant>>>,
+    starter_stopped_at: Arc<Mutex<Option<Instant>>>,
 }
 
 impl Host {
@@ -85,6 +97,11 @@ impl Host {
             board: Arc::default(),
             start_on_shut: Arc::default(),
             used_on_shut_at: Arc::default(),
+            on_shut_do: Arc::default(),
+            clock: Arc::default(),
+            shut_takes: Arc::default(),
+            starter_started_at: Arc::default(),
+            starter_stopped_at: Arc::default(),
         }
     }
 }
@@ -122,6 +139,12 @@ impl ReplacedHost for Host {
                 board.publish(DictationPhase::Starting);
             }
         }
+        if let Some(clock) = self.clock.lock().unwrap().as_mut() {
+            *clock += *self.shut_takes.lock().unwrap();
+        }
+        if let Some(work) = self.on_shut_do.lock().unwrap().take() {
+            work();
+        }
         if let Some(then) = self.on_shut.lock().unwrap().take() {
             *self.busy.lock().unwrap() = then;
         }
@@ -155,6 +178,7 @@ impl ReplacedHost for Host {
     }
     fn start_restarter(&self) -> bool {
         self.seen.lock().unwrap().calls.push("start_restarter");
+        *self.starter_started_at.lock().unwrap() = *self.clock.lock().unwrap();
         let quit = self.quit_while_starting.lock().unwrap().take();
         if let Some((replaced, by_person)) = quit {
             let end = replaced.app_ends(if by_person {
@@ -168,6 +192,7 @@ impl ReplacedHost for Host {
     }
     fn stop_starter(&self) {
         self.seen.lock().unwrap().calls.push("stop_starter");
+        *self.starter_stopped_at.lock().unwrap() = *self.clock.lock().unwrap();
     }
     fn exit(&self) {
         let mut seen = self.seen.lock().unwrap();
@@ -1616,35 +1641,6 @@ fn the_window_comes_back_with_the_focus_only_where_it_had_it() {
     );
 }
 
-/// The app's thread looks again `Step::next_look` after each look
-/// (`app_ports::package_replaced::start`). At that rhythm a restart that
-/// began has to be given up, and its starter told, before the starters'
-/// own wait for the old process is over (60 s on both systems), or the
-/// give-up and the starter's TERM (Linux) or second start (macOS) come in
-/// the same moment.
-#[test]
-fn at_the_looks_own_rhythm_a_restart_is_given_up_before_a_starter_stops_waiting() {
-    const STARTERS_WAIT: u64 = 60;
-    let world = world();
-    world.replaced_and_settled();
-    let began = 20;
-    let mut at = began;
-    let mut step = world.at(at);
-    assert_eq!(step, Step::Restarts(NEW.into()));
-    while !world.calls().contains(&"stop_starter") {
-        at += step.next_look().as_secs();
-        assert!(at - began < 2 * STARTERS_WAIT, "never given up");
-        step = world.at(at);
-    }
-    assert!(
-        at - began < STARTERS_WAIT,
-        "given up {} s after the restart began (RESTART_GIVEN_UP_AFTER is {} s); \
-         the starters stop waiting after {STARTERS_WAIT} s",
-        at - began,
-        RESTART_GIVEN_UP_AFTER.as_secs()
-    );
-}
-
 /// At the looks' own rhythm a restart is given up at
 /// `RESTART_GIVEN_UP_AFTER` to the second, not at the next look after it.
 #[test]
@@ -1768,4 +1764,211 @@ fn restarts_whose_app_didnt_end_count_too_and_a_signal_stops_the_starter() {
     assert_eq!(world.replaced.app_ends(Ending::Signal), AppEnd::StopStarter);
     assert_eq!(world.replaced.app_ends(Ending::Other), AppEnd::NoRestart);
     assert_eq!(world.replaced.app_ends(Ending::Person), AppEnd::StopStarter);
+}
+
+// ---- round 8: the notice of a version refused, and the count in a row ----
+
+/// Gives the restart as `NEW` up `RESTART_TRIES_AT_MOST` times (a starter
+/// that never starts); the second of the last look.
+fn given_up_for_good(world: &World) -> u64 {
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.replaced_and_settled();
+    let mut at = 20;
+    for _ in 0..RESTART_TRIES_AT_MOST {
+        while !matches!(world.at(at), Step::Nothing | Step::Refused(_)) {
+            at += 5;
+        }
+        at += 5;
+    }
+    assert_eq!(
+        world.host.seen.lock().unwrap().not_restarting,
+        vec![NEW.to_string()]
+    );
+    at
+}
+
+/// The person was told to quit and open DanyWhere for `NEW`. The package
+/// is written once more (the same version installed again: a look finds it
+/// in the middle) and lies there whole again: nothing restarts by itself,
+/// so the person still has to be told.
+#[test]
+fn the_word_to_reopen_outlives_a_look_in_the_middle_of_a_reinstall() {
+    let world = world();
+    let at = given_up_for_good(&world);
+    world.on_disk(OnDisk::NotWhole);
+    world.at(at + 30);
+    world.on_disk(OnDisk::whole(NEW));
+    for later in [at + 60, at + 90, at + 600] {
+        assert_eq!(world.at(later), Step::Refused(NEW.into()));
+    }
+    let seen = world.host.seen.lock().unwrap();
+    let cleared_last = seen.told.last() == Some(&None);
+    assert!(
+        !cleared_last || seen.not_restarting.len() > 1,
+        "the notice was taken away ({:?}) and never said again ({:?}), while nothing restarts",
+        seen.told,
+        seen.not_restarting
+    );
+}
+
+/// "In a row": two restarts given up, then the package is back at the
+/// running version for a while (nothing to restart for), then `NEW` lies
+/// there anew. Its first restart given up is one, not the third.
+#[test]
+fn give_ups_before_the_package_went_back_dont_count_in_a_row() {
+    let world = world();
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.replaced_and_settled();
+    let mut at = 20;
+    for _ in 0..RESTART_TRIES_AT_MOST - 1 {
+        while !matches!(world.at(at), Step::Nothing) {
+            at += 5;
+        }
+        at += 5;
+    }
+    world.on_disk(OnDisk::whole(RUNNING));
+    assert_eq!(world.at(at + 3600), Step::Nothing);
+    world.on_disk(OnDisk::whole(NEW));
+    at += 7200;
+    while !matches!(world.at(at), Step::Nothing | Step::Refused(_)) {
+        at += 5;
+    }
+    assert_eq!(
+        world.host.seen.lock().unwrap().not_restarting,
+        Vec::<String>::new(),
+        "one restart given up since the package came anew"
+    );
+}
+
+/// A version whose restart brought the running one back (the note) is
+/// never tried again; that holds after another version was given up too.
+#[test]
+fn a_version_refused_by_its_note_stays_refused_after_another_was_given_up() {
+    let world = world_with(Some(note(RUNNING, NEW)));
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.on_disk(OnDisk::whole(NEW));
+    assert_eq!(world.at(0), Step::Refused(NEW.into()));
+    world.on_disk(OnDisk::whole("0.13.0"));
+    let mut at = 0;
+    for _ in 0..RESTART_TRIES_AT_MOST {
+        while !matches!(world.at(at), Step::Nothing | Step::Refused(_)) {
+            at += 5;
+        }
+        at += 5;
+    }
+    assert_eq!(world.at(at), Step::Refused("0.13.0".into()));
+    world.on_disk(OnDisk::whole(NEW));
+    assert_eq!(world.at(at + 30), Step::Refused(NEW.into()));
+}
+
+/// The person is told for `NEW`; a newer version lies there and its
+/// restart is under way: the word that `NEW` doesn't restart is over.
+#[test]
+fn the_word_to_reopen_goes_once_a_newer_version_restarts() {
+    let world = world();
+    let at = given_up_for_good(&world);
+    world.host.starter_fails.store(false, Ordering::SeqCst);
+    world.on_disk(OnDisk::whole("0.13.0"));
+    assert_eq!(world.at(at + 30), Step::Settling("0.13.0".into()));
+    assert_eq!(world.at(at + 50), Step::Restarts("0.13.0".into()));
+    // Given up once: tried again later, and nothing says of 0.12.0 any more.
+    world.at(at + 50 + RESTART_GIVEN_UP_AFTER.as_secs());
+    let seen = world.host.seen.lock().unwrap();
+    assert!(
+        seen.told.iter().skip_while(|told| told.is_some()).count() > 0
+            || seen
+                .told
+                .last()
+                .is_some_and(|told| told.as_deref() == Some("0.13.0")),
+        "the notice still names {NEW}: told {:?}",
+        seen.told
+    );
+}
+
+/// Work beside a dictation that began while the window was asked (a
+/// History job, "Paste Last") keeps the restart off, as a dictation does,
+/// but takes no application's place in front: a window that had the focus
+/// comes back with it.
+#[test]
+fn a_window_given_back_for_work_beside_a_dictation_keeps_its_focus() {
+    let world = world();
+    world.replaced_and_settled();
+    let jobs = world.jobs.clone();
+    *world.host.on_shut_do.lock().unwrap() =
+        Some(Box::new(move || jobs.store(true, Ordering::SeqCst)));
+    assert!(matches!(
+        world.at(20),
+        Step::Waits {
+            busy: Busy {
+                dictation: true,
+                ..
+            },
+            ..
+        }
+    ));
+    assert_eq!(
+        world.host.seen.lock().unwrap().reopened_with_focus,
+        vec![true]
+    );
+}
+
+/// Runs the looks as the app's thread does (`app_ports::package_replaced::
+/// start`): a look at the clock's moment, which itself takes `look_takes`
+/// and, where it shuts the window, what that takes; then
+/// `Step::next_look` of sleep after it. Until the starter is told to stop,
+/// or `for_at_most`.
+fn run_looks(world: &World, look_takes: Duration, for_at_most: Duration) {
+    let end = world.t0 + for_at_most;
+    *world.host.clock.lock().unwrap() = Some(world.t0);
+    loop {
+        let now = world.host.clock.lock().unwrap().unwrap();
+        if now > end || world.host.starter_stopped_at.lock().unwrap().is_some() {
+            return;
+        }
+        *world.host.look_at.lock().unwrap() = Some(now);
+        let step = world.replaced.look(now);
+        let mut clock = world.host.clock.lock().unwrap();
+        *clock = Some(clock.unwrap() + look_takes + step.next_look());
+    }
+}
+
+/// The starters stop waiting for the old process `STARTERS_WAIT` after
+/// they started: at the looks' real rhythm, with the window's answer
+/// waited for up to its limit (`WINDOW_ANSWERS_WITHIN`) and beyond, and a
+/// look's own time, a restart is given up, and its starter told, well before that,
+/// whatever moment the looks fall on.
+#[test]
+fn at_the_looks_real_pace_a_restart_is_given_up_well_before_a_starter_stops_waiting() {
+    const MARGIN: Duration = Duration::from_secs(10);
+    let window = WINDOW_ANSWERS_WITHIN.as_millis() as u64;
+    for shut_takes_ms in [0, 400, window - 100, window, window + 300] {
+        for look_takes_ms in [0, 7, 250] {
+            let world = world();
+            world.on_disk(OnDisk::whole(NEW));
+            *world.host.shut_takes.lock().unwrap() = Duration::from_millis(shut_takes_ms);
+            run_looks(
+                &world,
+                Duration::from_millis(look_takes_ms),
+                Duration::from_secs(600),
+            );
+            let started = world
+                .host
+                .starter_started_at
+                .lock()
+                .unwrap()
+                .expect("started");
+            let stopped = world
+                .host
+                .starter_stopped_at
+                .lock()
+                .unwrap()
+                .expect("given up");
+            let after = stopped - started;
+            assert!(
+                after + MARGIN <= STARTERS_WAIT,
+                "window {shut_takes_ms} ms, look {look_takes_ms} ms: given up {after:?} \
+                 after its starter started"
+            );
+        }
+    }
 }

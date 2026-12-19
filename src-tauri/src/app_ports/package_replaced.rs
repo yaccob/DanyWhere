@@ -61,12 +61,8 @@ fn stop_word(ending: Ending) -> &'static str {
     }
 }
 
-/// How long the window, taken off the screen for a restart and asked
-/// whether it holds text typed and not saved, has to answer: its answer
-/// comes after whatever it told before (`WindowUse::ask`), so a slow way
-/// from the page to the app costs time, never a draft. No answer keeps the
-/// restart off (`WindowUse::unsaved_by_answer`).
-const WINDOW_ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_secs(3);
+/// How long the window has to answer (`replaced::WINDOW_ANSWERS_WITHIN`).
+const WINDOW_ANSWERS_WITHIN: std::time::Duration = replaced::WINDOW_ANSWERS_WITHIN;
 
 /// In a debug build: look all the same, for a try with real packages.
 const TRY_SWITCH: &str = "DANYWHERE_PACKAGE_WATCH_TRY";
@@ -359,16 +355,24 @@ impl RestartWindow for tauri::WebviewWindow {
     }
 }
 
-/// Shows `window` again without the focus. macOS: ordered in at the back
-/// of its level (`orderBack:`), behind the windows of the application in
-/// front, never key; tao's `show` would be `makeKeyAndOrderFront:`, which
-/// brings it in front of that application. Linux: shown, and the window
-/// manager decides whether it takes the focus and comes in front (most
-/// keep a window that an application in the background maps from taking
-/// the focus). Windows never restarts for a replaced package.
+/// Shows `window` again without the focus and without coming in front of
+/// the application in front now. macOS: ordered in directly behind that
+/// application's frontmost window (`orderWindow:relativeTo:` with
+/// `NSWindowBelow`), never key, so it stays in front of the windows that
+/// were behind; at the back of its level (`orderBack:`) where no other
+/// application shows a window in front. tao's `show` would be
+/// `makeKeyAndOrderFront:`, which brings it in front of that application.
+/// Linux: shown with GTK's focus on map off (X11's `_NET_WM_USER_TIME` 0),
+/// which a window manager of the EWMH takes as a window that is not to
+/// take the focus; whether it comes in front is the window manager's
+/// choice, and on Wayland, where a window gets the focus only with an
+/// activation token, it takes none anyway. Windows never restarts for a
+/// replaced package.
 fn show_without_focus(window: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
+        // The window list is read here, off the main thread.
+        let behind = danywhere_platform::window_capture::frontmost_window_number();
         let shown = window.clone();
         let ordered = window.run_on_main_thread(move || {
             let Ok(ptr) = shown.ns_window() else {
@@ -377,13 +381,43 @@ fn show_without_focus(window: &tauri::WebviewWindow) {
             // SAFETY: `ns_window` is the live NSWindow behind `shown`, and
             // this runs on the main thread.
             let ns_window = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
-            ns_window.orderBack(None);
+            match behind {
+                Some(number) => ns_window.orderWindow_relativeTo(
+                    objc2_app_kit::NSWindowOrderingMode::Below,
+                    number as isize,
+                ),
+                None => ns_window.orderBack(None),
+            }
         });
         if let Err(error) = ordered {
             warn!("Package: the window doesn't come back ({error})");
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
+        let shown = window.clone();
+        let mapped = window.run_on_main_thread(move || match shown.gtk_window() {
+            Ok(gtk_window) => {
+                gtk_window.set_focus_on_map(false);
+                // As tao shows a window; the map, and with it the hint,
+                // happens in this call, so the next show takes the focus
+                // again.
+                gtk_window.show_all();
+                gtk_window.set_focus_on_map(true);
+            }
+            Err(error) => {
+                warn!("Package: no GTK window to show without the focus ({error})");
+                if let Err(error) = shown.show() {
+                    warn!("Package: the window doesn't come back ({error})");
+                }
+            }
+        });
+        if let Err(error) = mapped {
+            warn!("Package: the window doesn't come back ({error})");
+        }
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     if let Err(error) = window.show() {
         warn!("Package: the window doesn't come back ({error})");
     }
@@ -591,11 +625,12 @@ fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
 /// restart, or it was given up, which happens before its wait is over,
 /// `replaced::RESTART_GIVEN_UP_AFTER`; the old process may then take as
 /// long as its Quit needs, an install that asks for a password, and is
-/// never asked to end; once it asked the old process to end, a word of a
-/// signal, [`STOP_SIGNAL`], is that end's own and starts the new one all
-/// the same, while any other still stops it), then the program and its
-/// arguments. It starts the program only
-/// once the old process is gone: before, the single-instance check of the
+/// never asked to end; once it asked the old process to end, that process
+/// ends whatever comes, so only a Quit's word, the person's or the
+/// system's ([`stop_word`]), still stops it: a word of a signal,
+/// [`STOP_SIGNAL`], is that end's own, and a give-up, [`STOP_GIVEN_UP`],
+/// can't take the TERM back), then the program and its arguments. It
+/// starts the program only once the old process is gone: before, the single-instance check of the
 /// new one would find the old one and hand its start over, and no
 /// DanyWhere would run. A process that ended and wasn't reaped yet (a
 /// zombie, which `kill -0` still finds) counts as gone. What it did goes
@@ -611,17 +646,23 @@ gone() {
   state=$(sed -n 's/^.*) \(.\).*$/\1/p' "/proc/$pid/stat" 2>/dev/null)
   [ "$state" = Z ] || [ "$state" = X ]
 }
-# Before its TERM any word stops it; after it, a word of a signal is that
-# TERM's own doing (the old process heard it as any signal), and only
-# another (a Quit, the system's Quit, a give-up) stops it.
+# Before its TERM any word stops it. After it the old process ends
+# whatever comes, so only a Quit (the person's or the system's) stops it:
+# a word of a signal is that TERM's own doing (the old process heard it as
+# any signal), and a give-up can't take the TERM back, so the new process
+# has to start, or no DanyWhere would run.
 told() {
   [ -n "$stop" ] && [ -e "$stop" ] || return 1
-  [ -z "$termed" ] || grep -qvx signal "$stop"
+  [ -z "$termed" ] || grep -qxE 'quit|system-quit' "$stop"
 }
 stopped() {
   told || return 1
   rm -f "$stop"
-  say "the app was quit, or its restart given up; nothing started, nothing ended"
+  if [ -n "$termed" ]; then
+    say "the app was quit after it was asked to end; nothing started"
+  else
+    say "the app was quit, or its restart given up; nothing started, nothing ended"
+  fi
 }
 termed=
 wait_for() { n=0; while ! gone && ! told && [ "$n" -lt "$1" ]; do sleep 0.1; n=$((n + 1)); done; }
@@ -656,10 +697,11 @@ fi
 say "the old process $pid still runs; nothing started"
 exit 1"#;
 
-/// How long the restarter waits for this process to end by itself, and
-/// after asking it to, in tenths of a second.
-#[cfg(any(target_os = "linux", all(test, unix)))]
-const LINUX_ENDS_WITHIN_TENTHS: u32 = 600;
+/// How long the restarter waits for this process to end by itself
+/// (`replaced::STARTERS_WAIT`, which the restart's give-up comes well
+/// before), and after asking it to, in tenths of a second.
+#[cfg(target_os = "linux")]
+const LINUX_ENDS_WITHIN_TENTHS: u32 = (replaced::STARTERS_WAIT.as_millis() / 100) as u32;
 #[cfg(target_os = "linux")]
 const LINUX_KILLED_AFTER_TENTHS: u32 = 100;
 
@@ -764,6 +806,20 @@ pub(crate) fn start(app: &AppHandle) {
         Ok(_) => info!("Package: {kind:?} is looked at for a replacement"),
         Err(error) => warn!("Package: no thread to look at the package: {error}"),
     }
+}
+
+/// The update try-out's door (a debug build only): the settings window
+/// taken off the screen and asked as a restart does, then given back as a
+/// restart that doesn't come gives it back, with the focus only where it
+/// had it; what shutting it came to.
+#[cfg(debug_assertions)]
+pub(crate) fn window_round(app: &AppHandle) -> WindowShut {
+    let host = Host(app.clone());
+    let shut = host.shut_window();
+    if shut.was_shown {
+        host.reopen_window(shut.had_focus);
+    }
+    shut
 }
 
 /// The version of the whole package on disk now, read now; `None` where
@@ -1031,7 +1087,7 @@ mod tests {
 
     /// The old process, asked to end (TERM) by the restarter after its
     /// wait, hears it as any signal and leaves a word to stop on its way
-    /// out (`app_ends` with `Ending::Other`): that word is the restarter's
+    /// out (`app_ends` with `Ending::Signal`): that word is the restarter's
     /// own doing, and the new process starts all the same, or no
     /// DanyWhere would run at all.
     #[test]
@@ -1096,6 +1152,58 @@ mod tests {
         assert!(status.success(), "{status:?}");
         assert!(!note.exists(), "nothing started");
         assert!(!stop.exists(), "the word goes");
+    }
+
+    /// The look that gives the restart up comes late (after the
+    /// restarter's wait), so its word arrives once the restarter asked the
+    /// old process to end (TERM). The
+    /// app can't take that TERM back: it ends (`end_on_signals`), leaving
+    /// no word of its own, since for it the restart is over. With the old
+    /// process ended by the restarter, the new one has to start, or no
+    /// DanyWhere runs.
+    #[test]
+    fn a_give_up_after_its_own_term_still_starts_the_new_process() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let stop = folder.path().join("stop");
+        let out = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!(
+                "(trap \"echo given-up >> '{}'; exit 0\" TERM; while :; do sleep 0.05; done) \
+                 >/dev/null 2>&1 & echo $!",
+                stop.display()
+            ))
+            .output()
+            .unwrap();
+        let pid: u32 = String::from_utf8(out.stdout)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        let status = restart_unless(pid, 3, 30, &note, &stop);
+        let old_runs = alive(pid);
+        let _ = Command::new("kill")
+            .args(["-KILL", &pid.to_string()])
+            .status();
+        assert!(status.success(), "{status:?}");
+        assert!(
+            old_runs || note.exists(),
+            "the old process was ended and nothing started: {}",
+            std::fs::read_to_string(restarters_note(&note)).unwrap_or_default()
+        );
+    }
+
+    /// After its TERM the restarter stops only for the words of a Quit,
+    /// the person's and the system's, as the app writes them.
+    #[test]
+    fn after_its_term_only_a_quits_words_stop_the_restarter() {
+        use danywhere_core::updates::replaced::Ending;
+        let quits = format!(
+            "'{}|{}'",
+            super::stop_word(Ending::Person),
+            super::stop_word(Ending::Other)
+        );
+        assert!(LINUX_RESTARTER.contains(&quits), "{quits}");
     }
 
     /// The person quit while the restart was under way, or it was given
@@ -1430,20 +1538,6 @@ mod app_end_tests {
             !notice_owed(&state, &app.notices, later + NOTICE_RAISED_WITHIN),
             "dismissed"
         );
-    }
-
-    /// A restart is given up, and its word to stop written, before either
-    /// starter gives up waiting for the old process: Linux's asks it to
-    /// end (TERM) after its wait, macOS's starts the new version beside
-    /// it, which hands its start over to the old one and ends. Given up
-    /// later, neither would ever be reached. Windows has no starter.
-    #[cfg(unix)]
-    #[test]
-    fn a_restart_is_given_up_before_a_starter_stops_waiting() {
-        let linux = std::time::Duration::from_millis(u64::from(LINUX_ENDS_WITHIN_TENTHS) * 100);
-        let mac = crate::app_ports::update_install::relaunch::OLD_ENDS_WITHIN;
-        assert!(replaced::RESTART_GIVEN_UP_AFTER < linux, "Linux");
-        assert!(replaced::RESTART_GIVEN_UP_AFTER < mac, "macOS");
     }
 
     /// A window as the restart sees it: what it shows, and what is done

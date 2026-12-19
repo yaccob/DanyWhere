@@ -16,7 +16,7 @@ import { NotesFromNet } from "../whats-new/MarkdownContent";
 import { useUpdateStore } from "@/stores/updateStore";
 import { commands, type ShownVersion } from "@/bindings";
 import { SOURCE_CODE_URL } from "@/lib/constants/branding";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyTextTellingFailure } from "@/lib/clipboard";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { failureReasonKey, installFailure } from "./updateFailure";
 import {
@@ -45,7 +45,11 @@ const HomebrewCommand: React.FC = () => {
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => void copyToClipboard(HOMEBREW_COMMAND).then(setCopied)}
+          onClick={() =>
+            void copyTextTellingFailure(HOMEBREW_COMMAND).then((outcome) =>
+              setCopied(outcome === "copied"),
+            )
+          }
         >
           {copied
             ? t("updates.view.commandCopied")

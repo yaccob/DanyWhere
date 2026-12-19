@@ -12,7 +12,7 @@ import type {
   UpdateNotesShown,
   UpdateWay,
 } from "@/bindings";
-import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
@@ -686,6 +686,19 @@ describe("where DanyWhere doesn't install itself (pictures 16, 17, 18)", () => {
       screen.queryAllByRole("button", { name: "Command copied" }),
     ).toHaveLength(1);
     expect(rawTextIn(dialog())).toEqual([]);
+  });
+
+  test("Homebrew's command that can't be copied says so", async () => {
+    mockCommand("copyToClipboard", async () => err("the clipboard is gone"));
+    await found({ way: "homebrew" });
+    await openView();
+    await press(screen.getByRole("button", { name: "Copy command" }));
+    expect(raisedNotices()).toEqual([
+      "Nothing was copied: the clipboard couldn't be written.",
+    ]);
+    expect(
+      screen.queryAllByRole("button", { name: "Command copied" }),
+    ).toHaveLength(0);
   });
 
   test("a package manager's copy: what comes and Got it, which is Later", async () => {

@@ -28,8 +28,10 @@
 //! starts, the window it took off the screen, its note, its starter, and
 //! the end of the app it asked for, which the app then keeps from
 //! happening, [`AppEnd::KeepRunning`]), and it is tried again later, at
-//! most [`RESTART_TRIES_AT_MOST`] times in a row for one version: then the
-//! person is told to quit and open DanyWhere again.
+//! most [`RESTART_TRIES_AT_MOST`] times in a row for one version (counted
+//! anew once the running version lies on disk again): then the person is
+//! told to quit and open DanyWhere again, for as long as that version lies
+//! there.
 //!
 //! A restart that brought the same old version back (the package names a
 //! version it isn't) is never tried again for that version: the restart
@@ -70,13 +72,26 @@ pub const SETTLED_AFTER: Duration = Duration::from_secs(20);
 /// How long a restart that began may take to end this process: one that
 /// hasn't by then (the app's end hung) is given up, its hold of new
 /// starts let go of, its starter told to start nothing, and tried again
-/// from the beginning later. Shorter than the starters' own waits for the
-/// old process (60 s on both systems, `relaunch::OLD_ENDS_WITHIN` and
-/// `LINUX_ENDS_WITHIN_TENTHS` in the app), after which Linux's asks it to
-/// end and macOS's starts the new version beside it: the starter hears of
-/// the give-up while it still waits, and does neither. Far beyond the
+/// from the beginning later. Well within the starters' own wait for the
+/// old process ([`STARTERS_WAIT`]) at the looks' real pace, after which
+/// Linux's asks it to end and macOS's starts the new version beside it:
+/// the starter hears of the give-up while it still waits, and does
+/// neither. Far beyond the
 /// app's own end, which takes a second or two.
 pub const RESTART_GIVEN_UP_AFTER: Duration = Duration::from_secs(45);
+
+/// How long the app's starters wait for the old process to end before
+/// they act on their own (Linux's asks it to end, macOS's starts the new
+/// version beside it): the give-up has to come well before, at the looks'
+/// real pace, and the app's starters keep to this.
+pub const STARTERS_WAIT: Duration = Duration::from_secs(60);
+
+/// How long the window, taken off the screen for a restart and asked
+/// whether it holds text typed and not saved, has to answer: its answer
+/// comes after whatever it told before ([`WindowUse::ask`]), so a slow way
+/// from the page to the app costs time, never a draft. No answer keeps the
+/// restart off ([`WindowUse::unsaved_by_answer`]).
+pub const WINDOW_ANSWERS_WITHIN: Duration = Duration::from_secs(3);
 
 // The looks during a restart fall on its give-up to the second.
 const _: () = assert!(RESTART_GIVEN_UP_AFTER
@@ -533,8 +548,9 @@ pub enum Step {
     /// Another version lies there, not long enough yet.
     Settling(String),
     /// Another version lies there whose restart brought this one back
-    /// before, or whose restarts were given up [`RESTART_TRIES_AT_MOST`]
-    /// times in a row: never again.
+    /// before (never again in this run), or whose restarts were given up
+    /// [`RESTART_TRIES_AT_MOST`] times in a row (not until the running
+    /// version lay there again).
     Refused(String),
     /// Another version waits for what runs.
     Waits { version: String, busy: Busy },
@@ -560,14 +576,29 @@ fn same_version(a: &str, b: &str) -> bool {
     }
 }
 
+/// What the person was told of a version on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Told {
+    /// It waits for a restart ([`ReplacedHost::waiting`]).
+    Waiting(String),
+    /// It doesn't restart by itself: they quit and open DanyWhere
+    /// ([`ReplacedHost::not_restarting`]).
+    NotRestarting(String),
+}
+
 struct Watch {
     /// Another version seen with the state of its files, and since when
     /// neither changed.
     candidate: Option<(String, u64, Instant)>,
-    /// The version the person was told waits.
-    told: Option<String>,
-    /// The version whose restart brought this one back.
-    refused: Option<String>,
+    /// What the person was told, while it holds.
+    told: Option<Told>,
+    /// The version whose restart brought this one back (the note): never
+    /// tried again in this run, whatever else is given up.
+    refused_by_note: Option<String>,
+    /// The versions whose restarts were given up [`RESTART_TRIES_AT_MOST`]
+    /// times in a row: not tried again until the running version lies on
+    /// disk again, after which a version that comes anew is tried anew.
+    given_up_for_good: Vec<String>,
     /// The restart began, at that moment: nothing more until it is given
     /// up ([`RESTART_GIVEN_UP_AFTER`]).
     restarting: Option<Instant>,
@@ -581,7 +612,8 @@ struct Watch {
     /// start isn't tried again at once, which would take the window off
     /// the screen and give it back at every look.
     not_before: Option<Instant>,
-    /// The version whose restarts were given up, and how many in a row.
+    /// The version whose restarts were given up, and how many in a row:
+    /// counted anew once the running version lies on disk again.
     given_up: Option<(String, u32)>,
     /// The app ends: no restart any more.
     ending: bool,
@@ -614,7 +646,7 @@ impl Replaced {
         host: impl ReplacedHost,
     ) -> Self {
         let running = running.into();
-        let refused = match note {
+        let refused_by_note = match note {
             Some(note) if same_version(&note.from, &running) => {
                 log::warn!(
                     "Package: the restart for {} brought {running} back; not tried again for it",
@@ -636,7 +668,8 @@ impl Replaced {
             watch: Mutex::new(Watch {
                 candidate: None,
                 told: None,
-                refused,
+                refused_by_note,
+                given_up_for_good: Vec::new(),
                 restarting: None,
                 own_end_heard: false,
                 window_shut: None,
@@ -727,32 +760,53 @@ impl Replaced {
             OnDisk::NotWhole => {
                 // In the middle of a replacement, or removed: wait, and
                 // look again from the beginning once it is whole. Nothing
-                // waits meanwhile.
+                // waits meanwhile, and nothing is told: a version refused
+                // is told again once it lies there whole.
                 watch.candidate = None;
-                let told = watch.told.take();
-                drop(watch);
-                if told.is_some() {
-                    self.host.waiting(None);
-                }
-                return Step::Nothing;
+                return self.untell(watch);
             }
             OnDisk::Whole { version, .. } if same_version(&version, &self.running) => {
+                // Back at the running version: what was given up before
+                // counts no more, and a version that comes anew is tried
+                // anew.
                 watch.candidate = None;
-                let told = watch.told.take();
-                drop(watch);
-                if told.is_some() {
-                    self.host.waiting(None);
-                }
-                return Step::Nothing;
+                watch.given_up = None;
+                watch.given_up_for_good.clear();
+                return self.untell(watch);
             }
             OnDisk::Whole { version, files } => (version, files),
         };
-        if watch
-            .refused
+        let by_note = watch
+            .refused_by_note
             .as_deref()
-            .is_some_and(|refused| same_version(refused, &version))
-        {
+            .is_some_and(|refused| same_version(refused, &version));
+        let for_good = watch
+            .given_up_for_good
+            .iter()
+            .any(|refused| same_version(refused, &version));
+        if by_note || for_good {
+            // The person is told while that version lies there: they quit
+            // and open DanyWhere, where its restarts were given up; for one
+            // its note refuses nothing was ever said.
+            let told = Told::NotRestarting(version.clone());
+            if for_good {
+                if watch.told.as_ref() != Some(&told) {
+                    watch.told = Some(told);
+                    drop(watch);
+                    self.host.not_restarting(&version);
+                }
+            } else if watch.told.is_some() {
+                watch.told = None;
+                drop(watch);
+                self.host.waiting(None);
+            }
             return Step::Refused(version);
+        }
+        if matches!(watch.told, Some(Told::NotRestarting(_))) {
+            // Another version lies there now, one tried: the word that a
+            // refused one doesn't restart is over.
+            watch.told = None;
+            self.host.waiting(None);
         }
         let since = match &watch.candidate {
             Some((seen, seen_files, since)) if *seen == version && *seen_files == files => *since,
@@ -859,8 +913,8 @@ impl Replaced {
             watch.given_up = Some((version.to_string(), tries));
             let for_good = tries >= RESTART_TRIES_AT_MOST;
             if for_good {
-                watch.refused = Some(version.to_string());
-                watch.told = Some(version.to_string());
+                watch.given_up_for_good.push(version.to_string());
+                watch.told = Some(Told::NotRestarting(version.to_string()));
             }
             (watch.window_shut.take(), for_good)
         };
@@ -885,14 +939,26 @@ impl Replaced {
     }
 
     /// Shows the settings window again where the restart took it off the
-    /// screen, with the focus only where it had it and no dictation is at
-    /// work (one that began while the window was asked has its application
-    /// in front, which keeps the keys): never a window that wasn't on the
-    /// screen.
+    /// screen, with the focus only where it had it and no dictation runs
+    /// (one that began while the window was asked has its application in
+    /// front, which keeps the keys; a History job or other work beside a
+    /// dictation takes no application's place): never a window that wasn't
+    /// on the screen.
     fn give_window_back(&self, shut: WindowShut) {
         if shut.was_shown {
-            self.host.reopen_window(shut.had_focus && self.gate.idle());
+            self.host
+                .reopen_window(shut.had_focus && !self.gate.dictation_runs());
         }
+    }
+
+    /// Ends what the person was told, as nothing waits now.
+    fn untell(&self, mut watch: MutexGuard<'_, Watch>) -> Step {
+        let told = watch.told.take();
+        drop(watch);
+        if told.is_some() {
+            self.host.waiting(None);
+        }
+        Step::Nothing
     }
 
     /// While a restart is under way: what it is, or, once it took longer
@@ -931,9 +997,10 @@ impl Replaced {
     fn waits(&self, version: String, busy: Busy) -> Step {
         let tell = {
             let mut watch = self.watch();
-            let tell = watch.told.as_deref() != Some(version.as_str());
+            let told = Told::Waiting(version.clone());
+            let tell = watch.told.as_ref() != Some(&told);
             if tell {
-                watch.told = Some(version.clone());
+                watch.told = Some(told);
             }
             tell
         };

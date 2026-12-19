@@ -40,8 +40,10 @@ use std::time::Duration;
 pub(crate) const NOTE_FILE: &str = "restart-after-update.txt";
 
 /// How long the relauncher waits for the old process to end before it
-/// starts the new version all the same.
-pub(crate) const OLD_ENDS_WITHIN: Duration = Duration::from_secs(60);
+/// starts the new version all the same: the starters' wait the restart of
+/// a replaced package gives up well before
+/// (`danywhere_core::updates::replaced::STARTERS_WAIT`).
+pub(crate) const OLD_ENDS_WITHIN: Duration = danywhere_core::updates::replaced::STARTERS_WAIT;
 
 /// How long the relauncher waits for a process LaunchServices started.
 pub(crate) const NEW_RUNS_WITHIN: Duration = Duration::from_secs(15);

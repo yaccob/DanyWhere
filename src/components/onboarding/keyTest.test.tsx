@@ -17,10 +17,10 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import type { KeyTestReason } from "@/bindings";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { useOnboardingStore } from "./onboardingStore";
-import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand } from "@/test/bindings-mock";
 import { holdKey, settingsWith, startKey } from "@/test/fixtures";
 import i18n, { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage, settle } from "@/test/render";
+import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { keycapLabel } from "@/lib/utils/keyboard";
@@ -538,6 +538,16 @@ describe("Linux with Wayland", () => {
     await press(button("Copy")[0]);
     expect(callsOf("copyToClipboard")).toEqual([[DESKTOP_COMMAND]]);
     expect(button("Copied").length).toBe(1);
+  });
+
+  test("a copy that fails says so", async () => {
+    mockCommand("copyToClipboard", async () => err("the clipboard is gone"));
+    await renderTry({ os: "linux", reason: DESKTOP_REASON });
+    await press(button("Copy")[0]);
+    expect(raisedNotices()).toEqual([
+      "Nothing was copied: the clipboard couldn't be written.",
+    ]);
+    expect(button("Copied").length).toBe(0);
   });
 });
 
