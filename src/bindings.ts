@@ -4331,6 +4331,13 @@ dictation?: DictationRecord | null;
  */
 recording_servers?: RecordingServer[]; 
 /**
+ * DanyWhere: the column of `recording_servers` holds something this
+ * build can't read (a later build's), so it doesn't know which servers
+ * got the recording, and History says so instead of "nothing". What
+ * stands there is kept.
+ */
+recording_servers_unreadable?: boolean; 
+/**
  * DanyWhere: the parts its dictation's text was made of, where it had
  * text pieces: what was spoken and each piece, in the dictation's
  * order, each with where it came from (`EntryTextPieces::shown_parts`).
@@ -4658,7 +4665,12 @@ export type KeyChoiceProblem =
 /**
  * Another program has registered these keys.
  */
-"taken_elsewhere"
+"taken_elsewhere" | 
+/**
+ * The system's shortcuts refuse these keys for a reason that isn't
+ * another program's (a key the system doesn't know).
+ */
+"cannot_be_registered"
 /**
  * What to do when the file's key differs from the key stored here for the
  * same provider.

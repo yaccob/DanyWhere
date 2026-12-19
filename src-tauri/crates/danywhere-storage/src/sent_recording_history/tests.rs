@@ -352,3 +352,40 @@ fn a_column_a_later_build_wrote_is_left_as_it_is() {
         Some(later)
     );
 }
+
+#[test]
+fn a_statement_this_build_cannot_read_is_said_to_be_unknown_and_stays() {
+    let conn = database();
+    let id = insert(&conn, "raw");
+    let later_build = r#"{"servers":[{"host":"trooper-frankfurt"}]}"#;
+    conn.execute(
+        "UPDATE transcription_history SET recording_servers = ?1 WHERE id = ?2",
+        params![later_build, id],
+    )
+    .expect("a later build's statement");
+
+    let before = get(&conn, id);
+    assert!(before.recording_servers.is_empty());
+    assert!(before.recording_servers_unreadable, "unknown, not 'none'");
+
+    let entry = add_transcription_with_conn(&conn, id, again("again", wrote("DanyWhere")), LATER)
+        .expect("transcribe again");
+
+    assert!(entry.recording_servers_unreadable);
+    assert_eq!(
+        column(&conn, id, "recording_servers").as_deref(),
+        Some(later_build),
+        "what stands there is kept"
+    );
+}
+
+#[test]
+fn a_readable_or_missing_statement_is_not_unknown() {
+    let conn = database();
+    let id = insert(&conn, "raw");
+    assert!(!get(&conn, id).recording_servers_unreadable);
+    let entry = add_transcription_with_conn(&conn, id, again("raw", wrote("DanyWhere")), LATER)
+        .expect("transcribe again");
+    assert!(!entry.recording_servers_unreadable);
+    assert_eq!(entry.recording_servers.len(), 1);
+}

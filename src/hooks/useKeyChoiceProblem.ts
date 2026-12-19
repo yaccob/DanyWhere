@@ -33,21 +33,27 @@ export const useKeyChoiceProblem = (
 };
 
 /**
- * DanyWhere: the entries of a start or hold list whose keys another
- * program has (`taken_elsewhere`), by id; asked only where the system can
- * say so (`ask`: the system's shortcuts listen, on Linux and on macOS
+ * DanyWhere: the entries of a start or hold list whose keys the system's
+ * shortcuts refuse, by id and why: another program has them
+ * (`taken_elsewhere`, which only Linux says) or they can't be registered
+ * for another reason (`cannot_be_registered`); asked only where the system
+ * can say so (`ask`: the system's shortcuts listen, on Linux and on macOS
  * without Accessibility).
  */
+export type SystemRefusal = "taken_elsewhere" | "cannot_be_registered";
+
 export const useTakenElsewhere = (
   prefix: "start_key" | "hold_key",
   entries: readonly { id: string; shortcut: string }[],
   ask: boolean,
-): ReadonlySet<string> => {
-  const [taken, setTaken] = useState<ReadonlySet<string>>(new Set());
+): ReadonlyMap<string, SystemRefusal> => {
+  const [taken, setTaken] = useState<ReadonlyMap<string, SystemRefusal>>(
+    new Map(),
+  );
   const key = entries.map((entry) => `${entry.id}=${entry.shortcut}`).join();
   useEffect(() => {
     if (!ask) {
-      setTaken(new Set());
+      setTaken(new Map());
       return;
     }
     let current = true;
@@ -58,11 +64,21 @@ export const useTakenElsewhere = (
           const problem = await commands
             .checkKeyChoice(`${prefix}:${entry.id}`, entry.shortcut)
             .catch(() => null);
-          return problem === "taken_elsewhere" ? entry.id : null;
+          return problem === "taken_elsewhere" ||
+            problem === "cannot_be_registered"
+            ? ([entry.id, problem] as const)
+            : null;
         }),
-    ).then((ids) => {
-      if (current)
-        setTaken(new Set(ids.filter((id): id is string => id !== null)));
+    ).then((found) => {
+      if (current) {
+        setTaken(
+          new Map(
+            found.filter(
+              (item): item is readonly [string, SystemRefusal] => item !== null,
+            ),
+          ),
+        );
+      }
     });
     return () => {
       current = false;

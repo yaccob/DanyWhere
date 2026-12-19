@@ -735,7 +735,8 @@
         "remedyLinux": "或在 應用程式設定 › 輔助使用 的「鍵盤實作」中選擇「直接讀取鍵盤」。",
         "notYetHere": "在 Windows 和 Linux 上暫不佔用：在那裡確認能把短暫輕按傳給應用程式之前，沒有 Ctrl、Alt 或 Win/Super 的鍵會無法用於輸入。請加入其中一個。",
         "fnNotReported": "鍵盤不會把 Fn 回報給 Windows。",
-        "takenElsewhere": "另一個程式已在使用這些按鍵。"
+        "takenElsewhere": "另一個程式已在使用這些按鍵。",
+        "cannotRegister": "這些按鍵無法在此註冊。"
       },
       "refName": "開始快捷鍵 {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "後處理沒有結果。不知道聽寫是否為此被傳送。",
         "notCertain": "不確定，未收到回覆：{{sent}}",
         "recordingUnknown": "在項目建立之前應用程式已結束。不知道伺服器是否收到了錄音。",
+        "recordingServersUnreadable": "不知道哪些伺服器收到了錄音：項目的這一部分由較新版本的 DanyWhere 寫入。",
         "wordCheckTo": "已傳送到 {{provider}} 以檢查詞表中的名稱：{{items}}",
         "wordCheckToUnknown": "已傳送到後處理供應商以檢查詞表中的名稱：{{items}}",
         "wordCheckToServer": "已傳送到伺服器 {{server}} 以檢查詞表中的名稱：{{items}}",

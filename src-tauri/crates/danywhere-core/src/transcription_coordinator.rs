@@ -1437,7 +1437,16 @@ pub trait EffectRunner: Send + 'static {
     /// its threshold, which nothing but a short press ends that way (not a
     /// cancel, not a tap-through key's tap): the app may say why nothing
     /// came of it (`key_hints::tell_too_short`).
-    fn held_too_short(&mut self, _binding_id: &str) {}
+    ///
+    /// `overlay_shows` is what [`overlay_shows`](Self::overlay_shows) said
+    /// before the discard, which lets the dictation's own look go.
+    fn held_too_short(&mut self, _binding_id: &str, _overlay_shows: bool) {}
+    /// DanyWhere: whether the overlay shows for the recording that runs,
+    /// by its profile's look: asked before a discard, since that forgets
+    /// the profile's look and the settings in use would answer after it.
+    fn overlay_shows(&mut self) -> bool {
+        true
+    }
     /// DanyWhere: whether the recording the next start begins holds back
     /// what would go to a server for its live preview until it is a
     /// dictation (`held_back`: a hold shortcut alone, whose short press is
@@ -1845,11 +1854,12 @@ fn run_effect(
             runner.phase(RecordingPhase::Stopped);
         }
         Effect::Discard { binding_id } => {
+            let overlay_shows = runner.overlay_shows();
             runner.discard(&binding_id);
             runner.phase(RecordingPhase::Cancelled);
             runner.recording_cancelled();
             // Only a hold shortcut alone released too soon is discarded.
-            runner.held_too_short(&binding_id);
+            runner.held_too_short(&binding_id, overlay_shows);
         }
         Effect::BeginInstruction {
             binding_id,

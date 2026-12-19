@@ -735,7 +735,8 @@
         "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ in App-Einstellungen › Bedienungshilfen.",
         "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu.",
         "fnNotReported": "Die Tastatur meldet Fn nicht an Windows.",
-        "takenElsewhere": "Diese Tasten nutzt schon ein anderes Programm."
+        "takenElsewhere": "Diese Tasten nutzt schon ein anderes Programm.",
+        "cannotRegister": "Diese Tasten lassen sich hier nicht belegen."
       },
       "refName": "Starttaste {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Die Nachbearbeitung brachte kein Ergebnis. Ob das Diktat dafür gesendet wurde, ist nicht bekannt.",
         "notCertain": "Nicht sicher, es kam keine Antwort: {{sent}}",
         "recordingUnknown": "Die App endete, bevor der Eintrag entstand. Ob ein Server die Aufnahme bekam, ist nicht bekannt.",
+        "recordingServersUnreadable": "Welche Server die Aufnahme bekommen haben, ist nicht bekannt: Diesen Teil des Eintrags hat eine neuere Version von DanyWhere geschrieben.",
         "wordCheckTo": "Gesendet an {{provider}}, um die Namen der Wortlisten zu prüfen: {{items}}",
         "wordCheckToUnknown": "Gesendet an den Anbieter der Nachbearbeitung, um die Namen der Wortlisten zu prüfen: {{items}}",
         "wordCheckToServer": "Gesendet an den Server {{server}}, um die Namen der Wortlisten zu prüfen: {{items}}",

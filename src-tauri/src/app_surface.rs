@@ -40,7 +40,7 @@ pub(crate) fn phase_now(app: &AppHandle) -> DictationPhase {
 
 /// The coordinator's board, where it publishes the phase; an empty one,
 /// idle, before the coordinator is there.
-pub(crate) fn phase_board(app: &AppHandle) -> PhaseBoard {
+pub(crate) fn phase_board<R: tauri::Runtime>(app: &AppHandle<R>) -> PhaseBoard {
     app.try_state::<TranscriptionCoordinator>()
         .map(|coordinator| coordinator.phase_board())
         .unwrap_or_default()
@@ -94,6 +94,11 @@ impl Surface for AppSide {
     }
     fn show_overlay_notice(&self, notice: &Notice) {
         overlay::show_overlay_notice(&self.0, notice);
+    }
+    fn owe_overlay_notice(&self, notice: &Notice) -> bool {
+        crate::app_ports::dictation_state(&self.0)
+            .sessions()
+            .owe_while(notice.clone(), || overlay::session_owns_overlay(&self.0))
     }
     fn dismiss_overlay_notice(&self) {
         overlay::dismiss_overlay_notice(&self.0);

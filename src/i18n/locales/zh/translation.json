@@ -735,7 +735,8 @@
         "remedyLinux": "或者在 应用程序设置 › 辅助功能 的“键盘实现”中选择“直接读取键盘”。",
         "notYetHere": "在 Windows 和 Linux 上暂不占用：在那里确认能把短暂轻按传给应用之前，没有 Ctrl、Alt 或 Win/Super 的键会无法用于输入。请添加其中一个。",
         "fnNotReported": "键盘不会把 Fn 报告给 Windows。",
-        "takenElsewhere": "另一个程序已在使用这些按键。"
+        "takenElsewhere": "另一个程序已在使用这些按键。",
+        "cannotRegister": "这些按键无法在此注册。"
       },
       "refName": "开始快捷键 {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "后处理没有结果。不知道听写是否为此被发送。",
         "notCertain": "不确定，未收到回复：{{sent}}",
         "recordingUnknown": "在条目生成之前应用已结束。不知道服务器是否收到了录音。",
+        "recordingServersUnreadable": "不知道哪些服务器收到了录音：条目的这一部分由更新版本的 DanyWhere 写入。",
         "wordCheckTo": "已发送到 {{provider}} 以检查词表中的名称：{{items}}",
         "wordCheckToUnknown": "已发送到后处理提供商以检查词表中的名称：{{items}}",
         "wordCheckToServer": "已发送到服务器 {{server}} 以检查词表中的名称：{{items}}",

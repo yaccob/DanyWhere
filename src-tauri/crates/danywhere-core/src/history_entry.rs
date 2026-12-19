@@ -83,6 +83,12 @@ pub struct HistoryEntry {
     /// whose stack never changed, whose steps still say it.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub recording_servers: Vec<crate::sent_recording::RecordingServer>,
+    /// DanyWhere: the column of `recording_servers` holds something this
+    /// build can't read (a later build's), so it doesn't know which servers
+    /// got the recording, and History says so instead of "nothing". What
+    /// stands there is kept.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub recording_servers_unreadable: bool,
     /// DanyWhere: the parts its dictation's text was made of, where it had
     /// text pieces: what was spoken and each piece, in the dictation's
     /// order, each with where it came from (`EntryTextPieces::shown_parts`).

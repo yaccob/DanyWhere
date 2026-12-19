@@ -92,6 +92,7 @@ export type SentLineEntry = MadeWithEntry &
       | "post_process_requested"
       | "own_post_process_requested"
       | "recording_servers"
+      | "recording_servers_unreadable"
     >
   >;
 
@@ -482,6 +483,9 @@ export const SentLine: React.FC<SentLineProps> = ({
     ...summary.failed.flatMap(failedLines),
     ...(summary.unknownWhetherSent ? [t(`${KEYS}.unknownWhetherSent`)] : []),
     ...(summary.recordingUnknown ? [t(`${KEYS}.recordingUnknown`)] : []),
+    ...(summary.recordingServersUnreadable
+      ? [t(`${KEYS}.recordingServersUnreadable`)]
+      : []),
     ...summary.asContext.flatMap(contextLines),
     ...(summary.contextFallbackAt === null
       ? []

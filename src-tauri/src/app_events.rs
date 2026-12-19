@@ -548,6 +548,7 @@ mod tests {
             selection: None,
             dictation: None,
             recording_servers: Vec::new(),
+            recording_servers_unreadable: false,
         }
     }
 

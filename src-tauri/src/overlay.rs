@@ -948,7 +948,7 @@ fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
 /// Whether a recording or its work owns the overlay, so a short message
 /// keeps away: its overlay shows, or a notice in its place will give the
 /// overlay back to it (`NoticeReturn::holds_overlay`).
-pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
+pub fn session_owns_overlay<R: tauri::Runtime>(app_handle: &tauri::AppHandle<R>) -> bool {
     owns_overlay(
         is_session_showing(),
         &crate::app_ports::dictation_state(app_handle),
@@ -969,6 +969,12 @@ fn give_back_on_main(app_handle: &AppHandle, live: bool) {
     if let Err(error) = tauri_specta::Event::emit_to(&given_back, app_handle, "recording_overlay") {
         log::warn!("Failed to give the recording's overlay back: {error}");
     }
+}
+
+/// A test's stand-in for a session's overlay that shows or is hidden.
+#[cfg(test)]
+pub(crate) fn set_session_showing_for_test(showing: bool) {
+    OVERLAY_SESSION_SHOWING.store(showing, Ordering::SeqCst);
 }
 
 pub fn is_session_showing() -> bool {

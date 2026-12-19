@@ -735,7 +735,8 @@
         "remedyLinux": "O elige «Leer el teclado directamente» en «Implementación del teclado», en Configuración de la aplicación › Accesibilidad.",
         "notYetHere": "Aún no se ocupa en Windows y Linux: hasta que se haya comprobado allí cómo pasar un toque breve a la app, una tecla sin Ctrl, Alt o Win/Super se perdería para la escritura. Añade una de ellas.",
         "fnNotReported": "El teclado no comunica la tecla Fn a Windows.",
-        "takenElsewhere": "Otro programa ya usa estas teclas."
+        "takenElsewhere": "Otro programa ya usa estas teclas.",
+        "cannotRegister": "Estas teclas no se pueden registrar aquí."
       },
       "refName": "Atajo de inicio {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "El post procesamiento no dio resultado. No se sabe si el dictado se envió para ello.",
         "notCertain": "No es seguro, no llegó respuesta: {{sent}}",
         "recordingUnknown": "La app se cerró antes de crear la entrada. No se sabe si un servidor recibió la grabación.",
+        "recordingServersUnreadable": "No se sabe qué servidores recibieron la grabación: una versión más reciente de DanyWhere escribió esa parte de la entrada.",
         "wordCheckTo": "Enviado a {{provider}} para comprobar los nombres de las listas de palabras: {{items}}",
         "wordCheckToUnknown": "Enviado al proveedor de posprocesamiento para comprobar los nombres de las listas de palabras: {{items}}",
         "wordCheckToServer": "Enviado al servidor {{server}} para comprobar los nombres de las listas de palabras: {{items}}",

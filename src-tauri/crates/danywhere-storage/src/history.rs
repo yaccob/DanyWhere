@@ -527,6 +527,8 @@ impl HistoryManager {
             .iter()
             .flat_map(|version| version.steps.iter())
             .any(|step| step.server.is_some());
+        let (recording_servers, recording_servers_unreadable) =
+            crate::sent_recording_history::servers_from_row(row)?;
         Ok(HistoryEntry {
             text_parts: Vec::new(),
             id: row.get("id")?,
@@ -557,7 +559,8 @@ impl HistoryManager {
             spoken_instruction_file: row.get("spoken_instruction_file")?,
             selection: crate::selection_history::selection_from_row(row)?,
             dictation: crate::dictation_record_history::record_from_row(row, server_was_set)?,
-            recording_servers: crate::sent_recording_history::servers_from_row(row)?,
+            recording_servers,
+            recording_servers_unreadable,
         })
     }
 
@@ -701,6 +704,7 @@ impl HistoryManager {
             selection: None,
             dictation: record.filter(|record| !record.is_empty()),
             recording_servers: Vec::new(),
+            recording_servers_unreadable: false,
         });
         let entry = match inserted {
             Ok(entry) => entry,
@@ -761,6 +765,7 @@ impl HistoryManager {
             selection: None,
             dictation: None,
             recording_servers: Vec::new(),
+            recording_servers_unreadable: false,
         })?;
 
         // The file counts toward the storage limit, so older dictations may

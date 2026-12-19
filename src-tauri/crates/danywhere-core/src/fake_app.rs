@@ -136,6 +136,9 @@ impl Surface for FakeApp {
     fn show_overlay_notice(&self, notice: &Notice) {
         self.surface.show_overlay_notice(notice);
     }
+    fn owe_overlay_notice(&self, notice: &Notice) -> bool {
+        self.surface.owe_overlay_notice(notice)
+    }
     fn dismiss_overlay_notice(&self) {
         self.surface.dismiss_overlay_notice();
     }

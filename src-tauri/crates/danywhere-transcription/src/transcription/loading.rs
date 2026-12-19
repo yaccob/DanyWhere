@@ -487,7 +487,11 @@ impl TranscriptionManager {
     fn raise_dictation_notice(&self, notice: Notice) {
         // A recording in progress keeps the overlay; its transcription fails
         // next and reports that itself.
-        if self.host.surface.overlay_session_showing() {
+        // Owed to the overlay where it is still taken, decided in one step
+        // with the hide that frees it.
+        if self.host.surface.owe_overlay_notice(&notice) {
+            // Said in the window and the menu now, and on the overlay once
+            // that dictation lets it go.
             self.host.notices.raise_without_overlay(notice);
         } else {
             self.host.notices.raise(notice);
@@ -529,6 +533,7 @@ mod tests {
     use super::super::testing::manager;
     use super::*;
     use danywhere_core::notice_board::testing::NoticeCall;
+    use danywhere_core::surface::testing::SurfaceCall;
     use std::sync::PoisonError;
 
     #[test]
@@ -621,9 +626,17 @@ mod tests {
             fakes.notices.take(),
             vec![
                 NoticeCall::Raise(notice.clone()),
-                NoticeCall::RaiseWithoutOverlay(notice)
+                NoticeCall::RaiseWithoutOverlay(notice.clone())
             ]
         );
+        // The overlay owes it a moment later.
+        let owed: Vec<_> = fakes
+            .surface
+            .take()
+            .into_iter()
+            .filter(|call| matches!(call, SurfaceCall::OwedOverlayNotice(_)))
+            .collect();
+        assert_eq!(owed, vec![SurfaceCall::OwedOverlayNotice(notice)]);
         assert!(!manager.is_model_loaded());
     }
 }

@@ -35,6 +35,18 @@ pub fn stack_columns<'a>(row: &'a Row<'_>) -> rusqlite::Result<StackColumns<'a>>
     })
 }
 
+/// Runs `change` in a transaction begun `Immediate`: the entry it reads is
+/// the one it writes, so a writer elsewhere is waited for before the read
+/// instead of being overwritten with an old stand (or refusing at once with
+/// "database is locked" in the middle of a deferred transaction).
+fn in_write<T>(conn: &Connection, change: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    let transaction =
+        rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+    let out = change(&transaction)?;
+    transaction.commit()?;
+    Ok(out)
+}
+
 fn now_millis() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
@@ -102,23 +114,27 @@ pub fn save_version_with_conn(
     mode: SaveVersionMode,
     at: i64,
 ) -> Result<HistoryEntry> {
-    let entry = HistoryManager::entry_with_conn(conn, id)?;
-    let Some(versions) = save_version(&entry.versions, base, text, mode, at)? else {
-        return Ok(entry);
-    };
-    store_stack(conn, &entry, &versions, None, None)?;
-    HistoryManager::entry_with_conn(conn, id)
+    in_write(conn, |conn| {
+        let entry = HistoryManager::entry_with_conn(conn, id)?;
+        let Some(versions) = save_version(&entry.versions, base, text, mode, at)? else {
+            return Ok(entry);
+        };
+        store_stack(conn, &entry, &versions, None, None)?;
+        HistoryManager::entry_with_conn(conn, id)
+    })
 }
 
 /// See [`delete_version`]. When the version deleted had a ✨ step, the
 /// entry counts as post-processed only while another version with one
 /// stays, so transcribing it again post-processes only then.
 pub fn delete_version_with_conn(conn: &Connection, id: i64, index: u32) -> Result<HistoryEntry> {
-    let entry = HistoryManager::entry_with_conn(conn, id)?;
-    let versions = delete_version(&entry.versions, index)?;
-    let requested = requested_after_delete(&entry.versions, index, &versions);
-    store_stack(conn, &entry, &versions, None, requested)?;
-    HistoryManager::entry_with_conn(conn, id)
+    in_write(conn, |conn| {
+        let entry = HistoryManager::entry_with_conn(conn, id)?;
+        let versions = delete_version(&entry.versions, index)?;
+        let requested = requested_after_delete(&entry.versions, index, &versions);
+        store_stack(conn, &entry, &versions, None, requested)?;
+        HistoryManager::entry_with_conn(conn, id)
+    })
 }
 
 /// See [`move_version`].
@@ -128,12 +144,14 @@ pub fn move_version_with_conn(
     from: u32,
     to: u32,
 ) -> Result<HistoryEntry> {
-    let entry = HistoryManager::entry_with_conn(conn, id)?;
-    let Some(versions) = move_version(&entry.versions, from, to)? else {
-        return Ok(entry);
-    };
-    store_stack(conn, &entry, &versions, None, None)?;
-    HistoryManager::entry_with_conn(conn, id)
+    in_write(conn, |conn| {
+        let entry = HistoryManager::entry_with_conn(conn, id)?;
+        let Some(versions) = move_version(&entry.versions, from, to)? else {
+            return Ok(entry);
+        };
+        store_stack(conn, &entry, &versions, None, None)?;
+        HistoryManager::entry_with_conn(conn, id)
+    })
 }
 
 /// Applies a post-processing to the entry's stack as it is now (see
@@ -147,28 +165,30 @@ pub fn store_post_processing_with_conn(
     result: PostProcessed,
     at: i64,
 ) -> Result<StoredPostProcessing> {
-    let entry = HistoryManager::entry_with_conn(conn, id)?;
-    // DanyWhere: History's or the redo's, never the dictation's own
-    // post-processing, which the entry was saved with.
-    let mut step = VersionStep::ai(Some(at), &result);
-    step.added_later = true;
-    let applied = apply_post_processing(&entry.versions, target, &result.text, step);
-    let versions = applied.unwrap_or_else(|| entry.versions.clone());
-    // DanyWhere: no version came, though the stack may keep the request.
-    let texts = |versions: &[HistoryVersion]| -> Vec<String> {
-        versions.iter().map(|v| v.text.clone()).collect()
-    };
-    let unchanged = texts(&entry.versions) == texts(&versions);
-    store_stack(
-        conn,
-        &entry,
-        &versions,
-        Some((&result.text, result.prompt.as_deref())),
-        Some(true),
-    )?;
-    Ok(StoredPostProcessing {
-        entry: HistoryManager::entry_with_conn(conn, id)?,
-        unchanged,
+    in_write(conn, |conn| {
+        let entry = HistoryManager::entry_with_conn(conn, id)?;
+        // DanyWhere: History's or the redo's, never the dictation's own
+        // post-processing, which the entry was saved with.
+        let mut step = VersionStep::ai(Some(at), &result);
+        step.added_later = true;
+        let applied = apply_post_processing(&entry.versions, target, &result.text, step);
+        let versions = applied.unwrap_or_else(|| entry.versions.clone());
+        // DanyWhere: no version came, though the stack may keep the request.
+        let texts = |versions: &[HistoryVersion]| -> Vec<String> {
+            versions.iter().map(|v| v.text.clone()).collect()
+        };
+        let unchanged = texts(&entry.versions) == texts(&versions);
+        store_stack(
+            conn,
+            &entry,
+            &versions,
+            Some((&result.text, result.prompt.as_deref())),
+            Some(true),
+        )?;
+        Ok(StoredPostProcessing {
+            entry: HistoryManager::entry_with_conn(conn, id)?,
+            unchanged,
+        })
     })
 }
 
@@ -186,13 +206,17 @@ pub fn add_transcription_with_conn(
     at: i64,
 ) -> Result<HistoryEntry> {
     refuse_blank(&new)?;
-    let entry = HistoryManager::entry_with_conn(conn, id)?;
+    // DanyWhere: the entry is read inside the transaction, begun
+    // `Immediate`: a writer elsewhere is waited for first, and what it
+    // wrote (an edited version, say) is what this changes, not overwrites.
+    let transaction =
+        rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+    let entry = HistoryManager::entry_with_conn(&transaction, id)?;
     let versions = with_new_transcription(&entry.versions, &new, at);
     let (language, language_source) = match new.language {
         Some(decision) => (decision.language, Some(decision.source)),
         None => (None, None),
     };
-    let transaction = conn.unchecked_transaction()?;
     store_stack(
         &transaction,
         &entry,
@@ -355,6 +379,78 @@ mod tests {
             params![value, id],
         )
         .expect("set column");
+    }
+
+    /// Two connections to one file, one in the middle of writing: the other
+    /// waits its busy time for the lock instead of being refused at once,
+    /// since its transaction reads before it writes.
+    #[test]
+    fn transcribing_again_waits_for_a_connection_that_is_writing() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("history.db");
+        let mut first = Connection::open(&path).expect("open");
+        HistoryManager::apply_migrations(&mut first).expect("migrate");
+        let id = insert(&first, "raw", None);
+        first
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .expect("timeout");
+        let writer = Connection::open(&path).expect("second connection");
+        writer.execute_batch("BEGIN IMMEDIATE").expect("writing");
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            writer.execute_batch("COMMIT").expect("commit");
+        });
+
+        let e = add_transcription_with_conn(&first, id, new_transcription("raw again", None), 77)
+            .expect("waits for the writer, no 'database is locked'");
+
+        release.join().expect("writer ends");
+        assert_eq!(texts(&e.versions), vec!["raw", "raw again"]);
+    }
+
+    #[test]
+    fn transcribing_again_keeps_a_version_saved_while_it_waited() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("history.db");
+        let mut first = Connection::open(&path).expect("open");
+        HistoryManager::apply_migrations(&mut first).expect("migrate");
+        let id = insert(&first, "raw", None);
+        first
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .expect("timeout");
+        let writer = Connection::open(&path).expect("second connection");
+        let original: String = writer
+            .query_row("SELECT versions FROM transcription_history", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or_default();
+        save_version_with_conn(&writer, id, 0, "raw, mine", SaveVersionMode::New, 70)
+            .expect("edit");
+        let edited: String = writer
+            .query_row("SELECT versions FROM transcription_history", [], |r| {
+                r.get(0)
+            })
+            .expect("edited stack");
+        writer
+            .execute(
+                "UPDATE transcription_history SET versions = ?1",
+                [&original],
+            )
+            .expect("back");
+        writer.execute_batch("BEGIN IMMEDIATE").expect("writing");
+        let again = std::thread::spawn(move || {
+            add_transcription_with_conn(&first, id, new_transcription("raw again", None), 77)
+        });
+        // It is waiting for the writer now; the writer saves an edit.
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        writer
+            .execute("UPDATE transcription_history SET versions = ?1", [&edited])
+            .expect("edit saved");
+        writer.execute_batch("COMMIT").expect("commit");
+
+        let e = again.join().expect("thread").expect("transcribed again");
+
+        assert_eq!(texts(&e.versions), vec!["raw", "raw, mine", "raw again"]);
     }
 
     #[test]
