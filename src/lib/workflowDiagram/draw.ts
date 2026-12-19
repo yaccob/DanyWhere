@@ -1,0 +1,1034 @@
+/**
+ * The drawer of the workflow diagram, the one of the approved drawing
+ * (the first approved drawing's `core.js`, and the user's keys drawn again from the
+ * model in main as `users-keys.svg`): it numbers the states of an unfolded
+ * workflow, merges equal ones, names each event by the key that moves,
+ * lays the picture out with ELK and draws it as SVG.
+ *
+ * Every step keeps the order of the original, so the drawing's own model
+ * gives the approved picture byte for byte (`draw.test.ts`). What is new
+ * beside it: the keys' names and the words come from outside (`KeyNames`,
+ * `DrawWords`), the colours too (`Palette`, light and dark), and a box can
+ * be drawn muted, for a key this system doesn't register.
+ */
+
+import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
+
+/** The ELK instance's one method the drawer uses. */
+export interface Layouter {
+  layout(graph: ElkNode): Promise<ElkNode>;
+}
+
+/** The part of ELK's graph the drawer reads and writes. */
+export interface ElkNode {
+  id: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  children?: ElkNode[];
+  ports?: { id: string; layoutOptions?: Record<string, string> }[];
+  edges?: ElkEdge[];
+  layoutOptions?: Record<string, string>;
+}
+
+interface ElkEdge {
+  id: string;
+  sources: string[];
+  targets: string[];
+  sections?: {
+    startPoint: { x: number; y: number };
+    endPoint: { x: number; y: number };
+    bendPoints?: { x: number; y: number }[];
+  }[];
+}
+
+export type Moves = "press" | "release" | "time";
+
+/** A state of the unfolded workflow: the keys down. The first is rest. */
+export interface DrawState {
+  held: string[];
+  /** The circle's number as a larger picture writes it, for an excerpt
+   * of that picture; numbered by the layout where not given. */
+  number?: number;
+}
+
+/** One way out of a state. */
+export interface DrawTransition {
+  from: number;
+  on: Moves;
+  /** The key that moves, as `KeyNames` reads it. */
+  key: string;
+  /** Any key the state names no exit for. */
+  other: boolean;
+  /** The state it leads to; null for rest. */
+  to: number | null;
+  /** What it does, for comparing two transitions. */
+  sig: string;
+  /** What it does, in words (the box's second line). */
+  text: string;
+  /** What it does, one step per line, each after a bullet; where given,
+   * the box draws these lines in place of `text`. */
+  steps?: string[];
+  /** Drawn grey and dashed: the system doesn't register its key. */
+  muted: boolean;
+}
+
+export interface Graph {
+  states: DrawState[];
+  trans: DrawTransition[];
+}
+
+/** How keys read: a combination's modifiers and main key, and its name. */
+export interface KeyNames {
+  parts(key: string): { mods: string[]; main: string };
+  /** The modifiers in the order a name lists them. */
+  modOrder: string[];
+  /** The name of `mods` with `main` ("" for modifiers alone). */
+  name(mods: string[], main: string): string;
+  /** One key's label on its cap (a modifier or a main key); the name of
+   * the key alone where not given. */
+  cap?(key: string): string;
+}
+
+export interface DrawWords {
+  title: string;
+  corner: string;
+  press(name: string): string;
+  release(name: string): string;
+  /** A hold time that ran out, named by its whole combination ("⌃ Leertaste
+   * festhalten"; the user's choice of 2026-12-18 for "Zeit abgelaufen"). */
+  hold(name: string): string;
+  otherKey: string;
+  /** The label of the cap that stands for any other key; `otherKey`
+   * where not given. */
+  otherKeyCap?: string;
+  /** A line below the picture, outside the graph; none where empty. */
+  footer?: string;
+}
+
+export interface Palette {
+  background: string;
+  ink: string;
+  line: string;
+  circleFill: string;
+  circleStroke: string;
+  boxFill: string;
+  boxStroke: string;
+  corner: string;
+  mutedFill: string;
+  mutedInk: string;
+  /** A key's cap up, down, and held past its hold time, with its ink:
+   * the three fills must stay apart in brightness (`levelContrast`). */
+  capUp: string;
+  capUpInk: string;
+  capDown: string;
+  capDownInk: string;
+  capHeld: string;
+  capHeldInk: string;
+  /** A cap's edge, the drop of a key that is up, and the clock. */
+  capEdge: string;
+}
+
+/** The approved drawing's colours. */
+export const LIGHT: Palette = {
+  background: "white",
+  ink: "#1d2433",
+  line: "#5b6372",
+  circleFill: "#D6E6FF",
+  circleStroke: "#3D6FB6",
+  boxFill: "#FFF1C2",
+  boxStroke: "#C9A227",
+  corner: "#3b4456",
+  mutedFill: "#F1F2F4",
+  mutedInk: "#6b7280",
+  capUp: "#FBFBFB",
+  capUpInk: "#1E3A44",
+  capDown: "#8AA4AE",
+  capDownInk: "#0B1A1F",
+  capHeld: "#1E3A44",
+  capHeldInk: "#FBFBFB",
+  capEdge: "#1E3A44",
+};
+
+export const DARK: Palette = {
+  background: "#16181d",
+  ink: "#e6e8ec",
+  line: "#9aa3b2",
+  circleFill: "#1f3556",
+  circleStroke: "#7aa7e6",
+  boxFill: "#3a3218",
+  boxStroke: "#c9a227",
+  corner: "#b8bfcc",
+  mutedFill: "#24262b",
+  mutedInk: "#9095a0",
+  capUp: "#e6e8ec",
+  capUpInk: "#16181d",
+  capDown: "#7D8797",
+  capDownInk: "#0b0d10",
+  capHeld: "#101216",
+  capHeldInk: "#e6e8ec",
+  capEdge: "#b8bfcc",
+};
+
+/** Text widths: DejaVu Sans at 12 px, exact for known texts, else per character. */
+export interface Widths {
+  exact: Record<string, number>;
+  per: { normal: Record<string, number>; bold: Record<string, number> };
+}
+
+const FS = 12,
+  R0 = 18,
+  BALL = 5,
+  PAD = 6,
+  LINE = 16;
+const SYMBOLS = "⌃⇧↩⇥";
+
+const key = (v: unknown) => JSON.stringify(v);
+// Python's default string order (code points); the keys here are in the BMP
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+type Tuple = (string | number | boolean | Tuple)[];
+function cmpTuple(a: Tuple, b: Tuple): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const x = a[i],
+      y = b[i];
+    let c: number;
+    if (Array.isArray(x)) c = cmpTuple(x, y as Tuple);
+    else if (typeof x === "boolean") c = (x ? 1 : 0) - (y ? 1 : 0);
+    else if (typeof x === "number" && typeof y === "number") c = x - y;
+    else c = cmp(String(x), String(y));
+    if (c) return c;
+  }
+  return a.length - b.length;
+}
+const sortedTuples = (l: Tuple[]) => l.slice().sort(cmpTuple);
+
+interface Box extends DrawTransition {
+  id?: number;
+  event?: string;
+  caps?: Cap[];
+  clock?: boolean;
+  k?: number;
+  bw?: number;
+  bh?: number;
+}
+
+/** The states numbered by a walk from rest in the transitions' order. */
+function topo(g: Graph): number[] {
+  const succ = new Map<number, number[]>();
+  for (const t of g.trans) {
+    if (t.to !== null && t.to !== t.from) {
+      if (!succ.has(t.from)) succ.set(t.from, []);
+      succ.get(t.from)!.push(t.to);
+    }
+  }
+  const seen = new Set<number>(),
+    post: number[] = [];
+  const dfs = (u: number) => {
+    seen.add(u);
+    for (const v of (succ.get(u) || []).slice().reverse())
+      if (!seen.has(v)) dfs(v);
+    post.push(u);
+  };
+  dfs(0);
+  return post.reverse();
+}
+
+function physical(names: KeyNames, held: string[]): Set<string> {
+  const k = new Set<string>();
+  for (const c of held) {
+    const { mods, main } = names.parts(c);
+    mods.forEach((x) => k.add(x));
+    k.add(main);
+  }
+  return k;
+}
+
+function nameKeys(names: KeyNames, moved: Set<string>, whole: string): string {
+  const { mods, main } = names.parts(whole);
+  const all = new Set([...mods, main]);
+  if (moved.size === all.size && [...moved].every((x) => all.has(x)))
+    return names.name(mods, main);
+  return names.name(
+    names.modOrder.filter((c) => moved.has(c)),
+    moved.has(main) ? main : "",
+  );
+}
+
+export function moving(
+  names: KeyNames,
+  on: Moves,
+  t: string,
+  held: string[],
+): Set<string> {
+  const { mods, main } = names.parts(t);
+  if (on === "press") {
+    const k = physical(names, held);
+    return new Set([...mods, main].filter((x) => !k.has(x)));
+  }
+  // modifiers going up while their combination stays down
+  if (!held.includes(t)) return new Set([...mods, main].filter((x) => x));
+  const others = physical(
+    names,
+    held.filter((c) => c !== t),
+  );
+  return new Set([...physical(names, [t])].filter((x) => !others.has(x)));
+}
+
+/**
+ * A box's event in words. As the approved drawing does, a key names only
+ * what moves: the modifiers already down are left out. A hold time names
+ * its whole combination. Where leaving keys out would give two boxes of
+ * one circle the same words (⇧↩ while ⇧ is down beside ↩), `whole` names
+ * the whole combination.
+ */
+function eventOf(
+  names: KeyNames,
+  words: DrawWords,
+  b: DrawTransition,
+  held: string[],
+  whole = false,
+): string {
+  const { mods, main } = names.parts(b.key);
+  if (b.on === "time") return words.hold(names.name(mods, main));
+  if (b.other) return words.otherKey;
+  const name = whole
+    ? names.name(mods, main)
+    : nameKeys(names, moving(names, b.on, b.key, held), b.key);
+  return b.on === "press" ? words.press(name) : words.release(name);
+}
+
+/** Each box's event; where two different events of one circle would read
+ * alike, those name their whole keys. */
+function nameEvents(
+  names: KeyNames,
+  words: DrawWords,
+  boxes: Box[],
+  held: Map<number, string[]>,
+) {
+  for (const b of boxes) b.event = eventOf(names, words, b, held.get(b.from)!);
+  const alike = new Map<string, Box[]>();
+  for (const b of boxes) {
+    const at = key([b.from, b.event!]);
+    alike.set(at, [...(alike.get(at) ?? []), b]);
+  }
+  for (const group of alike.values()) {
+    const events = new Set(group.map((b) => key([b.on, b.key, b.other])));
+    if (events.size < 2) continue;
+    for (const b of group)
+      b.event = eventOf(names, words, b, held.get(b.from)!, true);
+  }
+}
+
+/**
+ * The combinations whose hold time ran out in each state: one a time
+ * transition led there with, kept while all its keys stay down.
+ */
+function longOf(graph: Graph, names: KeyNames): Map<number, string[]> {
+  const long = new Map<number, Set<string>>([[0, new Set()]]);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const t of graph.trans) {
+      const from = long.get(t.from);
+      if (!from || t.to === null) continue;
+      let next = [...from];
+      if (t.on === "time") next.push(t.key);
+      if (t.on === "release") {
+        const gone = moving(names, "release", t.key, graph.states[t.from].held);
+        next = next.filter((c) => !keysOf(names, [c]).some((k) => gone.has(k)));
+      }
+      const to = long.get(t.to) ?? new Set<string>();
+      for (const c of next)
+        if (!to.has(c)) {
+          to.add(c);
+          changed = true;
+        }
+      long.set(t.to, to);
+    }
+  }
+  return new Map([...long].map(([s, l]) => [s, [...l]]));
+}
+
+export interface Merged {
+  /** Each state with the combinations down and those of them whose hold
+   * time ran out (`long`). */
+  states: { id: number; held: string[]; long: string[]; number?: number }[];
+  boxes: Box[];
+}
+
+/** The graph numbered from rest, equal states merged, each box named. */
+export function mergedGraph(
+  graph: Graph,
+  names: KeyNames,
+  words: DrawWords,
+): Merged {
+  const order = topo(graph);
+  const ids = new Map(order.map((s, i) => [s, i]));
+  const longs = longOf(graph, names);
+  const allStates = order.map((s) => ({
+    id: ids.get(s)!,
+    held: graph.states[s].held.slice(),
+    long: longs.get(s) ?? [],
+    number: graph.states[s].number,
+  }));
+  const allBoxes: Box[] = graph.trans
+    .filter((t) => ids.has(t.from))
+    .map((t) => ({
+      ...t,
+      from: ids.get(t.from)!,
+      to: t.to === null ? null : ids.get(t.to)!,
+    }));
+  const states = allStates.map((s) => s.id);
+  const out = new Map<number, Box[]>(states.map((s) => [s, []]));
+  for (const b of allBoxes) out.get(b.from)!.push(b);
+  // States numbered by a larger picture stay apart.
+  let block = new Map(allStates.map((s) => [s.id, s.number ?? -1]));
+  for (;;) {
+    const sigs = new Map<string, number>(),
+      nb = new Map<number, number>();
+    for (const s of states) {
+      const sig = key([
+        block.get(s)!,
+        sortedTuples(
+          out
+            .get(s)!
+            .map((b) => [
+              b.on,
+              b.key,
+              b.other,
+              b.sig,
+              b.muted,
+              b.to === null ? -1 : block.get(b.to)!,
+            ]),
+        ),
+      ]);
+      if (!sigs.has(sig)) sigs.set(sig, sigs.size);
+      nb.set(s, sigs.get(sig)!);
+    }
+    if (sigs.size === new Set(block.values()).size) break;
+    block = nb;
+  }
+  const rep = new Map<number, number>();
+  for (const s of states)
+    if (!rep.has(block.get(s)!)) rep.set(block.get(s)!, s);
+  const keep = allStates.filter((s) => rep.get(block.get(s.id)!) === s.id);
+  const boxes = allBoxes
+    .filter((b) => rep.get(block.get(b.from)!) === b.from)
+    .map((b) => ({
+      ...b,
+      to: b.to === null ? null : rep.get(block.get(b.to)!)!,
+    }));
+  const held = new Map(keep.map((s) => [s.id, s.held]));
+  nameEvents(names, words, boxes, held);
+  return { states: keep, boxes };
+}
+
+function dejavu(widths: Widths, s: string, bold: boolean): number {
+  const k = (bold ? "bold|" : "normal|") + s;
+  if (k in widths.exact) return widths.exact[k];
+  const per = widths.per[bold ? "bold" : "normal"];
+  let w = 0;
+  for (const c of s) w += per[c] !== undefined ? per[c] : 0.75 * FS;
+  return w;
+}
+function tw(s: string, bold: boolean): number {
+  let w = 0;
+  for (const c of s) {
+    if ("il.,:;'| ".includes(c)) w += 0.33;
+    else if ("mwMW".includes(c)) w += 0.9;
+    else if (
+      (c.toUpperCase() === c && c.toLowerCase() !== c) ||
+      "⌃⇧↩⇥".includes(c)
+    )
+      w += 0.75;
+    else w += 0.6;
+  }
+  return w * FS * (bold ? 1.07 : 1.0);
+}
+function fits(widths: Widths, s: string, bold: boolean): number {
+  let sym = 0;
+  for (const c of s) if (SYMBOLS.includes(c)) sym += 0.25 * FS;
+  return Math.max(dejavu(widths, s, bold), tw(s, bold)) + sym;
+}
+
+function orderStates(g: Merged, startOrder: string[]) {
+  const out = new Map<number, Box[]>(g.states.map((s) => [s.id, []]));
+  for (const b of g.boxes) out.get(b.from)!.push(b);
+  const k = (b: Box): Tuple => [
+    startOrder.includes(b.key) ? startOrder.indexOf(b.key) : 9,
+    b.on !== "time",
+    b.on !== "release",
+    b.key,
+  ];
+  for (const [, l] of out) l.sort((a, b) => cmpTuple(k(a), k(b)));
+  const seen = new Set<number>(),
+    order: number[] = [];
+  const dfs = (u: number) => {
+    seen.add(u);
+    order.push(u);
+    for (const b of out.get(u)!)
+      if (b.to !== null && !seen.has(b.to)) dfs(b.to);
+  };
+  dfs(0);
+  return { order, out };
+}
+
+/** The bullet before each step of a box drawn line by line. */
+export const BULLET = "• ";
+
+/** The lines under a box's event: its steps after bullets, else its text
+ * on one line, else none. */
+function lowerLines(b: DrawTransition): string[] {
+  if (b.steps?.length) return b.steps.map((s) => BULLET + s);
+  return b.text ? [b.text] : [];
+}
+
+/** How a box names its event: in words, or as keycaps (`caps.ts`). */
+export type KeyLook = "words" | "caps";
+
+function elkGraph(
+  g: Merged,
+  startOrder: string[],
+  widths: Widths,
+  look: KeyLook = "words",
+  names?: KeyNames,
+  words?: DrawWords,
+) {
+  const stateOf = new Map(g.states.map((s) => [s.id, s]));
+  const { order, out } = orderStates(g, startOrder);
+  const inc = new Map<number, Box[]>(order.map((s) => [s, []]));
+  const nodes: ElkNode[] = [],
+    edges: ElkEdge[] = [],
+    boxes: Box[] = [];
+  for (const sid of order)
+    for (const b of out.get(sid)!) {
+      boxes.push(b);
+      if (b.to !== null) inc.get(b.to)!.push(b);
+    }
+  let r = 0;
+  for (const sid of order)
+    r = Math.max(
+      r,
+      Math.max(
+        R0,
+        5 * (Math.max(out.get(sid)!.length, inc.get(sid)!.length) + 1),
+      ),
+    );
+  for (const sid of order) {
+    const ports = out
+      .get(sid)!
+      .map((_, i) => ({
+        id: `s${sid}o${i}`,
+        layoutOptions: { "elk.port.side": "EAST" },
+      }))
+      .concat(
+        inc.get(sid)!.map((_, i) => ({
+          id: `s${sid}i${i}`,
+          layoutOptions: { "elk.port.side": "WEST" },
+        })),
+      );
+    nodes.push({
+      id: `s${sid}`,
+      width: 2 * r,
+      height: 2 * r,
+      ports,
+      layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
+    });
+  }
+  boxes.forEach((b, k) => {
+    b.k = k;
+    const lines = lowerLines(b);
+    let head = fits(widths, b.event!, true),
+      headH = LINE + 8;
+    if (look === "caps") {
+      const st = stateOf.get(b.from)!;
+      const moves =
+        b.on === "time" || b.other
+          ? new Set<string>()
+          : moving(names!, b.on, b.key, st.held);
+      b.caps = capsOf(names!, words!, b, st.held, st.long, moves);
+      b.clock = b.on === "time";
+      head = capsWidth(fits, widths, b.caps, b.clock);
+      headH = CAP_ROW;
+    }
+    const w =
+      Math.max(head, ...lines.map((l) => fits(widths, l, false))) + 2 * PAD + 2;
+    const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
+    b.bw = w;
+    b.bh = h;
+    const ball = b.to === null;
+    const ports = [
+      { id: `b${k}i`, layoutOptions: { "elk.port.side": "WEST" } },
+    ];
+    if (!ball)
+      ports.push({ id: `b${k}o`, layoutOptions: { "elk.port.side": "EAST" } });
+    nodes.push({
+      id: `b${k}`,
+      width: w + (ball ? 2 * BALL + 8 : 0),
+      height: h,
+      ports,
+      layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
+    });
+  });
+  const oi = new Map<number, number>(),
+    ii = new Map<number, number>();
+  for (const b of boxes) {
+    const s = b.from,
+      o = oi.get(s) || 0;
+    edges.push({
+      id: `e${b.k}a`,
+      sources: [`s${s}o${o}`],
+      targets: [`b${b.k}i`],
+    });
+    oi.set(s, o + 1);
+    if (b.to !== null) {
+      const t = b.to,
+        i = ii.get(t) || 0;
+      edges.push({
+        id: `e${b.k}b`,
+        sources: [`b${b.k}o`],
+        targets: [`s${t}i${i}`],
+      });
+      ii.set(t, i + 1);
+    }
+  }
+  const graph: ElkNode = {
+    id: "root",
+    layoutOptions: {
+      "elk.algorithm": "layered",
+      "elk.direction": "RIGHT",
+      "elk.edgeRouting": "ORTHOGONAL",
+      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+      "elk.layered.crossingMinimization.forceNodeModelOrder": "false",
+      "elk.spacing.nodeNode": "14",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "34",
+      "elk.spacing.edgeEdge": "10",
+      "elk.layered.spacing.edgeEdgeBetweenLayers": "16",
+      "elk.spacing.edgeNode": "12",
+      "elk.layered.spacing.edgeNodeBetweenLayers": "24",
+      "elk.spacing.portPort": "10",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+      "elk.layered.mergeEdges": "false",
+    },
+    children: nodes,
+    edges,
+  };
+  columns(graph);
+  return { graph, boxes };
+}
+
+/**
+ * The start circles in one column, as in the approved picture: each node
+ * gets the column of its longest way from rest, counted without the
+ * takeovers (a box of a start circle that leads to another start circle),
+ * and ELK lays the columns out in that order. A graph whose ways from rest
+ * run in a circle has no longest way and is laid out without columns.
+ */
+function columns(graph: ElkNode) {
+  const nodeOf = (port: string) =>
+    port[0] === "s" ? port.split("o")[0].split("i")[0] : port.slice(0, -1);
+  const succ = new Map<string, string[]>();
+  const into = new Set<string>();
+  for (const e of graph.edges!) {
+    const u = nodeOf(e.sources[0]),
+      v = nodeOf(e.targets[0]);
+    succ.set(u, [...(succ.get(u) ?? []), v]);
+    into.add(v);
+  }
+  const rest = graph.children!.find(
+    (n) => n.id.startsWith("s") && !into.has(n.id),
+  )?.id;
+  if (rest === undefined) return;
+  const after = (u: string) => succ.get(u) ?? [];
+  const starts = new Set(after(rest).flatMap(after));
+  const takeover = new Set<string>();
+  for (const c of starts)
+    for (const box of after(c))
+      for (const t of after(box))
+        if (starts.has(t)) takeover.add(`${box}>${t}`);
+  const depth = new Map([[rest, 0]]);
+  let changed = true,
+    rounds = 0;
+  while (changed) {
+    if (rounds++ > graph.children!.length) return;
+    changed = false;
+    for (const [u, vs] of succ)
+      for (const v of vs) {
+        const du = depth.get(u);
+        if (du === undefined || takeover.has(`${u}>${v}`)) continue;
+        if ((depth.get(v) ?? -1) < du + 1) {
+          depth.set(v, du + 1);
+          changed = true;
+        }
+      }
+  }
+  if (graph.children!.some((n) => !depth.has(n.id))) return;
+  for (const n of graph.children!)
+    n.layoutOptions = {
+      ...n.layoutOptions,
+      "elk.partitioning.partition": String(depth.get(n.id)),
+    };
+  graph.layoutOptions!["elk.partitioning.activate"] = "true";
+}
+
+/** Python's format(x, ".1f"): correctly rounded, exact ties to even. */
+export function f1(x: number, d = 1): string {
+  const long = x.toFixed(20);
+  const dot = long.indexOf(".");
+  const tail = long.slice(dot + 1 + d);
+  if (/^50*$/.test(tail)) {
+    // an exact tie: JavaScript takes the larger, Python the even one
+    const m = Math.pow(10, d),
+      lo = Math.floor(x * m);
+    return ((lo % 2 === 0 ? lo : lo + 1) / m).toFixed(d);
+  }
+  return x.toFixed(d);
+}
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const M = 24,
+  TOP = 56,
+  /** Room for the footer's line. */
+  FOOT = 34;
+const FONT = "Helvetica Neue, Arial, DejaVu Sans, sans-serif";
+const JUMP = 5,
+  NEAR = 2 * JUMP + 6,
+  CLEAR = 8,
+  CLEAR_ARROW = 17;
+
+/** A box as the list beside the picture reads it. */
+export interface DrawnBox {
+  from: number;
+  event: string;
+  text: string;
+  /** Its steps, one per line, where the box draws them so. */
+  steps: string[];
+  /** Its keycaps, where the box draws its event so. */
+  caps: Cap[];
+  /** The circle it leads to; null for rest. */
+  to: number | null;
+  muted: boolean;
+}
+
+export interface Drawn {
+  svg: string;
+  width: number;
+  height: number;
+  /** The circles' numbers as the picture writes them, rest first. */
+  circles: number[];
+  /** Every box, by the circle it leaves, in the picture's numbers. */
+  boxes: DrawnBox[];
+  /** What didn't fit the drawing's rules (none for a good picture). */
+  problems: string[];
+}
+
+function render(
+  boxesList: Box[],
+  L: ElkNode,
+  words: DrawWords,
+  palette: Palette,
+  widths: Widths,
+  given: Map<number, number>,
+) {
+  const T = (
+    x: number,
+    y: number,
+    s: string,
+    size = FS,
+    weight = "normal",
+    anchor = "start",
+    fill = palette.ink,
+  ) =>
+    `<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${esc(s)}</text>`;
+  const boxes = new Map(boxesList.map((b) => [b.k!, b]));
+  const children = L.children!;
+  const nodes = new Map(children.map((n) => [n.id, n]));
+  const st = children
+    .filter((n) => n.id.startsWith("s"))
+    .slice()
+    .sort((a, b) => a.x! + a.width! / 2 - (b.x! + b.width! / 2));
+  const col = new Map<string, number>();
+  let c = 0,
+    last: number | null = null;
+  for (const n of st) {
+    const centre = n.x! + n.width! / 2;
+    if (last !== null && centre - last > 60) c++;
+    col.set(n.id, c);
+    last = centre;
+  }
+  st.sort((a, b) => col.get(a.id)! - col.get(b.id)! || a.y! - b.y!);
+  const num = new Map(
+    st.map((n, i) => {
+      const id = Number(n.id.slice(1));
+      return [id, given.get(id) ?? i];
+    }),
+  );
+  const ox = M,
+    oy = TOP;
+  const parts: string[] = [],
+    lines: { id: string; pts: [number, number][] }[] = [],
+    problems: string[] = [];
+  for (const e of L.edges!) {
+    const sec = e.sections![0];
+    const pts: [number, number][] = [
+      [sec.startPoint.x, sec.startPoint.y],
+      ...(sec.bendPoints || []).map((p): [number, number] => [p.x, p.y]),
+      [sec.endPoint.x, sec.endPoint.y],
+    ];
+    const src = e.sources[0],
+      tgt = e.targets[0];
+    for (const [end, pid] of [
+      [0, src],
+      [pts.length - 1, tgt],
+    ] as [number, string][]) {
+      if (pid.startsWith("s")) {
+        const nid = pid.split("o")[0].split("i")[0];
+        const n = nodes.get(nid)!;
+        const r = n.width! / 2,
+          cx = n.x! + r,
+          cy = n.y! + r;
+        const [x, y] = pts[end];
+        const dy = y - cy;
+        if (!(Math.abs(dy) < r * 0.9)) problems.push("port");
+        const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
+        pts[end] = [end === 0 ? cx + dx : cx - dx, y];
+        void x;
+      }
+    }
+    lines.push({
+      id: e.id,
+      pts: pts.map(([x, y]): [number, number] => [x + ox, y + oy]),
+    });
+  }
+  const segments = (LN: { pts: [number, number][] }) =>
+    LN.pts
+      .slice(0, -1)
+      .map((a, i): [[number, number], [number, number]] => [a, LN.pts[i + 1]])
+      .filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]);
+  const jumps = new Map<string, number[]>();
+  lines.forEach((A, i) => {
+    for (let k = 0; k < A.pts.length - 1; k++) {
+      const a = A.pts[k],
+        b = A.pts[k + 1];
+      if (a[1] !== b[1] || a[0] === b[0]) continue;
+      lines.forEach((B, j) => {
+        if (i === j) return;
+        for (const [cc, d] of segments(B)) {
+          if (
+            cc[0] === d[0] &&
+            Math.min(a[0], b[0]) < cc[0] &&
+            cc[0] < Math.max(a[0], b[0]) &&
+            Math.min(cc[1], d[1]) < a[1] &&
+            a[1] < Math.max(cc[1], d[1])
+          ) {
+            const kk = i + "," + k;
+            if (!jumps.has(kk)) jumps.set(kk, []);
+            jumps.get(kk)!.push(cc[0]);
+          }
+        }
+      });
+    }
+  });
+  const arcsOf = (
+    a: [number, number],
+    b: [number, number],
+    xs: number[],
+    lastSeg: boolean,
+  ) => {
+    xs = [...new Set(xs)].sort((p, q) => p - q);
+    if (b[0] < a[0]) xs.reverse();
+    const groups = [[xs[0]]];
+    for (const x of xs.slice(1)) {
+      const g = groups[groups.length - 1];
+      if (Math.abs(x - g[g.length - 1]) < NEAR) g.push(x);
+      else groups.push([x]);
+    }
+    return groups.map((g) => {
+      const sgn = b[0] > a[0] ? 1 : -1;
+      const x0 = g[0] - sgn * JUMP,
+        x1 = g[g.length - 1] + sgn * JUMP;
+      if (
+        !(
+          Math.abs(x0 - a[0]) >= CLEAR &&
+          Math.abs(x1 - b[0]) >= (lastSeg ? CLEAR_ARROW : CLEAR)
+        )
+      )
+        problems.push("jump");
+      return [x0, x1];
+    });
+  };
+  lines.forEach((LN, i) => {
+    const p = LN.pts;
+    const d = [`M${f1(p[0][0])},${f1(p[0][1])}`];
+    for (let k = 0; k < p.length - 1; k++) {
+      const a = p[k],
+        b = p[k + 1];
+      const kk = i + "," + k;
+      if (jumps.has(kk)) {
+        for (const [x0, x1] of arcsOf(
+          a,
+          b,
+          jumps.get(kk)!,
+          k === p.length - 2,
+        )) {
+          const rx = Math.abs(x1 - x0) / 2;
+          d.push(`L${f1(x0)},${f1(a[1])}`);
+          d.push(
+            `A${f1(rx)},${JUMP} 0 0 ${x1 > x0 ? 1 : 0} ${f1(x1)},${f1(a[1])}`,
+          );
+        }
+      }
+      d.push(`L${f1(b[0])},${f1(b[1])}`);
+    }
+    parts.push(
+      `<path d="${d.join(" ")}" fill="none" stroke="${palette.line}" stroke-width="1.2" marker-end="url(#a)"/>`,
+    );
+  });
+  for (const [nid, n] of nodes) {
+    const x = n.x! + ox,
+      y = n.y! + oy;
+    if (nid.startsWith("s")) {
+      const r = n.width! / 2;
+      parts.push(
+        `<circle cx="${f1(x + r)}" cy="${f1(y + r)}" r="${f1(r)}" fill="${palette.circleFill}" stroke="${palette.circleStroke}" stroke-width="1.5"/>`,
+      );
+      parts.push(
+        T(
+          x + r,
+          y + r + 5.5,
+          String(num.get(Number(nid.slice(1)))),
+          16,
+          "normal",
+          "middle",
+        ),
+      );
+    } else {
+      const b = boxes.get(Number(nid.slice(1)))!;
+      const w = b.bw!,
+        h = b.bh!;
+      const fill = b.muted ? palette.mutedFill : palette.boxFill;
+      const ink = b.muted ? palette.mutedInk : palette.ink;
+      const dash = b.muted ? ` stroke-dasharray="4 3"` : "";
+      const stroke = b.muted ? palette.mutedInk : palette.boxStroke;
+      parts.push(
+        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+      );
+      if (b.caps)
+        parts.push(
+          ...drawCaps(
+            fits,
+            widths,
+            b.caps,
+            !!b.clock,
+            x + PAD,
+            y,
+            palette,
+            b.muted,
+            (v) => f1(v),
+            esc,
+          ),
+        );
+      else
+        parts.push(
+          T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink),
+        );
+      const lines = lowerLines(b);
+      if (lines.length) {
+        const hl = y + (b.caps ? CAP_ROW : LINE + 8);
+        parts.push(
+          `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+        );
+        lines.forEach((line, i) =>
+          parts.push(
+            T(x + PAD, hl + (i + 1) * LINE, line, FS, "normal", "start", ink),
+          ),
+        );
+      }
+      if (b.to === null) {
+        const cy = y + h / 2;
+        parts.push(
+          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${palette.line}" stroke-width="1.2"/>`,
+        );
+        parts.push(
+          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${palette.ink}"/>`,
+        );
+      }
+    }
+  }
+  const W = L.width! + 2 * M,
+    H = L.height! + TOP + M + (words.footer ? FOOT : 0);
+  const head = [
+    T(M, 32, words.title, 18, "bold"),
+    T(W - M, 32, words.corner, 12, "normal", "end", palette.corner),
+  ];
+  if (words.footer)
+    head.push(T(M, H - M, words.footer, 12, "normal", "start", palette.corner));
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
+    `font-family="${FONT}">\n` +
+    `<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">` +
+    `<path d="M0,0 L10,5 L0,10 z" fill="${palette.line}"/></marker></defs>\n` +
+    `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
+    head.concat(parts).join("\n") +
+    "\n</svg>\n";
+  return { svg, W, H, num, problems };
+}
+
+export interface DrawInput {
+  graph: Graph;
+  names: KeyNames;
+  words: DrawWords;
+  widths: Widths;
+  /** The keys whose boxes go first out of a circle, in this order. */
+  startOrder: string[];
+  palette?: Palette;
+  /** A box's event in words (the approved drawing's) or as keycaps. */
+  keys?: KeyLook;
+}
+
+/** The picture of `graph`. */
+export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
+  const merged = mergedGraph(input.graph, input.names, input.words);
+  const { graph, boxes } = elkGraph(
+    merged,
+    input.startOrder,
+    input.widths,
+    input.keys,
+    input.names,
+    input.words,
+  );
+  const L = await elk.layout(graph);
+  const given = new Map(
+    merged.states.flatMap((s) =>
+      s.number === undefined ? [] : [[s.id, s.number] as [number, number]],
+    ),
+  );
+  const r = render(
+    boxes,
+    L,
+    input.words,
+    input.palette ?? LIGHT,
+    input.widths,
+    given,
+  );
+  const numbered = (s: number) => r.num.get(s)!;
+  return {
+    svg: r.svg,
+    width: Number(f1(r.W, 0)),
+    height: Number(f1(r.H, 0)),
+    problems: r.problems,
+    circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
+    boxes: boxes
+      .map((b) => ({
+        from: numbered(b.from),
+        event: b.event!,
+        text: b.text,
+        steps: b.steps ?? [],
+        caps: b.caps ?? [],
+        to: b.to === null ? null : numbered(b.to),
+        muted: b.muted,
+      }))
+      .sort((a, b) => a.from - b.from),
+  };
+}

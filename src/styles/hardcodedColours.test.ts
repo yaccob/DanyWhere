@@ -60,6 +60,21 @@ const ALLOWED: Allowed[] = [
     }),
   ),
   ...[
+    ...["#1d2433", "#5b6372", "#D6E6FF", "#3D6FB6", "#FFF1C2", "#C9A227"],
+    ...["#3b4456", "#F1F2F4", "#6b7280", "#16181d", "#e6e8ec", "#9aa3b2"],
+    ...["#1f3556", "#7aa7e6", "#3a3218", "#c9a227", "#b8bfcc", "#24262b"],
+    ...["#9095a0", "#FBFBFB", "#1E3A44", "#8AA4AE", "#0B1A1F", "#7D8797"],
+    ...["#0b0d10", "#101216"],
+  ].map((colour) => ({
+    file: "lib/workflowDiagram/draw.ts",
+    colour,
+    why:
+      "the workflow diagram's colours, written into its SVG as text: the" +
+      " light ones are the approved drawing's, held byte for byte by a test," +
+      " the dark ones their counterparts, the keycaps' three levels kept" +
+      " apart in brightness (caps.test.ts)",
+  })),
+  ...[
     "overlay/RecordingOverlay.css",
     "components/onboarding/screens/tryit.css",
   ].map((file) => ({

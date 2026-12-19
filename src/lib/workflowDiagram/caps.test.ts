@@ -1,0 +1,154 @@
+// A box names its event with keycaps: every key down before it and the
+// key it presses, light when up, dark when down, darker when held past
+// its hold time; the levels stay apart without colour vision.
+// Run with: bun src/lib/workflowDiagram/caps.test.ts
+import assert from "node:assert/strict";
+import ELK from "elkjs/lib/elk.bundled.js";
+import { levelContrast, luminance } from "./caps";
+import {
+  DARK,
+  draw,
+  LIGHT,
+  type DrawInput,
+  type DrawnBox,
+  type Graph,
+  type KeyNames,
+} from "./draw";
+import widths from "./widths.json";
+import { DRAWING_KEYS, DRAWING_WORDS } from "./testdata/drawingModel";
+
+const t = (
+  from: number,
+  on: "press" | "release" | "time",
+  key: string,
+  to: number | null,
+  sig: string,
+  other = false,
+) => ({ from, on, key, other, to, sig, text: "", muted: false });
+
+// ⌃ Leertaste starts; held long it is a hold; ⇥ beside it is an
+// instruction, from which either combination may go up first.
+const graph: Graph = {
+  states: [
+    { held: [] },
+    { held: ["⌃ Leertaste"] },
+    { held: ["⌃ Leertaste"] },
+    { held: ["⌃ Leertaste", "⌃⇥"] },
+    { held: ["⌃⇥"] },
+  ],
+  trans: [
+    t(0, "press", "⌃ Leertaste", 1, "start"),
+    t(1, "time", "⌃ Leertaste", 2, "hold"),
+    t(1, "press", "⌃⇥", 3, "instruct"),
+    t(1, "release", "⌃ Leertaste", null, "tapped"),
+    t(2, "release", "⌃ Leertaste", null, "held"),
+    t(2, "press", "x", null, "other", true),
+    t(3, "release", "⌃⇥", 1, "back"),
+    t(3, "release", "⌃ Leertaste", 4, "tab alone"),
+    t(4, "release", "⌃⇥", null, "end"),
+  ],
+};
+
+const input = (over: Partial<DrawInput> = {}): DrawInput => ({
+  graph,
+  names: DRAWING_KEYS,
+  words: { ...DRAWING_WORDS, otherKeyCap: "…" },
+  widths,
+  startOrder: ["⌃ Leertaste"],
+  keys: "caps",
+  ...over,
+});
+
+const drawn = await draw(input(), new ELK());
+assert.deepEqual(drawn.problems, []);
+
+// The boxes in the drawer's order are those of `graph.trans` merged and
+// renumbered; find each by its event and the circle it leaves.
+const byEvent = (event: string, from?: number) => {
+  const found = drawn.boxes.filter(
+    (b) => b.event === event && (from === undefined || b.from === from),
+  );
+  assert.equal(found.length, 1, `one box "${event}" from ${from}`);
+  return found[0].caps
+    .map((c) => `${c.label}:${c.level}${c.moved ? "*" : ""}`)
+    .join(" ");
+};
+
+// From rest both keys go down, both moved.
+assert.equal(byEvent("⌃ Leertaste drücken"), "⌃:down* Leertaste:down*");
+// The hold time: both keys darker, no key moved, and a clock beside them.
+assert.equal(byEvent("⌃ Leertaste festhalten"), "⌃:held Leertaste:held");
+assert.equal((drawn.svg.match(/data-clock="1"/g) ?? []).length, 1);
+// ⇥ beside ⌃ Leertaste: ⌃ was down already, ⇥ goes down.
+assert.equal(byEvent("⇥ drücken"), "⌃:down Leertaste:down ⇥:down*");
+
+// A partial release is two branches: in each only the released key is up.
+const fromBoth = drawn.boxes.find((b) => b.event === "⇥ drücken")!.to!;
+assert.equal(byEvent("⇥ loslassen", fromBoth), "⌃:down Leertaste:down ⇥:up*");
+assert.equal(
+  byEvent("Leertaste loslassen", fromBoth),
+  "⌃:down Leertaste:up* ⇥:down",
+);
+
+// Held long, the keys stay darker in what follows: another key beside
+// them, and their release.
+const long = drawn.boxes.find((b) => b.event === "⌃ Leertaste festhalten")!.to!;
+assert.equal(
+  byEvent("andere Taste drücken", long),
+  "⌃:held Leertaste:held …:down*",
+);
+assert.equal(byEvent("⌃ Leertaste loslassen", long), "⌃:up* Leertaste:up*");
+
+// Each cap is in the picture with its level, the moved ones marked.
+const levels = (svg: string) =>
+  [...svg.matchAll(/data-cap="(up|down|held)"/g)].map((m) => m[1]);
+const all = drawn.boxes.flatMap((b) => b.caps);
+assert.equal(levels(drawn.svg).length, all.length);
+assert.equal(
+  (drawn.svg.match(/data-moved="1"/g) ?? []).length,
+  all.filter((c) => c.moved).length,
+);
+// the picture draws the boxes in its own order; compare as multisets
+assert.deepEqual(levels(drawn.svg).sort(), all.map((c) => c.level).sort());
+
+// The caps are named as the system names keys: Windows in English.
+const windows: KeyNames = {
+  ...DRAWING_KEYS,
+  cap: (k) =>
+    ({ "⌃": "Ctrl", "⇧": "Shift", Leertaste: "Space", "⇥": "Tab" })[k] ?? k,
+};
+const pc = await draw(input({ names: windows }), new ELK());
+assert.ok(pc.svg.includes(">Ctrl</text>"));
+assert.ok(pc.svg.includes(">Space</text>"));
+assert.ok(pc.svg.includes(">Tab</text>"));
+assert.ok(!pc.svg.includes(">⌃</text>"));
+// A cap is as wide as its label: "Ctrl" and "Tab" are wider than ⌃ and ⇥.
+const capWidth = (svg: string, label: string) => {
+  const m = new RegExp(
+    `data-cap="[^"]*"[^>]* width="([^"]*)"[^>]*/>\\s*<text [^>]*>${label}</text>`,
+  ).exec(svg);
+  assert.ok(m, `a cap "${label}"`);
+  return Number(m[1]);
+};
+assert.ok(capWidth(pc.svg, "Ctrl") > capWidth(drawn.svg, "⌃"));
+assert.ok(capWidth(pc.svg, "Tab") > capWidth(drawn.svg, "⇥"));
+
+// Without colour vision: the three fills differ in brightness by a
+// contrast of 2.5 at least between neighbours, up lightest and held
+// darkest in either theme, and each ink reads on its fill (4.5).
+for (const palette of [LIGHT, DARK]) {
+  const c = levelContrast(palette);
+  assert.ok(c.between >= 2.5, `levels apart: ${c.between.toFixed(2)}`);
+  assert.ok(c.ink >= 4.5, `ink on fill: ${c.ink.toFixed(2)}`);
+  assert.ok(luminance(palette.capUp) > luminance(palette.capDown));
+  assert.ok(luminance(palette.capDown) > luminance(palette.capHeld));
+}
+
+// In words, as before: no caps.
+const inWords = await draw(input({ keys: undefined }), new ELK());
+assert.ok(!inWords.svg.includes("data-cap"));
+assert.ok(inWords.boxes.every((b) => b.caps.length === 0));
+
+console.log("workflow drawer, keycaps: ok");
+// ELK's bundled worker keeps the process open.
+process.exit(0);
