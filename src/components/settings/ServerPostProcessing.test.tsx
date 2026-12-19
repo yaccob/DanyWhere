@@ -700,6 +700,51 @@ describe("Post-Processing on the Server: what the group says", () => {
 // page says nothing else of a server. With an address stored and the switch
 // off it doesn't: the page says "Off. This computer transcribes." right
 // above.
+describe("Post-Processing on the Server: handing on held back without encryption", () => {
+  // Handing on sends the profile's API key through the server: chosen over
+  // wss:// or https://, it is off once the same server's address has no
+  // encryption, and the group says why and what brings it back
+  // (`danywhere_core::server_post_process_choice::forward_held_back`).
+  const HELD_BACK =
+    "Handing on to the provider set in the profile is off: it was chosen over an encrypted connection, and the server's address has none now, so the profile's API key would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.";
+  const HELD_BACK_DE =
+    "Die Weitergabe an den im Profil eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, der API-Schlüssel des Profils ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.";
+
+  test("the group says why handing on is off, after what the server offers", async () => {
+    mockCommand("getForwardHeldBack", async () => true);
+    await renderGroup(connected([GEMMA], ["openai"]));
+    expect(theLine()).toBe(
+      `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")} ${HELD_BACK}`,
+    );
+    expect(callsOf("getForwardHeldBack").length > 0).toBe(true);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a session too", async () => {
+    mockCommand("getForwardHeldBack", async () => true);
+    await renderGroup(state("unreachable"));
+    expect(theLine()).toBe(`${NO_SESSION} ${HELD_BACK}`);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getForwardHeldBack", async () => true);
+    await renderGroup(state("unreachable"));
+    expect(theLine("Nachbearbeitet von")?.endsWith(HELD_BACK_DE)).toBe(true);
+  });
+
+  test("nothing of it where it isn't held back", async () => {
+    await renderGroup(connected([GEMMA], ["openai"]));
+    expect(theLine()?.includes("encrypted")).toBe(false);
+  });
+
+  test("nothing of it without a server in use", async () => {
+    mockCommand("getForwardHeldBack", async () => true);
+    await renderGroup(connected([GEMMA], ["openai"]), {}, "off");
+    expect(visibleText().includes("encrypted")).toBe(false);
+  });
+});
+
 describe("Post-Processing on the Server: without a server in use", () => {
   test("with no address stored, both choices are locked and read what holds, and the group says that no server is set", async () => {
     await renderGroup(state("off"), {}, "none");

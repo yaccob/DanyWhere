@@ -110,6 +110,18 @@ pub fn get_server_text_hands(app: AppHandle) -> Option<danywhere_core::words_go:
     danywhere_core::words_go::server_post_processing(&crate::dictation_place::settings_now(&app))
 }
 
+/// DanyWhere: whether handing on to the profile's provider, chosen on the
+/// server in use over an encrypted connection, is off since the server's
+/// address has none (`danywhere_core::server_post_process_choice::forward_held_back`),
+/// for the page Server's group to say why.
+#[tauri::command]
+#[specta::specta]
+pub fn get_forward_held_back(app: AppHandle) -> bool {
+    danywhere_core::server_post_process_choice::forward_held_back(
+        &crate::dictation_place::settings_now(&app),
+    )
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {

@@ -243,6 +243,21 @@ impl ServerRecognition {
     pub fn takes(&self, catalog_id: Option<&str>) -> bool {
         catalog_id.is_some_and(|model| offers_whole(self.link.as_ref(), model))
     }
+
+    /// Whether the server, once it holds the catalog's model `catalog_id`,
+    /// wants it told the language although it finds it itself: it takes
+    /// the model now ([`takes`](Self::takes)) and its map marks it
+    /// (`speech_model_map::MapModel::needs_language`), which is what its
+    /// load then says (`recognition::Loaded::needs_language`). Cheap.
+    pub fn needs_language(&self, catalog_id: Option<&str>) -> bool {
+        let Some(catalog_id) = catalog_id.filter(|_| self.takes(catalog_id)) else {
+            return false;
+        };
+        self.link.speech_map().is_some_and(|map| {
+            map.model_of(catalog_id)
+                .is_some_and(|model| model.whole && model.needs_language)
+        })
+    }
 }
 
 /// The server the settings want used: its address and the app's access key,
@@ -490,6 +505,7 @@ fn begin_in_server(
 pub mod testing {
     use super::{ServerDown, ServerLink};
     use crate::server_protocol::OfferedModel;
+    use crate::speech_model_map::SpeechModelMap;
     use std::sync::{Arc, Mutex, PoisonError};
 
     #[derive(Default)]
@@ -502,6 +518,9 @@ pub mod testing {
         down: Option<ServerDown>,
         /// Why the server refused the last piece while a session is open.
         piece_refused: Option<ServerDown>,
+        /// The server's map of its models (a Sharplight server's), told
+        /// while a session is open.
+        map: Option<Arc<SpeechModelMap>>,
     }
 
     /// A link to a server that a test sets, opens, changes and loses. As it
@@ -522,6 +541,12 @@ pub mod testing {
             known.wanted = true;
             known.offer = Some(models);
             known.down = None;
+        }
+
+        /// The server's map of its models is `map`
+        /// ([`ServerLink::speech_map`]), told while a session is open.
+        pub fn with_map(&self, map: SpeechModelMap) {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).map = Some(Arc::new(map));
         }
 
         /// No session is open (any more); the server stays set.
@@ -581,6 +606,11 @@ pub mod testing {
         fn refused_piece(&self) -> Option<ServerDown> {
             let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
             known.offer.as_ref().and(known.piece_refused)
+        }
+
+        fn speech_map(&self) -> Option<Arc<SpeechModelMap>> {
+            let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            known.offer.as_ref().and(known.map.clone())
         }
     }
 

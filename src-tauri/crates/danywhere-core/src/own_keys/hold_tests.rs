@@ -97,6 +97,9 @@ impl HandyKeys {
 struct HandyAside<'a> {
     handy: &'a RefCell<HandyKeys>,
     off: Vec<&'static str>,
+    /// What happens on the shortcuts' thread before anything is taken off,
+    /// after the person's keyboard was read for it.
+    before: Option<Box<dyn FnOnce() + 'a>>,
 }
 
 impl StepAside for HandyAside<'_> {
@@ -105,6 +108,9 @@ impl StepAside for HandyAside<'_> {
     }
 
     fn take_off_modifiers(&mut self, aside: &ModifiersAside) -> Result<bool, String> {
+        if let Some(before) = self.before.take() {
+            before();
+        }
         let mut handy = self.handy.borrow_mut();
         let off: Vec<&'static str> = handy
             .registered
@@ -678,9 +684,17 @@ impl Desk {
     /// alone step aside on handy-keys ([`with_modifiers_aside`]), and the
     /// Ctrl counts as ours while it goes out.
     fn our_paste(&self, at: Instant) {
+        self.our_paste_meeting(at, None);
+    }
+
+    /// [`Desk::our_paste`], with `before` happening on the shortcuts'
+    /// thread after the person's keyboard was read for the step aside and
+    /// before anything is taken off.
+    fn our_paste_meeting<'a>(&'a self, at: Instant, before: Option<Box<dyn FnOnce() + 'a>>) {
         let mut aside = HandyAside {
             handy: &self.handy,
             off: Vec::new(),
+            before,
         };
         with_modifiers_aside(
             Some(&self.own),
@@ -759,6 +773,7 @@ fn a_shortcut_on_ctrl_alone_nobody_holds_steps_aside_for_our_paste() {
     let mut aside = HandyAside {
         handy: &desk.handy,
         off: Vec::new(),
+        before: None,
     };
     let going = ModifiersAside {
         modifiers: CTRL,
@@ -766,6 +781,7 @@ fn a_shortcut_on_ctrl_alone_nobody_holds_steps_aside_for_our_paste() {
     };
     assert_eq!(aside.take_off_modifiers(&going), Ok(true));
     aside.put_back();
+    drop(aside);
     desk.our_paste(t0);
     desk.look(t0 + ms(200));
     assert_eq!(desk.reached(), [], "our Ctrl sets nothing off");
@@ -797,4 +813,90 @@ fn a_shortcut_steps_aside_for_our_modifiers_only_where_the_person_doesnt_hold_it
         held: None,
     };
     assert!(!unread.takes_off("ctrl"));
+}
+
+impl Desk {
+    /// The person presses or lets go of `modifier` at `at`, from a thread
+    /// that holds the desk shared.
+    fn person_meanwhile(&self, modifier: Modifiers, down: bool, at: Instant) {
+        self.keyboard.set(modifier, down);
+        let reported = self.handy.borrow_mut().modifier(modifier, down);
+        self.report(reported, at);
+    }
+}
+
+/// The person presses the hold shortcut on Ctrl alone in the moment
+/// between the read of their keyboard for our paste and the shortcut's
+/// taking off (the shortcuts' thread may still be busy for seconds): the
+/// press starts the recording, the shortcut is taken off and registered
+/// again under a new id, and handy-keys never reports its release. The
+/// release reaches the coordinator all the same once their keyboard lets
+/// go.
+#[test]
+fn a_hold_pressed_between_the_read_and_the_step_aside_ends_at_the_persons_release() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.our_paste_meeting(
+        t0 + ms(10),
+        Some(Box::new(|| desk.person_meanwhile(CTRL, true, t0 + ms(5)))),
+    );
+    assert_eq!(
+        desk.reached(),
+        [("ctrl", DOWN)],
+        "the press is the person's"
+    );
+    for at in [40, 200, 1000] {
+        desk.look(t0 + ms(at));
+    }
+    assert_eq!(desk.reached(), [], "held all the while");
+    desk.person_meanwhile(CTRL, false, t0 + ms(1100));
+    assert_eq!(
+        desk.handy.borrow().pressed.len(),
+        1,
+        "handy-keys keeps the old id"
+    );
+    desk.look(t0 + ms(1120));
+    assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
+    desk.look(t0 + ms(2000));
+    assert_eq!(desk.reached(), [], "once");
+}
+
+/// A press and release of the person's that came and went before our
+/// paste leave nothing behind: the shortcut steps aside, and no release
+/// reaches the coordinator a second time.
+#[test]
+fn a_press_released_before_our_paste_gets_no_second_release() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.person_meanwhile(CTRL, true, t0);
+    desk.person_meanwhile(CTRL, false, t0 + ms(100));
+    assert_eq!(desk.reached(), [("ctrl", DOWN), ("ctrl", UP)]);
+    desk.our_paste(t0 + ms(200));
+    desk.look(t0 + ms(400));
+    desk.look(t0 + ms(2000));
+    assert_eq!(desk.reached(), []);
+}
+
+/// Where the keyboard can't be read, the shortcut on Ctrl alone stays for
+/// our paste (whether the person holds it can't be told), and our own
+/// Ctrl, which it hears, starts no recording.
+#[test]
+fn where_the_keyboard_cant_be_read_our_paste_starts_no_recording() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl"], PersonsKeyboard::unreadable());
+    desk.our_paste(t0);
+    desk.look(t0 + ms(20));
+    desk.look(t0 + ms(2000));
+    assert_eq!(desk.reached(), [], "our Ctrl is ours");
+    // A press our modifiers can't make alone is the person's, in doubt.
+    let _outgoing = desk.own.modifiers_going(CTRL);
+    assert_eq!(
+        desk.own.heard("ctrl+alt+space", DOWN, t0 + ms(2100)),
+        Heard::Persons
+    );
+    assert_eq!(
+        desk.own.heard("ctrl+shift", DOWN, t0 + ms(2100)),
+        Heard::Persons
+    );
+    assert_eq!(desk.own.heard("ctrl", DOWN, t0 + ms(2100)), Heard::Own);
 }

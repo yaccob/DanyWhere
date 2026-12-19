@@ -269,6 +269,10 @@ pub enum AutoUnavailableReason {
     Undetectable { languages: Vec<String> },
     /// None of their languages fit the model.
     NoMatch,
+    /// DanyWhere: the model finds the language itself, but the server that
+    /// runs it wants it told (`ModelLanguages::needs_language`): it gets
+    /// their one language that fits it.
+    ServerTellsLanguage,
 }
 
 pub fn status(
@@ -300,6 +304,11 @@ pub fn status(
                     }
                 }
                 AutoLanguage::NoMatch => AutoUnavailableReason::NoMatch,
+                // DanyWhere: the model finds the language itself, and is
+                // told one only because the server wants it told.
+                AutoLanguage::Native if model.needs_language => {
+                    AutoUnavailableReason::ServerTellsLanguage
+                }
                 _ => AutoUnavailableReason::OneLanguage,
             },
             language,
@@ -478,6 +487,23 @@ mod tests {
         let labels = codes(LABELS);
         assert_eq!(
             status("auto", &codes("zh"), &qwen, WhenNeeded, &labels, true),
+            LanguageStatus::AutoUnavailable {
+                language: "zh".into(),
+                reason: AutoUnavailableReason::ServerTellsLanguage,
+            }
+        );
+        // So it is with "Always" and with one of theirs the model has.
+        assert_eq!(
+            status("auto", &codes("ko zh"), &qwen, Always, &labels, true),
+            LanguageStatus::AutoUnavailable {
+                language: "zh".into(),
+                reason: AutoUnavailableReason::ServerTellsLanguage,
+            }
+        );
+        // "Always" without the mark keeps saying why as before.
+        let whisper = model(&languages, true, false);
+        assert_eq!(
+            status("auto", &codes("zh"), &whisper, Always, &labels, true),
             LanguageStatus::AutoUnavailable {
                 language: "zh".into(),
                 reason: OneLanguage,

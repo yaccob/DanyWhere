@@ -173,6 +173,11 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     // Whether the check of the word lists' names goes through the server
     // (`get_name_check_server`), asked with the same choices.
     const [nameCheck, setNameCheck] = useState<TextTo | null>(null);
+    // Whether handing on, chosen over an encrypted connection, is off since
+    // the server's address has none
+    // (`danywhere_core::server_post_process_choice::forward_held_back`),
+    // asked with the same choices.
+    const [heldBack, setHeldBack] = useState(false);
     const { settings: stored, placeChanged } = useAskedScope();
     const link = `${state?.status ?? ""}|${state?.server ?? ""}|${(
       state?.post_process_models ?? []
@@ -184,12 +189,14 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
           Promise.all([
             commands.getServerTextHands(),
             commands.getNameCheckServer(null),
+            commands.getForwardHeldBack(),
           ]),
         )
-        .then(([answer, check]) => {
+        .then(([answer, check, held]) => {
           if (current) {
             setHands(answer ?? null);
             setNameCheck(check ?? null);
+            setHeldBack(held === true);
           }
         })
         .catch(() => {});
@@ -285,6 +292,7 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     const whom = [
       ...(inUse && hands ? serverSentences(hands, t, i18n.language) : []),
       ...(checkSentence ? [checkSentence] : []),
+      ...(inUse && heldBack ? [t(`${TEXTS}.forwardHeldBack`)] : []),
     ];
     const line =
       server === "none"

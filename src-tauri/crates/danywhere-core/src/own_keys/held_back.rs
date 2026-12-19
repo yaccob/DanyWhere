@@ -115,6 +115,37 @@ impl OwnKeys {
         }
     }
 
+    /// The shortcuts `taken_off` names (by their combination, as their
+    /// backend names it) stepped aside for modifiers of ours: handy-keys
+    /// registers each again under a new id and never reports the release
+    /// of a press it reported before, so the person's press of one that
+    /// isn't released yet would leave its recording running. Such a
+    /// release is held back as one our modifiers hid, and handed on once
+    /// the person's keyboard no longer holds the combination (where it
+    /// can't be read, once our modifiers are out). The person's keyboard
+    /// was read before, but a press may come between that read and the
+    /// shortcut's taking off.
+    pub fn stepped_aside(&self, taken_off: impl Fn(&str) -> bool) {
+        let watch = {
+            let mut ledger = self.ledger();
+            let (lost, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut ledger.persons_down)
+                .into_iter()
+                .partition(|(combination, _, _)| taken_off(combination));
+            ledger.persons_down = kept;
+            let mut watch = false;
+            for (_, bound, release) in lost {
+                log::debug!(
+                    "A press held through its shortcut's stepping aside; its release waits"
+                );
+                watch |= ledger.hold_back(bound, Some(release));
+            }
+            watch
+        };
+        if watch {
+            self.watch();
+        }
+    }
+
     /// The releases held back that are due at `at`, taken off the ledger:
     /// each whose combination the keyboards no longer hold, and, where they
     /// can't be read, every one once no modifier of ours is out any more.

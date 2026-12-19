@@ -23,7 +23,11 @@
 //! A computer with the model's files transcribes itself; one without keeps
 //! the recording for History (`ServerNeededForModel`, which the dictation's
 //! end saves with its recording). The rhythm is five times faster than the
-//! app's, so the hanging connection costs a second, not five.
+//! app's. The model list has the app's own limit, so a test machine that
+//! stalls a moment never turns a server that answers into one not reached;
+//! only where nothing answers (state 5, and the TLS handshake of state 6,
+//! which the stub never answers) is it a fifth of it, so the hanging
+//! connection costs a second, not five.
 
 use super::*;
 use crate::sharplight_client::stub::{Answer, Stub};
@@ -43,12 +47,17 @@ use danywhere_core::speech_server::{ServerDown, ServerLink};
 /// The test key; no key of a person's.
 const KEY: &str = "sl_test_key";
 
-fn rhythm() -> Rhythm {
+/// The rhythm of a link whose model list may take `models_limit`.
+fn rhythm(models_limit: Duration) -> Rhythm {
     Rhythm {
-        models_limit: MODELS_LIMIT / 5,
+        models_limit,
         ..Rhythm::APP.faster(5)
     }
 }
+
+/// The model list's limit where the server doesn't answer: a fifth of the
+/// app's, so a test needn't wait the app's whole limit for nothing.
+const UNANSWERED_LIMIT: Duration = Duration::from_secs(1);
 
 /// Room for a busy machine.
 const ROOM: Duration = Duration::from_secs(1);
@@ -123,6 +132,9 @@ struct State {
     /// the reason is that dictation's alone, and the line and the next
     /// dictation's start follow the server, which the next one asks first.
     pieces_alone: bool,
+    /// How long the link's model list may take: the app's limit, unless
+    /// the server doesn't answer ([`State::unanswered`]).
+    models_limit: Duration,
 }
 
 impl State {
@@ -137,7 +149,15 @@ impl State {
             credential: ServerCredential::PastedKey,
             reason,
             pieces_alone: false,
+            models_limit: MODELS_LIMIT,
         }
+    }
+
+    /// The server doesn't answer: the model list gives up after
+    /// [`UNANSWERED_LIMIT`], which is all a test of it waits for.
+    fn unanswered(mut self) -> Self {
+        self.models_limit = UNANSWERED_LIMIT;
+        self
     }
 
     fn pieces_alone(mut self) -> Self {
@@ -177,6 +197,8 @@ impl State {
 struct Rig {
     test: Setup,
     client: SharplightClient,
+    /// The link's rhythm.
+    rhythm: Rhythm,
     notices: Arc<RecordingNotices>,
     /// What [`Rig::server_did_not_transcribe`] took from `notices`.
     seen: std::sync::Mutex<Vec<Option<String>>>,
@@ -205,7 +227,8 @@ fn rig(state: &State, missing: bool) -> Rig {
     }
     .unwrap();
     keep_offer_in(&file, &target, &LISTED);
-    let client = SharplightClient::start_keeping_with(rhythm(), &file);
+    let rhythm = rhythm(state.models_limit);
+    let client = SharplightClient::start_keeping_with(rhythm, &file);
     client.set_target(Some(target));
     assert!(wait_until(|| client.offer().is_some()), "the kept offer");
     let chosen = ChosenServer::new(vec![(
@@ -226,6 +249,7 @@ fn rig(state: &State, missing: bool) -> Rig {
     Rig {
         test,
         client,
+        rhythm,
         notices: fakes.notices,
         seen: std::sync::Mutex::default(),
         _stub: Some(stub),
@@ -261,7 +285,7 @@ impl Rig {
             Speaking::PastTheStartsAsk => {
                 // The start's ask runs its whole limit at most, on the
                 // computer's clock, as in the app; nothing else is waited for.
-                let limit = rhythm().models_limit + bound + ROOM;
+                let limit = self.rhythm.models_limit + bound + ROOM;
                 assert!(
                     within(limit, || self.client.quiet()),
                     "the start's ask never answered"
@@ -373,10 +397,10 @@ enum Speaking {
 }
 
 /// How much audio a dictation past the start's ask holds: the length it
-/// spoke for when the tests waited for the ask's whole limit on the
-/// computer's clock.
+/// spoke for when the tests waited for the ask's whole limit, then
+/// [`UNANSWERED_LIMIT`], on the computer's clock.
 fn speaking_length() -> Duration {
-    rhythm().models_limit + Duration::from_millis(300)
+    UNANSWERED_LIMIT + Duration::from_millis(300)
 }
 
 /// The longest a dictation may take after its recording's end: a busy
@@ -562,6 +586,23 @@ fn state_4_a_busy_server_says_busy_with_429_and_503() {
     }
 }
 
+/// A busy server whose answer comes late, later than a fifth of the start's
+/// ask's limit and well within it, is still busy: a test machine that
+/// stalls a moment (GitHub's Windows runners do) never turns it into one
+/// that isn't reached.
+#[test]
+fn state_4_a_busy_server_that_answers_late_within_the_limit_says_busy() {
+    let late = UNANSWERED_LIMIT + Duration::from_millis(250);
+    both(|| {
+        State::new(
+            "busy and late",
+            vec![Answer::json(503, BUSY).after(late)],
+            ServerNeeded::Busy,
+        )
+        .pieces(vec![Answer::json(503, BUSY)])
+    });
+}
+
 // 5. The server doesn't answer.
 
 #[test]
@@ -573,6 +614,7 @@ fn state_5_a_server_that_isnt_reached_says_so() {
             ServerNeeded::Unreachable,
         )
         .at(at)
+        .unanswered()
     };
     both(|| unreachable(Where::Refuses));
     both(|| unreachable(Where::NoSuchName));
@@ -585,6 +627,7 @@ fn state_5_a_server_that_isnt_reached_says_so() {
             ServerNeeded::Unreachable,
         )
         .pieces(vec![Answer::json(200, r#"{"text":"late"}"#).after(never)])
+        .unanswered()
     });
 }
 
@@ -618,6 +661,9 @@ fn state_6_something_in_between_is_neither_an_empty_list_nor_a_sign_out() {
             ServerNeeded::Unreachable,
         )
         .at(Where::StubOverTls)
+        // The stub reads a request's head and never answers the client's
+        // hello: the handshake fails at the model list's limit.
+        .unanswered()
     });
 }
 

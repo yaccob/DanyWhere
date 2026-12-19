@@ -63,11 +63,16 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         if (!cancelled) setStatus(next);
       });
     refresh();
-    // The language detector arriving changes what Auto does.
-    const unlisten = events.modelDownloadComplete.listen(refresh);
+    // The language detector arriving changes what Auto does, and so does
+    // a server taking the model or giving it back: one that wants it told
+    // the language gets one (`TranscriptionManager::language_status`).
+    const unlisten = [
+      events.modelDownloadComplete.listen(refresh),
+      events.dictationPlaceChanged.listen(refresh),
+    ];
     return () => {
       cancelled = true;
-      unlisten.then((stop) => stop());
+      unlisten.forEach((stop) => stop.then((off) => off()));
     };
   }, [modelId, intent, spokenKey, detectionMode]);
 
@@ -142,6 +147,10 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         });
       case "no_match":
         return t("settings.general.language.autoUnavailable.noMatch");
+      case "server_tells_language":
+        return t(
+          "settings.general.language.autoUnavailable.serverTellsLanguage",
+        );
     }
   };
   // Auto is always listed; when it can't work here it stays visible, muted,
