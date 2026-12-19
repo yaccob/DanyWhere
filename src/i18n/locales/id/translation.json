@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Sebuah kesalahan internal menghentikan dikte ini, dan rekamannya dibuang. DanyWhere siap untuk dikte berikutnya; detailnya ada di file log.",
     "restartingForUpdateTitle": "Memulai Ulang untuk Pembaruan",
     "restartingForUpdate": "DanyWhere sedang memasang pembaruannya dan akan dimulai ulang sebentar lagi. Tidak ada yang direkam: mulai dikte lagi setelah DanyWhere kembali.",
+    "copyWhileRestarting": "DanyWhere akan dimulai ulang sebentar lagi. Tidak ada yang disalin: salin lagi setelah DanyWhere kembali.",
     "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
     "instructionGaveNoTextPieces": "Potongan ikut dikirim bersama instruksi, tetapi jawabannya kembali kosong.",
     "instructionGaveNoTextNothing": "Tidak ada yang bisa dikerjakan: tidak ada yang didiktekan, dan tidak ada potongan yang ikut dikirim.",

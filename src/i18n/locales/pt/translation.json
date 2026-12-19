@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Um erro interno interrompeu este ditado, e a gravação foi descartada. O DanyWhere está pronto para o próximo; o arquivo de log tem os detalhes.",
     "restartingForUpdateTitle": "Reiniciando para atualizar",
     "restartingForUpdate": "O DanyWhere está instalando a atualização e reinicia em instantes. Nada foi gravado: comece o ditado de novo quando o DanyWhere voltar.",
+    "copyWhileRestarting": "O DanyWhere reinicia em instantes. Nada foi copiado: copie de novo quando o DanyWhere voltar.",
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoTextPieces": "As peças foram junto com a instrução, mas a resposta voltou vazia.",
     "instructionGaveNoTextNothing": "Não havia nada em que trabalhar: nada foi ditado e nenhuma peça foi junto.",

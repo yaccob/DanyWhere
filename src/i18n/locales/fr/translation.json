@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Une erreur interne a arrêté cette dictée et son enregistrement a été abandonné. DanyWhere est prêt pour la suivante ; le fichier journal contient les détails.",
     "restartingForUpdateTitle": "Redémarrage pour la mise à jour",
     "restartingForUpdate": "DanyWhere installe sa mise à jour et redémarre dans un instant. Rien n'a été enregistré : relancez la dictée dès que DanyWhere est de retour.",
+    "copyWhileRestarting": "DanyWhere redémarre dans un instant. Rien n'a été copié : copiez à nouveau dès que DanyWhere est de retour.",
     "instructionGaveNoTextTitle": "Instruction sans résultat",
     "instructionGaveNoTextPieces": "Les morceaux ont été envoyés avec l'instruction, mais la réponse est revenue vide.",
     "instructionGaveNoTextNothing": "Il n'y avait rien à traiter : rien n'a été dicté et aucun morceau n'a été envoyé.",

@@ -28,7 +28,7 @@ import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { formatDateTime } from "@/utils/dateFormat";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage, settle } from "@/test/render";
+import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
@@ -398,6 +398,17 @@ describe("opening an entry", () => {
     expect(calls.length).toBe(1);
     expect(typeof calls[0][0]).toBe("string");
     expect((calls[0][0] as string).length > 0).toBe(true);
+  });
+
+  test("a copy refused while DanyWhere starts again says so, not that copying failed", async () => {
+    mockCommand("copyToClipboard", async () => err("restarting-for-update"));
+    await showHistory();
+    await press(
+      within(entryElement(5)).getByTitle("Copy transcription to clipboard"),
+    );
+    expect(raisedNotices()).toEqual([
+      "DanyWhere starts again in a moment. Nothing was copied: copy again once it is back.",
+    ]);
   });
 
   test("the keyboard reaches and works the row", async () => {

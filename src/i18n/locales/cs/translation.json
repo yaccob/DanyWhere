@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Interní chyba zastavila toto diktování a jeho nahrávka byla zahozena. DanyWhere je připraven na další; podrobnosti jsou v souboru logu.",
     "restartingForUpdateTitle": "Restart kvůli aktualizaci",
     "restartingForUpdate": "DanyWhere instaluje aktualizaci a za chvíli se znovu spustí. Nic nebylo nahráno: začněte diktát znovu, až bude DanyWhere zpět.",
+    "copyWhileRestarting": "DanyWhere se za chvíli znovu spustí. Nic nebylo zkopírováno: zkopírujte znovu, až bude DanyWhere zpět.",
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
     "instructionGaveNoTextPieces": "Kousky šly s pokynem, ale odpověď se vrátila prázdná.",
     "instructionGaveNoTextNothing": "Nebylo s čím pracovat: nic nebylo nadiktováno a žádné kousky nešly s ním.",

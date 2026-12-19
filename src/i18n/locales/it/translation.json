@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Un errore interno ha interrotto questa dettatura e la sua registrazione è stata scartata. DanyWhere è pronto per la prossima; i dettagli sono nel file di log.",
     "restartingForUpdateTitle": "Riavvio per l'aggiornamento",
     "restartingForUpdate": "DanyWhere sta installando l'aggiornamento e si riavvia tra un momento. Non è stato registrato nulla: ricomincia la dettatura quando DanyWhere è di nuovo pronto.",
+    "copyWhileRestarting": "DanyWhere si riavvia tra un momento. Non è stato copiato nulla: copia di nuovo quando DanyWhere è di nuovo pronto.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoTextPieces": "I pezzi sono stati inviati con l'istruzione, ma la risposta è tornata vuota.",
     "instructionGaveNoTextNothing": "Non c'era niente su cui lavorare: non è stato dettato nulla e non è stato inviato alcun pezzo.",

@@ -8,8 +8,9 @@
 //! ([`RecordingSessions::overlay_free`]).
 
 use std::sync::{MutexGuard, PoisonError};
+use std::time::Instant;
 
-use super::RecordingSessions;
+use super::{RecordingSessions, NOTICE_RAISED_WITHIN};
 use crate::notices::{Notice, NoticeSource};
 
 /// What a dictation's notices reach: the app's notices and overlay, a
@@ -34,6 +35,13 @@ impl RecordingSessions {
         self.owed.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Taken after [`owed`](Self::owed) where both are.
+    fn missing(&self) -> MutexGuard<'_, Option<Instant>> {
+        self.owed_missing_since
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Runs `act`, a change of the overlay by the dictation of `session`,
     /// if that is still the newest session; no session begins meanwhile.
     /// `None` when a newer one has the overlay: then nothing is done.
@@ -54,6 +62,7 @@ impl RecordingSessions {
         } else {
             if notice.source == NoticeSource::Dictation {
                 *self.owed() = Some(notice.clone());
+                *self.missing() = None;
             }
             voice.raise_without_overlay(notice);
         }
@@ -92,6 +101,7 @@ impl RecordingSessions {
         }
         if notice.source == NoticeSource::Dictation {
             *owed = Some(notice);
+            *self.missing() = None;
         }
         true
     }
@@ -112,17 +122,29 @@ impl RecordingSessions {
         self.owed().is_some()
     }
 
-    /// [`RecordingSessions::notice_owed`] while the notice is still
-    /// `active`; one that isn't is forgotten.
+    /// [`RecordingSessions::notice_owed`] at `now` while the notice is
+    /// still `active`; one that isn't is forgotten once it was missing for
+    /// [`NOTICE_RAISED_WITHIN`] (`DictationState::notice_owed`): until then
+    /// it may be owed and not raised yet, and still counts.
     pub fn notice_owed_while(
         &self,
         active: impl Fn(NoticeSource, crate::notices::NoticeCode) -> bool,
+        now: Instant,
     ) -> bool {
         let mut owed = self.owed();
+        let mut missing = self.missing();
         match owed.as_ref() {
-            Some(notice) if active(notice.source, notice.code) => true,
+            Some(notice) if active(notice.source, notice.code) => {
+                *missing = None;
+                true
+            }
             Some(_) => {
+                let since = *missing.get_or_insert(now);
+                if now.saturating_duration_since(since) < NOTICE_RAISED_WITHIN {
+                    return true;
+                }
                 *owed = None;
+                *missing = None;
                 false
             }
             None => false,
@@ -406,12 +428,54 @@ mod tests {
             Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation),
             &app,
         );
-        assert!(sessions.notice_owed_while(|source, code| {
-            source == NoticeSource::Dictation && code == NoticeCode::PasteFailed
-        }));
-        assert!(!sessions.notice_owed_while(|_, _| false), "dismissed");
+        let t0 = std::time::Instant::now();
+        assert!(sessions.notice_owed_while(
+            |source, code| { source == NoticeSource::Dictation && code == NoticeCode::PasteFailed },
+            t0
+        ));
+        assert!(
+            sessions.notice_owed_while(|_, _| false, t0),
+            "missing a moment only: maybe not raised yet"
+        );
+        assert!(
+            !sessions.notice_owed_while(|_, _| false, t0 + NOTICE_RAISED_WITHIN),
+            "dismissed"
+        );
         assert!(!sessions.notice_owed(), "forgotten");
         assert_eq!(sessions.overlay_free(false), None);
+    }
+
+    /// The restart's look takes the active notices first and asks whether
+    /// one is owed afterwards (`app_ports::package_replaced`'s `busy`): a
+    /// notice owed and raised between the two isn't among those it took,
+    /// and must not be forgotten for that.
+    #[test]
+    fn a_notice_raised_after_the_look_took_the_active_ones_stays_owed() {
+        let sessions = RecordingSessions::default();
+        let app = FakeApp::new();
+        let older = sessions.begin();
+        let _newer = sessions.begin();
+        *app.look.lock().unwrap() = Look::Session(2);
+        // The look's first half: the notices active now, none.
+        let active: Vec<(NoticeSource, NoticeCode)> = Vec::new();
+        // The older dictation fails meanwhile: owed and raised.
+        sessions.raise_for(
+            older,
+            Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation),
+            &app,
+        );
+        assert_eq!(*app.window.lock().unwrap(), vec![NoticeCode::PasteFailed]);
+        // The look's second half.
+        let _ = sessions.notice_owed_while(
+            |source, code| active.contains(&(source, code)),
+            std::time::Instant::now(),
+        );
+        assert!(sessions.notice_owed(), "still owed to the overlay");
+        assert_eq!(
+            sessions.overlay_free(false).map(|notice| notice.code),
+            Some(NoticeCode::PasteFailed),
+            "shown once the overlay is free"
+        );
     }
 
     #[test]

@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Notranja napaka je ustavila to narekovanje, njegov posnetek je bil zavržen. DanyWhere je pripravljen na naslednje; podrobnosti so v datoteki dnevnika.",
     "restartingForUpdateTitle": "Ponovni zagon za posodobitev",
     "restartingForUpdate": "DanyWhere namešča posodobitev in se bo čez trenutek znova zagnal. Nič ni bilo posneto: ko bo DanyWhere spet na voljo, znova začnite narekovanje.",
+    "copyWhileRestarting": "DanyWhere se bo čez trenutek znova zagnal. Nič ni bilo kopirano: ko bo DanyWhere spet na voljo, znova kopirajte.",
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
     "instructionGaveNoTextPieces": "Koščki so šli zraven z navodilom, a odgovor je prišel prazen.",
     "instructionGaveNoTextNothing": "Ni bilo česa obdelati: nič ni bilo narekovano in noben košček ni šel zraven.",

@@ -224,6 +224,11 @@ pub async fn get_end_key_insertions(
     )
 }
 
+/// What [`copy_to_clipboard`] answers where it copies nothing because
+/// DanyWhere starts again: the window tells the person so
+/// (`COPY_REFUSED_FOR_RESTART` in `src/lib/clipboard.ts`).
+pub(crate) const COPY_REFUSED_FOR_RESTART: &str = "restarting-for-update";
+
 /// Puts `text` on the clipboard for the window's copy buttons (History,
 /// the log), as "Copy Last Transcript" does: once no paste is under way,
 /// and as the clipboard that stays (`clipboard_copy`).
@@ -243,7 +248,7 @@ pub async fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), Strin
     if !copies.copy_unless_held(text, held, move |copied| {
         let _ = tx.send(copied);
     }) {
-        return Err("DanyWhere starts again; nothing copied".into());
+        return Err(COPY_REFUSED_FOR_RESTART.into());
     }
     tauri::async_runtime::spawn_blocking(move || rx.recv())
         .await
