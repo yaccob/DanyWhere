@@ -24,6 +24,8 @@ struct Seen {
     held_while_asked: Vec<bool>,
     /// Whether the window came back with the focus, at each time.
     reopened_with_focus: Vec<bool>,
+    /// The versions told not to restart by themselves.
+    not_restarting: Vec<String>,
 }
 
 /// The app to end, and whether the person ends it.
@@ -55,6 +57,10 @@ struct Host {
     look_at: Arc<Mutex<Option<Instant>>>,
     /// The coordinator's board, to see whether starts are held.
     board: Arc<Mutex<Option<PhaseBoard>>>,
+    /// A dictation begins while the window is asked.
+    start_on_shut: Arc<AtomicBool>,
+    /// The window is used at this moment while it is shut.
+    used_on_shut_at: Arc<Mutex<Option<Instant>>>,
 }
 
 impl Host {
@@ -77,6 +83,8 @@ impl Host {
             starter_fails: Arc::default(),
             look_at: Arc::default(),
             board: Arc::default(),
+            start_on_shut: Arc::default(),
+            used_on_shut_at: Arc::default(),
         }
     }
 }
@@ -99,11 +107,21 @@ impl ReplacedHost for Host {
             .told
             .push(version.map(str::to_owned));
     }
+    fn not_restarting(&self, version: &str) {
+        let mut seen = self.seen.lock().unwrap();
+        seen.calls.push("not_restarting");
+        seen.not_restarting.push(version.to_owned());
+    }
     fn keep_note(&self, note: Option<&RestartNote>) {
         self.seen.lock().unwrap().notes.push(note.cloned());
     }
     fn shut_window(&self) -> WindowShut {
         self.seen.lock().unwrap().calls.push("shut_window");
+        if self.start_on_shut.load(Ordering::SeqCst) {
+            if let Some(board) = self.board.lock().unwrap().as_ref() {
+                board.publish(DictationPhase::Starting);
+            }
+        }
         if let Some(then) = self.on_shut.lock().unwrap().take() {
             *self.busy.lock().unwrap() = then;
         }
@@ -117,6 +135,9 @@ impl ReplacedHost for Host {
         let (used, shut) = *self.on_shut_window.lock().unwrap();
         if used {
             let at = self.look_at.lock().unwrap().unwrap_or_else(Instant::now);
+            self.window.used(at);
+        }
+        if let Some(at) = *self.used_on_shut_at.lock().unwrap() {
             self.window.used(at);
         }
         shut
@@ -728,6 +749,7 @@ impl ReplacedHost for ReadsWhileAsked {
         }
     }
     fn waiting(&self, _version: Option<&str>) {}
+    fn not_restarting(&self, _version: &str) {}
     fn keep_note(&self, _note: Option<&RestartNote>) {}
     fn shut_window(&self) -> WindowShut {
         WindowShut::default()
@@ -801,6 +823,9 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
         fn waiting(&self, version: Option<&str>) {
             self.host.waiting(version)
         }
+        fn not_restarting(&self, version: &str) {
+            self.host.not_restarting(version)
+        }
         fn keep_note(&self, note: Option<&RestartNote>) {
             self.host.keep_note(note)
         }
@@ -873,6 +898,9 @@ fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
         }
         fn waiting(&self, version: Option<&str>) {
             self.host.waiting(version)
+        }
+        fn not_restarting(&self, version: &str) {
+            self.host.not_restarting(version)
         }
         fn keep_note(&self, note: Option<&RestartNote>) {
             self.host.keep_note(note)
@@ -1586,4 +1614,158 @@ fn the_window_comes_back_with_the_focus_only_where_it_had_it() {
         world.host.seen.lock().unwrap().reopened_with_focus,
         vec![false]
     );
+}
+
+/// The app's thread looks again `Step::next_look` after each look
+/// (`app_ports::package_replaced::start`). At that rhythm a restart that
+/// began has to be given up, and its starter told, before the starters'
+/// own wait for the old process is over (60 s on both systems), or the
+/// give-up and the starter's TERM (Linux) or second start (macOS) come in
+/// the same moment.
+#[test]
+fn at_the_looks_own_rhythm_a_restart_is_given_up_before_a_starter_stops_waiting() {
+    const STARTERS_WAIT: u64 = 60;
+    let world = world();
+    world.replaced_and_settled();
+    let began = 20;
+    let mut at = began;
+    let mut step = world.at(at);
+    assert_eq!(step, Step::Restarts(NEW.into()));
+    while !world.calls().contains(&"stop_starter") {
+        at += step.next_look().as_secs();
+        assert!(at - began < 2 * STARTERS_WAIT, "never given up");
+        step = world.at(at);
+    }
+    assert!(
+        at - began < STARTERS_WAIT,
+        "given up {} s after the restart began (RESTART_GIVEN_UP_AFTER is {} s); \
+         the starters stop waiting after {STARTERS_WAIT} s",
+        at - began,
+        RESTART_GIVEN_UP_AFTER.as_secs()
+    );
+}
+
+/// At the looks' own rhythm a restart is given up at
+/// `RESTART_GIVEN_UP_AFTER` to the second, not at the next look after it.
+#[test]
+fn at_the_looks_own_rhythm_a_restart_is_given_up_at_its_time() {
+    let world = world();
+    world.replaced_and_settled();
+    let began = 20;
+    let mut at = began;
+    let mut step = world.at(at);
+    assert_eq!(step, Step::Restarts(NEW.into()));
+    while !world.calls().contains(&"stop_starter") {
+        at += step.next_look().as_secs();
+        step = world.at(at);
+    }
+    assert_eq!(at - began, RESTART_GIVEN_UP_AFTER.as_secs());
+}
+
+/// A use of the window counts for the last look from the moment that look
+/// began exactly: one a moment before it doesn't, one at it or a moment
+/// after it does.
+#[test]
+fn a_use_counts_for_the_last_look_from_its_moment_exactly() {
+    let moment = Duration::from_millis(1);
+    let look = Duration::from_secs(20);
+    for (used, restarts) in [(look - moment, true), (look, false), (look + moment, false)] {
+        let world = world();
+        world.replaced_and_settled();
+        *world.host.used_on_shut_at.lock().unwrap() = Some(world.t0 + used);
+        let step = world.at(20);
+        assert_eq!(
+            step == Step::Restarts(NEW.into()),
+            restarts,
+            "used at {used:?}: {step:?}"
+        );
+    }
+}
+
+/// A dictation that began while the window was asked has its application
+/// in front: the window comes back without taking the focus, also where
+/// it had it.
+#[test]
+fn a_window_given_back_for_a_dictation_takes_no_focus() {
+    let world = world();
+    world.replaced_and_settled();
+    world.host.start_on_shut.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        world.at(20),
+        Step::Waits {
+            busy: Busy {
+                dictation: true,
+                ..
+            },
+            ..
+        }
+    ));
+    assert_eq!(
+        world.host.seen.lock().unwrap().reopened_with_focus,
+        vec![false]
+    );
+}
+
+/// A restart given up `RESTART_TRIES_AT_MOST` times in a row (here a
+/// starter that never starts) isn't tried again for that version: the
+/// window isn't taken off the screen any more, and the person is told to
+/// quit and open DanyWhere. A newer version is tried anew.
+#[test]
+fn a_restart_given_up_too_often_is_not_tried_again() {
+    let world = world();
+    world.host.starter_fails.store(true, Ordering::SeqCst);
+    world.replaced_and_settled();
+    let mut at = 20;
+    for _ in 0..RESTART_TRIES_AT_MOST {
+        while !matches!(world.at(at), Step::Nothing | Step::Refused(_)) {
+            at += 5;
+        }
+        at += 5;
+    }
+    let shut = |world: &World| {
+        world
+            .calls()
+            .iter()
+            .filter(|call| **call == "shut_window")
+            .count()
+    };
+    assert_eq!(shut(&world), RESTART_TRIES_AT_MOST as usize);
+    assert_eq!(
+        world.host.seen.lock().unwrap().not_restarting,
+        vec![NEW.to_string()]
+    );
+    for later in [at, at + 600, at + 3600] {
+        assert_eq!(world.at(later), Step::Refused(NEW.into()));
+    }
+    assert_eq!(shut(&world), RESTART_TRIES_AT_MOST as usize);
+    world.host.starter_fails.store(false, Ordering::SeqCst);
+    world.on_disk(OnDisk::whole("0.13.0"));
+    assert_eq!(world.at(at + 4000), Step::Settling("0.13.0".into()));
+    assert_eq!(world.at(at + 4020), Step::Restarts("0.13.0".into()));
+}
+
+/// Restarts whose app didn't end count alike, and an end of the app by a
+/// signal while one is under way tells its starter, as any end does.
+#[test]
+fn restarts_whose_app_didnt_end_count_too_and_a_signal_stops_the_starter() {
+    let world = world();
+    world.replaced_and_settled();
+    let mut at = 20;
+    for _ in 0..RESTART_TRIES_AT_MOST {
+        assert_eq!(world.at(at), Step::Restarts(NEW.into()));
+        at += RESTART_GIVEN_UP_AFTER.as_secs();
+        world.at(at);
+        at += SETTLED_AFTER.as_secs();
+        world.at(at);
+    }
+    assert_eq!(
+        world.host.seen.lock().unwrap().not_restarting,
+        vec![NEW.to_string()]
+    );
+    let world = world_with(None);
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    assert_eq!(world.replaced.app_ends(Ending::Signal), AppEnd::StopStarter);
+    assert_eq!(world.replaced.app_ends(Ending::Other), AppEnd::NoRestart);
+    assert_eq!(world.replaced.app_ends(Ending::Person), AppEnd::StopStarter);
 }

@@ -37,8 +37,29 @@ use super::AppSide;
 const NOTE_FILE: &str = "package_restart.json";
 
 /// The word to a starter to start nothing (the person quit while the
-/// restart was under way, or it was given up), in the data folder.
+/// restart was under way, or it was given up), in the data folder: a line
+/// per end that told it, which says what told it ([`stop_word`]), so that
+/// Linux's starter can tell the end its own TERM brought about from any
+/// other.
 const STOP_FILE: &str = "package_restart_stop";
+
+/// The word of an end by a signal: after Linux's starter asked the old
+/// process to end (TERM), this one is that end's own.
+const STOP_SIGNAL: &str = "signal";
+
+/// The word of a restart given up.
+const STOP_GIVEN_UP: &str = "given-up";
+
+/// The word to stop an end of the app leaves (`Ending`).
+fn stop_word(ending: Ending) -> &'static str {
+    match ending {
+        Ending::Person => "quit",
+        Ending::Signal => STOP_SIGNAL,
+        Ending::Other => "system-quit",
+        // Never a word: the restart's own end.
+        Ending::OwnRestart => "restart",
+    }
+}
 
 /// How long the window, taken off the screen for a restart and asked
 /// whether it holds text typed and not saved, has to answer: its answer
@@ -107,7 +128,7 @@ pub(crate) fn app_ends<R: tauri::Runtime>(app: &AppHandle<R>, ending: Ending) ->
         }
         AppEnd::StopStarter => {
             info!("Package: the app is quit while its restart is under way; nothing starts again");
-            write_stop(app);
+            write_stop(app, stop_word(ending));
             true
         }
         AppEnd::KeepRunning => {
@@ -122,6 +143,19 @@ pub(crate) fn app_ends<R: tauri::Runtime>(app: &AppHandle<R>, ending: Ending) ->
 /// from happening, `ExitRequestApi::prevent_exit`).
 pub(crate) fn exit_requested<R: tauri::Runtime>(app: &AppHandle<R>, code: Option<i32>) -> bool {
     app_ends(app, ending_of(code))
+}
+
+/// `RunEvent::ExitRequested` with `code` as the app's event loop hears it:
+/// `prevent` (`ExitRequestApi::prevent_exit`) is called where the app is
+/// not to end ([`exit_requested`]).
+pub(crate) fn on_exit_requested<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    code: Option<i32>,
+    prevent: impl FnOnce(),
+) {
+    if !exit_requested(app, code) {
+        prevent();
+    }
 }
 
 /// How the app's end with `code` came (`RunEvent::ExitRequested`): the
@@ -151,14 +185,25 @@ fn forget_stop_at(path: Option<PathBuf>) {
     }
 }
 
-fn write_stop<R: tauri::Runtime>(app: &AppHandle<R>) {
+fn write_stop<R: tauri::Runtime>(app: &AppHandle<R>, word: &str) {
     let Some(path) = stop_path(app) else {
         warn!("Package: no data folder for the starter's word to stop");
         return;
     };
-    if let Err(error) = std::fs::write(&path, b"") {
+    if let Err(error) = write_stop_at(&path, word) {
         warn!("Package: the starter's word to stop isn't written: {error}");
     }
+}
+
+/// Adds `word` as a line of its own to the word to stop at `path`, in one
+/// write: a word before it stays.
+fn write_stop_at(path: &std::path::Path, word: &str) -> std::io::Result<()> {
+    use std::io::Write as _;
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?
+        .write_all(format!("{word}\n").as_bytes())
 }
 
 /// Kept in Tauri's state before any window opens.
@@ -276,65 +321,192 @@ fn ask_window(
     window_use.unsaved_by_answer(answer)
 }
 
+/// The settings window as the restart takes it off the screen and gives
+/// it back: Tauri's window, a test's fake.
+trait RestartWindow {
+    /// On the screen: shown and not minimized (a state the system doesn't
+    /// tell counts as not).
+    fn on_screen(&self) -> bool;
+    /// It has the keyboard's focus.
+    fn focused(&self) -> bool;
+    /// Off the screen.
+    fn hide(&self);
+    /// Back on the screen without taking the focus and without coming in
+    /// front of the application in front now ([`show_without_focus`]).
+    fn show_without_focus(&self);
+    /// Back on the screen, in front and with the focus, as DanyWhere shows
+    /// it by itself.
+    fn show_with_focus(&self);
+}
+
+impl RestartWindow for tauri::WebviewWindow {
+    fn on_screen(&self) -> bool {
+        self.is_visible().unwrap_or(false) && !self.is_minimized().unwrap_or(false)
+    }
+    fn focused(&self) -> bool {
+        self.is_focused().unwrap_or(false)
+    }
+    fn hide(&self) {
+        if let Err(error) = tauri::WebviewWindow::hide(self) {
+            warn!("Package: the window isn't hidden for the restart ({error})");
+        }
+    }
+    fn show_without_focus(&self) {
+        show_without_focus(self);
+    }
+    fn show_with_focus(&self) {
+        super::main_window::show_main_window_by_app(self.app_handle());
+    }
+}
+
+/// Shows `window` again without the focus. macOS: ordered in at the back
+/// of its level (`orderBack:`), behind the windows of the application in
+/// front, never key; tao's `show` would be `makeKeyAndOrderFront:`, which
+/// brings it in front of that application. Linux: shown, and the window
+/// manager decides whether it takes the focus and comes in front (most
+/// keep a window that an application in the background maps from taking
+/// the focus). Windows never restarts for a replaced package.
+fn show_without_focus(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    {
+        let shown = window.clone();
+        let ordered = window.run_on_main_thread(move || {
+            let Ok(ptr) = shown.ns_window() else {
+                return;
+            };
+            // SAFETY: `ns_window` is the live NSWindow behind `shown`, and
+            // this runs on the main thread.
+            let ns_window = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
+            ns_window.orderBack(None);
+        });
+        if let Err(error) = ordered {
+            warn!("Package: the window doesn't come back ({error})");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    if let Err(error) = window.show() {
+        warn!("Package: the window doesn't come back ({error})");
+    }
+}
+
+/// Takes `window` off the screen where it shows, after reading whether it
+/// showed and had the focus, and asks it (`ask`, the window's use) whether
+/// it holds text typed and not saved, also where it was hidden already:
+/// what it told last may still be on its way, and its answer comes after
+/// it.
+fn shut(
+    window: Option<&dyn RestartWindow>,
+    window_use: Option<&WindowUse>,
+    ask: impl FnOnce(u32) -> Result<(), String>,
+) -> WindowShut {
+    let Some(window) = window else {
+        return WindowShut::default();
+    };
+    let was_shown = window.on_screen();
+    let had_focus = was_shown && window.focused();
+    if was_shown {
+        window.hide();
+    }
+    let unsaved_or_unknown =
+        window_use.is_some_and(|window_use| ask_window(window_use, ask, WINDOW_ANSWERS_WITHIN));
+    WindowShut {
+        was_shown,
+        had_focus,
+        unsaved_or_unknown,
+    }
+}
+
+/// Gives `window` back after [`shut`]: with the focus and in front
+/// (`focus`), else without either.
+fn reopen(window: Option<&dyn RestartWindow>, focus: bool) {
+    info!("Package: the restart doesn't come; the window comes back");
+    let Some(window) = window else {
+        return;
+    };
+    if focus {
+        window.show_with_focus();
+    } else {
+        window.show_without_focus();
+    }
+}
+
 /// The app as the restart asks it.
 struct Host(AppHandle);
+
+/// What runs or waits in `app` that its managers in Tauri's state say, on
+/// any runtime, with the settings window `window` as it looks (`None`: no
+/// window): collected context's keys, the window in use or holding text
+/// typed, a download, a copy, a notice owed to the overlay. The rest
+/// (typed keys, the clipboard, the update) needs the app itself
+/// ([`Host::busy`]).
+fn busy_in<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    window: Option<WindowLook>,
+    now: Instant,
+) -> Busy {
+    let context_keys = app
+        .try_state::<danywhere_core::context_keys::ContextKeys>()
+        .is_some_and(|keys| keys.at_work());
+    let window = window.is_some_and(|look| {
+        app.try_state::<MainWindowUse>()
+            .is_some_and(|window| window.0.in_use(look, now))
+    });
+    let download = app
+        .try_state::<Arc<danywhere_transcription::model::ModelManager>>()
+        .is_some_and(|models| {
+            !models
+                .download_tokens()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_empty()
+        });
+    let copy = app
+        .try_state::<danywhere_platform::clipboard_copy::Copies>()
+        .is_some_and(|copies| copies.at_work());
+    let notice = match (
+        app.try_state::<danywhere_core::dictation_state::DictationState>(),
+        app.try_state::<danywhere_core::notices::NoticeStore>(),
+    ) {
+        (Some(state), Some(store)) => notice_owed(&state, &store, now),
+        _ => false,
+    };
+    Busy {
+        context_keys,
+        window,
+        download,
+        copy,
+        notice,
+        ..Busy::default()
+    }
+}
 
 impl ReplacedHost for Host {
     fn busy(&self) -> Busy {
         let app = &self.0;
-        let context_keys = app
-            .try_state::<danywhere_core::context_keys::ContextKeys>()
-            .is_some_and(|keys| keys.at_work());
-        let typed_keys = crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.holding());
-        let clipboard =
-            danywhere_platform::clipboard_restore::restore_pending(&*super::platform::host(app));
         // Asked on this thread, which holds no lock the main thread takes:
         // the window's getters wait for the main thread.
-        let window = app.get_webview_window("main").is_some_and(|window| {
-            let look = WindowLook {
-                shown: window.is_visible().unwrap_or(false),
-                // A state the system doesn't tell counts as not minimized.
-                minimized: window.is_minimized().unwrap_or(false),
-            };
-            app.try_state::<MainWindowUse>()
-                .is_some_and(|window| window.0.in_use(look, Instant::now()))
+        let window = app.get_webview_window("main").map(|window| WindowLook {
+            shown: window.is_visible().unwrap_or(false),
+            // A state the system doesn't tell counts as not minimized.
+            minimized: window.is_minimized().unwrap_or(false),
         });
-        let download = app
-            .try_state::<Arc<danywhere_transcription::model::ModelManager>>()
-            .is_some_and(|models| {
-                !models
-                    .download_tokens()
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .is_empty()
-            });
-        let update = super::update_install::installer(app)
-            .is_some_and(|installer| installer.now().under_way());
-        let copy = app
-            .try_state::<danywhere_platform::clipboard_copy::Copies>()
-            .is_some_and(|copies| copies.at_work());
-        let notice = match (
-            app.try_state::<danywhere_core::dictation_state::DictationState>(),
-            app.try_state::<danywhere_core::notices::NoticeStore>(),
-        ) {
-            (Some(state), Some(store)) => notice_owed(&state, &store, Instant::now()),
-            _ => false,
-        };
         Busy {
-            dictation: false,
-            context_keys,
-            typed_keys,
-            clipboard,
-            window,
-            download,
-            copy,
-            notice,
-            update,
+            typed_keys: crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.holding()),
+            clipboard: danywhere_platform::clipboard_restore::restore_pending(
+                &*super::platform::host(app),
+            ),
+            update: super::update_install::installer(app)
+                .is_some_and(|installer| installer.now().under_way()),
+            ..busy_in(app, window, Instant::now())
         }
     }
 
     fn waiting(&self, version: Option<&str>) {
         replaced::tell_waiting(&AppSide::of(&self.0), version);
+    }
+
+    fn not_restarting(&self, version: &str) {
+        replaced::tell_not_restarting(&AppSide::of(&self.0), version);
     }
 
     fn keep_note(&self, note: Option<&RestartNote>) {
@@ -358,40 +530,17 @@ impl ReplacedHost for Host {
     // Asked on the looking thread: the window's getters wait for the main
     // thread, which holds no lock this thread does.
     fn shut_window(&self) -> WindowShut {
-        let Some(window) = self.0.get_webview_window("main") else {
-            return WindowShut::default();
-        };
-        let was_shown =
-            window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
-        let had_focus = was_shown && window.is_focused().unwrap_or(false);
-        if was_shown {
-            if let Err(error) = window.hide() {
-                warn!("Package: the window isn't hidden for the restart ({error})");
-            }
-        }
-        // Asked also of a hidden window: what it told last may still be on
-        // its way. Its answer comes after it.
-        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
-            return WindowShut {
-                was_shown,
-                had_focus,
-                unsaved_or_unknown: false,
-            };
-        };
-        let unsaved_or_unknown = ask_window(
-            &window_use.0,
+        let window = self.0.get_webview_window("main");
+        let window_use = self.0.try_state::<MainWindowUse>();
+        shut(
+            window.as_ref().map(|window| window as &dyn RestartWindow),
+            window_use.as_ref().map(|window_use| &window_use.0),
             |asked| {
                 (crate::app_events::UnsavedInputAsked { asked })
                     .emit(&self.0)
                     .map_err(|error| error.to_string())
             },
-            WINDOW_ANSWERS_WITHIN,
-        );
-        WindowShut {
-            was_shown,
-            had_focus,
-            unsaved_or_unknown,
-        }
+        )
     }
 
     fn window_used_since(&self, since: Instant) -> bool {
@@ -401,15 +550,11 @@ impl ReplacedHost for Host {
     }
 
     fn reopen_window(&self, focus: bool) {
-        info!("Package: the restart doesn't come; the window comes back");
-        if focus {
-            super::main_window::show_main_window_by_app(&self.0);
-        } else if let Some(window) = self.0.get_webview_window("main") {
-            // Behind whatever has the focus now, as it was.
-            if let Err(error) = window.show() {
-                warn!("Package: the window doesn't come back ({error})");
-            }
-        }
+        let window = self.0.get_webview_window("main");
+        reopen(
+            window.as_ref().map(|window| window as &dyn RestartWindow),
+            focus,
+        );
     }
 
     fn forget_stop(&self) {
@@ -421,7 +566,7 @@ impl ReplacedHost for Host {
     }
 
     fn stop_starter(&self) {
-        write_stop(&self.0);
+        write_stop(&self.0, STOP_GIVEN_UP);
     }
 
     /// Ends DanyWhere through `RunEvent::Exit` (the settings' last change,
@@ -446,9 +591,10 @@ fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
 /// restart, or it was given up, which happens before its wait is over,
 /// `replaced::RESTART_GIVEN_UP_AFTER`; the old process may then take as
 /// long as its Quit needs, an install that asks for a password, and is
-/// never asked to end; once it asked the old process to end, a word is
-/// that end's own and starts the new one all the same), then the program
-/// and its arguments. It starts the program only
+/// never asked to end; once it asked the old process to end, a word of a
+/// signal, [`STOP_SIGNAL`], is that end's own and starts the new one all
+/// the same, while any other still stops it), then the program and its
+/// arguments. It starts the program only
 /// once the old process is gone: before, the single-instance check of the
 /// new one would find the old one and hand its start over, and no
 /// DanyWhere would run. A process that ended and wasn't reaped yet (a
@@ -465,12 +611,19 @@ gone() {
   state=$(sed -n 's/^.*) \(.\).*$/\1/p' "/proc/$pid/stat" 2>/dev/null)
   [ "$state" = Z ] || [ "$state" = X ]
 }
-told() { [ -n "$stop" ] && [ -e "$stop" ]; }
+# Before its TERM any word stops it; after it, a word of a signal is that
+# TERM's own doing (the old process heard it as any signal), and only
+# another (a Quit, the system's Quit, a give-up) stops it.
+told() {
+  [ -n "$stop" ] && [ -e "$stop" ] || return 1
+  [ -z "$termed" ] || grep -qvx signal "$stop"
+}
 stopped() {
   told || return 1
   rm -f "$stop"
   say "the app was quit, or its restart given up; nothing started, nothing ended"
 }
+termed=
 wait_for() { n=0; while ! gone && ! told && [ "$n" -lt "$1" ]; do sleep 0.1; n=$((n + 1)); done; }
 # A note that can't be kept is no reason to start nothing: `true`, never
 # the special builtin `:`, whose failed redirection would end the shell.
@@ -479,12 +632,9 @@ wait_for "$ends"
 stopped && exit 0
 if ! gone; then
   say "the old process $pid still runs after $ends tenths of a second; asked to end (TERM)"
+  termed=1
   kill -TERM "$pid" 2>/dev/null
-  # The old process hears TERM as any end and leaves a word to stop on its
-  # way out: from here on a word is this restarter's own doing.
-  word=$stop; stop=
   wait_for "$killed"
-  [ -n "$word" ] && rm -f "$word"
 fi
 stopped && exit 0
 if ! gone; then
@@ -495,7 +645,13 @@ fi
 stopped && exit 0
 if gone; then
   say "the old process $pid ended; starting $1"
-  exec "$@" </dev/null >/dev/null 2>>"$note"
+  # What is left of the word is its TERM's signal.
+  [ -n "$stop" ] && rm -f "$stop"
+  # `command`: a note that can't be opened now (its folder went meanwhile)
+  # doesn't end the shell, as the special builtin `exec`'s failed
+  # redirection would; the program starts without it then.
+  command exec "$@" </dev/null >/dev/null 2>>"$note"
+  exec "$@" </dev/null >/dev/null 2>/dev/null
 fi
 say "the old process $pid still runs; nothing started"
 exit 1"#;
@@ -832,6 +988,47 @@ mod tests {
         assert!(started.exists(), "the new process started ({status:?})");
     }
 
+    /// The log folder goes while the restarter waits (its note was
+    /// made at first): `exec "$@" … 2>>"$note"` can't open the note then,
+    /// and a failed redirection of the special builtin `exec` ends the
+    /// shell. The new process has to start all the same.
+    #[test]
+    fn a_note_whose_folder_goes_while_it_waits_still_starts_the_new_process() {
+        let folder = tempfile::tempdir().unwrap();
+        let started = folder.path().join("started");
+        let logs = folder.path().join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let note = logs.join("note");
+        let pid = old_process(false);
+        let seen = note.clone();
+        let gone = logs.clone();
+        let killer = std::thread::spawn(move || {
+            let begun = Instant::now();
+            while !seen.exists() && begun.elapsed() < Duration::from_secs(5) {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            std::fs::remove_dir_all(gone).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        });
+        let status = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(LINUX_RESTARTER)
+            .arg("danywhere-restart")
+            .arg(pid.to_string())
+            .args(["50", "10"])
+            .arg(&note)
+            .arg("")
+            .arg("/bin/sh")
+            .arg("-c")
+            .arg(format!("echo started > '{}'", started.display()))
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        killer.join().unwrap();
+        assert!(started.exists(), "the new process started ({status:?})");
+    }
+
     /// The old process, asked to end (TERM) by the restarter after its
     /// wait, hears it as any signal and leaves a word to stop on its way
     /// out (`app_ends` with `Ending::Other`): that word is the restarter's
@@ -845,7 +1042,7 @@ mod tests {
         let out = Command::new("/bin/sh")
             .arg("-c")
             .arg(format!(
-                "(trap \": > '{}'; exit 0\" TERM; while :; do sleep 0.05; done) \
+                "(trap \"echo signal >> '{}'; exit 0\" TERM; while :; do sleep 0.05; done) \
                  >/dev/null 2>&1 & echo $!",
                 stop.display()
             ))
@@ -867,6 +1064,38 @@ mod tests {
             "{}",
             std::fs::read_to_string(restarters_note(&note)).unwrap_or_default()
         );
+    }
+
+    /// After the restarter's TERM the old process leaves the word of a
+    /// signal, and the person quits too (or quit in the moment between
+    /// the restarter's last look and its TERM): the Quit's word stops it,
+    /// although the signal's is the TERM's own; nothing starts.
+    #[test]
+    fn a_quit_beside_the_word_its_own_term_brings_about_starts_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let stop = folder.path().join("stop");
+        let out = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!(
+                "(trap \"echo signal >> '{0}'; echo quit >> '{0}'; exit 0\" TERM; \
+                 while :; do sleep 0.05; done) >/dev/null 2>&1 & echo $!",
+                stop.display()
+            ))
+            .output()
+            .unwrap();
+        let pid: u32 = String::from_utf8(out.stdout)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        let status = restart_unless(pid, 3, 30, &note, &stop);
+        let _ = Command::new("kill")
+            .args(["-KILL", &pid.to_string()])
+            .status();
+        assert!(status.success(), "{status:?}");
+        assert!(!note.exists(), "nothing started");
+        assert!(!stop.exists(), "the word goes");
     }
 
     /// The person quit while the restart was under way, or it was given
@@ -957,6 +1186,7 @@ mod app_end_tests {
             Busy::default()
         }
         fn waiting(&self, _version: Option<&str>) {}
+        fn not_restarting(&self, _version: &str) {}
         fn keep_note(&self, _note: Option<&RestartNote>) {}
         fn shut_window(&self) -> WindowShut {
             WindowShut::default()
@@ -1000,12 +1230,99 @@ mod app_end_tests {
     /// for the starter, and the app ends.
     #[test]
     fn a_quit_after_the_restart_began_leaves_the_word_to_stop() {
-        for ending in [Ending::Person, Ending::Other] {
+        for (ending, word) in [
+            (Ending::Person, "quit\n"),
+            (Ending::Other, "system-quit\n"),
+            (Ending::Signal, "signal\n"),
+        ] {
             let folder = tempfile::tempdir().unwrap();
             let (app, _) = app_restarting(folder.path());
             assert!(app_ends(app.handle(), ending), "{ending:?}");
-            assert!(folder.path().join(STOP_FILE).exists(), "{ending:?}");
+            assert_eq!(
+                std::fs::read_to_string(folder.path().join(STOP_FILE)).unwrap(),
+                word,
+                "{ending:?}"
+            );
         }
+        // A signal (the starter's own TERM), then the person's Quit: both
+        // words stay, so the starter sees the Quit.
+        let folder = tempfile::tempdir().unwrap();
+        let (app, _) = app_restarting(folder.path());
+        app_ends(app.handle(), Ending::Signal);
+        app_ends(app.handle(), Ending::Person);
+        assert_eq!(
+            std::fs::read_to_string(folder.path().join(STOP_FILE)).unwrap(),
+            "signal\nquit\n"
+        );
+    }
+
+    /// The word a given-up restart leaves is added to what is there.
+    #[test]
+    fn a_word_is_added_to_the_words_before_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let stop = folder.path().join(STOP_FILE);
+        write_stop_at(&stop, STOP_SIGNAL).unwrap();
+        write_stop_at(&stop, STOP_GIVEN_UP).unwrap();
+        assert_eq!(std::fs::read_to_string(stop).unwrap(), "signal\ngiven-up\n");
+    }
+
+    /// `RunEvent::ExitRequested` as the event loop hears it: kept from
+    /// happening (`prevent_exit`) only where it is the end of a restart
+    /// given up.
+    #[test]
+    fn the_event_loop_keeps_only_a_given_up_restarts_end_from_happening() {
+        let folder = tempfile::tempdir().unwrap();
+        let (app, _) = app_restarting(folder.path());
+        let prevented = std::cell::Cell::new(0);
+        on_exit_requested(app.handle(), Some(0), || prevented.set(prevented.get() + 1));
+        assert_eq!(prevented.get(), 0, "a Quit");
+        let folder = tempfile::tempdir().unwrap();
+        let (app, t0) = app_restarting(folder.path());
+        app.state::<Watching>()
+            .0
+            .look(t0 + SETTLED_AFTER + replaced::RESTART_GIVEN_UP_AFTER);
+        on_exit_requested(app.handle(), Some(replaced::RESTART_EXIT_CODE), || {
+            prevented.set(prevented.get() + 1)
+        });
+        assert_eq!(prevented.get(), 1, "the given-up restart's own end");
+    }
+
+    /// What the app's managers say runs: nothing in an app without them;
+    /// the window by its look and its use; a notice owed to the overlay.
+    #[test]
+    fn what_runs_is_read_from_the_apps_managers() {
+        use danywhere_core::dictation_state::DictationState;
+        let app = tauri::test::mock_builder()
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("the mock app");
+        let now = Instant::now();
+        assert_eq!(busy_in(app.handle(), None, now), Busy::default());
+        app.manage(MainWindowUse(WindowUse::default()));
+        let shown = WindowLook {
+            shown: true,
+            minimized: false,
+        };
+        assert!(
+            !busy_in(app.handle(), Some(shown), now).window,
+            "never used"
+        );
+        app.state::<MainWindowUse>().0.used(now);
+        assert!(busy_in(app.handle(), Some(shown), now).window, "used");
+        assert!(
+            !busy_in(app.handle(), Some(WindowLook::default()), now).window,
+            "hidden"
+        );
+        assert!(!busy_in(app.handle(), None, now).window, "no window");
+        app.state::<MainWindowUse>().0.unsaved(true);
+        assert!(
+            busy_in(app.handle(), Some(WindowLook::default()), now).window,
+            "text typed, hidden"
+        );
+        app.manage(DictationState::default());
+        app.manage(danywhere_core::notices::NoticeStore::default());
+        assert!(!busy_in(app.handle(), None, now).notice);
+        app.state::<DictationState>().own_keys().not_sent(true);
+        assert!(busy_in(app.handle(), None, now).notice, "owed");
     }
 
     /// The restart's own end, told by its exit code, leaves no word, and
@@ -1127,6 +1444,101 @@ mod app_end_tests {
         let mac = crate::app_ports::update_install::relaunch::OLD_ENDS_WITHIN;
         assert!(replaced::RESTART_GIVEN_UP_AFTER < linux, "Linux");
         assert!(replaced::RESTART_GIVEN_UP_AFTER < mac, "macOS");
+    }
+
+    /// A window as the restart sees it: what it shows, and what is done
+    /// to it, in order.
+    #[derive(Default)]
+    struct FakeWindow {
+        shown: std::cell::Cell<bool>,
+        focused: std::cell::Cell<bool>,
+        done: std::cell::RefCell<Vec<&'static str>>,
+    }
+
+    impl RestartWindow for FakeWindow {
+        fn on_screen(&self) -> bool {
+            self.done.borrow_mut().push("on_screen");
+            self.shown.get()
+        }
+        fn focused(&self) -> bool {
+            self.done.borrow_mut().push("focused");
+            self.focused.get()
+        }
+        fn hide(&self) {
+            self.done.borrow_mut().push("hide");
+            self.shown.set(false);
+            self.focused.set(false);
+        }
+        fn show_without_focus(&self) {
+            self.done.borrow_mut().push("show_without_focus");
+        }
+        fn show_with_focus(&self) {
+            self.done.borrow_mut().push("show_with_focus");
+        }
+    }
+
+    /// The window shown with the focus: both are read before it is hidden
+    /// (hidden, it shows nothing and has no focus), then it is asked.
+    /// A window off the screen isn't hidden again, its focus isn't asked,
+    /// and it is asked all the same; with no window there is nothing.
+    #[test]
+    fn the_window_is_read_then_hidden_then_asked() {
+        let window = FakeWindow::default();
+        window.shown.set(true);
+        window.focused.set(true);
+        let window_use = WindowUse::default();
+        let asked = std::cell::Cell::new(false);
+        let shut_now = shut(Some(&window), Some(&window_use), |asked_now| {
+            asked.set(true);
+            window_use.answered(asked_now, false);
+            Ok(())
+        });
+        assert_eq!(
+            shut_now,
+            WindowShut {
+                was_shown: true,
+                had_focus: true,
+                unsaved_or_unknown: false,
+            }
+        );
+        assert_eq!(*window.done.borrow(), ["on_screen", "focused", "hide"]);
+        assert!(asked.get());
+
+        let hidden = FakeWindow::default();
+        let asked = std::cell::Cell::new(false);
+        let shut_now = shut(Some(&hidden), Some(&window_use), |asked_now| {
+            asked.set(true);
+            window_use.answered(asked_now, true);
+            Ok(())
+        });
+        assert_eq!(
+            shut_now,
+            WindowShut {
+                was_shown: false,
+                had_focus: false,
+                unsaved_or_unknown: true,
+            }
+        );
+        assert_eq!(*hidden.done.borrow(), ["on_screen"]);
+        assert!(asked.get(), "asked although hidden");
+
+        assert_eq!(
+            shut(None, Some(&window_use), |_| Ok(())),
+            WindowShut::default()
+        );
+    }
+
+    /// Given back with the focus, the window is shown as DanyWhere shows
+    /// it by itself; without it, it is shown without the focus and behind
+    /// the application in front.
+    #[test]
+    fn the_window_comes_back_by_either_way() {
+        for (focus, way) in [(true, "show_with_focus"), (false, "show_without_focus")] {
+            let window = FakeWindow::default();
+            reopen(Some(&window), focus);
+            assert_eq!(*window.done.borrow(), [way]);
+        }
+        reopen(None, true);
     }
 
     /// A restart given up (no end heard within its limit): the end it

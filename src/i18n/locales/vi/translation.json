@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Khởi động lại để cập nhật",
     "restartingForUpdate": "DanyWhere đang cài bản cập nhật và sẽ khởi động lại trong giây lát. Không có gì được ghi âm: hãy bắt đầu đọc lại khi DanyWhere trở lại.",
     "copyWhileRestarting": "DanyWhere sẽ khởi động lại trong giây lát. Không có gì được sao chép: hãy sao chép lại khi DanyWhere trở lại.",
+    "copyWhileQuitting": "DanyWhere đang thoát. Không có gì được sao chép.",
+    "copyFailed": "Không có gì được sao chép: không thể ghi vào bảng nhớ tạm.",
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
     "instructionGaveNoTextPieces": "Các mẩu đã được gửi kèm hướng dẫn, nhưng câu trả lời trả về trống.",
     "instructionGaveNoTextNothing": "Không có gì để xử lý: không có gì được đọc chính tả và không có mẩu nào được gửi kèm.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
     "packageReplacedTitle": "Đã cài phiên bản mới",
     "packageReplaced": "DanyWhere {{version}} đã được cài trong khi DanyWhere vẫn đang chạy. Ứng dụng sẽ tự khởi động lại với phiên bản mới ngay khi không còn ai làm việc trong cửa sổ này (đã đóng, thu nhỏ hoặc bỏ đó mười phút), không còn nội dung đã gõ mà chưa lưu trong đó và không có đọc chính tả hay tải xuống nào đang chạy. Bạn cũng có thể tự thoát DanyWhere rồi mở lại.",
+    "packageReplacedNoRestartTitle": "Mở lại DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} đã được cài trong khi DanyWhere đang chạy, và DanyWhere không thể tự khởi động lại thành phiên bản mới. Hãy thoát DanyWhere rồi mở lại.",
     "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
     "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó."
   },

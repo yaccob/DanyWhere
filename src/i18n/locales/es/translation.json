@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Reinicio por actualización",
     "restartingForUpdate": "DanyWhere está instalando su actualización y se reiniciará en un momento. No se grabó nada: vuelve a empezar el dictado cuando DanyWhere vuelva.",
     "copyWhileRestarting": "DanyWhere se reinicia en un momento. No se copió nada: vuelve a copiar cuando DanyWhere vuelva.",
+    "copyWhileQuitting": "DanyWhere se está cerrando. No se copió nada.",
+    "copyFailed": "No se copió nada: no se pudo escribir en el portapapeles.",
     "instructionGaveNoTextTitle": "Instrucción sin resultado",
     "instructionGaveNoTextPieces": "Las piezas se enviaron con la instrucción, pero la respuesta volvió vacía.",
     "instructionGaveNoTextNothing": "No había nada con qué trabajar: no se dictó nada y no se envió ninguna pieza.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Versión para otro procesador",
     "packageReplacedTitle": "Nueva versión instalada",
     "packageReplaced": "DanyWhere {{version}} se instaló mientras DanyWhere seguía en marcha. Se reiniciará solo con la nueva versión en cuanto nadie trabaje en esta ventana (cerrada, minimizada o sin usar desde hace diez minutos), no quede en ella nada escrito sin guardar y no haya ningún dictado ni descarga en curso. También puedes cerrar DanyWhere y volver a abrirlo tú mismo.",
+    "packageReplacedNoRestartTitle": "Vuelve a abrir DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} se instaló mientras DanyWhere seguía en marcha, y DanyWhere no pudo reiniciarse solo como la nueva versión. Cierra DanyWhere y vuelve a abrirlo.",
     "keyNotSentTitle": "Texto insertado, tecla no enviada",
     "keyNotSent": "El texto ya está, pero DanyWhere no pudo pulsar la tecla que lo sigue, así que puede que el mensaje no se haya enviado. Pulsa la tecla tú."
   },

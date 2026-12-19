@@ -24,7 +24,7 @@ const refusedClipboard = {
     throw new CopyRefusedForRestart();
   },
 };
-assert.equal(await copyText("copied text", refusedClipboard), "restarting");
+assert.equal(await copyText("copied text", refusedClipboard), "refused");
 assert.equal(await copyText("copied text", failedClipboard), "failed");
 assert.equal(await copyText("copied text", successfulClipboard), "copied");
 

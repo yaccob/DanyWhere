@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { SettingContainer } from "./SettingContainer";
-import { copyText } from "@/lib/clipboard";
+import { copyTextTellingFailure } from "@/lib/clipboard";
 
 interface TextDisplayProps {
   label: string;
@@ -30,7 +30,7 @@ export const TextDisplay: React.FC<TextDisplayProps> = ({
   const handleCopy = async () => {
     if (!value || !copyable) return;
 
-    if ((await copyText(value)) === "copied") {
+    if ((await copyTextTellingFailure(value)) === "copied") {
       setShowCopied(true);
       setTimeout(() => setShowCopied(false), 1500);
       if (onCopy) {

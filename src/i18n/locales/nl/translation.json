@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Herstart voor update",
     "restartingForUpdate": "DanyWhere installeert zijn update en start zo opnieuw. Er is niets opgenomen: begin het dicteren opnieuw zodra DanyWhere terug is.",
     "copyWhileRestarting": "DanyWhere start zo opnieuw. Er is niets gekopieerd: kopieer opnieuw zodra DanyWhere terug is.",
+    "copyWhileQuitting": "DanyWhere wordt afgesloten. Er is niets gekopieerd.",
+    "copyFailed": "Er is niets gekopieerd: het klembord kon niet worden beschreven.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoTextPieces": "De stukjes gingen mee met de instructie, maar het antwoord kwam leeg terug.",
     "instructionGaveNoTextNothing": "Er was niets om aan te werken: er was niets gedicteerd en er gingen geen stukjes mee.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Versie voor een andere processor",
     "packageReplacedTitle": "Nieuwe versie geïnstalleerd",
     "packageReplaced": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere bleef draaien. Het start vanzelf opnieuw als de nieuwe versie zodra niemand in dit venster werkt (gesloten, geminimaliseerd of tien minuten niet gebruikt), er niets getypts in staat dat nog niet is opgeslagen en er geen dictaat of download bezig is. Je kunt DanyWhere ook zelf afsluiten en weer openen.",
+    "packageReplacedNoRestartTitle": "Open DanyWhere opnieuw",
+    "packageReplacedNoRestart": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere draaide, en DanyWhere kon niet vanzelf opnieuw starten als de nieuwe versie. Sluit DanyWhere af en open het opnieuw.",
     "keyNotSentTitle": "Tekst ingevoegd, toets niet verstuurd",
     "keyNotSent": "De tekst staat erin, maar DanyWhere kon de toets erna niet indrukken, dus een bericht is misschien niet verstuurd. Druk zelf op de toets."
   },

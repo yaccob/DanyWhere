@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Restarting for Update",
     "restartingForUpdate": "DanyWhere is installing its update and starts again in a moment. Nothing was recorded: start the dictation again once DanyWhere is back.",
     "copyWhileRestarting": "DanyWhere starts again in a moment. Nothing was copied: copy again once it is back.",
+    "copyWhileQuitting": "DanyWhere is quitting. Nothing was copied.",
+    "copyFailed": "Nothing was copied: the clipboard couldn't be written.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoTextPieces": "The pieces went along with the instruction, but the answer came back empty.",
     "instructionGaveNoTextNothing": "There was nothing to work on: nothing was dictated, and no pieces went along.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Version for Another Processor",
     "packageReplacedTitle": "New Version Installed",
     "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in this window (closed, minimized or left for ten minutes), nothing typed in it is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
+    "packageReplacedNoRestartTitle": "Open DanyWhere Again",
+    "packageReplacedNoRestart": "DanyWhere {{version}} was installed while DanyWhere kept running, and DanyWhere couldn't start again as the new version by itself. Quit DanyWhere and open it again.",
     "keyNotSentTitle": "Text Inserted, Key Not Sent",
     "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself."
   },

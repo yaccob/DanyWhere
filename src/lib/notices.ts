@@ -343,6 +343,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.packageReplaced", { version: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: its restarts into the version put in its place were given
+  // up too often; the person quits and opens it again.
+  PackageReplacedNoRestart: {
+    title: "errors.packageReplacedNoRestartTitle",
+    explanation: (t, detail) =>
+      t("errors.packageReplacedNoRestart", { version: detail ?? "" }),
+    detailInExplanation: true,
+  },
   WrongPackage: {
     title: "errors.wrongPackageTitle",
     explanation: (t, detail) => {

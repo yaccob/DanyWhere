@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
-import { copyText } from "@/lib/clipboard";
+import { copyTextTellingFailure } from "@/lib/clipboard";
 
 // Maximum number of lines kept in memory / rendered at once.
 const MAX_LINES = 1000;
@@ -160,7 +160,7 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
     const text = logs
       .map((l) => `${l.time} ${metaFor(l.level).tag} ${l.message}`)
       .join("\n");
-    if ((await copyText(text)) === "copied") {
+    if ((await copyTextTellingFailure(text)) === "copied") {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     }

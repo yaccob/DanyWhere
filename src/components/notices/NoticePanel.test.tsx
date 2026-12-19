@@ -467,4 +467,14 @@ describe("the notice of a package replaced while DanyWhere runs", () => {
     expect(text).toContain("DanyWhere 0.12.0 wurde installiert");
     expect(rawTextIn()).toEqual([]);
   });
+  test("says when DanyWhere doesn't start again by itself", async () => {
+    await showToast(notice("PackageReplacedNoRestart", "replaced", "0.12.0"));
+    const text = visibleText();
+    expect(text).toContain("Open DanyWhere Again");
+    expect(text).toContain(
+      "DanyWhere 0.12.0 was installed while DanyWhere kept running",
+    );
+    expect(text).toContain("Quit DanyWhere and open it again.");
+    expect(rawTextIn()).toEqual([]);
+  });
 });

@@ -355,6 +355,12 @@ impl UpdateInstaller {
         self.state().load.clone()
     }
 
+    /// Whether the person quits ([`UpdateInstaller::at_quit`] was asked):
+    /// starts held from then on end with the app, never with a restart.
+    pub fn quitting(&self) -> bool {
+        self.state().quitting
+    }
+
     /// Under the lock, for run `run` alone: `step` changes the state and
     /// says the load to show; told after the lock is let go. Whether the
     /// run was still the newest.

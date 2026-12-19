@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Újraindítás a frissítéshez",
     "restartingForUpdate": "A DanyWhere telepíti a frissítést, és mindjárt újraindul. Semmi sem lett felvéve: indítsa újra a diktálást, ha a DanyWhere visszatért.",
     "copyWhileRestarting": "A DanyWhere mindjárt újraindul. Semmi sem lett másolva: másoljon újra, ha a DanyWhere visszatért.",
+    "copyWhileQuitting": "A DanyWhere kilép. Semmi sem lett másolva.",
+    "copyFailed": "Semmi sem lett másolva: a vágólapra nem sikerült írni.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoTextPieces": "A darabok elmentek az utasítással, de a válasz üresen jött vissza.",
     "instructionGaveNoTextNothing": "Nem volt min dolgozni: semmit nem diktált, és egy darab sem ment vele.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
     "packageReplacedTitle": "Új verzió telepítve",
     "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik ebben az ablakban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs benne mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
+    "packageReplacedNoRestartTitle": "Nyissa meg újra a DanyWhere-t",
+    "packageReplacedNoRestart": "A DanyWhere {{version}} a DanyWhere futása közben települt, és a DanyWhere nem tudott magától újraindulni az új verzióként. Lépjen ki a DanyWhere-ből, és nyissa meg újra.",
     "keyNotSentTitle": "Szöveg beillesztve, billentyű nem ment el",
     "keyNotSent": "A szöveg bekerült, de a DanyWhere nem tudta lenyomni az utána következő billentyűt, így lehet, hogy az üzenet nem ment el. Nyomja le a billentyűt saját maga."
   },

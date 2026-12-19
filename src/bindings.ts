@@ -5558,9 +5558,18 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * DanyWhere: another version replaced DanyWhere's package on disk
  * while it ran (Homebrew, apt, dnf), and the restart into it waits
  * until nothing runs and the settings window is closed
- * (`updates::replaced`). Source `Package`. Detail: the version.
+ * (`updates::replaced`). Source `Replaced`. Detail: the version.
  */
 "PackageReplaced" | 
+/**
+ * DanyWhere: another version replaced DanyWhere's package on disk
+ * while it ran, and DanyWhere's restarts into it were given up too
+ * often (a starter that didn't start, an app that didn't end,
+ * `updates::replaced::RESTART_TRIES_AT_MOST`): it doesn't start again
+ * as it by itself; the person quits and opens it. Source `Replaced`.
+ * Detail: the version.
+ */
+"PackageReplacedNoRestart" | 
 /**
  * DanyWhere: the text went in, but a key DanyWhere was to press after
  * it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,

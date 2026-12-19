@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "正在为更新重启",
     "restartingForUpdate": "DanyWhere 正在安装更新，稍后将重新启动。未录制任何内容：DanyWhere 恢复后请重新开始听写。",
     "copyWhileRestarting": "DanyWhere 稍后将重新启动。未复制任何内容：DanyWhere 恢复后请重新复制。",
+    "copyWhileQuitting": "DanyWhere 正在退出。未复制任何内容。",
+    "copyFailed": "未复制任何内容：无法写入剪贴板。",
     "instructionGaveNoTextTitle": "指令没有返回文本",
     "instructionGaveNoTextPieces": "片段已随指令一并发送，但返回的回答为空。",
     "instructionGaveNoTextNothing": "没有可处理的内容：没有听写任何内容，也没有发送任何片段。",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "适用于其他处理器的版本",
     "packageReplacedTitle": "已安装新版本",
     "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在此窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",
+    "packageReplacedNoRestartTitle": "请重新打开 DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} 在 DanyWhere 运行时被安装，DanyWhere 无法自行以新版本重新启动。请退出 DanyWhere 并重新打开。",
     "keyNotSentTitle": "文本已插入，按键未发送",
     "keyNotSent": "文本已插入，但 DanyWhere 无法按下其后的按键，因此消息可能未发送。请自己按下该键。"
   },

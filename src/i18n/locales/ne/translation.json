@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "अपडेटका लागि पुनः सुरु",
     "restartingForUpdate": "DanyWhere ले आफ्नो अपडेट इन्स्टल गर्दैछ र केही बेरमा पुनः सुरु हुन्छ। केही रेकर्ड भएन: DanyWhere फर्केपछि डिक्टेसन फेरि सुरु गर्नुहोस्।",
     "copyWhileRestarting": "DanyWhere केही बेरमा पुनः सुरु हुन्छ। केही कपी भएन: DanyWhere फर्केपछि फेरि कपी गर्नुहोस्।",
+    "copyWhileQuitting": "DanyWhere बन्द हुँदैछ। केही कपी भएन।",
+    "copyFailed": "केही कपी भएन: क्लिपबोर्डमा लेख्न सकिएन।",
     "instructionGaveNoTextTitle": "निर्देशनबाट कुनै पाठ आएन",
     "instructionGaveNoTextPieces": "टुक्राहरू निर्देशनसँगै गए, तर जवाफ खाली फर्कियो।",
     "instructionGaveNoTextNothing": "काम गर्नुपर्ने केही थिएन: केही पनि डिक्टेट गरिएको थिएन, र कुनै टुक्रा सँगै गएन।",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "अर्को प्रोसेसरको संस्करण",
     "packageReplacedTitle": "नयाँ संस्करण स्थापना भयो",
     "packageReplaced": "DanyWhere चलिरहेकै बेला DanyWhere {{version}} स्थापना भयो। यो विन्डोमा कसैले काम नगरेपछि (बन्द, सानो पारिएको वा दस मिनेटदेखि छोडिएको), यसमा टाइप गरिएको केही पनि सुरक्षित नगरी नरहेपछि र कुनै डिक्टेसन वा डाउनलोड नचलिरहेपछि यो आफैँ नयाँ संस्करणमा पुनः सुरु हुन्छ। तपाईं आफैँ DanyWhere बन्द गरेर फेरि खोल्न पनि सक्नुहुन्छ।",
+    "packageReplacedNoRestartTitle": "DanyWhere फेरि खोल्नुहोस्",
+    "packageReplacedNoRestart": "DanyWhere चलिरहेको बेला DanyWhere {{version}} स्थापना भयो, र DanyWhere आफैं नयाँ संस्करणको रूपमा पुनः सुरु हुन सकेन। DanyWhere बन्द गरेर फेरि खोल्नुहोस्।",
     "keyNotSentTitle": "पाठ राखियो, कुञ्जी पठाइएन",
     "keyNotSent": "पाठ राखिएको छ, तर DanyWhere ले त्यसपछिको कुञ्जी थिच्न सकेन, त्यसैले सन्देश नपठाइएको हुन सक्छ। कुञ्जी आफैं थिच्नुहोस्।"
   },

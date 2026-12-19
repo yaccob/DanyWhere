@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Neustart für Update",
     "restartingForUpdate": "DanyWhere installiert sein Update und startet gleich neu. Aufgenommen wurde nichts: Starte das Diktat noch einmal, sobald DanyWhere wieder da ist.",
     "copyWhileRestarting": "DanyWhere startet gleich neu. Kopiert wurde nichts: Kopiere noch einmal, sobald DanyWhere wieder da ist.",
+    "copyWhileQuitting": "DanyWhere wird beendet. Kopiert wurde nichts.",
+    "copyFailed": "Kopiert wurde nichts: Die Zwischenablage ließ sich nicht schreiben.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoTextPieces": "Die Bausteine gingen mit der Anweisung mit, aber die Antwort kam leer zurück.",
     "instructionGaveNoTextNothing": "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Version für einen anderen Prozessor",
     "packageReplacedTitle": "Neue Version installiert",
     "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in diesem Fenster arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), darin nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
+    "packageReplacedNoRestartTitle": "DanyWhere neu öffnen",
+    "packageReplacedNoRestart": "DanyWhere {{version}} wurde installiert, während DanyWhere lief, und DanyWhere konnte nicht von selbst als neue Version neu starten. Beende DanyWhere und öffne es wieder.",
     "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",
     "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst."
   },
