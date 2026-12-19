@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Egy belső hiba leállította ezt a diktálást, a felvételét elvetettük. A DanyWhere kész a következőre; a részletek a naplófájlban vannak.",
     "restartingForUpdateTitle": "Újraindítás a frissítéshez",
     "restartingForUpdate": "A DanyWhere telepíti a frissítést, és mindjárt újraindul. Semmi sem lett felvéve: indítsa újra a diktálást, ha a DanyWhere visszatért.",
+    "copyWhileRestarting": "A DanyWhere mindjárt újraindul. Semmi sem lett másolva: másoljon újra, ha a DanyWhere visszatért.",
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoTextPieces": "A darabok elmentek az utasítással, de a válasz üresen jött vissza.",
     "instructionGaveNoTextNothing": "Nem volt min dolgozni: semmit nem diktált, és egy darab sem ment vele.",

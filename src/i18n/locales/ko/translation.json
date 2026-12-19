@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "내부 오류로 이 받아쓰기가 중단되었고 녹음은 삭제되었습니다. DanyWhere는 다음 받아쓰기를 할 준비가 되었습니다. 자세한 내용은 로그 파일에 있습니다.",
     "restartingForUpdateTitle": "업데이트를 위해 다시 시작",
     "restartingForUpdate": "DanyWhere가 업데이트를 설치하고 있으며 잠시 후 다시 시작됩니다. 아무것도 녹음되지 않았습니다. DanyWhere가 돌아오면 받아쓰기를 다시 시작하세요.",
+    "copyWhileRestarting": "DanyWhere가 잠시 후 다시 시작됩니다. 아무것도 복사되지 않았습니다. DanyWhere가 돌아오면 다시 복사하세요.",
     "instructionGaveNoTextTitle": "지시 결과 없음",
     "instructionGaveNoTextPieces": "조각이 지시와 함께 전송되었지만 응답이 비어 있었습니다.",
     "instructionGaveNoTextNothing": "처리할 내용이 없었습니다. 받아쓴 내용이 없고 함께 보낸 조각도 없습니다.",

@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Un error intern ha aturat aquest dictat i se n'ha descartat la gravació. DanyWhere està a punt per al següent; el fitxer de registre en té els detalls.",
     "restartingForUpdateTitle": "Reinici per actualitzar",
     "restartingForUpdate": "DanyWhere està instal·lant l'actualització i es reiniciarà d'aquí a un moment. No s'ha enregistrat res: torna a començar el dictat quan DanyWhere torni.",
+    "copyWhileRestarting": "DanyWhere es reiniciarà d'aquí a un moment. No s'ha copiat res: torna a copiar quan DanyWhere torni.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoTextPieces": "Les peces s'han enviat amb la instrucció, però la resposta ha tornat buida.",
     "instructionGaveNoTextNothing": "No hi havia res per treballar: no s'havia dictat res i no s'ha enviat cap peça.",

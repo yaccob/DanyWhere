@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Wewnętrzny błąd zatrzymał to dyktowanie, a jego nagranie zostało odrzucone. DanyWhere jest gotowy na kolejne; szczegóły są w pliku logów.",
     "restartingForUpdateTitle": "Restart z powodu aktualizacji",
     "restartingForUpdate": "DanyWhere instaluje aktualizację i za chwilę uruchomi się ponownie. Nic nie zostało nagrane: zacznij dyktowanie od nowa, gdy DanyWhere wróci.",
+    "copyWhileRestarting": "DanyWhere za chwilę uruchomi się ponownie. Nic nie zostało skopiowane: skopiuj ponownie, gdy DanyWhere wróci.",
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoTextPieces": "Kawałki zostały wysłane z instrukcją, ale odpowiedź wróciła pusta.",
     "instructionGaveNoTextNothing": "Nie było nad czym pracować: nic nie podyktowano i nie wysłano żadnych kawałków.",

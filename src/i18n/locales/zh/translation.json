@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "内部错误中止了本次听写，其录音已丢弃。DanyWhere 已准备好下一次听写；详情见日志文件。",
     "restartingForUpdateTitle": "正在为更新重启",
     "restartingForUpdate": "DanyWhere 正在安装更新，稍后将重新启动。未录制任何内容：DanyWhere 恢复后请重新开始听写。",
+    "copyWhileRestarting": "DanyWhere 稍后将重新启动。未复制任何内容：DanyWhere 恢复后请重新复制。",
     "instructionGaveNoTextTitle": "指令没有返回文本",
     "instructionGaveNoTextPieces": "片段已随指令一并发送，但返回的回答为空。",
     "instructionGaveNoTextNothing": "没有可处理的内容：没有听写任何内容，也没有发送任何片段。",

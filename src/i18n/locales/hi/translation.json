@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "एक आंतरिक त्रुटि ने यह डिक्टेशन रोक दिया, और उसकी रिकॉर्डिंग हटा दी गई। DanyWhere अगले के लिए तैयार है; विवरण लॉग फ़ाइल में है।",
     "restartingForUpdateTitle": "अपडेट के लिए रीस्टार्ट",
     "restartingForUpdate": "DanyWhere अपना अपडेट इंस्टॉल कर रहा है और एक पल में फिर से शुरू होगा। कुछ भी रिकॉर्ड नहीं हुआ: DanyWhere के लौटने पर डिक्टेशन फिर से शुरू करें।",
+    "copyWhileRestarting": "DanyWhere एक पल में फिर से शुरू होगा। कुछ भी कॉपी नहीं हुआ: DanyWhere के लौटने पर फिर से कॉपी करें।",
     "instructionGaveNoTextTitle": "निर्देश से कोई टेक्स्ट नहीं मिला",
     "instructionGaveNoTextPieces": "टुकड़े निर्देश के साथ गए, लेकिन जवाब खाली लौटा।",
     "instructionGaveNoTextNothing": "काम करने के लिए कुछ नहीं था: कुछ भी डिक्टेट नहीं हुआ और कोई टुकड़ा साथ नहीं गया।",

@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "En intern fejl stoppede denne diktering, og optagelsen blev kasseret. DanyWhere er klar til den næste; logfilen har detaljerne.",
     "restartingForUpdateTitle": "Genstarter for opdatering",
     "restartingForUpdate": "DanyWhere installerer sin opdatering og starter igen om et øjeblik. Intet blev optaget: start dikteringen igen, når DanyWhere er tilbage.",
+    "copyWhileRestarting": "DanyWhere starter igen om et øjeblik. Intet blev kopieret: kopier igen, når DanyWhere er tilbage.",
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoTextPieces": "Brikkerne blev sendt med instruktionen, men svaret kom tomt tilbage.",
     "instructionGaveNoTextNothing": "Der var intet at arbejde med: intet var dikteret, og ingen brikker blev sendt med.",

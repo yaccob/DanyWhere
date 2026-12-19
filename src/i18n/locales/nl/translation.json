@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Een interne fout heeft dit dictaat gestopt en de opname is weggegooid. DanyWhere is klaar voor het volgende; het logbestand bevat de details.",
     "restartingForUpdateTitle": "Herstart voor update",
     "restartingForUpdate": "DanyWhere installeert zijn update en start zo opnieuw. Er is niets opgenomen: begin het dicteren opnieuw zodra DanyWhere terug is.",
+    "copyWhileRestarting": "DanyWhere start zo opnieuw. Er is niets gekopieerd: kopieer opnieuw zodra DanyWhere terug is.",
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoTextPieces": "De stukjes gingen mee met de instructie, maar het antwoord kwam leeg terug.",
     "instructionGaveNoTextNothing": "Er was niets om aan te werken: er was niets gedicteerd en er gingen geen stukjes mee.",

@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Ett internt fel stoppade den här dikteringen och inspelningen kastades. DanyWhere är redo för nästa; loggfilen har detaljerna.",
     "restartingForUpdateTitle": "Startar om för uppdatering",
     "restartingForUpdate": "DanyWhere installerar sin uppdatering och startar om strax. Inget spelades in: börja dikteringen igen när DanyWhere är tillbaka.",
+    "copyWhileRestarting": "DanyWhere startar om strax. Inget kopierades: kopiera igen när DanyWhere är tillbaka.",
     "instructionGaveNoTextTitle": "Instruktion utan resultat",
     "instructionGaveNoTextPieces": "Bitarna skickades med instruktionen, men svaret kom tillbaka tomt.",
     "instructionGaveNoTextNothing": "Det fanns inget att arbeta med: inget var dikterat och inga bitar skickades med.",

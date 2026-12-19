@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "An internal error stopped this dictation, and its recording was dropped. DanyWhere is ready for the next one; the log file has the details.",
     "restartingForUpdateTitle": "Restarting for Update",
     "restartingForUpdate": "DanyWhere is installing its update and starts again in a moment. Nothing was recorded: start the dictation again once DanyWhere is back.",
+    "copyWhileRestarting": "DanyWhere starts again in a moment. Nothing was copied: copy again once it is back.",
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoTextPieces": "The pieces went along with the instruction, but the answer came back empty.",
     "instructionGaveNoTextNothing": "There was nothing to work on: nothing was dictated, and no pieces went along.",

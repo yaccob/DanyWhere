@@ -58,7 +58,9 @@ pub(crate) const NEW_STAYS: Duration = Duration::from_secs(3);
 /// was under way, or the restart was given up), it starts nothing, and
 /// removes it: at once also while the old process still runs, which then
 /// takes as long as its Quit needs. Only a process of this user counts as
-/// the new one: another signed-in user's DanyWhere has the same name.
+/// the new one: another signed-in user's DanyWhere has the same name. A
+/// note that can't be written (no log folder) starts the new version all
+/// the same, its lines going nowhere.
 const SCRIPT: &str = r#"pid=$1; bundle=$2; exe=$3; note=$4; open=$5; ends=$6; runs=$7; stays=$8; stop=$9
 shift 9
 say() { printf '%s\n' "$*" >>"$note"; }
@@ -68,7 +70,9 @@ stopped() {
   say "the app was quit, or its restart given up; nothing started"
 }
 others() { pgrep -x -U "$(id -u)" "$exe" | grep -vx "$pid"; }
-: >"$note"
+# A note that can't be kept is no reason to start nothing: `true`, never
+# the special builtin `:`, whose failed redirection would end the shell.
+true 2>/dev/null >"$note" || note=/dev/null
 n=0
 while kill -0 "$pid" 2>/dev/null; do
   stopped && exit 0
@@ -117,8 +121,9 @@ pub(crate) struct Relaunch {
     pub(crate) old_ends_within: Duration,
     pub(crate) new_runs_within: Duration,
     pub(crate) new_stays: Duration,
-    /// The word to stop: a file whose presence, once the old process
-    /// ended, starts nothing.
+    /// The word to stop: a file whose presence starts nothing, found while
+    /// the relauncher waits for the old process or before it starts the
+    /// new one.
     pub(crate) stop: Option<PathBuf>,
 }
 
@@ -192,8 +197,8 @@ pub(crate) fn bundle_of(binary: &Path) -> Option<(PathBuf, String)> {
 }
 
 /// Starts the relauncher for this process; false where it can't (a
-/// program outside a bundle, a folder that can't be found, a failed
-/// spawn), and the caller restarts as Tauri does.
+/// program outside a bundle, a failed spawn): the update's restart then
+/// restarts as Tauri does.
 #[cfg(target_os = "macos")]
 pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
     after_this_process_with(app, &[], None)
@@ -202,7 +207,10 @@ pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
 /// [`after_this_process`], the new process started with `extra` beside
 /// the arguments this one was started with (`--start-hidden` after a
 /// replaced package, `app_ports::package_replaced`), each once, and
-/// nothing started where `stop` lies once this process ended.
+/// nothing started where `stop` lies while the relauncher waits for this
+/// process or before it starts the new one. False where the relauncher
+/// doesn't start; what follows is the caller's: the update's restart
+/// restarts as Tauri does, a replaced package's restart is given up.
 #[cfg(target_os = "macos")]
 pub(crate) fn after_this_process_with(
     app: &tauri::AppHandle,
@@ -214,7 +222,7 @@ pub(crate) fn after_this_process_with(
     let binary = match tauri::process::current_binary(&env) {
         Ok(binary) => binary,
         Err(error) => {
-            log::warn!("Updates: the program's path isn't known ({error}); Tauri restarts");
+            log::warn!("Updates: the program's path isn't known ({error}); no relauncher");
             return false;
         }
     };
@@ -229,7 +237,7 @@ pub(crate) fn after_this_process_with(
         }
     }
     let Some(mut relaunch) = Relaunch::of(std::process::id(), &binary, args, note) else {
-        log::warn!("Updates: the program lies in no app bundle; Tauri restarts");
+        log::warn!("Updates: the program lies in no app bundle; no relauncher");
         return false;
     };
     relaunch.stop = stop;
@@ -241,7 +249,7 @@ pub(crate) fn after_this_process_with(
             true
         }
         Err(error) => {
-            log::warn!("Updates: the relauncher didn't start ({error}); Tauri restarts");
+            log::warn!("Updates: the relauncher didn't start ({error})");
             false
         }
     }

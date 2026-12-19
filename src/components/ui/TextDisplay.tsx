@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { SettingContainer } from "./SettingContainer";
-import { danyWhereClipboard } from "@/lib/clipboard";
+import { copyText } from "@/lib/clipboard";
 
 interface TextDisplayProps {
   label: string;
@@ -30,15 +30,12 @@ export const TextDisplay: React.FC<TextDisplayProps> = ({
   const handleCopy = async () => {
     if (!value || !copyable) return;
 
-    try {
-      await danyWhereClipboard.writeText(value);
+    if ((await copyText(value)) === "copied") {
       setShowCopied(true);
       setTimeout(() => setShowCopied(false), 1500);
       if (onCopy) {
         onCopy(value);
       }
-    } catch (err) {
-      console.error("Failed to copy to clipboard:", err);
     }
   };
 

@@ -433,10 +433,57 @@ fn the_modifiers_of_the_paste_keys_count_as_ours_while_they_are_out() {
 fn a_notice_owed_and_dismissed_waits_no_more() {
     let own = OwnKeys::new();
     own.not_sent(true);
-    assert!(own.notice_owed_while(|source, code| {
-        source == NoticeSource::Keys && code == crate::notices::NoticeCode::KeyNotSent
-    }));
-    assert!(!own.notice_owed_while(|_, _| false), "dismissed");
+    let t0 = Instant::now();
+    assert!(own.notice_owed_while(
+        |source, code| {
+            source == NoticeSource::Keys && code == crate::notices::NoticeCode::KeyNotSent
+        },
+        t0
+    ));
+    assert!(
+        own.notice_owed_while(|_, _| false, t0),
+        "missing a moment only: maybe not raised yet"
+    );
+    assert!(
+        !own.notice_owed_while(
+            |_, _| false,
+            t0 + crate::dictation_state::NOTICE_RAISED_WITHIN
+        ),
+        "dismissed"
+    );
     assert!(!own.notice_owed(), "forgotten");
     assert!(!own.overlay_free(false));
+}
+
+/// The restart's look asks whether the notice is owed in the moment
+/// between its being owed and its being raised (`tell_not_sent` owes it
+/// with `not_sent`, then raises it): the notices don't hold it yet, and
+/// the question must not forget it, or it never shows on the overlay and
+/// the next keys that go out end it unseen.
+#[test]
+fn a_question_before_the_notice_is_raised_keeps_it_owed() {
+    use crate::notices::{Notice, NoticeCode};
+    let app = crate::fake_app::FakeApp::default();
+    let own = OwnKeys::new();
+    // `tell_not_sent`, first half: owed while a recording has the overlay.
+    own.not_sent(true);
+    // The look of a restart for a replaced package, on its own thread,
+    // with the notices as they are now.
+    let active = notices::active(&app.notices);
+    let _ = own.notice_owed_while(
+        |source, code| {
+            active
+                .iter()
+                .any(|notice| notice.source == source && notice.code == code)
+        },
+        Instant::now(),
+    );
+    // `tell_not_sent`, second half.
+    notices::raise_without_overlay(
+        &app,
+        Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys),
+    );
+    assert!(own.notice_owed(), "still owed to the overlay");
+    assert!(!own.went_out(), "keys that go out don't end it unseen");
+    assert!(own.overlay_free(false), "shown once the overlay is free");
 }

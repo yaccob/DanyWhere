@@ -120,3 +120,74 @@ pub fn end_on_signals(app_handle: AppHandle) {
         }
     });
 }
+
+/// What a second start of the program asks of the one that runs, by its
+/// arguments (`tauri_plugin_single_instance`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SecondStart {
+    /// `--toggle-transcription` (`false`) or `--toggle-post-process`.
+    Toggle { post_process: bool },
+    /// `--cancel`.
+    Cancel,
+    /// `--start-hidden`: the restart after a replaced package or an update
+    /// that found this process still running hands its start over, and
+    /// nobody asked for the window; it stays as it is.
+    Hidden,
+    /// Anything else: the person started it again, the window comes.
+    ShowWindow,
+}
+
+/// What the second start with `args` asks for.
+pub(crate) fn second_start(args: &[String]) -> SecondStart {
+    let has = |flag: &str| args.iter().any(|arg| arg == flag);
+    if has("--toggle-transcription") {
+        SecondStart::Toggle {
+            post_process: false,
+        }
+    } else if has("--toggle-post-process") {
+        SecondStart::Toggle { post_process: true }
+    } else if has("--cancel") {
+        SecondStart::Cancel
+    } else if has("--start-hidden") {
+        SecondStart::Hidden
+    } else {
+        SecondStart::ShowWindow
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{second_start, SecondStart};
+
+    fn of(args: &[&str]) -> SecondStart {
+        let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
+        second_start(&args)
+    }
+
+    /// The restart's new process, handed over to the old one, shows no
+    /// window; a start by the person does; remote control comes first.
+    #[test]
+    fn a_second_start_hidden_shows_no_window() {
+        assert_eq!(of(&["danywhere", "--start-hidden"]), SecondStart::Hidden);
+        assert_eq!(
+            of(&["danywhere", "--start-hidden", "--debug"]),
+            SecondStart::Hidden
+        );
+        assert_eq!(of(&["danywhere"]), SecondStart::ShowWindow);
+        assert_eq!(of(&["danywhere", "--debug"]), SecondStart::ShowWindow);
+        assert_eq!(
+            of(&["danywhere", "--start-hidden", "--toggle-transcription"]),
+            SecondStart::Toggle {
+                post_process: false
+            }
+        );
+        assert_eq!(
+            of(&["danywhere", "--toggle-post-process"]),
+            SecondStart::Toggle { post_process: true }
+        );
+        assert_eq!(
+            of(&["danywhere", "--cancel", "--start-hidden"]),
+            SecondStart::Cancel
+        );
+    }
+}

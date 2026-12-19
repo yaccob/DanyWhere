@@ -33,6 +33,7 @@ import { useOsType } from "../../../hooks/useOsType";
 import { notify } from "@/stores/noticeStore";
 import { useModelStore } from "@/stores/modelStore";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
+import type { CopyOutcome } from "@/lib/clipboard";
 import type {
   HistoryEntry,
   Result,
@@ -290,7 +291,8 @@ export interface HistoryEntryItemProps {
   titleHighlight: TextMatcher | null;
   job?: ActiveJobStatus;
   onToggleSaved: () => void;
-  onCopyText: (text: string) => Promise<boolean>;
+  // DanyWhere: a copy refused for a restart says so itself.
+  onCopyText: (text: string) => Promise<CopyOutcome>;
   getAudioUrl: (fileName: string) => Promise<string | null>;
   deleteAudio: (id: number) => Promise<void>;
   postProcess: PostProcessAvailability;
@@ -474,8 +476,10 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     }
 
     const copied = await onCopyText(text);
-    if (!copied) {
-      notify({ cause: "person", title: t("settings.history.copyError") });
+    if (copied !== "copied") {
+      if (copied === "failed") {
+        notify({ cause: "person", title: t("settings.history.copyError") });
+      }
       return;
     }
 

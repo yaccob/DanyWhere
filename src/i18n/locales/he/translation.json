@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "שגיאה פנימית עצרה את ההכתבה הזו, וההקלטה שלה נמחקה. DanyWhere מוכן להכתבה הבאה; הפרטים בקובץ הלוג.",
     "restartingForUpdateTitle": "הפעלה מחדש לעדכון",
     "restartingForUpdate": "DanyWhere מתקין את העדכון שלו ויופעל מחדש בעוד רגע. שום דבר לא הוקלט: התחילו את ההכתבה שוב כש-DanyWhere חוזר.",
+    "copyWhileRestarting": "DanyWhere יופעל מחדש בעוד רגע. שום דבר לא הועתק: העתיקו שוב כש-DanyWhere חוזר.",
     "instructionGaveNoTextTitle": "ההוראה לא החזירה טקסט",
     "instructionGaveNoTextPieces": "הפיסות נשלחו עם ההוראה, אבל התשובה חזרה ריקה.",
     "instructionGaveNoTextNothing": "לא היה על מה לעבוד: שום דבר לא הוכתב, ולא נשלחו פיסות.",

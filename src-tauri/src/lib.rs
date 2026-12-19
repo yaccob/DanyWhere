@@ -1132,31 +1132,31 @@ pub fn run(cli_args: CliArgs) {
     // instance instead.
     if !headless_mode {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if args.iter().any(|a| a == "--toggle-transcription") {
-                signal_handle::send_transcription_input(app, false, "CLI");
-            } else if args.iter().any(|a| a == "--toggle-post-process") {
-                signal_handle::send_transcription_input(app, true, "CLI");
-            } else if args.iter().any(|a| a == "--cancel") {
-                crate::app_ports::cancel::cancel_current_operation(app);
-            } else if args.iter().any(|a| a == "--start-hidden") {
+            use signal_handle::SecondStart;
+            match signal_handle::second_start(&args) {
+                SecondStart::Toggle { post_process } => {
+                    signal_handle::send_transcription_input(app, post_process, "CLI");
+                }
+                SecondStart::Cancel => crate::app_ports::cancel::cancel_current_operation(app),
                 // DanyWhere: a start asked to be hidden shows nothing here
-                // either: the restart after a replaced package or an update
-                // that found this process still running hands its start
-                // over, and nobody asked for the window.
-                log::info!("A second start asked to start hidden; the window stays as it is");
-            } else {
-                // A second process was launched without remote-control flags
-                // (e.g. the binary run from a shell). On macOS, relaunching the
-                // bundle from Spotlight/Finder/Dock does not start a process —
-                // it arrives as RunEvent::Reopen below — but treat this the
-                // same way: raise the window and recreate a possibly vanished
-                // tray icon (#1948).
-                #[cfg(target_os = "macos")]
-                tray::recreate_tray_icon(app);
-                app_ports::main_window::show_main_window(app);
-                // DanyWhere: where the click on an update's notification
-                // didn't come, its news open now.
-                app_ports::update_announce::app_opened(app);
+                // either (`SecondStart::Hidden`).
+                SecondStart::Hidden => {
+                    log::info!("A second start asked to start hidden; the window stays as it is")
+                }
+                SecondStart::ShowWindow => {
+                    // A second process was launched without remote-control flags
+                    // (e.g. the binary run from a shell). On macOS, relaunching the
+                    // bundle from Spotlight/Finder/Dock does not start a process —
+                    // it arrives as RunEvent::Reopen below — but treat this the
+                    // same way: raise the window and recreate a possibly vanished
+                    // tray icon (#1948).
+                    #[cfg(target_os = "macos")]
+                    tray::recreate_tray_icon(app);
+                    app_ports::main_window::show_main_window(app);
+                    // DanyWhere: where the click on an update's notification
+                    // didn't come, its news open now.
+                    app_ports::update_announce::app_opened(app);
+                }
             }
         }));
     }
@@ -1635,8 +1635,7 @@ pub fn run(cli_args: CliArgs) {
         // The restart's own end has an exit code of its own; one a restart
         // given up asked for doesn't happen.
         tauri::RunEvent::ExitRequested { code, api, .. } => {
-            let ending = app_ports::package_replaced::ending_of(*code);
-            if !app_ports::package_replaced::app_ends(app, ending) {
+            if !app_ports::package_replaced::exit_requested(app, *code) {
                 api.prevent_exit();
             }
         }

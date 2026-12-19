@@ -23,7 +23,7 @@ import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyText } from "@/lib/clipboard";
 import {
   canRunChosenPrompt,
   postProcessAvailability,
@@ -842,7 +842,7 @@ export const HistorySettings: React.FC = () => {
         titleHighlight={titleHighlight}
         job={jobs[entry.id]}
         onToggleSaved={() => toggleSaved(entry.id)}
-        onCopyText={(text) => copyToClipboard(text)}
+        onCopyText={(text) => copyText(text)}
         getAudioUrl={getAudioUrl}
         deleteAudio={deleteAudioEntry}
         postProcess={postProcess}

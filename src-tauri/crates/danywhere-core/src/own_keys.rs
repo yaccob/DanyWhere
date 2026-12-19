@@ -212,6 +212,9 @@ struct Ledger {
     /// A notice of a key that wasn't sent waits for the overlay, which a
     /// recording had when it was raised.
     owed: bool,
+    /// Since when the restart's looks found that notice not among the
+    /// active ones ([`OwnKeys::notice_owed_while`]).
+    owed_missing_since: Option<Instant>,
     /// The releases of the person's shortcuts our modifiers hid, until
     /// the person let go ([`held_back`]).
     held_back: Vec<held_back::HeldBack>,
@@ -499,7 +502,10 @@ impl OwnKeys {
     /// A key wasn't sent, or a shortcut took it: where its notice shows
     /// now, while a recording runs (`recording`) or not.
     pub fn not_sent(&self, recording: bool) -> Tell {
-        self.ledger().owed = recording;
+        let mut ledger = self.ledger();
+        ledger.owed = recording;
+        ledger.owed_missing_since = None;
+        drop(ledger);
         if recording {
             Tell::WithoutOverlay
         } else {
@@ -530,18 +536,32 @@ impl OwnKeys {
         self.ledger().owed
     }
 
-    /// [`OwnKeys::notice_owed`] while its notice (`KeyNotSent`, source
-    /// `Keys`) is still `active`; one the person dismissed or a newer one
-    /// replaced is forgotten.
+    /// [`OwnKeys::notice_owed`] at `now` while its notice (`KeyNotSent`,
+    /// source `Keys`) is still `active`; one the person dismissed or a newer
+    /// one replaced is forgotten once it was missing for
+    /// [`NOTICE_RAISED_WITHIN`](crate::dictation_state::NOTICE_RAISED_WITHIN):
+    /// it is owed first and raised after ([`OwnKeys::not_sent`]), and a
+    /// question in between finds it owed and not raised yet.
     pub fn notice_owed_while(
         &self,
         active: impl Fn(NoticeSource, crate::notices::NoticeCode) -> bool,
+        now: Instant,
     ) -> bool {
         let mut ledger = self.ledger();
-        if ledger.owed && !active(NoticeSource::Keys, crate::notices::NoticeCode::KeyNotSent) {
-            ledger.owed = false;
+        if !ledger.owed {
+            return false;
         }
-        ledger.owed
+        if active(NoticeSource::Keys, crate::notices::NoticeCode::KeyNotSent) {
+            ledger.owed_missing_since = None;
+            return true;
+        }
+        let since = *ledger.owed_missing_since.get_or_insert(now);
+        if now.saturating_duration_since(since) < crate::dictation_state::NOTICE_RAISED_WITHIN {
+            return true;
+        }
+        ledger.owed = false;
+        ledger.owed_missing_since = None;
+        false
     }
 
     /// The overlay was hidden, while a recording runs (`recording`) or

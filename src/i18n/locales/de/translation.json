@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Ein interner Fehler hat dieses Diktat abgebrochen, seine Aufnahme ist verworfen. DanyWhere ist für das nächste bereit; Einzelheiten stehen in der Log-Datei.",
     "restartingForUpdateTitle": "Neustart für Update",
     "restartingForUpdate": "DanyWhere installiert sein Update und startet gleich neu. Aufgenommen wurde nichts: Starte das Diktat noch einmal, sobald DanyWhere wieder da ist.",
+    "copyWhileRestarting": "DanyWhere startet gleich neu. Kopiert wurde nichts: Kopiere noch einmal, sobald DanyWhere wieder da ist.",
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoTextPieces": "Die Bausteine gingen mit der Anweisung mit, aber die Antwort kam leer zurück.",
     "instructionGaveNoTextNothing": "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit.",

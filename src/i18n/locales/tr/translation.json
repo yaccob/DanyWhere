@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "Dahili bir hata bu dikteyi durdurdu ve kaydı atıldı. DanyWhere bir sonraki için hazır; ayrıntılar log dosyasında.",
     "restartingForUpdateTitle": "Güncelleme için yeniden başlatılıyor",
     "restartingForUpdate": "DanyWhere güncellemesini yüklüyor ve birazdan yeniden başlayacak. Hiçbir şey kaydedilmedi: DanyWhere geri geldiğinde dikteyi yeniden başlatın.",
+    "copyWhileRestarting": "DanyWhere birazdan yeniden başlayacak. Hiçbir şey kopyalanmadı: DanyWhere geri geldiğinde yeniden kopyalayın.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoTextPieces": "Parçalar talimatla birlikte gönderildi, ancak yanıt boş döndü.",
     "instructionGaveNoTextNothing": "Üzerinde çalışılacak bir şey yoktu: hiçbir şey dikte edilmedi ve hiçbir parça gönderilmedi.",

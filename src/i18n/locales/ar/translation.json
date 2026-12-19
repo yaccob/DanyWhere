@@ -2748,6 +2748,7 @@
     "dictationInterrupted": "أوقف خطأ داخلي هذا الإملاء، وتم تجاهل تسجيله. DanyWhere جاهز للإملاء التالي؛ التفاصيل في ملف السجل.",
     "restartingForUpdateTitle": "إعادة التشغيل للتحديث",
     "restartingForUpdate": "يثبّت DanyWhere تحديثه وسيُعاد تشغيله بعد لحظة. لم يُسجَّل شيء: ابدأ الإملاء مرة أخرى عندما يعود DanyWhere.",
+    "copyWhileRestarting": "سيُعاد تشغيل DanyWhere بعد لحظة. لم يُنسخ شيء: انسخ مرة أخرى عندما يعود DanyWhere.",
     "instructionGaveNoTextTitle": "لم تُرجع التعليمات نصًا",
     "instructionGaveNoTextPieces": "أُرسلت القطع مع التعليمات، لكن الإجابة عادت فارغة.",
     "instructionGaveNoTextNothing": "لم يكن هناك ما يُعمل عليه: لم يُملَ شيء، ولم تُرسل أي قطع.",
