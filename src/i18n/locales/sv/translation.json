@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Startar om för uppdatering",
     "restartingForUpdate": "DanyWhere installerar sin uppdatering och startar om strax. Inget spelades in: börja dikteringen igen när DanyWhere är tillbaka.",
     "copyWhileRestarting": "DanyWhere startar om strax. Inget kopierades: kopiera igen när DanyWhere är tillbaka.",
+    "copyWhileQuitting": "DanyWhere avslutas. Inget kopierades.",
+    "copyFailed": "Inget kopierades: urklipp kunde inte skrivas.",
     "instructionGaveNoTextTitle": "Instruktion utan resultat",
     "instructionGaveNoTextPieces": "Bitarna skickades med instruktionen, men svaret kom tillbaka tomt.",
     "instructionGaveNoTextNothing": "Det fanns inget att arbeta med: inget var dikterat och inga bitar skickades med.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Version för en annan processor",
     "packageReplacedTitle": "Ny version installerad",
     "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i det här fönstret (stängt, minimerat eller lämnat i tio minuter), inget som skrivits i det är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",
+    "packageReplacedNoRestartTitle": "Öppna DanyWhere igen",
+    "packageReplacedNoRestart": "DanyWhere {{version}} installerades medan DanyWhere körde, och DanyWhere kunde inte själv starta om som den nya versionen. Avsluta DanyWhere och öppna det igen.",
     "keyNotSentTitle": "Text infogad, tangent inte skickad",
     "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv."
   },

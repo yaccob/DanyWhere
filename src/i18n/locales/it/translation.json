@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Riavvio per l'aggiornamento",
     "restartingForUpdate": "DanyWhere sta installando l'aggiornamento e si riavvia tra un momento. Non è stato registrato nulla: ricomincia la dettatura quando DanyWhere è di nuovo pronto.",
     "copyWhileRestarting": "DanyWhere si riavvia tra un momento. Non è stato copiato nulla: copia di nuovo quando DanyWhere è di nuovo pronto.",
+    "copyWhileQuitting": "DanyWhere si sta chiudendo. Non è stato copiato nulla.",
+    "copyFailed": "Non è stato copiato nulla: non è stato possibile scrivere negli appunti.",
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoTextPieces": "I pezzi sono stati inviati con l'istruzione, ma la risposta è tornata vuota.",
     "instructionGaveNoTextNothing": "Non c'era niente su cui lavorare: non è stato dettato nulla e non è stato inviato alcun pezzo.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Versione per un altro processore",
     "packageReplacedTitle": "Nuova versione installata",
     "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà in questa finestra (chiusa, ridotta a icona o lasciata da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
+    "packageReplacedNoRestartTitle": "Riapri DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione, e DanyWhere non è riuscito a riavviarsi da solo nella nuova versione. Chiudi DanyWhere e riaprilo.",
     "keyNotSentTitle": "Testo inserito, tasto non inviato",
     "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto."
   },

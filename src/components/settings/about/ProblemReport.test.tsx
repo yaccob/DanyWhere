@@ -401,3 +401,21 @@ describe("About: Report a Problem", () => {
     );
   });
 });
+
+describe("a copy refused for a restart", () => {
+  test("says so once, not as a toast and in the dialog too", async () => {
+    const { raisedNotices } = await import("@/test/render");
+    await openReport();
+    mockCommand("copyToClipboard", async () => err("restarting-for-update"));
+    const sentence =
+      "DanyWhere starts again in a moment. Nothing was copied: copy again once it is back.";
+    await press(screen.getByRole("button", { name: "Copy" }));
+    const inDialog = visibleText().split(sentence).length - 1;
+    const toasts = raisedNotices().filter((n) => n === sentence).length;
+    expect({ inDialog, toasts, said: inDialog + toasts }).toEqual({
+      inDialog,
+      toasts,
+      said: 1,
+    });
+  });
+});

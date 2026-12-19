@@ -106,7 +106,11 @@ else
 fi
 stopped && exit 0
 say "starting $exe directly"
-exec "$bundle/Contents/MacOS/$exe" "$@" </dev/null >/dev/null 2>>"$note"
+# `command`: a note that can't be opened now (its folder went meanwhile)
+# doesn't end the shell, as the special builtin `exec`'s failed redirection
+# would; the program starts without it then.
+command exec "$bundle/Contents/MacOS/$exe" "$@" </dev/null >/dev/null 2>>"$note"
+exec "$bundle/Contents/MacOS/$exe" "$@" </dev/null >/dev/null 2>/dev/null
 "#;
 
 /// One restart: what the relauncher is handed.

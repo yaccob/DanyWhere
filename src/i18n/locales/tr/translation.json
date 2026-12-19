@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Güncelleme için yeniden başlatılıyor",
     "restartingForUpdate": "DanyWhere güncellemesini yüklüyor ve birazdan yeniden başlayacak. Hiçbir şey kaydedilmedi: DanyWhere geri geldiğinde dikteyi yeniden başlatın.",
     "copyWhileRestarting": "DanyWhere birazdan yeniden başlayacak. Hiçbir şey kopyalanmadı: DanyWhere geri geldiğinde yeniden kopyalayın.",
+    "copyWhileQuitting": "DanyWhere kapanıyor. Hiçbir şey kopyalanmadı.",
+    "copyFailed": "Hiçbir şey kopyalanmadı: panoya yazılamadı.",
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoTextPieces": "Parçalar talimatla birlikte gönderildi, ancak yanıt boş döndü.",
     "instructionGaveNoTextNothing": "Üzerinde çalışılacak bir şey yoktu: hiçbir şey dikte edilmedi ve hiçbir parça gönderilmedi.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "packageReplacedTitle": "Yeni sürüm yüklendi",
     "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Bu pencerede kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
+    "packageReplacedNoRestartTitle": "DanyWhere'i yeniden açın",
+    "packageReplacedNoRestart": "DanyWhere çalışırken DanyWhere {{version}} yüklendi ve DanyWhere yeni sürüm olarak kendiliğinden yeniden başlayamadı. DanyWhere'den çıkın ve yeniden açın.",
     "keyNotSentTitle": "Metin eklendi, tuş gönderilmedi",
     "keyNotSent": "Metin eklendi ancak DanyWhere ardından gelen tuşa basamadı, bu yüzden mesaj gönderilmemiş olabilir. Tuşa kendiniz basın."
   },

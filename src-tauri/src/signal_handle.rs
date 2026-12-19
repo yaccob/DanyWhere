@@ -116,6 +116,13 @@ pub fn end_on_signals(app_handle: AppHandle) {
             {
                 recorder.put_back_at_exit();
             }
+            // A restart for a replaced package under way hears that a
+            // signal ends the app: its word tells Linux's starter that this
+            // end may be the one its own TERM asked for.
+            crate::app_ports::package_replaced::app_ends(
+                &app_handle,
+                danywhere_core::updates::replaced::Ending::Signal,
+            );
             app_handle.exit(0);
         }
     });

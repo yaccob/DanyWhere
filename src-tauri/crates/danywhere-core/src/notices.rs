@@ -239,8 +239,15 @@ pub enum NoticeCode {
     /// DanyWhere: another version replaced DanyWhere's package on disk
     /// while it ran (Homebrew, apt, dnf), and the restart into it waits
     /// until nothing runs and the settings window is closed
-    /// (`updates::replaced`). Source `Package`. Detail: the version.
+    /// (`updates::replaced`). Source `Replaced`. Detail: the version.
     PackageReplaced,
+    /// DanyWhere: another version replaced DanyWhere's package on disk
+    /// while it ran, and DanyWhere's restarts into it were given up too
+    /// often (a starter that didn't start, an app that didn't end,
+    /// `updates::replaced::RESTART_TRIES_AT_MOST`): it doesn't start again
+    /// as it by itself; the person quits and opens it. Source `Replaced`.
+    /// Detail: the version.
+    PackageReplacedNoRestart,
     /// DanyWhere: the text went in, but a key DanyWhere was to press after
     /// it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
     /// or a shortcut took it from the application: a message may stand
@@ -359,6 +366,9 @@ impl NoticeCode {
             | Self::UpdateAvailable
             | Self::RestartingForUpdate
             | Self::PackageReplaced => Person,
+            // The new version lies there; DanyWhere's own restart into it
+            // didn't work.
+            Self::PackageReplacedNoRestart => App,
             // The settings or History couldn't be read or written, a panic
             // stopped the dictation, or the recording couldn't be saved:
             // nothing the person did, and nothing they can do.
@@ -420,6 +430,8 @@ impl NoticeCode {
             | Self::WrongPackage
             // The new version runs once DanyWhere restarts by itself.
             | Self::PackageReplaced
+            // The new version runs once the person opens DanyWhere again.
+            | Self::PackageReplacedNoRestart
             // The text came, without the key after it.
             | Self::KeyNotSent => NoticeLevel::Warning,
         }
@@ -465,6 +477,7 @@ impl NoticeCode {
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
             Self::WrongPackage => &strings.wrong_package_title,
             Self::PackageReplaced => &strings.package_replaced_title,
+            Self::PackageReplacedNoRestart => &strings.package_replaced_no_restart_title,
             Self::KeyNotSent => &strings.key_not_sent_title,
         }
     }
@@ -1214,7 +1227,8 @@ mod tests {
             | NoticeCode::HistorySetAside
             | NoticeCode::DictationInterrupted
             | NoticeCode::HistoryNotSaved
-            | NoticeCode::RecordingNotSaved => App,
+            | NoticeCode::RecordingNotSaved
+            | NoticeCode::PackageReplacedNoRestart => App,
         }
     }
 
