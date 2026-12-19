@@ -728,3 +728,90 @@ fn a_key_this_system_doesn_t_register_is_a_hint_and_stays() {
     );
     assert_eq!(check(&workflow, &on_macos()), vec![]);
 }
+
+#[test]
+fn a_steps_own_value_must_be_a_known_parameter_of_its_action_and_its_kind() {
+    use super::super::step_values::Wrong;
+    use serde_json::json;
+    // x4's steps: stop, recognize, history, insert.
+    let with = |step: usize, name: &str, value: serde_json::Value| {
+        let mut workflow = base();
+        workflow.exits[3].steps[step]
+            .values
+            .insert(name.to_string(), value);
+        check(&workflow, &on_macos())
+    };
+    let problem = |step: usize, name: &str, wrong: Wrong| Problem::StepValue {
+        exit: "x4".to_string(),
+        step,
+        name: name.to_string(),
+        wrong,
+    };
+    assert_eq!(with(1, "selected_model", json!("parakeet-ultra")), vec![]);
+    assert_eq!(with(3, "paste_method", json!("direct")), vec![]);
+    assert_eq!(with(0, "audio_feedback", json!(false)), vec![]);
+    for (step, name, value, wrong) in [
+        (
+            1,
+            "selected_modell",
+            json!("parakeet-ultra"),
+            Wrong::Unknown,
+        ),
+        (1, "post_process_mode", json!("always"), Wrong::Unknown),
+        (1, "end_keys", json!([]), Wrong::Unknown),
+        (
+            3,
+            "selected_model",
+            json!("parakeet-ultra"),
+            Wrong::NotOfAction,
+        ),
+        (1, "paste_method", json!("direct"), Wrong::NotOfAction),
+        (2, "done_sound", json!(true), Wrong::NotOfAction),
+        (3, "paste_method", json!("sideways"), Wrong::Kind),
+        (1, "spoken_languages", json!("de"), Wrong::Kind),
+        (1, "language_detection_window_secs", json!(-1), Wrong::Kind),
+    ] {
+        let problems = with(step, name, value);
+        assert_eq!(problems, vec![problem(step, name, wrong.clone())], "{name}");
+        assert!(problems[0].is_error(), "{name}");
+    }
+    assert_eq!(
+        with(1, "selected_modell", json!(1))[0].code(),
+        "unknown-step-value"
+    );
+    assert_eq!(
+        with(3, "selected_model", json!("x"))[0].code(),
+        "step-value-not-of-action"
+    );
+    assert_eq!(
+        with(3, "paste_method", json!(1))[0].code(),
+        "step-value-of-wrong-kind"
+    );
+}
+
+#[test]
+fn a_prompt_or_earlier_dictations_only_on_a_step_that_post_processes() {
+    use super::super::step_values::Wrong;
+    let mut workflow = base();
+    workflow.exits[3].steps[3].prompt_id = Some("diktat_de".to_string());
+    workflow.exits[3].steps[1].earlier_dictations = Some(true);
+    let problems = check(&workflow, &on_macos());
+    assert_eq!(
+        problems,
+        vec![
+            Problem::StepValue {
+                exit: "x4".to_string(),
+                step: 1,
+                name: "earlier_dictations".to_string(),
+                wrong: Wrong::NotOfAction,
+            },
+            Problem::StepValue {
+                exit: "x4".to_string(),
+                step: 3,
+                name: "prompt_id".to_string(),
+                wrong: Wrong::NotOfAction,
+            },
+        ]
+    );
+    assert!(problems.iter().all(Problem::is_error));
+}

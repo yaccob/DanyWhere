@@ -256,13 +256,17 @@ pub fn plan_start(
     let end_box =
         crate::start_keys::hold_id_of(binding_id).is_some() && expected_end.post_processes;
     let post_process = crate::dictation_snapshot::wants_post_processing(values, false, end_box);
+    // Whether earlier dictations and the collected context go along: as
+    // the expected end's steps say (`workflow::step_values`).
+    let taken = crate::end_steps::ExitSteps::of_end(&expected_end, values.post_process_mode)
+        .values_in(values);
     StartPlan {
         vad_policy,
         live_decode,
         overlay,
         post_process,
-        sends_context: post_process && expected_end.send_context,
-        sends_collected: post_process && expected_end.send_collected_context,
+        sends_context: post_process && taken.earlier_dictations,
+        sends_collected: post_process && taken.collected_context,
     }
 }
 
@@ -293,10 +297,12 @@ pub fn plan_tapped(settings: &AppSettings, values: &ProfileValues, binding_id: &
     let post_process =
         crate::dictation_snapshot::wants_post_processing(values, false, end.post_processes)
             && !crate::not_set_up_notice::stays_quiet(settings, false, &end.id);
+    let taken =
+        crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode).values_in(values);
     TappedPlan {
         post_process,
-        sends_context: post_process && end.send_context,
-        sends_collected: post_process && end.send_collected_context,
+        sends_context: post_process && taken.earlier_dictations,
+        sends_collected: post_process && taken.collected_context,
     }
 }
 
@@ -331,14 +337,37 @@ pub struct ProfileStart {
 
 impl ProfileStart {
     /// The start of a dictation with the `stored` settings and the profile
-    /// its start chose (`app_profiles::choose_at_start`).
+    /// its start chose (`app_profiles::choose_at_start`), with the steps
+    /// of a start (`end_steps::ExitSteps::of_start`).
     pub fn new(stored: &AppSettings, choice: StartChoice) -> Self {
+        Self::with_steps(stored, choice, &crate::end_steps::ExitSteps::of_start())
+    }
+
+    /// [`ProfileStart::new`] with the steps `start` of the exit that starts
+    /// the recording: what they run with is the profile's values with a
+    /// step's own laid over them (`workflow::step_values`), the
+    /// microphone and the switch for muting included.
+    pub fn with_steps(
+        stored: &AppSettings,
+        choice: StartChoice,
+        start: &crate::end_steps::ExitSteps,
+    ) -> Self {
         let own_values = choice.own.map(|profile| profile.values);
+        let layer = own_values
+            .clone()
+            .unwrap_or_else(|| ProfileValues::from_settings(stored));
+        let taken = start.values_in(&layer);
+        if taken.own {
+            return Self {
+                settings: crate::app_profiles::with_values(stored, Some(&taken.values)),
+                own_values: Some(taken.values.clone()),
+                values: taken.values,
+                shown: choice.shown,
+            };
+        }
         Self {
             settings: crate::app_profiles::with_values(stored, own_values.as_ref()),
-            values: own_values
-                .clone()
-                .unwrap_or_else(|| ProfileValues::from_settings(stored)),
+            values: layer,
             own_values,
             shown: choice.shown,
         }
