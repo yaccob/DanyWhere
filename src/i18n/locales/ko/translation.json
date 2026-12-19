@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "입력한 키를 나중에 보내기",
         "description": "받아쓰기가 녹음되고 처리되는 동안 누른 키는 그 텍스트와 받아쓰기를 끝낸 단축키가 덧붙이는 내용 뒤에, 입력한 순서대로 앱에 전달됩니다. DanyWhere 자체 단축키, 마우스 클릭, 창 전환은 즉시 작동하며, 전환하기 전에 입력한 내용은 떠나는 창으로 갑니다. 기본적으로 켜져 있습니다.",
+        "windowsLimits": "Windows에서는 암호 입력란, 관리자 권한으로 실행한 프로그램, 잠금 화면 또는 사용자 계정 컨트롤 창에서 입력한 키가 곧바로 앱으로 갑니다. 터미널, 원격 데스크톱, 가상 머신에서 입력한 키와 Windows 키 및 함께 입력한 키도 마찬가지입니다.",
         "unavailable": {
           "needsAccessibility": "손쉬운 사용이 있을 때만: 없으면 DanyWhere가 입력한 키를 볼 수 없습니다.",
           "needsKeyboardLibrary": "“{{option}}”일 때만.",
-          "notYetOnThisSystem": "이 시스템에서는 아직 사용할 수 없습니다."
+          "notYetOnThisSystem": "이 시스템에서는 아직 사용할 수 없습니다.",
+          "needsInputDevices": "DanyWhere가 키보드를 읽을 수 있는 경우에만: 자신을 “input” 그룹에 추가하고 그 그룹이 /dev/uinput에 쓸 수 있게 한 뒤 DanyWhere를 다시 시작하세요.",
+          "needsFocusReading": "데스크톱의 접근성 서비스(AT-SPI)가 실행 중인 경우에만: 없으면 DanyWhere가 비밀번호 필드를 알아보지 못해 아무것도 보류하지 않습니다."
         }
       },
       "recordingBuffer": {

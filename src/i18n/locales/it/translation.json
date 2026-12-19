@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Inoltra i tasti digitati",
         "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo e ciò che aggiunge la scorciatoia che la termina, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci. Attivo di fabbrica.",
+        "windowsLimits": "Su Windows, i tasti digitati in un campo password, in un programma eseguito come amministratore, nella schermata di blocco o in una richiesta del Controllo account utente arrivano subito all'app. Lo stesso vale per i tasti digitati in un terminale, un desktop remoto o una macchina virtuale, e per il tasto Windows e ciò che digiti con esso.",
         "unavailable": {
           "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
           "needsKeyboardLibrary": "Solo con «{{option}}».",
-          "notYetOnThisSystem": "Non ancora disponibile su questo sistema."
+          "notYetOnThisSystem": "Non ancora disponibile su questo sistema.",
+          "needsInputDevices": "Solo dove DanyWhere può leggere la tastiera: aggiungiti al gruppo «input», consentigli di scrivere su /dev/uinput e riavvia DanyWhere.",
+          "needsFocusReading": "Solo dove è attivo il servizio di accessibilità del desktop (AT-SPI): senza di esso DanyWhere non riconosce un campo password e non trattiene nulla."
         }
       },
       "recordingBuffer": {

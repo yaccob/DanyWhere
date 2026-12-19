@@ -2,7 +2,7 @@ use super::*;
 use crate::clipboard::{paste_lock, paste_via_clipboard_with};
 use crate::platform_host::testing::{Clip, FakeHost};
 use danywhere_core::settings::{get_default_settings, PasteMethod};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// How long a test waits for something that is due at once.
@@ -59,7 +59,7 @@ fn waits(heard: &mpsc::Receiver<()>) {
 fn paste_with(host: &Host, fake: &FakeHost, pickup: Duration, meanwhile: impl FnOnce()) -> Clip {
     let mut window = None;
     {
-        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        let _paste = paste_lock().take_plain();
         paste_via_clipboard_with(
             "Hallo Welt",
             host,
@@ -254,7 +254,7 @@ fn paste_by_script_copying(meanwhile: impl FnOnce(&Host)) -> Clip {
 
     let paste_host = host.clone();
     let paste = std::thread::spawn(move || {
-        crate::clipboard::paste_with_values("Hallo Welt".into(), paste_host, None, "")
+        crate::clipboard::paste_with_values("Hallo Welt".into(), paste_host, None, "", &|_| {})
     });
     let deadline = Instant::now() + AT_MOST;
     while !started.exists() {
@@ -269,15 +269,24 @@ fn paste_by_script_copying(meanwhile: impl FnOnce(&Host)) -> Clip {
 
 #[cfg(unix)]
 #[test]
-fn a_copy_that_went_over_a_paste_is_not_overwritten_by_its_copy_to_the_clipboard() {
+fn a_copy_during_a_paste_by_script_waits_for_it_and_stays() {
     // "Direct" or a script with "Copy to Clipboard": the paste puts the
-    // dictation on the clipboard once it is in; a copy that went over the
-    // paste meanwhile stays instead.
-    let clip = paste_by_script_copying(|host| {
-        let (copies, _heard) = copies_with(host.clone(), ms(50));
-        assert_eq!(done(&copy(&copies, "kopiert")), Ok(Copied::Written));
+    // dictation on the clipboard once it is in. A copy asked meanwhile
+    // waits for the paste, which keeps to what it said it may take, however
+    // long past the copy's own wait, and comes after its copy: the copy
+    // stays.
+    let mut copied = None;
+    let mut kept = None;
+    paste_by_script_copying(|host| {
+        let (copies, heard) = copies_with(host.clone(), ms(50));
+        copied = Some(copy(&copies, "kopiert"));
+        waits(&heard);
+        std::thread::sleep(ms(200));
+        kept = Some((copies, host.clone()));
     });
-    assert_eq!(clip, text("kopiert"));
+    assert_eq!(done(&copied.unwrap()), Ok(Copied::Written));
+    let (_copies, host) = kept.unwrap();
+    assert_eq!(host.clipboard_read_text(), Ok("kopiert".to_string()));
 
     // Without a copy the dictation is copied, as before.
     assert_eq!(paste_by_script_copying(|_| {}), text("Hallo Welt"));
@@ -291,7 +300,7 @@ fn something_copied_after_the_copy_was_asked_for_stays() {
     let (copies, heard) = copies_with(host.clone(), AT_MOST);
     let copied;
     {
-        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        let _paste = paste_lock().take_plain();
         copied = copy(&copies, "kopiert");
         waits(&heard);
         fake.copy(text("anderswo"));
@@ -321,7 +330,7 @@ fn without_a_change_count_a_copy_can_not_tell_and_is_written() {
     let (copies, heard) = copies_with(host.clone(), AT_MOST);
     let copied;
     {
-        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        let _paste = paste_lock().take_plain();
         copied = copy(&copies, "kopiert");
         waits(&heard);
         fake.copy(text("anderswo"));
@@ -336,7 +345,7 @@ fn without_a_change_count_a_copy_can_not_tell_and_is_written() {
 fn a_dictation_left_on_the_clipboard_ends_the_restore_still_due() {
     let (fake, host) = host_holding(text("vorher"), true);
     paste_with(&host, &fake, Duration::from_secs(30), || {});
-    crate::clipboard::leave_on_clipboard(&*host, "Diktat").unwrap();
+    crate::clipboard::leave_on_clipboard(&*host, "Diktat", &|_| {}).unwrap();
     assert!(fake.pending.is_idle());
     assert_eq!(fake.clip(), text("Diktat"));
 }
@@ -364,6 +373,46 @@ fn two_copies_in_a_row_during_a_paste_end_with_the_second() {
     );
 }
 
+// A copy asked while one paste holds the clipboard and two more wait
+// stands behind all three. Each keeps the clipboard well within what a copy
+// waits for one holder, but together they keep it longer: the copy waits
+// for each of them, and never goes between a paste's write to the clipboard
+// and its keys, where the window would get the copy instead of the
+// dictation.
+#[test]
+fn a_copy_behind_several_pastes_never_goes_into_one_of_them() {
+    let (fake, host) = host_holding(text("vorher"), true);
+    let (copies, heard) = copies_with(host.clone(), Duration::from_secs(1));
+    let mut copied = None;
+    let mut later = Vec::new();
+    let first = paste_with(&host, &fake, ms(20), || {
+        for waiting in 1..=2 {
+            let (host, fake) = (host.clone(), fake.clone());
+            later.push(std::thread::spawn(move || {
+                paste_with(&host, &fake, ms(20), || std::thread::sleep(ms(400)))
+            }));
+            while paste_lock().waiting() < waiting {
+                std::thread::yield_now();
+            }
+        }
+        copied = Some(copy(&copies, "kopiert"));
+        waits(&heard);
+        while paste_lock().waiting() < 3 {
+            std::thread::yield_now();
+        }
+        std::thread::sleep(ms(400));
+    });
+    let windows: Vec<_> = std::iter::once(first)
+        .chain(later.into_iter().map(|paste| paste.join().unwrap()))
+        .collect();
+    assert_eq!(
+        windows,
+        [text("Hallo Welt"), text("Hallo Welt"), text("Hallo Welt")]
+    );
+    assert_eq!(done(&copied.unwrap()), Ok(Copied::Written));
+    assert_eq!(settled(&fake), text("kopiert"));
+}
+
 #[test]
 fn a_copy_with_nothing_to_copy_leaves_the_clipboard_to_the_paste() {
     let (fake, host) = host_holding(text("vorher"), true);
@@ -388,7 +437,7 @@ fn asking_for_a_copy_never_waits_for_a_paste() {
     {
         // A paste holds the lock; the caller (the main thread, a
         // shortcut's thread) goes on at once.
-        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        let _paste = paste_lock().take_plain();
         rx = copy(&copies, "kopiert");
         waits(&heard);
         assert!(rx.try_recv().is_err(), "the copy waits for the paste");

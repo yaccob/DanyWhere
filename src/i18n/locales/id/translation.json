@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Kirim tombol yang diketik setelahnya",
         "description": "Tombol yang Anda tekan saat dikte direkam dan diproses sampai ke aplikasi setelah teksnya dan apa pun yang ditambahkan pintasan yang mengakhirinya, sesuai urutan Anda mengetiknya. Pintasan DanyWhere sendiri, klik mouse, dan pergantian jendela langsung bekerja; yang Anda ketik sebelum berganti masuk ke jendela yang Anda tinggalkan. Aktif secara bawaan.",
+        "windowsLimits": "Di Windows, tombol yang Anda ketik di kolom kata sandi, di program yang dijalankan sebagai administrator, di layar kunci, atau di jendela Kontrol Akun Pengguna langsung masuk ke aplikasi. Begitu juga tombol yang kamu ketik di terminal, desktop jarak jauh atau mesin virtual, serta tombol Windows dan apa pun yang kamu ketik bersamanya.",
         "unavailable": {
           "needsAccessibility": "Hanya dengan Aksesibilitas: tanpanya DanyWhere tidak melihat tombol yang Anda ketik.",
           "needsKeyboardLibrary": "Hanya dengan “{{option}}”.",
-          "notYetOnThisSystem": "Belum tersedia di sistem ini."
+          "notYetOnThisSystem": "Belum tersedia di sistem ini.",
+          "needsInputDevices": "Hanya jika DanyWhere boleh membaca keyboard: tambahkan diri Anda ke grup “input”, izinkan grup itu menulis ke /dev/uinput, lalu mulai ulang DanyWhere.",
+          "needsFocusReading": "Hanya jika layanan aksesibilitas desktop (AT-SPI) berjalan: tanpanya DanyWhere tidak dapat mengenali kolom kata sandi dan tidak menahan apa pun."
         }
       },
       "recordingBuffer": {

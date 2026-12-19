@@ -12,9 +12,13 @@ use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::surface::Surface;
 use log::{debug, info, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
+
+/// DanyWhere: how often a dictation that waits for a load looks whether the
+/// load told its limit ([`TranscriptionManager::wait_for_load`]).
+const LOAD_LOOK_EVERY: Duration = Duration::from_millis(100);
 
 // DanyWhere: the piece being spoken, sent to the server before the recording
 // ends.
@@ -115,6 +119,11 @@ pub struct TranscriptionManager {
     watcher_handle: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
     is_loading: Arc<Mutex<bool>>,
     loading_condvar: Arc<Condvar>,
+    /// DanyWhere: when the load under way runs out of its limit, once it
+    /// told it ([`load_step`](Self::load_step)); `None` before, and from the
+    /// next load's begin on. A dictation that waits for it tells what is
+    /// left ([`wait_for_load`](Self::wait_for_load)).
+    load_until: Arc<Mutex<Option<Instant>>>,
     reload_model_on_next_use: Arc<AtomicBool>,
     /// Routes real-time audio frames to the active streaming worker; see
     /// [`StreamRouter`]. Shared with the audio recorder so per-frame feeds skip
@@ -165,6 +174,7 @@ impl TranscriptionManager {
             watcher_handle: Arc::new(Mutex::new(None)),
             is_loading: Arc::new(Mutex::new(false)),
             loading_condvar: Arc::new(Condvar::new()),
+            load_until: Arc::new(Mutex::new(None)),
             reload_model_on_next_use: Arc::new(AtomicBool::new(false)),
             router: Arc::new(StreamRouter::new()),
             stream_active: Arc::new(AtomicBool::new(false)),
@@ -316,6 +326,100 @@ impl TranscriptionManager {
     /// without a window names it); `None` when no model is loaded.
     pub fn current_backend(&self) -> Option<String> {
         self.loaded_info().map(|info| info.backend)
+    }
+
+    /// DanyWhere: a step of work begins now that may take `limit` by its
+    /// own limit. On a thread whose runs are a dictation's
+    /// ([`runs_of_dictation`](Self::runs_of_dictation)) it is that
+    /// dictation's step under way, and "Forward typed keys" holds what was
+    /// typed that long (`Surface::work_step`). Elsewhere (the start's load
+    /// before the recording shows, a model taken back from a server that
+    /// went away, History's jobs) nobody waits for it to insert a text, and
+    /// it holds nothing; a dictation that waits for such a load tells what
+    /// is left of it itself ([`wait_for_load`](Self::wait_for_load)).
+    pub fn work_step(&self, limit: Duration) {
+        if let Some(session) = self.steps_of_this_thread() {
+            self.host.surface.work_step(session, limit);
+        }
+    }
+
+    /// DanyWhere: a load begins now that may take `limit` by its own
+    /// limit: noted for whoever waits for it
+    /// ([`wait_for_load`](Self::wait_for_load)), and the step of the
+    /// dictation of this thread, if any ([`work_step`](Self::work_step)).
+    pub(crate) fn load_step(&self, limit: Duration) {
+        *self
+            .load_until
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Instant::now() + limit);
+        self.work_step(limit);
+    }
+
+    /// A load begins: the limit of the one before no longer counts.
+    pub(crate) fn load_begins(&self) {
+        *self
+            .load_until
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// Waits until no model load is under way. A dictation's thread tells
+    /// what is left of the load's limit as its step, each time a load told
+    /// its limit ([`load_step`](Self::load_step)): its text can't come
+    /// before the load ends, and the keys typed meanwhile wait as long as
+    /// it does, and no longer.
+    pub(crate) fn wait_for_load(&self) {
+        self.wait_for_load_telling(true);
+    }
+
+    /// [`wait_for_load`](Self::wait_for_load) without telling a step: for
+    /// the live side of a recording, which holds the keys as long as it
+    /// runs by itself, and whose wait told would outlast it.
+    pub(crate) fn wait_for_load_quietly(&self) {
+        self.wait_for_load_telling(false);
+    }
+
+    fn wait_for_load_telling(&self, tells: bool) {
+        let dictation = self.steps_of_this_thread().filter(|_| tells);
+        let mut told = None;
+        let mut is_loading = self
+            .is_loading
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        while *is_loading {
+            if let Some(session) = dictation {
+                drop(is_loading);
+                let until = *self
+                    .load_until
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if let Some(until) = until.filter(|until| told != Some(*until)) {
+                    told = Some(until);
+                    self.host
+                        .surface
+                        .work_step(session, until.saturating_duration_since(Instant::now()));
+                }
+                is_loading = self
+                    .is_loading
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if !*is_loading {
+                    break;
+                }
+                // A load's limit is told as it begins: looked at again soon,
+                // since the waiting may begin before it.
+                is_loading = self
+                    .loading_condvar
+                    .wait_timeout(is_loading, LOAD_LOOK_EVERY)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0;
+            } else {
+                is_loading = self
+                    .loading_condvar
+                    .wait(is_loading)
+                    .unwrap_or_else(PoisonError::into_inner);
+            }
+        }
     }
 
     /// Whether a file job is queued or running, which holds the model.

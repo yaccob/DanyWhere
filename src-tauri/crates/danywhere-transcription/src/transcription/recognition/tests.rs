@@ -62,6 +62,8 @@ mod dictation_sign;
 // DanyWhere: a failed transcription whose recording a server got
 // (`danywhere_core::sent_recording`).
 mod sent_recording;
+// DanyWhere: each load and run tells its limit (`Surface::work_step`).
+mod work_steps;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

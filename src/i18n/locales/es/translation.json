@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Reenviar las teclas pulsadas",
         "description": "Las teclas que pulsas mientras se graba y se procesa un dictado llegan a la aplicación después de su texto y de lo que añade el atajo que lo termina, en el orden en que las pulsaste. Los atajos de DanyWhere, un clic del ratón y un cambio de ventana actúan al momento; lo que escribiste antes del cambio va a la ventana que dejas. Activado de fábrica.",
+        "windowsLimits": "En Windows, las teclas que escribes en un campo de contraseña, en un programa ejecutado como administrador, en la pantalla de bloqueo o en una ventana del Control de cuentas de usuario llegan a la aplicación al instante. Lo mismo ocurre con las teclas de un terminal, un escritorio remoto o una máquina virtual, y con la tecla Windows y lo que escribas con ella.",
         "unavailable": {
           "needsAccessibility": "Solo con Accesibilidad: sin ella, DanyWhere no ve las teclas que pulsas.",
           "needsKeyboardLibrary": "Solo con «{{option}}».",
-          "notYetOnThisSystem": "Todavía no disponible en este sistema."
+          "notYetOnThisSystem": "Todavía no disponible en este sistema.",
+          "needsInputDevices": "Solo donde DanyWhere puede leer el teclado: añádete al grupo «input», permítele escribir en /dev/uinput y vuelve a iniciar DanyWhere.",
+          "needsFocusReading": "Solo donde funciona el servicio de accesibilidad del escritorio (AT-SPI): sin él, DanyWhere no reconoce un campo de contraseña y no retiene nada."
         }
       },
       "recordingBuffer": {

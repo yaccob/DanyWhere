@@ -251,6 +251,7 @@ fn deliver(ports: &Ports, settings: &AppSettings, steps: &[Step], stored: &str) 
         None,
         stored,
         &plan,
+        (1, std::time::Duration::from_secs(20)),
     )
 }
 
@@ -663,6 +664,7 @@ impl Sluice {
     fn phase(&self, phase: crate::transcription_coordinator::RecordingPhase) {
         let action = self.forwarding.lock().unwrap().on_phase(
             phase,
+            1,
             || true,
             std::time::Instant::now(),
             &self.surface,
@@ -681,7 +683,11 @@ impl Sluice {
 
     /// The dictation's pipeline finished.
     fn finished(&self) {
-        let action = self.forwarding.lock().unwrap().on_finished(&self.surface);
+        let action = self.forwarding.lock().unwrap().on_finished(
+            1,
+            std::time::Instant::now(),
+            &self.surface,
+        );
         self.run(action);
     }
 }
@@ -690,15 +696,15 @@ impl TypedKeys for Sluice {
     fn wait_until_in(&self) {
         self.calls.lock().unwrap().push("in".to_string());
     }
-    fn delivery_begins(&self) {
-        self.forwarding.lock().unwrap().on_delivery_begins();
+    fn delivery_begins(&self, session: u64) {
+        self.forwarding.lock().unwrap().on_delivery_begins(session);
     }
-    fn delivery_ends(&self) {
-        let action = self
-            .forwarding
-            .lock()
-            .unwrap()
-            .on_delivery_ends(&self.surface);
+    fn delivery_ends(&self, session: u64) {
+        let action = self.forwarding.lock().unwrap().on_delivery_ends(
+            session,
+            std::time::Instant::now(),
+            &self.surface,
+        );
         self.run(action);
     }
 }
@@ -727,7 +733,7 @@ fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> 
     // The end key: the recording stops.
     sluice.phase(RecordingPhase::Stopped);
     sluice.type_key("?");
-    let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone());
+    let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone(), 1);
     deliver(&ports, &with_accessibility(), steps, stored);
     drop(delivering);
     sluice.finished();

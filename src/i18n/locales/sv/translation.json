@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Skicka skrivna tangenter efteråt",
         "description": "Tangenter du trycker på medan en diktering spelas in och bearbetas når appen efter dess text och det som kortkommandot som avslutar den lägger till, i den ordning du skrev dem. DanyWheres egna kortkommandon, ett musklick och ett fönsterbyte verkar direkt; det du skrev före bytet hamnar i fönstret du lämnar. På från början.",
+        "windowsLimits": "På Windows går tangenter du skriver i ett lösenordsfält, i ett program som körs som administratör, på låsskärmen eller i en dialog från Kontroll av användarkonto direkt till appen. Detsamma gäller tangenter i en terminal, ett fjärrskrivbord eller en virtuell maskin, och Windows-tangenten med allt du skriver med den.",
         "unavailable": {
           "needsAccessibility": "Endast med Hjälpmedel: utan det ser DanyWhere inte tangenterna du trycker på.",
           "needsKeyboardLibrary": "Endast med ”{{option}}”.",
-          "notYetOnThisSystem": "Ännu inte tillgängligt på det här systemet."
+          "notYetOnThisSystem": "Ännu inte tillgängligt på det här systemet.",
+          "needsInputDevices": "Bara där DanyWhere får läsa tangentbordet: lägg till dig i gruppen ”input”, låt den skriva till /dev/uinput och starta om DanyWhere.",
+          "needsFocusReading": "Bara där skrivbordets tillgänglighetstjänst (AT-SPI) körs: utan den kan DanyWhere inte känna igen ett lösenordsfält och håller inte tillbaka något."
         }
       },
       "recordingBuffer": {

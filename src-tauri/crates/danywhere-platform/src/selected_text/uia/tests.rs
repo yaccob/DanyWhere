@@ -587,3 +587,17 @@ fn ports_made_and_let_go_on_threads_at_once_each_reach_the_field() {
         missed.join("; ")
     );
 }
+
+/// "Forward Typed Keys"' gate: the kind UI Automation names for the focused
+/// element, an edit field, a document, anything else, or none read.
+#[test]
+fn the_focused_elements_kind_is_read_as_the_gate_knows_it() {
+    use windows::Win32::UI::Accessibility::UIA_PaneControlTypeId;
+    assert_eq!(role_of(Some(UIA_EditControlTypeId)), FocusedRole::Edit);
+    assert_eq!(
+        role_of(Some(UIA_DocumentControlTypeId)),
+        FocusedRole::Document
+    );
+    assert_eq!(role_of(Some(UIA_PaneControlTypeId)), FocusedRole::Other);
+    assert_eq!(role_of(None), FocusedRole::Other, "not read: doubt");
+}

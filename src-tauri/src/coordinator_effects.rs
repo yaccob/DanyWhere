@@ -225,6 +225,14 @@ impl EffectRunner for AppEffects {
     /// phase.
     fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
         debug!("Dictation phase {from:?} -> {to:?}");
+        // DanyWhere: a sign that the dictation moves, for "Forward typed
+        // keys"' refreshing of what it holds (`typed_keys::Keeper::on_sign`).
+        if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
+            typed.on_sign(matches!(
+                to,
+                DictationPhase::Starting | DictationPhase::Recording { .. }
+            ));
+        }
         let change = PhaseChange::between(from, to);
         if let Some(locked) = change.locked {
             crate::app_dictation_keys::recording_locked_changed(&self.app, locked);

@@ -2949,3 +2949,7 @@ mod new_installation_flow;
 
 // DanyWhere: every end of the settings reaches the ports as in 0.11.0.
 mod end_steps_flow;
+
+// DanyWhere: each step of the work tells what it may take
+// (`Session::work_step`).
+mod work_steps_flow;

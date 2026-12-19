@@ -189,4 +189,7 @@ impl Surface for FakeApp {
     fn show_levels(&self, levels: &[f32]) {
         self.surface.show_levels(levels);
     }
+    fn work_step(&self, session: Option<u64>, limit: std::time::Duration) {
+        self.surface.work_step(session, limit);
+    }
 }

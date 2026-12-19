@@ -10,7 +10,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
 /// Hung hooks are killed so they can't leave the pipeline stuck in "transcribing".
-const HOOK_TIMEOUT: Duration = Duration::from_secs(30);
+const HOOK_TIMEOUT: Duration = danywhere_core::dictation_flow::ports::HOOK_LIMIT;
 
 /// Returns the hook's output, or `text` unchanged if there's no hook or it
 /// fails. Dropping the future kills the hook, so callers can cancel it.

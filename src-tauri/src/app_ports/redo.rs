@@ -88,6 +88,23 @@ impl RedoPorts for AppSide {
         // As a dictation's own post-processing tells it
         // (`app_ports::dictation_flow`): the redo's ➤ names the profile's
         // provider once it takes over from the server.
+        // DanyWhere: "Forward typed keys" holds as long as it may take
+        // where a dictation waits for it (the redo for the application in
+        // front at its end); History's jobs post-process here too, and hold
+        // nothing (`TranscriptionManager::work_step`).
+        if post_process {
+            self.0.state::<Arc<TranscriptionManager>>().work_step(
+                danywhere_core::llm_timeouts::post_process_step(
+                    settings,
+                    transcription,
+                    instruction,
+                    danywhere_core::collected_context::text_bytes(&query.pieces),
+                    danywhere_core::dictation_context::earlier_bytes_at_most(
+                        &settings.dictation_context,
+                    ),
+                ),
+            );
+        }
         let app = self.0.clone();
         let way_back = Some(
             Box::new(move || crate::dictation_place::redo_fell_back(&app, sign))

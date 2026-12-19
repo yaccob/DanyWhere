@@ -542,8 +542,9 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
         }
         Command::ForwardTypedKeys(on) => {
             crate::commands::text_output::change_forward_typed_keys_setting(app.clone(), on)?;
-            let availability =
-                crate::commands::text_output::get_forward_typed_keys_availability(app.clone());
+            let availability = tauri::async_runtime::block_on(
+                crate::commands::text_output::get_forward_typed_keys_availability(app.clone()),
+            );
             Ok(json!({ "on": on, "availability": availability }).to_string())
         }
         Command::Load(when) => {

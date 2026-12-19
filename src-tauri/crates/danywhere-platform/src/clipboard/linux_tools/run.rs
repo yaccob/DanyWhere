@@ -20,11 +20,11 @@ pub(crate) const PROBE_LIMIT: Duration = Duration::from_secs(5);
 /// How long a tool may take to let go of keys it may have left down.
 pub(crate) const RELEASE_LIMIT: Duration = Duration::from_secs(2);
 
-/// How long a typing tool may take for `text`: a start, and per character
-/// more than the slowest tool's default pace (ydotool 1.x presses each key
-/// for 20 ms and waits 12 ms after it; a character may need Shift too).
+/// How long a typing tool may take for `text`: the core's rule, which a
+/// dictation's insertion also holds the typed keys by
+/// (`danywhere_core::delivery::insert_limit`).
 pub(crate) fn typing_limit(text: &str) -> Duration {
-    Duration::from_secs(10) + Duration::from_millis(50) * text.chars().count() as u32
+    danywhere_core::delivery::typing_limit(text)
 }
 
 /// How often a run looks whether its tool has ended.
