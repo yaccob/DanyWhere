@@ -47,8 +47,11 @@ pub(super) struct Watch {
     /// Whether the recording that runs, or the last one, will need this
     /// model ([`LocalServer::recording_needs`]).
     needed_by_recording: AtomicBool,
-    /// How many requests run now ([`RequestRuns`]).
+    /// How many requests and warm-ups run now ([`RequestRuns`]).
     requests: Arc<AtomicUsize>,
+    /// How many of them are requests whose answer somebody waits for
+    /// ([`LocalServer::request_runs`], not [`LocalServer::warm_up_runs`]).
+    answers: Arc<AtomicUsize>,
 }
 
 impl Watch {
@@ -60,6 +63,7 @@ impl Watch {
             recording: std::sync::Mutex::new(None),
             needed_by_recording: AtomicBool::new(false),
             requests: Arc::new(AtomicUsize::new(0)),
+            answers: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -69,12 +73,19 @@ impl Watch {
     }
 }
 
-/// A request to the helper that runs: a use until it is dropped.
-pub struct RequestRuns(Arc<AtomicUsize>);
+/// A request or a warm-up to the helper that runs: a use until it is
+/// dropped, and a request also an answer awaited.
+pub struct RequestRuns {
+    uses: Arc<AtomicUsize>,
+    answers: Option<Arc<AtomicUsize>>,
+}
 
 impl Drop for RequestRuns {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::SeqCst);
+        self.uses.fetch_sub(1, Ordering::SeqCst);
+        if let Some(answers) = &self.answers {
+            answers.fetch_sub(1, Ordering::SeqCst);
+        }
     }
 }
 
@@ -181,8 +192,27 @@ impl LocalServer {
     /// A request that runs now: the model counts as used until the
     /// returned value is dropped.
     pub fn request_runs(&self) -> RequestRuns {
+        self.idle.answers.fetch_add(1, Ordering::SeqCst);
+        let mut runs = self.warm_up_runs();
+        runs.answers = Some(self.idle.answers.clone());
+        runs
+    }
+
+    /// A warm-up that runs now (`llm_client`): a use as
+    /// [`Self::request_runs`] is, but nobody waits for its answer, so it
+    /// doesn't keep a warm-up of another model from replacing the server
+    /// ([`Self::answer_awaited`]).
+    pub fn warm_up_runs(&self) -> RequestRuns {
         self.idle.requests.fetch_add(1, Ordering::SeqCst);
-        RequestRuns(self.idle.requests.clone())
+        RequestRuns {
+            uses: self.idle.requests.clone(),
+            answers: None,
+        }
+    }
+
+    /// Whether a request runs now whose answer somebody waits for.
+    pub(super) fn answer_awaited(&self) -> bool {
+        self.idle.answers.load(Ordering::SeqCst) > 0
     }
 
     /// This server with the idle time `unload_after`, looked at every
