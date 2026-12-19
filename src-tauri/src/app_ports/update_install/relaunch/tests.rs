@@ -413,8 +413,9 @@ fn a_word_to_stop_while_the_old_process_runs_starts_nothing() {
 /// Another signed-in user's DanyWhere has the same name: the relauncher
 /// counts only a process of this user as the new one. Run with the
 /// script's own `others` against a process of another user (root's) whose
-/// name no process of this user has, which every system runs; where there
-/// is none (the test runs as root), it says so.
+/// name no process of this user has, which every system runs. Where it
+/// can't tell them apart (no such process: run as root, or `pgrep` lists
+/// nothing), it fails rather than pass without having looked.
 #[test]
 fn only_a_process_of_this_user_counts_as_the_new_one() {
     let ours = String::from_utf8(Command::new("id").arg("-u").output().unwrap().stdout).unwrap();
@@ -436,6 +437,10 @@ fn only_a_process_of_this_user_counts_as_the_new_one() {
             .collect()
     };
     let mine = names_of(ours);
+    assert!(
+        !mine.is_empty(),
+        "pgrep lists no process of this user, not even this test's"
+    );
     let processes: Vec<(String, String)> = names_of("0")
         .into_iter()
         .map(|name| ("0".to_owned(), name))
@@ -452,8 +457,10 @@ fn only_a_process_of_this_user_counts_as_the_new_one() {
                 .any(|(other, same)| other == ours && same == name)
     });
     let Some((_, name)) = theirs else {
-        eprintln!("no process of another user whose name none of ours has; nothing to tell apart");
-        return;
+        panic!(
+            "no process of root's whose name none of user {ours}'s has: nothing to tell \
+             apart (run as another user than root)"
+        );
     };
     let others = super::SCRIPT
         .lines()
@@ -498,4 +505,34 @@ fn a_note_that_cant_be_kept_still_starts_the_new_version() {
         std::thread::sleep(Duration::from_millis(50));
     }
     ended.join().unwrap();
+}
+
+/// The log folder goes while the relauncher waits for the old
+/// process (its note was made at first): the direct start's own
+/// redirection into the note (`exec … 2>>"$note"`) fails then, and `exec`
+/// is a special builtin, whose failed redirection ends the shell: nothing
+/// starts. The new version has to start all the same.
+#[test]
+fn a_note_whose_folder_goes_while_it_waits_still_starts_the_new_version() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("0.6");
+    let open = bundle.open(old, "exit 0");
+    let mut relaunch = bundle.relaunch(old, open, RUNS_ARGS);
+    relaunch.new_runs_within = Duration::from_secs(1);
+    let logs = bundle.root.join("logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    relaunch.note = logs.join(NOTE_FILE);
+    start(&relaunch);
+    let begun = Instant::now();
+    while !relaunch.note.exists() {
+        assert!(begun.elapsed() < Duration::from_secs(5), "no note at first");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::fs::remove_dir_all(&logs).unwrap();
+    ended.join().unwrap();
+    let begun = Instant::now();
+    while bundle.running().is_empty() {
+        assert!(begun.elapsed() < Duration::from_secs(10), "nothing started");
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }

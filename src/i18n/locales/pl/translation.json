@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Restart z powodu aktualizacji",
     "restartingForUpdate": "DanyWhere instaluje aktualizację i za chwilę uruchomi się ponownie. Nic nie zostało nagrane: zacznij dyktowanie od nowa, gdy DanyWhere wróci.",
     "copyWhileRestarting": "DanyWhere za chwilę uruchomi się ponownie. Nic nie zostało skopiowane: skopiuj ponownie, gdy DanyWhere wróci.",
+    "copyWhileQuitting": "DanyWhere się zamyka. Nic nie zostało skopiowane.",
+    "copyFailed": "Nic nie zostało skopiowane: nie udało się zapisać schowka.",
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoTextPieces": "Kawałki zostały wysłane z instrukcją, ale odpowiedź wróciła pusta.",
     "instructionGaveNoTextNothing": "Nie było nad czym pracować: nic nie podyktowano i nie wysłano żadnych kawałków.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Wersja dla innego procesora",
     "packageReplacedTitle": "Zainstalowano nową wersję",
     "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w tym oknie (zamknięte, zminimalizowane lub nieużywane od dziesięciu minut), nie będzie w nim niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
+    "packageReplacedNoRestartTitle": "Otwórz DanyWhere ponownie",
+    "packageReplacedNoRestart": "DanyWhere {{version}} zainstalowano, gdy DanyWhere działał, i DanyWhere nie mógł sam uruchomić się ponownie jako nowa wersja. Zamknij DanyWhere i otwórz go ponownie.",
     "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
     "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie."
   },

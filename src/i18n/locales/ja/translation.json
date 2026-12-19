@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "アップデートのため再起動",
     "restartingForUpdate": "DanyWhere はアップデートをインストールしており、まもなく再起動します。何も録音されていません。DanyWhere が戻ったら、もう一度音声入力を始めてください。",
     "copyWhileRestarting": "DanyWhere はまもなく再起動します。何もコピーされていません。DanyWhere が戻ったら、もう一度コピーしてください。",
+    "copyWhileQuitting": "DanyWhere を終了しています。何もコピーされていません。",
+    "copyFailed": "何もコピーされていません。クリップボードに書き込めませんでした。",
     "instructionGaveNoTextTitle": "指示に結果がありません",
     "instructionGaveNoTextPieces": "ピースは指示と一緒に送信されましたが、空の応答が返されました。",
     "instructionGaveNoTextNothing": "処理するものがありませんでした。何も音声入力されておらず、ピースも送信されていません。",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "別のプロセッサ用のバージョン",
     "packageReplacedTitle": "新しいバージョンをインストールしました",
     "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。このウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
+    "packageReplacedNoRestartTitle": "DanyWhere を開き直してください",
+    "packageReplacedNoRestart": "DanyWhere の実行中に DanyWhere {{version}} がインストールされましたが、DanyWhere は新しいバージョンとして自動で再起動できませんでした。DanyWhere を終了して、もう一度開いてください。",
     "keyNotSentTitle": "テキストは挿入、キーは未送信",
     "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。"
   },

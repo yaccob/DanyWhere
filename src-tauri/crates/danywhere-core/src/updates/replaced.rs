@@ -27,7 +27,9 @@
 //! doesn't start, is given up: what it did is undone (its hold of new
 //! starts, the window it took off the screen, its note, its starter, and
 //! the end of the app it asked for, which the app then keeps from
-//! happening, [`AppEnd::KeepRunning`]), and it is tried again later.
+//! happening, [`AppEnd::KeepRunning`]), and it is tried again later, at
+//! most [`RESTART_TRIES_AT_MOST`] times in a row for one version: then the
+//! person is told to quit and open DanyWhere again.
 //!
 //! A restart that brought the same old version back (the package names a
 //! version it isn't) is never tried again for that version: the restart
@@ -54,7 +56,9 @@ use super::version::Version;
 pub const LOOK_EVERY: Duration = Duration::from_secs(30);
 
 /// How often it is looked at while another version is there and something
-/// still runs: the restart follows the end of a dictation within this.
+/// still runs: the restart follows the end of a dictation within this;
+/// and while a restart is under way, so it is given up at
+/// [`RESTART_GIVEN_UP_AFTER`] in fact, of which this is a part.
 pub const LOOK_WHILE_WAITING: Duration = Duration::from_secs(5);
 
 /// How long another version has to lie on disk, whole and the same at
@@ -73,6 +77,18 @@ pub const SETTLED_AFTER: Duration = Duration::from_secs(20);
 /// the give-up while it still waits, and does neither. Far beyond the
 /// app's own end, which takes a second or two.
 pub const RESTART_GIVEN_UP_AFTER: Duration = Duration::from_secs(45);
+
+// The looks during a restart fall on its give-up to the second.
+const _: () = assert!(RESTART_GIVEN_UP_AFTER
+    .as_secs()
+    .is_multiple_of(LOOK_WHILE_WAITING.as_secs()));
+
+/// How many restarts for one version may be given up in a row (a starter
+/// that didn't start, an app that didn't end) before none is tried any
+/// more for it: each takes the window off the screen and gives it back.
+/// Then the person is told to quit and open DanyWhere again
+/// ([`ReplacedHost::not_restarting`]).
+pub const RESTART_TRIES_AT_MOST: u32 = 3;
 
 /// The exit code the restart ends the app with ([`ReplacedHost::exit`]):
 /// how the app tells the restart's own end from any other ([`Ending`]):
@@ -400,8 +416,13 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// What runs or waits now, besides a dictation.
     fn busy(&self) -> Busy;
     /// Tells the person that `version` waits for a restart (`Some`), or
-    /// that nothing waits any more (`None`); told at each change only.
+    /// that nothing waits any more (`None`, which also ends what
+    /// [`ReplacedHost::not_restarting`] told); told at each change only.
     fn waiting(&self, version: Option<&str>);
+    /// Tells the person that `version` lies on disk and DanyWhere doesn't
+    /// start again as it by itself: its restarts were given up
+    /// [`RESTART_TRIES_AT_MOST`] times in a row. They quit and open it.
+    fn not_restarting(&self, version: &str);
     /// Keeps the note on disk, or lets it go.
     fn keep_note(&self, note: Option<&RestartNote>);
     /// Takes the settings window off the screen where it shows, so nothing
@@ -414,8 +435,9 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// opening it, also while it was being taken off the screen.
     fn window_used_since(&self, since: Instant) -> bool;
     /// Shows the settings window again after [`ReplacedHost::shut_window`]
-    /// took it off for a restart that doesn't come, with the focus where
-    /// it had it then (`focus`), else behind whatever has it now.
+    /// took it off for a restart that doesn't come: with the focus and in
+    /// front (`focus`), else without taking the focus or coming in front of
+    /// the application in front now.
     fn reopen_window(&self, focus: bool);
     /// Lets go of a word to a starter to start nothing that an earlier
     /// restart left ([`ReplacedHost::stop_starter`]).
@@ -451,8 +473,11 @@ pub enum Ending {
     /// The end the restart asked for itself ([`ReplacedHost::exit`]), told
     /// by its exit code ([`RESTART_EXIT_CODE`]).
     OwnRestart,
+    /// A signal (TERM, INT, HUP): also the one Linux's starter sends the
+    /// old process once it waited for it long enough.
+    Signal,
     /// Any other end the app hears of: the system's ⌘Q, the Dock's or the
-    /// app menu's Quit, a log-out, a signal, the last window closed.
+    /// app menu's Quit, a log-out, the last window closed.
     Other,
 }
 
@@ -482,12 +507,22 @@ pub fn tell_waiting<A: crate::notices::NoticeStoreHost>(app: &A, version: Option
             Notice::new(NoticeCode::PackageReplaced, NoticeSource::Replaced)
                 .with_detail(version.to_string()),
         ),
-        None => notices::clear_matching(
-            app,
-            NoticeSource::Replaced,
-            Some(NoticeCode::PackageReplaced),
-        ),
+        // Either notice of this source: the one that says it waits, and the
+        // one that says it doesn't restart by itself.
+        None => notices::clear_matching(app, NoticeSource::Replaced, None),
     }
+}
+
+/// Tells the person that `version` lies on disk and DanyWhere doesn't
+/// start again as it by itself ([`ReplacedHost::not_restarting`]): in the
+/// place of the notice that it waits, which has the same source.
+pub fn tell_not_restarting<A: crate::notices::NoticeStoreHost>(app: &A, version: &str) {
+    use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+    notices::raise_without_overlay(
+        app,
+        Notice::new(NoticeCode::PackageReplacedNoRestart, NoticeSource::Replaced)
+            .with_detail(version.to_string()),
+    );
 }
 
 /// What a look came to.
@@ -498,7 +533,8 @@ pub enum Step {
     /// Another version lies there, not long enough yet.
     Settling(String),
     /// Another version lies there whose restart brought this one back
-    /// before: never again.
+    /// before, or whose restarts were given up [`RESTART_TRIES_AT_MOST`]
+    /// times in a row: never again.
     Refused(String),
     /// Another version waits for what runs.
     Waits { version: String, busy: Busy },
@@ -511,8 +547,8 @@ impl Step {
     pub fn next_look(&self) -> Duration {
         match self {
             Self::Settling(_) => LOOK_WHILE_WAITING.min(SETTLED_AFTER),
-            Self::Waits { .. } => LOOK_WHILE_WAITING,
-            Self::Nothing | Self::Refused(_) | Self::Restarts(_) => LOOK_EVERY,
+            Self::Waits { .. } | Self::Restarts(_) => LOOK_WHILE_WAITING,
+            Self::Nothing | Self::Refused(_) => LOOK_EVERY,
         }
     }
 }
@@ -545,6 +581,8 @@ struct Watch {
     /// start isn't tried again at once, which would take the window off
     /// the screen and give it back at every look.
     not_before: Option<Instant>,
+    /// The version whose restarts were given up, and how many in a row.
+    given_up: Option<(String, u32)>,
     /// The app ends: no restart any more.
     ending: bool,
     /// The version of the whole package the last look found.
@@ -603,6 +641,7 @@ impl Replaced {
                 own_end_heard: false,
                 window_shut: None,
                 not_before: None,
+                given_up: None,
                 ending: false,
                 seen: None,
             }),
@@ -656,13 +695,13 @@ impl Replaced {
                     AppEnd::NoRestart
                 }
             }
-            Ending::Person | Ending::Other => {
+            Ending::Person | Ending::Signal | Ending::Other => {
                 let first = !watch.ending;
                 watch.ending = true;
                 match watch.restarting {
                     None => AppEnd::NoRestart,
                     // `RunEvent::Exit` after the restart's own end.
-                    Some(_) if ending == Ending::Other && watch.own_end_heard => AppEnd::Restarts,
+                    Some(_) if ending != Ending::Person && watch.own_end_heard => AppEnd::Restarts,
                     Some(_) if first || ending == Ending::Person => AppEnd::StopStarter,
                     Some(_) => AppEnd::NoRestart,
                 }
@@ -809,13 +848,29 @@ impl Replaced {
     /// again; the package settles anew. An end of the app it asked for,
     /// heard later, doesn't happen ([`AppEnd::KeepRunning`]).
     fn give_up(&self, version: &str, why: &str, starter: bool) {
-        let shut = {
+        let (shut, for_good) = {
             let mut watch = self.watch();
             watch.restarting = None;
             watch.candidate = None;
-            watch.window_shut.take()
+            let tries = match &watch.given_up {
+                Some((given_up, tries)) if same_version(given_up, version) => tries + 1,
+                _ => 1,
+            };
+            watch.given_up = Some((version.to_string(), tries));
+            let for_good = tries >= RESTART_TRIES_AT_MOST;
+            if for_good {
+                watch.refused = Some(version.to_string());
+                watch.told = Some(version.to_string());
+            }
+            (watch.window_shut.take(), for_good)
         };
-        log::warn!("Package: the restart as {version} is given up ({why}); tried again later");
+        if for_good {
+            log::warn!(
+                "Package: the restart as {version} is given up ({why}), {RESTART_TRIES_AT_MOST} times in a row; not tried again"
+            );
+        } else {
+            log::warn!("Package: the restart as {version} is given up ({why}); tried again later");
+        }
         if starter {
             self.host.stop_starter();
         }
@@ -824,14 +879,19 @@ impl Replaced {
             self.give_window_back(shut);
         }
         self.gate.release();
+        if for_good {
+            self.host.not_restarting(version);
+        }
     }
 
     /// Shows the settings window again where the restart took it off the
-    /// screen, with the focus only where it had it: never a window that
-    /// wasn't on the screen.
+    /// screen, with the focus only where it had it and no dictation is at
+    /// work (one that began while the window was asked has its application
+    /// in front, which keeps the keys): never a window that wasn't on the
+    /// screen.
     fn give_window_back(&self, shut: WindowShut) {
         if shut.was_shown {
-            self.host.reopen_window(shut.had_focus);
+            self.host.reopen_window(shut.had_focus && self.gate.idle());
         }
     }
 

@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "إعادة التشغيل للتحديث",
     "restartingForUpdate": "يثبّت DanyWhere تحديثه وسيُعاد تشغيله بعد لحظة. لم يُسجَّل شيء: ابدأ الإملاء مرة أخرى عندما يعود DanyWhere.",
     "copyWhileRestarting": "سيُعاد تشغيل DanyWhere بعد لحظة. لم يُنسخ شيء: انسخ مرة أخرى عندما يعود DanyWhere.",
+    "copyWhileQuitting": "يتم إغلاق DanyWhere. لم يُنسخ شيء.",
+    "copyFailed": "لم يُنسخ شيء: تعذّرت الكتابة إلى الحافظة.",
     "instructionGaveNoTextTitle": "لم تُرجع التعليمات نصًا",
     "instructionGaveNoTextPieces": "أُرسلت القطع مع التعليمات، لكن الإجابة عادت فارغة.",
     "instructionGaveNoTextNothing": "لم يكن هناك ما يُعمل عليه: لم يُملَ شيء، ولم تُرسل أي قطع.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "إصدار لمعالج آخر",
     "packageReplacedTitle": "تم تثبيت إصدار جديد",
     "packageReplaced": "تم تثبيت DanyWhere {{version}} بينما ظل DanyWhere قيد التشغيل. سيُعاد تشغيله تلقائيًا بالإصدار الجديد بمجرد ألا يعمل أحد في هذه النافذة (مغلقة أو مصغّرة أو متروكة منذ عشر دقائق) وعدم وجود نص مكتوب فيها لم يُحفظ بعد وعدم وجود إملاء أو تنزيل جارٍ. يمكنك أيضًا إنهاء DanyWhere وفتحه مجددًا بنفسك.",
+    "packageReplacedNoRestartTitle": "أعد فتح DanyWhere",
+    "packageReplacedNoRestart": "تم تثبيت DanyWhere {{version}} بينما كان DanyWhere يعمل، ولم يتمكن DanyWhere من إعادة التشغيل بنفسه بالإصدار الجديد. أغلق DanyWhere ثم افتحه مرة أخرى.",
     "keyNotSentTitle": "أُدرج النص ولم يُرسل المفتاح",
     "keyNotSent": "أُدرج النص، لكن DanyWhere لم يتمكن من ضغط المفتاح الذي يليه، لذا ربما لم تُرسل الرسالة. اضغط المفتاح بنفسك."
   },

@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Ponovni zagon za posodobitev",
     "restartingForUpdate": "DanyWhere namešča posodobitev in se bo čez trenutek znova zagnal. Nič ni bilo posneto: ko bo DanyWhere spet na voljo, znova začnite narekovanje.",
     "copyWhileRestarting": "DanyWhere se bo čez trenutek znova zagnal. Nič ni bilo kopirano: ko bo DanyWhere spet na voljo, znova kopirajte.",
+    "copyWhileQuitting": "DanyWhere se zapira. Nič ni bilo kopirano.",
+    "copyFailed": "Nič ni bilo kopirano: v odložišče ni bilo mogoče pisati.",
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
     "instructionGaveNoTextPieces": "Koščki so šli zraven z navodilom, a odgovor je prišel prazen.",
     "instructionGaveNoTextNothing": "Ni bilo česa obdelati: nič ni bilo narekovano in noben košček ni šel zraven.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Različica za drug procesor",
     "packageReplacedTitle": "Nameščena nova različica",
     "packageReplaced": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere še tekel. Sam se bo znova zagnal v novi različici, ko v tem oknu nihče ne bo delal (zaprto, pomanjšano ali zapuščeno deset minut), v njem ne bo neshranjenega vnesenega besedila in ne bo potekalo nobeno narekovanje ali prenos. DanyWhere lahko tudi sami zaprete in znova odprete.",
+    "packageReplacedNoRestartTitle": "Znova odprite DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere tekel, in DanyWhere se ni mogel sam znova zagnati kot nova različica. Zaprite DanyWhere in ga znova odprite.",
     "keyNotSentTitle": "Besedilo vstavljeno, tipka ni poslana",
     "keyNotSent": "Besedilo je vstavljeno, vendar DanyWhere ni mogel pritisniti tipke za njim, zato sporočilo morda ni bilo poslano. Tipko pritisnite sami."
   },

@@ -112,12 +112,13 @@ export const ProblemReportDialog: React.FC<{
 
   const copy = async (text: string, done: string) => {
     const copied = await copyText(text);
+    // A refused copy said why itself, as a toast: said once.
     setStatus(
       copied === "copied"
         ? done
-        : copied === "restarting"
-          ? t("errors.copyWhileRestarting")
-          : t("settings.about.problemReport.copyFailed"),
+        : copied === "failed"
+          ? t("settings.about.problemReport.copyFailed")
+          : "",
     );
   };
 

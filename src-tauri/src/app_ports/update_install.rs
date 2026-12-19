@@ -749,6 +749,16 @@ pub(crate) fn dictation_ended(app: &AppHandle) {
 #[derive(Default)]
 pub(crate) struct Quitting(AtomicBool);
 
+/// Whether DanyWhere quits: the tray's Quit, or any Quit that installs a
+/// loaded update first (`UpdateInstaller::at_quit`, also ⌘Q and the Dock's
+/// on macOS); starts are held then until the app ends, and it doesn't
+/// start again.
+pub(crate) fn quitting(app: &AppHandle) -> bool {
+    app.try_state::<Quitting>()
+        .is_some_and(|quitting| quitting.0.load(Ordering::SeqCst))
+        || installer(app).is_some_and(|installer| installer.quitting())
+}
+
 /// DanyWhere's own Quit: a package waiting for it is installed first, off
 /// the main thread (installing may ask on it for a password), an install
 /// under way is waited for, then the app ends. A system's shutdown or a

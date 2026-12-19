@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Genstarter for opdatering",
     "restartingForUpdate": "DanyWhere installerer sin opdatering og starter igen om et øjeblik. Intet blev optaget: start dikteringen igen, når DanyWhere er tilbage.",
     "copyWhileRestarting": "DanyWhere starter igen om et øjeblik. Intet blev kopieret: kopier igen, når DanyWhere er tilbage.",
+    "copyWhileQuitting": "DanyWhere lukker. Intet blev kopieret.",
+    "copyFailed": "Intet blev kopieret: udklipsholderen kunne ikke skrives.",
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoTextPieces": "Brikkerne blev sendt med instruktionen, men svaret kom tomt tilbage.",
     "instructionGaveNoTextNothing": "Der var intet at arbejde med: intet var dikteret, og ingen brikker blev sendt med.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Version til en anden processor",
     "packageReplacedTitle": "Ny version installeret",
     "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dette vindue (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i det, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
+    "packageReplacedNoRestartTitle": "Åbn DanyWhere igen",
+    "packageReplacedNoRestart": "DanyWhere {{version}} blev installeret, mens DanyWhere kørte, og DanyWhere kunne ikke selv starte igen som den nye version. Afslut DanyWhere, og åbn det igen.",
     "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
     "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten."
   },

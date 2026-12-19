@@ -2749,6 +2749,8 @@
     "restartingForUpdateTitle": "Reinici per actualitzar",
     "restartingForUpdate": "DanyWhere està instal·lant l'actualització i es reiniciarà d'aquí a un moment. No s'ha enregistrat res: torna a començar el dictat quan DanyWhere torni.",
     "copyWhileRestarting": "DanyWhere es reiniciarà d'aquí a un moment. No s'ha copiat res: torna a copiar quan DanyWhere torni.",
+    "copyWhileQuitting": "DanyWhere s'està tancant. No s'ha copiat res.",
+    "copyFailed": "No s'ha copiat res: no s'ha pogut escriure al porta-retalls.",
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoTextPieces": "Les peces s'han enviat amb la instrucció, però la resposta ha tornat buida.",
     "instructionGaveNoTextNothing": "No hi havia res per treballar: no s'havia dictat res i no s'ha enviat cap peça.",
@@ -2877,6 +2879,8 @@
     "wrongPackageTitle": "Versió per a un altre processador",
     "packageReplacedTitle": "Nova versió instal·lada",
     "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi en aquesta finestra (tancada, minimitzada o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
+    "packageReplacedNoRestartTitle": "Torna a obrir DanyWhere",
+    "packageReplacedNoRestart": "DanyWhere {{version}} s'ha instal·lat mentre DanyWhere funcionava, i DanyWhere no s'ha pogut reiniciar sol com la versió nova. Surt de DanyWhere i torna'l a obrir.",
     "keyNotSentTitle": "Text inserit, tecla no enviada",
     "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix."
   },

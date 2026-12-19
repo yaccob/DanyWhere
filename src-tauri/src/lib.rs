@@ -1635,9 +1635,7 @@ pub fn run(cli_args: CliArgs) {
         // The restart's own end has an exit code of its own; one a restart
         // given up asked for doesn't happen.
         tauri::RunEvent::ExitRequested { code, api, .. } => {
-            if !app_ports::package_replaced::exit_requested(app, *code) {
-                api.prevent_exit();
-            }
+            app_ports::package_replaced::on_exit_requested(app, *code, || api.prevent_exit());
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {

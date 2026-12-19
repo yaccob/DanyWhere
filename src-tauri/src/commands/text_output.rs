@@ -229,6 +229,21 @@ pub async fn get_end_key_insertions(
 /// (`COPY_REFUSED_FOR_RESTART` in `src/lib/clipboard.ts`).
 pub(crate) const COPY_REFUSED_FOR_RESTART: &str = "restarting-for-update";
 
+/// What [`copy_to_clipboard`] answers where it copies nothing because
+/// DanyWhere quits (`COPY_REFUSED_FOR_QUIT` in `src/lib/clipboard.ts`).
+pub(crate) const COPY_REFUSED_FOR_QUIT: &str = "quitting";
+
+/// Why a copy asked while starts are held isn't made: DanyWhere quits
+/// (`quitting`), or else starts again (an update's restart, a package
+/// replaced on disk).
+pub(crate) fn copy_refused(quitting: bool) -> &'static str {
+    if quitting {
+        COPY_REFUSED_FOR_QUIT
+    } else {
+        COPY_REFUSED_FOR_RESTART
+    }
+}
+
 /// Puts `text` on the clipboard for the window's copy buttons (History,
 /// the log), as "Copy Last Transcript" does: once no paste is under way,
 /// and as the clipboard that stays (`clipboard_copy`).
@@ -248,11 +263,24 @@ pub async fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), Strin
     if !copies.copy_unless_held(text, held, move |copied| {
         let _ = tx.send(copied);
     }) {
-        return Err(COPY_REFUSED_FOR_RESTART.into());
+        return Err(copy_refused(crate::app_ports::update_install::quitting(&app)).into());
     }
     tauri::async_runtime::spawn_blocking(move || rx.recv())
         .await
         .map_err(|e| e.to_string())?
         .map_err(|_| "the copy was dropped".to_string())?
         .map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A copy refused while starts are held says what follows: a Quit ends
+    /// DanyWhere, anything else starts it again.
+    #[test]
+    fn a_refused_copy_says_whether_danywhere_quits_or_starts_again() {
+        assert_eq!(copy_refused(true), "quitting");
+        assert_eq!(copy_refused(false), "restarting-for-update");
+    }
 }
