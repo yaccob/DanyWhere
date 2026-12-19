@@ -216,7 +216,7 @@ impl AppInputMethod {
             owners: Arc::new(Mutex::new(CatchOwners::default())),
         };
         // Caught keys are noted from the start, whoever listens later.
-        im.listen(Box::new(|_| {}), Box::new(|| {}));
+        im.hand_listeners(Box::new(|_| {}), Box::new(|| {}));
         im
     }
 
@@ -229,7 +229,7 @@ impl AppInputMethod {
     /// Hands the link `caught` and `field`, noting first, for each caught
     /// key, when it was caught ([`CatchOwners::key_caught`]): before the
     /// listener ends the recording with it.
-    fn listen(
+    fn hand_listeners(
         &self,
         caught: Box<dyn Fn(CatchKey) + Send + Sync>,
         field: Box<dyn Fn() + Send + Sync>,
@@ -880,7 +880,7 @@ impl InputMethod for AppInputMethod {
         caught: Box<dyn Fn(CatchKey) + Send + Sync>,
         field: Box<dyn Fn() + Send + Sync>,
     ) {
-        self.listen(caught, field);
+        self.hand_listeners(caught, field);
     }
 
     fn set_up(&self) -> Result<(), String> {
