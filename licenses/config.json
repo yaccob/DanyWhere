@@ -317,6 +317,18 @@
         "file": "src-tauri/crates/danywhere-core/data/language-names.json",
         "contains": "\"icu\": \"78.3\""
       }
+    },
+    {
+      "name": "FrequencyWords (lists of common words)",
+      "version": "commit 525f9b5, the lists of 2018 made from OpenSubtitles",
+      "license": "CC-BY-SA-4.0",
+      "where": "Every platform, the app and danywhere-server: the 5 000 most frequent words of German and English and the 3 000 most frequent of 18 other languages, an excerpt in files of their own beside the program (resources/common-words, from src-tauri/resources/common-words/), never compiled into it, which the choice of the collected context's names reads to tell a piece's ordinary words from names",
+      "source": "https://github.com/hermitdave/FrequencyWords (commit 525f9b560de45753a5ea01069454e72e9aa541c6)",
+      "files": ["frequencywords/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/resources/common-words/README.md",
+        "contains": "525f9b560de45753a5ea01069454e72e9aa541c6"
+      }
     }
   ]
 }

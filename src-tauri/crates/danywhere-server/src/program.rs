@@ -213,6 +213,22 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
         config.name
     );
 
+    // The lists of common words the choice of the collected context's names
+    // reads, handed over before any job runs; a folder that is missing or
+    // a list that can't be read leaves its language without one, said in
+    // the log at the first job with a name of the context.
+    let common_words = std::env::current_exe()
+        .map(|program| config.common_words_for(&program))
+        .or_else(|error| config.common_words.clone().ok_or(error));
+    match common_words {
+        Ok(dir) => danywhere_core::known_terms_choice::set_common_words(Box::new(
+            danywhere_storage::common_words::Folder::new(dir),
+        )),
+        Err(error) => log::warn!(
+            "No folder of common words ({error}): the collected context's names are chosen without them"
+        ),
+    }
+
     // The runtime before anything that post-processes: a job runs on it
     // from a thread of the queue, which holds only its handle. (A runtime
     // of the queue's own would be dropped with the server inside

@@ -17,7 +17,7 @@ use std::future::Future;
 use std::time::Duration;
 
 use danywhere_core::collected_context::{self, ContextPiece};
-use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
+use danywhere_core::dictation_context::{self, prompt_with_context, ContextBlock};
 use danywhere_core::failed_request::Reached;
 use danywhere_core::history_versions::SentRequest;
 use danywhere_core::known_terms_choice;
@@ -568,25 +568,36 @@ fn last_text_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
         .collect()
 }
 
-/// The word lists' terms `request` carries in its section `known_terms`,
-/// on every way: those near its text, its text pieces, the disabled ones an
-/// instruction alone takes along ([`last_text_of`]), the selection an old
-/// entry kept where its instruction reworks it
+/// The known terms `request` carries in its section `known_terms`, on
+/// every way: the word lists' terms near its text, its text pieces, the
+/// disabled ones an instruction alone takes along ([`last_text_of`]), the
+/// selection an old entry kept where its instruction reworks it
 /// (`ContextBlock::kept_selection`), or the spoken instruction
-/// (`known_terms_choice`), so that a right name that only looks
-/// a little like an entry never meets that entry; none, and no section,
-/// where nothing is near one. The choice runs on a thread for blocking
-/// work, so that a cancel or the time limit end the wait for a long text
-/// and a long list at once; without a runtime it runs here.
+/// (`known_terms_choice::chosen`), so that a right name that only looks
+/// a little like an entry never meets that entry; and after them the names
+/// of the collected context near what was heard, the spoken parts and the
+/// spoken instruction (`known_terms_choice::from_context`); none, and no
+/// section, where nothing is near one. The choice runs on a thread for
+/// blocking work, so that a cancel or the time limit end the wait for a
+/// long text and a long list at once; without a runtime it runs here.
 async fn terms_for<M: Model>(
     request: &Request<'_>,
     spoken_instruction: Option<&str>,
     model: &M,
-) -> Vec<String> {
-    if model.every_term() || request.known_terms.is_empty() {
-        return request.known_terms.to_vec();
-    }
-    let texts: Vec<String> = parts_of(request)
+) -> ChosenTerms {
+    let in_parts = parts_of(request);
+    let pieces: Vec<String> = pieces_of(request)
+        .into_iter()
+        .map(|piece| piece.text)
+        .collect();
+    let heard: Vec<String> = in_parts
+        .iter()
+        .filter(|part| part.kind == llm_request::PartKind::Spoken)
+        .map(|part| part.text.to_string())
+        .chain(spoken_instruction.map(str::to_string))
+        .collect();
+    let every_term = model.every_term();
+    let texts: Vec<String> = in_parts
         .iter()
         .chain(last_text_of(request).iter())
         .map(|part| part.text.to_string())
@@ -600,19 +611,50 @@ async fn terms_for<M: Model>(
         .chain(spoken_instruction.map(str::to_string))
         .collect();
     let terms = request.known_terms.to_vec();
+    if pieces.is_empty() && (every_term || terms.is_empty()) {
+        return ChosenTerms {
+            terms,
+            names_from_context: false,
+        };
+    }
     let choose = move || {
         let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
-        known_terms_choice::chosen(&terms, &texts)
+        let mut chosen = if every_term || terms.is_empty() {
+            terms
+        } else {
+            known_terms_choice::chosen(&terms, &texts)
+        };
+        let pieces: Vec<&str> = pieces.iter().map(String::as_str).collect();
+        let heard: Vec<&str> = heard.iter().map(String::as_str).collect();
+        let names = known_terms_choice::from_context(&pieces, &heard, &chosen);
+        let names_from_context = !names.is_empty();
+        chosen.extend(names);
+        ChosenTerms {
+            terms: chosen,
+            names_from_context,
+        }
     };
     match tokio::runtime::Handle::try_current() {
         Ok(runtime) => match runtime.spawn_blocking(choose).await {
             Ok(chosen) => chosen,
-            // The choice ended without an answer: every term, as before
-            // there was one.
-            Err(_) => request.known_terms.to_vec(),
+            // The choice ended without an answer: every term of the word
+            // lists, as before there was one.
+            Err(_) => ChosenTerms {
+                terms: request.known_terms.to_vec(),
+                names_from_context: false,
+            },
         },
         Err(_) => choose(),
     }
+}
+
+/// The known terms a request carries ([`terms_for`]), and whether names of
+/// the collected context are among them: then a name is written as the
+/// known terms write it rather than as an earlier dictation did
+/// (`llm_request::build_naming`, `dictation_context::known_terms_first`).
+struct ChosenTerms {
+    terms: Vec<String>,
+    names_from_context: bool,
 }
 
 /// The pieces of context `request` carries: the collected ones.
@@ -634,7 +676,10 @@ async fn asked_in_the_form<M: Model>(
 ) -> Result<Answered, FailureReason> {
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = terms_for(request, spoken_instruction, model).await;
+    let ChosenTerms {
+        terms,
+        names_from_context,
+    } = terms_for(request, spoken_instruction, model).await;
     let in_parts = parts_of(request);
     let last_text = last_text_of(request);
     let pieces = pieces_of(request);
@@ -672,7 +717,8 @@ async fn asked_in_the_form<M: Model>(
         } else {
             llm_request::Answering::Text
         };
-        let (system_prompt, user_content) = llm_request::build(&contents, answering);
+        let (system_prompt, user_content) =
+            llm_request::build_naming(&contents, answering, names_from_context);
         let schema =
             llm_request::answer_schema(parts.len(), commanded, llm_request::counts_at(provider_id));
         let sent = sent_request(Some(&system_prompt), &user_content, context);
@@ -745,7 +791,8 @@ async fn asked_in_the_form<M: Model>(
         }
     }
 
-    let (system, message) = llm_request::build(&contents, llm_request::Answering::Text);
+    let (system, message) =
+        llm_request::build_naming(&contents, llm_request::Answering::Text, names_from_context);
     let prompt = prompt_for_history(&system);
     let processed_prompt = format!("{system}\n\n{message}");
     debug!("Processed prompt length: {} chars", processed_prompt.len());
@@ -890,8 +937,23 @@ async fn asked_in_its_own_form<M: Model>(
         };
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = terms_for(request, spoken_instruction, model).await;
+    let ChosenTerms {
+        terms,
+        names_from_context,
+    } = terms_for(request, spoken_instruction, model).await;
     let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
+    // The earlier dictations' sentence on names gives way to the known
+    // terms where they hold a name of the collected context.
+    let blocks = context.map(|block| {
+        if names_from_context {
+            (
+                dictation_context::known_terms_first(&block.system),
+                dictation_context::known_terms_first(&block.legacy),
+            )
+        } else {
+            (block.system.clone(), block.legacy.clone())
+        }
+    });
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
     let for_history = prompt_frame::with_spoken_instruction_carrying(
         request.instructions,
@@ -903,7 +965,7 @@ async fn asked_in_its_own_form<M: Model>(
         debug!("Using structured outputs for provider '{provider_id}'");
         let (system_prompt, user_content) = structured_request(
             &prompt,
-            context.map(|c| c.system.as_str()),
+            blocks.as_ref().map(|(system, _)| system.as_str()),
             spoken_instruction,
             pieces,
             transcription,
@@ -945,7 +1007,7 @@ async fn asked_in_its_own_form<M: Model>(
     // Legacy mode: Replace ${output} variable in the prompt with the actual text
     let processed_prompt = single_message_request(
         &prompt,
-        context.map(|c| c.legacy.as_str()),
+        blocks.as_ref().map(|(_, legacy)| legacy.as_str()),
         spoken_instruction,
         pieces,
         transcription,

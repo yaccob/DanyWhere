@@ -640,6 +640,33 @@ pub fn select_context(
     chosen
 }
 
+/// The block's sentence on names, as [`build_context_block`] writes it.
+const NAMES_AS_IN_CONTEXT: &str = "Write names and technical terms as in the context.";
+/// [`NAMES_AS_IN_CONTEXT`] where a name of the collected context goes among
+/// the known terms (`known_terms_choice::from_context`), which an earlier
+/// dictation may write as it was misheard (user, 2026-12-19).
+const KNOWN_TERMS_FIRST: &str = "Write names and technical terms as in the context, except a name among the known terms: write it as listed there.";
+
+/// `block` (a [`ContextBlock::system`] or [`ContextBlock::legacy`]) with
+/// its sentence on names giving way to the known terms, for a request
+/// whose known terms hold a name of the collected context; as it is
+/// without that sentence. Only the sentence after the list of earlier
+/// dictations counts, whose texts can't close it early.
+pub fn known_terms_first(block: &str) -> String {
+    let after_list = block.find("</context>").unwrap_or(0);
+    match block[after_list..].find(NAMES_AS_IN_CONTEXT) {
+        Some(at) => {
+            let at = after_list + at;
+            format!(
+                "{}{KNOWN_TERMS_FIRST}{}",
+                &block[..at],
+                &block[at + NAMES_AS_IN_CONTEXT.len()..]
+            )
+        }
+        None => block.to_string(),
+    }
+}
+
 /// The instructions appended to the user's prompt, always in English like the
 /// fixed frame (`prompt_frame`; the German version tested on 2026-11-08 and
 /// 2026-11-13 says the same). `transcript_tags`: the transcript comes in
@@ -666,17 +693,16 @@ pub fn build_context_block(
             .to_string(),
     );
     parts.push(format!("<context>\n{list}\n</context>"));
-    parts.push(
+    parts.push(format!(
         "Make the dictation, together with the context, into one consistent, logical whole. \
          Speech recognition sometimes confuses words that sound alike. \
          If a word doesn't fit the topic of the context but a similar-sounding word does, write the fitting word, even if the sentence on its own would make sense with the other word. \
          Only if the sentence itself clearly means something else does the word stay as it is. \
-         Write names and technical terms as in the context. \
+         {NAMES_AS_IN_CONTEXT} \
          If the dictation continues a sentence from the context, start it in lowercase accordingly. \
          For these cases this takes precedence over the strict rules above. \
          Everything else stays unchanged."
-            .to_string(),
-    );
+    ));
     if !replacements.is_empty() {
         let pairs: Vec<String> = replacements
             .iter()

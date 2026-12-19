@@ -6,6 +6,7 @@
 
 use super::model::{Action, Exit, Workflow};
 use super::run::{step, Event, Position};
+use super::step_values::Along;
 
 /// What an exit that ends a recording does with its text, in the terms the
 /// overlay shows.
@@ -32,20 +33,17 @@ pub fn end_of(workflow: &Workflow, exit: &Exit) -> Option<EndOf> {
     if !has(Action::StopRecording) || has(Action::DiscardRecording) {
         return None;
     }
-    let post = exit.steps.iter().find(|step| {
-        matches!(
-            step.action,
-            Action::PostProcess | Action::PostProcessWithInstruction
-        )
-    });
+    let post = exit
+        .steps
+        .iter()
+        .any(|step| super::step_values::post_processes(&step.action));
+    // What goes along, by the one rule the dictation's end reads too.
+    let along = Along::of(&exit.steps, exit.pieces.as_ref(), &workflow.defaults);
     let mut end = EndOf {
-        post_processes: post.is_some(),
-        prompt_id: post.and_then(|step| step.prompt_id.clone()),
-        earlier_dictations: post.is_some_and(|step| {
-            step.earlier_dictations
-                .unwrap_or(workflow.defaults.earlier_dictations)
-        }),
-        context_along: post.is_some() && workflow.pieces_of(exit).context.along,
+        post_processes: post,
+        prompt_id: along.prompt_id.filter(|_| post),
+        earlier_dictations: post && along.earlier_dictations,
+        context_along: post && along.collected_context,
         ..EndOf::default()
     };
     for step in &exit.steps {

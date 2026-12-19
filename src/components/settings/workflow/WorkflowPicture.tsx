@@ -1,0 +1,225 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+/** How far the picture can be made smaller and larger, and one step. */
+const SMALLEST = 0.1;
+const LARGEST = 4;
+const STEP = 1.25;
+/** How far an arrow key moves the picture, in pixels. */
+const MOVE = 48;
+
+interface Props {
+  /** The picture, as the drawer wrote it. */
+  svg: string;
+  width: number;
+  height: number;
+  /** What the picture shows, for a screen reader. */
+  label: string;
+}
+
+const clamp = (scale: number) => Math.min(LARGEST, Math.max(SMALLEST, scale));
+
+/**
+ * DanyWhere: a large picture in a small window. It fits the width at first;
+ * it is made larger and smaller with its buttons, with Ctrl (⌘ on macOS)
+ * and the wheel, a pinch on the trackpad or + and −, and moved by dragging,
+ * the wheel, the trackpad or the arrow keys; 0 fits it again. It stays an
+ * SVG, so it stays sharp at every size.
+ */
+export const WorkflowPicture: React.FC<Props> = ({
+  svg,
+  width,
+  height,
+  label,
+}) => {
+  const { t } = useTranslation();
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState<number | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const gestureStart = useRef(1);
+
+  const fitScale = useCallback(() => {
+    const available = frame.current?.clientWidth ?? 0;
+    return available > 0 ? clamp(Math.min(1, available / width)) : 1;
+  }, [width]);
+
+  useEffect(() => {
+    setScale(fitScale());
+  }, [fitScale, svg]);
+
+  /** Scales to `next`, keeping the point at `x`, `y` of the frame in place. */
+  const zoomTo = useCallback((next: number, x?: number, y?: number) => {
+    const el = frame.current;
+    setScale((before) => {
+      const from = before ?? 1;
+      const to = clamp(next);
+      if (el) {
+        const px = x ?? el.clientWidth / 2;
+        const py = y ?? el.clientHeight / 2;
+        const left = ((el.scrollLeft + px) / from) * to - px;
+        const top = ((el.scrollTop + py) / from) * to - py;
+        requestAnimationFrame(() => {
+          el.scrollLeft = left;
+          el.scrollTop = top;
+        });
+      }
+      return to;
+    });
+  }, []);
+
+  // Ctrl or ⌘ with the wheel, and a pinch (Chromium and Firefox send it
+  // as a wheel with Ctrl, WebKit as a gesture), make it larger or smaller.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const box = el.getBoundingClientRect();
+      setScale((before) => {
+        const from = before ?? 1;
+        const to = clamp(from * Math.exp(-event.deltaY / 200));
+        const px = event.clientX - box.left;
+        const py = event.clientY - box.top;
+        const left = ((el.scrollLeft + px) / from) * to - px;
+        const top = ((el.scrollTop + py) / from) * to - py;
+        requestAnimationFrame(() => {
+          el.scrollLeft = left;
+          el.scrollTop = top;
+        });
+        return to;
+      });
+    };
+    const start = (event: Event) => {
+      event.preventDefault();
+      setScale((before) => {
+        gestureStart.current = before ?? 1;
+        return before;
+      });
+    };
+    const change = (event: Event) => {
+      event.preventDefault();
+      const factor = (event as Event & { scale?: number }).scale ?? 1;
+      setScale(clamp(gestureStart.current * factor));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("gesturestart", start);
+    el.addEventListener("gesturechange", change);
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("gesturestart", start);
+      el.removeEventListener("gesturechange", change);
+    };
+  }, []);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const el = frame.current;
+    if (!el) return;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-MOVE, 0],
+      ArrowRight: [MOVE, 0],
+      ArrowUp: [0, -MOVE],
+      ArrowDown: [0, MOVE],
+    };
+    if (event.key in moves) {
+      const [dx, dy] = moves[event.key];
+      el.scrollLeft += dx;
+      el.scrollTop += dy;
+    } else if (event.key === "+" || event.key === "=") {
+      zoomTo((scale ?? 1) * STEP);
+    } else if (event.key === "-" || event.key === "_") {
+      zoomTo((scale ?? 1) / STEP);
+    } else if (event.key === "0") {
+      setScale(fitScale());
+    } else {
+      return;
+    }
+    event.preventDefault();
+  };
+
+  const shown = scale ?? 1;
+  const percent = Math.round(shown * 100);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 px-1">
+        <button
+          type="button"
+          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
+          onClick={() => zoomTo(shown / STEP)}
+          aria-label={t("settings.workflow.picture.smaller")}
+          title={t("settings.workflow.picture.smaller")}
+        >
+          −
+        </button>
+        <span className="text-xs text-ink-3 tabular-nums w-12 text-center">
+          {t("settings.workflow.picture.percent", { percent })}
+        </span>
+        <button
+          type="button"
+          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
+          onClick={() => zoomTo(shown * STEP)}
+          aria-label={t("settings.workflow.picture.larger")}
+          title={t("settings.workflow.picture.larger")}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
+          onClick={() => setScale(fitScale())}
+        >
+          {t("settings.workflow.picture.fit")}
+        </button>
+        <span className="text-xs text-ink-3">
+          {t("settings.workflow.picture.help")}
+        </span>
+      </div>
+      <div
+        ref={frame}
+        tabIndex={0}
+        role="img"
+        aria-label={label}
+        data-testid="workflow-picture"
+        className="overflow-auto border border-line rounded max-h-[70vh] cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+        onKeyDown={onKeyDown}
+        onPointerDown={(event) => {
+          const el = frame.current;
+          if (!el || event.button !== 0) return;
+          drag.current = {
+            x: event.clientX,
+            y: event.clientY,
+            left: el.scrollLeft,
+            top: el.scrollTop,
+          };
+          el.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const el = frame.current;
+          const from = drag.current;
+          if (!el || !from) return;
+          el.scrollLeft = from.left - (event.clientX - from.x);
+          el.scrollTop = from.top - (event.clientY - from.y);
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{ width: width * shown, height: height * shown }}
+          className="[&>svg]:w-full [&>svg]:h-full [&>svg]:block select-none"
+          // The drawer escapes every text it writes (`draw.ts`, `esc`).
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      </div>
+    </div>
+  );
+};

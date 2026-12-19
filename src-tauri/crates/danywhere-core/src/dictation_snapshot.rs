@@ -31,12 +31,14 @@ use crate::settings::{AppSettings, OverlayStyle};
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
 pub struct DictationSnapshot {
-    /// The stored settings with the values of the dictation's profile in
-    /// their profile fields (`app_profiles::with_values`). Never store these.
+    /// The stored settings with the values its end's steps run with in
+    /// their profile fields ([`DictationSnapshot::values`]). Never store
+    /// these.
     pub settings: AppSettings,
     /// The profile the dictation ends with: its own, or the one in use.
     pub profile_id: String,
-    /// That profile's values.
+    /// The values its end's steps run with (`workflow::step_values`): that
+    /// profile's, with a step's own laid over them.
     pub values: ProfileValues,
     /// The end it takes in that profile (`end_keys::resolve`): its "Append"
     /// text and whether it sends context.
@@ -45,14 +47,21 @@ pub struct DictationSnapshot {
     /// instruction key, or always, by the mode of the profile it ends with.
     pub post_process: bool,
     /// Whether earlier dictations go along as context: only when it
-    /// post-processes.
+    /// post-processes, and as its post-processing step says
+    /// ([`DictationSnapshot::taken`]).
     pub with_context: bool,
+    /// What its end's steps run with, read through the workflow's one way
+    /// (`workflow::ExitValues::of`): the values, the prompt in a spoken
+    /// instruction's place, and whether earlier dictations and the
+    /// collected context go along.
+    pub taken: crate::workflow::ExitValues,
     /// Whether an instruction key was pressed during its recording (with or
     /// without a spoken instruction): a redo elsewhere post-processes by
     /// the same rule (`profile_redo`).
     pub instruction_key: bool,
     /// The recording is transcribed in one go with the end profile's values
-    /// (`app_profiles::EndChange::transcription_differs`).
+    /// (`app_profiles::EndChange::transcription_differs`), or with those of
+    /// its recognizing step where they differ from its profile's.
     pub transcribed_with_end_values: bool,
     /// The live overlay shows the working states: style "Live" while a
     /// stream runs, read before the stream is finalized, so every later
@@ -112,6 +121,16 @@ impl DictationSnapshot {
         }
     }
 
+    /// Its end as its History entry keeps it: the end shortcut, and the
+    /// prompt its post-processing step names (`ExitValues::prompt_id`),
+    /// with which History transcribes and post-processes it again.
+    pub fn recorded_end(&self) -> crate::dictation_record::RecordedEnd {
+        crate::dictation_record::RecordedEnd {
+            prompt_id: self.taken.prompt_id.clone().unwrap_or_default(),
+            ..crate::dictation_record::RecordedEnd::of(&self.end)
+        }
+    }
+
     /// DanyWhere: the dictation's text: its text pieces and `spoken`, what
     /// was spoken in the parts its recording was cut into for them
     /// (`piece_cuts`), in the order of the time of collecting
@@ -143,7 +162,7 @@ impl DictationSnapshot {
     /// dictation: it post-processes and its end sends them. Its pill shows
     /// them plain then, crossed out otherwise (`collected_pill`).
     pub fn pieces_go(&self) -> bool {
-        self.post_process && self.end.send_collected_context
+        self.post_process && self.taken.collected_context
     }
 
     /// What the pill keeps from the recording's end on: the context it
@@ -164,7 +183,7 @@ impl DictationSnapshot {
     pub fn with_spoken_instruction(self, use_streaming_overlay: bool) -> Self {
         let post_process = wants_post_processing(&self.values, true, self.end.post_processes);
         Self {
-            with_context: sends_context(post_process, &self.end),
+            with_context: post_process && self.taken.earlier_dictations,
             post_process,
             instruction_key: true,
             use_streaming_overlay,
@@ -198,12 +217,6 @@ pub fn wants_post_processing(values: &ProfileValues, instruction_key: bool, end_
         .post_processes(instruction_key || end_box)
 }
 
-/// DanyWhere: whether earlier dictations go along as context: only when it
-/// post-processes, and as its end says.
-fn sends_context(post_process: bool, end: &EndKey) -> bool {
-    post_process && end.send_context
-}
-
 /// What a snapshot is built from, as read when the recording ends.
 pub struct SnapshotInputs<'a> {
     /// The stored settings (`settings::get_settings`).
@@ -230,20 +243,42 @@ pub struct SnapshotInputs<'a> {
 
 /// The snapshot `inputs` give. No app, no global state.
 pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
+    build_with(inputs, None)
+}
+
+/// [`build`] with `exit`, the steps its end takes, read for their values;
+/// `None`: those its end makes (`end_steps::ExitSteps::of_end`), as every
+/// dictation does until workflows are stored.
+pub fn build_with(
+    inputs: SnapshotInputs<'_>,
+    exit: Option<crate::end_steps::ExitSteps>,
+) -> DictationSnapshot {
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
-    let settings = crate::app_profiles::with_values(inputs.stored, own_values);
     // The end shortcut it ended with, in the profile it ends with: its
     // append text and whether earlier dictations go along. That profile's
     // mode decides with the instruction key whether to post-process
     // ([`wants_post_processing`]).
-    let (profile_id, values) = match &inputs.own_profile {
+    let (profile_id, layer) = match &inputs.own_profile {
         Some(profile) => (profile.id.clone(), profile.values.clone()),
         None => (
             inputs.stored.active_profile_id.clone(),
             ProfileValues::from_settings(inputs.stored),
         ),
     };
-    let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
+    let end = crate::end_keys::resolve(&layer, inputs.end, inputs.binding_id);
+    // What its end's steps run with: the profile's values, a step's own
+    // over them (`workflow::step_values`).
+    let exit =
+        exit.unwrap_or_else(|| crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode));
+    let taken = exit.values_in(&layer);
+    let settings = if taken.own {
+        crate::app_profiles::with_values(inputs.stored, Some(&taken.values))
+    } else {
+        crate::app_profiles::with_values(inputs.stored, own_values)
+    };
+    let values = taken.values.clone();
+    let recognized_otherwise = taken.own
+        && crate::profile_redo::transcription_differs(inputs.stored, &layer, &taken.values);
     let instruction_key = inputs.end.after_instruction_key();
     // A new installation's end asks for post-processing (`end_keys`): once
     // the notice said that it isn't set up, such a dictation goes in as
@@ -251,7 +286,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
         && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
     let (collected, collected_tally, text_pieces, disabled_text_pieces) =
-        collected_at_end(inputs.collected, &values, &end);
+        collected_at_end(inputs.collected, &values, taken.collected_context);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -260,11 +295,15 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
         settings,
         profile_id,
         values,
-        with_context: sends_context(post_process, &end),
+        with_context: post_process && taken.earlier_dictations,
+        taken,
         instruction_key,
         post_process,
         end,
-        transcribed_with_end_values: inputs.transcribed_with_end_values,
+        // A recognizing step with values of its own (another model, other
+        // languages) transcribes the recording again with them, as an end
+        // in another profile does.
+        transcribed_with_end_values: inputs.transcribed_with_end_values || recognized_otherwise,
         session: inputs.session,
         cancel_generation: inputs.cancel_generation,
         collected,
@@ -275,9 +314,9 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     }
 }
 
-/// DanyWhere: the pieces of `collection` a dictation with `values` that
-/// ends with `end` keeps for its post-processing: none where the end
-/// doesn't let them go along or the profile never post-processes, so no
+/// DanyWhere: the pieces of `collection` a dictation with `values` keeps
+/// for its post-processing: none where its end's steps don't let them go
+/// along (`along`) or the profile never post-processes, so no
 /// text is read out then. Beside them, how many context pieces there
 /// were, for the pill, and the text pieces, which go in whatever the end
 /// and the profile say and which the dictation reserves; all of it read
@@ -286,9 +325,9 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
 fn collected_at_end(
     collection: &dyn CollectedPieces,
     values: &ProfileValues,
-    end: &EndKey,
+    along: bool,
 ) -> (Vec<ContextPiece>, Tally, TextPieces, TextPieces) {
-    let with_context = end.send_collected_context && values.post_process_mode.allows();
+    let with_context = along && values.post_process_mode.allows();
     match collection.take_at_end(with_context) {
         Ok(taken) => {
             let tally = if with_context {
@@ -316,6 +355,9 @@ fn collected_at_end(
 pub fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> bool {
     style == OverlayStyle::Live && is_streaming
 }
+
+#[cfg(test)]
+mod step_values_tests;
 
 #[cfg(test)]
 mod tests {

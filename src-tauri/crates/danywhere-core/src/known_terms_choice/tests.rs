@@ -347,3 +347,13 @@ fn a_long_text_and_500_terms_take_less_than_5_ms() {
     println!("fastest of 20: {fastest:?}");
     assert!(fastest < Duration::from_millis(5), "{fastest:?}");
 }
+
+#[test]
+fn the_addition_to_the_fold_takes_no_term_away_from_the_word_lists() {
+    // "Ciavan", said with a k: as measured, "c" before "i" was "k", and the
+    // term went; the addition makes it "s", and both readings count.
+    assert_eq!(
+        chosen(&terms(&["Ciavan"]), &["wir fliegen mit kievan nach rom"]),
+        terms(&["Ciavan"])
+    );
+}

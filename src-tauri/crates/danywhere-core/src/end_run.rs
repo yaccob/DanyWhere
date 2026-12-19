@@ -387,6 +387,13 @@ impl DeliveryTurn {
         self.take_within(TURN_WAIT, deliver)
     }
 
+    /// How many deliveries wait for the turn now, for a test that starts
+    /// the next one only once the one before it is known to wait.
+    #[cfg(test)]
+    fn waiting(&self) -> usize {
+        self.state().waiting.len()
+    }
+
     fn take_within<R>(&self, wait: Duration, deliver: impl FnOnce() -> R) -> R {
         let until = Instant::now() + wait;
         let mut state = self.state();

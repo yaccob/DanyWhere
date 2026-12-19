@@ -24,6 +24,8 @@
 //   SIGPIPE, shellcheck SC2337): a Depends value longer than a pipe holds;
 // - no package brings a library of transcribe.cpp or ggml: DanyWhere has
 //   neither any more, so one that is there came out of an old build folder;
+// - every package carries the lists of common words as the source tree has
+//   them, in resources/common-words of its resource folder;
 // - the workflow's step calls the script and hands it every value it needs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -43,6 +45,8 @@ const ROOT = resolve(import.meta.dir, "..", "..");
 const SCRIPT = resolve(import.meta.dir, "linux-package-audit.sh");
 const WORKFLOW = resolve(ROOT, ".github", "workflows", "build.yml");
 const STEP = "Audit Linux package runtime contents";
+/** The lists of common words, which every package carries as they are. */
+const WORDS = resolve(ROOT, "src-tauri", "resources", "common-words");
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
@@ -70,6 +74,9 @@ type Deb = {
   needs?: string[];
   /** ELF files under usr/lib/DanyWhere, each with the libraries it needs. */
   elves?: Record<string, string[]>;
+  /** The lists of common words in usr/lib/DanyWhere/resources/common-words:
+   * as the source tree has them (the default), none, or one changed. */
+  words?: "none" | "changed";
 };
 
 /** A made-up rpm: the same as a deb, with what it requires instead of what it
@@ -85,7 +92,20 @@ type AppImage = {
   needs?: string[];
   /** ELF files under usr/lib/DanyWhere, each with the libraries it needs. */
   elves?: Record<string, string[]>;
+  /** The lists of common words, as for a deb. */
+  words?: "none" | "changed";
 };
+
+/** Shell lines that put the lists of common words into `$dir`, as `words`
+ * says. */
+function wordsInto(dir: string, words: "none" | "changed" | undefined): string {
+  if (words === "none") return "";
+  return [
+    `mkdir -p "${dir}"`,
+    `cp "${WORDS}"/* "${dir}/"`,
+    ...(words === "changed" ? [`echo Zorblatt >> "${dir}/de.txt"`] : []),
+  ].join("\n");
+}
 
 type Run = { code: number | null; output: string; stdout: string };
 
@@ -123,6 +143,7 @@ printf '#!/usr/bin/env bash\\n${needed(image.needs)}if [ "$1" = --version ]; the
 chmod +x squashfs-root/usr/bin/danywhere
 for name in ${(image.libraries ?? ["libgtk-layer-shell.so.0"]).join(" ")}; do : > "$lib/$name"; done
 mkdir -p "$lib/DanyWhere"
+${wordsInto("$lib/DanyWhere/resources/common-words", image.words)}
 ${Object.entries(image.elves ?? {})
   .map(
     ([name, needs]) =>
@@ -155,6 +176,7 @@ function packageText(pkg: Rpm & { depends?: string }): string {
       ([name, needs]) => `elf ${name} ${needs.join(",")}`,
     ),
     ...files.map((file) => `file ${file}`),
+    ...(pkg.words === "none" ? [] : [`words ${pkg.words ?? "same"}`]),
     "",
   ].join("\n");
 }
@@ -188,6 +210,12 @@ mkdir -p "$2/usr/bin" "$2/usr/lib/DanyWhere"
   echo 'if [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit '"$names"')"; else echo "devices: cpu"; fi'
 } > "$2/usr/bin/danywhere"
 chmod +x "$2/usr/bin/danywhere"
+words=$(sed -n 's/^words //p' "$1")
+if [ -n "$words" ]; then
+  mkdir -p "$2/usr/lib/DanyWhere/resources/common-words"
+  cp "${WORDS}"/* "$2/usr/lib/DanyWhere/resources/common-words/"
+  [ "$words" != changed ] || echo Zorblatt >> "$2/usr/lib/DanyWhere/resources/common-words/de.txt"
+fi
 sed -n 's/^elf //p' "$1" | while read -r name needs; do
   { printf '\\177ELF\\n'; tr ',' '\\n' <<< "$needs" | sed '/^$/d; s/^/# NEEDED /'; } > "$2/usr/lib/DanyWhere/$name"
 done
@@ -600,6 +628,38 @@ check("a deb whose Depends outlasts grep's match passes", () => {
   const filler = Array.from({ length: 60_000 }, (_, i) => `libfiller${i}`);
   const run = audit({ depends: [GOOD_DEPENDS, ...filler].join("\n") }, {});
   assert.equal(run.code, 0, brief(run));
+});
+
+check("each package says it carries the lists of common words", () => {
+  const run = audit({}, {}, {}, {});
+  assert.equal(run.code, 0, run.output);
+  for (const label of ["deb", "rpm", "AppImage"]) {
+    assert.match(
+      run.output,
+      new RegExp(
+        `${label}: the \\d+ files of the common words, as in src-tauri/resources/common-words/`,
+      ),
+    );
+  }
+});
+
+check("a deb without the lists of common words fails, and says so", () => {
+  const run = audit({ words: "none" }, {});
+  assert.equal(run.code, 1, run.output);
+  assert.match(run.output, /deb: no lists of common words/);
+  assert.match(lastLine(run.stdout), /FAILED/);
+});
+
+check("an rpm whose list of common words differs fails", () => {
+  const run = audit(null, {}, undefined, { words: "changed" });
+  assert.equal(run.code, 1, run.output);
+  assert.match(run.output, /rpm: .*de\.txt is not the source tree's/);
+});
+
+check("an AppImage without the lists of common words fails", () => {
+  const run = audit(null, {}, { words: "none" });
+  assert.equal(run.code, 1, run.output);
+  assert.match(run.output, /AppImage: no lists of common words/);
 });
 
 check(`the workflow's step "${STEP}" runs the script`, () => {

@@ -5,6 +5,7 @@
 mod checks;
 mod commands;
 mod decide;
+mod diagram;
 mod ends;
 mod file_form;
 mod from_lists;
@@ -15,7 +16,9 @@ mod roles;
 mod run;
 pub(crate) mod sequences;
 mod settings_files;
+pub(crate) mod step_values;
 pub(crate) mod users_keys;
+mod view;
 
 use super::*;
 

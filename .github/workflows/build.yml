@@ -1297,6 +1297,24 @@ jobs:
             }
             Write-Host "$Label $exe --version names commit $expectedCommit"
 
+            # The lists of common words lie in resources\common-words of the
+            # resource dir (the program's folder) as the source tree has
+            # them: the app and danywhere-server.exe read them there at run
+            # time (scripts/ci/common-words-check.sh checks the same on
+            # Linux and macOS).
+            $words = Join-Path $handy.Directory.FullName "resources\common-words"
+            $wordFiles = Get-ChildItem "src-tauri/resources/common-words" -File
+            foreach ($file in $wordFiles) {
+              $inPackage = Join-Path $words $file.Name
+              if (-not (Test-Path $inPackage -PathType Leaf)) {
+                throw "$Label package has no resources\common-words\$($file.Name) next to $exe"
+              }
+              if ((Get-FileHash $inPackage).Hash -ne (Get-FileHash $file.FullName).Hash) {
+                throw "$Label package's resources\common-words\$($file.Name) is not the source tree's"
+              }
+            }
+            Write-Host "${Label}: the $($wordFiles.Count) files of the common words, as in src-tauri/resources/common-words/"
+
             # danywhere-llm-host sits in danywhere-llm-host\ next to the program
             # (the resource dir), where local_llm::engine looks, and starts.
             if ($env:LLM_HOST -eq "true") {

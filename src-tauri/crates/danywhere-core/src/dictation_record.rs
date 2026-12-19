@@ -84,6 +84,19 @@ impl DictationRecord {
         failure: Option<&PostProcessFailure>,
         failed: Option<&FailedRequest>,
     ) -> Self {
+        Self::of_recorded_end(profiles, profile_id, RecordedEnd::of(end), failure, failed)
+    }
+
+    /// [`DictationRecord::of_dictation`] with its end as it is kept: a
+    /// dictation's end keeps the prompt its post-processing step named
+    /// (`DictationSnapshot::recorded_end`).
+    pub fn of_recorded_end(
+        profiles: &[crate::profiles::Profile],
+        profile_id: &str,
+        end: RecordedEnd,
+        failure: Option<&PostProcessFailure>,
+        failed: Option<&FailedRequest>,
+    ) -> Self {
         Self {
             profile: Some(StepProfile {
                 id: profile_id.to_string(),
@@ -93,7 +106,7 @@ impl DictationRecord {
                     .map(|profile| profile.name.clone())
                     .unwrap_or_default(),
             }),
-            end: Some(RecordedEnd::of(end)),
+            end: Some(end),
             post_process_failure: failure.map(failure_detail),
             delivered: None,
             failed_requests: failed.into_iter().cloned().collect(),

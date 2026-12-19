@@ -38,7 +38,7 @@ pub enum Event<'a> {
 
 /// A key that is down, as the system reported it, since when, and whether
 /// its hold time passed already: it passes once per press.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Held {
     pub keys: String,
     /// The key as the workflow names it: the key of the exit its press
@@ -62,7 +62,7 @@ impl Held {
 }
 
 /// Where a run is: the circle and the keys down.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Position {
     pub circle: u32,
     pub held: Vec<Held>,

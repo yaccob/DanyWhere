@@ -6,6 +6,7 @@
 //!
 //! ```toml
 //! name = "wohnzimmer"
+//! common_words = "/opt/danywhere/resources/common-words"  # optional
 //!
 //! [listen]
 //! address = "127.0.0.1:8443"
@@ -49,6 +50,12 @@
 //! post_process_queue = 8        # jobs that may wait for one model
 //! post_process_request_kb = 256 # the largest message of a post-processing
 //! ```
+//!
+//! `common_words` names the folder with the lists of common words that the
+//! choice of the collected context's names reads
+//! (`danywhere_core::known_terms_choice::set_common_words`); without it the
+//! server reads `resources/common-words` in its own program's folder, where
+//! every package that carries it puts them ([`Config::common_words_for`]).
 //!
 //! Without `[[llm]]` and without `[forward]` the server post-processes
 //! nothing, and a file written before they existed reads as it did. A job is
@@ -99,6 +106,10 @@ pub struct Config {
     /// The server's name, which `hello` tells the app.
     #[serde(default = "default_name")]
     pub name: String,
+    /// The folder with the lists of common words; without it, where a
+    /// package puts them ([`Config::common_words_for`]).
+    #[serde(default)]
+    pub common_words: Option<PathBuf>,
     #[serde(default)]
     pub listen: Listen,
     /// Who may open a session.
@@ -354,6 +365,22 @@ impl Speech {
 }
 
 impl Config {
+    /// The folder of the lists of common words for the server's program at
+    /// `program`: the file's `common_words`, else `resources/common-words`
+    /// in the program's folder, where the app's packages put them beside it
+    /// (Windows and Linux: the program lies in the app's resource folder;
+    /// macOS: `Contents/Resources`, which holds the app's `resources` too).
+    pub fn common_words_for(&self, program: &Path) -> PathBuf {
+        match &self.common_words {
+            Some(dir) => dir.clone(),
+            None => program
+                .parent()
+                .unwrap_or(Path::new(""))
+                .join("resources")
+                .join("common-words"),
+        }
+    }
+
     /// Reads the file's `text` and checks it ([`Config::check`]).
     pub fn parse(text: &str) -> Result<Self, String> {
         let config: Self = toml::from_str(text).map_err(|error| {
@@ -575,6 +602,25 @@ mod tests {
 
     fn access(name: &str) -> String {
         format!("[[access]]\nname = \"{name}\"\nkey_sha256 = \"{CHECKSUM}\"\n")
+    }
+
+    #[test]
+    fn the_common_words_lie_beside_the_program_unless_the_file_names_a_folder() {
+        let program = Path::new("/opt").join("danywhere").join("danywhere-server");
+        let beside = parsed("", ONE_MODEL).expect("it reads");
+        assert_eq!(beside.common_words, None);
+        assert_eq!(
+            beside.common_words_for(&program),
+            Path::new("/opt")
+                .join("danywhere")
+                .join("resources")
+                .join("common-words")
+        );
+        let named = parsed("common_words = '/srv/words'", ONE_MODEL).expect("it reads");
+        assert_eq!(
+            named.common_words_for(&program),
+            PathBuf::from("/srv/words")
+        );
     }
 
     #[test]

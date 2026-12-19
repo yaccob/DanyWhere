@@ -29,6 +29,9 @@
 # runs on both architectures, and its signature is valid, from the identity with the hardened runtime and a timestamp
 # when the build signs, else ad hoc.
 #
+# The lists of common words (src-tauri/resources/common-words/, which the bundle takes with resources/**/*) must lie in
+# Contents/Resources/resources/common-words as the source tree has them (common-words-check.sh).
+#
 # Last, the app's own signature must hold with all of it inside.
 set -euo pipefail
 
@@ -174,6 +177,10 @@ audit_helper danywhere-llm-host llm-host "${LLM_HOST:-false}"
 audit_helper danywhere-live-host live-host "${LIVE_HOST:-false}"
 audit_server "${SERVER:-false}"
 audit_input_method "${INPUT_METHOD:-false}"
+
+# The lists of common words lie in Contents/Resources/resources/common-words, as the source tree has them: the app and
+# danywhere-server (Contents/Resources) read them there at run time.
+bash "$here/common-words-check.sh" "$resources/resources/common-words" "app"
 
 # The helpers are sealed into the app's signature as resources, the input method as nested code: it must hold with
 # them inside.

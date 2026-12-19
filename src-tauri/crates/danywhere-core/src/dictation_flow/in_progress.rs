@@ -104,10 +104,10 @@ impl DictationNote {
         Self {
             text: None,
             post_process_requested: snapshot.post_process,
-            record: Some(DictationRecord::of_dictation(
+            record: Some(DictationRecord::of_recorded_end(
                 &snapshot.settings.profiles,
                 &snapshot.profile_id,
-                &snapshot.end,
+                snapshot.recorded_end(),
                 None,
                 None,
             )),

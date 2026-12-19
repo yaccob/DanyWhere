@@ -13,19 +13,21 @@ Manchmal braucht ein Diktat mehr als ein Aufräumen: eine Antwort auf Polnisch, 
 
 ## Erst der Text, dann die Anweisung
 
+Eine Aufnahme mit Anweisung hat zwei Teile: zuerst die **Textaufnahme**, dann die **Anweisungsaufnahme**. Jede wird gestartet und abgeschlossen. Abbrechen ist etwas anderes: Ein abgebrochenes Diktat gibt keinen Text.
+
 <Steps>
 
-1. Starte eine Aufnahme wie immer, zum Beispiel mit einem Antippen von <kbd>⌃ Leertaste</kbd>, und sprich deinen Text.
+1. Starte die Textaufnahme wie immer, zum Beispiel mit einem Antippen von <kbd>⌃ Leertaste</kbd>, und sprich deinen Text.
 
-2. Tipp die Anweisungstaste an: <kbd>⇥</kbd> (Tab) auf dem Mac, <kbd>Tab</kbd> unter Windows, <kbd>Strg+Alt+Umschalt+Leertaste</kbd> unter Linux. Das Overlay zeigt **Anweisung**, und mit **Audio-Feedback**, das ab Werk eingeschaltet ist, sagt dir das auch ein kurzer Ton. Was du ab jetzt sagst, ist die Anweisung.
+2. Tipp die Anweisungstaste an: <kbd>⇥</kbd> (Tab) auf dem Mac, <kbd>Tab</kbd> unter Windows, <kbd>Strg+Alt+Umschalt+Leertaste</kbd> unter Linux. Das schließt die Textaufnahme ab und startet die Anweisungsaufnahme. Das Overlay zeigt **Anweisung**, und mit **Audio-Feedback**, das ab Werk eingeschaltet ist, sagt dir das auch ein kurzer Ton. Was du ab jetzt sagst, ist die Anweisung.
 
 3. Sag, was mit dem Text geschehen soll, etwa „übersetze das ins Polnische“.
 
-4. Beende wie immer, zum Beispiel mit einem weiteren Antippen von <kbd>⌃ Leertaste</kbd> oder mit einer eigenen Endtaste. Der Text wird mit deiner Anweisung nachbearbeitet und kommt mit dem **Anhängen** dieser Endtaste an.
+4. Schließ die Anweisungsaufnahme ab, wie du sonst eine Aufnahme abschließt, zum Beispiel mit einem weiteren Antippen von <kbd>⌃ Leertaste</kbd> oder mit einer eigenen Endtaste. Der Text wird mit deiner Anweisung nachbearbeitet und kommt mit dem **Anhängen** dieser Endtaste an.
 
 </Steps>
 
-Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. Sie schaltet um, sobald du sie drückst, mit demselben Ton. Das Loslassen schickt das Diktat ab, mit **Anhängen** und **Kontext senden** der Anweisungstaste selbst: Auf dem Mac hängt **⇥** ein Leerzeichen an.
+Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. Sie schaltet um, sobald du sie drückst, mit demselben Ton. Das Loslassen schließt die Anweisungsaufnahme ab und schickt das Diktat ab, mit **Anhängen** und **Kontext senden** der Anweisungstaste selbst: Auf dem Mac hängt **⇥** ein Leerzeichen an.
 
 <Diagram
   name="spoken-instruction"
@@ -33,7 +35,7 @@ Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. S
   alt="Der Weg eines Diktats mit gesprochener Anweisung. Du drückst eine Start- oder Haltetaste, die Aufnahme läuft, und du sprichst den Text. Du drückst eine Anweisungstaste, und das Overlay zeigt Anweisung. Ab dann geschieht zweierlei nebeneinander: Das Sprachmodell transkribiert den Text, und du sprichst die Anweisung. Hast du die Anweisungstaste angetippt, tippst du danach eine Endtaste an, die das Diktat abschickt; hältst du sie, schickt das Loslassen es ab. Esc bricht alles ab. Das Sprachmodell transkribiert die Anweisung, und die Nachbearbeitung bekommt die aktiven Prompts des Profils und die Anweisung. Ist nach der Taste nichts gesagt, arbeiten die Prompts allein; steht vor ihr kein Text, arbeitet die Anweisung an deinen Bausteinen oder allein. Dann folgt das Anhängen des Endes, und der Text wird eingefügt."
 />
 
-DanyWhere wartet mit dem Text nicht auf die Anweisung. Es transkribiert ihn ab dem Moment, in dem du umschaltest, sodass er oft schon fertig ist, wenn du die Anweisung gesagt hast. <kbd>Esc</kbd>, auf dem Mac und unter Windows, bricht das ganze Diktat jederzeit ab, Text und Anweisung. Drückst du eine Anweisungstaste noch einmal, während du die Anweisung sprichst, geschieht nichts, und du hörst keinen Ton.
+DanyWhere wartet mit dem Text nicht auf die Anweisung. Es transkribiert ihn ab dem Moment, in dem die Textaufnahme abgeschlossen ist, sodass er oft schon fertig ist, wenn du die Anweisung gesagt hast. <kbd>Esc</kbd>, auf dem Mac und unter Windows, bricht das ganze Diktat jederzeit ab, Textaufnahme und Anweisungsaufnahme. Drückst du eine Anweisungstaste noch einmal, während du die Anweisung sprichst, geschieht nichts, und du hörst keinen Ton.
 
 ## Worum du bitten kannst
 

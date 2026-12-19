@@ -1,0 +1,363 @@
+//! What the page "Workflow" shows of the defaults or of one profile, only
+//! to look at: the workflow today's lists make ([`from_lists`]), unfolded
+//! for the drawing ([`diagram`]), what becomes of the pieces in the whole
+//! workflow and where an exit differs, the entries of the lists left out,
+//! and the hints of the checks, a press this system doesn't register among
+//! them (`registration`: Wayland without a keyboard library, macOS without
+//! Accessibility's library, a key Windows can't take).
+
+use std::collections::BTreeSet;
+
+use serde::Serialize;
+use specta::Type;
+
+use super::checks::{check, CheckContext, Problem};
+use super::diagram::{diagram, WorkflowDiagram};
+use super::from_lists::{from_lists, Made};
+use super::model::{After, Exit, On, PieceRule, Pieces, OTHER_KEY};
+use crate::append_text::KeyPlatform;
+use crate::profile_layers::Scope;
+use crate::profiles::ProfileValues;
+use crate::settings::{AppSettings, KeyboardImplementation};
+
+/// One layer's workflow as the page shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct WorkflowView {
+    /// A profile's workflow is the defaults' (a profile follows the
+    /// defaults' workflow or has a whole one of its own, user, 518 a); always
+    /// false for the defaults.
+    pub follows_defaults: bool,
+    /// The hold time.
+    pub hold_ms: u32,
+    /// What becomes of the pieces in the whole workflow.
+    pub pieces: PiecesView,
+    pub diagram: WorkflowDiagram,
+    /// Where a transition's exit differs from [`Self::pieces`], by exit id.
+    pub exit_pieces: Vec<ExitPiecesView>,
+    /// The exits whose press this system doesn't register with the
+    /// settings' keyboard library: they stay in the workflow, and don't work
+    /// here.
+    pub unregistered: Vec<String>,
+    /// The entries of the lists left out, in the lists' order.
+    pub left_out: Vec<WorkflowLeftOut>,
+    /// What the checks found, beside the presses not registered here.
+    pub hints: Vec<WorkflowHint>,
+    /// Why no key of the workflow is heard on this computer, if so.
+    pub keys_unheard: Option<WorkflowKeysUnheard>,
+    /// The prompts the steps may name, by id.
+    pub prompts: Vec<WorkflowPrompt>,
+    /// The layer's key that cancels a recording, outside the workflow and
+    /// in every circle where a recording runs (the drawing's corner); none
+    /// where it has none.
+    pub cancel_keys: Option<String>,
+}
+
+/// Why no key of a workflow is heard on this computer, whatever the
+/// registration of one key says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkflowKeysUnheard {
+    /// The settings' keyboard library is none: DanyWhere registers no key,
+    /// and the commands from outside start and end a dictation.
+    NoLibrary,
+    /// Linux on Wayland with the system's shortcuts: the desktop hands the
+    /// keys out (`key_test::reason`'s `Unheard::Desktop`).
+    Desktop,
+}
+
+/// One kind of pieces' rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct PieceRuleView {
+    pub along: bool,
+    /// `disabled`, `removed`, `kept`, or a name this version doesn't know.
+    pub after: String,
+}
+
+/// The text pieces' and the context's rules.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct PiecesView {
+    pub text: PieceRuleView,
+    pub context: PieceRuleView,
+}
+
+/// An exit whose pieces differ from the workflow's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ExitPiecesView {
+    pub exit: String,
+    pub pieces: PiecesView,
+}
+
+/// An entry of the lists the workflow leaves out, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum WorkflowLeftOut {
+    /// `keys` don't read as a combination.
+    Unreadable { list: String, keys: String },
+    /// `keys` stand twice in `list`; the first counts.
+    Twice { list: String, keys: String },
+    /// One press fires `first` and `keys`; `first` was registered first.
+    Overlap { first: String, keys: String },
+    /// A reason this version can't say better.
+    Other { reason: String },
+}
+
+/// A hint of the checks, with the exit and its key where it names one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct WorkflowHint {
+    /// [`Problem::code`].
+    pub code: String,
+    pub error: bool,
+    pub exit: Option<String>,
+    /// The keys of the exit it names, where they are keys.
+    pub keys: Option<String>,
+    /// The command from outside of the exit it names ([`On::Command`]),
+    /// which the diagram doesn't draw.
+    pub command: Option<String>,
+}
+
+/// A prompt by its id.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct WorkflowPrompt {
+    pub id: String,
+    pub name: String,
+}
+
+impl PieceRuleView {
+    fn of(rule: &PieceRule) -> Self {
+        Self {
+            along: rule.along,
+            after: match &rule.after {
+                After::Unknown(name) => name.clone(),
+                known => known.name().to_string(),
+            },
+        }
+    }
+}
+
+impl PiecesView {
+    fn of(pieces: &Pieces) -> Self {
+        Self {
+            text: PieceRuleView::of(&pieces.text),
+            context: PieceRuleView::of(&pieces.context),
+        }
+    }
+}
+
+impl WorkflowLeftOut {
+    /// The entry of `from_lists`' reason (`end-key-shortcut-twice:<keys>`,
+    /// `end-key-unreadable:<keys>`, `keys-overlap:<first>:<keys>`).
+    pub fn of(reason: &str) -> Self {
+        let other = || Self::Other {
+            reason: reason.to_string(),
+        };
+        if let Some(rest) = reason.strip_prefix("keys-overlap:") {
+            return match rest.split_once(':') {
+                Some((first, keys)) => Self::Overlap {
+                    first: first.to_string(),
+                    keys: keys.to_string(),
+                },
+                None => other(),
+            };
+        }
+        let Some((kind, keys)) = reason.split_once(':') else {
+            return other();
+        };
+        if let Some(list) = kind.strip_suffix("-key-shortcut-twice") {
+            return Self::Twice {
+                list: list.to_string(),
+                keys: keys.to_string(),
+            };
+        }
+        if let Some(list) = kind.strip_suffix("-key-unreadable") {
+            return Self::Unreadable {
+                list: list.to_string(),
+                keys: keys.to_string(),
+            };
+        }
+        other()
+    }
+}
+
+/// The values of `scope`'s layer, if it is there.
+fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
+    let defaults = || {
+        settings
+            .default_values
+            .clone()
+            .unwrap_or_else(|| ProfileValues::from_settings(settings))
+    };
+    match scope {
+        Scope::Defaults => Some(defaults()),
+        Scope::Profile { id } => settings
+            .profiles
+            .iter()
+            .find(|profile| &profile.id == id)
+            .map(|profile| profile.values.clone()),
+    }
+}
+
+/// The exit a problem names, if any.
+fn exit_of(problem: &Problem) -> Option<&str> {
+    match problem {
+        Problem::ReleaseWithoutPress { exit }
+        | Problem::TimeWhereNoneRuns { exit }
+        | Problem::StepNeeds { exit, .. }
+        | Problem::RecordingLeftRunning { exit }
+        | Problem::ExitTwice { exit }
+        | Problem::MissingKey { exit }
+        | Problem::UnreadableKey { exit }
+        | Problem::UnknownCommand { exit }
+        | Problem::UnknownEvent { exit }
+        | Problem::UnknownStep { exit, .. }
+        | Problem::StepValue { exit, .. }
+        | Problem::UnknownPrompt { exit, .. }
+        | Problem::NotOnThisSystem { exit }
+        | Problem::InsertBeforePostProcess { exit, .. } => Some(exit),
+        Problem::UnknownPieceRule { exit } => exit.as_deref(),
+        Problem::KeyTwice { exits, .. } => Some(&exits[0]),
+        Problem::NoWayToRest { .. }
+        | Problem::Unreachable { .. }
+        | Problem::PhaseConflict { .. }
+        | Problem::PiecesInPart => None,
+    }
+}
+
+/// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
+/// Linux session on Wayland) with the settings' keyboard library and hold
+/// time; none for a profile that isn't there. Where no key is heard here,
+/// the workflow is the one the system's shortcuts would make, every press
+/// of it not registered, so the picture still shows the person's keys.
+pub fn view(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+    wayland: bool,
+) -> Option<WorkflowView> {
+    let library = settings.keyboard_implementation;
+    let keys_unheard = if library == KeyboardImplementation::None {
+        Some(WorkflowKeysUnheard::NoLibrary)
+    } else if platform == KeyPlatform::Linux && wayland && library == KeyboardImplementation::Tauri
+    {
+        Some(WorkflowKeysUnheard::Desktop)
+    } else {
+        None
+    };
+    let drawn_with = match keys_unheard {
+        Some(_) => KeyboardImplementation::Tauri,
+        None => library,
+    };
+    let make = |values: &ProfileValues| {
+        from_lists(values, settings.hold_threshold_ms, platform, drawn_with)
+    };
+    let values = values_of(settings, scope)?;
+    let Made {
+        workflow, left_out, ..
+    } = make(&values);
+    let follows_defaults = match scope {
+        Scope::Defaults => false,
+        Scope::Profile { .. } => {
+            let defaults = make(&values_of(settings, &Scope::Defaults)?);
+            defaults.workflow == workflow && defaults.left_out == left_out
+        }
+    };
+    let context = CheckContext {
+        prompts: Some(
+            settings
+                .post_process_prompts
+                .iter()
+                .map(|prompt| prompt.id.clone())
+                .collect(),
+        ),
+        ..CheckContext::new(platform, drawn_with)
+    };
+    let problems = check(&workflow, &context);
+    let unregistered: BTreeSet<String> = match keys_unheard {
+        Some(_) => workflow
+            .exits
+            .iter()
+            .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
+            .map(|exit| exit.id.clone())
+            .collect(),
+        None => problems
+            .iter()
+            .filter_map(|problem| match problem {
+                Problem::NotOnThisSystem { exit } => Some(exit.clone()),
+                _ => None,
+            })
+            .collect(),
+    };
+    // A command's exit names its command in `keys`; it is no key, and the
+    // diagram doesn't draw it.
+    let named_by = |id: &str| -> (Option<String>, Option<String>) {
+        match workflow.exits.iter().find(|exit| exit.id == id) {
+            Some(exit) if exit.on == On::Command => (None, exit.keys.clone()),
+            Some(exit) => (exit.keys.clone(), None),
+            None => (None, None),
+        }
+    };
+    // The same problem at the same keys or command, in several circles, is
+    // one sentence: it stands once, with the first exit that has it.
+    let mut hints: Vec<WorkflowHint> = Vec::new();
+    for problem in &problems {
+        if matches!(problem, Problem::NotOnThisSystem { .. }) {
+            continue;
+        }
+        let exit = exit_of(problem).map(str::to_string);
+        let (keys, command) = exit.as_deref().map(named_by).unwrap_or_default();
+        let hint = WorkflowHint {
+            code: problem.code().to_string(),
+            error: problem.is_error(),
+            exit,
+            keys,
+            command,
+        };
+        let said = hints.iter().any(|before| {
+            before.code == hint.code
+                && before.error == hint.error
+                && before.keys == hint.keys
+                && before.command == hint.command
+        });
+        if !said {
+            hints.push(hint);
+        }
+    }
+    let defaults = workflow.default_pieces();
+    let exit_pieces = workflow
+        .exits
+        .iter()
+        .filter_map(|exit: &Exit| {
+            let pieces = workflow.pieces_of(exit);
+            (pieces != defaults).then(|| ExitPiecesView {
+                exit: exit.id.clone(),
+                pieces: PiecesView::of(&pieces),
+            })
+        })
+        .collect();
+    Some(WorkflowView {
+        follows_defaults,
+        hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
+        pieces: PiecesView::of(&defaults),
+        diagram: diagram(&workflow),
+        exit_pieces,
+        unregistered: unregistered.into_iter().collect(),
+        left_out: left_out
+            .iter()
+            .map(|problem| WorkflowLeftOut::of(&problem.reason))
+            .collect(),
+        hints,
+        keys_unheard,
+        cancel_keys: values
+            .bindings
+            .get("cancel")
+            .map(|binding| binding.current_binding.trim().to_string())
+            .filter(|keys| !keys.is_empty()),
+        prompts: settings
+            .post_process_prompts
+            .iter()
+            .map(|prompt| WorkflowPrompt {
+                id: prompt.id.clone(),
+                name: prompt.name.clone(),
+            })
+            .collect(),
+    })
+}

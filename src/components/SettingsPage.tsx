@@ -1,3 +1,4 @@
+import { WorkflowSettings } from "./settings/workflow/WorkflowSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Layers } from "lucide-react";
@@ -126,6 +127,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         return <PostProcessingSettings />;
       case "advanced":
         return <AdvancedSettings />;
+      case "workflow":
+        return <WorkflowSettings />;
     }
   };
 

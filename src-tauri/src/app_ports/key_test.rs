@@ -39,12 +39,13 @@ fn appimage() -> Option<String> {
     None
 }
 
+/// Whether this Linux session is Wayland's; false elsewhere.
 #[cfg(target_os = "linux")]
-fn wayland() -> bool {
+pub fn wayland() -> bool {
     danywhere_platform::utils::is_wayland()
 }
 
 #[cfg(not(target_os = "linux"))]
-fn wayland() -> bool {
+pub fn wayland() -> bool {
     false
 }
