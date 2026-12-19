@@ -852,7 +852,7 @@ async fn ask<A: AskProvider>(
         })
     };
     let user = user_content(text, candidates);
-    let skip_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
+    let skip_reasoning = crate::claude_at_openrouter::provider_skips_thinking(&provider.id);
     if provider.supports_structured_output {
         let structured = CheckRequest {
             provider,
