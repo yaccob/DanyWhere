@@ -38,29 +38,39 @@ pub fn paste_lock() -> &'static Mutex<()> {
     &PASTE_LOCK
 }
 
+// DanyWhere: a paste's error says whether DanyWhere's own way of pressing
+// keys broke (a lock poisoned by a panic, the main thread gone, a paste
+// method it doesn't know), which the notice offers to report
+// (`InsertError::ours`).
+use danywhere_core::insertion::InsertError;
+
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.
+/// DanyWhere: what fails on the way to `f` is DanyWhere's own
+/// ([`InsertError::ours`]), what `f` says is not.
 pub(crate) fn with_enigo<T: Send + 'static>(
     host: &Host,
     f: impl FnOnce(&mut Enigo) -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, InsertError> {
     let (tx, rx) = mpsc::sync_channel(1);
     let app = host.clone();
     host.run_on_main_thread(Box::new(move || {
         let result = (|| {
-            let enigo_state = app.enigo().ok_or("Enigo state not initialized")?;
+            let enigo_state = app
+                .enigo()
+                .ok_or_else(|| InsertError::from("Enigo state not initialized"))?;
             let mut enigo = enigo_state
                 .0
                 .lock()
-                .map_err(|e| format!("Failed to lock Enigo: {}", e))?;
-            f(&mut enigo)
+                .map_err(|e| InsertError::ours(format!("Failed to lock Enigo: {}", e)))?;
+            f(&mut enigo).map_err(InsertError::from)
         })();
         let _ = tx.send(result);
     }))
-    .map_err(|e| format!("Failed to run input on the main thread: {}", e))?;
+    .map_err(|e| InsertError::ours(format!("Failed to run input on the main thread: {}", e)))?;
     // A dropped closure (event loop shutting down) closes the channel.
     rx.recv()
-        .map_err(|_| "Main thread dropped the input request".to_string())?
+        .map_err(|_| InsertError::ours("Main thread dropped the input request"))?
 }
 
 pub(crate) fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
@@ -256,7 +266,10 @@ fn paste_via_clipboard(
     paste_method: &PasteMethod,
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
-) -> Result<(), String> {
+) -> Result<(), InsertError> {
+    // DanyWhere: whether the paste keys broke inside DanyWhere, which the
+    // clipboard's steps around them never do.
+    let mut keys_ours = false;
     paste_via_clipboard_with(
         text,
         host,
@@ -264,40 +277,74 @@ fn paste_via_clipboard(
         paste_delay_ms,
         paste_delay_after_ms,
         crate::clipboard_restore::PICKUP_WINDOW,
-        |method| send_paste_keys(host, method),
+        |method| {
+            send_paste_keys(host, method).map_err(|error| {
+                keys_ours = error.ours;
+                error.message
+            })
+        },
     )
+    .map_err(|message| InsertError {
+        message,
+        ours: keys_ours,
+    })
 }
 
 /// Sends the paste key combination: on Linux through the first of the
 /// host's ways that takes it (`PlatformHost::key_ways`,
 /// `linux_tools::key_ways`), the tools first and Enigo last; elsewhere
 /// with Enigo.
-fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String> {
+fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), InsertError> {
     let enigo = |paste_method: PasteMethod| {
-        with_enigo(host, move |enigo| match paste_method {
-            // The legacy path cannot detect a mistimed chord, so it keeps the
-            // conservative 100ms modifier hold.
-            PasteMethod::CtrlV => input::send_paste_ctrl_v(enigo, 100),
-            PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v(enigo, 100),
-            PasteMethod::ShiftInsert => input::send_paste_shift_insert(enigo, 100),
-            _ => Err("Invalid paste method for clipboard paste".into()),
-        })
+        // The legacy path cannot detect a mistimed chord, so it keeps the
+        // conservative 100ms modifier hold.
+        let send: fn(&mut Enigo, u64) -> Result<(), String> = match paste_method {
+            PasteMethod::CtrlV => input::send_paste_ctrl_v,
+            PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v,
+            PasteMethod::ShiftInsert => input::send_paste_shift_insert,
+            _ => {
+                return Err(InsertError::ours(
+                    "Invalid paste method for clipboard paste",
+                ))
+            }
+        };
+        with_enigo(host, move |enigo| send(enigo, 100))
     };
 
     #[cfg(target_os = "linux")]
     {
         use danywhere_core::own_keys::KeyWay;
+        use linux_tools::WayFailure;
         let ways = host.key_ways();
         let chord = linux_tools::Chord::paste(paste_method);
         let own = host.own_keys();
         let heard = host.own_modifiers_heard(&ways);
-        send_paste_chord(own.as_ref(), heard, chord.as_ref().ok(), || {
-            linux_tools::send_through(&ways, |way| match way {
-                KeyWay::Enigo => enigo(*paste_method).map_err(Into::into),
-                tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
+        // DanyWhere: whether each way that failed broke inside DanyWhere,
+        // so a tool that failed first keeps the failure the person's.
+        let mut failed = Vec::new();
+        let sent = send_paste_chord(own.as_ref(), heard, chord.as_ref().ok(), || {
+            linux_tools::send_through(&ways, |way| {
+                let (sent, ours) = match way {
+                    KeyWay::Enigo => match enigo(*paste_method) {
+                        Ok(()) => (Ok(()), false),
+                        Err(error) => (Err(WayFailure::Failed(error.message)), error.ours),
+                    },
+                    tool => (
+                        chord
+                            .clone()
+                            .map_err(WayFailure::from)
+                            .and_then(|chord| linux_tools::send_chord_via(tool, chord, true)),
+                        false,
+                    ),
+                };
+                if sent.is_err() {
+                    failed.push(ours);
+                }
+                sent
             })
             .map(|_| ())
-        })
+        });
+        sent.map_err(|message| InsertError::of_ways(message, &failed))
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -454,7 +501,7 @@ fn paste_direct(
     text: &str,
     host: &Host,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
-) -> Result<TextWay, String> {
+) -> Result<TextWay, InsertError> {
     #[cfg(target_os = "linux")]
     {
         if let Some(way) = try_direct_typing_linux(text, typing_tool)? {
@@ -517,7 +564,7 @@ pub fn paste_with_values(
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
-) -> Result<PasteOutcome, String> {
+) -> Result<PasteOutcome, InsertError> {
     paste_into(text, host, values, append_text, KeyWindow::BeforeThePaste)
 }
 
@@ -536,7 +583,7 @@ fn paste_into(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     key_window: KeyWindow,
-) -> Result<PasteOutcome, String> {
+) -> Result<PasteOutcome, InsertError> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
@@ -570,7 +617,7 @@ pub fn paste_append_with_values(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     window: Option<danywhere_core::own_keys::FrontWindow>,
-) -> Result<PasteOutcome, String> {
+) -> Result<PasteOutcome, InsertError> {
     let append = danywhere_core::append_text::for_value(append_text);
     if !append.text.is_empty() {
         return paste_into(
@@ -643,7 +690,7 @@ fn paste_as_configured(
     settings: AppSettings,
     append_text: &str,
     key_window: KeyWindow,
-) -> Result<(), String> {
+) -> Result<(), InsertError> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
     let paste_delay_after_ms = settings.paste_delay_after_ms;
@@ -1033,7 +1080,7 @@ mod tests {
         fn after_a_paste(clip: Clip, tells_empty: bool) -> Clip {
             let (fake, host) = host_holding(clip, tells_empty);
             let result = paste_via_clipboard("Hallo Welt", &host, &PasteMethod::CtrlV, 0, 0);
-            assert_eq!(result, Err("Enigo state not initialized".to_string()));
+            assert_eq!(result, Err("Enigo state not initialized".into()));
             fake.clip()
         }
 

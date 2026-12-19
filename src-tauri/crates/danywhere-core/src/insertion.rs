@@ -16,6 +16,78 @@ pub enum PasteOutcome {
     Blocked,
 }
 
+/// DanyWhere: why a text or keys DanyWhere was to put in didn't go in:
+/// what failed, for the log, and whether DanyWhere's own way of pressing
+/// keys broke ([`ours`](Self::ours): its lock poisoned by a panic, the main
+/// thread gone, a paste method it doesn't know) rather than the system, a
+/// typing tool, the application or the person's settings. The notice of a
+/// failed paste offers to report only the former
+/// ([`origin`](Self::origin), `NoticeCode::cause`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InsertError {
+    pub message: String,
+    pub ours: bool,
+}
+
+impl InsertError {
+    /// A failure of DanyWhere's own way of pressing keys.
+    pub fn ours(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            ours: true,
+        }
+    }
+
+    /// Where it came from, for the notice of a failed paste.
+    pub fn origin(&self) -> Option<crate::notices::NoticeOrigin> {
+        self.ours
+            .then_some(crate::notices::NoticeOrigin::KeysInside)
+    }
+
+    /// Of several ways tried one after the other that all failed
+    /// (`message` says what each said), whose `failed` were ours as given:
+    /// ours only where every one of them broke inside DanyWhere, so a way
+    /// that failed for a reason of the person's (a tool missing or refused)
+    /// keeps the whole failure theirs, whatever the next way did.
+    pub fn of_ways(message: impl Into<String>, failed: &[bool]) -> Self {
+        Self {
+            message: message.into(),
+            ours: !failed.is_empty() && failed.iter().all(|&ours| ours),
+        }
+    }
+
+    /// The same failure, prefixed with what was being done.
+    pub fn context(self, what: impl std::fmt::Display) -> Self {
+        Self {
+            message: format!("{what}: {}", self.message),
+            ..self
+        }
+    }
+}
+
+impl From<String> for InsertError {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            ours: false,
+        }
+    }
+}
+
+impl From<&str> for InsertError {
+    fn from(message: &str) -> Self {
+        message.to_string().into()
+    }
+}
+
+impl std::fmt::Display for InsertError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for InsertError {}
+
 /// Whether `paste_method` works by sending keystrokes to the focused window.
 pub fn sends_keys(paste_method: PasteMethod) -> bool {
     match paste_method {

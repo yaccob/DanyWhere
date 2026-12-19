@@ -750,7 +750,10 @@ export const HistorySettings: React.FC = () => {
       await pickAndTranscribeFiles();
     } catch (error) {
       console.error("Failed to pick a file to transcribe:", error);
-      notify({ title: t("settings.history.transcribeFailed") });
+      notify({
+        cause: { app: "FileNotPicked" },
+        title: t("settings.history.transcribeFailed"),
+      });
     }
   };
 

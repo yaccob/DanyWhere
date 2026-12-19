@@ -1177,3 +1177,65 @@ fn tap(rm: &AudioRecordingManager, mic: &FakeMic) {
         dropped.store(true, Ordering::Release);
     });
 }
+
+/// DanyWhere: a microphone that couldn't start is the person's to look at
+/// where the device or the system said no (busy, another platform error),
+/// ours where our own recorder failed (a format it can't give, an error
+/// that isn't the recorder's), which sorts its notice.
+#[test]
+fn a_start_that_failed_says_whether_the_device_or_our_recorder_failed() {
+    for (fake, expected) in [
+        (FakeError::DeviceBusy, NoticeOrigin::Microphone),
+        (FakeError::Other, NoticeOrigin::Microphone),
+        (FakeError::PermissionDenied, NoticeOrigin::Microphone),
+    ] {
+        let mic = fake_microphone::mic();
+        mic.fail_next_open(fake);
+        let rm = fake_microphone::manager(&mic, fake_microphone::settings());
+        let error = rm
+            .try_start_recording("transcribe", VadPolicy::Disabled, None)
+            .err()
+            .expect("the start fails");
+        assert_eq!(recording_failure_origin(&error), expected, "{fake:?}");
+    }
+    let format = anyhow::Error::new(recorder_error()).context("Failed to start recorder");
+    assert_eq!(recording_failure_origin(&format), NoticeOrigin::Recorder);
+    assert_eq!(
+        recording_failure_origin(&anyhow::anyhow!("Already recording")),
+        NoticeOrigin::Recorder
+    );
+}
+
+/// DanyWhere: a recording that broke off because handy-recorder failed
+/// while it ran is the microphone's where the device went, ours where the
+/// library's own processing failed or its sink stalled, as at a start
+/// (`recording_failure_origin`); so the dictation's notice offers a report
+/// only for ours.
+#[test]
+fn a_recording_broken_off_by_our_recorder_is_ours_by_the_microphone_theirs() {
+    for kind in [
+        ErrorKind::DeviceLost,
+        ErrorKind::StreamInvalidated,
+        ErrorKind::Stalled,
+        ErrorKind::Backend,
+        ErrorKind::DeviceUnavailable,
+    ] {
+        assert_eq!(
+            fault_of_failure(kind),
+            RecordingFault::MicrophoneLost,
+            "{kind:?}"
+        );
+    }
+    for kind in [
+        ErrorKind::Processing,
+        ErrorKind::SinkStalled,
+        ErrorKind::StopFromSink,
+        ErrorKind::UnsupportedFormat,
+    ] {
+        assert_eq!(
+            fault_of_failure(kind),
+            RecordingFault::RecorderFailed,
+            "{kind:?}"
+        );
+    }
+}

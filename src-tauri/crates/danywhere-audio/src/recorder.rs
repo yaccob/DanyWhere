@@ -14,7 +14,7 @@ use danywhere_core::dictation_flow::after_start_sound::StartSound;
 use danywhere_core::dictation_flow::ports::RecordingFault;
 use danywhere_core::dictation_microphone::MicrophoneChoice;
 use danywhere_core::events::{CoreEvent, EventSink};
-use danywhere_core::notices::NoticeCode;
+use danywhere_core::notices::{NoticeCode, NoticeOrigin};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::surface::Surface;
@@ -187,6 +187,62 @@ pub fn recording_notice_code(error: &anyhow::Error) -> NoticeCode {
         // means there is no input device at all.
         Some(ErrorKind::DeviceUnavailable) => NoticeCode::NoMicrophone,
         _ => NoticeCode::RecordingFailed,
+    }
+}
+
+/// DanyWhere: whether a recording that couldn't start failed at the
+/// device or the system's sound, or in DanyWhere's own recorder, which
+/// sorts its notice (`NoticeCode::cause`): a device that is missing,
+/// busy, refused, gone, silent or stalled, a sound server that restarted
+/// or the platform's own error is the person's to look at; the library's
+/// processing, a sink that stalled, a recorder asked out of order or for
+/// a format or channel it can't give, and any error that isn't the
+/// recorder's (the voice detector, a lock) are ours.
+pub fn recording_failure_origin(error: &anyhow::Error) -> NoticeOrigin {
+    error
+        .downcast_ref::<handy_recorder::Error>()
+        .map_or(NoticeOrigin::Recorder, |error| origin_of_kind(error.kind()))
+}
+
+/// DanyWhere: whose a failure of handy-recorder of `kind` is, at the
+/// start or while recording ([`recording_failure_origin`],
+/// [`fault_of_failure`]).
+fn origin_of_kind(kind: ErrorKind) -> NoticeOrigin {
+    match kind {
+        ErrorKind::DeviceUnavailable
+        | ErrorKind::DeviceBusy
+        | ErrorKind::PermissionDenied
+        | ErrorKind::OpenTimedOut
+        | ErrorKind::NoAudio
+        | ErrorKind::DeviceLost
+        | ErrorKind::StreamInvalidated
+        | ErrorKind::Stalled
+        | ErrorKind::CloseTimedOut
+        | ErrorKind::Backend => NoticeOrigin::Microphone,
+        // A device whose format the library can't read is ours on purpose
+        // (the user, 2026-12-19): another microphone gets round it, but we
+        // want to hear of the devices DanyWhere can't read.
+        ErrorKind::UnsupportedFormat
+        | ErrorKind::InvalidChannel
+        | ErrorKind::SinkStalled
+        | ErrorKind::Processing
+        | ErrorKind::AlreadyRecording
+        | ErrorKind::NotRecording
+        | ErrorKind::StopFromSink => NoticeOrigin::Recorder,
+        // A kind a later handy-recorder adds: ours until it is sorted.
+        _ => NoticeOrigin::Recorder,
+    }
+}
+
+/// DanyWhere: how a recording broke off when handy-recorder failed while
+/// it ran, by the failure's `kind`: the microphone that went (unplugged, a
+/// Bluetooth headset gone, the device stopped), or our own recorder (its
+/// audio processing, a sink that stalled), as at a start
+/// ([`origin_of_kind`]). The audio before it is kept either way.
+pub fn fault_of_failure(kind: ErrorKind) -> RecordingFault {
+    match origin_of_kind(kind) {
+        NoticeOrigin::Microphone => RecordingFault::MicrophoneLost,
+        _ => RecordingFault::RecorderFailed,
     }
 }
 
@@ -1142,8 +1198,8 @@ impl AudioRecordingManager {
                     EndReason::StopCalled => None,
                     EndReason::RecorderFailed(error) => {
                         microphone.failed.store(true, Ordering::Release);
-                        warn!("Recording cut short by a microphone failure; keeping the audio before it: {error}");
-                        Some(RecordingFault::MicrophoneLost)
+                        warn!("Recording cut short by a failure of the microphone or the recorder; keeping the audio before it: {error}");
+                        Some(fault_of_failure(error.kind()))
                     }
                     EndReason::SinkPanicked(message) => {
                         error!("Recording cut short; audio processing panicked: {message}");
@@ -1644,6 +1700,7 @@ impl danywhere_core::dictation_start::Microphone for AudioRecordingManager {
             .map_err(|e| danywhere_core::dictation_start::MicrophoneFailure {
                 code: recording_notice_code(&e),
                 detail: format!("{e:#}"),
+                origin: Some(recording_failure_origin(&e)),
             })
     }
 

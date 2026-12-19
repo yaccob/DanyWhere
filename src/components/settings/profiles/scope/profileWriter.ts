@@ -64,6 +64,7 @@ const write = async (
     if (result.status === "error") {
       const title = describe?.(result.error);
       notify({
+        cause: title ? "person" : { app: "SettingsNotChanged" },
         title: title ?? i18n.t("settings.profileView.errors.save"),
         detail: title ? undefined : result.error,
         level: "warning",
@@ -76,6 +77,7 @@ const write = async (
     return true;
   } catch (error) {
     notify({
+      cause: { app: "SettingsNotChanged" },
       title: i18n.t("settings.profileView.errors.save"),
       detail: String(error),
       level: "warning",
@@ -164,6 +166,7 @@ export const runCoupling = async (
     const result = await command();
     if (result.status === "error") {
       notify({
+        cause: { app: "SettingsNotChanged" },
         title: i18n.t("settings.profileView.errors.save"),
         detail: result.error,
         level: "warning",
@@ -173,6 +176,7 @@ export const runCoupling = async (
     return true;
   } catch (error) {
     notify({
+      cause: { app: "SettingsNotChanged" },
       title: i18n.t("settings.profileView.errors.save"),
       detail: String(error),
       level: "warning",

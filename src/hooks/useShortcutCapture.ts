@@ -12,6 +12,7 @@ import {
   storeKeyRefLabel,
   storeLayerName,
 } from "@/components/settings/end-keys/keyRefLabel";
+import { brokeOff, causeOf } from "@/lib/shortcutsFailure";
 import {
   getKeyName,
   MODIFIERS,
@@ -158,6 +159,7 @@ export const useShortcutCapture = (
         // A scoped write's notice already said why.
         if (!(error instanceof RefusalShown)) {
           notify({
+            cause: "person",
             title: bindingErrorTitle(String(error), now.t, now.osType),
           });
         }
@@ -175,10 +177,14 @@ export const useShortcutCapture = (
       // the backend also shows the warning banner the notice points at.
       const result = await commands
         .startHandyKeysRecording(bindingId)
-        .catch((error) => ({ status: "error" as const, error: String(error) }));
+        .catch((error) => ({
+          status: "error" as const,
+          error: brokeOff(error),
+        }));
       if (result.status === "error") {
-        if (String(result.error).includes("secure-input-active")) {
+        if (result.error.kind === "secure_input") {
           notify({
+            cause: "person",
             title: t("secureInput.recorderBlocked"),
             action: {
               label: t("secureInput.learnMore"),
@@ -187,8 +193,9 @@ export const useShortcutCapture = (
           });
         } else {
           notify({
+            cause: causeOf(result.error),
             title: t("settings.general.shortcut.errors.set", {
-              error: result.error,
+              error: result.error.message,
             }),
           });
         }
@@ -198,13 +205,15 @@ export const useShortcutCapture = (
     } else if (!inert) {
       // The backend asked for the shortcuts back where they didn't go off
       // in time: a field that listened then could start a dictation.
-      const suspended = await commands
-        .suspendAllBindings()
-        .catch((error) => ({ status: "error" as const, error: String(error) }));
+      const suspended = await commands.suspendAllBindings().catch((error) => ({
+        status: "error" as const,
+        error: brokeOff(error),
+      }));
       if (suspended.status === "error") {
         notify({
+          cause: causeOf(suspended.error),
           title: t("settings.general.shortcut.errors.set", {
-            error: suspended.error,
+            error: suspended.error.message,
           }),
         });
         return false;

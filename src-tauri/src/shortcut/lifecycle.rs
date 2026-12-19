@@ -33,7 +33,7 @@ pub(crate) trait ShortcutHost {
     fn start_handy_keys(
         &self,
         register: &mut dyn FnMut(&dyn ShortcutBackend),
-    ) -> Result<(), String>;
+    ) -> Result<(), danywhere_core::notices::ShortcutsFailure>;
     /// Re-plans the Carbon shadows of the Secure Input fallback
     /// (`secure_input::reconcile_fallback`).
     fn reconcile_fallback(&self);
@@ -96,7 +96,7 @@ impl ShortcutHost for AppHost<'_> {
     fn start_handy_keys(
         &self,
         register: &mut dyn FnMut(&dyn ShortcutBackend),
-    ) -> Result<(), String> {
+    ) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
         handy_keys::start(self.0, register)
     }
 
@@ -230,7 +230,9 @@ fn start_tauri(host: &dyn ShortcutHost) {
 }
 
 /// Starts handy-keys' manager and registers the start shortcuts with it.
-fn start_handy_keys(host: &dyn ShortcutHost) -> Result<(), String> {
+fn start_handy_keys(
+    host: &dyn ShortcutHost,
+) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
     host.start_handy_keys(&mut |manager| {
         let user_settings = host.load_settings();
         // Register all bindings except cancel (which is dynamic)
@@ -258,7 +260,7 @@ fn start_handy_keys(host: &dyn ShortcutHost) -> Result<(), String> {
 pub(crate) fn switch(
     host: &dyn ShortcutHost,
     implementation: &str,
-) -> Result<ImplementationChangeResult, String> {
+) -> Result<ImplementationChangeResult, danywhere_core::notices::ShortcutsFailure> {
     let current_impl = host.settings().keyboard_implementation;
     let new_impl = danywhere_core::setting_choices::keyboard_implementation(implementation);
 
@@ -325,7 +327,9 @@ pub(crate) fn switch(
 
 /// Starts handy-keys unless it runs already, with rollback to Tauri on
 /// failure. `Ok(true)`: started, and the start shortcuts registered with it.
-fn start_handy_keys_with_rollback(host: &dyn ShortcutHost) -> Result<bool, String> {
+fn start_handy_keys_with_rollback(
+    host: &dyn ShortcutHost,
+) -> Result<bool, danywhere_core::notices::ShortcutsFailure> {
     if host.handy_keys_running() {
         return Ok(false); // Already initialized, caller should continue
     }
@@ -338,9 +342,11 @@ fn start_handy_keys_with_rollback(host: &dyn ShortcutHost) -> Result<bool, Strin
         });
         host.reconcile_fallback();
         start_tauri(host);
-        return Err(format!(
-            "Failed to initialize HandyKeys: {}. Reverted to Tauri.",
-            e
+        // DanyWhere: of the kind the start failed with, so the window
+        // tells a keyboard the system keeps from it from a fault of ours.
+        return Err(danywhere_core::notices::ShortcutsFailure::new(
+            e.kind,
+            format!("Failed to initialize HandyKeys: {}. Reverted to Tauri.", e),
         ));
     }
 
@@ -451,7 +457,7 @@ mod tests {
         settings: Mutex<AppSettings>,
         registered: Mutex<Registered>,
         handy_keys_running: Mutex<bool>,
-        handy_keys_fails: Option<String>,
+        handy_keys_fails: Option<danywhere_core::notices::ShortcutsFailure>,
         initialized: Mutex<bool>,
         refuse: Vec<(KeyboardImplementation, String)>,
         /// Another writer's change of the stored settings, made while the
@@ -563,7 +569,7 @@ mod tests {
         fn start_handy_keys(
             &self,
             register: &mut dyn FnMut(&dyn ShortcutBackend),
-        ) -> Result<(), String> {
+        ) -> Result<(), danywhere_core::notices::ShortcutsFailure> {
             if let Some(err) = &self.handy_keys_fails {
                 self.log.push("handy_keys: start failed");
                 return Err(err.clone());
@@ -692,7 +698,7 @@ mod tests {
     #[test]
     fn when_handy_keys_cannot_start_the_app_falls_back_to_tauri_for_good() {
         let mut host = FakeHost::new(KeyboardImplementation::HandyKeys);
-        host.handy_keys_fails = Some("no event tap".to_string());
+        host.handy_keys_fails = Some("no event tap".into());
         start(&host);
         let lines = host.lines();
         let failed = at(&lines, "handy_keys: start failed");
@@ -867,7 +873,7 @@ mod tests {
     #[test]
     fn without_accessibility_the_start_leaves_handy_keys_alone() {
         let mut host = set_up(FakeHost::new(KeyboardImplementation::HandyKeys));
-        host.handy_keys_fails = Some("no event tap".to_string());
+        host.handy_keys_fails = Some("no event tap".into());
         let grants = Grants {
             accessibility: false,
             microphone: true,
@@ -1038,11 +1044,11 @@ mod tests {
     fn when_handy_keys_cannot_start_the_switch_goes_back_to_tauri_and_fails() {
         let mut host = FakeHost::new(KeyboardImplementation::Tauri)
             .having_registered(&[binding("transcribe", "ctrl+space")]);
-        host.handy_keys_fails = Some("no event tap".to_string());
+        host.handy_keys_fails = Some("no event tap".into());
         let result = switch(&host, "handy_keys");
         assert_eq!(
-            result.err().as_deref(),
-            Some("Failed to initialize HandyKeys: no event tap. Reverted to Tauri.")
+            result.err().map(|failure| failure.message),
+            Some("Failed to initialize HandyKeys: no event tap. Reverted to Tauri.".to_string())
         );
         let lines = host.lines();
         let failed = at(&lines, "handy_keys: start failed");

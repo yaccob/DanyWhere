@@ -6,7 +6,7 @@
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use danywhere_core::notices::{self, NoticeStore};
+use danywhere_core::notices::{self, NoticeAsked, NoticeStore};
 use danywhere_core::problem_report::{
     self, Accessibility, Facts, Installed, Os, SelectedModel, Session,
 };
@@ -20,10 +20,10 @@ use tauri::{AppHandle, Manager};
 /// left out, and the read goes on for the next time.
 const DEVICES_WAIT: Duration = Duration::from_secs(2);
 
-/// What the app knows now, gathered once when the person opens the report.
-/// Nothing here waits longer than [`DEVICES_WAIT`]; runs off the main
-/// thread.
-pub fn facts(app: &AppHandle) -> Facts {
+/// What the app knows now, gathered once when the person opens the report,
+/// about the notice `asked` where its panel asked for it. Nothing here waits
+/// longer than [`DEVICES_WAIT`]; runs off the main thread.
+pub fn facts(app: &AppHandle, asked: Option<NoticeAsked>) -> Facts {
     let settings = crate::dictation_place::settings_seen_from(app, problem_report::SEEN_FROM);
     let os = os_of(std::env::consts::OS);
     let speech = app.try_state::<crate::app_managers::SpeechHelper>();
@@ -70,7 +70,8 @@ pub fn facts(app: &AppHandle) -> Facts {
         gpu_name: gpus.into_iter().next(),
         last_notice: app
             .try_state::<NoticeStore>()
-            .and_then(|store| notices::for_report(&store)),
+            .and_then(|store| notices::for_report_asked(&store, asked)),
+        window_fault: notices::window_fault_asked(asked),
         accessibility: (os == Os::MacOs).then(|| {
             let state = danywhere_platform::accessibility::state(&settings);
             if state.runs_without_accessibility() {

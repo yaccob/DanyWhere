@@ -7,6 +7,7 @@ import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { useSettings } from "../../../hooks/useSettings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import { causeOf } from "@/lib/shortcutsFailure";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 /** DanyWhere: the ways to read shortcuts, named by what they do. The values
@@ -61,7 +62,10 @@ export const KeyboardImplementationSelector: React.FC<
           "Failed to update keyboard implementation:",
           result.error,
         );
-        notify({ title: String(result.error) });
+        notify({
+          cause: causeOf(result.error, "SettingsNotChanged"),
+          title: result.error.message,
+        });
         return;
       }
 
@@ -77,12 +81,14 @@ export const KeyboardImplementationSelector: React.FC<
       );
       if (reset.length > withoutKeys.length) {
         notify({
+          cause: "person",
           title: t("settings.debug.keyboardImplementation.bindingsReset"),
           level: "warning",
         });
       }
       if (withoutKeys.length > 0) {
         notify({
+          cause: "person",
           title: t(
             "settings.debug.keyboardImplementation.bindingsWithoutKeys",
             {
@@ -100,7 +106,7 @@ export const KeyboardImplementationSelector: React.FC<
       }
     } catch (error) {
       console.error("Failed to update keyboard implementation:", error);
-      notify({ title: String(error) });
+      notify({ cause: { app: "SettingsNotChanged" }, title: String(error) });
     }
   };
 

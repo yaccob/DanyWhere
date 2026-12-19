@@ -305,6 +305,7 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       const reopened = await commands.reopenPostProcessSignIn();
       if (reopened.status === "error") {
         notify({
+          cause: "person",
           title: i18n.t(`${TEXTS}.errors.reopen`),
           detail: reopened.error,
         });
@@ -405,7 +406,11 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         if (removed.status === "error") failed = removed.error;
       }
       if (failed !== null) {
-        notify({ title: i18n.t(`${TEXTS}.errors.disconnect`), detail: failed });
+        notify({
+          cause: { app: "SettingsNotChanged" },
+          title: i18n.t(`${TEXTS}.errors.disconnect`),
+          detail: failed,
+        });
       }
       set({ sample: null, notToppedUp: false, topUpFailure: null });
       await get().refresh();
@@ -449,6 +454,7 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       if (!removed) {
         const local = useLocalModelStore.getState();
         notify({
+          cause: "person",
           title: i18n.t(`${TEXTS}.errors.deleteLocalModel`),
           detail:
             (modelId === undefined ? local.error : local.errors[modelId]) ??
@@ -488,6 +494,7 @@ const readStatus = async (
 const revokeUnconfirmed = () => {
   const usage = providerPages("chatgpt").usage;
   notify({
+    cause: "person",
     level: "warning",
     title: i18n.t(`${TEXTS}.connected.revokeUnconfirmed`),
     detail: i18n.t(`${TEXTS}.connected.revokeUnconfirmedDetail`),

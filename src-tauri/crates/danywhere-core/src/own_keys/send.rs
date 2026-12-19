@@ -140,8 +140,10 @@ pub enum Why {
     WindowUnknown,
     /// The paste keys before them couldn't be sent: the text isn't in
     /// either, so the person is told the paste failed, not that the text
-    /// is in.
-    PasteFailed,
+    /// is in; where that came from as the dictation's own paste says it
+    /// (`InsertError::origin`), so the same failure is sorted alike on
+    /// both ways (`NoticeCode::cause`).
+    PasteFailed(Option<crate::notices::NoticeOrigin>),
     /// The system refused it.
     Failed(String),
 }
@@ -172,7 +174,7 @@ impl std::fmt::Display for Unsent {
                 "{keys:?} not sent: a modifier key was waited for or the paste paused, \
                  and the system doesn't say whether the same window is still in front"
             ),
-            Why::PasteFailed => write!(
+            Why::PasteFailed(_) => write!(
                 f,
                 "{keys:?} not sent: the paste keys before them couldn't be sent, so the \
                  text isn't in"

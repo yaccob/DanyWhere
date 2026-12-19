@@ -6,9 +6,10 @@
 // stay "tauri", "handy_keys" and "none".
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
-import type { KeyboardImplementation } from "@/bindings";
+import type { KeyboardImplementation, ShortcutsFailure } from "@/bindings";
 import { KeyboardImplementationSelector } from "./KeyboardImplementationSelector";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { useNoticeStore } from "@/stores/noticeStore";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage } from "@/test/render";
@@ -145,5 +146,51 @@ describe("Keyboard Implementation: what the change did to the shortcuts", () => 
     expect(raisedNotices()).toEqual([
       "Keyboard shortcuts were incompatible and reset to defaults",
     ]);
+  });
+});
+
+// A change the shortcuts refused says why, and offers "Report a Problem" only
+// where the backend's kind of failure names it the app's: a keyboard the
+// system keeps from DanyWhere (Accessibility, Input Monitoring, /dev/input)
+// or a thread that didn't answer in time is the person's to grant or try
+// again.
+describe("Keyboard Implementation: a change that failed", () => {
+  const failingWith = async (failure: ShortcutsFailure) => {
+    mockCommand("changeKeyboardImplementationSetting", async () =>
+      err(failure),
+    );
+    await renderSelector("tauri");
+    await press(trigger());
+    await press(screen.getByRole("option", { name: DIRECT }));
+    return useNoticeStore.getState().local.map(({ title, fault }) => ({
+      title,
+      fault,
+    }));
+  };
+
+  test("a keyboard the system keeps from DanyWhere is the person's", async () => {
+    const message =
+      "Failed to initialize HandyKeys: Accessibility not granted. Reverted to Tauri.";
+    expect(
+      await failingWith({
+        kind: "no_keyboard_access",
+        message,
+        cause: "person",
+      }),
+    ).toEqual([{ title: message, fault: undefined }]);
+  });
+
+  test("a thread that didn't answer in time is the person's", async () => {
+    const message = "The shortcuts didn't answer within 5 s";
+    expect(
+      await failingWith({ kind: "not_in_time", message, cause: "person" }),
+    ).toEqual([{ title: message, fault: undefined }]);
+  });
+
+  test("anything else is the app's", async () => {
+    const message = "Failed to initialize HandyKeys: no event tap.";
+    expect(await failingWith({ kind: "other", message, cause: "app" })).toEqual(
+      [{ title: message, fault: "SettingsNotChanged" }],
+    );
   });
 });

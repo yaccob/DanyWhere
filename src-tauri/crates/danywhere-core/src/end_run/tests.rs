@@ -35,12 +35,12 @@ impl PartPorts for Recorder {
         }
     }
 
-    fn append(&mut self, part: &Part) -> Result<(), String> {
+    fn append(&mut self, part: &Part) -> Result<(), crate::insertion::InsertError> {
         self.calls.push(format!("append {:?}", part.value(MAC)));
         let index = self.appends;
         self.appends += 1;
         if self.append_fails == Some(index) {
-            Err("the key wasn't sent".to_string())
+            Err("the key wasn't sent".into())
         } else {
             Ok(())
         }
@@ -225,7 +225,7 @@ fn no_text_after_a_key_before_it_that_failed() {
     assert!(ran.parts.is_empty());
     assert_eq!(
         ran.stopped,
-        Some((0, Stop::BeforeTextFailed("the key wasn't sent".to_string())))
+        Some((0, Stop::BeforeTextFailed("the key wasn't sent".into())))
     );
 }
 
@@ -248,7 +248,7 @@ fn nothing_after_a_key_after_the_text_that_failed() {
     assert_eq!(calls, ["Insert + \"{Tab}\"", "append \"a{Tab}\""]);
     assert_eq!(
         ran.stopped,
-        Some((1, Stop::AfterTextFailed("the key wasn't sent".to_string())))
+        Some((1, Stop::AfterTextFailed("the key wasn't sent".into())))
     );
     assert_eq!(ran.parts, [0], "the part that failed didn't happen");
 }

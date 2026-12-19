@@ -53,6 +53,12 @@ impl SpeechFailure {
         }
     }
 
+    /// The failure a notice's detail names by its [`id`](Self::id); `None`
+    /// for any other detail (a raw error).
+    pub fn of_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|failure| failure.id() == id)
+    }
+
     /// Of a load or a run the helper ended as `how`, saying `reason`.
     /// `lasts`: whether a refusal for that reason is the file's own and not
     /// the computer's state (a file another program holds).
@@ -105,6 +111,38 @@ impl fmt::Display for SpeechFailed {
 }
 
 impl std::error::Error for SpeechFailed {}
+
+/// DanyWhere: a speech model this computer has no files of, or doesn't
+/// know any more (never downloaded, deleted, a choice whose model went):
+/// the person downloads or chooses one, so the notice offers no report
+/// ([`notice_origin`]). Displays as its text, for the log and the detail.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelMissing(pub String);
+
+impl fmt::Display for ModelMissing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ModelMissing {}
+
+impl ModelMissing {
+    /// `message` as such an error.
+    pub fn error(message: impl Into<String>) -> anyhow::Error {
+        anyhow::Error::new(Self(message.into()))
+    }
+}
+
+/// DanyWhere: where a transcription's or a load's failure `error` came
+/// from, for its notice (`NoticeCode::cause`): a [`ModelMissing`]
+/// anywhere in its chain is the person's; anything else the detail sorts.
+pub fn notice_origin(error: &anyhow::Error) -> Option<crate::notices::NoticeOrigin> {
+    error
+        .chain()
+        .any(|cause| cause.is::<ModelMissing>())
+        .then_some(crate::notices::NoticeOrigin::ModelMissing)
+}
 
 /// What a notice about `error` gets as its detail: the failure's id, which
 /// the frontend says in words, or, for any other error, its text.

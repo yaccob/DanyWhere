@@ -23,6 +23,7 @@ export const PromptLibrary: React.FC = () => {
   /** Tells about a refused save; `false` for the list. */
   const refused = (error: string, name: string): false => {
     notify({
+      cause: error === NAME_TAKEN ? "person" : { app: "SettingsNotChanged" },
       title:
         error === NAME_TAKEN
           ? t("settings.postProcessing.prompts.library.nameTaken", { name })
@@ -74,6 +75,7 @@ export const PromptLibrary: React.FC = () => {
     const result = await commands.deletePostProcessPrompt(prompt.id);
     if (result.status === "error") {
       notify({
+        cause: { app: "SettingsNotChanged" },
         title: t("settings.postProcessing.prompts.library.deleteFailed"),
         detail: result.error,
         level: "warning",

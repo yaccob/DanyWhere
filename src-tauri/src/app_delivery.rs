@@ -185,6 +185,7 @@ impl PasteLastPorts for AppPasteLast {
             values,
             append_text,
         )
+        .map_err(|error| error.message)
     }
 
     fn put_on_clipboard(&self, text: String) -> Result<bool, String> {

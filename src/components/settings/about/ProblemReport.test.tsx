@@ -111,7 +111,7 @@ describe("About: Report a Problem", () => {
     expect(
       screen.getByRole("dialog", { name: "Report a Problem" }),
     ).toBeTruthy();
-    expect(callsOf("getProblemReport")).toEqual([[]]);
+    expect(callsOf("getProblemReport")).toEqual([[null]]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -323,7 +323,7 @@ describe("About: Report a Problem", () => {
     expect(opened()).toEqual([expected(["gpu", "system"]).address]);
     expect(copied()).toEqual([expected(["gpu", "system"]).text]);
     // The lines were gathered once; taking one out asks nobody.
-    expect(callsOf("getProblemReport")).toEqual([[]]);
+    expect(callsOf("getProblemReport")).toEqual([[null]]);
   });
 
   test("two lines taken out one right after the other are both out", async () => {

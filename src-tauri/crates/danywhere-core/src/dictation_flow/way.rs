@@ -41,7 +41,7 @@ pub(super) fn delivery_way(
 /// clipboard or History only (`end_run`): then no waiting "Insert Last
 /// Dictation" call gets it and nothing else puts it on the clipboard, since
 /// the text would be inserted after all, or copied twice.
-pub(super) fn placed_by_step(delivered: &Result<Delivered, String>) -> bool {
+pub(super) fn placed_by_step(delivered: &Result<Delivered, crate::insertion::InsertError>) -> bool {
     matches!(
         delivered,
         Ok(Delivered::OnClipboard | Delivered::KeptInHistory)
@@ -62,7 +62,7 @@ mod tests {
             Ok(Delivered::AsBefore(PasteOutcome::Blocked)),
             Ok(Delivered::ThroughInputMethod),
             Ok(Delivered::MayHaveArrived),
-            Err("failed".to_string()),
+            Err("failed".into()),
         ] {
             assert!(!placed_by_step(&delivered), "{delivered:?}");
         }

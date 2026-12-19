@@ -193,7 +193,7 @@ fn a_notice_after_a_complete_text_takes_the_overlay_as_before() {
         &get_default_settings(),
         EndChoice::Start(FACTORY_START_ID.to_string()),
         Script {
-            paste: Err("no paste".to_string()),
+            paste: Err("no paste".into()),
             ..Script::default()
         },
     );
