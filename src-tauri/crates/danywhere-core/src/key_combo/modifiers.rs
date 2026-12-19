@@ -171,6 +171,23 @@ impl Modifiers {
         // FN: exact match
         self.contains(Modifiers::FN) == event.contains(Modifiers::FN)
     }
+
+    /// Whether every modifier `self` (as a hotkey pattern) asks for is
+    /// among `event`, whatever else `event` holds: for each group `self`
+    /// has, `event` has it as [`Modifiers::matches`] asks (either side for a
+    /// compound, the side named for a specific one); a group `self` lacks
+    /// doesn't count. FN isn't asked: no keyboard state DanyWhere reads
+    /// holds it.
+    pub fn all_in(self, event: Modifiers) -> bool {
+        GROUPS.iter().all(|&(left, right, _compound)| {
+            match (self.contains(left), self.contains(right)) {
+                (true, true) => event.intersects(left | right),
+                (true, false) => event.contains(left),
+                (false, true) => event.contains(right),
+                (false, false) => true,
+            }
+        })
+    }
 }
 
 impl FromStr for Modifiers {
@@ -301,6 +318,19 @@ mod tests {
         assert_eq!(format!("{}", Modifiers::SHIFT_LEFT), "ShiftLeft");
         assert_eq!(format!("{}", Modifiers::CTRL_RIGHT), "CtrlRight");
         assert_eq!(format!("{}", Modifiers::OPT_LEFT), "OptLeft");
+    }
+
+    #[test]
+    fn all_in_asks_only_for_the_hotkeys_own_modifiers() {
+        assert!(Modifiers::CTRL.all_in(Modifiers::CTRL_RIGHT));
+        assert!(Modifiers::CTRL.all_in(Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT));
+        assert!(Modifiers::CTRL_LEFT.all_in(Modifiers::CTRL_LEFT | Modifiers::OPT_LEFT));
+        assert!(!Modifiers::CTRL_LEFT.all_in(Modifiers::CTRL_RIGHT));
+        assert!(!(Modifiers::CTRL | Modifiers::SHIFT).all_in(Modifiers::CTRL_LEFT));
+        assert!((Modifiers::CTRL | Modifiers::SHIFT)
+            .all_in(Modifiers::CTRL_LEFT | Modifiers::SHIFT_RIGHT));
+        assert!(Modifiers::empty().all_in(Modifiers::empty()));
+        assert!(Modifiers::FN.all_in(Modifiers::empty()));
     }
 
     #[test]

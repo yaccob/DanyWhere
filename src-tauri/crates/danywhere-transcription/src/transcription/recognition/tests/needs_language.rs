@@ -66,3 +66,122 @@ fn between_several_languages_without_the_detector_the_model_still_finds_it() {
     with.test.dictate(2).unwrap();
     assert_eq!(languages_sent(&with), vec![None]);
 }
+
+// What the picker and the tray show is what the run does: the language
+// the server is told, where it is told one.
+
+use crate::language_detection::policy::AutoUnavailableReason;
+use crate::language_detection::LanguageStatus;
+use danywhere_core::speech_model_map::SpeechModelMap;
+
+/// The settings of [`whisper_with_auto`], for the picker's question.
+fn auto_with(spoken: &[&str]) -> AppSettings {
+    let mut settings = settings();
+    settings.selected_model = id(TURBO);
+    settings.selected_language = "auto".to_string();
+    settings.spoken_languages = spoken.iter().map(|code| code.to_string()).collect();
+    settings
+}
+
+/// A Sharplight server's map that lists Whisper large v3 turbo for whole
+/// recordings, marked as needing its language told where `needs_language`.
+fn map_with_whisper(needs_language: bool) -> SpeechModelMap {
+    let catalog_id = danywhere_core::catalog::catalog_id(&id(TURBO)).expect("a catalog model");
+    SpeechModelMap::parse(
+        format!(
+            r#"{{"format": 1,
+              "models": {{"whisper-large-v3-turbo": {{"catalog_id": "{catalog_id}",
+                "whole": true, "needs_language": {needs_language}}}}},
+              "default": {{"whole": ["whisper-large-v3-turbo"]}}}}"#
+        )
+        .as_bytes(),
+    )
+    .expect("a map")
+}
+
+/// The language the server is told, as the picker says it.
+fn told(language: &str) -> LanguageStatus {
+    LanguageStatus::AutoUnavailable {
+        language: language.to_string(),
+        reason: AutoUnavailableReason::ServerTellsLanguage,
+    }
+}
+
+#[test]
+fn the_picker_says_the_language_the_server_holding_the_model_is_told() {
+    let with = whisper_with_auto(&["zh"]);
+    server_holds_whisper(&with, true);
+    assert_eq!(
+        with.test
+            .manager
+            .language_status(&auto_with(&["zh"]), &id(TURBO)),
+        told("zh")
+    );
+    with.test.dictate(2).unwrap();
+    assert_eq!(languages_sent(&with), vec![Some("zh".to_string())]);
+}
+
+#[test]
+fn the_picker_says_the_language_before_the_server_holds_the_model() {
+    // Nothing is loaded yet: the server's map says what its load will say.
+    let with = whisper_with_auto(&["zh"]);
+    with.link
+        .connected(vec![offered("whisper-large-v3-turbo", false, true)]);
+    with.link.with_map(map_with_whisper(true));
+    assert_eq!(
+        with.test
+            .manager
+            .language_status(&auto_with(&["zh"]), &id(TURBO)),
+        told("zh")
+    );
+}
+
+#[test]
+fn the_picker_keeps_auto_where_the_model_finds_the_language_itself() {
+    let spoken = ["zh"];
+    // A server whose map doesn't mark the model.
+    let unmarked = whisper_with_auto(&spoken);
+    unmarked
+        .link
+        .connected(vec![offered("whisper-large-v3-turbo", false, true)]);
+    unmarked.link.with_map(map_with_whisper(false));
+    assert_eq!(
+        unmarked
+            .test
+            .manager
+            .language_status(&auto_with(&spoken), &id(TURBO)),
+        LanguageStatus::Auto
+    );
+    // A server that marks it, while it isn't reached: this computer runs
+    // the model and tells it nothing.
+    let away = whisper_with_auto(&spoken);
+    away.link.with_map(map_with_whisper(true));
+    away.link.set();
+    assert_eq!(
+        away.test
+            .manager
+            .language_status(&auto_with(&spoken), &id(TURBO)),
+        LanguageStatus::Auto
+    );
+    // Several languages, without the detector: the model's own detection.
+    let several = whisper_with_auto(&["zh", "en"]);
+    server_holds_whisper(&several, true);
+    assert_eq!(
+        several
+            .test
+            .manager
+            .language_status(&auto_with(&["zh", "en"]), &id(TURBO)),
+        LanguageStatus::Auto
+    );
+    // A language chosen is the language chosen.
+    let chosen = whisper_with_auto(&spoken);
+    server_holds_whisper(&chosen, true);
+    let mut french = auto_with(&spoken);
+    french.selected_language = "fr".to_string();
+    assert_eq!(
+        chosen.test.manager.language_status(&french, &id(TURBO)),
+        LanguageStatus::Selected {
+            language: "fr".to_string()
+        }
+    );
+}

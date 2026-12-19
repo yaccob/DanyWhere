@@ -527,7 +527,13 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
         model_manager
             .get_model_info(&settings.selected_model)
             .and_then(|model| {
-                language_menu(&settings, &model, model_manager.language_detector_ready())
+                // The transcription's own answer, which a dictation's run
+                // follows: a server may be told the language.
+                language_menu(
+                    &settings,
+                    &model,
+                    tm.language_status(&settings, &settings.selected_model),
+                )
             })
     };
 
@@ -592,12 +598,13 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
 }
 
 /// The language submenu for `model`, mirroring the settings window's picker:
-/// what's checked is what transcription will use. `None` when there's
-/// nothing to choose between.
+/// what's checked is what transcription will use, as `status` says it
+/// (`TranscriptionManager::language_status`). `None` when there's nothing to
+/// choose between.
 fn language_menu(
     settings: &settings::AppSettings,
     model: &ModelInfo,
-    detector_ready: bool,
+    status: danywhere_transcription::language_detection::LanguageStatus,
 ) -> Option<LanguageMenu> {
     use danywhere_core::catalog::language_identity;
     use danywhere_transcription::language_detection::LanguageStatus;
@@ -606,11 +613,7 @@ fn language_menu(
         return None;
     }
 
-    let (active, auto_enabled) = match danywhere_transcription::language_detection::status_for(
-        settings,
-        Some(model),
-        detector_ready,
-    ) {
+    let (active, auto_enabled) = match status {
         LanguageStatus::Auto => ("auto".to_string(), true),
         LanguageStatus::Selected { language } => (language_identity(&language), true),
         LanguageStatus::DetectorMissing { fallback: language }
@@ -1273,7 +1276,8 @@ pub fn press_collected(app: &AppHandle, key: ContextKey) {
 mod tests {
     use super::{
         active_language_label, get_icon_path, icon_path_for, language_menu, load_tray_icon,
-        profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired, WordListMenu,
+        profile_menu, word_list_menu, AppTheme, LanguageMenu, MenuInputs, ProfileMenu, TrayDesired,
+        WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};
@@ -1312,6 +1316,22 @@ mod tests {
         }
     }
 
+    /// [`language_menu`] with the status the picker shows for `model`
+    /// on this computer, where no server tells it a language.
+    fn menu_for(
+        settings: &AppSettings,
+        model: &ModelInfo,
+        detector_ready: bool,
+    ) -> Option<LanguageMenu> {
+        let status = danywhere_transcription::language_detection::status_for(
+            settings,
+            Some(model),
+            detector_ready,
+            false,
+        );
+        language_menu(settings, model, status)
+    }
+
     fn settings(intent: &str, spoken: &str) -> AppSettings {
         let mut settings = get_default_settings();
         settings.selected_language = intent.to_string();
@@ -1324,8 +1344,24 @@ mod tests {
     }
 
     #[test]
+    fn language_menu_checks_the_language_a_server_is_told() {
+        // A model that finds the language itself, whose server wants it
+        // told: the transcription's status names the one spoken language,
+        // and the menu checks it with Auto off, as the run tells it.
+        use danywhere_transcription::language_detection::policy::AutoUnavailableReason;
+        let told = danywhere_transcription::language_detection::LanguageStatus::AutoUnavailable {
+            language: "zh".to_string(),
+            reason: AutoUnavailableReason::ServerTellsLanguage,
+        };
+        let menu =
+            language_menu(&settings("auto", "zh"), &model("en de zh", true), told).expect("menu");
+        assert_eq!(menu.active, "zh");
+        assert!(!menu.auto_enabled);
+    }
+
+    #[test]
     fn language_menu_leads_with_spoken_languages() {
-        let menu = language_menu(
+        let menu = menu_for(
             &settings("auto", "fr en"),
             &model("en de fr ja", true),
             true,
@@ -1340,8 +1376,7 @@ mod tests {
 
     #[test]
     fn language_menu_shows_the_active_language_outside_spoken_ones() {
-        let menu =
-            language_menu(&settings("ja", "en"), &model("en de ja", true), true).expect("menu");
+        let menu = menu_for(&settings("ja", "en"), &model("en de ja", true), true).expect("menu");
         assert_eq!(menu.active, "ja");
         assert_eq!(entries(&menu.main), ["en", "ja"]);
         assert_eq!(entries(&menu.others), ["de"]);
@@ -1349,16 +1384,16 @@ mod tests {
 
     #[test]
     fn language_menu_collapses_spellings() {
-        let menu = language_menu(&settings("auto", "no"), &model("en-US nb no", true), true)
-            .expect("menu");
+        let menu =
+            menu_for(&settings("auto", "no"), &model("en-US nb no", true), true).expect("menu");
         assert_eq!(entries(&menu.main), ["nb"]);
         assert_eq!(entries(&menu.others), ["en"]);
     }
 
     #[test]
     fn language_menu_checks_the_fallback_without_the_detector() {
-        let menu = language_menu(&settings("auto", "en fr"), &model("en fr de", false), false)
-            .expect("menu");
+        let menu =
+            menu_for(&settings("auto", "en fr"), &model("en fr de", false), false).expect("menu");
         assert_eq!(menu.active, "en");
         assert!(!menu.auto_enabled);
     }
@@ -1376,7 +1411,7 @@ mod tests {
 
     #[test]
     fn language_menu_names_languages_in_the_app_language() {
-        let menu = language_menu(
+        let menu = menu_for(
             &in_app_language(settings("auto", "fr en"), "de"),
             &model("en de fr ja hu", true),
             true,
@@ -1390,7 +1425,7 @@ mod tests {
 
     #[test]
     fn language_menu_in_traditional_chinese() {
-        let menu = language_menu(
+        let menu = menu_for(
             &in_app_language(settings("ja", "yue"), "zh-TW"),
             &model("en ja yue", true),
             true,
@@ -1402,7 +1437,7 @@ mod tests {
 
     #[test]
     fn the_language_line_names_the_active_language_in_the_app_language() {
-        let menu = language_menu(
+        let menu = menu_for(
             &in_app_language(settings("fr", "fr en"), "de"),
             &model("en fr", true),
             true,
@@ -1410,7 +1445,7 @@ mod tests {
         .expect("menu");
         let strings = get_tray_translations(Some("de".to_string()));
         assert_eq!(active_language_label(&strings, &menu, "de"), "Französisch");
-        let auto = language_menu(
+        let auto = menu_for(
             &in_app_language(settings("auto", "fr en"), "de"),
             &model("en fr", true),
             true,
@@ -1425,7 +1460,7 @@ mod tests {
     #[test]
     fn language_menu_hidden_without_a_choice() {
         assert_eq!(
-            language_menu(&settings("auto", "en"), &model("en", false), true),
+            menu_for(&settings("auto", "en"), &model("en", false), true),
             None
         );
     }

@@ -348,6 +348,22 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
+    // DanyWhere: a setting stored before the note "chosen by the person"
+    // (2026-12-11) holds a model or handing on set by the person, on the
+    // server set then; and the choices of earlier servers are kept by
+    // their host alone, without a password or a token
+    // (`server_post_process_choice`).
+    if settings_value
+        .get("server_post_processing_chosen")
+        .is_none()
+        && crate::server_post_process_choice::note_from_before(settings)
+    {
+        updated = true;
+    }
+    if crate::server_post_process_choice::tidy(settings) {
+        updated = true;
+    }
+
     // DanyWhere: the switch "Post Processing" becomes the mode
     // (`post_process_mode`, 2026-11-26), first in the flat values, which
     // the filling below gives the layers that lack it.

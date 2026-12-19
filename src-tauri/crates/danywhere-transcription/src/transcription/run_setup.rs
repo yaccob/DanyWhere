@@ -78,7 +78,25 @@ impl TranscriptionManager {
             settings,
             model.as_ref(),
             info.capabilities.supports_streaming,
-            self.server_needs_language(),
+            self.server_tells_language(model_id, false),
+        )
+    }
+
+    /// What the language picker and the tray's language menu show for a
+    /// transcription on `model_id` with `settings`: the language a server
+    /// that runs it is told by the same answer as
+    /// [`language_plan`](Self::language_plan)'s, for the next transcription.
+    pub fn language_status(
+        &self,
+        settings: &AppSettings,
+        model_id: &str,
+    ) -> crate::language_detection::LanguageStatus {
+        let model = self.model_manager.get_model_info(model_id);
+        crate::language_detection::status_for(
+            settings,
+            model.as_ref(),
+            self.model_manager.language_detector_ready(),
+            self.server_tells_language(model_id, true),
         )
     }
 

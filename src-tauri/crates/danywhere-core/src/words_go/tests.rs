@@ -1709,6 +1709,9 @@ fn words_go_every_place_says_the_same() {
             CheckAsks::Never => "never".to_string(),
             CheckAsks::Unsupported { provider_id } => format!("unsupported {provider_id}"),
             CheckAsks::Missing => "nobody".to_string(),
+            CheckAsks::ServerCantCheck { name, provider_id } => {
+                format!("nobody: {name} too old beside {provider_id}")
+            }
         };
         let badge = badge_text(settings);
         let card = card_text(settings);

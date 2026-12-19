@@ -691,7 +691,8 @@
           "title": "Automatiskt är avstängt",
           "oneLanguage": "Bara ett av dina språk fungerar med den här modellen",
           "undetectable": "Inte tillgängligt med {{languages}}",
-          "noMatch": "Inget av dina språk fungerar med den här modellen"
+          "noMatch": "Inget av dina språk fungerar med den här modellen",
+          "serverTellsLanguage": "Servern talar om ditt språk för den här modellen: på egen hand blandar den ihop språk"
         },
         "detectorMissingTitle": "Automatiskt kräver en separat nedladdning",
         "detectorMissing": "Den här modellen kan inte avgöra vilket språk du talar. Automatiskt behöver en liten språkidentifiering som tar reda på det",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Dikteringen går till servern; ingen annan leverantör får den.",
         "forwardNote": "Dikteringen och profilens API-nyckel går till servern, som frågar leverantören.",
+        "forwardHeldBack": "Vidarebefordran till leverantören som angetts i profilen är av: den valdes över en krypterad anslutning, och serverns adress är nu okrypterad, så profilens API-nyckel skulle skickas okrypterad. Välj den igen för att vidarebefordra ändå, eller ge servern en krypterad adress (wss:// eller https://), så kommer den tillbaka.",
         "forwardsTo": "Dikteringen och profilens API-nyckel skickas till servern, som skickar dikteringen vidare till {{recipient}}.",
         "notHandedOn": "Servern skickar inget vidare: den här datorn frågar {{recipient}} själv.",
         "fallbackTo": "Om servern inte efterbearbetar skickar den här datorn dikteringen till {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till språkmodellen på DanyWheres server.",
         "llmCheckDescriptionServerForward": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till {{server}}, som skickar den vidare till {{provider}} med profilens API-nyckel.",
         "llmCheckNeedsModel": "Kräver en leverantör för efterbearbetning med en modell, eller en server med en språkmodell som skriver dina dikteringar.",
+        "llmCheckServerTooOld": "Inte nu: {{server}} kör en äldre version som inte kan kontrollera namn, och där servern inte efterbearbetar behåller du texten som den dikterades. Uppdatera servern, eller ställ på sidan {{page}} in ”{{fallback}}” på ”{{choice}}”: då kontrollerar {{provider}} dem.",
         "llmCheckNever": "Inte så länge efterbearbetning är inställd på ”{{mode}}”: då skickas inget till en leverantör.",
         "llmCheckNotWith": "Inte med {{provider}}: kräver en annan leverantör för efterbearbetning med en modell.",
         "setUpPostProcessing": "Ställ in efterbearbetning",

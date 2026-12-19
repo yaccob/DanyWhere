@@ -691,7 +691,8 @@
           "title": "Otomatik devre dışı",
           "oneLanguage": "Dillerinizden yalnızca biri bu modelle çalışıyor",
           "undetectable": "{{languages}} ile kullanılamaz",
-          "noMatch": "Dillerinizden hiçbiri bu modelle çalışmıyor"
+          "noMatch": "Dillerinizden hiçbiri bu modelle çalışmıyor",
+          "serverTellsLanguage": "Sunucu bu modele dilinizi bildirir: model tek başına dilleri karıştırır"
         },
         "detectorMissingTitle": "Otomatik için ayrı bir indirme gerekiyor",
         "detectorMissing": "Bu model hangi dili konuştuğunuzu anlayamıyor. Otomatik'in bunu anlamak için küçük bir dil algılayıcıya ihtiyacı var",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
         "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
+        "forwardHeldBack": "Profilde ayarlı sağlayıcıya iletme kapalı: şifreli bir bağlantı üzerinden seçildi ve sunucunun adresi artık şifresiz, bu yüzden profilin API anahtarı şifresiz giderdi. Yine de iletmek için yeniden seçin ya da sunucuya şifreli bir adres verin (wss:// veya https://), o zaman geri gelir.",
         "forwardsTo": "Dikte ve profilin API anahtarı sunucuya gider; sunucu dikteyi şuraya iletir: {{recipient}}.",
         "notHandedOn": "Sunucu hiçbir şey iletmez: bu bilgisayar {{recipient}} ile kendisi iletişim kurar.",
         "fallbackTo": "Sunucu son işlemeyi yapmazsa bu bilgisayar dikteyi şuraya gönderir: {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
         "llmCheckDescriptionServerForward": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu profilin API anahtarıyla {{provider}} sağlayıcısına iletir.",
         "llmCheckNeedsModel": "Modeli seçilmiş bir son işlem sağlayıcısı ya da diktelerinizi yazan, dil modeli olan bir sunucu gerekir.",
+        "llmCheckServerTooOld": "Şu an değil: {{server}} adları denetleyemeyen eski bir sürümle çalışıyor ve sunucunun son işlem yapmadığı yerde metni dikte edildiği gibi tutuyorsunuz. Sunucuyu güncelleyin ya da {{page}} sayfasında “{{fallback}}” ayarını “{{choice}}” yapın: o zaman {{provider}} bunları denetler.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
         "llmCheckNotWith": "{{provider}} ile olmaz: modeli seçilmiş başka bir son işlem sağlayıcısı gerekir.",
         "setUpPostProcessing": "Son işlemi ayarla",

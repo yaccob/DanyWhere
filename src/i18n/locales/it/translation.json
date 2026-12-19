@@ -691,7 +691,8 @@
           "title": "Automatico è disattivato",
           "oneLanguage": "Solo una delle tue lingue funziona con questo modello",
           "undetectable": "Non disponibile con {{languages}}",
-          "noMatch": "Nessuna delle tue lingue funziona con questo modello"
+          "noMatch": "Nessuna delle tue lingue funziona con questo modello",
+          "serverTellsLanguage": "Il server comunica a questo modello la tua lingua: da solo confonde le lingue"
         },
         "detectorMissingTitle": "Automatico richiede un download separato",
         "detectorMissing": "Questo modello non riesce a capire quale lingua stai parlando. Automatico ha bisogno di un piccolo rilevatore di lingua per capirlo",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
         "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
+        "forwardHeldBack": "L'inoltro al provider impostato nel profilo è disattivato: è stato scelto su una connessione cifrata e l'indirizzo del server ora non è cifrato, quindi la chiave API del profilo uscirebbe in chiaro. Sceglilo di nuovo per inoltrare comunque, oppure dai al server un indirizzo cifrato (wss:// o https://) e tornerà.",
         "forwardsTo": "La dettatura e la chiave API del profilo vanno al server, che inoltra la dettatura a {{recipient}}.",
         "notHandedOn": "Il server non inoltra nulla: questo computer interroga direttamente {{recipient}}.",
         "fallbackTo": "Se il server non esegue la post-elaborazione, questo computer invia la dettatura a {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora al modello linguistico del server di DanyWhere.",
         "llmCheckDescriptionServerForward": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora a {{server}}, che la passa a {{provider}} con la chiave API del profilo.",
         "llmCheckNeedsModel": "Richiede un provider di post-elaborazione con un modello, o un server con un modello linguistico che trascrive le tue dettature.",
+        "llmCheckServerTooOld": "Non ora: {{server}} usa una versione precedente che non sa controllare i nomi, e dove il server non esegue la post-elaborazione tieni il testo come dettato. Aggiorna il server, oppure nella pagina {{page}} imposta «{{fallback}}» su «{{choice}}»: allora li controlla {{provider}}.",
         "llmCheckNever": "Non finché la post-elaborazione è impostata su «{{mode}}»: allora nulla va a un provider.",
         "llmCheckNotWith": "Non con {{provider}}: richiede un altro provider di post-elaborazione con un modello.",
         "setUpPostProcessing": "Configura la post-elaborazione",

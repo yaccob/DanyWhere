@@ -92,9 +92,10 @@ pub fn way(recognition: Option<bool>, check: &CheckAsks) -> TermsWay {
         Some(true) => TermsHelp::Recognition,
         Some(false) => match check {
             CheckAsks::Provider { .. } | CheckAsks::Server { .. } => TermsHelp::Check,
-            CheckAsks::Never | CheckAsks::Unsupported { .. } | CheckAsks::Missing => {
-                TermsHelp::Nothing
-            }
+            CheckAsks::Never
+            | CheckAsks::Unsupported { .. }
+            | CheckAsks::Missing
+            | CheckAsks::ServerCantCheck { .. } => TermsHelp::Nothing,
         },
     };
     TermsWay {

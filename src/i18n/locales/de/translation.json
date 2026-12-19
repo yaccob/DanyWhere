@@ -691,7 +691,8 @@
           "title": "Automatisch ist deaktiviert",
           "oneLanguage": "Nur eine deiner Sprachen funktioniert mit diesem Modell",
           "undetectable": "Nicht verfügbar mit {{languages}}",
-          "noMatch": "Keine deiner Sprachen funktioniert mit diesem Modell"
+          "noMatch": "Keine deiner Sprachen funktioniert mit diesem Modell",
+          "serverTellsLanguage": "Der Server nennt diesem Modell deine Sprache: Allein verwechselt es Sprachen"
         },
         "detectorMissingTitle": "Automatisch braucht einen separaten Download",
         "detectorMissing": "Dieses Modell erkennt nicht, welche Sprache du sprichst. Automatisch braucht eine kleine Spracherkennung, die das herausfindet",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
         "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+        "forwardHeldBack": "Die Weitergabe an den im Profil eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, der API-Schlüssel des Profils ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.",
         "forwardsTo": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an {{recipient}} weitergibt.",
         "notHandedOn": "Der Server gibt nichts weiter: Dieser Computer fragt {{recipient}} selbst.",
         "fallbackTo": "Bearbeitet der Server nicht nach, schickt dieser Computer das Diktat an {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
         "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel des Profils an {{provider}} weitergibt.",
         "llmCheckNeedsModel": "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
+        "llmCheckServerTooOld": "Gerade nicht: {{server}} läuft in einer älteren Version, die keine Namen prüfen kann, und wo der Server nicht nachbearbeitet, behältst du den Text wie diktiert. Aktualisiere den Server, oder stell auf der Seite {{page}} „{{fallback}}“ auf „{{choice}}“: dann prüft {{provider}} sie.",
         "llmCheckNever": "Nicht, solange die Nachbearbeitung auf „{{mode}}“ steht: Dann geht nichts an einen Anbieter.",
         "llmCheckNotWith": "Nicht mit {{provider}}: braucht einen anderen Anbieter für die Nachbearbeitung mit einem Modell.",
         "setUpPostProcessing": "Nachbearbeitung einrichten",

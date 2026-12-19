@@ -691,7 +691,8 @@
           "title": "Automatisk er slået fra",
           "oneLanguage": "Kun ét af dine sprog virker med denne model",
           "undetectable": "Ikke tilgængelig med {{languages}}",
-          "noMatch": "Ingen af dine sprog virker med denne model"
+          "noMatch": "Ingen af dine sprog virker med denne model",
+          "serverTellsLanguage": "Serveren fortæller denne model dit sprog: på egen hånd forveksler den sprog"
         },
         "detectorMissingTitle": "Automatisk kræver en separat download",
         "detectorMissing": "Denne model kan ikke afgøre, hvilket sprog du taler. Automatisk har brug for en lille sprogregistrering til at finde ud af det",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
         "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
+        "forwardHeldBack": "Videregivelse til udbyderen, der er angivet i profilen, er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så profilens API-nøgle ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
         "forwardsTo": "Dikteringen og profilens API-nøgle sendes til serveren, som sender dikteringen videre til {{recipient}}.",
         "notHandedOn": "Serveren sender intet videre: denne computer spørger selv {{recipient}}.",
         "fallbackTo": "Hvis serveren ikke efterbehandler, sender denne computer dikteringen til {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til sprogmodellen på DanyWheres server.",
         "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til {{server}}, som sender den videre til {{provider}} med profilens API-nøgle.",
         "llmCheckNeedsModel": "Kræver en udbyder til efterbehandling med en model eller en server med en sprogmodel, der skriver dine dikteringer.",
+        "llmCheckServerTooOld": "Ikke nu: {{server}} kører en ældre version, der ikke kan tjekke navne, og hvor serveren ikke efterbehandler, beholder du teksten som dikteret. Opdater serveren, eller sæt på siden {{page}} “{{fallback}}” til “{{choice}}”: så tjekker {{provider}} dem.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
         "llmCheckNotWith": "Ikke med {{provider}}: kræver en anden udbyder til efterbehandling med en model.",
         "setUpPostProcessing": "Konfigurer efterbehandling",

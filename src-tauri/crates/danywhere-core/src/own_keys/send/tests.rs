@@ -20,6 +20,7 @@ enum Call {
     AskReach,
     Pause(Duration),
     TakeOff(AppendKey),
+    TakeOffModifiers(crate::key_combo::Modifiers),
     Press(AppendKey, bool),
     PutBack,
 }
@@ -162,6 +163,17 @@ struct Aside(Script);
 impl StepAside for Aside {
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
         self.0.note(TakeOff(key));
+        if self.0.take_off_fails {
+            Err("busy".into())
+        } else {
+            Ok(self.0.in_the_way)
+        }
+    }
+    fn take_off_modifiers(
+        &mut self,
+        aside: &crate::own_keys::ModifiersAside,
+    ) -> Result<bool, String> {
+        self.0.note(TakeOffModifiers(aside.modifiers));
         if self.0.take_off_fails {
             Err("busy".into())
         } else {
@@ -1365,11 +1377,16 @@ fn right_before_the_paste_and_without_a_wait_a_key_goes_out_without_a_look() {
     }
 }
 
-/// A key's modifiers count as ours only where the shortcuts hear them
-/// alone: under Tauri's shortcuts, which need a main key, the person's
-/// release of a hold on Ctrl while our Ctrl+Enter is out is theirs.
+/// Where the shortcuts hear a key's modifiers alone (handy-keys on Linux
+/// with dotool or ydotool), a shortcut on those modifiers alone steps
+/// aside for the key too: handy-keys would keep its Ctrl from the
+/// application, which then gets a plain Enter. The modifiers themselves
+/// count as ours only on the way that sends them, which the platform
+/// notes ([`OwnKeys::key_modifiers_going`]), never for the whole list of
+/// ways.
 #[test]
-fn a_keys_modifiers_count_as_ours_only_where_they_are_heard() {
+fn where_a_keys_modifiers_are_heard_the_shortcuts_on_them_alone_step_aside() {
+    use crate::key_combo::Modifiers;
     for heard in [false, true] {
         let own = OwnKeys::new();
         let script = Script {
@@ -1384,8 +1401,157 @@ fn a_keys_modifiers_count_as_ours_only_where_they_are_heard() {
             PACE,
         )
         .unwrap();
+        let calls = script.calls();
+        let taken_off = calls.contains(&TakeOffModifiers(Modifiers::CTRL_LEFT));
+        assert_eq!(taken_off, heard, "heard: {heard}: {calls:?}");
+        if heard {
+            let at = |call: &Call| calls.iter().position(|c| c == call).unwrap();
+            assert!(
+                at(&TakeOffModifiers(Modifiers::CTRL_LEFT))
+                    < at(&Press(AppendKey::CtrlEnter, true))
+            );
+            assert!(at(&Press(AppendKey::CtrlEnter, true)) < at(&PutBack));
+        }
         let now = Instant::now();
-        assert_eq!(own.is_own("ctrl+space", UP, now), heard, "heard: {heard}");
-        assert_eq!(own.is_own("ctrl", DOWN, now), heard, "heard: {heard}");
+        assert!(!own.is_own("ctrl", DOWN, now), "heard: {heard}");
+        assert!(!own.is_own("ctrl+space", UP, now), "heard: {heard}");
     }
+    // A key without modifiers takes nothing off for them.
+    let own = OwnKeys::new();
+    let script = Script {
+        modifiers_heard: true,
+        ..Script::default()
+    };
+    own.send(
+        &[AppendKey::Enter],
+        Place::default(),
+        &mut script.clone(),
+        &mut Aside(script.clone()),
+        PACE,
+    )
+    .unwrap();
+    assert!(!script
+        .calls()
+        .iter()
+        .any(|call| matches!(call, TakeOffModifiers(_))));
+}
+
+/// Where the shortcuts on the key's modifiers can't step aside, the key
+/// isn't sent, as where those on the key itself can't.
+#[test]
+fn a_key_whose_modifiers_shortcuts_cant_step_aside_is_not_sent() {
+    let own = OwnKeys::new();
+    let script = Script {
+        modifiers_heard: true,
+        ..Script::default()
+    };
+    struct Refuses(Script);
+    impl StepAside for Refuses {
+        fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+            self.0.note(TakeOff(key));
+            Ok(false)
+        }
+        fn take_off_modifiers(
+            &mut self,
+            aside: &crate::own_keys::ModifiersAside,
+        ) -> Result<bool, String> {
+            self.0.note(TakeOffModifiers(aside.modifiers));
+            Err("busy".into())
+        }
+        fn put_back(&mut self) {
+            self.0.note(PutBack);
+        }
+    }
+    let sent = own.send(
+        &[AppendKey::CtrlEnter],
+        Place::default(),
+        &mut script.clone(),
+        &mut Refuses(script.clone()),
+        PACE,
+    );
+    assert!(
+        matches!(
+            sent,
+            Err(Unsent {
+                why: Why::ShortcutsStay(_),
+                ..
+            })
+        ),
+        "{sent:?}"
+    );
+    assert!(!script.calls().iter().any(|call| matches!(call, Press(..))));
+    assert_eq!(script.calls().last(), Some(&PutBack));
+}
+
+/// What steps aside for DanyWhere's modifiers alone: a shortcut on
+/// modifiers only, each of which is among them.
+#[test]
+fn a_shortcut_on_modifiers_alone_is_set_off_by_ours_where_each_is_among_them() {
+    use crate::key_combo::Modifiers;
+    use crate::own_keys::set_off_by_modifiers;
+    let ctrl = Modifiers::CTRL_LEFT;
+    assert!(set_off_by_modifiers("ctrl", ctrl));
+    assert!(set_off_by_modifiers("ctrl_left", ctrl));
+    assert!(!set_off_by_modifiers("ctrl_right", ctrl));
+    assert!(!set_off_by_modifiers("ctrl+space", ctrl));
+    assert!(!set_off_by_modifiers("shift", ctrl));
+    assert!(!set_off_by_modifiers("ctrl+shift", ctrl));
+    assert!(set_off_by_modifiers("ctrl", ctrl | Modifiers::SHIFT_LEFT));
+    assert!(set_off_by_modifiers(
+        "ctrl+shift",
+        ctrl | Modifiers::SHIFT_LEFT
+    ));
+    assert!(!set_off_by_modifiers("ctrl", Modifiers::empty()));
+    assert!(!set_off_by_modifiers("not a key", ctrl));
+}
+
+/// The paste's and the typing's modifiers: the shortcuts on them alone
+/// step aside while `send` runs, [`Pace::settle`] is waited after it, and
+/// they come back, also where none could be taken off (the paste goes
+/// all the same then).
+#[test]
+fn shortcuts_on_modifiers_alone_step_aside_around_a_send() {
+    use crate::key_combo::Modifiers;
+    use crate::own_keys::with_modifiers_aside;
+    let script = Script::default();
+    let sent = with_modifiers_aside(
+        None,
+        &mut Aside(script.clone()),
+        Modifiers::CTRL_LEFT,
+        |time| script.note(Pause(time)),
+        || {
+            script.note(Press(AppendKey::Enter, false));
+            7
+        },
+    );
+    assert_eq!(sent, 7);
+    assert_eq!(
+        script.calls(),
+        [
+            TakeOffModifiers(Modifiers::CTRL_LEFT),
+            Press(AppendKey::Enter, false),
+            Pause(PACE.settle),
+            PutBack
+        ]
+    );
+
+    let script = Script {
+        take_off_fails: true,
+        ..Script::default()
+    };
+    with_modifiers_aside(
+        None,
+        &mut Aside(script.clone()),
+        Modifiers::CTRL_LEFT,
+        |time| script.note(Pause(time)),
+        || script.note(Press(AppendKey::Enter, false)),
+    );
+    assert_eq!(
+        script.calls(),
+        [
+            TakeOffModifiers(Modifiers::CTRL_LEFT),
+            Press(AppendKey::Enter, false),
+            PutBack
+        ]
+    );
 }

@@ -431,6 +431,15 @@ async getServerTextHands() : Promise<ServerHands | null> {
     return await TAURI_INVOKE("get_server_text_hands");
 },
 /**
+ * DanyWhere: whether handing on to the profile's provider, chosen on the
+ * server in use over an encrypted connection, is off since the server's
+ * address has none (`danywhere_core::server_post_process_choice::forward_held_back`),
+ * for the page Server's group to say why.
+ */
+async getForwardHeldBack() : Promise<boolean> {
+    return await TAURI_INVOKE("get_forward_held_back");
+},
+/**
  * DanyWhere: the way of the check of the word lists' names for a
  * dictation in `scope` (`None`: the profile a dictation started now gets)
  * as it would start now, where it goes through the server in use
@@ -2235,7 +2244,8 @@ async setModelUnloadTimeout(timeout: ModelUnloadTimeout) : Promise<void> {
     await TAURI_INVOKE("set_model_unload_timeout", { timeout });
 },
 /**
- * The language transcription on `model_id` will use, for the picker.
+ * The language transcription on `model_id` will use, for the picker: the
+ * transcription's own answer, which a dictation's run follows.
  */
 async getLanguageStatus(modelId: string) : Promise<LanguageStatus> {
     return await TAURI_INVOKE("get_language_status", { modelId });
@@ -3414,7 +3424,13 @@ export type AutoUnavailableReason =
 /**
  * None of their languages fit the model.
  */
-{ kind: "no_match" }
+{ kind: "no_match" } | 
+/**
+ * DanyWhere: the model finds the language itself, but the server that
+ * runs it wants it told (`ModelLanguages::needs_language`): it gets
+ * their one language that fits it.
+ */
+{ kind: "server_tells_language" }
 /**
  * An app that can tell its window title by Apple event.
  */
@@ -3525,7 +3541,13 @@ export type CheckAsks =
 /**
  * Nobody is set up who may be asked.
  */
-{ kind: "missing" }
+{ kind: "missing" } | 
+/**
+ * The server `name` can't take the check (an older build), and the
+ * person keeps the text where it can't: the profile's provider
+ * `provider_id`, ready, would be asked once they allow the way back.
+ */
+{ kind: "server_cant_check"; name: string; provider_id: string }
 /**
  * The tray's "Check for Updates": the main window checks now
  * (`UpdateChecker.tsx`).
@@ -6805,8 +6827,11 @@ export type SentTo =
 { kind: "server"; name: string }
 /**
  * The person's choice of `server_post_processing` on one server: the
- * server by its kind and its address, written the same however it was
- * typed, and the value chosen there.
+ * server by its kind and its host ([`server_key`]: what the connection
+ * reaches, however the address was typed, without a port, a user, a
+ * password, a path or a query, and without a scheme but for handing on
+ * chosen without encryption, `ws://host` or `http://host`), and the value
+ * chosen there.
  */
 export type ServerChoice = { kind: ServerKind; address: string; value: ServerPostProcessing }
 /**

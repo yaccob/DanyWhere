@@ -691,7 +691,8 @@
           "title": "Tự động đã tắt",
           "oneLanguage": "Chỉ một trong các ngôn ngữ của bạn hoạt động với mô hình này",
           "undetectable": "Không khả dụng với {{languages}}",
-          "noMatch": "Không ngôn ngữ nào của bạn hoạt động với mô hình này"
+          "noMatch": "Không ngôn ngữ nào của bạn hoạt động với mô hình này",
+          "serverTellsLanguage": "Máy chủ cho mô hình này biết ngôn ngữ của bạn: tự nó hay nhầm ngôn ngữ"
         },
         "detectorMissingTitle": "Tự động cần tải xuống riêng",
         "detectorMissing": "Mô hình này không nhận biết được bạn đang nói ngôn ngữ nào. Tự động cần một trình nhận diện ngôn ngữ nhỏ để xác định",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Bản đọc chính tả được gửi đến máy chủ; không nhà cung cấp nào khác nhận được.",
         "forwardNote": "Bản đọc chính tả và khóa API của hồ sơ được gửi đến máy chủ, rồi máy chủ hỏi nhà cung cấp.",
+        "forwardHeldBack": "Việc chuyển tiếp đến nhà cung cấp được đặt trong hồ sơ đang tắt: nó được chọn qua một kết nối mã hóa, còn địa chỉ của máy chủ giờ không mã hóa, nên khóa API của hồ sơ sẽ bị gửi đi không mã hóa. Hãy chọn lại để vẫn chuyển tiếp, hoặc cho máy chủ một địa chỉ mã hóa (wss:// hoặc https://), và nó sẽ trở lại.",
         "forwardsTo": "Bản đọc chính tả và khóa API của hồ sơ được gửi tới máy chủ, máy chủ chuyển bản đọc chính tả tới {{recipient}}.",
         "notHandedOn": "Máy chủ không chuyển tiếp gì: máy tính này tự hỏi {{recipient}}.",
         "fallbackTo": "Nếu máy chủ không hậu xử lý, máy tính này gửi bản đọc chính tả tới {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến mô hình ngôn ngữ của máy chủ DanyWhere.",
         "llmCheckDescriptionServerForward": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến {{server}}, máy chủ này chuyển nó tiếp cho {{provider}} cùng khóa API của hồ sơ.",
         "llmCheckNeedsModel": "Cần một nhà cung cấp xử lý sau có mô hình, hoặc một máy chủ có mô hình ngôn ngữ viết các lần đọc chính tả của bạn.",
+        "llmCheckServerTooOld": "Hiện chưa được: {{server}} chạy phiên bản cũ không kiểm tra được tên, và khi máy chủ không xử lý sau bạn giữ văn bản như đã đọc. Hãy cập nhật máy chủ, hoặc trên trang {{page}} đặt “{{fallback}}” thành “{{choice}}”: khi đó {{provider}} sẽ kiểm tra chúng.",
         "llmCheckNever": "Không dùng được khi xử lý sau đang đặt là “{{mode}}”: lúc đó không có gì được gửi đến nhà cung cấp.",
         "llmCheckNotWith": "Không dùng được với {{provider}}: cần một nhà cung cấp xử lý sau khác có mô hình.",
         "setUpPostProcessing": "Thiết lập xử lý sau",

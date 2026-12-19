@@ -691,7 +691,8 @@
           "title": "»Samodejno« je onemogočeno",
           "oneLanguage": "S tem modelom deluje samo eden od vaših jezikov",
           "undetectable": "Ni na voljo za: {{languages}}",
-          "noMatch": "Noben od vaših jezikov ne deluje s tem modelom"
+          "noMatch": "Noben od vaših jezikov ne deluje s tem modelom",
+          "serverTellsLanguage": "Strežnik temu modelu pove vaš jezik: sam zamenjuje jezike"
         },
         "detectorMissingTitle": "Za »Samodejno« je potreben ločen prenos",
         "detectorMissing": "Ta model ne zna ugotoviti, v katerem jeziku govorite. Za »Samodejno« je potreben majhen zaznavalnik jezika, ki to ugotovi",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
         "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
+        "forwardHeldBack": "Posredovanje ponudniku, nastavljenemu v profilu, je izklopljeno: izbrano je bilo prek šifrirane povezave, naslov strežnika pa zdaj ni šifriran, zato bi ključ API profila odšel nešifriran. Izberite ga znova, če želite vseeno posredovati, ali strežniku dajte šifriran naslov (wss:// ali https://) in se vrne.",
         "forwardsTo": "Narek in ključ API profila gresta na strežnik, ki narek posreduje k: {{recipient}}.",
         "notHandedOn": "Strežnik ničesar ne posreduje: ta računalnik sam vpraša {{recipient}}.",
         "fallbackTo": "Če strežnik ne opravi naknadne obdelave, ta računalnik pošlje narek k: {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika DanyWhere.",
         "llmCheckDescriptionServerForward": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje strežniku {{server}}, ki ga s ključem API profila preda ponudniku {{provider}}.",
         "llmCheckNeedsModel": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom ali strežnik z jezikovnim modelom, ki zapisuje vaše nareke.",
+        "llmCheckServerTooOld": "Zdaj ne: {{server}} teče v starejši različici, ki ne zna preverjati imen, in kjer strežnik ne opravi naknadne obdelave, obdržite besedilo, kot je bilo narekovano. Posodobite strežnik ali na strani {{page}} nastavite »{{fallback}}« na »{{choice}}«: potem jih preveri {{provider}}.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
         "llmCheckNotWith": "Ni na voljo s ponudnikom {{provider}}: potrebuje drugega ponudnika za naknadno obdelavo z izbranim modelom.",
         "setUpPostProcessing": "Nastavi naknadno obdelavo",

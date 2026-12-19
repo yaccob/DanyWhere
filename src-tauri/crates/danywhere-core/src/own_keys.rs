@@ -90,18 +90,37 @@
 //! shortcut on them hears them as the person's: the Ctrl of a Ctrl+Enter
 //! would start a recording on Ctrl alone, and its release end a hold the
 //! person began for the next dictation. Tauri's shortcuts need a key
-//! besides their modifiers and never hear ours alone. So while such a key
-//! is out ([`OwnKeys::sending_heard`]), or the paste's keys
-//! ([`OwnKeys::modifiers_going`]), until [`RETURN_WITHIN`] after it, a
-//! press of a shortcut that needs one of its modifiers is DanyWhere's, and
-//! so is its release; the release of any other shortcut with a modifier is
-//! held back until the person's keyboard no longer holds it, since
-//! handy-keys forgets a shortcut it reported released and reports nothing
-//! when the person really lets go ([`OwnKeys::heard_then`], [`held_back`]).
-//! Where the keyboard can't be read, the hold ends once the keys are out:
-//! a hold the person still holds ends early rather than a recording going
-//! on that they believe over. The shortcut on the key itself follows the
-//! ledger as above.
+//! besides their modifiers and never hear ours alone. So the shortcuts on
+//! those modifiers alone step aside for the moment of the key, the paste
+//! and a typed text ([`StepAside::take_off_modifiers`],
+//! [`with_modifiers_aside`], [`set_off_by_modifiers`]): handy-keys would
+//! otherwise also keep the modifier from the application (dotool's Ctrl+V
+//! would arrive as "v"). Not one the person holds, nor any where the
+//! keyboard can't be read ([`ModifiersAside::takes_off`]): handy-keys
+//! would never report its release once it came back. A press of the
+//! person's that comes between the keyboard's reading and the taking off
+//! gets its release from the ledger once the keyboard lets go
+//! ([`OwnKeys::stepped_aside`]). And while the way that hears them sends them
+//! ([`OwnKeys::key_modifiers_going`], [`OwnKeys::modifiers_going`]: never
+//! wtype, xdotool or Enigo, which handy-keys doesn't hear, even where
+//! dotool is further down the list), until [`RETURN_WITHIN`] after it, a
+//! press of a shortcut that needs one of them is DanyWhere's where the
+//! person's keyboard doesn't hold the combination ([`Keyboards`], read at
+//! the press), and so is its release; where the keyboard holds it the
+//! press is the person's, so an end shortcut pressed while the paste's
+//! Ctrl is out ends the recording; where it can't be read, the press is
+//! the person's unless our modifiers alone set it off (the paste's Ctrl
+//! starts no recording on Ctrl alone). The release of any
+//! other shortcut with a modifier goes on at once, at its own time, where
+//! the keyboard no longer holds it, and is held back otherwise until the
+//! person's keyboard no longer holds it, since handy-keys forgets a
+//! shortcut it reported released and reports nothing when the person
+//! really lets go ([`OwnKeys::heard_then`], [`held_back`]). A combination
+//! counts as held where its own keys are down, whatever else is
+//! ([`HeldKeys::hold`]). Where the keyboard can't be read, the hold ends
+//! once the keys are out: a hold the person still holds ends early rather
+//! than a recording going on that they believe over. The shortcut on the
+//! key itself follows the ledger as above.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -119,8 +138,8 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
-    MODIFIER_POLL,
+    with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside, Pace, ShortcutsOnKey,
+    StayPut, StepAside, Unsent, Why, MODIFIER_POLL,
 };
 pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};
@@ -218,8 +237,16 @@ struct Ledger {
     /// The releases of the person's shortcuts our modifiers hid, until
     /// the person let go ([`held_back`]).
     held_back: Vec<held_back::HeldBack>,
+    /// The person's presses not released yet, each combination as its
+    /// backend names it with what hands its release on, should its
+    /// shortcut step aside before the release comes
+    /// ([`OwnKeys::stepped_aside`]).
+    persons_down: Vec<(String, Hotkey, Release)>,
     /// The person's keyboards, read for those releases.
     keyboards: Option<Arc<dyn Keyboards>>,
+    /// Whether the keyboards were read since they were last let go of:
+    /// what the reads keep open may close once nothing waits.
+    keyboards_read: bool,
     /// Whether a thread looks after the releases held back.
     watching: bool,
     /// Tests hand on the releases held back themselves.
@@ -296,7 +323,20 @@ impl Ledger {
         });
         if !ours.is_empty() && !on_a_key_out {
             match edge {
-                Edge::Down | Edge::Held if bound.modifiers.intersects(ours) => {
+                // The person's where their keyboard holds the whole
+                // combination, and where it can't be read: in doubt a
+                // press that may end a recording goes on.
+                Edge::Down | Edge::Held
+                    if bound.modifiers.intersects(ours)
+                        && match held {
+                            Some(held) => !held.hold(&bound),
+                            // Unread: a press ours set off by themselves
+                            // (a shortcut on Ctrl alone hearing the paste's
+                            // Ctrl) starts nothing; any other may be the
+                            // person's, and in doubt goes on.
+                            None => set_off_by(&bound, ours),
+                        } =>
+                {
                     if edge == Edge::Down {
                         self.down.push((bound, at));
                     }
@@ -306,6 +346,11 @@ impl Ledger {
                     if let Some(index) = self.down.iter().position(|(down, _)| *down == bound) {
                         self.down.remove(index);
                         return (Heard::Own, false);
+                    }
+                    // Let go of already: it goes on at once, at its own
+                    // time.
+                    if held.is_some_and(|held| !held.hold(&bound)) {
+                        return (Heard::Persons, false);
                     }
                     let watch = self.hold_back(bound, release);
                     return (Heard::Own, watch);
@@ -384,9 +429,11 @@ impl OwnKeys {
     }
 
     /// DanyWhere is about to send `key`, which a shortcut may take, by a
-    /// way on which the shortcuts hear its modifiers as the person's
-    /// ([`Reach::modifiers_heard`]): they count as DanyWhere's while it is
-    /// out ([`OwnKeys::modifiers_going`]).
+    /// way known to be one on which the shortcuts hear its modifiers as
+    /// the person's ([`Reach::modifiers_heard`]): [`OwnKeys::sending`] and
+    /// [`OwnKeys::key_modifiers_going`] in one. [`OwnKeys::send`] notes
+    /// the modifiers by the way that sends them instead, since that is
+    /// known only once the ways before it failed.
     pub fn sending_heard(&self, key: AppendKey) -> Outgoing {
         self.outgoing(key, true)
     }
@@ -428,6 +475,25 @@ impl OwnKeys {
         }
     }
 
+    /// DanyWhere's `key` goes out by a way on which the shortcuts hear its
+    /// modifiers alone (dotool or ydotool under handy-keys on Linux,
+    /// [`Reach::modifiers_heard`]): until [`RETURN_WITHIN`] after the
+    /// returned [`Outgoing`] went out, they count as DanyWhere's
+    /// ([`OwnKeys::heard`]), for every shortcut but the one on `key`
+    /// itself. Noted by the way that sends them, while it does, so a way
+    /// the shortcuts never hear (wtype, xdotool) notes nothing.
+    pub fn key_modifiers_going(&self, key: AppendKey) -> Outgoing {
+        let mut ledger = self.ledger();
+        ledger.next += 1;
+        let id = ledger.next;
+        push_modifiers(&mut ledger, id, combination_of(key).modifiers, Some(key));
+        Outgoing {
+            keys: self.clone(),
+            id,
+            settled: false,
+        }
+    }
+
     /// What `edge` of a shortcut with `combination` (as its backend names
     /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
     /// was taken from the application and is dropped. A release held back
@@ -440,23 +506,29 @@ impl OwnKeys {
     /// person's that DanyWhere's modifiers hid, once the person let go.
     ///
     /// While modifiers of DanyWhere's are out by a way the shortcuts hear
-    /// ([`OwnKeys::sending_heard`], [`OwnKeys::modifiers_going`]), they
-    /// count as DanyWhere's for every shortcut but the one on the key
+    /// ([`OwnKeys::key_modifiers_going`], [`OwnKeys::modifiers_going`]),
+    /// they count as DanyWhere's for every shortcut but the one on the key
     /// itself, which the rest of the ledger answers: a press or a held-down
     /// report of a shortcut that needs one of them (a start shortcut on
-    /// Ctrl alone hearing the Ctrl of a Ctrl+Enter) is dropped, and so is
-    /// its release, whenever it comes. A press of the person's in that
-    /// moment counts as DanyWhere's. The release of any other shortcut
-    /// with a modifier is held back ([`held_back`]): pressing or releasing
-    /// ours changes what handy-keys' one state of the modifiers matches (a
-    /// hold the person began on Ctrl for the next dictation, whose Ctrl it
-    /// sees go up with ours). It is handed on with `release` once the
-    /// person's keyboard no longer holds the combination, or, where it
-    /// can't be read, once our modifiers are out and [`RETURN_WITHIN`]
-    /// over; until then it counts as DanyWhere's. A press of the same
+    /// Ctrl alone hearing the Ctrl of a Ctrl+Enter) is dropped where the
+    /// person's keyboard doesn't hold its combination ([`HeldKeys::hold`],
+    /// read at the press), and so is its release, whenever it comes; where
+    /// the keyboard holds it it is the person's, and where it can't be
+    /// read, unless ours set it off by themselves. The
+    /// release of any other shortcut with a modifier is the person's at
+    /// once where their keyboard no longer holds it, and held back
+    /// otherwise ([`held_back`]): pressing or releasing ours changes what
+    /// handy-keys' one state of the modifiers matches (a hold the person
+    /// began on Ctrl for the next dictation, whose Ctrl it sees go up with
+    /// ours). It is handed on with `release` once the person's keyboard no
+    /// longer holds the combination, or, where it can't be read, once our
+    /// modifiers are out and [`RETURN_WITHIN`] over; until then it counts
+    /// as DanyWhere's. A press of the same
     /// shortcut meanwhile hands it on first, unless the keyboard still
     /// holds the combination: then handy-keys matched the person's hold
-    /// again, and the press goes nowhere.
+    /// again, and the press goes nowhere. A press of the person's keeps
+    /// `release` until its own release comes, for the moment its shortcut
+    /// steps aside before that ([`OwnKeys::stepped_aside`]).
     pub fn heard_then(
         &self,
         combination: &str,
@@ -477,20 +549,46 @@ impl OwnKeys {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return Heard::Persons;
         };
-        let pressed_after_held_back = edge == Edge::Down
-            && self
-                .ledger()
-                .held_back
-                .iter()
-                .any(|back| back.combination == bound);
-        let held = pressed_after_held_back.then(|| self.keys_held()).flatten();
+        // The person's keyboards are read only where the answer counts:
+        // while modifiers of ours are out, for a combination with a
+        // modifier, and for a press after a release held back.
+        let read = {
+            let mut ledger = self.ledger();
+            ledger.forget_before(at);
+            let pressed_after_held_back = edge == Edge::Down
+                && ledger
+                    .held_back
+                    .iter()
+                    .any(|back| back.combination == bound);
+            pressed_after_held_back
+                || !ledger.modifiers_out.is_empty() && !bound.modifiers.is_empty()
+        };
+        let held = read.then(|| self.keys_held()).flatten();
         let mut due = Vec::new();
+        // A press's release hand-on is kept beside it, a release's goes
+        // to the rule.
+        let (release, kept) = match edge {
+            Edge::Down => (None, release),
+            Edge::Up | Edge::Held => (release, None),
+        };
         let (heard, watch) = {
             let mut ledger = self.ledger();
-            ledger.hear(bound, edge, at, release, held.as_ref(), &mut due)
+            if edge == Edge::Up {
+                ledger.persons_down.retain(|(_, down, _)| *down != bound);
+            }
+            let (heard, watch) = ledger.hear(bound, edge, at, release, held.as_ref(), &mut due);
+            if let (Edge::Down, Heard::Persons, Some(kept)) = (edge, heard, kept) {
+                ledger.persons_down.retain(|(_, down, _)| *down != bound);
+                ledger
+                    .persons_down
+                    .push((combination.to_string(), bound, kept));
+            }
+            (heard, watch)
         };
         if watch {
             self.watch();
+        } else {
+            self.let_go_of_keyboards_if_idle();
         }
         // Before the press that follows: the person let go first.
         for release in due {
@@ -625,6 +723,27 @@ fn push_modifiers(ledger: &mut Ledger, id: u64, modifiers: Modifiers, key: Optio
             went_out: None,
         });
     }
+}
+
+/// Whether a shortcut on `combination` is set off by DanyWhere's
+/// `modifiers` alone, where the shortcuts hear them
+/// ([`Reach::modifiers_heard`]).
+/// handy-keys reports such a shortcut as pressed once the one state of
+/// the modifiers it keeps for every keyboard matches it: on its way there
+/// our modifiers alone match every shortcut made of some of them (Ctrl,
+/// then Ctrl+Shift for a Ctrl+Shift+V).
+pub fn set_off_by_modifiers(combination: &str, modifiers: Modifiers) -> bool {
+    combination
+        .parse::<Hotkey>()
+        .is_ok_and(|bound| set_off_by(&bound, modifiers))
+}
+
+/// [`set_off_by_modifiers`] for a combination read already.
+fn set_off_by(bound: &Hotkey, modifiers: Modifiers) -> bool {
+    bound.key.is_none()
+        && !bound.modifiers.is_empty()
+        && !modifiers.is_empty()
+        && bound.modifiers.all_in(modifiers)
 }
 
 /// Whether a shortcut on `combination` hears DanyWhere's `key`.

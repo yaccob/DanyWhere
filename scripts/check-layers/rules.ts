@@ -324,6 +324,7 @@ export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
   "src-tauri/src/shortcut/lifecycle.rs": "wiring",
   "src-tauri/src/shortcut/mod.rs": "wiring",
   "src-tauri/src/shortcut/profile_sync.rs": "adapter",
+  "src-tauri/src/shortcut/profile_sync/step_aside.rs": "adapter",
   "src-tauri/src/shortcut/tauri_impl.rs": "adapter",
   "src-tauri/src/shortcut/typed_keys.rs": "adapter",
   "src-tauri/src/shortcut/work.rs": "wiring",

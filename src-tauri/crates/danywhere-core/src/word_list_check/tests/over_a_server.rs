@@ -762,8 +762,22 @@ fn a_danywhere_server_that_doesnt_say_it_checks_names_is_not_asked() {
         settings.server_post_processing_fallback,
         ServerFallback::KeepText
     );
-    assert_eq!(whom(&settings, &older), Whom::Missing);
-    assert_eq!(CheckAsks::of(&settings, &older), CheckAsks::Missing);
+    // Nobody is asked, and the page says why and what helps: the server
+    // is too old, while a provider of the person's own is ready beside it.
+    assert_eq!(
+        whom(&settings, &older),
+        Whom::ServerCantCheck {
+            name: "Office".to_string()
+        }
+    );
+    assert_eq!(asker(&settings, false, &older), None);
+    assert_eq!(
+        CheckAsks::of(&settings, &older),
+        CheckAsks::ServerCantCheck {
+            name: "Office".to_string(),
+            provider_id: settings.post_process_provider_id.clone(),
+        }
+    );
     let mut way_back = settings.clone();
     way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
     assert_eq!(asker(&way_back, false, &older), Some(Asker::Provider));
@@ -776,6 +790,10 @@ fn a_danywhere_server_that_doesnt_say_it_checks_names_is_not_asked() {
     let mut without_provider = way_back.clone();
     without_provider.post_process_api_keys.clear();
     assert_eq!(whom(&without_provider, &older), Whom::Missing);
+    // Without a provider ready, allowing the way back alone wouldn't help.
+    let mut neither = settings.clone();
+    neither.post_process_api_keys.clear();
+    assert_eq!(whom(&neither, &older), Whom::Missing);
     // A model the app filled in by itself, for a dictation written here:
     // the server was never to have it, and the provider is asked.
     let mut filled_in = settings.clone();

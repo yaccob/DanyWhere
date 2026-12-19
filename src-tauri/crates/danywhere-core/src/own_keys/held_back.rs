@@ -9,7 +9,10 @@
 //! dictation, and their own release later reports nothing. Such a release
 //! is held back, and the keyboards themselves say when the person let go:
 //! the kernel's key state of each device ([`Keyboards`]), which our keys
-//! don't change. Where that can't be read, the hold ends once our keys are
+//! don't change, read at the release (one the keyboard no longer holds
+//! goes on at once, at its own time) and then every [`LOOK_EVERY`] with
+//! the devices kept open, until nothing waits any more
+//! ([`Keyboards::let_go`]). Where that can't be read, the hold ends once our keys are
 //! out and [`RETURN_WITHIN`](super::RETURN_WITHIN) over: of the two errors
 //! (a hold that ends early, a recording that goes on after the person let
 //! go), the one that ends it.
@@ -44,10 +47,13 @@ impl Default for HeldKeys {
 }
 
 impl HeldKeys {
-    /// Whether these keys hold `combination` down, as handy-keys matches
-    /// it (`Modifiers::matches`): its modifiers and no other, and its key.
+    /// Whether these keys hold `combination` down: its modifiers
+    /// (`Modifiers::all_in`) and its key, whatever else is down. A remapper
+    /// such as keyd is read with the keyboard it reads (the real Alt
+    /// beside the virtual Ctrl it made of it), and an extra Shift is no
+    /// release of the person's.
     pub fn hold(&self, combination: &Hotkey) -> bool {
-        combination.modifiers.matches(self.modifiers)
+        combination.modifiers.all_in(self.modifiers)
             && combination.key.is_none_or(|key| self.keys.contains(&key))
     }
 }
@@ -58,6 +64,9 @@ impl HeldKeys {
 pub trait Keyboards: Send + Sync {
     /// The keys held now; `None` where they can't be read.
     fn held(&self) -> Option<HeldKeys>;
+    /// Nothing waits for the keyboards any more: whatever was kept open
+    /// for the reads may close.
+    fn let_go(&self) {}
 }
 
 /// A release held back while DanyWhere's modifiers were out.
@@ -78,8 +87,63 @@ impl OwnKeys {
 
     /// The keys held now, where the keyboards can be read.
     pub(super) fn keys_held(&self) -> Option<HeldKeys> {
-        let keyboards = self.ledger().keyboards.clone();
+        let keyboards = {
+            let mut ledger = self.ledger();
+            ledger.keyboards_read |= ledger.keyboards.is_some();
+            ledger.keyboards.clone()
+        };
         keyboards.and_then(|keyboards| keyboards.held())
+    }
+
+    /// Lets go of what the reads keep open ([`Keyboards::let_go`]) once
+    /// nothing waits for the keyboards: no release held back, no modifier
+    /// of ours out. Until then they stay open between the looks.
+    pub(super) fn let_go_of_keyboards_if_idle(&self) {
+        let keyboards = {
+            let mut ledger = self.ledger();
+            let idle = ledger.keyboards_read
+                && ledger.held_back.is_empty()
+                && ledger.modifiers_out.is_empty();
+            if !idle {
+                return;
+            }
+            ledger.keyboards_read = false;
+            ledger.keyboards.clone()
+        };
+        if let Some(keyboards) = keyboards {
+            keyboards.let_go();
+        }
+    }
+
+    /// The shortcuts `taken_off` names (by their combination, as their
+    /// backend names it) stepped aside for modifiers of ours: handy-keys
+    /// registers each again under a new id and never reports the release
+    /// of a press it reported before, so the person's press of one that
+    /// isn't released yet would leave its recording running. Such a
+    /// release is held back as one our modifiers hid, and handed on once
+    /// the person's keyboard no longer holds the combination (where it
+    /// can't be read, once our modifiers are out). The person's keyboard
+    /// was read before, but a press may come between that read and the
+    /// shortcut's taking off.
+    pub fn stepped_aside(&self, taken_off: impl Fn(&str) -> bool) {
+        let watch = {
+            let mut ledger = self.ledger();
+            let (lost, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut ledger.persons_down)
+                .into_iter()
+                .partition(|(combination, _, _)| taken_off(combination));
+            ledger.persons_down = kept;
+            let mut watch = false;
+            for (_, bound, release) in lost {
+                log::debug!(
+                    "A press held through its shortcut's stepping aside; its release waits"
+                );
+                watch |= ledger.hold_back(bound, Some(release));
+            }
+            watch
+        };
+        if watch {
+            self.watch();
+        }
     }
 
     /// The releases held back that are due at `at`, taken off the ledger:
@@ -100,6 +164,8 @@ impl OwnKeys {
                 None => !ours_out,
             });
         ledger.held_back = kept;
+        drop(ledger);
+        self.let_go_of_keyboards_if_idle();
         due.into_iter().filter_map(|back| back.release).collect()
     }
 

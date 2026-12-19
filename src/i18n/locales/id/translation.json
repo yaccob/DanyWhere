@@ -691,7 +691,8 @@
           "title": "Otomatis dinonaktifkan",
           "oneLanguage": "Hanya satu bahasa Anda yang berfungsi dengan model ini",
           "undetectable": "Tidak tersedia untuk {{languages}}",
-          "noMatch": "Tidak ada bahasa Anda yang berfungsi dengan model ini"
+          "noMatch": "Tidak ada bahasa Anda yang berfungsi dengan model ini",
+          "serverTellsLanguage": "Server memberi tahu model ini bahasa Anda: sendiri ia salah mengenali bahasa"
         },
         "detectorMissingTitle": "Otomatis memerlukan unduhan terpisah",
         "detectorMissing": "Model ini tidak dapat mengenali bahasa yang Anda ucapkan. Otomatis memerlukan pendeteksi bahasa kecil untuk mengenalinya",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
         "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
+        "forwardHeldBack": "Penerusan ke penyedia yang diatur di profil dimatikan: penerusan dipilih melalui koneksi terenkripsi, dan alamat server kini tidak terenkripsi, sehingga kunci API profil akan terkirim tanpa enkripsi. Pilih lagi untuk tetap meneruskan, atau beri server alamat terenkripsi (wss:// atau https://), maka penerusan kembali.",
         "forwardsTo": "Dikte dan kunci API profil dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
         "notHandedOn": "Server tidak meneruskan apa pun: komputer ini menanyai {{recipient}} sendiri.",
         "fallbackTo": "Jika server tidak melakukan pascapemrosesan, komputer ini mengirim dikte ke {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke model bahasa server DanyWhere.",
         "llmCheckDescriptionServerForward": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke {{server}}, yang meneruskannya ke {{provider}} dengan kunci API profil.",
         "llmCheckNeedsModel": "Memerlukan penyedia pascaproses dengan model, atau server dengan model bahasa yang menuliskan dikte Anda.",
+        "llmCheckServerTooOld": "Tidak sekarang: {{server}} menjalankan versi lama yang tidak dapat memeriksa nama, dan saat server tidak melakukan pascaproses Anda menyimpan teks seperti yang didiktekan. Perbarui server, atau di halaman {{page}} atur “{{fallback}}” ke “{{choice}}”: maka {{provider}} memeriksanya.",
         "llmCheckNever": "Tidak selama pascaproses diatur ke “{{mode}}”: saat itu tidak ada yang dikirim ke penyedia.",
         "llmCheckNotWith": "Tidak dengan {{provider}}: memerlukan penyedia pascaproses lain dengan model.",
         "setUpPostProcessing": "Siapkan pascaproses",

@@ -691,7 +691,8 @@
           "title": "Automaticky je vypnuto",
           "oneLanguage": "S tímto modelem funguje jen jeden z vašich jazyků",
           "undetectable": "Není k dispozici pro {{languages}}",
-          "noMatch": "Žádný z vašich jazyků s tímto modelem nefunguje"
+          "noMatch": "Žádný z vašich jazyků s tímto modelem nefunguje",
+          "serverTellsLanguage": "Server tomuto modelu sděluje váš jazyk: sám jazyky zaměňuje"
         },
         "detectorMissingTitle": "Automaticky vyžaduje samostatné stažení",
         "detectorMissing": "Tento model nepozná, jakým jazykem mluvíte. Režim Automaticky potřebuje malý detektor jazyka, který to zjistí",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
         "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
+        "forwardHeldBack": "Předávání poskytovateli nastavenému v profilu je vypnuté: bylo zvoleno přes šifrované připojení a adresa serveru je nyní nešifrovaná, takže klíč API profilu by odešel nešifrovaně. Zvolte je znovu, chcete-li přesto předávat, nebo dejte serveru šifrovanou adresu (wss:// nebo https://) a vrátí se.",
         "forwardsTo": "Diktát a klíč API profilu jdou na server, který diktát předá k: {{recipient}}.",
         "notHandedOn": "Server nic nepředává: tento počítač se ptá {{recipient}} sám.",
         "fallbackTo": "Pokud server diktát nezpracuje, pošle ho tento počítač k: {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k jazykovému modelu serveru DanyWhere.",
         "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem profilu předá poskytovateli {{provider}}.",
         "llmCheckNeedsModel": "Vyžaduje poskytovatele následného zpracování s modelem, nebo server s jazykovým modelem, který přepisuje vaše diktáty.",
+        "llmCheckServerTooOld": "Teď ne: {{server}} běží ve starší verzi, která neumí kontrolovat jména, a kde server nezpracuje text, ponecháváte text tak, jak byl nadiktován. Aktualizujte server, nebo na stránce {{page}} nastavte „{{fallback}}“ na „{{choice}}“: pak je zkontroluje {{provider}}.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",
         "llmCheckNotWith": "Ne s {{provider}}: vyžaduje jiného poskytovatele následného zpracování s modelem.",
         "setUpPostProcessing": "Nastavit následné zpracování",

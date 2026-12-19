@@ -691,7 +691,8 @@
           "title": "自动已停用",
           "oneLanguage": "你的语言中只有一种适用于此模型",
           "undetectable": "不支持{{languages}}",
-          "noMatch": "你的语言都不适用于此模型"
+          "noMatch": "你的语言都不适用于此模型",
+          "serverTellsLanguage": "服务器会告诉此模型你的语言：它自己会把语言弄混"
         },
         "detectorMissingTitle": "自动模式需要单独下载",
         "detectorMissing": "此模型无法分辨你说的是哪种语言。自动模式需要一个小型语言检测器来判断",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
         "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "forwardHeldBack": "转交给配置文件中设置的提供商已关闭：它是通过加密连接选择的，而服务器地址现在未加密，配置文件的 API 密钥会以明文发出。若仍要转交，请重新选择；或为服务器设置加密地址（wss:// 或 https://），它就会恢复。",
         "forwardsTo": "听写和配置文件的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
         "notHandedOn": "服务器不转交任何内容：这台电脑直接询问 {{recipient}}。",
         "fallbackTo": "如果服务器未进行后处理，这台电脑会将听写发送到 {{recipient}}。",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 DanyWhere 服务器的语言模型。",
         "llmCheckDescriptionServerForward": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同配置文件的 API 密钥转交给 {{provider}}。",
         "llmCheckNeedsModel": "需要一个已设置模型的后处理提供商，或一台带语言模型、为你转写听写的服务器。",
+        "llmCheckServerTooOld": "暂不可用：{{server}} 运行的是无法检查名称的旧版本，而服务器不做后处理时，你会保留听写原文。请更新服务器，或在“{{page}}”页面将“{{fallback}}”设为“{{choice}}”：之后由 {{provider}} 检查。",
         "llmCheckNever": "后处理设为“{{mode}}”时不可用：此时不会向任何提供商发送内容。",
         "llmCheckNotWith": "不适用于 {{provider}}：需要另一个已设置模型的后处理提供商。",
         "setUpPostProcessing": "设置后处理",

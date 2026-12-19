@@ -691,7 +691,8 @@
           "title": "Automatycznie jest wyłączone",
           "oneLanguage": "Z tym modelem działa tylko jeden z twoich języków",
           "undetectable": "Niedostępne dla {{languages}}",
-          "noMatch": "Żaden z twoich języków nie działa z tym modelem"
+          "noMatch": "Żaden z twoich języków nie działa z tym modelem",
+          "serverTellsLanguage": "Serwer podaje temu modelowi twój język: sam myli języki"
         },
         "detectorMissingTitle": "Tryb automatyczny wymaga osobnego pobrania",
         "detectorMissing": "Ten model nie rozpozna, w jakim języku mówisz. Tryb automatyczny potrzebuje małego detektora języka, żeby to ustalić",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
         "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
+        "forwardHeldBack": "Przekazywanie do dostawcy ustawionego w profilu jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc klucz API profilu zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
         "forwardsTo": "Dyktando i klucz API profilu trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
         "notHandedOn": "Serwer niczego nie przekazuje: ten komputer sam pyta {{recipient}}.",
         "fallbackTo": "Jeśli serwer nie przetworzy dyktanda, ten komputer wyśle je do: {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do modelu językowego serwera DanyWhere.",
         "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu na liście słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do {{provider}} z kluczem API profilu.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
+        "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je {{provider}}.",
         "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z {{provider}}: wymaga innego dostawcy postprocesu z modelem.",
         "setUpPostProcessing": "Skonfiguruj postproces",

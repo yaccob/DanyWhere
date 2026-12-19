@@ -635,12 +635,22 @@ pub(crate) fn ydotool_release_args(chord: Chord) -> Vec<String> {
         .collect()
 }
 
+/// Runs a typing tool that types through a uinput device (its way, and
+/// the run itself), for the text's modifiers (`clipboard::type_through`).
+pub(super) type Typed<'a> =
+    dyn FnMut(KeyWay, &mut dyn FnMut() -> Result<(), String>) -> Result<(), String> + 'a;
+
 /// Attempts to type text directly using Linux-native tools.
 /// Returns how the text went in if a native tool handled it (kwtype or
 /// another, for the keys after it), `Ok(None)` to fall back to enigo.
+///
+/// dotool and ydotool type through a uinput device, which handy-keys reads
+/// like a keyboard: they type inside `typed`, which says that their
+/// modifiers are DanyWhere's (`clipboard::type_through`).
 pub(super) fn try_direct_typing_linux(
     text: &str,
     preferred_tool: TypingTool,
+    typed: &mut Typed<'_>,
 ) -> Result<Option<TextWay>, String> {
     // If user specified a tool, try only that one
     if preferred_tool != TypingTool::Auto {
@@ -657,12 +667,12 @@ pub(super) fn try_direct_typing_linux(
             }
             TypingTool::Dotool if is_dotool_available() => {
                 info!("Using user-specified dotool");
-                type_text_via_dotool(text)?;
+                typed(KeyWay::Dotool, &mut || type_text_via_dotool(text))?;
                 Ok(Some(TextWay::Other))
             }
             TypingTool::Ydotool if is_ydotool_available() => {
                 info!("Using user-specified ydotool");
-                type_text_via_ydotool(text)?;
+                typed(KeyWay::Ydotool, &mut || type_text_via_ydotool(text))?;
                 Ok(Some(TextWay::Other))
             }
             TypingTool::Xdotool if is_xdotool_available() => {
@@ -696,12 +706,12 @@ pub(super) fn try_direct_typing_linux(
         }
         if is_dotool_available() {
             info!("Using dotool for direct text input");
-            type_text_via_dotool(text)?;
+            typed(KeyWay::Dotool, &mut || type_text_via_dotool(text))?;
             return Ok(Some(TextWay::Other));
         }
         if is_ydotool_available() {
             info!("Using ydotool for direct text input");
-            type_text_via_ydotool(text)?;
+            typed(KeyWay::Ydotool, &mut || type_text_via_ydotool(text))?;
             return Ok(Some(TextWay::Other));
         }
     } else {
@@ -713,7 +723,7 @@ pub(super) fn try_direct_typing_linux(
         }
         if is_ydotool_available() {
             info!("Using ydotool for direct text input");
-            type_text_via_ydotool(text)?;
+            typed(KeyWay::Ydotool, &mut || type_text_via_ydotool(text))?;
             return Ok(Some(TextWay::Other));
         }
     }

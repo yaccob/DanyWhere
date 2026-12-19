@@ -691,7 +691,8 @@
           "title": "Automático está desativado",
           "oneLanguage": "Apenas um dos seus idiomas funciona com este modelo",
           "undetectable": "Indisponível com {{languages}}",
-          "noMatch": "Nenhum dos seus idiomas funciona com este modelo"
+          "noMatch": "Nenhum dos seus idiomas funciona com este modelo",
+          "serverTellsLanguage": "O servidor indica a este modelo o seu idioma: sozinho, ele confunde idiomas"
         },
         "detectorMissingTitle": "Automático precisa de um download separado",
         "detectorMissing": "Este modelo não consegue identificar o idioma que você está falando. O Automático precisa de um pequeno detector de idioma para descobrir",
@@ -1209,6 +1210,7 @@
         },
         "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
         "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
+        "forwardHeldBack": "O reencaminhamento para o fornecedor definido no perfil está desativado: foi escolhido numa ligação encriptada e o endereço do servidor já não é encriptado, pelo que a chave API do perfil sairia sem encriptação. Escolha-o de novo para reencaminhar mesmo assim, ou dê ao servidor um endereço encriptado (wss:// ou https://) e ele volta.",
         "forwardsTo": "O ditado e a chave de API do perfil vão para o servidor, que repassa o ditado a {{recipient}}.",
         "notHandedOn": "O servidor não repassa nada: este computador consulta {{recipient}} diretamente.",
         "fallbackTo": "Se o servidor não fizer o pós-processamento, este computador envia o ditado para {{recipient}}.",
@@ -1358,6 +1360,7 @@
         "llmCheckDescriptionOwnServer": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o modelo de linguagem do servidor do DanyWhere.",
         "llmCheckDescriptionServerForward": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para {{server}}, que o passa a {{provider}} com a chave da API do perfil.",
         "llmCheckNeedsModel": "Precisa de um provedor de pós-processamento com um modelo, ou de um servidor com um modelo de linguagem que escreve seus ditados.",
+        "llmCheckServerTooOld": "Agora não: {{server}} roda uma versão antiga que não consegue verificar nomes, e quando o servidor não faz o pós-processamento você mantém o texto como ditado. Atualize o servidor, ou na página {{page}} defina “{{fallback}}” como “{{choice}}”: então {{provider}} os verifica.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",
         "llmCheckNotWith": "Não com {{provider}}: precisa de outro provedor de pós-processamento com um modelo.",
         "setUpPostProcessing": "Configurar o pós-processamento",
