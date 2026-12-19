@@ -389,23 +389,31 @@ fn a_delivery_that_hangs_holds_the_next_only_so_long() {
 
 // `paste_turn` says "the texts go in in the order their pastes began to
 // wait". Before a dictation's paste reaches the pastes' turn it waits for
-// the deliveries' turn, which is asked every 5 ms without an order: of two
-// dictations that wait behind a third, the one that began to wait 3 ms
-// later is not to deliver first.
+// the deliveries' turn: of two dictations that wait behind a third, the one
+// that began to wait later is not to deliver first. Each waiter starts only
+// once the one before it is in the queue, by the queue's own count, never
+// after a pause: a pause let a busy machine start the later one first.
 #[test]
 fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
     use std::sync::{mpsc, Arc};
+    fn queued(turn: &DeliveryTurn, count: usize) {
+        let until = Instant::now() + Duration::from_secs(10);
+        while turn.waiting() < count {
+            assert!(Instant::now() < until, "{count} deliveries never waited");
+            std::thread::yield_now();
+        }
+    }
     let mut later_first = 0;
-    for round in 0..60u32 {
+    for _ in 0..60u32 {
         let turn = Arc::new(DeliveryTurn::default());
-        let holds = Duration::from_millis(30) + Duration::from_micros(700) * (round % 10);
         let (taken, is_taken) = mpsc::channel();
+        let (release, released) = mpsc::channel::<()>();
         let holder = {
             let turn = Arc::clone(&turn);
             std::thread::spawn(move || {
                 turn.take(|| {
                     taken.send(()).unwrap();
-                    std::thread::sleep(holds);
+                    released.recv().unwrap();
                 })
             })
         };
@@ -413,16 +421,13 @@ fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
         let (took, order) = mpsc::channel();
         let waiter = |name: &'static str| {
             let (turn, took) = (Arc::clone(&turn), took.clone());
-            std::thread::spawn(move || {
-                turn.take(|| {
-                    took.send(name).unwrap();
-                    std::thread::sleep(Duration::from_millis(10));
-                })
-            })
+            std::thread::spawn(move || turn.take(|| took.send(name).unwrap()))
         };
         let first = waiter("first");
-        std::thread::sleep(Duration::from_millis(3));
+        queued(&turn, 1);
         let second = waiter("second");
+        queued(&turn, 2);
+        release.send(()).unwrap();
         holder.join().unwrap();
         first.join().unwrap();
         second.join().unwrap();
@@ -432,6 +437,6 @@ fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
     }
     assert_eq!(
         later_first, 0,
-        "of 60 times, the delivery that began to wait 3 ms later took the turn first"
+        "of 60 times, the delivery that began to wait later took the turn first"
     );
 }
