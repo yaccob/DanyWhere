@@ -125,8 +125,8 @@ pub enum FailureReason {
     /// downloaded, or deleted in Storage).
     LocalModelMissing,
     /// DanyWhere: the model on this computer had too little memory to load
-    /// or to answer: another program (a game, another model) holds the
-    /// graphics memory (`memory_shortage`).
+    /// or to answer: something holds the memory it needs, which isn't known
+    /// (`memory_shortage`).
     TooLittleMemory,
     /// DanyWhere: a DanyWhere server was to post-process and didn't: no
     /// session with it, a model it doesn't offer, a full queue, a job it
@@ -497,8 +497,8 @@ pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool
     if reason == FailureReason::Truncated || context_exceeded {
         return FailureReason::TooLongForLocalModel;
     }
-    // DanyWhere: another program holds the graphics memory; the helper's
-    // answer or its end while it loaded says so (`memory_shortage`).
+    // DanyWhere: the model had too little memory; the helper's answer or
+    // its end while it loaded says so (`memory_shortage`).
     if crate::memory_shortage::says_too_little_memory(error) {
         return FailureReason::TooLittleMemory;
     }
