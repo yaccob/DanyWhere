@@ -21,6 +21,7 @@ fn paragraph_before() -> EntryTextPieces {
         }],
         spoken_from_ms: 1000,
         last_text: false,
+        after: None,
     }
 }
 
@@ -292,6 +293,7 @@ fn piece_between() -> EntryTextPieces {
         }],
         spoken_from_ms: 1_000,
         last_text: false,
+        after: None,
     }
 }
 

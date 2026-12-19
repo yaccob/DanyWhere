@@ -2668,6 +2668,7 @@
       "enableFailed": "Potongan tidak diaktifkan",
       "contextTitle": "Konteks",
       "contextHint": "Model bahasa membacanya di samping dikte Anda, sampai Anda menghapusnya.",
+      "contextDisabledHint": "Potongan konteks yang dinonaktifkan tidak lagi ikut dengan dikte Anda, sampai Anda mengaktifkannya.",
       "listEmpty": "Tidak ada potongan.",
       "moveToText": "Pindahkan ke Teks",
       "moveToContext": "Pindahkan ke Konteks",

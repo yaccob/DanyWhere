@@ -237,8 +237,8 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 redact_text(&heard)
             );
             // DanyWhere: with nothing said before the key, the instruction
-            // alone works on the disabled text pieces again, where the rule
-            // says so (`context_collection::AFTER_USE`).
+            // alone works on the disabled text pieces again, where the
+            // exit's text rule says so (`context_collection::AfterUse::of`).
             let mut snapshot = snapshot;
             // Speech heard before the key that gave no word counts as
             // nothing said (`HeardBefore::said`).

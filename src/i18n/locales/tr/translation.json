@@ -2668,6 +2668,7 @@
       "enableFailed": "Parça etkinleştirilmedi",
       "contextTitle": "Bağlam",
       "contextHint": "Dil modeli onu siz kaldırana kadar diktelerinizin yanında okur.",
+      "contextDisabledHint": "Devre dışı bırakılan bağlam parçası, siz etkinleştirene kadar dikteleriniz ile birlikte gitmez.",
       "listEmpty": "Parça yok.",
       "moveToText": "Metne Taşı",
       "moveToContext": "Bağlama Taşı",

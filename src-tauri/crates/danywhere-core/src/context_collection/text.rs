@@ -174,9 +174,9 @@ pub enum PartKind {
     Spoken,
     /// A text piece, with the application it came from.
     Piece { app: Option<String> },
-    /// A text piece the person worked on last, disabled after its use,
-    /// which a spoken instruction alone takes along again
-    /// (`AFTER_USE`, `TextPieces::as_last_text`): it goes as the section
+    /// A text piece the person worked on last, disabled after its use by
+    /// the exit's text rule, which a spoken instruction alone takes along
+    /// again (`AfterUse::of`, `TextPieces::as_last_text`): it goes as the section
     /// `last_text` (`llm_request::names::LAST_TEXT`), which the command
     /// uses only where it needs an existing text. A job that carries one
     /// requires a server that knows it (`server_protocol::LAST_TEXT`).
@@ -396,8 +396,9 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
 }
 
 impl Outcome {
-    /// Whether a result with the pieces went in, so that they count as
-    /// disabled ([`ContextCollection::dictation_over`]).
+    /// Whether a result with the pieces went in, so that the exit's rule
+    /// applies to them: disabled out of the box
+    /// ([`ContextCollection::dictation_over_after`]).
     pub fn disables(self) -> bool {
         matches!(self, Self::Inserted | Self::Copied | Self::Kept)
     }

@@ -2668,6 +2668,7 @@
       "enableFailed": "Brik ikke aktiveret",
       "contextTitle": "Kontekst",
       "contextHint": "Sprogmodellen læser den ved siden af dine dikteringer, indtil du fjerner den.",
+      "contextDisabledHint": "Et deaktiveret kontekststykke følger ikke længere med dine dikteringer, før du aktiverer det.",
       "listEmpty": "Ingen brikker.",
       "moveToText": "Flyt til tekst",
       "moveToContext": "Flyt til kontekst",

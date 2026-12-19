@@ -2668,6 +2668,7 @@
       "enableFailed": "Morceau non activé",
       "contextTitle": "Contexte",
       "contextHint": "Le modèle de langage le lit à côté de vos dictées, jusqu'à ce que vous le retiriez.",
+      "contextDisabledHint": "Un fragment de contexte désactivé n'accompagne plus vos dictées, jusqu'à ce que vous l'activiez.",
       "listEmpty": "Aucun morceau.",
       "moveToText": "Déplacer vers le texte",
       "moveToContext": "Déplacer vers le contexte",

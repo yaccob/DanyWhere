@@ -202,9 +202,21 @@ pub struct StartPlan {
     /// DanyWhere: that end also sends the collected context: the pill's
     /// paperclip is plain, not crossed out (`collected_pill`).
     pub sends_collected: bool,
+    /// DanyWhere: that end's text rule takes the text pieces along
+    /// (`workflow::PieceRule::along`): the pill's page is plain, not
+    /// crossed out.
+    pub text_goes: bool,
 }
 
 impl StartPlan {
+    /// What the pill shows of the pieces from the start on.
+    pub fn goes(&self) -> crate::collected_pill::Goes {
+        crate::collected_pill::Goes {
+            text: self.text_goes,
+            context: self.sends_collected,
+        }
+    }
+
     /// The plan of a dictation whose words the preview's model shows
     /// beside its own ([`StartModel::previews_beside_model`],
     /// `live_preview`).
@@ -267,6 +279,7 @@ pub fn plan_start(
         post_process,
         sends_context: post_process && taken.earlier_dictations,
         sends_collected: post_process && taken.collected_context,
+        text_goes: taken.pieces.text.along,
     }
 }
 
@@ -280,6 +293,18 @@ pub struct TappedPlan {
     pub sends_context: bool,
     /// The collected pieces go along: the paperclip, plain.
     pub sends_collected: bool,
+    /// The text pieces go along: the page, plain.
+    pub text_goes: bool,
+}
+
+impl TappedPlan {
+    /// What the pill shows of the pieces from now on.
+    pub fn goes(&self) -> crate::collected_pill::Goes {
+        crate::collected_pill::Goes {
+            text: self.text_goes,
+            context: self.sends_collected,
+        }
+    }
 }
 
 /// What a recording started with `binding_id` expects once it counts as
@@ -303,6 +328,7 @@ pub fn plan_tapped(settings: &AppSettings, values: &ProfileValues, binding_id: &
         post_process,
         sends_context: post_process && taken.earlier_dictations,
         sends_collected: post_process && taken.collected_context,
+        text_goes: taken.pieces.text.along,
     }
 }
 
@@ -472,9 +498,10 @@ pub trait StartReport: Send + Sync {
     /// The speech bubble while the expected end sends context.
     fn context_bubble(&self, sends: bool);
     /// DanyWhere: the collected context's paperclip in the pill of the
-    /// recording that starts, plain while the expected end sends the
-    /// pieces (`goes`), crossed out otherwise (`collected_pill`).
-    fn collected_context(&self, goes: bool);
+    /// recording that starts, and its page of the text pieces, each plain
+    /// while the expected end sends them (`goes`), crossed out otherwise
+    /// (`collected_pill`).
+    fn collected_context(&self, goes: crate::collected_pill::Goes);
     fn overlay(&self, overlay: StartOverlay);
     /// The microphone delivers: the overlay stops arming.
     fn ready(&self);
@@ -621,7 +648,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
         crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
     );
     ports.report.context_bubble(plan.sends_context);
-    ports.report.collected_context(plan.sends_collected);
+    ports.report.collected_context(plan.goes());
     ports.report.overlay(plan.overlay);
     // DanyWhere: after the overlay, which it takes the place of; nothing of
     // the start shows on the overlay after it (the cues only arm it).
@@ -819,7 +846,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
         crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
     );
     ports.report.context_bubble(plan.sends_context);
-    ports.report.collected_context(plan.sends_collected);
+    ports.report.collected_context(plan.goes());
     ports.report.overlay(plan.overlay);
     if let Some(notice) = said_at_start {
         ports.report.notice(notice);
@@ -1609,7 +1636,7 @@ mod tests {
         ) {
         }
         fn context_bubble(&self, _sends: bool) {}
-        fn collected_context(&self, _goes: bool) {}
+        fn collected_context(&self, _goes: crate::collected_pill::Goes) {}
         fn overlay(&self, _overlay: StartOverlay) {}
         fn ready(&self) {}
         fn start_sound(&self, _settings: &AppSettings) -> bool {

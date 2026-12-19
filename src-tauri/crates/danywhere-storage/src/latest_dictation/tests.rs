@@ -51,6 +51,7 @@ fn paragraph() -> EntryTextPieces {
         }],
         spoken_from_ms: 2_000,
         last_text: false,
+        after: None,
     }
 }
 

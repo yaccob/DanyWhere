@@ -2668,6 +2668,7 @@
       "enableFailed": "Kawałek nie włączony",
       "contextTitle": "Kontekst",
       "contextHint": "Model językowy czyta go obok twoich dyktowań, dopóki go nie usuniesz.",
+      "contextDisabledHint": "Wyłączony fragment kontekstu nie trafia już do Twoich dyktowań, dopóki go nie włączysz.",
       "listEmpty": "Brak kawałków.",
       "moveToText": "Przenieś do tekstu",
       "moveToContext": "Przenieś do kontekstu",

@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     text_place INTEGER,
     text_checksum INTEGER,
     last_text INTEGER,
+    text_after TEXT,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -46,7 +47,7 @@ END;
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 5] = [
+const LATER_COLUMNS: [(&str, &str); 6] = [
     ("piece_id", "TEXT"),
     ("recording_place", "INTEGER"),
     ("text_place", "INTEGER"),
@@ -54,6 +55,10 @@ const LATER_COLUMNS: [(&str, &str); 5] = [
     // Whether the pieces went as the text worked on last
     // (`EntryTextPieces::last_text`); `NULL`: not, as before it was known.
     ("last_text", "INTEGER"),
+    // What becomes of them once the entry's text goes in later, the text
+    // rule of the exit its dictation took (`EntryTextPieces::after`, by
+    // `workflow::After::name`); `NULL`: disabled, as before it was known.
+    ("text_after", "TEXT"),
 ];
 
 /// Creates the table and its trigger where they are missing, and adds the
@@ -93,8 +98,9 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_place, text_place, text_checksum, last_text)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                      piece_id, recording_place, text_place, text_checksum, last_text,
+                      text_after)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     id,
                     position as i64,
@@ -106,7 +112,8 @@ pub fn record_entry_text_pieces(
                     piece.recording_place,
                     piece.text_place,
                     piece.text_checksum,
-                    pieces.last_text.then_some(1_i64)
+                    pieces.last_text.then_some(1_i64),
+                    pieces.after.as_ref().map(|after| after.name().to_string())
                 ],
             )?;
         }
@@ -119,11 +126,12 @@ pub fn record_entry_text_pieces(
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
         "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place,
-                text_checksum, last_text
+                text_checksum, last_text, text_after
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
     let mut last_text = false;
+    let mut after: Option<danywhere_core::workflow::After> = None;
     let pieces = stmt
         .query_map([id], |row| {
             Ok((
@@ -139,13 +147,17 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                 row.get::<_, i64>(3)?,
                 row.get::<_, Option<i64>>(8)?
                     .is_some_and(|value| value != 0),
+                row.get::<_, Option<String>>(9)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?
         .into_iter()
-        .map(|(piece, from, last)| {
+        .map(|(piece, from, last, text_after)| {
             spoken_from_ms = from;
             last_text |= last;
+            if let Some(name) = text_after {
+                after = Some(danywhere_core::workflow::After::from(name));
+            }
             piece
         })
         .collect();
@@ -153,6 +165,7 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
         pieces,
         spoken_from_ms,
         last_text,
+        after,
     })
 }
 

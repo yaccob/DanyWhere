@@ -547,7 +547,7 @@ where
     // DanyWhere: whether earlier dictations go along now, as the end would
     // send them if the key ended the dictation; the stop decides again.
     ports.sends_context(cut.sends_context);
-    ports.collected_context(cut.session, cut.sends_collected, None);
+    ports.collected_context(cut.session, cut.sends_collected.into(), None);
     // An instruction is always post-processed: ➤ says where to.
     ports.text_decided(cut.session, true);
     // An instruction is always post-processed, also when the start planned

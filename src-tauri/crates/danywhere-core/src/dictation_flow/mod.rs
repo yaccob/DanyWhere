@@ -128,7 +128,10 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     // DanyWhere: its pill keeps the collected pieces it took from here on.
     ports.collected_context(
         snapshot.session,
-        snapshot.pieces_go(),
+        crate::collected_pill::Goes {
+            text: snapshot.text_goes(),
+            context: snapshot.pieces_go(),
+        },
         Some(snapshot.taken_tallies()),
     );
     // DanyWhere: ➤ follows the end it took (`server_sign::told`).
@@ -308,7 +311,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
     );
 
     // DanyWhere: its text pieces, given back unless a result with them went in.
-    let pieces = PiecesHeld::new(ports.clone(), snapshot.text_pieces.clone());
+    let pieces = PiecesHeld::new(ports.clone(), &snapshot);
 
     // DanyWhere: the recording stopped now is the instruction's section.
     if let Some(part) = instruction {
@@ -849,6 +852,11 @@ async fn finish_transcribed<P: DictationPorts>(
     // next dictation: no piece is both in the field and still collected.
     // Its notice says so (`PostProcessFailure::notice_with_pieces_kept`).
     let pieces_kept = text_pieces::settle(&mut processed, &snapshot.text_pieces, &transcription);
+    // DanyWhere: the context pieces that went along are the exit's rule's
+    // once a result of the post-processing went in (`PiecesHeld`).
+    if processed.post_processed_text.is_some() && processed.post_process_failure.is_none() {
+        pieces.context_used();
+    }
 
     // Save to history. DanyWhere: also when its recording wasn't saved and
     // checked, without it, so its text is the one "Paste Last Transcript"
@@ -867,6 +875,8 @@ async fn finish_transcribed<P: DictationPorts>(
             &spoken.parts,
             &transcription,
         )
+        // What becomes of them once its text goes in later: the exit's rule.
+        .with_after(snapshot.taken.pieces.text.after.clone())
     });
     {
         // DanyWhere: with the spoken instruction's text and audio, if

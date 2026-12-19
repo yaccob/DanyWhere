@@ -2668,6 +2668,7 @@
       "enableFailed": "Baustein nicht aktiviert",
       "contextTitle": "Kontext",
       "contextHint": "Das Sprachmodell liest ihn neben deinen Diktaten, bis du ihn entfernst.",
+      "contextDisabledHint": "Ein deaktivierter Baustein im Kontext geht nicht mehr mit deinen Diktaten mit, bis du ihn aktivierst.",
       "listEmpty": "Keine Bausteine.",
       "moveToText": "Zum Text verschieben",
       "moveToContext": "Zum Kontext verschieben",

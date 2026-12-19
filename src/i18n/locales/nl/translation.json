@@ -2668,6 +2668,7 @@
       "enableFailed": "Stukje niet ingeschakeld",
       "contextTitle": "Context",
       "contextHint": "Het taalmodel leest het naast je dicteringen, tot je het verwijdert.",
+      "contextDisabledHint": "Een uitgeschakeld contextstuk gaat niet meer mee met je dictaten, totdat je het inschakelt.",
       "listEmpty": "Geen stukjes.",
       "moveToText": "Naar tekst verplaatsen",
       "moveToContext": "Naar context verplaatsen",

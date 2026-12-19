@@ -146,7 +146,7 @@ impl Deliver for Ports {
     }
     fn text_pieces_over(
         &self,
-        _taken: &crate::context_collection::TextPieces,
+        _used: &crate::context_collection::listing::PiecesUsed<'_>,
         _outcome: crate::context_collection::Outcome,
     ) {
     }

@@ -85,11 +85,14 @@ pub struct CollectedPiece {
     /// text pieces is what it was.
     #[serde(default, skip_serializing_if = "Role::is_context")]
     pub role: Role,
-    /// A text piece a result already went in with: it stays until the
-    /// person removes it or collects new text, but no dictation takes it
-    /// by itself any more, only a spoken instruction alone works on it
-    /// again ([`disabled`]). Stored only where it is so, so a file without such
-    /// pieces is what it was, and a build before reads it as a new piece.
+    /// A piece a result already went in with, where the rule of the exit
+    /// the dictation took says so (`workflow::After::Disabled`; out of the
+    /// box for text, never for context): it stays until the person
+    /// removes it, switches it on again or (text only) collects new text,
+    /// but no dictation takes it by itself any more, only a spoken
+    /// instruction alone works on disabled text again ([`disabled`]).
+    /// Stored only where it is so, so a file without such pieces is what
+    /// it was, and a build before reads it as a new piece.
     #[serde(default, skip_serializing_if = "is_false")]
     pub disabled: bool,
     /// Fields a newer version wrote, kept as they are.
@@ -598,12 +601,12 @@ impl ContextCollection {
             .pieces
             .iter()
             .enumerate()
-            .filter(|(_, piece)| piece.role == role && !piece.is_disabled_text())
+            .filter(|(_, piece)| piece.role == role && !piece.disabled)
             .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
             .is_some_and(|(_, piece)| piece.text == text)
     }
 
-    /// How many pieces `role` holds, the disabled text pieces too.
+    /// How many pieces `role` holds, the disabled pieces too.
     pub fn count_of(&self, role: Role) -> usize {
         self.lock()
             .pieces
@@ -618,12 +621,13 @@ impl ContextCollection {
     }
 
     /// The context pieces as a request carries them: text and
-    /// application, in their order. Text pieces never go along as context.
+    /// application, in their order. Text pieces never go along as context,
+    /// nor do disabled context pieces (`disabled`).
     pub fn context_pieces(&self) -> Vec<ContextPiece> {
         self.lock()
             .pieces
             .iter()
-            .filter(|piece| piece.role == Role::Context)
+            .filter(|piece| piece.role == Role::Context && !piece.disabled)
             .map(|piece| ContextPiece {
                 text: piece.text.clone(),
                 app: piece.app_name.clone(),
@@ -666,13 +670,24 @@ impl ContextCollection {
     /// as a request carries them where `with_context` (else none), the
     /// context's tally, and the text pieces no other running dictation
     /// took, which this one reserves until it is over
-    /// ([`Self::dictation_over`]).
+    /// ([`Self::dictation_over`]). As [`Self::take_at_end_by`] with the
+    /// text pieces along, as the factory's rule has them.
     pub fn take_at_end(&self, with_context: bool) -> TakenAtEnd {
+        self.take_at_end_by(with_context, true)
+    }
+
+    /// [`Self::take_at_end`], with the text pieces along only where
+    /// `with_text` (`workflow::PieceRule::along` of the exit's text rule):
+    /// else it takes no text piece, new or disabled, reserves none and
+    /// counts the new ones only, for its pill to show them staying behind
+    /// ([`TakenAtEnd::text_left`]). The disabled context goes along with
+    /// no dictation.
+    pub fn take_at_end_by(&self, with_context: bool, with_text: bool) -> TakenAtEnd {
         let mut state = self.lock();
         let context: Vec<CollectedPiece> = state
             .pieces
             .iter()
-            .filter(|piece| piece.role == Role::Context)
+            .filter(|piece| piece.role == Role::Context && !piece.disabled)
             .cloned()
             .collect();
         let text: Vec<CollectedPiece> = state
@@ -683,6 +698,23 @@ impl ContextCollection {
             })
             .cloned()
             .collect();
+        if !with_text {
+            return TakenAtEnd {
+                tally: tallies_of(&context).context,
+                context_ids: if with_context {
+                    context.iter().map(|piece| piece.id.clone()).collect()
+                } else {
+                    Vec::new()
+                },
+                context: if with_context {
+                    as_sent(&context)
+                } else {
+                    Vec::new()
+                },
+                text_left: tallies_of(&text).text,
+                ..TakenAtEnd::default()
+            };
+        }
         state
             .reserved
             .extend(text.iter().map(|piece| piece.id.clone()));
@@ -696,19 +728,19 @@ impl ContextCollection {
             .collect();
         TakenAtEnd {
             tally: tallies_of(&context).context,
+            context_ids: if with_context {
+                context.iter().map(|piece| piece.id.clone()).collect()
+            } else {
+                Vec::new()
+            },
             context: if with_context {
-                context
-                    .iter()
-                    .map(|piece| ContextPiece {
-                        text: piece.text.clone(),
-                        app: piece.app_name.clone(),
-                    })
-                    .collect()
+                as_sent(&context)
             } else {
                 Vec::new()
             },
             text: TextPieces::of(text),
             disabled: TextPieces::of(disabled),
+            text_left: Tally::default(),
         }
     }
 
@@ -774,8 +806,22 @@ pub trait CollectedPieces: Send + Sync {
                 Vec::new()
             },
             tally: self.tally()?,
+            ..TakenAtEnd::default()
+        })
+    }
+    /// [`Self::take_at_end`] with the text pieces along only where
+    /// `with_text` ([`ContextCollection::take_at_end_by`]); by default
+    /// [`Self::take_at_end`], whose text pieces are left out otherwise.
+    fn take_at_end_by(&self, with_context: bool, with_text: bool) -> Result<TakenAtEnd, String> {
+        let taken = self.take_at_end(with_context)?;
+        if with_text {
+            return Ok(taken);
+        }
+        Ok(TakenAtEnd {
+            text_left: taken.text.tally(),
             text: TextPieces::default(),
             disabled: TextPieces::default(),
+            ..taken
         })
     }
 }
@@ -793,6 +839,13 @@ pub struct TakenAtEnd {
     /// The disabled text, in its order, which only a spoken
     /// instruction alone works on again (`disabled`); not reserved.
     pub disabled: TextPieces,
+    /// The ids of the context pieces in `context`, in their order: what
+    /// becomes of them afterwards follows the exit's context rule
+    /// ([`ContextCollection::context_over`]).
+    pub context_ids: Vec<String>,
+    /// The new text pieces it left behind, where its rule doesn't take
+    /// text along ([`ContextCollection::take_at_end_by`]): for its pill.
+    pub text_left: Tally,
 }
 
 impl CollectedPieces for ContextCollection {
@@ -802,6 +855,14 @@ impl CollectedPieces for ContextCollection {
 
     fn take_at_end(&self, with_context: bool) -> Result<TakenAtEnd, String> {
         Ok(ContextCollection::take_at_end(self, with_context))
+    }
+
+    fn take_at_end_by(&self, with_context: bool, with_text: bool) -> Result<TakenAtEnd, String> {
+        Ok(ContextCollection::take_at_end_by(
+            self,
+            with_context,
+            with_text,
+        ))
     }
 
     fn tally(&self) -> Result<Tally, String> {
@@ -831,6 +892,17 @@ impl CollectedPieces for NoCollection {
     }
 }
 
+/// `pieces` as a request carries them: text and application.
+fn as_sent(pieces: &[CollectedPiece]) -> Vec<ContextPiece> {
+    pieces
+        .iter()
+        .map(|piece| ContextPiece {
+            text: piece.text.clone(),
+            app: piece.app_name.clone(),
+        })
+        .collect()
+}
+
 fn refuse_if_blocked(state: &State) -> Result<(), CollectionError> {
     match &state.blocked {
         Some(reason) => Err(CollectionError::Blocked(reason.clone())),
@@ -856,10 +928,10 @@ fn tally_of(pieces: &[CollectedPiece]) -> Tally {
 }
 
 /// How many pieces of each role go along with the next dictation, with
-/// how many characters: the disabled text doesn't (`disabled`).
+/// how many characters: the disabled pieces don't (`disabled`).
 fn tallies_of(pieces: &[CollectedPiece]) -> Tallies {
     let mut tallies = Tallies::default();
-    for piece in pieces.iter().filter(|piece| !piece.is_disabled_text()) {
+    for piece in pieces.iter().filter(|piece| !piece.disabled) {
         let tally = match piece.role {
             Role::Text => &mut tallies.text,
             Role::Context => &mut tallies.context,

@@ -2668,6 +2668,7 @@
       "enableFailed": "Peça não ativada",
       "contextTitle": "Contexto",
       "contextHint": "O modelo de linguagem o lê junto com seus ditados, até você removê-lo.",
+      "contextDisabledHint": "Um fragmento de contexto desativado deixa de acompanhar os seus ditados até que o ative.",
       "listEmpty": "Nenhuma peça.",
       "moveToText": "Mover para o Texto",
       "moveToContext": "Mover para o Contexto",

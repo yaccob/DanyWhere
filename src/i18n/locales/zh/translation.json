@@ -2668,6 +2668,7 @@
       "enableFailed": "片段未启用",
       "contextTitle": "上下文",
       "contextHint": "在你移除之前，语言模型会在你的听写旁一并阅读它。",
+      "contextDisabledHint": "已停用的上下文片段不再随你的听写一起发送，直到你重新启用它。",
       "listEmpty": "没有片段。",
       "moveToText": "移到文本",
       "moveToContext": "移到上下文",

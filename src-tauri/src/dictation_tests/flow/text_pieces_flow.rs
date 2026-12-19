@@ -32,6 +32,10 @@ mod insertion_place_flow;
 #[path = "disabled_text_flow.rs"]
 mod disabled_text_flow;
 
+// DanyWhere: the workflow's rule for the pieces, every combination.
+#[path = "piece_rules_flow.rs"]
+mod piece_rules_flow;
+
 // DanyWhere: the app's own sounds from the loudspeaker in the sections.
 #[path = "own_sound_flow.rs"]
 mod own_sound_flow;

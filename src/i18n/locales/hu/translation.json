@@ -2668,6 +2668,7 @@
       "enableFailed": "A darab nincs bekapcsolva",
       "contextTitle": "Kontextus",
       "contextHint": "A nyelvi modell a diktálásaid mellett olvassa, amíg el nem távolítod.",
+      "contextDisabledHint": "A letiltott kontextusdarab már nem megy a diktálásaiddal, amíg újra nem engedélyezed.",
       "listEmpty": "Nincs darab.",
       "moveToText": "Áthelyezés a szövegbe",
       "moveToContext": "Áthelyezés a kontextusba",

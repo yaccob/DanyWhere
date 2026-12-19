@@ -2668,6 +2668,7 @@
       "enableFailed": "Biten aktiverades inte",
       "contextTitle": "Kontext",
       "contextHint": "Språkmodellen läser den bredvid dina dikteringar, tills du tar bort den.",
+      "contextDisabledHint": "En inaktiverad kontextbit följer inte längre med dina dikteringar förrän du aktiverar den.",
       "listEmpty": "Inga bitar.",
       "moveToText": "Flytta till text",
       "moveToContext": "Flytta till kontext",

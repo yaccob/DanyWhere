@@ -301,7 +301,7 @@ impl EffectRunner for AppEffects {
         side.set_dictation_context(plan.sends_context);
         state
             .collected_pill()
-            .decide(&side, session, plan.sends_collected, None);
+            .decide(&side, session, plan.goes(), None);
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {

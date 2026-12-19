@@ -2668,6 +2668,7 @@
       "enableFailed": "Kousek nezapnut",
       "contextTitle": "Kontext",
       "contextHint": "Jazykový model ho čte vedle vašich diktátů, dokud ho neodeberete.",
+      "contextDisabledHint": "Vypnutý kousek kontextu už vaše diktáty neprovází, dokud ho nezapnete.",
       "listEmpty": "Žádné kousky.",
       "moveToText": "Přesunout do textu",
       "moveToContext": "Přesunout do kontextu",

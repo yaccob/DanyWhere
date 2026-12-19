@@ -2668,6 +2668,7 @@
       "enableFailed": "조각을 활성화하지 못함",
       "contextTitle": "컨텍스트",
       "contextHint": "제거할 때까지 언어 모델이 받아쓰기와 함께 읽습니다.",
+      "contextDisabledHint": "비활성화된 컨텍스트 조각은 다시 활성화할 때까지 받아쓰기와 함께 가지 않습니다.",
       "listEmpty": "조각이 없습니다.",
       "moveToText": "텍스트로 이동",
       "moveToContext": "컨텍스트로 이동",

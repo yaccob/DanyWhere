@@ -2668,6 +2668,7 @@
       "enableFailed": "Pezzo non attivato",
       "contextTitle": "Contesto",
       "contextHint": "Il modello linguistico lo legge accanto alle tue dettature, finché non lo rimuovi.",
+      "contextDisabledHint": "Un frammento di contesto disattivato non accompagna più le tue dettature, finché non lo attivi.",
       "listEmpty": "Nessun pezzo.",
       "moveToText": "Sposta nel testo",
       "moveToContext": "Sposta nel contesto",

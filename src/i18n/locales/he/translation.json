@@ -2668,6 +2668,7 @@
       "enableFailed": "הפיסה לא הופעלה",
       "contextTitle": "הקשר",
       "contextHint": "מודל השפה קורא אותו לצד ההכתבות שלך, עד שתסיר אותו.",
+      "contextDisabledHint": "פיסת הקשר מושבתת כבר לא נשלחת עם ההכתבות שלך, עד שתפעיל אותה.",
       "listEmpty": "אין פיסות.",
       "moveToText": "העברה לטקסט",
       "moveToContext": "העברה להקשר",

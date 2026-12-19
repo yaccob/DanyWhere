@@ -2668,6 +2668,7 @@
       "enableFailed": "Piece Not Enabled",
       "contextTitle": "Context",
       "contextHint": "The language model reads it beside your dictations, until you remove it.",
+      "contextDisabledHint": "A disabled context piece no longer goes along with your dictations, until you enable it.",
       "listEmpty": "No pieces.",
       "moveToText": "Move to Text",
       "moveToContext": "Move to Context",

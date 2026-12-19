@@ -2668,6 +2668,7 @@
       "enableFailed": "Chưa bật mẩu",
       "contextTitle": "Ngữ cảnh",
       "contextHint": "Mô hình ngôn ngữ đọc nó bên cạnh các lần đọc của bạn, cho đến khi bạn xóa nó.",
+      "contextDisabledHint": "Mảnh ngữ cảnh đã tắt không còn đi kèm các lần đọc chính tả của bạn cho đến khi bạn bật lại.",
       "listEmpty": "Không có mẩu nào.",
       "moveToText": "Chuyển sang văn bản",
       "moveToContext": "Chuyển sang ngữ cảnh",

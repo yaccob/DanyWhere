@@ -2668,6 +2668,7 @@
       "enableFailed": "ピースを有効にできませんでした",
       "contextTitle": "コンテキスト",
       "contextHint": "削除するまで、言語モデルが音声入力と並べて読みます。",
+      "contextDisabledHint": "無効にしたコンテキストのピースは、有効にするまでディクテーションに添えられません。",
       "listEmpty": "ピースはありません。",
       "moveToText": "テキストへ移動",
       "moveToContext": "コンテキストへ移動",

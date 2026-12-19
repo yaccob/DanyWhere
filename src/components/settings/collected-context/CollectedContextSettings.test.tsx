@@ -426,6 +426,46 @@ describe("disabled text", () => {
   });
 });
 
+describe("disabled context", () => {
+  const HINT =
+    "A disabled context piece no longer goes along with your dictations, until you enable it.";
+  const offChat = { ...CHAT, disabled: true };
+  const enablerOf = (id: string) =>
+    rowOf(id).querySelector("[data-enable]") as HTMLButtonElement | null;
+  const contextList = () =>
+    document.querySelector('[data-collection="context"]') as HTMLElement;
+
+  test("is shown as disabled text is, with its switch, and the list says what it means", async () => {
+    await renderGroup(collection([offChat, NOTES]));
+    expect(visibleText(rowOf(CHAT.id))).toContain("Disabled");
+    expect(visibleText(rowOf(NOTES.id))).not.toContain("Disabled");
+    expect(visibleText(contextList())).toContain(HINT);
+    // Its tally counts only what goes along.
+    expect(visibleText(contextList())).toMatch(/1 piece/);
+    await press(enablerOf(CHAT.id) as HTMLButtonElement);
+    expect(callsOf("enableCollectedPiece")).toEqual([[CHAT.id]]);
+    expect(visibleText(contextList())).not.toContain(HINT);
+    expect(visibleText(contextList())).toMatch(/2 pieces/);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a disabled context piece the list says nothing of it", async () => {
+    await renderGroup(
+      collection([CHAT, { ...MAIL, role: "text" as const, disabled: true }]),
+    );
+    expect(visibleText(contextList())).not.toContain(HINT);
+  });
+
+  test("in German", async () => {
+    switchTestLanguage("de");
+    await renderGroup(collection([offChat]));
+    expect(visibleText(contextList())).toContain(
+      "Ein deaktivierter Baustein im Kontext geht nicht mehr mit deinen Diktaten mit, bis du ihn aktivierst.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 describe("opening a row", () => {
   test("opens to the whole text and closes again", async () => {
     await renderGroup(collection([CHAT, MAIL]));

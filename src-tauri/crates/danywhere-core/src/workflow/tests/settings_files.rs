@@ -124,6 +124,20 @@ fn every_kept_settings_file_runs_its_steps_with_its_profiles_values_as_before() 
                     );
                     assert!(!taken.own, "{}", case(&exit.id));
                     assert_eq!(taken.values, values, "{}", case(&exit.id));
+                    // The pieces as before rules came: the text goes along
+                    // and is disabled, the context stays as it is.
+                    assert_eq!(
+                        taken.pieces.text,
+                        crate::workflow::Pieces::factory().text,
+                        "{}",
+                        case(&exit.id)
+                    );
+                    assert_eq!(
+                        taken.pieces.context.after,
+                        crate::workflow::After::Kept,
+                        "{}",
+                        case(&exit.id)
+                    );
                 }
                 // Each end reads what its fields said.
                 let ends = values
@@ -143,6 +157,18 @@ fn every_kept_settings_file_runs_its_steps_with_its_profiles_values_as_before() 
                     assert_eq!(
                         taken.collected_context,
                         end.send_collected_context,
+                        "{}",
+                        case(&end.id)
+                    );
+                    assert_eq!(
+                        taken.pieces,
+                        crate::workflow::Pieces {
+                            context: crate::workflow::PieceRule {
+                                along: end.send_collected_context,
+                                after: crate::workflow::After::Kept,
+                            },
+                            ..crate::workflow::Pieces::factory()
+                        },
                         "{}",
                         case(&end.id)
                     );

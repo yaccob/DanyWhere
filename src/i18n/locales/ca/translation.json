@@ -2668,6 +2668,7 @@
       "enableFailed": "Peça no activada",
       "contextTitle": "Context",
       "contextHint": "El model de llenguatge el llegeix al costat dels vostres dictats, fins que l'elimineu.",
+      "contextDisabledHint": "Un fragment de context desactivat ja no acompanya els teus dictats fins que l'activis.",
       "listEmpty": "Cap peça.",
       "moveToText": "Mou al text",
       "moveToContext": "Mou al context",

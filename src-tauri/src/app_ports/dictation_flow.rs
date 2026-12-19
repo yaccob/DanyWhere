@@ -544,16 +544,16 @@ impl Deliver for AppPorts {
 
     fn text_pieces_over(
         &self,
-        taken: &danywhere_core::context_collection::TextPieces,
+        used: &danywhere_core::context_collection::listing::PiecesUsed<'_>,
         outcome: danywhere_core::context_collection::Outcome,
     ) {
         if let Some(collection) = self
             .app
             .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
         {
-            danywhere_core::context_collection::listing::dictation_over(
+            danywhere_core::context_collection::listing::pieces_over(
                 &collection,
-                taken,
+                used,
                 outcome,
                 &AppSide::of(&self.app),
             );
@@ -723,7 +723,7 @@ impl Report for AppPorts {
     fn collected_context(
         &self,
         session: u64,
-        goes: bool,
+        goes: danywhere_core::collected_pill::Goes,
         taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         super::dictation_state(&self.app).collected_pill().decide(

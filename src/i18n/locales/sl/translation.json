@@ -2668,6 +2668,7 @@
       "enableFailed": "Košček ni omogočen",
       "contextTitle": "Kontekst",
       "contextHint": "Jezikovni model ga bere poleg vaših narekov, dokler ga ne odstranite.",
+      "contextDisabledHint": "Onemogočen košček konteksta ne gre več z vašimi narekovanji, dokler ga ne omogočite.",
       "listEmpty": "Ni koščkov.",
       "moveToText": "Premakni v besedilo",
       "moveToContext": "Premakni v kontekst",
