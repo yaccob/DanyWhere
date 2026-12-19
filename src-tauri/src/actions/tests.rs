@@ -2,13 +2,13 @@ use super::{
     is_blank_transcription, non_blank_post_processed_text, post_process_transcription,
     post_process_within_time_limit, strip_invisible_chars, PostProcessOutcome, SentRequest,
 };
+use danywhere_core::llm_test_server::{
+    http_server, http_server_answering, http_server_calling, Reply,
+};
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
 use danywhere_core::reply_check::strip_think_block;
 use danywhere_core::settings::{get_default_settings, AppSettings};
-use std::io::{Read, Write};
-use std::net::TcpListener;
-use std::thread;
 use std::time::Duration;
 
 // DanyWhere: a post-processing through a DanyWhere server, in a file of
@@ -95,39 +95,25 @@ fn failed(settings: &AppSettings, reason: FailureReason) -> PostProcessOutcome {
 }
 
 /// Answers one chat completion request with `status` and `body`, and
-/// returns its URL.
+/// returns its URL (`llm_test_server::http_server`: only a request below its
+/// own path, each connection on a thread of its own).
 fn serve_once_with(status: &'static str, body: &'static str) -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut request = [0; 8192];
-        let _ = stream.read(&mut request);
-        let response = format!(
-                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
-        stream.write_all(response.as_bytes()).unwrap();
-    });
-    format!("http://{address}")
+    let (url, _requests) = http_server(vec![Reply::whole(status, "application/json", body)]);
+    url
 }
 
 /// Accepts one request and never answers it, until the returned sender
-/// is dropped. Returns the URL and that sender.
+/// is dropped. Returns the URL and that sender (`llm_test_server`'s
+/// `http_server_answering`: only a request below its own path).
 fn serve_never() -> (String, std::sync::mpsc::Sender<()>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
     let (hold, release) = std::sync::mpsc::channel::<()>();
-    thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut request = [0; 8192];
-        let _ = stream.read(&mut request);
+    let release = std::sync::Mutex::new(release);
+    let url = http_server_answering(move |_| {
         // Keep the connection open without a reply.
-        let _ = release.recv();
-        drop(stream);
+        let _ = release.lock().map(|release| release.recv());
+        None
     });
-    (format!("http://{address}"), hold)
+    (url, hold)
 }
 
 #[test]
@@ -256,47 +242,16 @@ fn marker_block() -> danywhere_core::dictation_context::ContextBlock {
     }
 }
 
-/// Like [`serve_once`], and hands over the request it got.
+/// Like [`serve_once`], and hands over the request it got, head and body.
 fn serve_once_capturing(body: &'static str) -> (String, std::sync::mpsc::Receiver<String>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
-    thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut request = Vec::new();
-        let mut buffer = [0; 8192];
-        // Read until the body announced by content-length is complete.
-        loop {
-            let n = stream.read(&mut buffer).unwrap_or(0);
-            if n == 0 {
-                break;
-            }
-            request.extend_from_slice(&buffer[..n]);
-            let text = String::from_utf8_lossy(&request);
-            if let Some(header_end) = text.find("\r\n\r\n") {
-                let length = text[..header_end]
-                    .lines()
-                    .find_map(|line| {
-                        let lower = line.to_ascii_lowercase();
-                        lower
-                            .strip_prefix("content-length:")
-                            .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                    })
-                    .unwrap_or(0);
-                if request.len() >= header_end + 4 + length {
-                    break;
-                }
-            }
-        }
-        let _ = tx.send(String::from_utf8_lossy(&request).to_string());
-        let response = format!(
-                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
-        stream.write_all(response.as_bytes()).unwrap();
-    });
-    (format!("http://{address}"), rx)
+    let url = http_server_calling(
+        vec![Reply::whole("200 OK", "application/json", body)],
+        move |request| {
+            let _ = tx.send(format!("{}\r\n\r\n{}", request.head, request.body));
+        },
+    );
+    (url, rx)
 }
 
 #[test]
@@ -402,52 +357,12 @@ fn the_earlier_dictations_go_into_the_system_prompt() {
 // leaves the computer.
 
 /// Answers one request per entry of `responses` (status line, body), in
-/// turn, and hands over each request's JSON body.
+/// turn, and hands over each request's JSON body (`llm_test_server`'s
+/// `llm_server`).
 fn serve_in_turn(
     responses: Vec<(&'static str, &'static str)>,
 ) -> (String, std::sync::mpsc::Receiver<serde_json::Value>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    thread::spawn(move || {
-        for (status, body) in responses {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
-            let mut buffer = [0; 8192];
-            loop {
-                let n = stream.read(&mut buffer).unwrap_or(0);
-                if n == 0 {
-                    break;
-                }
-                request.extend_from_slice(&buffer[..n]);
-                let text = String::from_utf8_lossy(&request).to_string();
-                if let Some(end) = text.find("\r\n\r\n") {
-                    let length = text[..end]
-                        .lines()
-                        .find_map(|line| {
-                            line.to_ascii_lowercase()
-                                .strip_prefix("content-length:")
-                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                        })
-                        .unwrap_or(0);
-                    if request.len() >= end + 4 + length {
-                        let _ = tx.send(
-                            serde_json::from_str(&text[end + 4..])
-                                .unwrap_or(serde_json::Value::Null),
-                        );
-                        break;
-                    }
-                }
-            }
-            let response = format!(
-                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
-                    body.len(),
-                    body
-                );
-            stream.write_all(response.as_bytes()).unwrap();
-        }
-    });
-    (format!("http://{address}"), rx)
+    danywhere_core::llm_test_server::llm_server(responses)
 }
 
 fn settings_with_effort(base_url: &str, effort: &str) -> AppSettings {

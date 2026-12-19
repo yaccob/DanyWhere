@@ -20,6 +20,7 @@ pub fn llm_server(
         .collect();
     let url = serve(
         replies,
+        None,
         Box::new(move |request: Request| {
             let _ = tx.send(serde_json::from_str(&request.body).unwrap_or(serde_json::Value::Null));
         }),
@@ -44,6 +45,7 @@ pub fn http_server(replies: Vec<Reply>) -> (String, std::sync::mpsc::Receiver<Re
     let (tx, rx) = std::sync::mpsc::channel();
     let url = serve(
         replies,
+        None,
         Box::new(move |request: Request| {
             let _ = tx.send(request);
         }),
@@ -51,17 +53,45 @@ pub fn http_server(replies: Vec<Reply>) -> (String, std::sync::mpsc::Receiver<Re
     (url, rx)
 }
 
+/// An [`http_server`] that hands each request it answers to `each`, which
+/// runs before the answer goes out: a test that reads what it kept once its
+/// client has the answer finds the request there. Returns its URL.
+pub fn http_server_calling(replies: Vec<Reply>, each: impl Fn(Request) + Send + 'static) -> String {
+    serve(replies, None, Box::new(each))
+}
+
+/// An HTTP server by the rules of [`http_server`] that answers each request
+/// below its own path with what `answer` makes of it, for as long as the
+/// test runs; a request `answer` gives no reply goes unanswered. `answer`
+/// runs on the request's own thread, so one that takes its time holds no
+/// other request up. Returns its URL.
+pub fn http_server_answering(
+    answer: impl Fn(&Request) -> Option<Reply> + Send + Sync + 'static,
+) -> String {
+    serve(Vec::new(), Some(Box::new(answer)), Box::new(|_| {}))
+}
+
+/// How an [`http_server_answering`] answers.
+type Answering = Box<dyn Fn(&Request) -> Option<Reply> + Send + Sync>;
+
 /// One answer of an [`http_server`].
 pub struct Reply {
     /// The status line's code and reason, `"200 OK"`.
-    pub status: &'static str,
+    pub status: String,
+    /// Left out where empty.
     pub content_type: &'static str,
+    /// Further header lines, `"content-range: bytes 0-9/10"`, after the
+    /// status line.
+    pub headers: Vec<String>,
     /// The body, written piece by piece a few milliseconds apart.
     pub chunks: Vec<Vec<u8>>,
     pub length: Length,
     /// Where not zero, the connection stays open this long without an
     /// answer, then closes.
     pub hold: std::time::Duration,
+    /// Where not zero, the connection stays open this long after the body,
+    /// then closes: a body that stalls.
+    pub stall: std::time::Duration,
 }
 
 /// What a [`Reply`]'s head says of its body's length.
@@ -77,28 +107,41 @@ pub enum Length {
 
 impl Reply {
     /// `body` in one piece, with its length.
-    pub fn whole(status: &'static str, content_type: &'static str, body: &str) -> Self {
+    pub fn whole(status: impl Into<String>, content_type: &'static str, body: &str) -> Self {
         Self {
-            status,
+            status: status.into(),
             content_type,
             chunks: vec![body.as_bytes().to_vec()],
             length: Length::OfBody,
             hold: std::time::Duration::ZERO,
+            headers: Vec::new(),
+            stall: std::time::Duration::ZERO,
         }
     }
 
     /// `chunks` one after the other, ended by closing the connection.
     pub fn streamed(
-        status: &'static str,
+        status: impl Into<String>,
         content_type: &'static str,
         chunks: Vec<Vec<u8>>,
     ) -> Self {
         Self {
-            status,
+            status: status.into(),
             content_type,
             chunks,
             length: Length::Unsaid,
             hold: std::time::Duration::ZERO,
+            headers: Vec::new(),
+            stall: std::time::Duration::ZERO,
+        }
+    }
+
+    /// `body` after the status line and exactly `headers`: no content type,
+    /// and the length only where `headers` says it.
+    pub fn raw(status: impl Into<String>, headers: &[String], body: &[u8]) -> Self {
+        Self {
+            headers: headers.to_vec(),
+            ..Self::streamed(status, "", vec![body.to_vec()])
         }
     }
 
@@ -117,9 +160,24 @@ pub struct Request {
     /// The request line and the headers.
     pub head: String,
     pub body: String,
+    /// The request's target below the server's own path, `"/chat/completions"`.
+    pub target: String,
 }
 
 impl Request {
+    /// The request line with the target below the server's own path,
+    /// `"POST /chat/completions HTTP/1.1"`.
+    pub fn line(&self) -> String {
+        let line = self.head.lines().next().unwrap_or_default();
+        let mut parts = line.splitn(3, ' ');
+        let method = parts.next().unwrap_or_default();
+        let _ = parts.next();
+        match parts.next() {
+            Some(version) => format!("{method} {} {version}", self.target),
+            None => format!("{method} {}", self.target),
+        }
+    }
+
     /// The value of header `name`, whatever its case.
     pub fn header(&self, name: &str) -> Option<String> {
         self.head.lines().skip(1).find_map(|line| {
@@ -131,9 +189,14 @@ impl Request {
     }
 }
 
-/// Starts a server with `replies` that hands each request it answers to
-/// `requests`, and returns its URL.
-fn serve(replies: Vec<Reply>, requests: Box<dyn Fn(Request) + Send>) -> String {
+/// Starts a server with `replies`, or that asks `answering` for each, that
+/// hands each request it answers from `replies` to `requests`, and returns
+/// its URL.
+fn serve(
+    replies: Vec<Reply>,
+    answering: Option<Answering>,
+    requests: Box<dyn Fn(Request) + Send>,
+) -> String {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
@@ -142,10 +205,11 @@ fn serve(replies: Vec<Reply>, requests: Box<dyn Fn(Request) + Send>) -> String {
     let path = own_path();
     let url = format!("http://{address}{path}");
     let seen = Seen::new(&url);
-    let done = Arc::new(AtomicBool::new(replies.is_empty()));
+    let done = Arc::new(AtomicBool::new(replies.is_empty() && answering.is_none()));
     let server = Arc::new(Server {
         path,
         address,
+        answering,
         answers: Mutex::new(Answers {
             left: replies.into(),
             given: 0,
@@ -199,6 +263,8 @@ struct Server {
     /// The path its URL has; requests below another go unanswered.
     path: String,
     address: std::net::SocketAddr,
+    /// Answers every request in the place of the answers in turn.
+    answering: Option<Answering>,
     answers: std::sync::Mutex<Answers>,
     /// Every answer is given: the listener closes at its next connection,
     /// which the connection that took the last answer makes
@@ -266,13 +332,30 @@ impl Server {
             request.len(),
             text[end + 4..].chars().take(160).collect::<String>()
         );
-        if !self.is_own(line) {
+        let Some(target) = self.own_target(line) else {
             self.seen.note(format!(
                 "connection {number}: a request for another server, dropped unanswered: {about}"
             ));
             return;
-        }
-        let (answer_number, reply, last) = {
+        };
+        let request = Request {
+            head: text[..end].to_string(),
+            body: text[end + 4..].to_string(),
+            target,
+        };
+        let (answer_number, reply, last) = if let Some(answering) = &self.answering {
+            let Some(reply) = answering(&request) else {
+                self.seen
+                    .note(format!("connection {number}: left unanswered: {about}"));
+                return;
+            };
+            let mut answers = self
+                .answers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            answers.given += 1;
+            (answers.given, reply, false)
+        } else {
             let mut answers = self
                 .answers
                 .lock()
@@ -284,10 +367,7 @@ impl Server {
                 return;
             };
             answers.given += 1;
-            (answers.requests)(Request {
-                head: text[..end].to_string(),
-                body: text[end + 4..].to_string(),
-            });
+            (answers.requests)(request);
             let last = answers.left.is_empty();
             if last {
                 self.done.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -302,7 +382,7 @@ impl Server {
             // follows it finds nobody.
             self.stop_listening();
         }
-        let status = reply.status;
+        let status = reply.status.clone();
         let written = if reply.hold.is_zero() {
             write_reply(&mut stream, reply)
         } else {
@@ -348,19 +428,19 @@ impl Server {
         drop(call);
     }
 
-    /// Whether the request with request line `line` is meant for this
-    /// server: its target lies below the server's path (in origin form, or
-    /// in absolute form as a proxy gets it).
-    fn is_own(&self, line: &str) -> bool {
+    /// The target of the request with request line `line` below the
+    /// server's path, where it is meant for this server: its target lies
+    /// below the server's path (in origin form, or in absolute form as a
+    /// proxy gets it).
+    fn own_target(&self, line: &str) -> Option<String> {
         let target = line.split(' ').nth(1).unwrap_or_default();
         let target = match target.strip_prefix("http://") {
             Some(rest) => rest.find('/').map_or("", |slash| &rest[slash..]),
             None => target,
         };
-        target == self.path
-            || target
-                .strip_prefix(self.path.as_str())
-                .is_some_and(|rest| rest.starts_with('/') || rest.starts_with('?'))
+        let rest = target.strip_prefix(self.path.as_str())?;
+        (rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
+            .then(|| rest.to_string())
     }
 }
 
@@ -376,9 +456,19 @@ fn write_reply(stream: &mut std::net::TcpStream, reply: Reply) -> std::io::Resul
     let length = length.map_or_else(String::new, |length| {
         format!("content-length: {length}\r\n")
     });
+    let content_type = if reply.content_type.is_empty() {
+        String::new()
+    } else {
+        format!("content-type: {}\r\n", reply.content_type)
+    };
+    let headers: String = reply
+        .headers
+        .iter()
+        .map(|header| format!("{header}\r\n"))
+        .collect();
     let head = format!(
-        "HTTP/1.1 {}\r\ncontent-type: {}\r\n{length}connection: close\r\n\r\n",
-        reply.status, reply.content_type
+        "HTTP/1.1 {}\r\n{headers}{content_type}{length}connection: close\r\n\r\n",
+        reply.status
     );
     stream.write_all(head.as_bytes())?;
     for (index, chunk) in reply.chunks.iter().enumerate() {
@@ -388,6 +478,7 @@ fn write_reply(stream: &mut std::net::TcpStream, reply: Reply) -> std::io::Resul
         stream.write_all(chunk)?;
         stream.flush()?;
     }
+    std::thread::sleep(reply.stall);
     Ok(())
 }
 
@@ -666,5 +757,33 @@ mod tests {
         assert!(seen.contains(&url), "{seen}");
         assert!(seen.contains("request 1"), "{seen}");
         assert!(seen.contains("answered 1"), "{seen}");
+    }
+
+    #[test]
+    fn a_server_that_answers_by_the_request_answers_only_its_own_path() {
+        // It answers each request it is asked, by what it was asked, and
+        // a stray request below another path reaches none of it.
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = std::sync::Arc::clone(&asked);
+        let url = http_server_answering(move |request| {
+            kept.lock().unwrap().push(request.line());
+            Some(Reply::whole(
+                "200 OK",
+                "text/plain",
+                &format!("you asked {}", request.target),
+            ))
+        });
+        let (host, path) = parts(&url);
+        let stray = answer(post(&host, "/key", "{}"));
+        let first = answer(post(&host, &format!("{path}/key"), "{}"));
+        let second = answer(post(&host, &format!("{path}/models?all"), "{}"));
+
+        assert!(!stray.contains("you asked"), "{stray}");
+        assert!(first.ends_with("you asked /key"), "{first}");
+        assert!(second.ends_with("you asked /models?all"), "{second}");
+        assert_eq!(
+            *asked.lock().unwrap(),
+            ["POST /key HTTP/1.1", "POST /models?all HTTP/1.1"]
+        );
     }
 }

@@ -8,8 +8,6 @@ use super::ReasoningRequest;
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 #[cfg(test)]
 use serde_json::Value;
-#[cfg(test)]
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// A provider `id` at `base_url` that speaks OpenAI's format, as a test
 /// names a server of its own.
@@ -53,24 +51,14 @@ pub(super) fn request_json(reasoning: ReasoningParams) -> Value {
 }
 
 /// The address of a server that answers one request with `status` and
-/// `body`.
+/// `body` (`llm_test_server::http_server`: only a request below its own
+/// path, each connection on a thread of its own).
 #[cfg(test)]
-pub(super) async fn serve_one_response(status: &str, body: &str) -> String {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let response = format!(
-        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
-
-    tokio::spawn(async move {
-        let (mut stream, _) = listener.accept().await.unwrap();
-        let mut request = [0_u8; 2048];
-        let _ = stream.read(&mut request).await.unwrap();
-        stream.write_all(response.as_bytes()).await.unwrap();
-    });
-
-    format!("http://{address}")
+pub(super) async fn serve_one_response(status: &'static str, body: &str) -> String {
+    let (url, _requests) = danywhere_core::llm_test_server::http_server(vec![
+        danywhere_core::llm_test_server::Reply::whole(status, "application/json", body),
+    ]);
+    url
 }
 
 /// A request that asks for the effort `level`.

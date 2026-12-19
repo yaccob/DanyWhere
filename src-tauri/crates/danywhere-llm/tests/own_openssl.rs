@@ -142,49 +142,72 @@ fn openssl_libraries_mapped() -> Vec<String> {
 }
 
 /// An HTTPS server on 127.0.0.1 with the certificate, answering every request
-/// with a model list; counts the requests that reached it.
-fn serve(cert: &str, key: &str) -> (u16, Arc<AtomicUsize>) {
+/// below its own path with a model list; counts the requests it answered.
+/// Returns its base address with that path. It stays a TLS server of its own
+/// rather than `llm_test_server::http_server`, which speaks plain HTTP, but
+/// keeps its rules: another test's request that reaches its port (another
+/// path) is dropped unanswered, and each connection is read on a thread of
+/// its own with a time limit, so one that says nothing holds no other up.
+fn serve(cert: &str, key: &str) -> (String, Arc<AtomicUsize>) {
     let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
     acceptor
         .set_private_key_file(key, SslFiletype::PEM)
         .unwrap();
     acceptor.set_certificate_chain_file(cert).unwrap();
-    let acceptor = acceptor.build();
+    let acceptor = Arc::new(acceptor.build());
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
+    let path = format!("/test-server-{}", std::process::id());
+    let base = format!("https://127.0.0.1:{port}{path}");
     let requests = Arc::new(AtomicUsize::new(0));
     let counted = requests.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let Ok(mut tls) = acceptor.accept(stream) else {
-                continue;
-            };
-            let mut request = Vec::new();
-            let mut buffer = [0_u8; 1024];
-            while !request.windows(4).any(|w| w == b"\r\n\r\n") {
-                match tls.read(&mut buffer) {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => request.extend_from_slice(&buffer[..n]),
+            let acceptor = Arc::clone(&acceptor);
+            let counted = Arc::clone(&counted);
+            let path = path.clone();
+            std::thread::spawn(move || {
+                let limit = Some(Duration::from_secs(10));
+                if stream.set_read_timeout(limit).is_err()
+                    || stream.set_write_timeout(limit).is_err()
+                {
+                    return;
                 }
-            }
-            counted.fetch_add(1, Ordering::SeqCst);
-            let body = format!(r#"{{"data":[{{"id":"{MODEL}"}}]}}"#);
-            let _ = write!(
-                tls,
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            let _ = tls.shutdown();
+                let Ok(mut tls) = acceptor.accept(stream) else {
+                    return;
+                };
+                let mut request = Vec::new();
+                let mut buffer = [0_u8; 1024];
+                while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match tls.read(&mut buffer) {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => request.extend_from_slice(&buffer[..n]),
+                    }
+                }
+                let text = String::from_utf8_lossy(&request);
+                let target = text.split(' ').nth(1).unwrap_or_default();
+                if !target.starts_with(&format!("{path}/")) {
+                    return;
+                }
+                counted.fetch_add(1, Ordering::SeqCst);
+                let body = format!(r#"{{"data":[{{"id":"{MODEL}"}}]}}"#);
+                let _ = write!(
+                    tls,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = tls.shutdown();
+            });
         }
     });
-    (port, requests)
+    (base, requests)
 }
 
 #[test]
 #[ignore = "run in a process of its own by https_with_a_certificate_of_its_own_through_ssl_cert_file_and_dir"]
 fn a_request_in_a_process_of_its_own() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
-    let (port, requests) = serve(
+    let (base, requests) = serve(
         &var("DANYWHERE_OWN_OPENSSL_CERT"),
         &var("DANYWHERE_OWN_OPENSSL_KEY"),
     );
@@ -193,7 +216,7 @@ fn a_request_in_a_process_of_its_own() {
         .into_iter()
         .find(|provider| provider.id == "custom")
         .expect("the provider Custom");
-    provider.base_url = format!("https://127.0.0.1:{port}/v1");
+    provider.base_url = format!("{base}/v1");
 
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

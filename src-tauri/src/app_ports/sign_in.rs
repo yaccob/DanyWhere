@@ -47,13 +47,12 @@ mod tests {
         apply_openrouter_sign_in, drop_retired_free_models,
     };
     use crate::post_process_signin::sign_ins::SignInIntent;
+    use danywhere_core::llm_test_server::{http_server_calling, Reply};
     use danywhere_core::post_process_setup::with_defaults;
     use danywhere_core::profile_layers;
     use danywhere_core::profile_layers::Scope;
     use danywhere_core::settings::{get_default_settings, AppSettings, PostProcessMode};
     use serde_json::{json, Value};
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
     use std::sync::mpsc;
 
     /// The free models the sign-in found.
@@ -102,50 +101,24 @@ mod tests {
     }
 
     /// Answers one chat completion request with a polished text; hands its
-    /// request line and body over.
+    /// request line and body over (`llm_test_server::http_server`: only a
+    /// request below its own path, each connection on a thread of its own;
+    /// the line names the target below that path).
     fn serve_chat() -> (String, mpsc::Receiver<(String, String)>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
         let (seen, heard) = mpsc::channel();
-        std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
-            let mut buffer = [0_u8; 8192];
-            loop {
-                let n = stream.read(&mut buffer).unwrap_or(0);
-                if n == 0 {
-                    break;
-                }
-                request.extend_from_slice(&buffer[..n]);
-                let text = String::from_utf8_lossy(&request).to_string();
-                let Some(end) = text.find("\r\n\r\n") else {
-                    continue;
-                };
-                let length = text[..end]
-                    .lines()
-                    .find_map(|line| {
-                        line.to_ascii_lowercase()
-                            .strip_prefix("content-length:")
-                            .map(|value| value.trim().parse::<usize>().unwrap_or(0))
-                    })
-                    .unwrap_or(0);
-                if request.len() >= end + 4 + length {
-                    let first = text.lines().next().unwrap_or("");
-                    let line = first.rsplit_once(' ').map_or(first, |(line, _)| line);
-                    let _ = seen.send((line.to_string(), text[end + 4..].to_string()));
-                    break;
-                }
-            }
-            let reply =
-                json!({"choices": [{"message": {"content": "{\"parts\":[\"Polished.\"]}"}}]})
-                    .to_string();
-            let response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
-                reply.len()
-            );
-            let _ = stream.write_all(response.as_bytes());
-        });
-        (format!("http://{address}"), heard)
+        let reply = json!({"choices": [{"message": {"content": "{\"parts\":[\"Polished.\"]}"}}]})
+            .to_string();
+        let url = http_server_calling(
+            vec![Reply::whole("200 OK", "application/json", &reply)],
+            move |request| {
+                let line = request.line();
+                let line = line
+                    .rsplit_once(' ')
+                    .map_or(line.as_str(), |(line, _)| line);
+                let _ = seen.send((line.to_string(), request.body));
+            },
+        );
+        (url, heard)
     }
 
     /// Post-processes "hello there" with `settings`' defaults, OpenRouter

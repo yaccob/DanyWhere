@@ -54,6 +54,10 @@ mod tests {
     /// A listener that answers every request with [`ANSWER`] and keeps its
     /// method and target ("POST /v1/chat/completions"; a proxy is asked
     /// with the whole address, "POST http://host/v1/chat/completions").
+    /// It stands for a proxy too, which is asked for any address, so it
+    /// keeps no path of its own as `llm_test_server::http_server` does; each
+    /// connection is read on a thread of its own, so one that says nothing
+    /// holds no other up.
     struct Recorder {
         address: SocketAddr,
         seen: Arc<Mutex<Vec<String>>>,
@@ -70,41 +74,44 @@ mod tests {
                     let Ok(mut stream) = stream else {
                         return;
                     };
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                    let mut request = Vec::new();
-                    let mut buffer = [0_u8; 8192];
-                    loop {
-                        let read = stream.read(&mut buffer).unwrap_or(0);
-                        if read == 0 {
-                            break;
+                    let record = record.clone();
+                    std::thread::spawn(move || {
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                        let mut request = Vec::new();
+                        let mut buffer = [0_u8; 8192];
+                        loop {
+                            let read = stream.read(&mut buffer).unwrap_or(0);
+                            if read == 0 {
+                                break;
+                            }
+                            request.extend_from_slice(&buffer[..read]);
+                            let text = String::from_utf8_lossy(&request);
+                            let Some(end) = text.find("\r\n\r\n") else {
+                                continue;
+                            };
+                            let length = text[..end]
+                                .lines()
+                                .find_map(|line| {
+                                    line.to_ascii_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .map(|value| value.trim().parse::<usize>().unwrap_or(0))
+                                })
+                                .unwrap_or(0);
+                            if request.len() >= end + 4 + length {
+                                break;
+                            }
                         }
-                        request.extend_from_slice(&buffer[..read]);
                         let text = String::from_utf8_lossy(&request);
-                        let Some(end) = text.find("\r\n\r\n") else {
-                            continue;
-                        };
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|value| value.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            break;
+                        let mut words = text.split_whitespace();
+                        if let (Some(method), Some(target)) = (words.next(), words.next()) {
+                            record.lock().unwrap().push(format!("{method} {target}"));
                         }
-                    }
-                    let text = String::from_utf8_lossy(&request);
-                    let mut words = text.split_whitespace();
-                    if let (Some(method), Some(target)) = (words.next(), words.next()) {
-                        record.lock().unwrap().push(format!("{method} {target}"));
-                    }
-                    let response = format!(
+                        let response = format!(
                         "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{ANSWER}",
                         ANSWER.len()
                     );
-                    let _ = stream.write_all(response.as_bytes());
+                        let _ = stream.write_all(response.as_bytes());
+                    });
                 }
             });
             Self { address, seen }
