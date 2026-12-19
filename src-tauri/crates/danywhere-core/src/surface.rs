@@ -64,8 +64,10 @@ pub trait Surface: Send + Sync {
     /// A notice that couldn't take the overlay since the last dictation's
     /// still has it (its text goes in, or it lingers): it shows there once
     /// that dictation hides the overlay, if it is still active then. Says
-    /// nothing at once.
-    fn owe_overlay_notice(&self, notice: &Notice);
+    /// nothing at once. Decides under the same lock as the hide's look for
+    /// a notice that waited: `false` where the overlay is free by now
+    /// (nothing is owed, the caller shows the notice itself).
+    fn owe_overlay_notice(&self, notice: &Notice) -> bool;
     /// Hides the overlay's notice early.
     fn dismiss_overlay_notice(&self);
     /// The profile pill of the dictation that starts, with `look`, the
@@ -386,8 +388,12 @@ pub mod testing {
         fn show_overlay_notice(&self, notice: &Notice) {
             self.push(SurfaceCall::OverlayNotice(notice.clone()));
         }
-        fn owe_overlay_notice(&self, notice: &Notice) {
-            self.push(SurfaceCall::OwedOverlayNotice(notice.clone()));
+        fn owe_overlay_notice(&self, notice: &Notice) -> bool {
+            let showing = self.overlay_session_showing();
+            if showing {
+                self.push(SurfaceCall::OwedOverlayNotice(notice.clone()));
+            }
+            showing
         }
         fn dismiss_overlay_notice(&self) {
             self.push(SurfaceCall::DismissOverlayNotice);

@@ -88,7 +88,7 @@ mod tests {
     /// recording owns the overlay then, so the start's refusal shows
     /// there, and a notice that ends meanwhile gives back no old Live
     /// panel. The last dictation's overlay, still shown while its text goes
-    /// in, is not the new start's.
+    /// in, is the one the refusal waits for.
     #[test]
     fn a_start_before_its_session_owns_no_overlay_through_the_app_s_wiring() {
         crate::overlay::update_overlay_enabled_cache(true);
@@ -110,8 +110,14 @@ mod tests {
             cancelled: false,
         });
         board.publish(DictationPhase::Idle);
-        // The next start, published, its session not begun.
+        // The next start, published, its session not begun, while the last
+        // dictation's overlay still shows (its text goes in): the overlay
+        // is that dictation's, so the start's refusal is owed to it.
         board.publish(DictationPhase::Starting);
+        crate::overlay::set_session_showing_for_test(true);
+        assert!(crate::overlay::session_owns_overlay(handle), "still shown");
+        // Once it is hidden, no recording owns it.
+        crate::overlay::set_session_showing_for_test(false);
         assert!(!crate::overlay::session_owns_overlay(handle));
         let after = returns.notice_over(
             NoticeEnd::Closed,
