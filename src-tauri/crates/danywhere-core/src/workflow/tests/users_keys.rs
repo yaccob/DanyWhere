@@ -233,3 +233,90 @@ fn the_user_s_keys_and_the_model_pass_every_check() {
     super::passing(&users_keys(), super::on_macos(), "the user's keys");
     assert_eq!(check(&the_model(), &super::on_macos()), vec![]);
 }
+
+/// Every circle of the table that some run reaches: a breadth-first walk
+/// over all positions `run::step` can come to from rest, by every press and
+/// release of the table's keys (and one other) after every gap that matters
+/// (none, short of the hold time, at it, past it), until nothing new turns
+/// up. A position is its circle and each held key's age, its name and
+/// whether its hold time passed.
+/// Events in a run the walk follows.
+const DEPTH: u32 = 6;
+
+fn reached_circles(workflow: &Workflow) -> std::collections::BTreeSet<u32> {
+    use super::super::run::{step, Event, Position};
+    use std::collections::{BTreeSet, VecDeque};
+
+    let mut keys: Vec<String> = workflow
+        .exits
+        .iter()
+        .filter_map(|exit| exit.keys.clone())
+        .collect();
+    keys.push("other".to_string());
+    keys.sort();
+    keys.dedup();
+    let hold = workflow.hold_ms;
+    let gaps = [0, hold - 1, hold, hold + 1];
+    let key_of = |position: &Position, now: u64| {
+        (
+            position.circle,
+            position
+                .held
+                .iter()
+                .map(|held| {
+                    (
+                        held.keys.clone(),
+                        held.named.clone(),
+                        held.passed,
+                        if held.passed { 0 } else { now - held.since_ms },
+                    )
+                })
+                .collect::<Vec<_>>(),
+        )
+    };
+    let mut seen = BTreeSet::new();
+    let mut circles = BTreeSet::new();
+    let mut queue = VecDeque::new();
+    let start = Position::rest();
+    seen.insert(key_of(&start, 0));
+    queue.push_back((start, 0u64, 0u32));
+    while let Some((position, now, depth)) = queue.pop_front() {
+        if depth == DEPTH {
+            continue;
+        }
+        circles.insert(position.circle);
+        for gap in gaps {
+            let at = now + gap;
+            let mut events = vec![Event::Tick];
+            for key in &keys {
+                events.push(Event::Press(key));
+                events.push(Event::Release(key));
+            }
+            for event in events {
+                let ran = step(workflow, &position, event, at);
+                circles.insert(ran.position.circle);
+                for taken in &ran.taken {
+                    circles.insert(taken.to);
+                }
+                if seen.insert(key_of(&ran.position, at)) {
+                    queue.push_back((ran.position, at, depth + 1));
+                }
+            }
+        }
+    }
+    circles
+}
+
+#[test]
+fn every_circle_of_the_table_is_reached_by_some_run() {
+    let workflow = the_model();
+    let reached = reached_circles(&workflow);
+    let mut all: Vec<u32> = workflow.exits.iter().map(|exit| exit.from).collect();
+    all.sort_unstable();
+    all.dedup();
+    let never: Vec<u32> = all
+        .into_iter()
+        .filter(|circle| !reached.contains(circle))
+        .collect();
+    assert_eq!(never, Vec::<u32>::new(), "circles no run reaches");
+}

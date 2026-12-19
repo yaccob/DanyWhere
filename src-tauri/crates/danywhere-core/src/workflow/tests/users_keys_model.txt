@@ -58,7 +58,6 @@
 9 release ctrl+space -> 17:
 9 release tab -> 18:
 9 time ctrl+space -> 19:
-9 time tab -> 20:
 10 press ctrl+return -> 10:
 10 press ctrl+shift+return -> 10:
 10 press ctrl+space -> 10:
@@ -76,32 +75,32 @@
 12 press ctrl+space -> 12:
 12 press shift+space -> 0: stop_recording · recognize · post_process · history · insert
 12 press space -> 0: stop_recording · recognize · post_process · history · insert · type_text{"text":" "}
-12 press tab -> 21: stop_recording · recognize · start_instruction
+12 press tab -> 20: stop_recording · recognize · start_instruction
 12 release return -> 0: stop_recording · recognize · post_process · history · insert · type_text{"text":"\n\n"}
 13 press ctrl+return -> 13:
 13 press ctrl+shift+return -> 13:
 13 press return -> 0: stop_recording · recognize · post_process · history · insert · send_key{"key":"Enter"}
 13 press shift+return -> 0: stop_recording · recognize · post_process · history · insert · send_key{"key":"Shift+Enter"}
-13 press tab -> 22: stop_recording · recognize · start_instruction
+13 press tab -> 21: stop_recording · recognize · start_instruction
 13 release shift+space -> 0: stop_recording · recognize · post_process · history · insert · type_text{"text":" "} · send_key{"key":"Shift+Enter"}
 14 press ctrl+return -> 14:
 14 press ctrl+shift+return -> 14:
 14 press return -> 0: stop_recording · recognize · post_process · history · insert · send_key{"key":"Enter"}
 14 press shift+return -> 0: stop_recording · recognize · post_process · history · insert · send_key{"key":"Shift+Enter"}
-14 press tab -> 23: stop_recording · recognize · start_instruction
+14 press tab -> 22: stop_recording · recognize · start_instruction
 14 release space -> 0: stop_recording · recognize · post_process · history · insert · type_text{"text":" "} · send_key{"key":"Enter"}
 15 press ctrl+space -> 15:
 15 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 15 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
 15 release ctrl+return -> 17:
-15 release tab -> 24:
-15 time tab -> 25:
+15 release tab -> 23:
+15 time tab -> 24:
 16 press ctrl+space -> 16:
 16 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 16 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
 16 release ctrl+shift+return -> 17:
-16 release tab -> 26:
-16 time tab -> 27:
+16 release tab -> 25:
+16 time tab -> 26:
 17 press ctrl+return -> 17:
 17 press ctrl+shift+return -> 17:
 17 press ctrl+space -> 17:
@@ -109,69 +108,70 @@
 17 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 17 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 17 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-17 release tab -> 28:
-17 time tab -> 29:
+17 release tab -> 27:
+17 time tab -> 28:
 18 press ctrl+return -> 18:
 18 press ctrl+shift+return -> 18:
 18 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 18 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 18 press tab -> 18:
-18 release ctrl+space -> 28:
-18 time ctrl+space -> 30:
+18 release ctrl+space -> 27:
+18 time ctrl+space -> 29:
 19 press ctrl+return -> 19:
 19 press ctrl+shift+return -> 19:
 19 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 19 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 19 release ctrl+space -> 17:
-19 release tab -> 30:
-19 time tab -> 31:
-20 press ctrl+return -> 20:
-20 press ctrl+shift+return -> 20:
-20 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
-20 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-20 release ctrl+space -> 29:
-20 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-20 time ctrl+space -> 31:
-21 press ctrl+space -> 21:
-21 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
-21 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-21 release return -> 17:
-21 release tab -> 32:
-21 time tab -> 33:
+19 release tab -> 29:
+19 time tab -> 30:
+20 press ctrl+space -> 20:
+20 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
+20 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+20 release return -> 17:
+20 release tab -> 31:
+20 time tab -> 32:
+21 press ctrl+return -> 21:
+21 press ctrl+shift+return -> 21:
+21 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
+21 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
+21 release shift+space -> 17:
+21 release tab -> 33:
+21 time tab -> 34:
 22 press ctrl+return -> 22:
 22 press ctrl+shift+return -> 22:
 22 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 22 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-22 release shift+space -> 17:
-22 release tab -> 34:
-22 time tab -> 35:
-23 press ctrl+return -> 23:
-23 press ctrl+shift+return -> 23:
-23 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
-23 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-23 release space -> 17:
-23 release tab -> 36:
-23 time tab -> 37:
+22 release space -> 17:
+22 release tab -> 35:
+22 time tab -> 36:
+23 press ctrl+space -> 23:
+23 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
+23 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+23 press tab -> 23:
+23 release ctrl+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 24 press ctrl+space -> 24:
 24 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 24 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-24 press tab -> 24:
-24 release ctrl+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
+24 release ctrl+return -> 28:
+24 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
 25 press ctrl+space -> 25:
 25 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 25 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-25 release ctrl+return -> 29:
-25 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+25 press tab -> 25:
+25 release ctrl+shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 26 press ctrl+space -> 26:
 26 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 26 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-26 press tab -> 26:
-26 release ctrl+shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
+26 release ctrl+shift+return -> 28:
+26 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+27 press ctrl+return -> 27:
+27 press ctrl+shift+return -> 27:
 27 press ctrl+space -> 27:
+27 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
+27 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 27 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 27 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-27 release ctrl+shift+return -> 29:
-27 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+27 press tab -> 27:
 28 press ctrl+return -> 28:
 28 press ctrl+shift+return -> 28:
 28 press ctrl+space -> 28:
@@ -179,58 +179,50 @@
 28 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
 28 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 28 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-28 press tab -> 28:
+28 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
 29 press ctrl+return -> 29:
 29 press ctrl+shift+return -> 29:
-29 press ctrl+space -> 29:
 29 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 29 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-29 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
-29 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-29 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+29 press tab -> 29:
+29 release ctrl+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Enter"}
 30 press ctrl+return -> 30:
 30 press ctrl+shift+return -> 30:
 30 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 30 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-30 press tab -> 30:
-30 release ctrl+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Enter"}
-31 press ctrl+return -> 31:
-31 press ctrl+shift+return -> 31:
-31 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
-31 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-31 release ctrl+space -> 29:
-31 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+30 release ctrl+space -> 28:
+30 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+31 press ctrl+space -> 31:
+31 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
+31 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+31 press tab -> 31:
+31 release return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":"\n\n"}
 32 press ctrl+space -> 32:
 32 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
 32 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-32 press tab -> 32:
-32 release return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":"\n\n"}
-33 press ctrl+space -> 33:
-33 press shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert
-33 press space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
-33 release return -> 29:
-33 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+32 release return -> 28:
+32 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+33 press ctrl+return -> 33:
+33 press ctrl+shift+return -> 33:
+33 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
+33 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
+33 press tab -> 33:
+33 release shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Shift+Enter"}
 34 press ctrl+return -> 34:
 34 press ctrl+shift+return -> 34:
 34 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 34 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-34 press tab -> 34:
-34 release shift+space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Shift+Enter"}
+34 release shift+space -> 28:
+34 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
 35 press ctrl+return -> 35:
 35 press ctrl+shift+return -> 35:
 35 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 35 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-35 release shift+space -> 29:
-35 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+35 press tab -> 35:
+35 release space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Enter"}
 36 press ctrl+return -> 36:
 36 press ctrl+shift+return -> 36:
 36 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
 36 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-36 press tab -> 36:
-36 release space -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "} · send_key{"key":"Enter"}
-37 press ctrl+return -> 37:
-37 press ctrl+shift+return -> 37:
-37 press return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Enter"}
-37 press shift+return -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · send_key{"key":"Shift+Enter"}
-37 release space -> 29:
-37 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}
+36 release space -> 28:
+36 release tab -> 0: stop_recording · recognize · post_process_with_instruction · history · insert · type_text{"text":" "}

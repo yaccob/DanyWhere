@@ -747,19 +747,26 @@ impl<'a> Lists<'a> {
             instruction: instruction.cloned(),
         };
         if let Some(key) = instruction {
+            // While the held key's own hold time still runs, it passes
+            // first: the instruction key was pressed after it, and one hold
+            // time counts from each press. So no run takes the instruction
+            // key's time here; it counts once the held key's has passed.
+            let held_key_first = down.is_some_and(|down| down.timer.is_some());
             if key.timer {
-                ways.push(Way::new(
-                    On::Time,
-                    &key.combo,
-                    Vec::new(),
-                    State::Instruction {
-                        down: down.cloned(),
-                        instruction: Some(InstructionDown {
-                            timer: false,
-                            ..key.clone()
-                        }),
-                    },
-                ));
+                if !held_key_first {
+                    ways.push(Way::new(
+                        On::Time,
+                        &key.combo,
+                        Vec::new(),
+                        State::Instruction {
+                            down: down.cloned(),
+                            instruction: Some(InstructionDown {
+                                timer: false,
+                                ..key.clone()
+                            }),
+                        },
+                    ));
+                }
                 ways.push(Way::new(
                     On::Release,
                     &key.combo,
