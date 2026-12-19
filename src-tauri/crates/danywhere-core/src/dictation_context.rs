@@ -715,6 +715,15 @@ pub fn prompt_with_context(prompt: &str, block: Option<&str>) -> String {
     }
 }
 
+/// DanyWhere: the most bytes the earlier dictations may take in one
+/// request with `settings`: [`DictationContextSettings::char_budget`]
+/// characters of four bytes of UTF-8 at most, and room for the block's own
+/// words and each entry's frame. For how long its post-processing may take
+/// (`llm_timeouts::post_process_step`).
+pub fn earlier_bytes_at_most(settings: &DictationContextSettings) -> usize {
+    settings.char_budget as usize * 4 + settings.max_entries as usize * 512 + 4096
+}
+
 /// The context for one post-processing, in the two forms its paths need.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContextBlock {

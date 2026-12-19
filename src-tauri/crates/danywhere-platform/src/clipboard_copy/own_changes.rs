@@ -37,7 +37,8 @@ use crate::platform_host::PlatformHost;
 use danywhere_core::selection_request::automation::ClipboardOwner;
 
 /// How many of DanyWhere's writes are kept: far more than happen while a
-/// copy waits its two seconds at most.
+/// copy waits for the pastes before it (two writes each, the dictation and
+/// its restore); past them it can't tell, and the copy is written.
 const KEPT: usize = 64;
 
 /// DanyWhere's writes to the clipboard while copies wait. The app keeps

@@ -1,0 +1,75 @@
+name: "forward-typed-keys-windows"
+# A check on Windows, started by hand, for "Forward Typed Keys" on Windows:
+# the sluice in handy-keys' keyboard hook (its tests play key events
+# through the hook's own callback) and DanyWhere's side of it, with the
+# fork at the commit given (the one the patch was pushed as): the step
+# "Pin the fork" points the pin and the lockfile at it in this run's
+# checkout only. Nothing here needs a secret.
+on:
+  workflow_dispatch:
+    inputs:
+      handy_keys_rev:
+        description: "The commit of yaccob/handy-keys with the sluice on Windows"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Forward Typed Keys on Windows
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      HANDY_KEYS_REV: ${{ inputs.handy_keys_rev }}
+    steps:
+      - name: Enable long paths
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+            -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy
+
+      - name: The fork at the commit given
+        shell: bash
+        run: |
+          [[ "$HANDY_KEYS_REV" =~ ^[0-9a-f]{40}$ ]] || { echo "a full commit, please"; exit 1; }
+          git clone https://github.com/yaccob/handy-keys ../handy-keys
+          git -C ../handy-keys checkout --detach "$HANDY_KEYS_REV"
+          git -C ../handy-keys log --oneline -1
+
+      - name: The fork's tests on Windows, the sluice's among them
+        working-directory: ../handy-keys
+        run: |
+          cargo test --locked --lib -- --nocapture
+          cargo clippy --locked --lib --tests -- -D warnings
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          cache-on-failure: true
+
+      - name: Pin the fork to the commit given, in this checkout only
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          for manifest in Cargo.toml crates/danywhere-platform/Cargo.toml; do
+            sed -i -E "s/(handy-keys = \{ git = \"https:\/\/github.com\/yaccob\/handy-keys\", rev = \")[0-9a-f]+/\1$HANDY_KEYS_REV/" "$manifest"
+            grep -n "handy-keys = " "$manifest"
+          done
+          cargo update -p handy-keys
+          git diff --stat
+
+      - name: The core's rules, the focused field's look and the app
+        working-directory: src-tauri
+        run: |
+          cargo test --locked -p danywhere-core --lib typed_keys
+          cargo test --locked -p danywhere-platform --lib focused_field -- --nocapture --test-threads=1
+          cargo test --locked -p danywhere --lib shortcut::
+          cargo clippy --locked -p danywhere-core -p danywhere-platform -p danywhere --lib --tests -- -D warnings

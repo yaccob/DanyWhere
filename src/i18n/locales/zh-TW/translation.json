@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "稍後送出輸入的按鍵",
         "description": "在聽寫錄音與處理期間按下的按鍵，會在其文字及結束它的快速鍵所附加的內容之後，依你輸入的順序送達 App。DanyWhere 自己的快速鍵、滑鼠點按與切換視窗會立即生效；切換前輸入的內容會送到你離開的視窗。預設開啟。",
+        "windowsLimits": "在 Windows 上，於密碼欄位、以系統管理員身分執行的程式、鎖定畫面或使用者帳戶控制提示中輸入的按鍵會立即送到應用程式。在終端機、遠端桌面或虛擬機器中輸入的按鍵，以及 Windows 鍵和與它一起輸入的按鍵，也是如此。",
         "unavailable": {
           "needsAccessibility": "僅在有輔助使用時：沒有它，DanyWhere 看不到你輸入的按鍵。",
           "needsKeyboardLibrary": "僅在使用「{{option}}」時。",
-          "notYetOnThisSystem": "此系統尚無法使用。"
+          "notYetOnThisSystem": "此系統尚無法使用。",
+          "needsInputDevices": "僅在 DanyWhere 可以讀取鍵盤時：把自己加入「input」群組，允許該群組寫入 /dev/uinput，然後重新啟動 DanyWhere。",
+          "needsFocusReading": "僅在桌面的輔助使用服務（AT-SPI）執行時：沒有它，DanyWhere 無法辨識密碼欄，也不會暫留任何按鍵。"
         }
       },
       "recordingBuffer": {

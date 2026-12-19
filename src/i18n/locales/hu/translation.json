@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Begépelt billentyűk utólagos küldése",
         "description": "A diktálás felvétele és feldolgozása közben lenyomott billentyűk a szöveg és az után érkeznek meg az alkalmazásba, amit a diktálást befejező billentyűparancs hozzáfűz, abban a sorrendben, ahogy begépelted őket. A DanyWhere saját billentyűparancsai, egy egérkattintás és az ablakváltás azonnal hatnak; amit a váltás előtt gépeltél, az elhagyott ablakba kerül. Alapértelmezetten bekapcsolva.",
+        "windowsLimits": "Windowson a jelszómezőbe, rendszergazdaként futó programba, a zárolási képernyőn vagy a Felhasználói fiókok felügyelete ablakában leütött billentyűk azonnal az alkalmazásba kerülnek. Ugyanígy a terminálban, távoli asztalon vagy virtuális gépen leütött billentyűk, valamint a Windows-billentyű és minden, amit vele írsz.",
         "unavailable": {
           "needsAccessibility": "Csak kisegítő lehetőségekkel: nélkülük a DanyWhere nem látja a begépelt billentyűket.",
           "needsKeyboardLibrary": "Csak ezzel: „{{option}}”.",
-          "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el."
+          "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el.",
+          "needsInputDevices": "Csak ott, ahol a DanyWhere olvashatja a billentyűzetet: vedd fel magad az „input” csoportba, engedd meg neki az írást a /dev/uinput eszközre, és indítsd újra a DanyWhere-t.",
+          "needsFocusReading": "Csak ott, ahol fut az asztal akadálymentesítési szolgáltatása (AT-SPI): nélküle a DanyWhere nem ismer fel jelszómezőt, és semmit sem tart vissza."
         }
       },
       "recordingBuffer": {

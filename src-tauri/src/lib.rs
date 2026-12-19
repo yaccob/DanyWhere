@@ -614,6 +614,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 /// `RunEvent::Exit`, and before an update's installer ends it without one
 /// (Windows, `app_ports::update_install`).
 pub(crate) fn end_of_app(app: &AppHandle) {
+    // DanyWhere: keys "Forward typed keys" holds go out before the app
+    // ends (`shortcut::typed_keys`).
+    if let Some(typed) = shortcut::typed_keys::of(app) {
+        typed.let_out_at_exit();
+    }
     local_llm::shutdown();
     // DanyWhere: an output a recording muted and a microphone
     // level it raised go back before the process ends.

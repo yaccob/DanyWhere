@@ -379,13 +379,9 @@ impl TranscriptionManager {
         }
 
         // Wait for any in-progress model load to finish (start_stream races the
-        // background load kicked off when recording starts).
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
+        // background load kicked off when recording starts). DanyWhere:
+        // told by the dictation's run where it still waits, not from here.
+        self.wait_for_load_quietly();
 
         let model_id = self.get_current_model().unwrap_or_default();
 

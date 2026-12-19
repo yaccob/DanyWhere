@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "稍后发送键入的按键",
         "description": "在听写录音和处理期间按下的按键，会在其文本及结束它的快捷键所附加的内容之后，按你键入的顺序送达应用。DanyWhere 自己的快捷键、鼠标点击和切换窗口会立即生效；切换前键入的内容会进入你离开的窗口。默认开启。",
+        "windowsLimits": "在 Windows 上，在密码框、以管理员身份运行的程序、锁屏界面或用户帐户控制提示中输入的按键会立即发送到应用。在终端、远程桌面或虚拟机中键入的按键，以及 Windows 键和与它一起键入的按键，也是如此。",
         "unavailable": {
           "needsAccessibility": "仅在有辅助功能时：没有它，DanyWhere 看不到你键入的按键。",
           "needsKeyboardLibrary": "仅在使用“{{option}}”时。",
-          "notYetOnThisSystem": "此系统暂不可用。"
+          "notYetOnThisSystem": "此系统暂不可用。",
+          "needsInputDevices": "仅在 DanyWhere 可以读取键盘时：把自己加入“input”组，允许该组写入 /dev/uinput，然后重新启动 DanyWhere。",
+          "needsFocusReading": "仅在桌面的辅助功能服务（AT-SPI）运行时：没有它，DanyWhere 无法识别密码栏，也不会暂留任何按键。"
         }
       },
       "recordingBuffer": {

@@ -15,7 +15,9 @@ use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::{
     AskProvider, Asker, CheckAnswer, CheckAsks, CheckNames, CheckRequest, ServerSide,
 };
-use tauri::AppHandle;
+use danywhere_transcription::transcription::TranscriptionManager;
+use std::sync::Arc;
+use tauri::{AppHandle, Manager};
 
 /// The server the settings choose, where `asker` is it; `None` for the
 /// provider, and in a run without a window, which has no link.
@@ -130,6 +132,13 @@ impl CheckNames for crate::app_ports::AppSide {
         candidates: &'a [WordListMatch],
     ) -> CheckAnswer<'a> {
         let server = server_for(&self.0, settings, asker);
+        // DanyWhere: "Forward typed keys" holds as long as it may take
+        // where a dictation waits for it (the redo for the application in
+        // front at its end); "Transcribe Again" asks it too, and holds
+        // nothing (`TranscriptionManager::work_step`).
+        self.0.state::<Arc<TranscriptionManager>>().work_step(
+            danywhere_core::word_list_check::step_limit(settings, asker, text),
+        );
         Box::pin(async move {
             danywhere_core::word_list_check::check_by(
                 &LlmProvider,

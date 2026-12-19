@@ -83,10 +83,8 @@ mod rescue;
 mod server;
 
 /// How long a load may take that nothing says the helper is prepared for,
-/// and a DanyWhere server's: the first load of a model on a GPU compiles
-/// what the GPU runs (up to 46 s measured, with an NVIDIA card and an old
-/// processor) and stays far below this.
-const LOAD_LIMIT: Duration = Duration::from_secs(180);
+/// and a DanyWhere server's (`helper_rescue::LOAD_LIMIT`).
+const LOAD_LIMIT: Duration = danywhere_core::helper_rescue::LOAD_LIMIT;
 
 /// A model in the helper: what it reads as while it is loaded there, and
 /// what it was loaded from.
@@ -139,7 +137,7 @@ pub(super) struct SharplightSide {
     /// For each thread whose runs are a dictation's now, its session
     /// (`TranscriptionManager::runs_of_dictation`); a thread without an
     /// entry runs for nobody's sign (History's, a file's).
-    dictation_runs: Mutex<HashMap<ThreadId, Option<u64>>>,
+    dictation_runs: Mutex<HashMap<ThreadId, server::ThreadRuns>>,
     /// How long a model this computer took back from a server that refused
     /// its piece, or was busy, stays here before it goes back
     /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).

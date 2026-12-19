@@ -115,6 +115,7 @@ impl<'a> HelperStream<'a> {
     /// would; `Err(Cancelled)` when a cancel came meanwhile.
     pub(super) fn finish(self) -> Result<Option<String>, EngineError> {
         let limit = run_limit(self.on_gpu, self.fed);
+        self.tm.work_step(limit);
         let asked = Instant::now();
         let text = self.stream.finish(limit);
         if self.tm.cancels.since(self.mark) {

@@ -187,25 +187,51 @@ fn a_profile_imported_or_reset_leaves_the_choice_made_here() {
     assert!(!start(&file).forward_typed_keys, "the next start");
 }
 
-/// Where the setting is greyed out (Windows and Linux so far), the update
-/// switches the value all the same; it acts once the setting exists there,
-/// without a second switch.
+/// Where the setting is greyed out (Windows so far), the update switches
+/// the value all the same; it acts once the setting exists there, without
+/// a second switch.
 #[test]
 fn where_it_is_greyed_out_the_value_is_switched_and_acts_once_it_exists() {
-    for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
-        let facts = facts_on(platform);
-        let (settings, _) = migrations::loaded_with(&facts, Some(store_before(4, Some(false))));
-        assert!(settings.forward_typed_keys, "{platform:?}: switched");
-        assert_eq!(
-            availability(platform, settings.keyboard_implementation, false),
-            Availability::NotYetOnThisSystem
-        );
-        assert!(!applies(&settings, platform), "{platform:?}: no effect yet");
-        // A later version where it exists reads the same store: no second
-        // switch, and the value acts.
-        let again = serde_json::to_value(&settings).unwrap();
-        let (later, changed) = migrations::loaded_with(&facts, Some(again));
-        assert!(later.forward_typed_keys);
-        assert!(!changed, "{platform:?}: nothing switched again");
-    }
+    let platform = KeyPlatform::Windows;
+    let facts = facts_on(platform);
+    let (settings, _) = migrations::loaded_with(&facts, Some(store_before(4, Some(false))));
+    assert!(settings.forward_typed_keys, "{platform:?}: switched");
+    assert_eq!(
+        availability(platform, settings.keyboard_implementation, false),
+        Availability::NotYetOnThisSystem
+    );
+    assert!(!applies(&settings, platform), "{platform:?}: no effect yet");
+    // A later version where it exists reads the same store: no second
+    // switch, and the value acts.
+    let again = serde_json::to_value(&settings).unwrap();
+    let (later, changed) = migrations::loaded_with(&facts, Some(again));
+    assert!(later.forward_typed_keys);
+    assert!(!changed, "{platform:?}: nothing switched again");
+}
+
+/// Windows: the update switches it on there too, and it acts once Windows
+/// is among the systems it acts on (`typed_keys::ACTS_ON`), with handy-keys;
+/// not yet.
+#[test]
+fn on_windows_the_switched_value_waits_until_it_acts_there() {
+    let facts = facts_on(KeyPlatform::Windows);
+    let (settings, _) = migrations::loaded_with(&facts, Some(store_before(4, Some(false))));
+    assert!(settings.forward_typed_keys, "switched");
+    let acts = crate::typed_keys::ACTS_ON.contains(&KeyPlatform::Windows)
+        && settings.keyboard_implementation == crate::settings::KeyboardImplementation::HandyKeys;
+    assert!(!acts, "not yet on Windows");
+    assert_eq!(applies(&settings, KeyPlatform::Windows), acts);
+}
+
+/// On Linux it exists with handy-keys: the update switches it, and it acts
+/// there as on a Mac.
+#[test]
+fn on_linux_the_update_switches_it_and_it_acts_with_handy_keys() {
+    let facts = facts_on(KeyPlatform::Linux);
+    let (mut settings, _) = migrations::loaded_with(&facts, Some(store_before(4, Some(false))));
+    assert!(settings.forward_typed_keys);
+    settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+    assert!(applies(&settings, KeyPlatform::Linux));
+    settings.keyboard_implementation = KeyboardImplementation::Tauri;
+    assert!(!applies(&settings, KeyPlatform::Linux));
 }

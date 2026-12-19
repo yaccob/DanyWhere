@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Renvoyer les touches tapées",
         "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte et ce qu'ajoute le raccourci qui la termine, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez. Activé par défaut.",
+        "windowsLimits": "Sous Windows, les touches tapées dans un champ de mot de passe, dans un programme lancé en tant qu'administrateur, sur l'écran de verrouillage ou dans une invite du Contrôle de compte d'utilisateur arrivent tout de suite dans l'application. De même pour les touches tapées dans un terminal, un bureau à distance ou une machine virtuelle, et pour la touche Windows et ce que tu tapes avec elle.",
         "unavailable": {
           "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
           "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
-          "notYetOnThisSystem": "Pas encore disponible sur ce système."
+          "notYetOnThisSystem": "Pas encore disponible sur ce système.",
+          "needsInputDevices": "Uniquement là où DanyWhere peut lire le clavier : ajoutez-vous au groupe « input », autorisez-le à écrire dans /dev/uinput et relancez DanyWhere.",
+          "needsFocusReading": "Uniquement là où le service d'accessibilité du bureau (AT-SPI) fonctionne : sans lui, DanyWhere ne reconnaît pas un champ de mot de passe et ne retient rien."
         }
       },
       "recordingBuffer": {

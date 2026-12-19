@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Pošlji natipkane tipke pozneje",
         "description": "Tipke, ki jih pritisnete med snemanjem in obdelavo nareka, pridejo v aplikacijo za njegovim besedilom in za tem, kar doda bližnjica, ki ga konča, v vrstnem redu, v katerem ste jih natipkali. Bližnjice DanyWhere, klik z miško in preklop okna delujejo takoj; kar ste natipkali pred preklopom, gre v okno, ki ga zapuščate. Privzeto vklopljeno.",
+        "windowsLimits": "V sistemu Windows tipke, ki jih vtipkate v polje za geslo, v program, zagnan kot skrbnik, na zaklenjenem zaslonu ali v oknu Nadzora uporabniškega računa, takoj pridejo v aplikacijo. Enako velja za tipke v terminalu, oddaljenem namizju ali navideznem računalniku ter za tipko Windows z vsem, kar natipkaš z njo.",
         "unavailable": {
           "needsAccessibility": "Samo z dostopnostjo: brez nje DanyWhere ne vidi tipk, ki jih tipkate.",
           "needsKeyboardLibrary": "Samo z možnostjo »{{option}}«.",
-          "notYetOnThisSystem": "V tem sistemu še ni na voljo."
+          "notYetOnThisSystem": "V tem sistemu še ni na voljo.",
+          "needsInputDevices": "Samo tam, kjer DanyWhere sme brati tipkovnico: dodajte se v skupino »input«, dovolite ji pisanje v /dev/uinput in znova zaženite DanyWhere.",
+          "needsFocusReading": "Samo tam, kjer teče storitev dostopnosti namizja (AT-SPI): brez nje DanyWhere ne prepozna polja za geslo in ničesar ne zadrži."
         }
       },
       "recordingBuffer": {

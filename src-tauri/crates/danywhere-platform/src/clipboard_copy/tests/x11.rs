@@ -9,7 +9,7 @@
 //! ```
 
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::*;
 use crate::input::EnigoState;
@@ -157,7 +157,7 @@ fn until(done: impl Fn() -> bool, what: &str) {
 /// its keys: what `xclip` read at the keys.
 fn paste(host: &Host, pickup: Duration, meanwhile: impl FnOnce()) -> Option<String> {
     let mut window = None;
-    let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+    let _paste = paste_lock().take_plain();
     paste_via_clipboard_with(DICTATION, host, &PasteMethod::CtrlV, 0, 0, pickup, |_| {
         meanwhile();
         window = Some(xclip_out());

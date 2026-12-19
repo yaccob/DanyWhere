@@ -114,6 +114,7 @@ impl TranscriptionManager {
             return None;
         }
         *is_loading = true;
+        self.load_begins();
         Some(LoadingGuard {
             is_loading: self.is_loading.clone(),
             loading_condvar: self.loading_condvar.clone(),
@@ -410,6 +411,7 @@ impl TranscriptionManager {
         }
 
         *is_loading = true;
+        self.load_begins();
         let loading = LoadingGuard {
             is_loading: self.is_loading.clone(),
             loading_condvar: self.loading_condvar.clone(),
@@ -443,12 +445,7 @@ impl TranscriptionManager {
     /// redone for another one (`profile_redo`). Returns once the load has
     /// started; a transcription waits for it.
     pub fn load_wanted_model_after_current(&self, model: &str, raise_notice: bool) {
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
+        self.wait_for_load();
         self.initiate_model_load(model, raise_notice);
     }
 

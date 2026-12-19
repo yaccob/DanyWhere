@@ -33,6 +33,12 @@ pub fn keyboards() -> Option<Arc<dyn Keyboards>> {
     }
 }
 
+/// The beginnings of the names of the input devices that carry
+/// DanyWhere's own keys on Linux: dotool's ("dotool keyboard") and
+/// ydotoold's ("ydotoold virtual device"). "Forward typed keys" lets them
+/// pass handy-keys' sluice.
+pub const OWN_KEYBOARDS: [&str; 2] = ["dotool", "ydotoold"];
+
 /// Whether the input device named `name` carries DanyWhere's own keys or
 /// repeats another keyboard's: dotool's devices ("dotool keyboard"),
 /// ydotoold's ("ydotoold virtual device") and handy-keys' copies of the
@@ -40,8 +46,9 @@ pub fn keyboards() -> Option<Arc<dyn Keyboards>> {
 /// its `src/platform/linux/listener.rs`).
 #[cfg(any(test, target_os = "linux"))]
 fn left_out(name: &str) -> bool {
-    ["dotool", "ydotoold", "handy-keys passthrough: "]
+    OWN_KEYBOARDS
         .iter()
+        .chain(&["handy-keys passthrough: "])
         .any(|prefix| name.starts_with(prefix))
 }
 

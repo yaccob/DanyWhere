@@ -127,6 +127,7 @@ impl TranscriptionManager {
             cpu_only: false,
             live: false,
         };
+        self.load_step(LOAD_LIMIT);
         match server.engine().load(&request, LOAD_LIMIT) {
             Ok(loaded) => {
                 // Only one engine holds a model: this computer's let go.
@@ -473,15 +474,27 @@ impl TranscriptionManager {
     /// while it is the newest, and for no dictation that runs meanwhile.
     /// `None` (the entry's dictation isn't known, after a restart, say):
     /// it counts for no dictation, as History's runs.
+    ///
+    /// Its steps are no step of that dictation, which may still type its
+    /// text, and tell nothing ([`work_step`](Self::work_step)).
     pub fn runs_of_redone(&self, session: Option<u64>) -> Option<DictationRuns<'_>> {
-        session.map(|session| self.runs_of_dictation(session))
+        session.map(|session| {
+            self.runs_marked(ThreadRuns {
+                owner: Some(session),
+                steps: false,
+            })
+        })
     }
 
     /// [`runs_of_dictation`](Self::runs_of_dictation) for `owner`, the
     /// dictation's session; `None` for a dictation begun and not named yet.
     pub(in crate::transcription) fn runs_for(&self, owner: Option<u64>) -> DictationRuns<'_> {
+        self.runs_marked(ThreadRuns { owner, steps: true })
+    }
+
+    fn runs_marked(&self, runs: ThreadRuns) -> DictationRuns<'_> {
         let thread = std::thread::current().id();
-        let before = lock(&self.sharplight.dictation_runs).insert(thread, owner);
+        let before = lock(&self.sharplight.dictation_runs).insert(thread, runs);
         DictationRuns {
             manager: self,
             before,
@@ -627,7 +640,7 @@ impl TranscriptionManager {
             ..Default::default()
         };
         // A connection that is gone ends the run far sooner.
-        let limit = server_run_limit(pcm.len());
+        let limit = danywhere_core::helper_rescue::server_run_limit(pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
         let asked = self.ask_server(server, ahead, pcm, &request, limit);
@@ -740,12 +753,6 @@ impl TranscriptionManager {
 /// again.
 pub(super) const BACK_AFTER_REFUSAL: Duration = Duration::from_secs(60);
 
-/// How long a server's run on `samples` of 16 kHz audio may take: a server
-/// computes on a GPU, and several people may wait for it.
-fn server_run_limit(samples: usize) -> Duration {
-    Duration::from_secs_f64(samples as f64 / 16_000.0 * 10.0).max(Duration::from_secs(60))
-}
-
 /// What a model reads as while a server holds it: as while Sharplight holds
 /// it ([`sharplight_info`]), which runs it there, with the server's name as
 /// its device. As taking the word lists where the server's link says of the
@@ -777,12 +784,24 @@ pub(super) struct UnderWay {
     pub(super) due_is_next: bool,
 }
 
+/// Whose a thread's runs are ([`TranscriptionManager::runs_of_dictation`]).
+#[derive(Debug, Clone, Copy)]
+pub(in crate::transcription) struct ThreadRuns {
+    /// The dictation whose sign they count for; `None` for one begun and
+    /// not named yet.
+    pub owner: Option<u64>,
+    /// Whether their steps are that dictation's steps
+    /// ([`TranscriptionManager::work_step`]): not for a redo of the last
+    /// dictation outside it ([`TranscriptionManager::runs_of_redone`]).
+    pub steps: bool,
+}
+
 /// The runs of this thread are a dictation's while this lives
 /// ([`TranscriptionManager::runs_of_dictation`]).
 pub struct DictationRuns<'a> {
     manager: &'a TranscriptionManager,
     /// What the thread's runs were before, put back at the end.
-    before: Option<Option<u64>>,
+    before: Option<ThreadRuns>,
 }
 
 impl Drop for DictationRuns<'_> {
@@ -803,7 +822,19 @@ impl Drop for DictationRuns<'_> {
 impl TranscriptionManager {
     /// The dictation this thread's runs are; `None` where they are no
     /// dictation's ([`TranscriptionManager::runs_of_dictation`]).
-    fn dictation_of_this_thread(&self) -> Option<Option<u64>> {
+    pub(in crate::transcription) fn dictation_of_this_thread(&self) -> Option<Option<u64>> {
+        self.runs_of_this_thread().map(|runs| runs.owner)
+    }
+
+    /// The dictation whose steps this thread's are; `None` where they are
+    /// no dictation's, a redo's of the last one outside it included.
+    pub(in crate::transcription) fn steps_of_this_thread(&self) -> Option<Option<u64>> {
+        self.runs_of_this_thread()
+            .filter(|runs| runs.steps)
+            .map(|runs| runs.owner)
+    }
+
+    fn runs_of_this_thread(&self) -> Option<ThreadRuns> {
         lock(&self.sharplight.dictation_runs)
             .get(&std::thread::current().id())
             .copied()

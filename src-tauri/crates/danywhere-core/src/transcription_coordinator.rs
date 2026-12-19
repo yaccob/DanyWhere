@@ -1078,6 +1078,10 @@ impl CoordinatorState {
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
+        // A press remembered while the dictation was at work starts
+        // outside the workflow, which took no exit for it (`follow`): the
+        // run is out of step until the coordinator is at rest again.
+        self.follow.lose();
         debug!(
             "Pipeline drained; starting remembered press for '{}'",
             pending.binding_id

@@ -13,6 +13,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::append_text::AppendKey;
+
+/// DanyWhere: how long the user's hook may run before it is killed and the
+/// text goes in as it was (`danywhere_platform::transcription_hook`).
+pub const HOOK_LIMIT: Duration = Duration::from_secs(30);
+
 use crate::delivery::{DictationEnd, DictationNotice};
 use crate::dictation_context::{
     CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
@@ -815,6 +820,14 @@ pub trait Session {
     /// DanyWhere: the flow went on to `step`; the coordinator publishes it
     /// (`TranscriptionCoordinator::flow_step`).
     fn step(&self, step: FlowStep);
+    /// DanyWhere: a step of the work of the dictation of recording session
+    /// `session` begins now that may take `limit` at most by its own limits
+    /// (the word lists' check, the post-processing, the user's hook, the
+    /// insertion): "Forward typed keys" holds what was typed that long, for
+    /// that dictation alone, also where its paste thread tells it while
+    /// the next dictation runs (`typed_keys::Keeper::on_step`). Nothing by
+    /// default.
+    fn work_step(&self, _session: u64, _limit: std::time::Duration) {}
     /// DanyWhere: the text goes to the paste thread now; `inserted` follows
     /// once that thread ends, however (`TranscriptionCoordinator::inserting`).
     fn inserting(&self);

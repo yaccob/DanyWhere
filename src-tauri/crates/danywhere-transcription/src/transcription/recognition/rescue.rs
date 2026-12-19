@@ -111,6 +111,7 @@ impl TranscriptionManager {
         let failed = (failed.how, failed.reason);
         let loaded = self.try_again(engine, request, on_cpu, failed, |request, _| {
             let limit = self.helper_load_limit(&request.model, request.cpu_only);
+            self.load_step(limit);
             Ok((engine.load(request, limit)?, request.clone()))
         });
         loaded.map_err(|ended| match ended {
@@ -131,6 +132,7 @@ impl TranscriptionManager {
         request: &RunRequest,
         limit: Duration,
     ) -> Result<Decoded, Ended> {
+        self.work_step(limit);
         let text = recognition.engine().run(pcm, request, limit);
         if self.cancels.since(mark) {
             return Err(Ended::Cancelled);
@@ -167,6 +169,7 @@ impl TranscriptionManager {
             failed,
             |load, followed| {
                 let load_limit = self.helper_load_limit(&load.model, load.cpu_only);
+                self.work_step(load_limit);
                 let loaded = engine.load(load, load_limit)?;
                 let info = placed(&held.info, &loaded);
                 let limit = retry_limit(info.on_gpu, followed, pcm.len());

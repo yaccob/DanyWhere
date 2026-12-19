@@ -54,8 +54,9 @@ libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `secure_input`: the Carbon equivalent of a keyed shortcut. DanyWhere's fork
-# (tag danywhere-pin-02d7c7cb), the same commit as the app's.
-handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "02d7c7cb1899f86502d8c548e0c8b35de79d46aa" }
+# (branch feat/sluice-linux-windows at d41b158e), the same commit as the
+# app's.
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "d41b158e6e7a215dfa3ef9a1e50c65f8f4ba7e83" }
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
@@ -105,6 +106,10 @@ wl-clipboard-rs = "0.9.3"
 # `webkit_renderer` compares the linked WebKitGTK version against the release
 # that introduced damage-based compositing.
 webkit2gtk-sys = "2.0"
+# `focused_field::atspi`: the focused field's role and states through the
+# desktop's accessibility service (AT-SPI over D-Bus), for "Forward typed
+# keys". The same zbus the notification and single-instance plugins use.
+zbus = "5"
 
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }

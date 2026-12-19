@@ -796,3 +796,29 @@ fn a_recording_that_holds_nothing_back_sends_the_piece_ahead_at_once() {
     );
     manager.cancel_stream();
 }
+
+/// The piece sent whole after what went while it was spoken gave no text,
+/// or no answer within its wait, is a run of its own with the whole limit:
+/// it tells its limit again as it begins, so the keys typed meanwhile wait
+/// for it.
+#[test]
+fn a_piece_sent_whole_after_its_wait_tells_its_limit_again() {
+    for ahead in [None, Some(wait() + Duration::from_millis(200))] {
+        let with = server_that_takes_it_while_spoken();
+        let _runs = with.test.manager.runs_for(Some(7));
+        let before = with.surface.told_steps().len();
+        if ahead.is_none() {
+            with.remote.answer_ahead(Err(RunError::Failed(
+                "the Sharplight server answered 502".to_string(),
+            )));
+        }
+        let mut session = live(&with, true);
+        with.remote
+            .answer_after(Duration::from_millis(400), ahead.unwrap_or_default());
+        session.feed(vec![0.0; SECOND]);
+        text_of(session, SECOND);
+        let told = with.surface.told_steps()[before..].to_vec();
+        assert_eq!(told.len(), 2, "{ahead:?}: {told:?}");
+        assert_eq!(told[0], told[1], "{ahead:?}: {told:?}");
+    }
+}

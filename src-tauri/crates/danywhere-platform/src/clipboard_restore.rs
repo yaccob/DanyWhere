@@ -33,6 +33,7 @@ use std::time::{Duration, Instant};
 use log::info;
 
 use crate::clipboard::{paste_lock, restore_clipboard, save_clipboard, SavedClipboard};
+use crate::clipboard::{PasteLock, Waits, PASTE_WAITS};
 use crate::clipboard_copy::own_changes::OwnChanges;
 use crate::platform_host::{Host, PlatformHost};
 
@@ -117,6 +118,22 @@ pub(crate) fn schedule(
     change_count: Option<i64>,
     wait: Duration,
 ) -> Result<(), SavedClipboard> {
+    schedule_with(host, saved, change_count, wait, paste_lock(), RESTORE_WAITS)
+}
+
+/// How long a restore waits for the pastes' turn behind a holder: as a
+/// paste does.
+pub(crate) const RESTORE_WAITS: Waits = PASTE_WAITS;
+
+/// [`schedule`] on `lock`, waiting for its turn as `waits` allow.
+pub(crate) fn schedule_with(
+    host: &Host,
+    saved: SavedClipboard,
+    change_count: Option<i64>,
+    wait: Duration,
+    lock: &'static PasteLock,
+    waits: Waits,
+) -> Result<(), SavedClipboard> {
     let (Some(change_count), Some(pending)) = (change_count, host.pending_restore()) else {
         return Err(saved);
     };
@@ -134,7 +151,17 @@ pub(crate) fn schedule(
         thread::sleep(wait);
         // The paste lock first, as pastes take it before this slot: a paste
         // or a copy under way finishes before the restore, and takes it over.
-        let _paste = paste_lock().lock().unwrap_or_else(PoisonError::into_inner);
+        // Behind a holder that keeps the turn past what it said, the restore
+        // goes on without it, as a paste behind it would give up: a paste
+        // that took this restore over has it out of the slot already, and
+        // one that wrote the clipboard changed its count, so nothing comes
+        // back over a dictation (`put_back`).
+        let turn = lock.take_plain_within(waits);
+        if turn.is_none() {
+            log::warn!(
+                "A paste holds its turn past its own limit; putting the previous clipboard back without waiting for it any longer"
+            );
+        }
         let Some(pending) = host.pending_restore() else {
             return;
         };
@@ -222,3 +249,6 @@ fn put_back(host: &dyn PlatformHost, p: Pending) {
 pub(crate) fn wait_after_keys(paste_delay_after: Duration, pickup_window: Duration) -> Duration {
     paste_delay_after.max(pickup_window)
 }
+
+#[cfg(test)]
+mod tests;

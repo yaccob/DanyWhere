@@ -523,6 +523,8 @@ pub mod testing {
         /// came while it was spoken (none without one).
         run_takes: Duration,
         ahead_takes: Duration,
+        /// How long a load takes.
+        load_takes: Duration,
         /// How many of the runs that took their time a cancel ended first.
         cut_short: usize,
     }
@@ -642,6 +644,11 @@ pub mod testing {
             seen.ahead_takes = ahead;
         }
 
+        /// Each load from now on takes `takes` before its answer.
+        pub fn load_after(&self, takes: Duration) {
+            self.seen().load_takes = takes;
+        }
+
         /// How many of the runs that took their time (`answer_after`) a
         /// cancel ended before their answer.
         pub fn cut_short(&self) -> usize {
@@ -719,6 +726,10 @@ pub mod testing {
 
     impl RunEngine for RecordingRuns {
         fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
+            let takes = self.seen().load_takes;
+            if !takes.is_zero() {
+                std::thread::sleep(takes);
+            }
             let mut seen = self.seen();
             seen.loads.push(request.clone());
             seen.load_answers.pop_front().unwrap_or_else(|| {

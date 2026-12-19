@@ -384,3 +384,54 @@ fn a_delivery_that_hangs_holds_the_next_only_so_long() {
     hold.send(()).unwrap();
     hanging.join().unwrap();
 }
+
+// --- Probe of the reading after the fifth round ---
+
+// `paste_turn` says "the texts go in in the order their pastes began to
+// wait". Before a dictation's paste reaches the pastes' turn it waits for
+// the deliveries' turn, which is asked every 5 ms without an order: of two
+// dictations that wait behind a third, the one that began to wait 3 ms
+// later is not to deliver first.
+#[test]
+fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
+    use std::sync::{mpsc, Arc};
+    let mut later_first = 0;
+    for round in 0..60u32 {
+        let turn = Arc::new(DeliveryTurn::default());
+        let holds = Duration::from_millis(30) + Duration::from_micros(700) * (round % 10);
+        let (taken, is_taken) = mpsc::channel();
+        let holder = {
+            let turn = Arc::clone(&turn);
+            std::thread::spawn(move || {
+                turn.take(|| {
+                    taken.send(()).unwrap();
+                    std::thread::sleep(holds);
+                })
+            })
+        };
+        is_taken.recv().unwrap();
+        let (took, order) = mpsc::channel();
+        let waiter = |name: &'static str| {
+            let (turn, took) = (Arc::clone(&turn), took.clone());
+            std::thread::spawn(move || {
+                turn.take(|| {
+                    took.send(name).unwrap();
+                    std::thread::sleep(Duration::from_millis(10));
+                })
+            })
+        };
+        let first = waiter("first");
+        std::thread::sleep(Duration::from_millis(3));
+        let second = waiter("second");
+        holder.join().unwrap();
+        first.join().unwrap();
+        second.join().unwrap();
+        if order.recv().unwrap() == "second" {
+            later_first += 1;
+        }
+    }
+    assert_eq!(
+        later_first, 0,
+        "of 60 times, the delivery that began to wait 3 ms later took the turn first"
+    );
+}

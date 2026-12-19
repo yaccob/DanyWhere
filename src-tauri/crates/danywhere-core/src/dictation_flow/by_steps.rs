@@ -178,7 +178,13 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
 }
 
 /// Delivers `text`, a dictation's that ended with an end whose "Append"
-/// value is `stored`, by `plan`, in the deliveries' turn.
+/// value is `stored`, by `plan`, in the deliveries' turn. `insertion`: the
+/// dictation's recording session and the limit of its insertion, told as
+/// its step once the turn is its own (or its wait for it gave up), so the
+/// limit doesn't run out while an earlier dictation's text still goes in
+/// (`typed_keys::Keeper::on_step`); each paste then tells its wait for the
+/// pastes' turn behind whatever holds it, and its own limit once it holds
+/// it (`danywhere-platform`'s `paste_turn`, through the `Deliver` port).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn deliver_by_steps<P: Deliver + Session>(
     ports: &P,
@@ -189,6 +195,7 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
     values: Option<ProfileValues>,
     stored: &str,
     plan: &Plan,
+    insertion: (u64, std::time::Duration),
 ) -> ByStepsOutcome {
     let mut adapter = Adapter {
         ports,
@@ -203,9 +210,13 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
         delivered: None,
     };
     let turn = ports.delivery_turn();
+    let mut run = || {
+        ports.work_step(insertion.0, insertion.1);
+        crate::end_run::run(plan, &mut adapter)
+    };
     let ran = match turn {
-        Some(turn) => turn.take(|| crate::end_run::run(plan, &mut adapter)),
-        None => crate::end_run::run(plan, &mut adapter),
+        Some(turn) => turn.take(run),
+        None => run(),
     };
     let record_append = if let Some(part) = plan.one_part() {
         value_of(part, stored)

@@ -365,12 +365,7 @@ impl TranscriptionManager {
         audio: &[f32],
         settings: &AppSettings,
     ) -> Result<BatchContext> {
-        {
-            let mut is_loading = self.is_loading.lock().unwrap();
-            while *is_loading {
-                is_loading = self.loading_condvar.wait(is_loading).unwrap();
-            }
-        }
+        self.wait_for_load();
         let Some(info) = self.loaded_info() else {
             // DanyWhere: typed for a model without files here, which only a
             // server could have held (`server_dictation`).

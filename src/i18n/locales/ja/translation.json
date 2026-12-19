@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "入力したキーを後から送る",
         "description": "音声入力の録音中と処理中に押したキーは、そのテキストと、終了したショートカットが追加する内容の後に、入力した順序でアプリに届きます。DanyWhere 自身のショートカット、マウスのクリック、ウインドウの切り替えはすぐに働きます。切り替える前に入力した内容は、離れるウインドウに送られます。出荷時はオンです。",
+        "windowsLimits": "Windows では、パスワード欄、管理者として実行しているプログラム、ロック画面、ユーザー アカウント制御のダイアログで入力したキーはすぐにアプリに届きます。ターミナル、リモート デスクトップ、仮想マシンで入力したキーや、Windows キーとそれと一緒に入力したキーも同様です。",
         "unavailable": {
           "needsAccessibility": "アクセシビリティがある場合のみ：ないと DanyWhere は入力したキーを認識できません。",
           "needsKeyboardLibrary": "「{{option}}」の場合のみ。",
-          "notYetOnThisSystem": "このシステムではまだ利用できません。"
+          "notYetOnThisSystem": "このシステムではまだ利用できません。",
+          "needsInputDevices": "DanyWhere がキーボードを読める場合のみ：自分を「input」グループに加え、そのグループに /dev/uinput への書き込みを許可して、DanyWhere を再起動してください。",
+          "needsFocusReading": "デスクトップのアクセシビリティサービス（AT-SPI）が動いている場合のみ：ないと DanyWhere はパスワード欄を見分けられず、何も保留しません。"
         }
       },
       "recordingBuffer": {

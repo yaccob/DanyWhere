@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Yazılan tuşları sonradan gönder",
         "description": "Bir dikte kaydedilip işlenirken bastığınız tuşlar, uygulamaya metninden ve onu bitiren kısayolun eklediklerinden sonra, yazdığınız sırayla ulaşır. DanyWhere'in kendi kısayolları, bir fare tıklaması ve pencere değiştirme hemen etki eder; değiştirmeden önce yazdıklarınız, ayrıldığınız pencereye gider. Varsayılan olarak açık.",
+        "windowsLimits": "Windows'ta parola alanına, yönetici olarak çalışan bir programa, kilit ekranında veya Kullanıcı Hesabı Denetimi penceresinde yazdığınız tuşlar hemen uygulamaya gider. Terminalde, uzak masaüstünde veya sanal makinede yazdığın tuşlar ile Windows tuşu ve onunla yazdıkların da öyle.",
         "unavailable": {
           "needsAccessibility": "Yalnızca Erişilebilirlik ile: o olmadan DanyWhere yazdığınız tuşları görmez.",
           "needsKeyboardLibrary": "Yalnızca “{{option}}” ile.",
-          "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor."
+          "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor.",
+          "needsInputDevices": "Yalnızca DanyWhere'in klavyeyi okuyabildiği yerde: kendinizi “input” grubuna ekleyin, bu gruba /dev/uinput'a yazma izni verin ve DanyWhere'i yeniden başlatın.",
+          "needsFocusReading": "Yalnızca masaüstünün erişilebilirlik hizmeti (AT-SPI) çalışıyorsa: o olmadan DanyWhere bir parola alanını tanıyamaz ve hiçbir şeyi bekletmez."
         }
       },
       "recordingBuffer": {

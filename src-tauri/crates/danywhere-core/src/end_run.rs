@@ -39,10 +39,12 @@
 //! ([`PartPorts::cancelled`]).
 //!
 //! The parts of one dictation run in one turn ([`DeliveryTurn`]): a second
-//! dictation that ends meanwhile waits for it, so its steps never come
-//! between them.
+//! dictation that ends meanwhile waits for it, ten seconds at most, so its
+//! steps never come between them; the deliveries go in the order their
+//! texts were ready.
 
-use std::sync::Mutex;
+use std::collections::VecDeque;
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::append_text::{Append, AppendKey, KeyPlatform};
@@ -336,38 +338,86 @@ pub const TURN_WAIT: Duration = Duration::from_secs(10);
 
 /// The turn deliveries take, one per app (`dictation_state::DictationState`,
 /// handed over by `Deliver::delivery_turn`): no domain data, only the order
-/// of the paste threads.
+/// of the paste threads, which take it in the order they began to wait for
+/// it. That is the order their texts were ready, not the order of the
+/// recordings: a later dictation whose work was quicker (a short
+/// post-processing beside a long one, or none) goes in before an earlier
+/// one, which nobody waits for. The keys typed meanwhile wait for every
+/// text either way (`typed_keys::Keeper`).
+///
+/// A delivery that waited [`TURN_WAIT`] in vain runs beside the one that
+/// holds the turn, without taking it; once that one is done the next in
+/// line takes the turn and may run beside the one that ran out, a third
+/// delivery beside it: past that wait no order is kept, so that a delivery
+/// that hangs never holds every later one.
 #[derive(Debug, Default)]
-pub struct DeliveryTurn(Mutex<()>);
+pub struct DeliveryTurn {
+    state: Mutex<TurnState>,
+    changed: Condvar,
+}
+
+#[derive(Debug, Default)]
+struct TurnState {
+    held: bool,
+    /// The tickets of the deliveries that wait, the first one's turn next.
+    waiting: VecDeque<u64>,
+    next_ticket: u64,
+}
+
+/// The turn, given back when dropped, however the delivery ends.
+struct HeldTurn<'a>(&'a DeliveryTurn);
+
+impl Drop for HeldTurn<'_> {
+    fn drop(&mut self) {
+        self.0.state().held = false;
+        self.0.changed.notify_all();
+    }
+}
 
 impl DeliveryTurn {
+    fn state(&self) -> MutexGuard<'_, TurnState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Runs `deliver` in this turn, so the steps of two dictations never
-    /// mix; after [`TURN_WAIT`] without it, it runs all the same and the
-    /// log says so (a delivery that hangs mustn't hold every later one).
+    /// mix; after [`TURN_WAIT`] without it, it runs all the same, beside
+    /// the holder and holding no turn itself, and the log says so (a
+    /// delivery that hangs mustn't hold every later one).
     pub fn take<R>(&self, deliver: impl FnOnce() -> R) -> R {
         self.take_within(TURN_WAIT, deliver)
     }
 
     fn take_within<R>(&self, wait: Duration, deliver: impl FnOnce() -> R) -> R {
         let until = Instant::now() + wait;
+        let mut state = self.state();
+        let ticket = state.next_ticket;
+        state.next_ticket = state.next_ticket.wrapping_add(1);
+        state.waiting.push_back(ticket);
         loop {
-            match self.0.try_lock() {
-                Ok(_turn) => return deliver(),
-                Err(std::sync::TryLockError::Poisoned(poisoned)) => {
-                    let _turn = poisoned.into_inner();
-                    return deliver();
-                }
-                Err(std::sync::TryLockError::WouldBlock) if Instant::now() >= until => {
-                    log::warn!(
-                        "An earlier dictation's delivery still runs after {} ms; this one's steps go now and may come between its steps",
-                        wait.as_millis()
-                    );
-                    return deliver();
-                }
-                Err(std::sync::TryLockError::WouldBlock) => {
-                    std::thread::sleep(Duration::from_millis(5));
-                }
+            if !state.held && state.waiting.front() == Some(&ticket) {
+                state.waiting.pop_front();
+                state.held = true;
+                drop(state);
+                let _turn = HeldTurn(self);
+                return deliver();
             }
+            let now = Instant::now();
+            if now >= until {
+                state.waiting.retain(|waiting| *waiting != ticket);
+                drop(state);
+                // The next one in line may take the turn now.
+                self.changed.notify_all();
+                log::warn!(
+                    "An earlier dictation's delivery still runs after {} ms; this one's steps go now and may come between its steps",
+                    wait.as_millis()
+                );
+                return deliver();
+            }
+            state = self
+                .changed
+                .wait_timeout(state, until - now)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
         }
     }
 }

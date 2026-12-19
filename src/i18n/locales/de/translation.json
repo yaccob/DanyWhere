@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Getipptes nachschicken",
         "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text und nach dem, was die Taste anhängt, die es beendet, in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt. Ab Werk an.",
+        "windowsLimits": "Unter Windows gehen Tasten, die du in ein Passwortfeld, in ein als Administrator ausgeführtes Programm, auf dem Sperrbildschirm oder in einer Abfrage der Benutzerkontensteuerung tippst, sofort an die App. Ebenso Tasten in einem Terminal, einem Remotedesktop oder einer virtuellen Maschine, und die Windows-Taste mit allem, was du mit ihr tippst.",
         "unavailable": {
           "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
           "needsKeyboardLibrary": "Nur mit „{{option}}“.",
-          "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar."
+          "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar.",
+          "needsInputDevices": "Nur, wo DanyWhere die Tastatur lesen darf: Nimm dich in die Gruppe „input“ auf, erlaube ihr das Schreiben auf /dev/uinput und starte DanyWhere neu.",
+          "needsFocusReading": "Nur, wo der Barrierefreiheitsdienst des Desktops (AT-SPI) läuft: Ohne ihn erkennt DanyWhere kein Passwortfeld und hält nichts an."
         }
       },
       "recordingBuffer": {

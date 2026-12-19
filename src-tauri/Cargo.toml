@@ -138,9 +138,9 @@ zeroize = { workspace = true }
 libc = "0.2"
 # DanyWhere's fork of handy-keys 0.3.5 with tap-through hotkeys (a hold
 # shortcut's short press reaches the app) and the sluice that holds the keys
-# typed during a dictation ("Forward typed keys"), pinned to the head of its
-# branch feat/main-key-release (tag danywhere-pin-02d7c7cb).
-handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "02d7c7cb1899f86502d8c548e0c8b35de79d46aa" }
+# typed during a dictation ("Forward typed keys": macOS, Linux and Windows),
+# pinned to the head of its branch feat/sluice-linux-windows (d41b158e).
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "d41b158e6e7a215dfa3ef9a1e50c65f8f4ba7e83" }
 clap = { version = "4", features = ["derive"] }
 specta = { workspace = true }
 specta-typescript = "0.0.9"

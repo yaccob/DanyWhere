@@ -627,6 +627,11 @@ async fn finish_transcribed<P: DictationPorts>(
         let reached = std::sync::Mutex::new(crate::word_list_check::CheckReach::from(
             crate::failed_request::Reached::Maybe,
         ));
+        // DanyWhere: "Forward typed keys" holds as long as the check may take.
+        ports.work_step(
+            snapshot.session,
+            crate::word_list_check::step_limit(&snapshot.settings, &asker, &transcription),
+        );
         let asked = ports.check_word_list(
             &snapshot.settings,
             &asker,
@@ -796,6 +801,25 @@ async fn finish_transcribed<P: DictationPorts>(
     } else {
         spoken_instruction.map(str::to_string)
     };
+    // DanyWhere: "Forward typed keys" holds as long as it may take.
+    if snapshot.post_process {
+        ports.work_step(
+            snapshot.session,
+            crate::llm_timeouts::post_process_step(
+                &snapshot.settings,
+                &dictation_text,
+                request_instruction.as_deref(),
+                crate::collected_context::text_bytes(&context_query.pieces),
+                if snapshot.with_context {
+                    crate::dictation_context::earlier_bytes_at_most(
+                        &snapshot.settings.dictation_context,
+                    )
+                } else {
+                    0
+                },
+            ),
+        );
+    }
     let Some(mut processed) = complete_unless_cancelled(
         ports.post_process(
             &snapshot.settings,
@@ -950,6 +974,7 @@ async fn finish_transcribed<P: DictationPorts>(
 
     // The user's hook only changes what gets pasted;
     // history above keeps the text as produced.
+    ports.work_step(snapshot.session, self::ports::HOOK_LIMIT);
     let Some(final_text) =
         complete_unless_cancelled(ports.apply_hook(processed.final_text), || ports.cancelled())
             .await
@@ -1050,7 +1075,8 @@ async fn finish_transcribed<P: DictationPorts>(
         // DanyWhere: the keys typed meanwhile wait until this paste thread
         // is done, whichever way it ends (`typed_keys`); a thread that
         // can't start drops its guard at once.
-        let delivering = crate::typed_keys::Delivering::begin(ports.typed_keys());
+        let delivering =
+            crate::typed_keys::Delivering::begin(ports.typed_keys(), delivery.snapshot.session);
         // DanyWhere: the dictation is in progress until the paste thread
         // ends, however (the coordinator's `DictationPhase::Inserting`); a
         // thread that can't start drops its guard at once.
@@ -1530,6 +1556,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                     server_fell_back = false;
                     // DanyWhere: with the entry's text pieces, unless post-processing failed.
                     pieces_kept = insert.post_process_failure.is_some() && !pieces.taken.is_empty();
+                    ports.work_step(session, self::ports::HOOK_LIMIT);
                     (
                         crate::runtime::block_on(ports.apply_hook(text)),
                         Some(insert.values),
@@ -1585,6 +1612,11 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: what History keeps of where the text went (V6).
     let record_text = final_text.clone();
     let mut record_append = append_text.clone();
+    // DanyWhere: the keys typed meanwhile wait while the text goes in, as
+    // long as typing it may take (a typing tool on Linux takes its time per
+    // character), and come out after it (`typed_keys`); told once the
+    // deliveries' turn is this dictation's (`by_steps`).
+    let insertion = crate::delivery::insert_limit(&final_text, &append_text);
     let (pasted, app_to_restart) = if context.copy_requested {
         log::info!("Copy Last Transcript asked for this dictation; not pasting it.");
         (Ok(Delivered::AsBefore(PasteOutcome::Pasted)), None)
@@ -1600,6 +1632,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                     dictation_values,
                     &append_text,
                     plan,
+                    (session, insertion),
                 );
                 record_append = outcome.record_append;
                 (outcome.delivered, outcome.app_to_restart)

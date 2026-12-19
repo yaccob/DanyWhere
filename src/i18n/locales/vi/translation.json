@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Gửi các phím đã gõ sau",
         "description": "Các phím bạn nhấn trong khi bài đọc chính tả được ghi và xử lý sẽ đến ứng dụng sau văn bản của nó và những gì phím tắt kết thúc nó thêm vào, theo đúng thứ tự bạn đã gõ. Phím tắt riêng của DanyWhere, một cú nhấp chuột và việc chuyển cửa sổ có tác dụng ngay; những gì bạn gõ trước khi chuyển sẽ vào cửa sổ bạn rời đi. Bật theo mặc định.",
+        "windowsLimits": "Trên Windows, các phím bạn gõ vào ô mật khẩu, vào chương trình chạy với quyền quản trị, trên màn hình khóa hoặc trong hộp thoại Kiểm soát Tài khoản Người dùng sẽ đến ứng dụng ngay. Các phím gõ trong terminal, máy tính từ xa hoặc máy ảo, cùng phím Windows và những gì gõ kèm nó cũng vậy.",
         "unavailable": {
           "needsAccessibility": "Chỉ khi có Trợ năng: thiếu nó, DanyWhere không thấy các phím bạn gõ.",
           "needsKeyboardLibrary": "Chỉ với “{{option}}”.",
-          "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này."
+          "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này.",
+          "needsInputDevices": "Chỉ khi DanyWhere được đọc bàn phím: thêm bạn vào nhóm “input”, cho nhóm đó ghi vào /dev/uinput rồi khởi động lại DanyWhere.",
+          "needsFocusReading": "Chỉ khi dịch vụ trợ năng của màn hình nền (AT-SPI) đang chạy: không có nó, DanyWhere không nhận ra ô mật khẩu và không giữ lại gì."
         }
       },
       "recordingBuffer": {

@@ -53,11 +53,13 @@ pub struct Forwarding {
 }
 
 impl Forwarding {
-    /// The coordinator reported `phase`; `applies` says whether the
-    /// setting holds this dictation's keys (asked at its start only).
+    /// The coordinator reported `phase` of recording session `session`
+    /// (the newest); `applies` says whether the setting holds this
+    /// dictation's keys (asked at its start only).
     pub fn on_phase(
         &mut self,
         phase: RecordingPhase,
+        session: u64,
         applies: impl FnOnce() -> bool,
         now: Instant,
         surface: &dyn Surface,
@@ -67,7 +69,7 @@ impl Forwarding {
                 // The overlay starts every recording without a number; one
                 // that starts while keys still wait hears it again.
                 self.shown = 0;
-                self.keeper.on_started(now)
+                self.keeper.on_started(now, session)
             }
             // Nothing was held for a start that didn't begin.
             // The end of the recording splits nothing: every key held comes
@@ -76,31 +78,77 @@ impl Forwarding {
             | RecordingPhase::Locked
             | RecordingPhase::StartFailed
             | RecordingPhase::Stopped => KeeperAction::Nothing,
-            RecordingPhase::Cancelled => self.keeper.on_cancelled(),
+            RecordingPhase::Cancelled => self.keeper.on_cancelled(now),
         };
-        self.after(action, now, surface)
+        self.after(action, surface)
     }
 
-    /// The dictation's pipeline finished.
-    pub fn on_finished(&mut self, surface: &dyn Surface) -> KeeperAction {
-        let action = self.keeper.on_finished();
-        self.after(action, Instant::now(), surface)
+    /// A sign of the dictation's progress: the coordinator's phase changed
+    /// (a flow step too); `recording` while its recording runs
+    /// (`Keeper::on_sign`).
+    pub fn on_sign(
+        &mut self,
+        now: Instant,
+        recording: bool,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = self.keeper.on_sign(now, recording);
+        self.after(action, surface)
     }
 
-    /// A paste thread started.
-    pub fn on_delivery_begins(&mut self) {
-        self.keeper.on_delivery_begins();
+    /// A step of the work of the dictation of recording session `session`
+    /// began that may take `limit` (`Keeper::on_step`).
+    pub fn on_step(
+        &mut self,
+        now: Instant,
+        session: Option<u64>,
+        limit: Duration,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = self.keeper.on_step(now, session, limit);
+        self.after(action, surface)
     }
 
-    /// A paste thread ended.
-    pub fn on_delivery_ends(&mut self, surface: &dyn Surface) -> KeeperAction {
-        let action = self.keeper.on_delivery_ends();
-        self.after(action, Instant::now(), surface)
+    /// The pipeline of the dictation of recording session `session`
+    /// finished.
+    pub fn on_finished(
+        &mut self,
+        session: u64,
+        now: Instant,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = self.keeper.on_finished(now, session);
+        self.after(action, surface)
+    }
+
+    /// Everything held goes out now and nothing is held any more, whatever
+    /// the dictations do next (the app ends).
+    pub fn let_go(&mut self, surface: &dyn Surface) -> KeeperAction {
+        let action = self.keeper.let_go();
+        self.after(action, surface)
+    }
+
+    /// A paste thread of the dictation of `session` started.
+    pub fn on_delivery_begins(&mut self, session: u64) {
+        self.keeper.on_delivery_begins(session);
+    }
+
+    /// A paste thread of the dictation of `session` ended.
+    pub fn on_delivery_ends(
+        &mut self,
+        session: u64,
+        now: Instant,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = self.keeper.on_delivery_ends(now, session);
+        self.after(action, surface)
     }
 
     /// The clock: what to do to the library now, and whether to ask it.
     /// While holding it asks every turn and refreshes every [`TICK`]; else
-    /// it does what the [`Keeper`]'s clock did.
+    /// it does what the [`Keeper`]'s clock did. A close it runs (a
+    /// dictation held again after the library opened by itself) begins a
+    /// new count, and so does the end of holding.
     pub fn tick(&mut self, now: Instant) -> (KeeperAction, Option<Ask>) {
         if !self.holding() {
             return (self.keeper.tick(now), None);
@@ -114,6 +162,15 @@ impl Forwarding {
         } else {
             KeeperAction::Nothing
         };
+        if action == KeeperAction::Close {
+            self.holding_no += 1;
+            self.last_refresh = None;
+        }
+        if !self.holding() {
+            self.holding_no += 1;
+            self.last_refresh = None;
+            return (action, None);
+        }
         (action, Some(Ask(self.holding_no)))
     }
 
@@ -141,11 +198,14 @@ impl Forwarding {
     }
 
     /// A start or an end of holding begins a new count, from none.
-    fn after(&mut self, action: KeeperAction, now: Instant, surface: &dyn Surface) -> KeeperAction {
+    fn after(&mut self, action: KeeperAction, surface: &dyn Surface) -> KeeperAction {
         match action {
+            // A library that holds already takes a close as nothing and
+            // goes on counting its hold time from its last refresh: the
+            // next turn of the clock refreshes it.
             KeeperAction::Close => {
                 self.holding_no += 1;
-                self.last_refresh = Some(now);
+                self.last_refresh = None;
                 self.show(0, surface);
             }
             KeeperAction::ReleaseAll => {
@@ -175,7 +235,14 @@ impl Forwarding {
         surface: &dyn Surface,
         now: Instant,
     ) -> KeeperAction {
-        let (action, ask) = lock(forwarding).tick(now);
+        let (action, ask) = {
+            let mut forwarding = lock(forwarding);
+            let ticked = forwarding.tick(now);
+            if !forwarding.holding() {
+                forwarding.show(0, surface);
+            }
+            ticked
+        };
         if let Some(ask) = ask {
             let events = library.held_events();
             lock(forwarding).answer(ask, events, surface);

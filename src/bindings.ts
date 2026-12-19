@@ -294,6 +294,7 @@ async changeForwardTypedKeysSetting(enabled: boolean) : Promise<Result<null, str
 },
 /**
  * DanyWhere: whether "Forward typed keys" can work here, and why not.
+ * Async: on Linux it asks the accessibility bus, which may take a moment.
  */
 async getForwardTypedKeysAvailability() : Promise<Availability> {
     return await TAURI_INVOKE("get_forward_typed_keys_availability");
@@ -3441,9 +3442,19 @@ export type Availability = "available" |
  */
 "needs_keyboard_library" | 
 /**
- * Not built for this system yet (Windows, Linux).
+ * Not acting on this system yet (Windows, [`ACTS_ON`]).
  */
-"not_yet_on_this_system"
+"not_yet_on_this_system" | 
+/**
+ * Linux: handy-keys didn't start, for want of read access to
+ * `/dev/input` or write access to `/dev/uinput`.
+ */
+"needs_input_devices" | 
+/**
+ * Linux: the desktop's accessibility service (AT-SPI) doesn't answer,
+ * so a password field can't be told and nothing would be held.
+ */
+"needs_focus_reading"
 /**
  * What "Hardware Acceleration" offers on this host: "Auto" and "CPU", and
  * only "CPU" where the app leaves the GPU alone.

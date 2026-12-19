@@ -147,6 +147,7 @@ impl TranscriptionManager {
         request: &RunRequest,
         limit: Duration,
     ) -> Result<RunText, RunError> {
+        self.work_step(limit);
         let Some(ahead) = ahead else {
             return server.engine().run(pcm, request, limit);
         };
@@ -177,6 +178,8 @@ impl TranscriptionManager {
                     "What was sent of the last {seconds:.1} s of audio while they were spoken \
                      gave no text ({reason}); they go out whole"
                 );
+                // A run of its own, with its whole limit from now on.
+                self.work_step(limit);
                 return server.engine().run(pcm, request, limit);
             }
             Err(_) => {
@@ -191,6 +194,9 @@ impl TranscriptionManager {
                 unanswered();
             }
         }
+        // The piece sent whole is a run of its own, with its whole limit
+        // from now on.
+        self.work_step(limit);
         let (engine, whole, asked) = (server.shared_engine(), pcm.to_vec(), request.clone());
         thread::spawn(move || {
             let _ = answers.send((Way::Whole, engine.run(&whole, &asked, limit)));

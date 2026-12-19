@@ -34,6 +34,7 @@ use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
 use super::edit_range::{cut, is_edit_class, line_breaks_of};
 use super::once_more::once_more_after_timeout;
+use danywhere_core::typed_keys::{automation_says, FocusedRole};
 use windows::core::{w, Interface, HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HWND, LPARAM, MAX_PATH, WPARAM};
 use windows::Win32::System::Com::{
@@ -51,8 +52,9 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, CUIAutomation8, IUIAutomation, IUIAutomation2, IUIAutomationElement,
     IUIAutomationTextPattern, IUIAutomationTextPattern2, IUIAutomationTreeWalker,
-    IUIAutomationValuePattern, SupportedTextSelection_None, UIA_TextPattern2Id, UIA_TextPatternId,
-    UIA_ValuePatternId, UIA_E_TIMEOUT,
+    IUIAutomationValuePattern, SupportedTextSelection_None, UIA_DocumentControlTypeId,
+    UIA_EditControlTypeId, UIA_TextPattern2Id, UIA_TextPatternId, UIA_ValuePatternId,
+    UIA_CONTROLTYPE_ID, UIA_E_TIMEOUT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GetAncestor, GetClassNameW, GetForegroundWindow, GetWindowTextLengthW,
@@ -715,7 +717,7 @@ fn title_of(window: HWND) -> Option<String> {
 }
 
 /// The file name of the program of process `pid`.
-fn exe_of(pid: u32) -> Option<String> {
+pub(crate) fn exe_of(pid: u32) -> Option<String> {
     // SAFETY: a process handle opened and closed here, a buffer of its size.
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
@@ -741,3 +743,41 @@ fn exe_of(pid: u32) -> Option<String> {
 
 #[cfg(test)]
 mod tests;
+
+/// DanyWhere: UI Automation's `IsPassword` of the element with the keyboard
+/// focus, for "Forward typed keys"' gate (`crate::focused_field`). Only an
+/// element of the process of `front`, the window in front, counts; an
+/// element of another process (a UWP app inside ApplicationFrameHost, a web
+/// view), an element that doesn't answer and a client that can't be made
+/// say nothing (`None`), and the gate stays shut. That a field takes no
+/// password is believed only of an edit field or a document outside
+/// Chromium (`automation_says`).
+pub(crate) fn focused_is_password(front: HWND) -> Option<bool> {
+    let _com = Com::start()?;
+    let (automation, _) = shared_client()?;
+    // SAFETY: calls on live objects of this thread's apartment.
+    let element = asked(|| unsafe { automation.GetFocusedElement() }).ok()?;
+    let owner = asked(|| unsafe { element.CurrentProcessId() }).ok()?;
+    if u32::try_from(owner).ok() != process_of(front) {
+        return None;
+    }
+    let password = asked(|| unsafe { element.CurrentIsPassword() })
+        .ok()?
+        .as_bool();
+    let role = role_of(asked(|| unsafe { element.CurrentControlType() }).ok());
+    // A framework that couldn't be read is none: doubt (`automation_says`).
+    let framework = asked(|| unsafe { element.CurrentFrameworkId() })
+        .map(|id| id.to_string())
+        .unwrap_or_default();
+    automation_says(password, role, &framework)
+}
+
+/// The kind of element UI Automation named as the one with the focus, for
+/// `automation_says`; one that couldn't be read is `Other`.
+fn role_of(kind: Option<UIA_CONTROLTYPE_ID>) -> FocusedRole {
+    match kind {
+        Some(kind) if kind == UIA_EditControlTypeId => FocusedRole::Edit,
+        Some(kind) if kind == UIA_DocumentControlTypeId => FocusedRole::Document,
+        _ => FocusedRole::Other,
+    }
+}

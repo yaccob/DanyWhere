@@ -72,6 +72,15 @@ pub struct AppPorts {
 }
 
 impl AppPorts {
+    /// DanyWhere: the pastes' turn told how long this dictation's wait for
+    /// it may still last, or, once it is its own, how long its paste may
+    /// take (`danywhere_platform::clipboard`'s `paste_turn`): a step of the
+    /// dictation's work, so the keys typed meanwhile stay held that long
+    /// (`typed_keys::Keeper::on_step`), whoever holds the turn before it.
+    fn paste_wait_told(&self, limit: std::time::Duration) {
+        paste_wait_teller(&AppSide::of(&self.app), self.session)(limit);
+    }
+
     pub fn new(app: &AppHandle, snapshot: &DictationSnapshot) -> Self {
         Self {
             app: app.clone(),
@@ -489,7 +498,13 @@ impl Deliver for AppPorts {
         ) {
             return Ok(PasteOutcome::Pasted);
         }
-        utils::paste_with_values(text, super::platform::host(&self.app), values, append_text)
+        utils::paste_with_values(
+            text,
+            super::platform::host(&self.app),
+            values,
+            append_text,
+            &|limit| self.paste_wait_told(limit),
+        )
     }
 
     fn paste_append(
@@ -512,6 +527,7 @@ impl Deliver for AppPorts {
             values,
             append_text,
             window,
+            &|limit| self.paste_wait_told(limit),
         )
     }
 
@@ -521,7 +537,9 @@ impl Deliver for AppPorts {
     }
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
-        danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
+        danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text, &|limit| {
+            self.paste_wait_told(limit)
+        })
     }
 
     fn text_pieces_over(
@@ -584,7 +602,12 @@ impl Deliver for AppPorts {
         ) {
             return Ok(());
         }
-        danywhere_platform::clipboard::press_keys(&super::platform::host(&self.app), keys, window)
+        danywhere_platform::clipboard::press_keys(
+            &super::platform::host(&self.app),
+            keys,
+            window,
+            &|limit| self.paste_wait_told(limit),
+        )
     }
 
     fn app_to_restart_for_input_method(&self) -> Option<String> {
@@ -809,6 +832,10 @@ impl Session for AppPorts {
         }
     }
 
+    fn work_step(&self, session: u64, limit: std::time::Duration) {
+        danywhere_core::surface::Surface::work_step(&AppSide::of(&self.app), Some(session), limit);
+    }
+
     fn inserting(&self) {
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.inserting();
@@ -838,7 +865,7 @@ impl Session for AppPorts {
         // DanyWhere: a dictation that delivers nothing lets the typed keys
         // out now (`shortcut::typed_keys`).
         if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
-            typed.on_finished();
+            typed.on_finished(self.session);
         }
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.notify_processing_finished();
@@ -989,4 +1016,60 @@ pub fn overlay_hidden(app: &AppHandle) {
 pub(crate) fn recording(app: &AppHandle) -> bool {
     app.try_state::<Arc<AudioRecordingManager>>()
         .is_some_and(|recorder| recorder.is_recording())
+}
+
+/// DanyWhere: what tells the keeper of a dictation's wait for the pastes'
+/// turn, as a step of its recording session `session`
+/// ([`AppPorts::paste_wait_told`]).
+fn paste_wait_teller<S: danywhere_core::surface::Surface + ?Sized>(
+    surface: &S,
+    session: u64,
+) -> impl Fn(std::time::Duration) + '_ {
+    move |limit| surface.work_step(Some(session), limit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::paste_wait_teller;
+    use danywhere_core::surface::testing::{RecordingSurface, ToldStep};
+    use danywhere_platform::clipboard::{PasteLock, Waits};
+    use std::sync::{mpsc, Arc};
+    use std::time::Duration;
+
+    // A dictation's paste waits behind another holder of the pastes' turn
+    // through the app's teller: its keeper hears the wait (the holder's
+    // 2 s and the wait beyond, less what passed) and then the paste's own
+    // limit, each as a step of the dictation's own session, never another
+    // one's nor none.
+    #[test]
+    fn a_dictation_s_wait_for_the_pastes_turn_is_told_as_a_step_of_its_own_session() {
+        let waits = Waits {
+            at_least: Duration::from_millis(100),
+            beyond: Duration::from_millis(100),
+        };
+        let lock = Arc::new(PasteLock::new());
+        let (taken, is_taken) = mpsc::channel();
+        let holder = {
+            let lock = Arc::clone(&lock);
+            std::thread::spawn(move || {
+                let _turn = lock.take(Duration::from_secs(2), waits, &|_| {}).unwrap();
+                taken.send(()).unwrap();
+                std::thread::sleep(Duration::from_millis(200));
+            })
+        };
+        is_taken.recv().unwrap();
+        let surface = RecordingSurface::default();
+        let told = paste_wait_teller(&surface, 7);
+        drop(lock.take(Duration::from_secs(1), waits, &told).unwrap());
+        holder.join().unwrap();
+        let steps = surface.told_steps();
+        assert_eq!(steps.len(), 2, "{steps:?}");
+        let ToldStep::Own(session, waited) = steps[0];
+        assert_eq!(session, Some(7), "{steps:?}");
+        assert!(
+            waited <= Duration::from_millis(2100) && waited >= Duration::from_millis(1800),
+            "{steps:?}"
+        );
+        assert_eq!(steps[1], ToldStep::Own(Some(7), Duration::from_secs(1)));
+    }
 }

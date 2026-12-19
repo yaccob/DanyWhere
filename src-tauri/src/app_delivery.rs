@@ -200,6 +200,8 @@ impl PasteLastPorts for AppPasteLast {
             crate::app_ports::platform::host(&self.app),
             values,
             append_text,
+            // Nobody's step: "Paste Last Transcript" holds no keys.
+            &|_| {},
         )
         .map_err(|error| error.message)
     }
@@ -235,6 +237,7 @@ impl PasteLastPorts for AppPasteLast {
             &crate::app_ports::platform::host(&self.app),
             keys,
             window,
+            &|_| {},
         )
     }
 }

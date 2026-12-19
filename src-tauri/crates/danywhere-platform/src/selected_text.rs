@@ -23,11 +23,11 @@ pub(crate) use macos::{focused_role_of, modifier_keys_held, FocusedAxWindow};
 #[cfg_attr(not(windows), allow(dead_code))]
 mod clipboard_way;
 #[cfg_attr(not(windows), allow(dead_code))]
-mod edit_range;
+pub(crate) mod edit_range;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod once_more;
 #[cfg(windows)]
-mod uia;
+pub(crate) mod uia;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod within;
 

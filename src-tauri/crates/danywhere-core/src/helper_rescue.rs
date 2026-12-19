@@ -169,6 +169,25 @@ pub fn run_limit(on_gpu: bool, samples: usize) -> Duration {
     }
 }
 
+/// How long a load may take that nothing says the helper is prepared for,
+/// and a DanyWhere server's: the first load of a model on a GPU compiles
+/// what the GPU runs (up to 46 s measured, with an NVIDIA card and an old
+/// processor) and stays far below this. The longest load there is.
+pub const LOAD_LIMIT: Duration = Duration::from_secs(180);
+
+/// How long the helper may take to load a model on the CPU, prepared for or
+/// not: nothing is compiled there, but a slow processor reads and converts a
+/// big model for long. Whisper Large v3 Turbo took 10 s on an older PC and
+/// 15.6 s on one of GitHub's x64 machines (2026-12-15), and after a CPU that
+/// missed its limit nothing else runs the model.
+pub const CPU_LOAD_LIMIT: Duration = Duration::from_secs(60);
+
+/// How long a server's run on `samples` of 16 kHz audio may take: a server
+/// computes on a GPU, and several people may wait for it.
+pub fn server_run_limit(samples: usize) -> Duration {
+    Duration::from_secs_f64(samples as f64 / 16_000.0 * 10.0).max(Duration::from_secs(60))
+}
+
 /// How long a run of a retry may take. While something follows it
 /// (`followed`) no longer than one on a GPU: more than twice what the slowest
 /// CPU measured took, and the person has waited for one run already.

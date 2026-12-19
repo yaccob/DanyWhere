@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Getypte toetsen nasturen",
         "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst en wat de sneltoets die het beëindigt toevoegt in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat. Standaard aan.",
+        "windowsLimits": "Op Windows gaan toetsen die je typt in een wachtwoordveld, in een programma dat als administrator draait, op het vergrendelscherm of in een venster van Gebruikersaccountbeheer meteen naar de app. Hetzelfde geldt voor toetsen in een terminal, een extern bureaublad of een virtuele machine, en voor de Windows-toets en wat je ermee typt.",
         "unavailable": {
           "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
           "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",
-          "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem."
+          "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem.",
+          "needsInputDevices": "Alleen waar DanyWhere het toetsenbord mag lezen: voeg jezelf toe aan de groep ‘input’, laat die naar /dev/uinput schrijven en start DanyWhere opnieuw.",
+          "needsFocusReading": "Alleen waar de toegankelijkheidsdienst van het bureaublad (AT-SPI) draait: zonder die dienst herkent DanyWhere geen wachtwoordveld en houdt het niets vast."
         }
       },
       "recordingBuffer": {
