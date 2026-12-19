@@ -168,20 +168,39 @@ mod tests {
     /// A stand-in for Hugging Face that answers every file request with
     /// `body`, the way hf-hub asks for it: a one-byte probe for the metadata,
     /// then byte ranges. Returns its address.
+    ///
+    /// It answers by the range asked, which `llm_test_server::http_server`
+    /// can't, but keeps that server's rules: only a request below its own
+    /// path is answered, so another test's stray request takes nothing, and
+    /// each connection is read on a thread of its own with a time limit.
     fn stand_in_hub(body: Vec<u8>) -> String {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
+        let path = format!(
+            "/test-server-{}-hub-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        );
         let body = Arc::new(body);
+        let own = path.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let body = body.clone();
-                std::thread::spawn(move || answer(stream, &body));
+                let own = own.clone();
+                std::thread::spawn(move || answer(stream, &own, &body));
             }
         });
-        format!("http://{addr}")
+        format!("http://{addr}{path}")
     }
 
-    fn answer(mut stream: TcpStream, body: &[u8]) {
+    fn answer(mut stream: TcpStream, own: &str, body: &[u8]) {
+        if stream
+            .set_read_timeout(Some(std::time::Duration::from_secs(60)))
+            .is_err()
+        {
+            return;
+        }
         let mut head = Vec::new();
         let mut byte = [0u8; 1];
         while !head.windows(4).any(|w| w == b"\r\n\r\n") {
@@ -189,6 +208,14 @@ mod tests {
                 Ok(0) | Err(_) => return,
                 Ok(_) => head.push(byte[0]),
             }
+        }
+        let target = String::from_utf8_lossy(&head)
+            .split(' ')
+            .nth(1)
+            .unwrap_or_default()
+            .to_string();
+        if !target.starts_with(&format!("{own}/")) {
+            return;
         }
         let head = String::from_utf8_lossy(&head).to_ascii_lowercase();
         let last = body.len() - 1;

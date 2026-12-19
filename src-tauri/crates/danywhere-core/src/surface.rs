@@ -61,6 +61,11 @@ pub trait Surface: Send + Sync {
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration);
     /// A notice in place of the session's overlay.
     fn show_overlay_notice(&self, notice: &Notice);
+    /// A notice that couldn't take the overlay since the last dictation's
+    /// still has it (its text goes in, or it lingers): it shows there once
+    /// that dictation hides the overlay, if it is still active then. Says
+    /// nothing at once.
+    fn owe_overlay_notice(&self, notice: &Notice);
     /// Hides the overlay's notice early.
     fn dismiss_overlay_notice(&self);
     /// The profile pill of the dictation that starts, with `look`, the
@@ -152,6 +157,7 @@ pub mod testing {
         OneProfileNotice(Duration),
         ProfileNotice(OverlayProfile, Duration),
         OverlayNotice(Notice),
+        OwedOverlayNotice(Notice),
         DismissOverlayNotice,
         DictationProfile(Option<OverlayProfile>),
         DictationContext(bool),
@@ -379,6 +385,9 @@ pub mod testing {
         }
         fn show_overlay_notice(&self, notice: &Notice) {
             self.push(SurfaceCall::OverlayNotice(notice.clone()));
+        }
+        fn owe_overlay_notice(&self, notice: &Notice) {
+            self.push(SurfaceCall::OwedOverlayNotice(notice.clone()));
         }
         fn dismiss_overlay_notice(&self) {
             self.push(SurfaceCall::DismissOverlayNotice);

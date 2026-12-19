@@ -20,6 +20,11 @@ struct Recorder {
     held_back: Vec<bool>,
     /// How often the held-back audio was let go.
     let_go: u32,
+    /// Whether the dictation's profile has the overlay on; a discard
+    /// forgets that, as the app's does (`SessionLook::end`).
+    overlay_on: bool,
+    /// What each telling was given as "the overlay shows".
+    told_with: Vec<bool>,
 }
 
 impl EffectRunner for Recorder {
@@ -32,9 +37,14 @@ impl EffectRunner for Recorder {
     }
     fn discard(&mut self, binding_id: &str) {
         self.did.push(format!("discard {binding_id}"));
+        self.overlay_on = true;
     }
-    fn held_too_short(&mut self, binding_id: &str) {
+    fn overlay_shows(&mut self) -> bool {
+        self.overlay_on
+    }
+    fn held_too_short(&mut self, binding_id: &str, overlay_shows: bool) {
         self.did.push(format!("too short {binding_id}"));
+        self.told_with.push(overlay_shows);
     }
     fn hold_back_server_audio(&mut self, held_back: bool) {
         self.held_back.push(held_back);
@@ -91,6 +101,7 @@ impl Thread {
         Self {
             runner: Recorder {
                 also_start,
+                overlay_on: true,
                 ..Default::default()
             },
             state: CoordinatorState::new(),
@@ -351,4 +362,17 @@ fn a_press_still_held_once_the_grace_past_its_hold_time_passed_lets_its_audio_go
     std::thread::sleep(at.saturating_duration_since(Instant::now()));
     thread.step(Step::HoldTimeReached);
     assert_eq!(thread.runner.let_go, 1);
+}
+
+/// The overlay's setting is the dictation's profile's, asked before the
+/// discard forgets it: a profile with the overlay off says nothing, and
+/// one with it on says so although the settings in use have it off.
+#[test]
+fn the_overlay_is_asked_before_the_discard_lets_the_profile_s_look_go() {
+    for profile_has_it_on in [false, true] {
+        let mut thread = Thread::new(false);
+        thread.runner.overlay_on = profile_has_it_on;
+        thread.press_and_release(NEVER_REACHED);
+        assert_eq!(thread.runner.told_with, vec![profile_has_it_on]);
+    }
 }

@@ -177,20 +177,10 @@ fn reached_with(base_url: &str) -> (DictationRecord, Option<Reached>) {
 }
 
 /// A provider that takes each request and closes the connection without an
-/// answer.
+/// answer (`llm_test_server::http_server_answering`: only a request below
+/// its own path).
 fn breaking_provider() -> String {
-    use std::io::Read;
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { continue };
-            let mut buffer = [0; 8192];
-            let _ = stream.read(&mut buffer);
-            drop(stream);
-        }
-    });
-    format!("http://{address}")
+    danywhere_core::llm_test_server::http_server_answering(|_| None)
 }
 
 /// DanyWhere: a post-processing that the provider refused, limited, failed
@@ -234,15 +224,12 @@ fn a_broken_connection_may_have_reached_the_provider_and_none_did_not() {
 /// it.
 #[test]
 fn a_request_without_an_answer_in_time_may_have_reached_the_provider() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        let mut held = Vec::new();
-        for stream in listener.incoming() {
-            held.push(stream);
-        }
+    let url = danywhere_core::llm_test_server::http_server_answering(|_| {
+        Some(danywhere_core::llm_test_server::Reply::silent_for(
+            Duration::from_secs(30),
+        ))
     });
-    let mut settings = post_process_settings(&format!("http://{address}"));
+    let mut settings = post_process_settings(&url);
     settings.post_process_timeout_secs = 1;
     let snapshot = snapshot_of(settings, None, post_processing());
     let ports = FakePorts::new(Script::default());

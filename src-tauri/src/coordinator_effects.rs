@@ -140,10 +140,16 @@ impl EffectRunner for AppEffects {
         }
     }
 
+    /// DanyWhere: whether the overlay shows by the look of the recording
+    /// that runs; asked before its discard lets that look go.
+    fn overlay_shows(&mut self) -> bool {
+        crate::overlay::overlay_shows(&self.app)
+    }
+
     /// DanyWhere: the discard was of a hold shortcut alone released too
     /// soon: the overlay may say so (`app_ports::key_hints`).
-    fn held_too_short(&mut self, _binding_id: &str) {
-        crate::app_ports::key_hints::held_too_short(&self.app);
+    fn held_too_short(&mut self, _binding_id: &str, overlay_shows: bool) {
+        crate::app_ports::key_hints::held_too_short(&self.app, overlay_shows);
         // DanyWhere: no dictation's end, for an update's quiet minute.
         crate::app_ports::update_announce::held_too_short(&self.app);
     }

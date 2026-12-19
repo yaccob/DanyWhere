@@ -808,9 +808,9 @@ fn transport_error(context: &str, error: &reqwest::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use danywhere_core::llm_test_server::{http_server_answering, Reply};
     use serde_json::json;
     use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const HOST: &str = "urn:uuid:3f2a6c1e-8d4b-4c7a-9e21-5b6d7f8a9c0d";
     const REDIRECT: &str = "http://127.0.0.1:1455/auth/callback";
@@ -948,53 +948,32 @@ mod tests {
         serve_with(|_| replies).await
     }
 
-    /// [`serve`] with the replies `make` gives for the server's own URL.
+    /// [`serve`] with the replies `make` gives for the server's own URL
+    /// (`llm_test_server::http_server_answering`: only a request below its
+    /// own path, each connection on a thread of its own). A request's head
+    /// names its target below that path; one past the replies goes
+    /// unanswered and unseen.
     async fn serve_with(
         make: impl FnOnce(&str) -> Vec<(&'static str, String)>,
     ) -> (String, Arc<Mutex<Vec<Seen>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let replies = make(&format!("http://{address}"));
+        let replies = Arc::new(Mutex::new(std::collections::VecDeque::<(
+            &'static str,
+            String,
+        )>::new()));
+        let left = replies.clone();
         let seen = Arc::new(Mutex::new(Vec::new()));
         let kept = seen.clone();
-        tokio::spawn(async move {
-            for (status, body) in replies {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let length = text[..end]
-                            .lines()
-                            .find_map(|line| {
-                                line.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            kept.lock().unwrap().push(Seen {
-                                head: text[..end].to_string(),
-                                body: text[end + 4..].to_string(),
-                            });
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes()).await;
-            }
+        let url = http_server_answering(move |request| {
+            let (status, body) = left.lock().unwrap().pop_front()?;
+            let rest = request.head.split_once("\r\n").map_or("", |(_, rest)| rest);
+            kept.lock().unwrap().push(Seen {
+                head: format!("{}\r\n{rest}", request.line()),
+                body: request.body.clone(),
+            });
+            Some(Reply::whole(status, "application/json", &body))
         });
-        (format!("http://{address}"), seen)
+        replies.lock().unwrap().extend(make(&url));
+        (url, seen)
     }
 
     fn client() -> reqwest::Client {

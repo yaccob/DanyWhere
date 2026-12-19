@@ -177,22 +177,44 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 
 /// DanyWhere: the system's shortcuts as the core asks whether another
 /// program has keys (`danywhere_core::key_choice::KeysTaken`): registering
-/// them through the plugin fails then on Linux (an X11 grab, which
-/// global-hotkey reports as already registered). macOS doesn't say: Carbon
-/// lets several programs register the same keys. Asked while the field
-/// records keys, when DanyWhere's own shortcuts are suspended;
-/// a combination DanyWhere holds itself counts as free, and one the plugin
-/// can't read is left to the rules that read it.
+/// them through the plugin fails with global-hotkey's `AlreadyRegistered`
+/// then on Linux (an X11 grab another client holds); any other failure is
+/// no word about another program (`answer_to`). macOS never says that
+/// another program has the keys: Carbon lets several programs register the
+/// same ones. Asked while the field records keys, when DanyWhere's own
+/// shortcuts are suspended; a combination DanyWhere holds itself counts as
+/// free, and one the plugin can't read is left to the rules that read it.
 pub(crate) struct SystemKeys<'a>(pub(crate) &'a AppHandle);
+
+/// The start of global-hotkey's text of its `AlreadyRegistered` error,
+/// which the plugin hands on as text only.
+const ALREADY_REGISTERED: &str = "HotKey already registered";
+
+/// What a failed registration, as the plugin's error text says it, means:
+/// only `AlreadyRegistered` says another program has the keys, and not on
+/// macOS (`macos`), whose system never says so.
+pub(crate) fn answer_to(error: &str, macos: bool) -> danywhere_core::key_choice::SystemAnswer {
+    use danywhere_core::key_choice::SystemAnswer;
+    if !macos && error.starts_with(ALREADY_REGISTERED) {
+        SystemAnswer::Taken
+    } else {
+        SystemAnswer::CannotRegister
+    }
+}
 
 impl danywhere_core::key_choice::KeysTaken for SystemKeys<'_> {
     fn taken_elsewhere(&self, combination: &str) -> bool {
+        self.answer(combination) == danywhere_core::key_choice::SystemAnswer::Taken
+    }
+
+    fn answer(&self, combination: &str) -> danywhere_core::key_choice::SystemAnswer {
+        use danywhere_core::key_choice::SystemAnswer;
         let Ok(shortcut) = accelerator(combination).parse::<Shortcut>() else {
-            return false;
+            return SystemAnswer::Free;
         };
         let shortcuts = self.0.global_shortcut();
         if shortcuts.is_registered(shortcut) {
-            return false;
+            return SystemAnswer::Free;
         }
         match shortcuts.register(shortcut) {
             Ok(()) => {
@@ -200,11 +222,12 @@ impl danywhere_core::key_choice::KeysTaken for SystemKeys<'_> {
                     warn!("Couldn't let go of '{combination}' after trying it: {e}");
                 }
                 let_go(|| shortcuts.unregister(shortcut));
-                false
+                SystemAnswer::Free
             }
             Err(e) => {
-                debug!("'{combination}' can't be registered, another program has it: {e}");
-                true
+                let answer = answer_to(&e.to_string(), cfg!(target_os = "macos"));
+                debug!("'{combination}' can't be registered ({answer:?}): {e}");
+                answer
             }
         }
     }
@@ -234,9 +257,48 @@ pub(crate) fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use super::answer_to;
+    use danywhere_core::key_choice::SystemAnswer;
     use danywhere_core::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
     use danywhere_core::key_combo::rules::check_for_tauri as validate_shortcut;
     use tauri_plugin_global_shortcut::Shortcut;
+
+    /// Only the error that means another program has the keys says so, and
+    /// not on macOS, where the system never says it; any other failure
+    /// (X11 doesn't know the key, a lost connection) says the keys can't
+    /// be registered here.
+    #[test]
+    fn only_already_registered_means_another_program_has_the_keys() {
+        let already =
+            "HotKey already registered: HotKey { mods: Modifiers(CONTROL), key: KeyD, id: 1 }";
+        for (error, macos, answer) in [
+            (already, false, SystemAnswer::Taken),
+            (already, true, SystemAnswer::CannotRegister),
+            (
+                "Unable to register hotkey: no keycode for the keysym",
+                false,
+                SystemAnswer::CannotRegister,
+            ),
+            (
+                "Unable to register hotkey: BadValue",
+                false,
+                SystemAnswer::CannotRegister,
+            ),
+            (
+                "Failed to unregister hotkey: HotKey { mods: Modifiers(CONTROL) }",
+                false,
+                SystemAnswer::CannotRegister,
+            ),
+            ("", false, SystemAnswer::CannotRegister),
+            (
+                "Unable to register hotkey: HotKey already registered",
+                false,
+                SystemAnswer::CannotRegister,
+            ),
+        ] {
+            assert_eq!(answer_to(error, macos), answer, "{error:?}, macos {macos}");
+        }
+    }
 
     /// What the plugin's own parser says, with its error text.
     fn plugin(raw: &str) -> Result<(), String> {

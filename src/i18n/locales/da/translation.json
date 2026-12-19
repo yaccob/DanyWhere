@@ -735,7 +735,8 @@
         "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” i Programindstillinger › Hjælpemidler.",
         "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem.",
         "fnNotReported": "Tastaturet melder ikke Fn til Windows.",
-        "takenElsewhere": "Et andet program bruger allerede disse taster."
+        "takenElsewhere": "Et andet program bruger allerede disse taster.",
+        "cannotRegister": "Disse taster kan ikke registreres her."
       },
       "refName": "Startgenvej {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Efterbehandlingen gav intet resultat. Om dikteringen blev sendt til den, vides ikke.",
         "notCertain": "Ikke sikkert, der kom intet svar: {{sent}}",
         "recordingUnknown": "Appen sluttede, før posten blev oprettet. Om en server fik optagelsen, vides ikke.",
+        "recordingServersUnreadable": "Det er ikke kendt, hvilke servere der fik optagelsen: En nyere version af DanyWhere har skrevet den del af posten.",
         "wordCheckTo": "Sendt til {{provider}} for at kontrollere navnene i ordlisterne: {{items}}",
         "wordCheckToUnknown": "Sendt til udbyderen af efterbehandling for at kontrollere navnene i ordlisterne: {{items}}",
         "wordCheckToServer": "Sendt til serveren {{server}} for at kontrollere navnene i ordlisterne: {{items}}",

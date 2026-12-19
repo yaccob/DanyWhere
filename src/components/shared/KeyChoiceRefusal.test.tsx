@@ -48,9 +48,16 @@ const RULES: { problem: KeyChoiceProblem; os: string; text: string }[] = [
     text: "Another program already uses these keys.",
   },
   {
-    problem: "taken_elsewhere",
+    // macOS never says that another program has keys: Carbon lets several
+    // programs register the same ones.
+    problem: "cannot_be_registered",
     os: "macos",
-    text: "Another program already uses these keys.",
+    text: "These keys can't be registered here.",
+  },
+  {
+    problem: "cannot_be_registered",
+    os: "linux",
+    text: "These keys can't be registered here.",
   },
 ];
 

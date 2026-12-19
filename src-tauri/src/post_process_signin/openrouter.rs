@@ -280,10 +280,10 @@ fn has_expiry(model: &Value) -> bool {
 mod tests {
     use super::super::{SignInCode, SignInFlow};
     use super::*;
+    use danywhere_core::llm_test_server::{http_server_calling, Reply};
     use serde_json::json;
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const STORED_MODELS: &str = include_str!("testdata/openrouter_models.json");
     const ERNIE: &str = "baidu/ernie-5.5-flash-preview:free";
@@ -299,60 +299,33 @@ mod tests {
     }
 
     /// Answers one request per entry of `responses`, in turn, and keeps
-    /// what each request was (pattern of `llm_client::serve_in_turn`).
+    /// what each request was (`llm_test_server::http_server`: only a
+    /// request below its own path, each connection on a thread of its own;
+    /// a request's line names its target below that path).
     async fn serve_in_turn(
         responses: Vec<(&'static str, String)>,
     ) -> (String, Arc<Mutex<Vec<Seen>>>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
         let seen = Arc::new(Mutex::new(Vec::new()));
         let kept = seen.clone();
-        tokio::spawn(async move {
-            for (status, body) in responses {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                let mut request = Vec::new();
-                let mut buffer = [0_u8; 8192];
-                loop {
-                    let n = stream.read(&mut buffer).await.unwrap_or(0);
-                    if n == 0 {
-                        break;
-                    }
-                    request.extend_from_slice(&buffer[..n]);
-                    let text = String::from_utf8_lossy(&request).to_string();
-                    if let Some(end) = text.find("\r\n\r\n") {
-                        let head = &text[..end];
-                        let headers: HashMap<String, String> = head
-                            .lines()
-                            .skip(1)
-                            .filter_map(|line| line.split_once(':'))
-                            .map(|(name, value)| {
-                                (name.trim().to_ascii_lowercase(), value.trim().to_string())
-                            })
-                            .collect();
-                        let length = headers
-                            .get("content-length")
-                            .and_then(|v| v.parse::<usize>().ok())
-                            .unwrap_or(0);
-                        if request.len() >= end + 4 + length {
-                            let body =
-                                serde_json::from_str(&text[end + 4..]).unwrap_or(Value::Null);
-                            kept.lock().unwrap().push(Seen {
-                                request_line: head.lines().next().unwrap_or("").to_string(),
-                                headers,
-                                body,
-                            });
-                            break;
-                        }
-                    }
-                }
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                stream.write_all(response.as_bytes()).await.unwrap();
-            }
+        let replies = responses
+            .into_iter()
+            .map(|(status, body)| Reply::whole(status, "application/json", &body))
+            .collect();
+        let url = http_server_calling(replies, move |request| {
+            let headers: HashMap<String, String> = request
+                .head
+                .lines()
+                .skip(1)
+                .filter_map(|line| line.split_once(':'))
+                .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
+                .collect();
+            kept.lock().unwrap().push(Seen {
+                request_line: request.line(),
+                headers,
+                body: serde_json::from_str(&request.body).unwrap_or(Value::Null),
+            });
         });
-        (format!("http://{address}"), seen)
+        (url, seen)
     }
 
     fn sign_in_code() -> SignInCode {

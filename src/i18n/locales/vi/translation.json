@@ -735,7 +735,8 @@
         "remedyLinux": "Hoặc chọn “Đọc bàn phím trực tiếp” trong “Triển khai bàn phím” ở Cài đặt ứng dụng › Trợ năng.",
         "notYetHere": "Chưa được gán trên Windows và Linux: cho đến khi việc chuyển một lần nhấn nhanh tới ứng dụng được kiểm tra ở đó, một phím không có Ctrl, Alt hoặc Win/Super sẽ bị mất cho việc gõ. Hãy thêm một trong số chúng.",
         "fnNotReported": "Bàn phím không báo phím Fn cho Windows.",
-        "takenElsewhere": "Một chương trình khác đã dùng các phím này."
+        "takenElsewhere": "Một chương trình khác đã dùng các phím này.",
+        "cannotRegister": "Không thể đăng ký các phím này ở đây."
       },
       "refName": "Phím tắt bắt đầu {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Hậu xử lý không cho kết quả. Không rõ nội dung đọc chính tả có được gửi đi cho việc đó hay không.",
         "notCertain": "Không chắc chắn, không có phản hồi: {{sent}}",
         "recordingUnknown": "Ứng dụng đã dừng trước khi mục được tạo. Không rõ máy chủ có nhận được bản ghi âm hay không.",
+        "recordingServersUnreadable": "Không biết máy chủ nào đã nhận bản ghi âm: phần này của mục được một phiên bản DanyWhere mới hơn ghi.",
         "wordCheckTo": "Đã gửi đến {{provider}} để kiểm tra tên trong danh sách từ: {{items}}",
         "wordCheckToUnknown": "Đã gửi đến nhà cung cấp hậu xử lý để kiểm tra tên trong danh sách từ: {{items}}",
         "wordCheckToServer": "Đã gửi đến máy chủ {{server}} để kiểm tra tên trong danh sách từ: {{items}}",

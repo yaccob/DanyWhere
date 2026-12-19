@@ -580,26 +580,40 @@ mod tests {
     /// notes for each request how many came on its connection before it.
     struct KeepAlive {
         address: std::net::SocketAddr,
+        /// The path before every path it answers.
+        own: String,
         seen: std::sync::Arc<Mutex<Vec<Seen>>>,
     }
 
     impl KeepAlive {
+        /// It keeps its connections open, which `llm_test_server`'s
+        /// `http_server` doesn't, but answers as that does only below a path
+        /// of its own, which its base ends in, so another test's stray
+        /// request is neither answered nor seen.
         fn start() -> Self {
+            static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
             let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
             let address = listener.local_addr().unwrap();
+            let own = format!(
+                "/test-server-{}-kept-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            );
             let seen = std::sync::Arc::new(Mutex::new(Vec::new()));
             let noted = std::sync::Arc::clone(&seen);
+            let path = own.clone();
             std::thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
                     let noted = std::sync::Arc::clone(&noted);
-                    std::thread::spawn(move || serve_kept_open(stream, &noted));
+                    let own = path.clone();
+                    std::thread::spawn(move || serve_kept_open(stream, &own, &noted));
                 }
             });
-            Self { address, seen }
+            Self { address, own, seen }
         }
 
         fn base(&self) -> String {
-            format!("http://{}/v1", self.address)
+            format!("http://{}{}/v1", self.address, self.own)
         }
 
         fn seen(&self) -> Vec<Seen> {
@@ -610,8 +624,9 @@ mod tests {
         }
     }
 
-    /// Answers the requests on one connection until the other side closes it.
-    fn serve_kept_open(stream: std::net::TcpStream, noted: &Mutex<Vec<Seen>>) {
+    /// Answers the requests on one connection until the other side closes
+    /// it, or one comes below another path than `own`.
+    fn serve_kept_open(stream: std::net::TcpStream, own: &str, noted: &Mutex<Vec<Seen>>) {
         use std::io::{BufRead, Read, Write};
         let Ok(reading) = stream.try_clone() else {
             return;
@@ -623,11 +638,15 @@ mod tests {
             if reader.read_line(&mut line).unwrap_or(0) == 0 {
                 return;
             }
-            let path = line
+            let Some(path) = line
                 .split_whitespace()
                 .nth(1)
-                .unwrap_or_default()
-                .to_string();
+                .and_then(|target| target.strip_prefix(own))
+                .filter(|path| path.starts_with('/'))
+                .map(str::to_string)
+            else {
+                return;
+            };
             let mut length = 0;
             loop {
                 let mut header = String::new();
