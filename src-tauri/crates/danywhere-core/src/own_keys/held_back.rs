@@ -58,6 +58,9 @@ impl HeldKeys {
 pub trait Keyboards: Send + Sync {
     /// The keys held now; `None` where they can't be read.
     fn held(&self) -> Option<HeldKeys>;
+    /// Nothing waits for the keyboards any more: whatever was kept open
+    /// for the reads may close.
+    fn let_go(&self) {}
 }
 
 /// A release held back while DanyWhere's modifiers were out.

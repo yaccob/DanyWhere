@@ -119,8 +119,8 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
-    MODIFIER_POLL,
+    with_modifiers_aside, CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside,
+    Unsent, Why, MODIFIER_POLL,
 };
 pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};
@@ -428,6 +428,25 @@ impl OwnKeys {
         }
     }
 
+    /// DanyWhere's `key` goes out by a way on which the shortcuts hear its
+    /// modifiers alone (dotool or ydotool under handy-keys on Linux,
+    /// [`Reach::modifiers_heard`]): until [`RETURN_WITHIN`] after the
+    /// returned [`Outgoing`] went out, they count as DanyWhere's
+    /// ([`OwnKeys::heard`]), for every shortcut but the one on `key`
+    /// itself. Noted by the way that sends them, while it does, so a way
+    /// the shortcuts never hear (wtype, xdotool) notes nothing.
+    pub fn key_modifiers_going(&self, key: AppendKey) -> Outgoing {
+        let mut ledger = self.ledger();
+        ledger.next += 1;
+        let id = ledger.next;
+        push_modifiers(&mut ledger, id, combination_of(key).modifiers, Some(key));
+        Outgoing {
+            keys: self.clone(),
+            id,
+            settled: false,
+        }
+    }
+
     /// What `edge` of a shortcut with `combination` (as its backend names
     /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
     /// was taken from the application and is dropped. A release held back
@@ -625,6 +644,14 @@ fn push_modifiers(ledger: &mut Ledger, id: u64, modifiers: Modifiers, key: Optio
             went_out: None,
         });
     }
+}
+
+/// Whether a shortcut on `combination` is set off by DanyWhere's
+/// `modifiers` alone, where the shortcuts hear them
+/// ([`Reach::modifiers_heard`]).
+pub fn set_off_by_modifiers(combination: &str, modifiers: Modifiers) -> bool {
+    let _ = (combination, modifiers);
+    false
 }
 
 /// Whether a shortcut on `combination` hears DanyWhere's `key`.

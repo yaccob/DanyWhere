@@ -25,7 +25,7 @@ use danywhere_core::{
 pub fn keyboards() -> Option<Arc<dyn Keyboards>> {
     #[cfg(target_os = "linux")]
     {
-        Some(Arc::new(linux::InputDevices))
+        Some(Arc::new(Kept::new(linux::EventNodes)))
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -217,12 +217,63 @@ fn key_of(code: u16) -> Option<Key> {
     })
 }
 
+/// The input devices as [`Kept`] reads them: which there are, opening
+/// one, its name and the key codes it holds down.
+#[cfg(any(test, target_os = "linux"))]
+trait DeviceDir: Send + Sync {
+    type Device: Send;
+    /// The device nodes there are now; `None` where they can't be listed.
+    fn list(&self) -> Option<Vec<std::path::PathBuf>>;
+    fn open(&self, path: &std::path::Path) -> Option<Self::Device>;
+    fn name(&self, device: &Self::Device) -> Option<String>;
+    /// The key codes `device` holds down; `None` where it can't be read
+    /// (gone, say).
+    fn keys_down(&self, device: &Self::Device) -> Option<Vec<u16>>;
+}
+
+/// The keyboards of a [`DeviceDir`], read for the core's `Keyboards`.
+#[cfg(any(test, target_os = "linux"))]
+struct Kept<D: DeviceDir> {
+    dir: D,
+}
+
+#[cfg(any(test, target_os = "linux"))]
+impl<D: DeviceDir> Kept<D> {
+    fn new(dir: D) -> Self {
+        Self { dir }
+    }
+}
+
+#[cfg(any(test, target_os = "linux"))]
+impl<D: DeviceDir> Keyboards for Kept<D> {
+    /// `None` where no device could be read: no right to open them, or
+    /// none there.
+    fn held(&self) -> Option<HeldKeys> {
+        let mut codes = Vec::new();
+        let mut read_any = false;
+        for path in self.dir.list()? {
+            let Some(device) = self.dir.open(&path) else {
+                continue;
+            };
+            if self.dir.name(&device).is_some_and(|name| left_out(&name)) {
+                continue;
+            }
+            if let Some(down) = self.dir.keys_down(&device) {
+                read_any = true;
+                codes.extend(down);
+            }
+        }
+        read_any.then(|| held_of(codes))
+    }
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
     use std::fs::File;
     use std::os::fd::AsRawFd;
+    use std::path::{Path, PathBuf};
 
-    use super::{held_of, left_out, HeldKeys, Keyboards};
+    use super::DeviceDir;
 
     /// The highest key code (`KEY_MAX`).
     const KEY_MAX: usize = 0x2ff;
@@ -233,34 +284,37 @@ mod linux {
     }
 
     /// The input devices under `/dev/input`.
-    pub(super) struct InputDevices;
+    pub(super) struct EventNodes;
 
-    impl Keyboards for InputDevices {
-        /// `None` where no device could be read: no right to open them,
-        /// or none there.
-        fn held(&self) -> Option<HeldKeys> {
-            let mut codes = Vec::new();
-            let mut read_any = false;
-            for entry in std::fs::read_dir("/dev/input").ok()?.flatten() {
-                let is_event = entry
-                    .file_name()
-                    .to_str()
-                    .is_some_and(|name| name.starts_with("event"));
-                if !is_event {
-                    continue;
-                }
-                let Ok(device) = File::open(entry.path()) else {
-                    continue;
-                };
-                if name_of(&device).is_some_and(|name| left_out(&name)) {
-                    continue;
-                }
-                if let Some(down) = keys_down(&device) {
-                    read_any = true;
-                    codes.extend(down);
-                }
-            }
-            read_any.then(|| held_of(codes))
+    impl DeviceDir for EventNodes {
+        type Device = File;
+
+        fn list(&self) -> Option<Vec<PathBuf>> {
+            let mut nodes: Vec<PathBuf> = std::fs::read_dir("/dev/input")
+                .ok()?
+                .flatten()
+                .filter(|entry| {
+                    entry
+                        .file_name()
+                        .to_str()
+                        .is_some_and(|name| name.starts_with("event"))
+                })
+                .map(|entry| entry.path())
+                .collect();
+            nodes.sort();
+            Some(nodes)
+        }
+
+        fn open(&self, path: &Path) -> Option<File> {
+            File::open(path).ok()
+        }
+
+        fn name(&self, device: &File) -> Option<String> {
+            name_of(device)
+        }
+
+        fn keys_down(&self, device: &File) -> Option<Vec<u16>> {
+            keys_down(device)
         }
     }
 
@@ -323,6 +377,9 @@ mod linux {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
 
     #[test]
     fn our_own_devices_and_handy_keys_copies_are_left_out() {
@@ -345,13 +402,155 @@ mod tests {
         );
         assert_eq!(held.keys, [Key::Space]);
         assert!(held.hold(&"ctrl+shift+space".parse().unwrap()));
-        assert!(!held.hold(&"ctrl+space".parse().unwrap()));
+        // An extra Shift holds nothing up: only the combination's own keys
+        // have to be down.
+        assert!(held.hold(&"ctrl+space".parse().unwrap()));
+        assert!(!held.hold(&"ctrl+alt+space".parse().unwrap()));
 
         let held = held_of([97, 183]);
         assert!(held.hold(&"ctrl+f13".parse().unwrap()));
         assert!(held.hold(&"ctrl_right".parse().unwrap()));
         assert!(!held.hold(&"ctrl_left+f13".parse().unwrap()));
         assert_eq!(held_of([]), HeldKeys::default());
+    }
+
+    /// Devices that count how often they are opened and how many are open.
+    #[derive(Clone, Default)]
+    struct Devices {
+        /// Each node with its name and the codes it holds; `None` codes:
+        /// it can't be read.
+        nodes: Arc<Mutex<Vec<(String, String, Option<Vec<u16>>)>>>,
+        opened: Arc<AtomicUsize>,
+        open_now: Arc<AtomicUsize>,
+    }
+
+    struct Device {
+        node: String,
+        open_now: Arc<AtomicUsize>,
+    }
+
+    impl Drop for Device {
+        fn drop(&mut self) {
+            self.open_now.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
+    impl Devices {
+        fn add(&self, node: &str, name: &str, codes: Option<Vec<u16>>) {
+            let mut nodes = self.nodes.lock().unwrap();
+            nodes.retain(|(n, _, _)| n != node);
+            nodes.push((node.into(), name.into(), codes));
+        }
+        fn remove(&self, node: &str) {
+            self.nodes.lock().unwrap().retain(|(n, _, _)| n != node);
+        }
+        fn entry(&self, node: &str) -> Option<(String, String, Option<Vec<u16>>)> {
+            self.nodes
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|(n, _, _)| n == node)
+                .cloned()
+        }
+    }
+
+    impl DeviceDir for Devices {
+        type Device = Device;
+        fn list(&self) -> Option<Vec<PathBuf>> {
+            Some(
+                self.nodes
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .map(|(node, _, _)| PathBuf::from(node))
+                    .collect(),
+            )
+        }
+        fn open(&self, path: &Path) -> Option<Device> {
+            let node = path.to_str()?.to_string();
+            self.entry(&node)?;
+            self.opened.fetch_add(1, Ordering::SeqCst);
+            self.open_now.fetch_add(1, Ordering::SeqCst);
+            Some(Device {
+                node,
+                open_now: self.open_now.clone(),
+            })
+        }
+        fn name(&self, device: &Device) -> Option<String> {
+            self.entry(&device.node).map(|(_, name, _)| name)
+        }
+        fn keys_down(&self, device: &Device) -> Option<Vec<u16>> {
+            self.entry(&device.node).and_then(|(_, _, codes)| codes)
+        }
+    }
+
+    /// A hold the person keeps for seconds is looked at every 20 ms: each
+    /// device is opened once for all those looks, not at each, and a
+    /// device that went or came is followed. Measured: 3 devices over 50
+    /// looks (a second of holding) open 3 times here, 150 times when every
+    /// look opened every device.
+    #[test]
+    fn the_devices_stay_open_while_looked_at_and_close_when_let_go_of() {
+        let devices = Devices::default();
+        devices.add(
+            "/dev/input/event0",
+            "AT Translated Set 2 keyboard",
+            Some(vec![29]),
+        );
+        devices.add("/dev/input/event1", "dotool keyboard", Some(vec![42]));
+        devices.add("/dev/input/event2", "Logitech USB Receiver", Some(vec![57]));
+        let kept = Kept::new(devices.clone());
+        for _ in 0..50 {
+            let held = kept.held().unwrap();
+            assert_eq!(
+                held.modifiers,
+                Modifiers::CTRL_LEFT,
+                "dotool's Shift left out"
+            );
+            assert_eq!(held.keys, [Key::Space]);
+        }
+        assert_eq!(devices.opened.load(Ordering::SeqCst), 3, "each opened once");
+        assert_eq!(
+            devices.open_now.load(Ordering::SeqCst),
+            2,
+            "dotool's closed once its name was read"
+        );
+
+        // The keyboard holding Ctrl is unplugged, a new one comes.
+        devices.remove("/dev/input/event0");
+        devices.add("/dev/input/event3", "keyd virtual keyboard", Some(vec![97]));
+        let held = kept.held().unwrap();
+        assert_eq!(held.modifiers, Modifiers::CTRL_RIGHT);
+        assert_eq!(devices.opened.load(Ordering::SeqCst), 4, "only the new one");
+        assert_eq!(
+            devices.open_now.load(Ordering::SeqCst),
+            2,
+            "the gone one closed"
+        );
+
+        // A device that can't be read any more is closed, and opened again
+        // at the next look where it is still there.
+        devices.add("/dev/input/event2", "Logitech USB Receiver", None);
+        kept.held().unwrap();
+        assert_eq!(devices.open_now.load(Ordering::SeqCst), 1);
+
+        kept.let_go();
+        assert_eq!(devices.open_now.load(Ordering::SeqCst), 0, "all closed");
+        let opened = devices.opened.load(Ordering::SeqCst);
+        kept.held().unwrap();
+        assert_eq!(devices.open_now.load(Ordering::SeqCst), 1, "opened anew");
+        assert_eq!(devices.opened.load(Ordering::SeqCst), opened + 3);
+    }
+
+    #[test]
+    fn nothing_readable_is_none() {
+        let devices = Devices::default();
+        let kept = Kept::new(devices.clone());
+        assert_eq!(kept.held(), None);
+        devices.add("/dev/input/event0", "Logitech USB Receiver", None);
+        assert_eq!(kept.held(), None);
+        devices.add("/dev/input/event1", "dotool keyboard", Some(vec![29]));
+        assert_eq!(kept.held(), None, "our own device alone");
     }
 
     #[test]

@@ -99,6 +99,14 @@ impl PersonsKeyboard {
             }
         }
     }
+    fn set_key(&self, key: Key, down: bool) {
+        if let Some(held) = self.0.lock().unwrap().as_mut() {
+            held.keys.retain(|held| *held != key);
+            if down {
+                held.keys.push(key);
+            }
+        }
+    }
 }
 
 /// handy-keys, the person's keyboard and the ledger, with what reaches the
@@ -144,6 +152,13 @@ impl Desk {
     fn person(&mut self, modifier: Modifiers, down: bool, at: Instant) {
         self.keyboard.set(modifier, down);
         let reported = self.handy.modifier(modifier, down);
+        self.report(reported, at);
+    }
+
+    /// The person presses or lets go of the key `key` at `at`.
+    fn person_key(&mut self, key: Key, down: bool, at: Instant) {
+        self.keyboard.set_key(key, down);
+        let reported = self.handy.key(key, down);
         self.report(reported, at);
     }
 
@@ -441,4 +456,163 @@ fn only_handy_keys_on_linux_with_a_uinput_way_hears_our_modifiers() {
     }
     assert!(!Reach::modifiers_heard(Handy, Macos, &[Dotool, Enigo]));
     assert!(!Reach::modifiers_heard(Handy, Windows, &[Ydotool, Enigo]));
+}
+
+/// The person's end shortcut while our paste's Ctrl is out (dotool's
+/// Ctrl+V while the next recording runs): their keyboard holds the whole
+/// combination, so the press is theirs and ends the recording.
+#[test]
+fn a_persons_press_while_our_ctrl_is_out_is_theirs() {
+    let t0 = Instant::now();
+    let alt = Modifiers::OPT_LEFT;
+    let mut desk = Desk::new(&["ctrl+alt+space"], PersonsKeyboard::readable());
+    let outgoing = desk.own.modifiers_going(CTRL);
+    desk.ours(CTRL, true, t0);
+    desk.person(CTRL, true, t0 + ms(5));
+    desk.person(alt, true, t0 + ms(6));
+    desk.person_key(Key::Space, true, t0 + ms(7));
+    assert_eq!(desk.reached(), [("ctrl+alt+space", DOWN)], "the press");
+    desk.person_key(Key::Space, false, t0 + ms(30));
+    desk.ours(CTRL, false, t0 + ms(40));
+    outgoing.went_out(t0 + ms(40));
+    assert_eq!(desk.reached(), [("ctrl+alt+space", UP)], "its release");
+}
+
+/// The same combination made of our Ctrl and the person's Alt+Space is
+/// not theirs: their keyboard doesn't hold the Ctrl.
+#[test]
+fn a_press_only_our_ctrl_completes_stays_ours() {
+    let t0 = Instant::now();
+    let alt = Modifiers::OPT_LEFT;
+    let mut desk = Desk::new(&["ctrl+alt+space"], PersonsKeyboard::readable());
+    let outgoing = desk.own.modifiers_going(CTRL);
+    desk.ours(CTRL, true, t0);
+    desk.person(alt, true, t0 + ms(6));
+    desk.person_key(Key::Space, true, t0 + ms(7));
+    desk.person_key(Key::Space, false, t0 + ms(30));
+    desk.ours(CTRL, false, t0 + ms(40));
+    outgoing.went_out(t0 + ms(40));
+    desk.look(t0 + ms(300));
+    assert_eq!(desk.reached(), []);
+}
+
+/// Where the keyboard can't be read, a press while our Ctrl is out is the
+/// person's: in doubt the recording ends.
+#[test]
+fn where_the_keyboard_cant_be_read_a_press_is_the_persons() {
+    let t0 = Instant::now();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(PersonsKeyboard::unreadable()));
+    let _outgoing = own.modifiers_going(CTRL);
+    assert_eq!(own.heard("ctrl+alt+space", DOWN, t0), Heard::Persons);
+    // Without a reader at all, the same.
+    let own = OwnKeys::by_hand();
+    let _outgoing = own.modifiers_going(CTRL);
+    assert_eq!(own.heard("ctrl+alt+space", DOWN, t0), Heard::Persons);
+}
+
+/// Only the combination's own keys have to be down for a hold to count as
+/// held: an extra Shift, or a remapper's virtual keyboard read together
+/// with the real one (keyd: the real Alt, the virtual Ctrl), keeps it.
+#[test]
+fn a_hold_is_held_with_an_extra_modifier_or_a_remappers_keys() {
+    let held = HeldKeys {
+        modifiers: Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT,
+        keys: vec![Key::Space],
+    };
+    assert!(held.hold(&"ctrl+space".parse().unwrap()));
+    assert!(held.hold(&"ctrl".parse().unwrap()));
+    let remapped = HeldKeys {
+        modifiers: Modifiers::CTRL_LEFT | Modifiers::OPT_LEFT,
+        keys: vec![Key::CapsLock],
+    };
+    assert!(remapped.hold(&"ctrl".parse().unwrap()));
+    assert!(!remapped.hold(&"shift".parse().unwrap()));
+    assert!(!remapped.hold(&"ctrl+space".parse().unwrap()));
+
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.person(CTRL, true, t0);
+    // A Shift on the keyboard handy-keys doesn't hear in its one state
+    // (say, a key the remapper turned into it).
+    desk.keyboard.set(Modifiers::SHIFT_LEFT, true);
+    desk.our_ctrl_enter(t0 + ms(10), ms(20))
+        .went_out(t0 + ms(40));
+    desk.look(t0 + ms(200));
+    assert_eq!(desk.reached(), [("ctrl", DOWN)], "still held");
+    desk.person(CTRL, false, t0 + ms(300));
+    desk.look(t0 + ms(320));
+    assert_eq!(desk.reached(), [("ctrl", UP)]);
+}
+
+/// A release the person made while our modifiers are out goes on at once,
+/// with its own time, where their keyboard no longer holds the
+/// combination: a tap of 200 ms stays a tap.
+#[test]
+fn a_release_the_keyboard_no_longer_holds_goes_on_at_once() {
+    let t0 = Instant::now();
+    let keyboard = PersonsKeyboard::readable();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(keyboard.clone()));
+    let _outgoing = own.modifiers_going(CTRL);
+    keyboard.set(CTRL, true);
+    keyboard.set_key(Key::Space, true);
+    assert_eq!(own.heard("ctrl+space", DOWN, t0), Heard::Persons);
+    keyboard.set_key(Key::Space, false);
+    let (reach, reached) = mpsc::channel();
+    let release: Release = Box::new(move || reach.send(()).unwrap());
+    assert_eq!(
+        own.heard_then("ctrl+space", UP, t0 + ms(200), release),
+        Heard::Persons,
+        "handed on by the caller at once, at its own time"
+    );
+    assert!(own.releases_due(t0 + ms(400)).is_empty());
+    assert!(reached.try_recv().is_err(), "and not a second time");
+
+    // Still held on the keyboard: held back, as before.
+    keyboard.set_key(Key::Space, true);
+    assert_eq!(own.heard("ctrl+space", DOWN, t0 + ms(500)), Heard::Persons);
+    let release: Release = Box::new(|| {});
+    assert_eq!(
+        own.heard_then("ctrl+space", UP, t0 + ms(510), release),
+        Heard::Own
+    );
+}
+
+/// A keyboards' reader that counts what it is asked.
+#[derive(Clone, Default)]
+struct Counted {
+    reads: Arc<Mutex<usize>>,
+    let_go: Arc<Mutex<usize>>,
+}
+
+impl Keyboards for Counted {
+    fn held(&self) -> Option<HeldKeys> {
+        *self.reads.lock().unwrap() += 1;
+        Some(HeldKeys::default())
+    }
+    fn let_go(&self) {
+        *self.let_go.lock().unwrap() += 1;
+    }
+}
+
+/// The keyboards stay open while a release waits, and are let go of once
+/// nothing waits any more; nothing reads them while no modifier of ours
+/// is out.
+#[test]
+fn the_keyboards_are_read_only_while_ours_are_out_and_let_go_of_after() {
+    let t0 = Instant::now();
+    let keyboards = Counted::default();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(keyboards.clone()));
+    assert_eq!(own.heard("ctrl+space", DOWN, t0), Heard::Persons);
+    assert_eq!(own.heard("ctrl+space", UP, t0 + ms(1)), Heard::Persons);
+    assert_eq!(*keyboards.reads.lock().unwrap(), 0, "nothing of ours out");
+    let outgoing = own.modifiers_going(CTRL);
+    own.heard("ctrl+alt+space", DOWN, t0 + ms(2));
+    assert_eq!(*keyboards.reads.lock().unwrap(), 1, "one read per edge");
+    assert_eq!(*keyboards.let_go.lock().unwrap(), 0, "ours still out");
+    outgoing.went_out(t0 + ms(3));
+    own.heard("ctrl+alt+space", UP, t0 + ms(3) + RETURN_WITHIN * 2);
+    assert_eq!(*keyboards.let_go.lock().unwrap(), 1, "nothing waits now");
 }

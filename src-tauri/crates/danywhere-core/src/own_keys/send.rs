@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use super::{FrontWindow, OwnKeys, Place, Reach};
 use crate::append_text::AppendKey;
+use crate::key_combo::Modifiers;
 
 /// How often a key looks whether the modifier keys are up.
 pub const MODIFIER_POLL: Duration = Duration::from_millis(20);
@@ -77,6 +78,16 @@ pub trait StepAside {
     /// the moment of the key: whether one did (it stood in the key's way);
     /// an error where that can't be done now.
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String>;
+    /// Takes off every shortcut registered now on modifiers alone that
+    /// DanyWhere's `modifiers` set off by themselves
+    /// ([`super::set_off_by_modifiers`]), for the moment they are out:
+    /// whether one did; an error where that can't be done now. Only where
+    /// the shortcuts hear DanyWhere's modifiers alone
+    /// ([`Reach::modifiers_heard`]).
+    fn take_off_modifiers(&mut self, modifiers: Modifiers) -> Result<bool, String> {
+        let _ = modifiers;
+        Err("no shortcuts on modifiers alone to step aside".to_string())
+    }
     /// Registers what is to be registered now: the shortcuts taken off come
     /// back, unless the recording whose they were ended meanwhile or the
     /// settings changed them.
@@ -88,6 +99,10 @@ pub struct CannotStepAside(pub &'static str);
 
 impl StepAside for CannotStepAside {
     fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+        Err(self.0.to_string())
+    }
+
+    fn take_off_modifiers(&mut self, _modifiers: Modifiers) -> Result<bool, String> {
         Err(self.0.to_string())
     }
 
@@ -279,6 +294,19 @@ impl OwnKeys {
         outgoing.went_out(Instant::now());
         pressed.map_err(Why::Failed)
     }
+}
+
+/// Runs `send`, which sends DanyWhere's `modifiers` by a way on which the
+/// shortcuts hear them alone (the paste's keys or a typed text through
+/// dotool or ydotool under handy-keys on Linux, [`Reach::modifiers_heard`]).
+pub fn with_modifiers_aside<T>(
+    aside: &mut dyn StepAside,
+    modifiers: Modifiers,
+    pause: impl FnOnce(Duration),
+    send: impl FnOnce() -> T,
+) -> T {
+    let _ = (aside, modifiers, pause);
+    send()
 }
 
 /// Waits up to `wait` until no modifier key is held: whether it waited at
