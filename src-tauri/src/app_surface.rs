@@ -166,6 +166,14 @@ impl Surface for AppSide {
     fn show_levels(&self, levels: &[f32]) {
         overlay::emit_levels(&self.0, levels);
     }
+
+    /// DanyWhere: "Forward typed keys" holds what was typed as long as the
+    /// step may take (`typed_keys::Keeper::on_step`).
+    fn work_step(&self, session: Option<u64>, limit: Duration) {
+        if let Some(typed) = crate::shortcut::typed_keys::of(&self.0) {
+            typed.on_step(session, limit);
+        }
+    }
 }
 
 impl SurfaceExt for AppHandle {

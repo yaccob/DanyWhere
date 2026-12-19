@@ -96,17 +96,22 @@ pub fn change_forward_typed_keys_setting(app: AppHandle, enabled: bool) -> Resul
 }
 
 /// DanyWhere: whether "Forward typed keys" can work here, and why not.
+/// Async: on Linux it asks the accessibility bus, which may take a moment.
 #[tauri::command]
 #[specta::specta]
-pub fn get_forward_typed_keys_availability(
+pub async fn get_forward_typed_keys_availability(
     app: AppHandle,
 ) -> danywhere_core::typed_keys::Availability {
     let settings = crate::settings_store::get_settings(&app);
-    danywhere_core::typed_keys::availability(
+    danywhere_core::typed_keys::availability_here(
         danywhere_core::append_text::KeyPlatform::current(),
         settings.keyboard_implementation,
         danywhere_core::accessibility_choice::AccessibilityChoice::of(&settings)
             .runs_without_accessibility(),
+        danywhere_core::typed_keys::LinuxFacts {
+            library_runs: crate::shortcut::typed_keys::of(&app).is_some(),
+            focus_readable: danywhere_platform::focused_field::readable(),
+        },
     )
 }
 

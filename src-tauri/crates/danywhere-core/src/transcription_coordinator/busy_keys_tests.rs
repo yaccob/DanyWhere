@@ -396,3 +396,57 @@ fn the_run_beside_the_coordinator_never_differs_from_it_after_a_release_while_pr
         assert_eq!(difference, None, "{platform:?} {library:?}");
     }
 }
+
+#[test]
+fn the_run_beside_the_coordinator_never_differs_from_it_at_a_press_remembered_while_processed() {
+    // A press remembered while the dictation is processed starts once it
+    // is done, outside the workflow (`follow`): the run stays out of step
+    // until the coordinator is at rest again, without a difference. A
+    // tap of the start key, released before or after the end of the
+    // processing, and a hold of the hold shortcut alone (on macOS with
+    // handy-keys a tap-through press: its hold reported meanwhile).
+    let tapped = |release: u64| {
+        let mut steps = vec![
+            key(Down(0, START)),
+            key(Up(100, START)),
+            key(Down(1000, START)),
+            key(Up(1100, START)),
+            key(Down(1300, START)),
+        ];
+        if release < 1500 {
+            steps.extend([key(Up(release, START)), Busy::Done(1500)]);
+        } else {
+            steps.extend([Busy::Done(1500), key(Up(release, START))]);
+        }
+        steps.extend([
+            key(Down(3000, START)),
+            key(Up(3100, START)),
+            Busy::Done(3500),
+        ]);
+        steps
+    };
+    let held = vec![
+        key(Down(0, START)),
+        key(Up(100, START)),
+        key(Down(1000, START)),
+        key(Up(1100, START)),
+        key(Down(1300, HOLD)),
+        Busy::Done(2500),
+        key(Up(3000, HOLD)),
+        Busy::Done(3500),
+    ];
+    let values = super::workflow::values();
+    let mut wrong = Vec::new();
+    for steps in [tapped(1400), tapped(1550), held] {
+        for (platform, library) in everywhere() {
+            let (did, difference) = run(&values, platform, library, &steps);
+            if starts(&did) != 2 || ends(&did) != 2 {
+                wrong.push(format!("{platform:?} {library:?}: {did:?}"));
+            }
+            if let Some(difference) = difference {
+                wrong.push(format!("{platform:?} {library:?}: {difference}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

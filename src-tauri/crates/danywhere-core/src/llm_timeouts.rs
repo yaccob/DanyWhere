@@ -162,6 +162,46 @@ pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) ->
     limit + Duration::from_secs((LOCAL_RESERVE * estimate).ceil() as u64)
 }
 
+/// How long the local model's helper may take to start and load its model
+/// before the start counts as failed: a model read from a slow disk for the
+/// first time. It doesn't count towards [`post_process_timeout_for`]
+/// ([`within_limit_once_ready`]).
+pub const LOCAL_START_LIMIT: Duration = Duration::from_secs(180);
+
+/// The longest one dictation's post-processing may take by its limits, as
+/// a step of its own ("Forward typed keys", `typed_keys::Keeper::on_step`):
+/// [`post_process_timeout_for`] with what its request may carry at most,
+/// its `text`, its spoken `instruction`, the collected pieces that go along
+/// (`pieces_bytes`) and the earlier dictations (`earlier_bytes`,
+/// `dictation_context::earlier_bytes_at_most`), an answer as long as the
+/// text and the pieces, and where the local model may compute it, its start
+/// ([`LOCAL_START_LIMIT`]), which the limit doesn't count.
+pub fn post_process_step(
+    settings: &AppSettings,
+    text: &str,
+    instruction: Option<&str>,
+    pieces_bytes: usize,
+    earlier_bytes: usize,
+) -> Duration {
+    let request = RequestSize {
+        read_bytes: text.len() + instruction.map_or(0, str::len) + pieces_bytes + earlier_bytes,
+        answer_bytes: text.len() + pieces_bytes,
+    };
+    post_process_timeout_for(settings, request) + local_start(settings)
+}
+
+/// The local model's start where it may compute the post-processing, also
+/// as the way back from a server's own model
+/// (`post_process_place::may_start_local_model`), which its time limit
+/// doesn't count; else nothing.
+fn local_start(settings: &AppSettings) -> Duration {
+    if crate::post_process_place::may_start_local_model(settings) {
+        LOCAL_START_LIMIT
+    } else {
+        Duration::ZERO
+    }
+}
+
 /// A value outside the range, which only a hand-edited settings file can
 /// hold, counts as the nearest limit.
 fn within_range(secs: u64) -> Duration {
@@ -614,6 +654,100 @@ mod tests {
         assert_eq!(
             post_process_timeout_for(&forwarded, dictation(10 * ONE_MINUTE)),
             Duration::from_secs(60)
+        );
+    }
+
+    /// The server's own model with the way back to the profile's
+    /// provider, which is the local model.
+    fn server_model_falling_back_to_local() -> AppSettings {
+        let mut settings = local_settings();
+        settings.server_address = "wss://server.example:8443".to_string();
+        settings.server_post_processing = crate::post_process_place::ServerPostProcessing::Model {
+            id: "gemma-4-26b-a4b".to_string(),
+        };
+        settings.server_post_processing_fallback =
+            crate::post_process_place::ServerFallback::ProfileProvider;
+        settings
+    }
+
+    // Where the server's own model doesn't post-process and the way back
+    // goes to the local model, the local model's start, which no limit
+    // counts, belongs to the step; where the text stays as dictated, or
+    // the profile's provider isn't the local model, it doesn't.
+    #[test]
+    fn a_server_model_falling_back_to_the_local_model_counts_its_start() {
+        let text = "a short dictation";
+        let request = RequestSize {
+            read_bytes: text.len(),
+            answer_bytes: text.len(),
+        };
+        let back = server_model_falling_back_to_local();
+        assert_eq!(
+            crate::post_process_place::own_model(&back),
+            Some(crate::post_process_place::OwnModel::Server {
+                id: "gemma-4-26b-a4b".to_string()
+            })
+        );
+        assert_eq!(
+            post_process_step(&back, text, None, 0, 0),
+            post_process_timeout_for(&back, request) + LOCAL_START_LIMIT
+        );
+        let mut kept = back.clone();
+        kept.server_post_processing_fallback = crate::post_process_place::ServerFallback::KeepText;
+        assert_eq!(
+            post_process_step(&kept, text, None, 0, 0),
+            post_process_timeout_for(&kept, request)
+        );
+        let mut other = back.clone();
+        other.post_process_provider_id = "openai".to_string();
+        assert_eq!(
+            post_process_step(&other, text, None, 0, 0),
+            post_process_timeout_for(&other, request)
+        );
+    }
+
+    // And the word lists' check, which asks the profile's provider
+    // wherever the server's model doesn't take it: on the way back, and
+    // also where the text is kept as dictated for a server the app chose
+    // by itself (`word_list_check::whom`), so whenever the profile's
+    // provider is the local model and the check asks the provider.
+    #[test]
+    fn the_check_s_step_counts_the_local_model_s_start_wherever_it_may_be_asked() {
+        use crate::word_list_check::{step_limit, Asker};
+        let back = server_model_falling_back_to_local();
+        let mut kept = back.clone();
+        kept.server_post_processing_fallback = crate::post_process_place::ServerFallback::KeepText;
+        for settings in [&back, &kept] {
+            assert_eq!(
+                step_limit(settings, &Asker::Provider, "a text"),
+                post_process_timeout(settings) + LOCAL_START_LIMIT
+            );
+        }
+        let mut other = back.clone();
+        other.post_process_provider_id = "openai".to_string();
+        assert_eq!(
+            step_limit(&other, &Asker::Provider, "a text"),
+            post_process_timeout(&other)
+        );
+    }
+
+    // A check the server takes never asks the local model, whatever the
+    // profile's provider is (`word_list_check::check_by`): its start isn't
+    // the check's.
+    #[test]
+    fn a_check_the_server_takes_counts_no_start_of_the_local_model() {
+        use crate::post_process_job::JobModel;
+        use crate::word_list_check::{step_limit, Asker};
+        let settings = server_model_falling_back_to_local();
+        let server = Asker::Server {
+            name: "a server".to_string(),
+            model: JobModel::Own {
+                id: "gemma-4-26b-a4b".to_string(),
+            },
+        };
+        assert_eq!(
+            step_limit(&settings, &server, "a text"),
+            post_process_timeout(&settings)
         );
     }
 

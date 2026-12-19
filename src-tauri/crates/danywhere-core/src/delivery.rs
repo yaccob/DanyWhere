@@ -48,6 +48,26 @@ pub enum Delivery {
     Clipboard,
 }
 
+/// How long a typing tool may take for `text` before it counts as hung
+/// (Linux, `danywhere-platform`'s `linux_tools`): a start, and per character
+/// more than the slowest tool's default pace (ydotool 1.x presses each key
+/// for 20 ms and waits 12 ms after it; a character may need Shift too).
+pub fn typing_limit(text: &str) -> std::time::Duration {
+    const START: std::time::Duration = std::time::Duration::from_secs(10);
+    const PER_CHARACTER: std::time::Duration = std::time::Duration::from_millis(50);
+    START + PER_CHARACTER * u32::try_from(text.chars().count()).unwrap_or(u32::MAX)
+}
+
+/// The longest a dictation's insertion of `text` with its end's appended
+/// text `append` may take by its limits, as a step of its own ("Forward
+/// typed keys", `typed_keys::Keeper::on_step`): the wait for the delivery's
+/// turn (`end_run::TURN_WAIT`), and each typed as slowly as a typing tool
+/// may ([`typing_limit`]); a paste takes far less. The keys an end sends
+/// after it fall into `typed_keys::RESERVE`.
+pub fn insert_limit(text: &str, append: &str) -> std::time::Duration {
+    crate::end_run::TURN_WAIT + typing_limit(text) + typing_limit(append)
+}
+
 /// Decides how to deliver a transcript for the given settings.
 pub fn delivery_for(settings: &AppSettings) -> Delivery {
     // Without Accessibility the paste keystroke cannot be simulated, even if

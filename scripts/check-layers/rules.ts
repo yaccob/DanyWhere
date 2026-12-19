@@ -376,10 +376,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",
   },
-  "src-tauri/crates/danywhere-platform/src/clipboard.rs": {
-    max: 1,
-    why: "one clipboard access at a time, across threads",
-  },
   "src-tauri/src/post_process_signin/session.rs": {
     max: 2,
     why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",

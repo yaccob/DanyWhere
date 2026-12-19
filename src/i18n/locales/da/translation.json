@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Send tastede taster bagefter",
         "description": "Taster, du trykker på, mens en diktering optages og behandles, når frem til appen efter dens tekst og det, som genvejen, der afslutter den, tilføjer, i den rækkefølge du tastede dem. DanyWheres egne genveje, et museklik og et vinduesskift virker med det samme; det, du tastede før skiftet, går til det vindue, du forlader. Slået til fra start.",
+        "windowsLimits": "På Windows går taster, du skriver i et adgangskodefelt, i et program kørt som administrator, på låseskærmen eller i en dialog fra Brugerkontokontrol, straks til appen. Det samme gælder taster i en terminal, et fjernskrivebord eller en virtuel maskine, og Windows-tasten med alt, hvad du skriver med den.",
         "unavailable": {
           "needsAccessibility": "Kun med Tilgængelighed: uden den ser DanyWhere ikke de taster, du trykker på.",
           "needsKeyboardLibrary": "Kun med »{{option}}«.",
-          "notYetOnThisSystem": "Endnu ikke tilgængelig på dette system."
+          "notYetOnThisSystem": "Endnu ikke tilgængelig på dette system.",
+          "needsInputDevices": "Kun hvor DanyWhere må læse tastaturet: tilføj dig selv til gruppen “input”, giv den lov til at skrive til /dev/uinput, og start DanyWhere igen.",
+          "needsFocusReading": "Kun hvor skrivebordets tilgængelighedstjeneste (AT-SPI) kører: uden den kan DanyWhere ikke kende et adgangskodefelt og holder intet tilbage."
         }
       },
       "recordingBuffer": {

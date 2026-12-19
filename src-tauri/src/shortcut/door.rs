@@ -322,6 +322,16 @@ pub(crate) fn sluice_op_or_back(
             let _ = reply.send(Some(held));
             ((), noted)
         }
+        SluiceOp::Open(reply) => {
+            let (open, noted) = s.is_open(now);
+            let _ = reply.send(Some(open));
+            ((), noted)
+        }
+        // The sluice in memory holds whatever the focus: it has no gate.
+        SluiceOp::Gate(reply) => {
+            let _ = reply.send(None);
+            ((), Vec::new())
+        }
     });
     None
 }

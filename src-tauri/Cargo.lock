@@ -1543,6 +1543,7 @@ dependencies = [
  "windows 0.61.3",
  "wl-clipboard-rs",
  "x11rb",
+ "zbus",
 ]
 
 [[package]]
@@ -2885,7 +2886,7 @@ dependencies = [
 [[package]]
 name = "handy-keys"
 version = "0.3.5"
-source = "git+https://github.com/yaccob/handy-keys?rev=02d7c7cb1899f86502d8c548e0c8b35de79d46aa#02d7c7cb1899f86502d8c548e0c8b35de79d46aa"
+source = "git+https://github.com/yaccob/handy-keys?rev=d41b158e6e7a215dfa3ef9a1e50c65f8f4ba7e83#d41b158e6e7a215dfa3ef9a1e50c65f8f4ba7e83"
 dependencies = [
  "bitflags 2.11.0",
  "block2",

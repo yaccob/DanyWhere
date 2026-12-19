@@ -18,6 +18,11 @@ const HELPER_LOAD_LIMIT: Duration = Duration::from_secs(20);
 /// identifier: a few seconds of speech take it a fraction of a second.
 const HELPER_LIMIT: Duration = Duration::from_secs(5);
 
+/// How long the helper's identifier may take for a request by these limits,
+/// its start and load included: a step of a dictation's work of its own
+/// ("Forward typed keys", `danywhere_core::typed_keys::Keeper::on_step`).
+pub const LONGEST: Duration = HELPER_LOAD_LIMIT.saturating_add(HELPER_LIMIT);
+
 /// What identifies a recording's spoken language.
 pub trait LanguageIdentifier: Send + Sync {
     /// Whether it can be asked now: its files are on disk, and it doesn't

@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Reenviar teclas digitadas",
         "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto e do que o atalho que o encerra acrescenta, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou. Ativado por padrão.",
+        "windowsLimits": "No Windows, as teclas digitadas em um campo de senha, em um programa executado como administrador, na tela de bloqueio ou em uma janela do Controle de Conta de Usuário chegam ao aplicativo imediatamente. O mesmo vale para teclas digitadas em um terminal, em uma área de trabalho remota ou em uma máquina virtual, e para a tecla Windows e o que você digitar com ela.",
         "unavailable": {
           "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
           "needsKeyboardLibrary": "Só com “{{option}}”.",
-          "notYetOnThisSystem": "Ainda não disponível neste sistema."
+          "notYetOnThisSystem": "Ainda não disponível neste sistema.",
+          "needsInputDevices": "Só onde o DanyWhere pode ler o teclado: adicione-se ao grupo “input”, permita que ele escreva em /dev/uinput e reinicie o DanyWhere.",
+          "needsFocusReading": "Só onde o serviço de acessibilidade do ambiente de trabalho (AT-SPI) está funcionando: sem ele, o DanyWhere não reconhece um campo de senha e não retém nada."
         }
       },
       "recordingBuffer": {

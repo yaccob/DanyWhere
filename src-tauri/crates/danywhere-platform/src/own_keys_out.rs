@@ -49,11 +49,14 @@ use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 use crate::platform_host::{Host, PlatformHost};
 
 /// The value handy-keys' event tap (macOS) and keyboard hook (Windows) let
-/// pass without judging the event: the mark it puts on the events it sends
-/// on for a tapped tap-through key ("HKTT", `REPLAY_MARKER` and
+/// pass without judging the event ("HKTT", `REPLAY_MARKER` and
 /// `REPLAY_EXTRA_INFO` in `src/platform/macos/listener.rs` and
-/// `src/platform/windows/listener.rs` of the pinned fork). The library
-/// doesn't export it; a test reads it from the pinned fork's source.
+/// `src/platform/windows/listener.rs` of the pinned fork): on macOS also the
+/// mark of what it sends on for a tapped tap-through key; on Windows the
+/// mark of the caller's own keys alone, whose modifiers its sluice never
+/// takes for the person's (it marks what it sends itself otherwise). The
+/// library doesn't export it; a test reads it from the pinned fork's
+/// source.
 pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
 
 /// Sends `keys` after a dictation's text, as `host`'s reach lets them pass
@@ -609,12 +612,20 @@ pub(crate) mod tests {
             .unwrap_or_else(|| panic!("no checkout of handy-keys {commit} in {checkouts:?}"))
     }
 
-    /// The value of `const <name>: <type> = <value>;` in `file`.
+    /// The value of `const <name>: <type> = <value>;` in `file`, with or
+    /// without a visibility before it (`pub(super) const …`).
     fn constant(file: &std::path::Path, name: &str) -> u64 {
         let source = std::fs::read_to_string(file).expect("the listener's source");
         let line = source
             .lines()
-            .find(|line| line.trim_start().starts_with(&format!("const {name}:")))
+            .find(|line| {
+                let line = line.trim_start();
+                let line = ["pub(super) ", "pub(crate) ", "pub "]
+                    .iter()
+                    .find_map(|visibility| line.strip_prefix(visibility))
+                    .unwrap_or(line);
+                line.starts_with(&format!("const {name}:"))
+            })
             .unwrap_or_else(|| panic!("no {name} in {file:?}"));
         let value = line
             .split('=')
@@ -643,6 +654,21 @@ pub(crate) mod tests {
             ),
             u64::from(HANDY_KEYS_PASS_MARK),
             "Windows' keyboard hook"
+        );
+    }
+
+    /// Windows' sluice lets an injected key pass only with its mark, and
+    /// takes Enigo's own as DanyWhere's (`ENIGO_MARK` in the fork's
+    /// windows/sluice.rs, 100): the paste's keys (`input.rs`, Enigo's
+    /// default settings) carry it, and another program's injected keys,
+    /// which carry none of ours, are held as typed keys.
+    #[test]
+    fn the_pastes_keys_carry_the_mark_the_sluice_lets_through() {
+        assert_eq!(enigo::EVENT_MARKER, 100, "the fork's ENIGO_MARK");
+        let settings = Settings::default();
+        assert_eq!(
+            settings.windows_dw_extra_info, None,
+            "Enigo's default marks with EVENT_MARKER"
         );
     }
 

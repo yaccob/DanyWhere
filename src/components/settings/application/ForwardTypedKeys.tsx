@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { type } from "@tauri-apps/plugin-os";
 import { commands, type Availability } from "@/bindings";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { useSettings } from "../../../hooks/useSettings";
@@ -12,6 +13,10 @@ const REASON: Record<Exclude<Availability, "available">, string> = {
     "settings.debug.forwardTypedKeys.unavailable.needsKeyboardLibrary",
   not_yet_on_this_system:
     "settings.debug.forwardTypedKeys.unavailable.notYetOnThisSystem",
+  needs_input_devices:
+    "settings.debug.forwardTypedKeys.unavailable.needsInputDevices",
+  needs_focus_reading:
+    "settings.debug.forwardTypedKeys.unavailable.needsFocusReading",
 };
 
 /** DanyWhere: "Forward Typed Keys" (`typed_keys`, the user's rule 280): keys
@@ -38,7 +43,12 @@ export const ForwardTypedKeys: React.FC<{ grouped?: boolean }> = ({
   }, [keyboard, skipped]);
 
   const available = availability === "available";
-  const description = t("settings.debug.forwardTypedKeys.description");
+  // Windows has no secure input of its own: the hook holds nothing where a
+  // replay can't reach or a password may be typed (`typed_keys::gate`).
+  const description =
+    available && type() === "windows"
+      ? `${t("settings.debug.forwardTypedKeys.description")} ${t("settings.debug.forwardTypedKeys.windowsLimits")}`
+      : t("settings.debug.forwardTypedKeys.description");
   const reason =
     availability && availability !== "available"
       ? t(REASON[availability], {

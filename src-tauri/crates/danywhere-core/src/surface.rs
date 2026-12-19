@@ -127,6 +127,13 @@ pub trait Surface: Send + Sync {
     fn set_overlay_enabled(&self, enabled: bool);
     /// The microphone levels the overlay's waveform shows.
     fn show_levels(&self, levels: &[f32]);
+    /// DanyWhere: a step of the work on the recording of session `session`
+    /// begins now that may take `limit` at most by its own limits (a model's
+    /// load, a run, a check, a post-processing): "Forward typed keys" holds
+    /// what was typed that long and a little more, for that dictation alone
+    /// (`typed_keys::Keeper::on_step`); `None`: a dictation begun and not
+    /// named yet, the newest. Nothing by default.
+    fn work_step(&self, _session: Option<u64>, _limit: Duration) {}
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -185,6 +192,9 @@ pub mod testing {
         /// A recording session begins the next time it is asked whether a
         /// dictation is in progress ([`Self::begin_session_when_asked`]).
         begins_session: AtomicBool,
+        /// The work's steps told ([`Surface::work_step`]), apart from the
+        /// calls, in their order.
+        work_steps: Mutex<Vec<ToldStep>>,
     }
 
     impl Default for RecordingSurface {
@@ -196,6 +206,7 @@ pub mod testing {
                 sign: Mutex::new(None),
                 state: DictationState::default(),
                 begins_session: AtomicBool::new(false),
+                work_steps: Mutex::new(Vec::new()),
             }
         }
     }
@@ -284,6 +295,23 @@ pub mod testing {
 
         fn sign_port(&self) -> Option<std::sync::Arc<dyn SignPort + Send + Sync>> {
             self.sign
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        }
+
+        /// The limits of the work's steps told so far, in their order.
+        pub fn work_steps(&self) -> Vec<Duration> {
+            self.told_steps()
+                .into_iter()
+                .map(|ToldStep::Own(_, limit)| limit)
+                .collect()
+        }
+
+        /// The work's steps told so far, with their sessions, in their
+        /// order.
+        pub fn told_steps(&self) -> Vec<ToldStep> {
+            self.work_steps
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone()
@@ -479,6 +507,20 @@ pub mod testing {
         fn show_levels(&self, levels: &[f32]) {
             self.push(SurfaceCall::Levels(levels.to_vec()));
         }
+        fn work_step(&self, session: Option<u64>, limit: Duration) {
+            self.work_steps
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(ToldStep::Own(session, limit));
+        }
+    }
+
+    /// A step of work as the surface was told it.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ToldStep {
+        /// One of the steps of the dictation of a session
+        /// ([`Surface::work_step`]).
+        Own(Option<u64>, Duration),
     }
 }
 

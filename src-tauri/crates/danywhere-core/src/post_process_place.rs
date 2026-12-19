@@ -259,6 +259,23 @@ pub fn own_model(settings: &AppSettings) -> Option<OwnModel> {
     (settings.post_process_provider_id == LOCAL_MODEL_PROVIDER_ID).then_some(OwnModel::Local)
 }
 
+/// Whether a dictation's post-processing with `settings` may start the
+/// local model, whose start no time limit counts
+/// (`llm_timeouts::LOCAL_START_LIMIT`): where it computes it
+/// ([`own_model`]), and where the server's own model is chosen and the way
+/// back from it (`ServerFallback::ProfileProvider`) goes to the profile's
+/// provider, the local model.
+pub fn may_start_local_model(settings: &AppSettings) -> bool {
+    match own_model(settings) {
+        Some(OwnModel::Local) => true,
+        Some(OwnModel::Server { .. }) => {
+            settings.server_post_processing_fallback == ServerFallback::ProfileProvider
+                && settings.post_process_provider_id == LOCAL_MODEL_PROVIDER_ID
+        }
+        None => false,
+    }
+}
+
 /// Whether a request to the provider `provider_id` goes to one of
 /// DanyWhere's own models: the local model's helper (on this computer, and
 /// at a DanyWhere server, which asks its own models as the local provider)

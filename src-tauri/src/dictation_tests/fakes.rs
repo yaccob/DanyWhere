@@ -530,6 +530,8 @@ pub struct Fake {
     held_paste: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// [`FakePorts::flow_told`].
     flow_told: Mutex<Vec<Told>>,
+    /// [`FakePorts::work_steps`].
+    work_steps: WorkSteps,
 }
 
 /// DanyWhere: what the flow told the coordinator of how far it is.
@@ -570,34 +572,12 @@ impl EventSink for HistoryEvents {
 #[derive(Clone)]
 pub struct FakePorts(Arc<Fake>);
 
-/// DanyWhere: the overlay's board of signs a dictation's flow tells
-/// (`danywhere_core::server_sign::told`), asked on `board`, and the signs
-/// told last at each request that carries the dictation's text to
-/// somebody, by what it was for.
-/// What runs once the transcript is in.
-pub type AfterTranscript = Box<dyn FnOnce() + Send>;
-/// The signs told last when a request went out, by what it was for.
-pub type SignsAt = (&'static str, Option<danywhere_core::server_sign::Signs>);
-
-#[derive(Clone)]
-pub struct SignWatch {
-    pub told: Arc<danywhere_core::server_sign::SignTold>,
-    pub board: Arc<danywhere_core::server_sign::told::testing::SignBoard>,
-    /// The dictation's recording session.
-    pub session: u64,
-    /// Runs once the transcript is in, right after the board heard so (the
-    /// link breaks, say).
-    pub after_transcript: Arc<Mutex<Option<AfterTranscript>>>,
-    pub at_requests: Arc<Mutex<Vec<SignsAt>>>,
-}
-
-impl SignWatch {
-    /// Notes the signs told last for a request `what`.
-    pub fn request(&self, what: &'static str) {
-        let last = self.board.signs().last().cloned();
-        self.at_requests.lock().unwrap().push((what, last));
-    }
-}
+// DanyWhere: the overlay's board of signs a dictation's flow tells.
+mod sign_watch;
+pub use sign_watch::SignWatch;
+// DanyWhere: the steps of the work a dictation's flow tells.
+mod work_steps;
+pub use work_steps::WorkSteps;
 
 impl FakePorts {
     /// DanyWhere: these ports with `collection`, where a dictation's text
@@ -695,12 +675,25 @@ impl FakePorts {
             coordinator: Mutex::new(std::sync::Weak::new()),
             held_paste: Mutex::new(None),
             flow_told: Mutex::new(Vec::new()),
+            work_steps: WorkSteps::default(),
         }))
     }
 
     /// DanyWhere: what the flow told the coordinator so far, in order.
     pub fn flow_told(&self) -> Vec<Told> {
         self.0.flow_told.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: the limits of the work's steps the flow told
+    /// (`Session::work_step`), in their order.
+    pub fn work_steps(&self) -> Vec<std::time::Duration> {
+        self.0.work_steps.limits()
+    }
+
+    /// DanyWhere: every step told, with the events before it (an index into
+    /// [`FakePorts::take_events`] taken once at the end) and its session.
+    pub fn steps_told(&self) -> &WorkSteps {
+        &self.0.work_steps
     }
 
     /// DanyWhere: the flow tells `coordinator` of its end from now on, as
@@ -1918,6 +1911,11 @@ impl Report for FakePorts {
 }
 
 impl Session for FakePorts {
+    fn work_step(&self, session: u64, limit: std::time::Duration) {
+        let before = self.0.events.lock().unwrap().len();
+        self.0.work_steps.push(limit, before, session);
+    }
+
     fn cancelled(&self) -> bool {
         self.0.cancelled.load(Ordering::SeqCst)
     }

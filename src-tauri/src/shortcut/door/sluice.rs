@@ -150,6 +150,13 @@ impl Sluice {
         noted
     }
 
+    /// Whether it is open now, and what the hold time did by now.
+    pub(crate) fn is_open(&mut self, now: Instant) -> (bool, Vec<Noted>) {
+        let mut noted = Vec::new();
+        self.expire(now, &mut noted);
+        (self.gate == Gate::Open, noted)
+    }
+
     /// Events held now (0 while open), and what the hold time did by now.
     pub(crate) fn held(&mut self, now: Instant) -> (usize, Vec<Noted>) {
         let mut noted = Vec::new();

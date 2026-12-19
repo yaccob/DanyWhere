@@ -9,16 +9,22 @@
 //! place of the dictation, or was gone again once the old clipboard came
 //! back over it. Every copy now goes through [`copy_now`] or [`Copies`]:
 //!
-//! - It waits for the paste under way ([`paste_lock`]), and then for the app
+//! - It waits for the paste under way ([`paste_lock`]), in its order among
+//!   the pastes that wait for it (after those that began to wait before
+//!   it, before those after it), and then for the app
 //!   in front to have had its time to pick up a pasted dictation
 //!   (`clipboard_restore::PICKUP_WINDOW`, one second), so the copy is never
 //!   pasted in the dictation's place.
-//! - It waits [`WAIT_AT_MOST`] at most from when it was asked for. A paste
-//!   through the clipboard holds the clipboard for "Paste Delay (Before)"
-//!   and its keys (about 0.1 s) and the pick-up after them; typing a long
-//!   text key by key a few seconds; an external script as long as it runs,
-//!   without a limit. Past the wait the copy is written all the same, and
-//!   the paste under way puts nothing back over it.
+//! - It waits for each paste before it as long as that paste said it may
+//!   hold the clipboard, and [`WAIT_AT_MOST`] at least from the moment it
+//!   took it: a paste through the clipboard holds it for "Paste Delay
+//!   (Before)" and its keys (about 0.1 s); typing a long text key by key a
+//!   few seconds, up to its typing tool's limit; what says nothing (a
+//!   restore, another copy) a moment. However many pastes wait before it,
+//!   the copy never goes between one's write to the clipboard and its keys.
+//!   Only where one holds the clipboard past that (an external script that
+//!   hangs) is the copy written all the same, and that paste puts nothing
+//!   back over it.
 //! - What the person copied last wins: where something else was put on the
 //!   clipboard after the copy was asked for (⌘C in another app while
 //!   DanyWhere typed), the copy isn't written ([`Copied::Superseded`]). The
@@ -39,24 +45,25 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
-use std::sync::TryLockError;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use log::{info, warn};
 
-use crate::clipboard::paste_lock;
+use crate::clipboard::{paste_lock, Waits as PasteWaits};
 use crate::platform_host::Host;
 
 pub(crate) mod own_changes;
 pub(crate) use own_changes::{own_write, own_write_as, OwnWrite};
 use own_changes::{Mark, Since};
 
-/// How long a copy waits at most, from when it was asked for, for a paste
-/// under way and its pick-up: then it is written without waiting longer.
+/// How long a copy waits at least for a holder of the pastes' turn, from
+/// the moment it took it, and at most for the pick-up after a paste: past
+/// that and what the holder said, it is written without waiting longer.
 pub const WAIT_AT_MOST: Duration = Duration::from_secs(2);
 
-/// How often a waiting copy looks whether the paste is over.
+/// A copy that had its turn within this of its ask didn't wait: nothing
+/// came in between, and it doesn't look whether it was superseded.
 const POLL: Duration = Duration::from_millis(5);
 
 /// What a copy did.
@@ -109,15 +116,18 @@ impl Drop for Asked {
     }
 }
 
-/// Puts `text` on the clipboard as the module says: once no paste is under
-/// way and its pick-up is over, or [`WAIT_AT_MOST`] from now. Blocks
-/// meanwhile: call from a worker thread, or through [`Copies`].
+/// Puts `text` on the clipboard as the module says: once the pastes that
+/// waited before it are done and the pick-up after them is over, unless a
+/// holder of the pastes' turn keeps it past [`WAIT_AT_MOST`] and what it
+/// said. Blocks meanwhile: call from a worker thread, or through [`Copies`].
 pub fn copy_now(host: &Host, text: &str) -> Result<Copied, String> {
     copy_asked(text, Asked::now(host), WAIT_AT_MOST, &|| {})
 }
 
-/// [`copy_now`] for a copy `asked` earlier, waiting `wait` at most from
-/// then; `waits` runs once when the copy finds that it has to wait.
+/// [`copy_now`] for a copy `asked` earlier, waiting for each holder of the
+/// pastes' turn `wait` at least from its take, and as long as it said it
+/// may hold the turn; `waits` runs once when the copy finds that it has to
+/// wait.
 fn copy_asked(
     text: &str,
     asked: Asked,
@@ -127,38 +137,40 @@ fn copy_asked(
     if text.trim().is_empty() {
         return Ok(Copied::NothingToCopy);
     }
-    let deadline = asked.at + wait;
     let told = std::cell::Cell::new(false);
     let tell = || {
         if !told.replace(true) {
             waits();
         }
     };
-    loop {
-        let now = Instant::now();
-        let turn = match paste_lock().try_lock() {
-            Ok(turn) => Some(turn),
-            Err(TryLockError::Poisoned(poisoned)) => Some(poisoned.into_inner()),
-            Err(TryLockError::WouldBlock) if now < deadline => {
-                tell();
-                thread::sleep(POLL);
-                continue;
-            }
-            Err(TryLockError::WouldBlock) => None,
-        };
-        if turn.is_some() && now < deadline {
-            let pickup = crate::clipboard_restore::pickup_until(&*asked.host);
-            if let Some(until) = pickup.filter(|until| *until > now) {
-                // The restore takes its turn once it is due; let it.
-                drop(turn);
-                tell();
-                thread::sleep(until.min(deadline) - now);
-                continue;
-            }
+    // In its order among the pastes that wait: after those that waited
+    // before it, before those that come after it. A paste that keeps to
+    // what it said is waited for however many wait before the copy; only
+    // one that keeps the turn past it is gone over.
+    let turn = match paste_lock().try_take_plain() {
+        Some(turn) => Some(turn),
+        None => {
+            tell();
+            paste_lock().take_plain_within(PasteWaits {
+                at_least: wait,
+                beyond: Duration::ZERO,
+            })
         }
-        let waited = told.get() || now >= asked.at + POLL;
-        return write(text, &asked, turn.is_some(), waited);
+    };
+    if turn.is_some() {
+        let now = Instant::now();
+        // The app in front may still be picking up the last paste's
+        // dictation: the copy keeps its turn meanwhile, so nothing comes
+        // before it, and the restore then due finds the copy there.
+        if let Some(until) =
+            crate::clipboard_restore::pickup_until(&*asked.host).filter(|until| *until > now)
+        {
+            tell();
+            thread::sleep(until.min(now + wait) - now);
+        }
     }
+    let waited = told.get() || Instant::now() >= asked.at + POLL;
+    write(text, &asked, turn.is_some(), waited)
 }
 
 /// Writes the copy, unless something newer is on the clipboard; `turn`
@@ -172,7 +184,7 @@ fn write(text: &str, asked: &Asked, turn: bool, waited: bool) -> Result<Copied, 
         return Ok(Copied::Superseded);
     }
     if !turn {
-        warn!("A paste still holds the clipboard after {WAIT_AT_MOST:?}; copying without waiting for it any longer");
+        warn!("A paste holds the clipboard past what it said and {WAIT_AT_MOST:?}; copying without waiting for it any longer");
         crate::clipboard_restore::copy_went_over(host);
     }
     crate::clipboard::write_text_to_clipboard(host, text)?;

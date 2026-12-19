@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Przesyłaj wpisane klawisze później",
         "description": "Klawisze naciśnięte podczas nagrywania i przetwarzania dyktowania trafiają do aplikacji po jego tekście i po tym, co dodaje kończący je skrót, w kolejności, w jakiej je wpisano. Skróty DanyWhere, kliknięcie myszą i zmiana okna działają od razu; to, co wpisano przed zmianą, trafia do opuszczanego okna. Domyślnie włączone.",
+        "windowsLimits": "W systemie Windows klawisze wpisane w polu hasła, w programie uruchomionym jako administrator, na ekranie blokady lub w oknie Kontroli konta użytkownika trafiają do aplikacji od razu. Tak samo klawisze wpisane w terminalu, pulpicie zdalnym lub maszynie wirtualnej oraz klawisz Windows ze wszystkim, co z nim wpiszesz.",
         "unavailable": {
           "needsAccessibility": "Tylko z dostępnością: bez niej DanyWhere nie widzi wpisywanych klawiszy.",
           "needsKeyboardLibrary": "Tylko z opcją „{{option}}”.",
-          "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie."
+          "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie.",
+          "needsInputDevices": "Tylko tam, gdzie DanyWhere może czytać klawiaturę: dodaj się do grupy „input”, pozwól jej zapisywać do /dev/uinput i uruchom DanyWhere ponownie.",
+          "needsFocusReading": "Tylko tam, gdzie działa usługa dostępności pulpitu (AT-SPI): bez niej DanyWhere nie rozpozna pola hasła i niczego nie wstrzymuje."
         }
       },
       "recordingBuffer": {

@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Reenviar les tecles premudes",
         "description": "Les tecles que prems mentre es grava i es processa un dictat arriben a l'aplicació després del seu text i del que hi afegeix la drecera que l'acaba, en l'ordre en què les vas prémer. Les dreceres de DanyWhere, un clic del ratolí i un canvi de finestra actuen de seguida; el que vas escriure abans del canvi va a la finestra que deixes. Activat de fàbrica.",
+        "windowsLimits": "A Windows, les tecles que escriviu en un camp de contrasenya, en un programa executat com a administrador, a la pantalla de bloqueig o en una finestra del Control de comptes d'usuari arriben a l'aplicació de seguida. El mateix passa amb les tecles d'un terminal, un escriptori remot o una màquina virtual, i amb la tecla Windows i el que hi escriguis.",
         "unavailable": {
           "needsAccessibility": "Només amb Accessibilitat: sense, DanyWhere no veu les tecles que prems.",
           "needsKeyboardLibrary": "Només amb «{{option}}».",
-          "notYetOnThisSystem": "Encara no disponible en aquest sistema."
+          "notYetOnThisSystem": "Encara no disponible en aquest sistema.",
+          "needsInputDevices": "Només on DanyWhere pot llegir el teclat: afegeix-te al grup «input», permet-li escriure a /dev/uinput i torna a iniciar DanyWhere.",
+          "needsFocusReading": "Només on funciona el servei d'accessibilitat de l'escriptori (AT-SPI): sense ell, DanyWhere no reconeix un camp de contrasenya i no reté res."
         }
       },
       "recordingBuffer": {

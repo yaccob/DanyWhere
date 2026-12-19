@@ -104,6 +104,7 @@ impl TranscriptionManager {
         };
         let language = plan.decide(speech.as_deref(), |speech, allowed| {
             identifier.map_or(Err(IdentifyError::Missing), |identifier| {
+                self.work_step(crate::language_detection::identifier::LONGEST);
                 identifier.identify(speech, allowed)
             })
         });

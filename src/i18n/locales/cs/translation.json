@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Poslat napsané klávesy potom",
         "description": "Klávesy, které stisknete během nahrávání a zpracování diktátu, dorazí do aplikace až po jeho textu a po tom, co připojí zkratka, která ho ukončí, v pořadí, v jakém jste je napsali. Zkratky DanyWhere, kliknutí myší a přepnutí okna působí hned; co jste napsali před přepnutím, jde do okna, které opouštíte. Ve výchozím stavu zapnuto.",
+        "windowsLimits": "Ve Windows jdou klávesy, které napíšete do pole pro heslo, do programu spuštěného jako správce, na zamykací obrazovce nebo v dialogu Řízení uživatelských účtů, do aplikace okamžitě. Stejně tak klávesy v terminálu, vzdálené ploše nebo virtuálním počítači a klávesa Windows se vším, co s ní napíšeš.",
         "unavailable": {
           "needsAccessibility": "Jen se zpřístupněním: bez něj DanyWhere nevidí klávesy, které píšete.",
           "needsKeyboardLibrary": "Jen s volbou „{{option}}“.",
-          "notYetOnThisSystem": "Na tomto systému zatím není k dispozici."
+          "notYetOnThisSystem": "Na tomto systému zatím není k dispozici.",
+          "needsInputDevices": "Jen tam, kde DanyWhere smí číst klávesnici: přidejte se do skupiny „input“, povolte jí zápis do /dev/uinput a spusťte DanyWhere znovu.",
+          "needsFocusReading": "Jen tam, kde běží služba přístupnosti plochy (AT-SPI): bez ní DanyWhere nepozná pole pro heslo a nic nezadrží."
         }
       },
       "recordingBuffer": {

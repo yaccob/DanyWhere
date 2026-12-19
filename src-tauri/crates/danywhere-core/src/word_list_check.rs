@@ -791,6 +791,24 @@ fn time_limit(settings: &AppSettings, _text: &str) -> std::time::Duration {
     crate::llm_timeouts::post_process_timeout(settings)
 }
 
+/// The longest the check of `text` may take as a step of its own ("Forward
+/// typed keys", `typed_keys::Keeper::on_step`): its time limit, and where
+/// the local model may be asked, its start, which the limit doesn't count
+/// (`llm_timeouts::within_limit_once_ready`): only where the check asks the
+/// profile's provider and that is the local model. A check `asker` names a
+/// server for goes to the server alone ([`check_by`]), which never starts
+/// the local model.
+pub fn step_limit(settings: &AppSettings, asker: &Asker, text: &str) -> std::time::Duration {
+    let start = if matches!(asker, Asker::Provider)
+        && settings.post_process_provider_id == crate::settings::LOCAL_MODEL_PROVIDER_ID
+    {
+        crate::llm_timeouts::LOCAL_START_LIMIT
+    } else {
+        std::time::Duration::ZERO
+    };
+    time_limit(settings, text) + start
+}
+
 /// The request, the way post-processing sends one: with structured output
 /// the instructions as the system prompt and the answer's schema, falling
 /// back to one message if that fails; without, one message (which also

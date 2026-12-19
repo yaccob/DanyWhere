@@ -2410,10 +2410,13 @@
       "forwardTypedKeys": {
         "title": "Forward Typed Keys",
         "description": "Keys you type while a dictation records and is processed reach the app after its text and whatever the shortcut that ends it appends, in the order you typed them. DanyWhere's own shortcuts, a mouse click and switching windows act at once; what you typed before switching goes to the window you left. On out of the box.",
+        "windowsLimits": "On Windows, keys you type into a password field, into a program run as administrator, on the lock screen or in a User Account Control prompt go to the app at once. Neither are keys you type in a terminal, a remote desktop or a virtual machine, nor the Windows key and what you type with it.",
         "unavailable": {
           "needsAccessibility": "Only with Accessibility: without it, DanyWhere doesn't see the keys you type.",
           "needsKeyboardLibrary": "Only with “{{option}}”.",
-          "notYetOnThisSystem": "Not available on this system yet."
+          "notYetOnThisSystem": "Not available on this system yet.",
+          "needsInputDevices": "Only where DanyWhere may read the keyboard: add yourself to the group “input”, allow it to write to /dev/uinput, and start DanyWhere again.",
+          "needsFocusReading": "Only where the desktop's accessibility service (AT-SPI) runs: without it, DanyWhere can't tell a password field and holds nothing."
         }
       },
       "recordingBuffer": {

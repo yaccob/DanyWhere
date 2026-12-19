@@ -39,9 +39,9 @@ pub use danywhere_llm::helper::{
     MALLOC_SPACE_EFFICIENT_VAR, READY_PATH, SHARPLIGHT_HOME_VAR, SHARPLIGHT_SLOTS,
 };
 
-/// How long loading may take before the start counts as failed: a model
-/// read from a slow disk for the first time.
-pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(180);
+/// How long loading may take before the start counts as failed
+/// (`llm_timeouts::LOCAL_START_LIMIT`).
+pub const HEALTH_TIMEOUT: Duration = danywhere_core::llm_timeouts::LOCAL_START_LIMIT;
 
 /// Starts the helper `binary` with `model` and waits until it answers the
 /// question with its key; stops it when it doesn't within `health_timeout`

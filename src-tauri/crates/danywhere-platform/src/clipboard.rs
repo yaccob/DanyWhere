@@ -6,13 +6,17 @@ use danywhere_core::settings::TypingTool;
 use danywhere_core::settings::{AppSettings, PasteMethod};
 use enigo::Enigo;
 use log::info;
-use std::sync::{mpsc, Mutex, PoisonError};
+use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::own_keys_out::TextWay;
 
 mod external_script;
 use external_script::paste_via_external_script;
+mod paste_turn;
+use paste_turn::PasteTurn;
+pub(crate) use paste_turn::PASTE_WAITS;
+pub use paste_turn::{PasteLock, Waits};
 
 #[cfg(target_os = "linux")]
 use crate::utils::is_wayland;
@@ -29,13 +33,30 @@ use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard
 /// `leave_on_clipboard`, the person's copies (`clipboard_copy`, with a time
 /// limit) and a
 /// paste's restore (`clipboard_restore`), which never run on the main thread.
-static PASTE_LOCK: Mutex<()> = Mutex::new(());
+/// A dictation's paste waits for it within a limit (`paste_turn`).
+static PASTE_LOCK: PasteLock = PasteLock::new();
 
 /// DanyWhere: the lock pastes hold, for the person's copies
 /// (`clipboard_copy`) and a paste's restore in the background
 /// (`clipboard_restore`).
-pub fn paste_lock() -> &'static Mutex<()> {
+pub fn paste_lock() -> &'static PasteLock {
     &PASTE_LOCK
+}
+
+/// DanyWhere: the pastes' turn for a dictation's paste that may hold it
+/// `may_take`: once the pastes that waited before it are done, or, where
+/// one holds it past what it said it may take, an error, so its dictation
+/// says that its text wasn't pasted rather than wait for ever
+/// (`paste_turn`). `told` hears how long the wait may still last and, once
+/// the turn is its own, `may_take`: the dictation's keeper holds the keys
+/// typed meanwhile that long (`typed_keys::Keeper::on_step`).
+fn paste_turn(
+    may_take: Duration,
+    told: &dyn Fn(Duration),
+) -> Result<PasteTurn<'static>, InsertError> {
+    PASTE_LOCK
+        .take(may_take, PASTE_WAITS, told)
+        .map_err(InsertError::from)
 }
 
 // DanyWhere: a paste's error says whether DanyWhere's own way of pressing
@@ -564,8 +585,16 @@ pub fn paste_with_values(
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
+    told: &dyn Fn(Duration),
 ) -> Result<PasteOutcome, InsertError> {
-    paste_into(text, host, values, append_text, KeyWindow::BeforeThePaste)
+    paste_into(
+        text,
+        host,
+        values,
+        append_text,
+        KeyWindow::BeforeThePaste,
+        told,
+    )
 }
 
 /// DanyWhere: where the "Append" value's key presses after a text go only
@@ -583,8 +612,12 @@ fn paste_into(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     key_window: KeyWindow,
+    told: &dyn Fn(Duration),
 ) -> Result<PasteOutcome, InsertError> {
-    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let _paste = paste_turn(
+        danywhere_core::delivery::insert_limit(&text, append_text),
+        told,
+    )?;
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
         values.as_ref(),
@@ -617,6 +650,7 @@ pub fn paste_append_with_values(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     window: Option<danywhere_core::own_keys::FrontWindow>,
+    told: &dyn Fn(Duration),
 ) -> Result<PasteOutcome, InsertError> {
     let append = danywhere_core::append_text::for_value(append_text);
     if !append.text.is_empty() {
@@ -626,9 +660,13 @@ pub fn paste_append_with_values(
             values,
             append_text,
             KeyWindow::Taken(window),
+            told,
         );
     }
-    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let _paste = paste_turn(
+        danywhere_core::delivery::insert_limit("", append_text),
+        told,
+    )?;
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
         values.as_ref(),
@@ -652,8 +690,13 @@ pub fn paste_append_with_values(
 /// the text is to be copied. Takes its turn with pastes, so a paste running
 /// meanwhile doesn't put its saved clipboard back over it, nor does an
 /// earlier paste's restore still due (`clipboard_restore::forget`).
-pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
-    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+pub fn leave_on_clipboard(
+    host: &dyn PlatformHost,
+    text: &str,
+    told: &dyn Fn(Duration),
+) -> Result<(), String> {
+    let _paste =
+        paste_turn(danywhere_core::delivery::insert_limit("", ""), told).map_err(|e| e.message)?;
     write_text_to_clipboard(host, text)?;
     crate::clipboard_restore::forget(host);
     Ok(())
@@ -670,11 +713,13 @@ pub fn press_keys(
     host: &Host,
     keys: Vec<danywhere_core::append_text::AppendKey>,
     window: Option<danywhere_core::own_keys::FrontWindow>,
+    told: &dyn Fn(Duration),
 ) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
-    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let _paste =
+        paste_turn(danywhere_core::delivery::insert_limit("", ""), told).map_err(|e| e.message)?;
     std::thread::sleep(Duration::from_millis(50));
     send_keys(
         host,
@@ -1036,7 +1081,7 @@ mod tests {
         #[test]
         fn a_text_left_on_the_clipboard_goes_through_the_host() {
             let (fake, host) = FakeHost::with_settings(&get_default_settings()).host();
-            leave_on_clipboard(&*host, "Hallo").unwrap();
+            leave_on_clipboard(&*host, "Hallo", &|_| {}).unwrap();
             assert_eq!(fake.clip(), Clip::Text("Hallo".into()));
         }
 
@@ -1053,7 +1098,8 @@ mod tests {
                 settings.paste_method = PasteMethod::None;
                 settings.clipboard_handling = handling;
                 let (fake, host) = FakeHost::with_settings(&settings).host();
-                let outcome = paste_with_values("Hallo Welt".into(), host, None, r"\s").unwrap();
+                let outcome =
+                    paste_with_values("Hallo Welt".into(), host, None, r"\s", &|_| {}).unwrap();
                 assert_eq!(outcome, PasteOutcome::Pasted, "{handling:?}");
                 assert_eq!(fake.clip(), expected, "{handling:?}");
             }
@@ -1344,7 +1390,7 @@ mod tests {
         #[test]
         fn a_dictation_meant_to_stay_is_plain() {
             let (fake, host) = host_saving(Clip::Empty);
-            leave_on_clipboard(&*host, "Hallo").unwrap();
+            leave_on_clipboard(&*host, "Hallo", &|_| {}).unwrap();
             assert_eq!(fake.clip(), Clip::Text("Hallo".into()));
 
             let mut settings = get_default_settings();
@@ -1355,7 +1401,7 @@ mod tests {
                 ..FakeHost::with_settings(&settings)
             }
             .host();
-            paste_with_values("Hallo Welt".into(), host, None, r"\s").unwrap();
+            paste_with_values("Hallo Welt".into(), host, None, r"\s", &|_| {}).unwrap();
             assert_eq!(fake.clip(), Clip::Text("Hallo Welt ".into()));
         }
 
@@ -1540,9 +1586,9 @@ mod tests {
             // No shortcuts, and the window the text went into still in
             // front, so the key goes straight to Enigo.
             let (_, host, _) = host_in_front_of(&get_default_settings(), "chat");
-            assert_eq!(press_keys(&host, Vec::new(), chat()), Ok(()));
+            assert_eq!(press_keys(&host, Vec::new(), chat(), &|_| {}), Ok(()));
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat()),
+                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
                 Err("[Enter] not sent: Enigo state not initialized".to_string())
             );
         }
@@ -1556,7 +1602,13 @@ mod tests {
             let (fake, host, _) = host_in_front_of(&settings, "chat");
             let pasted =
                 danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
-                    super::super::paste_append_with_values(host.clone(), None, "{Enter}", chat())
+                    super::super::paste_append_with_values(
+                        host.clone(),
+                        None,
+                        "{Enter}",
+                        chat(),
+                        &|_| {},
+                    )
                 });
             assert_eq!(pasted, Ok(PasteOutcome::Pasted));
             assert_eq!(
@@ -1603,7 +1655,7 @@ mod tests {
             // to the mail meanwhile.
             let (_, host, asked) = host_in_front_of(&get_default_settings(), "mail");
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat()),
+                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
                 Err(WINDOW_CHANGED.to_string())
             );
             assert_eq!(*asked.lock().unwrap(), ["mail"]);
@@ -1618,7 +1670,13 @@ mod tests {
             let (fake, host, _) = host_in_front_of(&settings, "mail");
             let pasted =
                 danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
-                    super::super::paste_append_with_values(host.clone(), None, "{Enter}", chat())
+                    super::super::paste_append_with_values(
+                        host.clone(),
+                        None,
+                        "{Enter}",
+                        chat(),
+                        &|_| {},
+                    )
                 });
             assert_eq!(pasted, Ok(PasteOutcome::Pasted));
             assert_eq!(
@@ -1636,7 +1694,7 @@ mod tests {
             // fake host's missing Enigo refuses.
             let (_, host, asked) = host_in_front_of(&get_default_settings(), "chat");
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat()),
+                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
                 Err("[Enter] not sent: Enigo state not initialized".to_string())
             );
             assert_eq!(*asked.lock().unwrap(), ["chat"]);
@@ -1674,7 +1732,7 @@ mod tests {
             let (_, host) = fake.host();
             let pasted =
                 danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
-                    paste_with_values("Hallo".into(), host.clone(), None, "{Enter}")
+                    paste_with_values("Hallo".into(), host.clone(), None, "{Enter}", &|_| {})
                 });
             assert_eq!(pasted, Ok(PasteOutcome::Pasted));
             assert!(mark.exists(), "the script ran");
@@ -1690,7 +1748,7 @@ mod tests {
                 danywhere_core::settings::KeyboardImplementation::Tauri;
             let (_, host) = FakeHost::with_settings(&settings).host();
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], None),
+                press_keys(&host, vec![AppendKey::Enter], None, &|_| {}),
                 Err("[Enter] not sent: the shortcuts on it couldn't step aside \
                      (no shortcuts to step aside)"
                     .to_string())

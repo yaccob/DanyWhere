@@ -36,12 +36,9 @@ use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
 /// to compile once more still counts as one that worked.
 pub(super) const PREPARED_LOAD_LIMIT: Duration = Duration::from_secs(20);
 
-/// How long the helper may take to load a model on the CPU, prepared for or
-/// not: nothing is compiled there, but a slow processor reads and converts a
-/// big model for long. Whisper Large v3 Turbo took 10 s on an older PC and
-/// 15.6 s on one of GitHub's x64 machines (2026-12-15), and after a CPU that
-/// missed its limit nothing else runs the model.
-pub(super) const CPU_LOAD_LIMIT: Duration = Duration::from_secs(60);
+/// How long the helper may take to load a model on the CPU
+/// (`helper_rescue::CPU_LOAD_LIMIT`).
+pub(super) const CPU_LOAD_LIMIT: Duration = danywhere_core::helper_rescue::CPU_LOAD_LIMIT;
 
 /// The longest piece the helper is asked to run: nine minutes of 16 kHz
 /// audio. It ends its process on a frame of ten minutes or more, header
@@ -125,6 +122,7 @@ impl TranscriptionManager {
             live: danywhere_core::recognition::streams_in_helper(catalog_id),
         };
         let limit = self.helper_load_limit(&request.model, request.cpu_only);
+        self.load_step(limit);
         let loaded = match engine.load(&request, limit) {
             Ok(loaded) => Ok((loaded, request)),
             Err(failed) => self.load_another_way(recognition, request, failed),

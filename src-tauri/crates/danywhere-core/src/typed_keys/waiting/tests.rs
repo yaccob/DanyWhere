@@ -55,6 +55,8 @@ struct Run {
     surface: RecordingSurface,
     start: Instant,
     ms: u64,
+    /// The recording session of the newest dictation.
+    session: u64,
 }
 
 impl Run {
@@ -64,6 +66,7 @@ impl Run {
             surface: RecordingSurface::default(),
             start: Instant::now(),
             ms: 0,
+            session: 0,
         }
     }
     fn now(&self) -> Instant {
@@ -71,9 +74,10 @@ impl Run {
     }
     fn phase(&mut self, phase: RecordingPhase, applies: bool) -> KeeperAction {
         let now = self.now();
-        lock(&self.forwarding).on_phase(phase, || applies, now, &self.surface)
+        lock(&self.forwarding).on_phase(phase, self.session, || applies, now, &self.surface)
     }
     fn start_dictation(&mut self) -> KeeperAction {
+        self.session += 1;
         self.phase(RecordingPhase::Started, true)
     }
     /// The clock's turns, `ASK_EVERY` apart, as the app's thread runs them.
@@ -87,11 +91,12 @@ impl Run {
             .collect()
     }
     fn finish_and_deliver(&mut self) -> Vec<KeeperAction> {
+        let now = self.now();
         let mut forwarding = lock(&self.forwarding);
-        forwarding.on_delivery_begins();
+        forwarding.on_delivery_begins(self.session);
         vec![
-            forwarding.on_finished(&self.surface),
-            forwarding.on_delivery_ends(&self.surface),
+            forwarding.on_finished(self.session, now, &self.surface),
+            forwarding.on_delivery_ends(self.session, now, &self.surface),
         ]
     }
 }
@@ -196,8 +201,12 @@ fn where_the_setting_holds_no_keys_the_library_is_never_asked() {
         (&off, KeyPlatform::Macos),
         (&without_accessibility, KeyPlatform::Macos),
         (&other_keyboard, KeyPlatform::Macos),
-        (&on, KeyPlatform::Linux),
+        (&other_keyboard, KeyPlatform::Linux),
+        // Windows holds nothing until it acts there (`ACTS_ON`), with
+        // handy-keys too.
         (&on, KeyPlatform::Windows),
+        (&off, KeyPlatform::Windows),
+        (&other_keyboard, KeyPlatform::Windows),
     ];
     for (settings, platform) in cases {
         let mut run = Run::new();
@@ -292,11 +301,71 @@ fn a_dictation_that_starts_while_keys_still_wait_shows_them_again() {
     run.turns(&library, 1);
     assert_eq!(told(&run.surface), vec![2]);
     run.phase(RecordingPhase::Stopped, true);
-    lock(&run.forwarding).on_delivery_begins();
+    lock(&run.forwarding).on_delivery_begins(run.session);
     // The next recording starts while the text still goes in: the library
-    // keeps holding, and the overlay, which starts it without a number, hears
-    // the number once more.
-    assert_eq!(run.start_dictation(), KeeperAction::Nothing);
+    // is closed again (which does nothing to a closed sluice), and the
+    // overlay, which starts it without a number, hears the number once more.
+    assert_eq!(run.start_dictation(), KeeperAction::Close);
     run.turns(&library, 2);
     assert_eq!(told(&run.surface), vec![2]);
+}
+
+// `Keeper::on_started` closes the library at every start, for a library
+// that opened by itself. One that hasn't opened yet takes the `Close` as
+// nothing (`Sluice::close`: "no-op when closed") and goes on counting its
+// own hold time from the last refresh, while `Forwarding::after` takes the
+// `Close` for a refresh and puts the next one off by `TICK`. A start in the
+// last two seconds before the library opens by itself (an earlier
+// dictation's time ran out, its paste thread still runs) is refreshed too
+// late: the library opens under the new recording, and no refresh closes it.
+#[test]
+fn a_start_just_before_the_library_opens_by_itself_refreshes_at_once() {
+    use crate::typed_keys::{HOLD_WITHOUT_WORD, RESERVE};
+    let mut run = Run::new();
+    run.start_dictation();
+    {
+        let mut forwarding = lock(&run.forwarding);
+        forwarding.on_sign(run.start, false, &run.surface);
+        forwarding.on_delivery_begins(1);
+        assert_eq!(
+            forwarding.on_finished(1, run.start, &run.surface),
+            KeeperAction::Nothing
+        );
+        // Its insertion, 20 s at most, hangs.
+        forwarding.on_step(run.start, Some(1), Duration::from_secs(20), &run.surface);
+    }
+    let limit = Duration::from_secs(20) + RESERVE;
+    // The clock, every `ASK_EVERY`, until the dictation's time ran out.
+    let mut last_refresh = None;
+    let mut at = Duration::ZERO;
+    while at < limit + TICK {
+        at += ASK_EVERY;
+        if lock(&run.forwarding).tick(run.start + at).0 == KeeperAction::Refresh {
+            last_refresh = Some(at);
+        }
+    }
+    let last_refresh = last_refresh.expect("refreshed while its step ran");
+    let opens = last_refresh + HOLD_WITHOUT_WORD;
+    // The next dictation starts a second before the library opens.
+    let start = opens - Duration::from_secs(1);
+    run.session = 2;
+    let action = lock(&run.forwarding).on_phase(
+        RecordingPhase::Started,
+        2,
+        || true,
+        run.start + start,
+        &run.surface,
+    );
+    assert_eq!(action, KeeperAction::Close, "a no-op on a closed library");
+    let mut refreshed = false;
+    let mut at = start;
+    while at + ASK_EVERY < opens {
+        at += ASK_EVERY;
+        refreshed |= lock(&run.forwarding).tick(run.start + at).0 == KeeperAction::Refresh;
+    }
+    assert!(
+        refreshed,
+        "no refresh between the start at {start:?} and {opens:?}, when the library opens by \
+         itself under the new recording"
+    );
 }
