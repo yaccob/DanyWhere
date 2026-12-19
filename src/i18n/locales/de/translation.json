@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
         "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel des Profils an {{provider}} weitergibt.",
         "llmCheckNeedsModel": "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
+        "llmCheckServerTooOld": "Gerade nicht: {{server}} läuft in einer älteren Version, die keine Namen prüfen kann, und wo der Server nicht nachbearbeitet, behältst du den Text wie diktiert. Aktualisiere den Server, oder stell auf der Seite {{page}} „{{fallback}}“ auf „{{choice}}“: dann prüft {{provider}} sie.",
         "llmCheckNever": "Nicht, solange die Nachbearbeitung auf „{{mode}}“ steht: Dann geht nichts an einen Anbieter.",
         "llmCheckNotWith": "Nicht mit {{provider}}: braucht einen anderen Anbieter für die Nachbearbeitung mit einem Modell.",
         "setUpPostProcessing": "Nachbearbeitung einrichten",

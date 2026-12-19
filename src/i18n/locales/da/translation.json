@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til sprogmodellen på DanyWheres server.",
         "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til {{server}}, som sender den videre til {{provider}} med profilens API-nøgle.",
         "llmCheckNeedsModel": "Kræver en udbyder til efterbehandling med en model eller en server med en sprogmodel, der skriver dine dikteringer.",
+        "llmCheckServerTooOld": "Ikke nu: {{server}} kører en ældre version, der ikke kan tjekke navne, og hvor serveren ikke efterbehandler, beholder du teksten som dikteret. Opdater serveren, eller sæt på siden {{page}} “{{fallback}}” til “{{choice}}”: så tjekker {{provider}} dem.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
         "llmCheckNotWith": "Ikke med {{provider}}: kræver en anden udbyder til efterbehandling med en model.",
         "setUpPostProcessing": "Konfigurer efterbehandling",

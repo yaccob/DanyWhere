@@ -707,12 +707,11 @@ mod tests {
     }
 
     // And the word lists' check, which asks the profile's provider
-    // wherever the server's model doesn't take it: on the way back, and
-    // also where the text is kept as dictated for a server the app chose
-    // by itself (`word_list_check::whom`), so whenever the profile's
-    // provider is the local model and the check asks the provider.
+    // wherever the server's model doesn't take it, never waits for the
+    // local model's start (`word_list_check::check`): its step is its
+    // limit, whoever it asks.
     #[test]
-    fn the_check_s_step_counts_the_local_model_s_start_wherever_it_may_be_asked() {
+    fn the_check_s_step_never_counts_the_local_model_s_start() {
         use crate::word_list_check::{step_limit, Asker};
         let back = server_model_falling_back_to_local();
         let mut kept = back.clone();
@@ -720,7 +719,7 @@ mod tests {
         for settings in [&back, &kept] {
             assert_eq!(
                 step_limit(settings, &Asker::Provider, "a text"),
-                post_process_timeout(settings) + LOCAL_START_LIMIT
+                post_process_timeout(settings)
             );
         }
         let mut other = back.clone();

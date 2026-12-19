@@ -83,6 +83,14 @@ pub enum Whom {
     },
     /// Nobody is set up: no provider ready, and no server that may be asked.
     Missing,
+    /// The server that was to post-process the dictation is of an older
+    /// build that doesn't know the check, and the person keeps the text
+    /// where the server can't, so the provider ready beside it isn't
+    /// asked either: updating the server, or allowing the way back
+    /// (`ServerFallback::ProfileProvider`), lets the check run.
+    ServerCantCheck {
+        name: String,
+    },
 }
 
 /// [`Whom`] as the page Word Lists shows it: never a key, and a server by
@@ -109,6 +117,10 @@ pub enum CheckAsks {
     Unsupported { provider_id: String },
     /// Nobody is set up who may be asked.
     Missing,
+    /// The server `name` can't take the check (an older build), and the
+    /// person keeps the text where it can't: the profile's provider
+    /// `provider_id`, ready, would be asked once they allow the way back.
+    ServerCantCheck { name: String, provider_id: String },
 }
 
 impl From<&Whom> for CheckAsks {
@@ -130,6 +142,10 @@ impl From<&Whom> for CheckAsks {
                 provider_id: provider_id.clone(),
             },
             Whom::Missing => Self::Missing,
+            Whom::ServerCantCheck { name } => Self::ServerCantCheck {
+                name: name.clone(),
+                provider_id: String::new(),
+            },
         }
     }
 }
@@ -148,6 +164,10 @@ impl CheckAsks {
                 name,
                 own_service: crate::dictation_place::own_service(settings),
                 provider_id,
+            },
+            Self::ServerCantCheck { name, .. } => Self::ServerCantCheck {
+                name,
+                provider_id: settings.post_process_provider_id.clone(),
             },
             other => other,
         }
@@ -169,7 +189,9 @@ impl CheckAsks {
 ///    transcribed here, all or in part, goes to a server the app chose by
 ///    itself for nothing that wasn't post-processed. Only a server that
 ///    says it knows the check (`ServerSide::checking_offer`); an older
-///    one leaves it to the provider by 3.
+///    one leaves it to the provider by 3, where the person allows the way
+///    back, else to nobody ([`Whom::ServerCantCheck`] where the provider
+///    is ready, so the page Word Lists says why and what helps).
 /// 3. The profile's provider, asked from here, where it is ready
 ///    (`post_process_setup::post_process_ready`) and isn't Apple
 ///    Intelligence; not where the server was to post-process the
@@ -194,6 +216,10 @@ pub fn whom(settings: &AppSettings, server: &ServerSide) -> Whom {
         || settings.server_post_processing == ServerPostProcessing::Forward;
     let server_was_to = server.heard_there || chosen;
     let mut provider_allowed = true;
+    // The server was to post-process and is there, but of a build that
+    // doesn't know the check.
+    let too_old =
+        server_was_to && matches!(place, Place::Server(_)) && offer.is_some() && checking.is_none();
     match place {
         Place::Server(model) if server_was_to && checking.is_some() => {
             return Whom::Asks(Asker::Server {
@@ -213,6 +239,13 @@ pub fn whom(settings: &AppSettings, server: &ServerSide) -> Whom {
     let provider = provider_state(settings);
     if provider_allowed && provider.is_none() {
         return Whom::Asks(Asker::Provider);
+    }
+    // The provider is ready and kept out by the person's fallback alone:
+    // the page says so, and what helps.
+    if too_old && provider.is_none() {
+        return Whom::ServerCantCheck {
+            name: offer.map(|offer| offer.server.clone()).unwrap_or_default(),
+        };
     }
     if server.heard_there {
         if let Some(offer) = checking {
@@ -286,6 +319,13 @@ pub fn asker(settings: &AppSettings, post_process: bool, server: &ServerSide) ->
     }
     match whom(settings, server) {
         Whom::Asks(asker) => Some(asker),
+        Whom::ServerCantCheck { .. } => {
+            info!(
+                "No word list check: the server is of an older build that doesn't know it, and \
+                 the text is kept where the server can't take a job"
+            );
+            None
+        }
         _ => None,
     }
 }

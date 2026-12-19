@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A teljes diktálás ekkor a DanyWhere szerverének nyelvi modelljéhez kerül.",
         "llmCheckDescriptionServerForward": "Csak olyan diktálásoknál, amelyekben van egy szólista-bejegyzéshez hasonló szó. A teljes diktálás ekkor a(z) {{server}} szerverhez kerül, amely a profil API-kulcsával továbbadja a(z) {{provider}} szolgáltatónak.",
         "llmCheckNeedsModel": "Modellel beállított utófeldolgozási szolgáltató kell hozzá, vagy egy nyelvi modellel rendelkező szerver, amely a diktálásaidat írja.",
+        "llmCheckServerTooOld": "Most nem: a(z) {{server}} régebbi verziót futtat, amely nem tud neveket ellenőrizni, és ahol a szerver nem végzi el az utófeldolgozást, a szöveget diktált formájában tartod meg. Frissítsd a szervert, vagy a(z) {{page}} oldalon állítsd a(z) „{{fallback}}” beállítást erre: „{{choice}}”: ekkor a(z) {{provider}} ellenőrzi őket.",
         "llmCheckNever": "Nem érhető el, amíg az utófeldolgozás beállítása „{{mode}}”: ilyenkor semmi sem kerül szolgáltatóhoz.",
         "llmCheckNotWith": "Nem a(z) {{provider}} szolgáltatóval: másik, modellel beállított utófeldolgozási szolgáltató kell hozzá.",
         "setUpPostProcessing": "Utófeldolgozás beállítása",

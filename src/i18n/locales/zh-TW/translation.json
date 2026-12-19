@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "僅限含有與詞彙清單項目相似之詞的聽寫。此時整段聽寫會傳送到 DanyWhere 伺服器的語言模型。",
         "llmCheckDescriptionServerForward": "僅限含有與詞彙清單項目相似之詞的聽寫。此時整段聽寫會傳送到 {{server}}，再由它連同設定檔的 API 金鑰轉交給 {{provider}}。",
         "llmCheckNeedsModel": "需要一個已設定模型的後處理供應商，或一台具備語言模型、為你轉寫聽寫的伺服器。",
+        "llmCheckServerTooOld": "暫不可用：{{server}} 執行的是無法檢查名稱的舊版本，而伺服器不做後處理時，你會保留聽寫原文。請更新伺服器，或在「{{page}}」頁面將「{{fallback}}」設為「{{choice}}」：之後由 {{provider}} 檢查。",
         "llmCheckNever": "後處理設為「{{mode}}」時無法使用：此時不會向任何供應商傳送內容。",
         "llmCheckNotWith": "不適用於 {{provider}}：需要另一個已設定模型的後處理供應商。",
         "setUpPostProcessing": "設定後處理",

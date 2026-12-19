@@ -453,6 +453,31 @@ describe("the check over the server's language model", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("an older server says why nobody checks, and what helps", async () => {
+    // It said "needs a provider or a server", though both were there: the
+    // server can't take the check, and the person keeps the text where it
+    // can't, which keeps the provider out too.
+    const tooOld: CheckAsks = {
+      kind: "server_cant_check",
+      name: "Office",
+      provider_id: "openai",
+    };
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      tooOld,
+    );
+
+    const text = visibleText();
+    expect(llmSwitch()?.disabled).toBe(true);
+    expect(text).toContain(
+      "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then OpenAI checks them.",
+    );
+    expect(text).not.toContain(NEEDS_PROVIDER);
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("asks again when the place of a dictation changes", async () => {
     await openAdvanced({
       defaults: { selected_model: CANARY.id, ...NOT_READY },

@@ -32,6 +32,14 @@
       "now": "alt+shift+backspace",
       "on": ["x11", "kde-wayland"],
       "why": "Linux reads the selected text on request since the version after 0.11.0 (selection_request::reads_on_request), in a session whose compositor offers the primary selection (X11, KDE's Wayland; not GNOME's Wayland, primary_selection::offered): 0.11.0 brought the collected context's shortcuts without a combination on Linux, and a start that reads gives the factory combinations then (context_keys::migrate, give_later); the factory combination is the app's, the keys the person set stay"
+    },
+    "/server_post_processing_choices/0/address": {
+      "now": "sharplight.example.invalid",
+      "why": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy, server_key), so the same server written differently keeps its choice and no password or token stays in the file; an entry an earlier build kept whose address names no host is dropped, and the next entry, then first, is the one for the server's host"
+    },
+    "/server_post_processing_choices/0/value/id": {
+      "now": "Example server_post_processing model id 1",
+      "why": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy, server_key), so the same server written differently keeps its choice and no password or token stays in the file; an entry an earlier build kept whose address names no host is dropped, and the next entry, then first, is the one for the server's host"
     }
   },
   "factory": {
@@ -83,5 +91,11 @@
         "why": "GNOME's Wayland offers no primary selection to read (primary_selection::offered): the collected context's shortcuts have no combination there, and \"End Without Inserting\" keeps Alt+Shift+C, until a start in a session that reads (context_keys::migrate)"
       }
     ]
+  },
+  "gone": {
+    "/server_post_processing_choices/1/address": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/value/id": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
+    "/server_post_processing_choices/1/value/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place"
   }
 }

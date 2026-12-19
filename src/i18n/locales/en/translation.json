@@ -1358,6 +1358,7 @@
         "llmCheckDescriptionOwnServer": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.",
         "llmCheckDescriptionServerForward": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to {{server}}, which passes it on to {{provider}} with the profile's API key.",
         "llmCheckNeedsModel": "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.",
+        "llmCheckServerTooOld": "Not now: {{server}} runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page {{page}} set “{{fallback}}” to “{{choice}}”: then {{provider}} checks them.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",
         "llmCheckNotWith": "Not with {{provider}}: needs another post-processing provider with a model.",
         "setUpPostProcessing": "Set Up Post-Processing",
