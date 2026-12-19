@@ -4,6 +4,7 @@
 // against a stand-in that answers as the app's door does. Run with:
 //   bun scripts/update-try-run.test.ts
 import assert from "node:assert";
+import { spawn, spawnSync } from "child_process";
 import {
   appendFileSync,
   chmodSync,
@@ -44,6 +45,7 @@ import {
   whyNotUpdated,
   cargoVersion,
   isDanyWhere,
+  killAll,
   msiexecCommand,
   progressTo,
   sh,
@@ -654,6 +656,66 @@ await check(
     }
   },
 );
+
+// macOS's relauncher (relaunch.rs) watches the process LaunchServices
+// started for 3 s and starts the program itself where it ended by then. A
+// clean-up that ended the new version within those 3 s, by its id and by
+// the program's name, left the relauncher, still a `/bin/sh` then, to start
+// it a moment later: the next cell's older version handed its start to
+// that one and ended without a word.
+if (process.platform !== "win32") {
+  await check(
+    "a clean-up leaves no relauncher behind that starts the program after it",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "update-try-run-test-"));
+      const name = `dwk${process.pid % 100_000}`;
+      const names = { program: name, starters: [`${name}-relaunch`] };
+      const running = () =>
+        spawnSync("pgrep", ["-x", name], { encoding: "utf8" })
+          .stdout.trim()
+          .split("\n")
+          .filter(Boolean);
+      try {
+        // A program of its own name (a copy of `sleep` may answer to its
+        // own name only), as relaunch.rs's tests make it.
+        writeFileSync(
+          join(dir, "sleeps.c"),
+          "#include <stdlib.h>\n#include <unistd.h>\nint main(int c, char **v) { sleep(c > 1 ? atoi(v[1]) : 0); return 0; }\n",
+        );
+        const made = spawnSync("cc", [
+          "-o",
+          join(dir, name),
+          join(dir, "sleeps.c"),
+        ]);
+        assert.equal(made.status, 0, "a C compiler, cc");
+        const program = join(dir, name);
+        // The new version as LaunchServices started it, and the relauncher
+        // watching it, which starts the program directly in a moment.
+        const started = spawn(program, ["30"], {
+          stdio: "ignore",
+          detached: true,
+        });
+        spawn(
+          "/bin/sh",
+          ["-c", 'sleep 1; exec "$1" 30', names.starters[0], program],
+          { stdio: "ignore", detached: true },
+        ).unref();
+        started.unref();
+        await killAll([started.pid as number], names);
+        await Bun.sleep(2500);
+        assert.deepEqual(
+          running(),
+          [],
+          "a process of the program's name runs after the clean-up",
+        );
+      } finally {
+        spawnSync("pkill", ["-KILL", "-f", names.starters[0]]);
+        spawnSync("pkill", ["-KILL", "-x", name]);
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+}
 
 await check("an msiexec of the try-out writes its own log", () => {
   assert.deepEqual(

@@ -815,7 +815,44 @@ async function gone(pid: number, within: number) {
   }
 }
 
-function killAll(pids: number[]) {
+/** What a clean-up ends by name: the app's program, and the starters that
+ * start it once the process before ended, by the `$0` of their
+ * `/bin/sh -c`: the macOS relauncher after an update
+ * (src-tauri/src/app_ports/update_install/relaunch.rs) and the restarter
+ * after a package replaced while it ran
+ * (src-tauri/src/app_ports/package_replaced.rs). */
+export const PROCESS_NAMES = {
+  program: "danywhere",
+  starters: ["danywhere-relaunch", "danywhere-restart"],
+};
+
+/** How long a clean-up keeps looking: until nothing of DanyWhere's came
+ * for `QUIET_FOR`, `LOOK_AT_MOST` in all. */
+const QUIET_FOR = 1500;
+const LOOK_AT_MOST = 20_000;
+
+/** The ids of the processes of a name (`-f`: in their whole command line). */
+function pidsOf(name: string, whole = false): number[] {
+  if (process.platform === "win32") return [];
+  return sh(["pgrep", whole ? "-f" : "-x", name], { quiet: true, poll: true })
+    .output.split("\n")
+    .map((l) => Number(l.trim()))
+    .filter((pid) => pid > 0);
+}
+
+/** Ends every process of DanyWhere's: `pids`, then its starters, then
+ * each process of the program's name, and keeps looking until none came
+ * for a moment. The starters come first: while the macOS relauncher
+ * watches the process LaunchServices started (3 s, `NEW_STAYS`) it is a
+ * `/bin/sh`, and where that process ended meanwhile it starts the program
+ * itself, after a clean-up by the program's name alone (the next cell's
+ * older version handed its start to that one and said nothing). And a
+ * start LaunchServices still spawns (`xpcproxy` until it carries the
+ * program) gets its name only later. Gives what it ended besides `pids`. */
+export async function killAll(
+  pids: number[],
+  names = PROCESS_NAMES,
+): Promise<string[]> {
   for (const pid of pids) {
     if (!stillDanyWhere(pid)) continue;
     try {
@@ -824,9 +861,38 @@ function killAll(pids: number[]) {
       // already gone
     }
   }
-  if (process.platform === "win32")
-    sh(["taskkill", "/F", "/IM", "danywhere.exe"], { quiet: true });
-  else sh(["pkill", "-KILL", "-x", "danywhere"], { quiet: true });
+  if (process.platform === "win32") {
+    sh(["taskkill", "/F", "/IM", `${names.program}.exe`], { quiet: true });
+    return [];
+  }
+  const ended: string[] = [];
+  const begun = Date.now();
+  let quietSince = begun;
+  for (;;) {
+    const starters = names.starters.flatMap((name) => pidsOf(name, true));
+    const programs = pidsOf(names.program).filter((p) => !pids.includes(p));
+    for (const pid of [...starters, ...programs]) {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // already gone
+      }
+    }
+    if (starters.length)
+      ended.push(`a starter still ran (pid ${starters.join(", ")})`);
+    if (programs.length)
+      ended.push(
+        `${names.program} ran besides the cell's (pid ${programs.join(", ")})`,
+      );
+    if (starters.length || programs.length) quietSince = Date.now();
+    if (Date.now() - quietSince >= QUIET_FOR) break;
+    if (Date.now() - begun >= LOOK_AT_MOST) {
+      ended.push(`still something after ${LOOK_AT_MOST / 1000} s`);
+      break;
+    }
+    await Bun.sleep(250);
+  }
+  return ended;
 }
 
 function listing(dir: string | null | undefined): string[] {
@@ -1182,7 +1248,7 @@ async function main(options: Options) {
             }
           }
           if (!line) {
-            killAll(pids);
+            await killAll(pids);
             await installerDone(said);
             const again = door.lines().length;
             start();
@@ -1457,7 +1523,8 @@ async function main(options: Options) {
           `last state of pid ${last.pid}: ${JSON.stringify(last.load).slice(0, 200)}`,
         );
     } finally {
-      killAll(pids);
+      const late = await killAll(pids);
+      if (late.length) said.push(`at the clean-up: ${late.join("; ")}`);
       pids.length = 0;
       await Bun.sleep(1000);
       endOfCell(door.lines());
@@ -1541,7 +1608,7 @@ async function fromReleased(
   start();
   await Bun.sleep(20_000);
   stillRuns(`${releasedVersion} doesn't run 20 s after its start`);
-  killAll([]);
+  await killAll([]);
   said.push(`${releasedVersion} ran`);
   place.installAsTheUpdaterDoes(options.new);
   if (place.program !== releasedAt)
@@ -1579,7 +1646,7 @@ async function fromReleased(
   said.push(
     `update_checks=${JSON.stringify(flat.update_checks)}, update_checks_enabled=${JSON.stringify(flat.update_checks_enabled)}`,
   );
-  killAll([line.pid]);
+  await killAll([line.pid]);
   await Bun.sleep(1000);
   place.installAsTheUpdaterDoes(released);
   if (place.installedVersion() !== releasedVersion)
