@@ -234,6 +234,23 @@ fn press_through(
     .map(|_| ())
 }
 
+/// Runs `send`, which presses DanyWhere's `key` by one way: where the
+/// shortcuts hear that way's modifiers alone (`heard`: dotool and ydotool
+/// under handy-keys), they count as DanyWhere's in `own` while it runs
+/// (`OwnKeys::key_modifiers_going`); wtype's, xdotool's and Enigo's keys
+/// note nothing.
+#[cfg(target_os = "linux")]
+fn noted_key<T>(own: Option<&OwnKeys>, heard: bool, key: AppendKey, send: impl FnOnce() -> T) -> T {
+    let out = own
+        .filter(|_| heard)
+        .map(|own| own.key_modifiers_going(key));
+    let sent = send();
+    if let Some(out) = out {
+        out.went_out(std::time::Instant::now());
+    }
+    sent
+}
+
 /// The keys from a worker thread: each press on the main thread.
 struct WorkerKeys<'a> {
     host: &'a Host,
@@ -273,10 +290,15 @@ impl KeySender for WorkerKeys<'_> {
             // No mark on Linux (`MARKS`).
             let _ = marked;
             let host = self.host;
+            let own = host.own_keys();
             press_through(
                 &self.ways,
                 key,
-                |way, chord| crate::clipboard::linux_tools::send_chord_via(way, chord, false),
+                |way, chord| {
+                    noted_key(own.as_ref(), host.own_modifiers_heard(&[way]), key, || {
+                        crate::clipboard::linux_tools::send_chord_via(way, chord, false)
+                    })
+                },
                 |key| {
                     crate::clipboard::with_enigo(host, move |plain| press(plain, key))
                         .map_err(|error| error.message)
@@ -839,6 +861,34 @@ pub(crate) mod tests {
             }
             assert_eq!(flags, ENIGOS);
             assert_eq!(flags & (SHIFT | CONTROL | ALTERNATE | COMMAND), 0);
+        }
+    }
+
+    /// A key's Ctrl counts as DanyWhere's only while a way the shortcuts
+    /// hear presses it (dotool, ydotool), never while wtype does; the
+    /// shortcut on the key itself is left to the key's own entry in the
+    /// ledger (`OwnKeys::sending`), which this note doesn't make.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_keys_modifiers_are_noted_only_by_a_way_the_shortcuts_hear() {
+        use danywhere_core::own_keys::{Edge, HeldKeys, Keyboards};
+        use std::time::Instant;
+        struct Nothing;
+        impl Keyboards for Nothing {
+            fn held(&self) -> Option<HeldKeys> {
+                Some(HeldKeys::default())
+            }
+        }
+        for (heard, ours) in [(true, true), (false, false)] {
+            let own = OwnKeys::new();
+            own.read_keyboards_with(std::sync::Arc::new(Nothing));
+            let during = noted_key(Some(&own), heard, AppendKey::CtrlEnter, || {
+                (
+                    own.is_own("ctrl", Edge::Down, Instant::now()),
+                    own.is_own("ctrl+enter", Edge::Down, Instant::now()),
+                )
+            });
+            assert_eq!(during, (ours, false), "heard {heard}");
         }
     }
 

@@ -330,6 +330,26 @@ fn the_ways_change_nothing_where_the_backend_doesnt_read_input_devices() {
     }
 }
 
+/// The person's keyboards, read as holding `held` all the while.
+struct Holding(HeldKeys);
+
+impl Keyboards for Holding {
+    fn held(&self) -> Option<HeldKeys> {
+        Some(self.0.clone())
+    }
+}
+
+/// A ledger that reads the person's keyboards as holding `modifiers` and
+/// `keys`: a press while our modifiers are out is ours only where the
+/// keyboard doesn't hold it (where it can't be read, it is the person's).
+fn reading(own: OwnKeys, modifiers: Modifiers, keys: &[Key]) -> OwnKeys {
+    own.read_keyboards_with(Arc::new(Holding(HeldKeys {
+        modifiers,
+        keys: keys.to_vec(),
+    })));
+    own
+}
+
 #[test]
 fn only_dotool_and_ydotool_go_through_an_input_device() {
     assert!(KeyWay::Dotool.through_input_device());
@@ -345,7 +365,7 @@ fn only_dotool_and_ydotool_go_through_an_input_device() {
 #[test]
 fn the_modifier_of_a_key_sent_starts_no_shortcut_on_that_modifier_alone() {
     let t0 = Instant::now();
-    let own = OwnKeys::new();
+    let own = reading(OwnKeys::new(), Modifiers::empty(), &[]);
     let outgoing = own.sending_heard(AppendKey::CtrlEnter);
     assert!(own.is_own("ctrl", DOWN, t0 + ms(1)), "our Ctrl's press");
     assert!(own.is_own("ctrl", UP, t0 + ms(3)), "and its release");
@@ -368,7 +388,9 @@ fn the_modifier_of_a_key_sent_starts_no_shortcut_on_that_modifier_alone() {
 #[test]
 fn the_release_of_a_modifier_sent_ends_no_hold_the_person_began() {
     let t0 = Instant::now();
-    let own = OwnKeys::by_hand();
+    // The person holds Ctrl+Space: the releases handy-keys reports of it
+    // are held back, not handed on.
+    let own = reading(OwnKeys::by_hand(), Modifiers::CTRL_LEFT, &[Key::Space]);
     assert!(!own.is_own("ctrl", DOWN, t0), "the person's hold begins");
     let outgoing = own.sending_heard(AppendKey::CtrlEnter);
     assert!(own.is_own("ctrl", UP, t0 + ms(20)), "our Ctrl went up");
@@ -416,7 +438,7 @@ fn a_key_without_modifiers_lends_none() {
 #[test]
 fn the_modifiers_of_the_paste_keys_count_as_ours_while_they_are_out() {
     let t0 = Instant::now();
-    let own = OwnKeys::new();
+    let own = reading(OwnKeys::new(), Modifiers::empty(), &[]);
     let outgoing = own.modifiers_going(Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT);
     assert!(own.is_own("ctrl", DOWN, t0 + ms(1)));
     assert!(own.is_own("shift", DOWN, t0 + ms(2)));

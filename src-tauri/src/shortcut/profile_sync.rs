@@ -579,88 +579,17 @@ pub fn sync_profile_shortcuts(app: &AppHandle, before: &AppSettings, after: &App
     sync_now(app);
 }
 
+mod step_aside;
+#[cfg(test)]
+use step_aside::once_more_if_failed;
+pub use step_aside::{lies_on, put_back, take_off, take_off_modifiers};
+
 /// A recording began or ended: its end shortcuts are registered or
 /// unregistered on the shortcuts' thread (the coordinator's must not wait
 /// for a registration); every pass applies the latest state.
 pub fn set_recording(app: &AppHandle, recording: bool) {
     RECORDING.store(recording, Ordering::SeqCst);
     sync_now(app);
-}
-
-/// DanyWhere: takes off the shortcuts registered now that would hear `key`,
-/// for the moment of a key of DanyWhere's (`shortcut::step_aside`); waits
-/// for the shortcuts' thread at most [`WAIT_LIMIT`], and fails after it.
-pub fn take_off(
-    app: &AppHandle,
-    key: danywhere_core::append_text::AppendKey,
-) -> Result<bool, String> {
-    let work = app_work(app);
-    let app = app.clone();
-    asked(
-        &work,
-        &FOLLOWING,
-        "take shortcuts off for a key of DanyWhere's",
-        WAIT_LIMIT,
-        move |following| {
-            let backend = super::backend::active(&app);
-            lock(following).take_off(backend.as_ref(), |binding| {
-                danywhere_core::own_keys::heard_by(&binding.current_binding, key)
-            })
-        },
-    )
-    .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
-}
-
-/// DanyWhere: whether a shortcut registered now would hear `key`, asked
-/// where nothing can be taken off (the main thread): never waiting for the
-/// lock, which a pass holds while a registration may wait for the main
-/// thread; `None` while a pass holds it.
-pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
-    let following = match FOLLOWING.try_lock() {
-        Ok(following) => following,
-        Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
-        Err(std::sync::TryLockError::WouldBlock) => return None,
-    };
-    Some(
-        following
-            .lies_on(|binding| danywhere_core::own_keys::heard_by(&binding.current_binding, key)),
-    )
-}
-
-/// DanyWhere: registers what [`take_off`] took off, where it is still
-/// wanted now: not an end shortcut whose recording ended meanwhile, and as
-/// the settings are now; on the shortcuts' thread, then `after`. Waits for
-/// it at most [`WAIT_LIMIT`].
-pub fn put_back(app: &AppHandle, after: impl FnOnce() + Send + 'static) {
-    let work = app_work(app);
-    let app = app.clone();
-    asked(
-        &work,
-        &FOLLOWING,
-        "put shortcuts back",
-        WAIT_LIMIT,
-        move |following| {
-            lock(following).put_back();
-            once_more_if_failed(|| pass(&app, following));
-            after();
-        },
-    );
-}
-
-/// DanyWhere: runs `sync` once more at once when it left a shortcut
-/// unregistered, so a registration that failed in the moment of a key of
-/// DanyWhere's doesn't stay off until the next pass. What still failed.
-fn once_more_if_failed(mut sync: impl FnMut() -> Vec<(String, String)>) -> Vec<(String, String)> {
-    let failed = sync();
-    if failed.is_empty() {
-        return failed;
-    }
-    log::warn!("Shortcuts not back after a key of DanyWhere's, trying again: {failed:?}");
-    let still = sync();
-    if !still.is_empty() {
-        log::error!("Shortcuts still not back after a key of DanyWhere's: {still:?}");
-    }
-    still
 }
 
 /// While a shortcut is recorded in the settings, nothing is registered.
