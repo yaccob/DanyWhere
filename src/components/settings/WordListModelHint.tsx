@@ -195,7 +195,8 @@ interface WordListLlmCheckProps {
  * confirms or rejects the entry. Its note says whom the backend's rule
  * asks (`useCheckAsks`): the scope's provider, or the language model of the
  * server that post-processes or transcribes the dictation; or why nobody:
- * post-processing "never", Apple Intelligence, nothing set up. */
+ * post-processing "never", Apple Intelligence, a server too old for the
+ * check beside a provider the person keeps out, nothing set up. */
 export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
   ({ descriptionMode = "inline", grouped = false }) => {
     const { t } = useTranslation();
@@ -232,6 +233,20 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
               });
         case "unsupported":
           return t("settings.advanced.wordLists.llmCheckNotWith", {
+            provider: provider(asks.provider_id),
+          });
+        case "server_cant_check":
+          // An older server, while the person keeps the text where the
+          // server can't: why nobody checks, and the two ways out.
+          return t("settings.advanced.wordLists.llmCheckServerTooOld", {
+            server: asks.name,
+            page: t("sidebar.server"),
+            fallback: t(
+              "settings.advanced.serverPostProcessing.fallback.label",
+            ),
+            choice: t(
+              "settings.advanced.serverPostProcessing.fallback.profileProvider",
+            ),
             provider: provider(asks.provider_id),
           });
         case "never":
