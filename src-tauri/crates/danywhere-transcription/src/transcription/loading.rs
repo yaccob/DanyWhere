@@ -487,11 +487,12 @@ impl TranscriptionManager {
     fn raise_dictation_notice(&self, notice: Notice) {
         // A recording in progress keeps the overlay; its transcription fails
         // next and reports that itself.
-        if self.host.surface.overlay_session_showing() {
+        // Owed to the overlay where it is still taken, decided in one step
+        // with the hide that frees it.
+        if self.host.surface.owe_overlay_notice(&notice) {
             // Said in the window and the menu now, and on the overlay once
             // that dictation lets it go.
-            self.host.notices.raise_without_overlay(notice.clone());
-            self.host.surface.owe_overlay_notice(&notice);
+            self.host.notices.raise_without_overlay(notice);
         } else {
             self.host.notices.raise(notice);
         }

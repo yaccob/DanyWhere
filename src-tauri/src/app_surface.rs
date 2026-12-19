@@ -95,10 +95,10 @@ impl Surface for AppSide {
     fn show_overlay_notice(&self, notice: &Notice) {
         overlay::show_overlay_notice(&self.0, notice);
     }
-    fn owe_overlay_notice(&self, notice: &Notice) {
+    fn owe_overlay_notice(&self, notice: &Notice) -> bool {
         crate::app_ports::dictation_state(&self.0)
             .sessions()
-            .owe(notice.clone());
+            .owe_while(notice.clone(), || overlay::session_owns_overlay(&self.0))
     }
     fn dismiss_overlay_notice(&self) {
         overlay::dismiss_overlay_notice(&self.0);

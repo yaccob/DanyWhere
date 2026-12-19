@@ -971,6 +971,12 @@ fn give_back_on_main(app_handle: &AppHandle, live: bool) {
     }
 }
 
+/// A test's stand-in for a session's overlay that shows or is hidden.
+#[cfg(test)]
+pub(crate) fn set_session_showing_for_test(showing: bool) {
+    OVERLAY_SESSION_SHOWING.store(showing, Ordering::SeqCst);
+}
+
 pub fn is_session_showing() -> bool {
     OVERLAY_SESSION_SHOWING.load(Ordering::SeqCst)
 }

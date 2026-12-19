@@ -75,9 +75,25 @@ impl RecordingSessions {
     ///
     /// [`overlay_free`]: Self::overlay_free
     pub fn owe(&self, notice: Notice) {
-        if notice.source == NoticeSource::Dictation {
-            *self.owed() = Some(notice);
+        self.owe_while(notice, || true);
+    }
+
+    /// As [`owe`](Self::owe), but only if `showing` says, asked while the
+    /// debt is held: a hide that begins meanwhile asks [`overlay_free`]
+    /// only after the overlay is hidden, so it finds the notice owed, and
+    /// where it had hidden before, `showing` says no and nothing is owed.
+    /// Whether it was owed.
+    ///
+    /// [`overlay_free`]: Self::overlay_free
+    pub fn owe_while(&self, notice: Notice, showing: impl FnOnce() -> bool) -> bool {
+        let mut owed = self.owed();
+        if !showing() {
+            return false;
         }
+        if notice.source == NoticeSource::Dictation {
+            *owed = Some(notice);
+        }
+        true
     }
 
     /// The overlay was hidden, while a recording runs (`recording`) or
@@ -229,6 +245,38 @@ mod tests {
             NoticeSource::Update,
         ));
         assert_eq!(app.sessions.overlay_free(false), None);
+    }
+
+    /// The overlay is hidden between the look at it and the debt: the hide's
+    /// ask for a notice that waited meets the debt, or the notice isn't owed
+    /// at all; it never lies there for a later overlay.
+    #[test]
+    fn a_notice_owed_while_the_overlay_hides_is_shown_or_not_owed_never_left() {
+        let sessions = Arc::new(RecordingSessions::default());
+        let notice = || Notice::new(NoticeCode::NoModelSelected, NoticeSource::Dictation);
+        // Hidden already: nothing owed.
+        assert!(!sessions.owe_while(notice(), || false));
+        assert_eq!(sessions.overlay_free(false), None);
+        // The hide asks while the debt is being made: it gets it.
+        let hide = Arc::new(Mutex::new(None));
+        let asking = {
+            let sessions = sessions.clone();
+            let hide = hide.clone();
+            move || {
+                let (told, wait) = mpsc::channel();
+                let thread = std::thread::spawn(move || {
+                    told.send(()).unwrap();
+                    sessions.overlay_free(false)
+                });
+                wait.recv().unwrap();
+                std::thread::sleep(Duration::from_millis(100));
+                *hide.lock().unwrap() = Some(thread);
+                true
+            }
+        };
+        assert!(sessions.owe_while(notice(), asking));
+        let found = hide.lock().unwrap().take().unwrap().join().unwrap();
+        assert_eq!(found.map(|n| n.code), Some(NoticeCode::NoModelSelected));
     }
 
     #[test]
