@@ -61,16 +61,22 @@ pub fn plan_for(
     )
 }
 
-/// What the language picker shows for `model`.
+/// What the language picker shows for `model`. `needs_language` as for
+/// [`plan_for`], so that the picker says what the run does.
 pub fn status_for(
     settings: &AppSettings,
     model: Option<&ModelInfo>,
     detector_ready: bool,
+    needs_language: bool,
 ) -> LanguageStatus {
     policy::status(
         &settings.selected_language,
         &settings.spoken_languages,
-        &model_languages(model, model.is_some_and(|m| m.supports_streaming), false),
+        &model_languages(
+            model,
+            model.is_some_and(|m| m.supports_streaming),
+            needs_language,
+        ),
         settings.language_detection,
         detector_labels(),
         detector_ready,

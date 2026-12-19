@@ -691,7 +691,8 @@
           "title": "Auto is disabled",
           "oneLanguage": "Only one of your languages works with this model",
           "undetectable": "Not available with {{languages}}",
-          "noMatch": "None of your languages work with this model"
+          "noMatch": "None of your languages work with this model",
+          "serverTellsLanguage": "The server tells this model your language: on its own it mistakes one language for another"
         },
         "detectorMissingTitle": "Auto needs a separate download",
         "detectorMissing": "This model can't tell which language you're speaking. Auto needs a small language detector to figure it out",

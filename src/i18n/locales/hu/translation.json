@@ -691,7 +691,8 @@
           "title": "Automatikus: kikapcsolva",
           "oneLanguage": "A nyelvei közül csak egy működik ezzel a modellel",
           "undetectable": "Nem érhető el ezekkel: {{languages}}",
-          "noMatch": "A nyelvei közül egyik sem működik ezzel a modellel"
+          "noMatch": "A nyelvei közül egyik sem működik ezzel a modellel",
+          "serverTellsLanguage": "A szerver megmondja ennek a modellnek a nyelvét: magától összekeveri a nyelveket"
         },
         "detectorMissingTitle": "Az Automatikus módhoz külön letöltés kell",
         "detectorMissing": "Ez a modell nem ismeri fel, milyen nyelven beszél. Az Automatikus módhoz egy kis nyelvfelismerő kell, amely ezt megállapítja",

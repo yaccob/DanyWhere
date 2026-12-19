@@ -691,7 +691,8 @@
           "title": "자동이 꺼져 있습니다",
           "oneLanguage": "이 모델에서는 사용자 언어 중 하나만 사용할 수 있습니다",
           "undetectable": "{{languages}}에서는 사용할 수 없습니다",
-          "noMatch": "이 모델에서 사용할 수 있는 언어가 없습니다"
+          "noMatch": "이 모델에서 사용할 수 있는 언어가 없습니다",
+          "serverTellsLanguage": "서버가 이 모델에 언어를 알려 줍니다. 모델 혼자서는 언어를 혼동합니다"
         },
         "detectorMissingTitle": "자동을 사용하려면 별도 다운로드가 필요합니다",
         "detectorMissing": "이 모델은 어떤 언어로 말하는지 구별할 수 없습니다. 자동은 작은 언어 감지기로 언어를 알아냅니다",

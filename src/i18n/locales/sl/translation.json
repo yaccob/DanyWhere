@@ -691,7 +691,8 @@
           "title": "»Samodejno« je onemogočeno",
           "oneLanguage": "S tem modelom deluje samo eden od vaših jezikov",
           "undetectable": "Ni na voljo za: {{languages}}",
-          "noMatch": "Noben od vaših jezikov ne deluje s tem modelom"
+          "noMatch": "Noben od vaših jezikov ne deluje s tem modelom",
+          "serverTellsLanguage": "Strežnik temu modelu pove vaš jezik: sam zamenjuje jezike"
         },
         "detectorMissingTitle": "Za »Samodejno« je potreben ločen prenos",
         "detectorMissing": "Ta model ne zna ugotoviti, v katerem jeziku govorite. Za »Samodejno« je potreben majhen zaznavalnik jezika, ki to ugotovi",

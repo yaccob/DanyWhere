@@ -691,7 +691,8 @@
           "title": "Automàtica està desactivada",
           "oneLanguage": "Només una de les teves llengües funciona amb aquest model",
           "undetectable": "No disponible amb {{languages}}",
-          "noMatch": "Cap de les teves llengües funciona amb aquest model"
+          "noMatch": "Cap de les teves llengües funciona amb aquest model",
+          "serverTellsLanguage": "El servidor indica a aquest model el teu idioma: tot sol confon els idiomes"
         },
         "detectorMissingTitle": "Automàtica necessita una baixada a part",
         "detectorMissing": "Aquest model no pot saber en quin idioma parles. Automàtica necessita un petit detector d'idioma per esbrinar-ho",

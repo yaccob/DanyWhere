@@ -691,7 +691,8 @@
           "title": "Tự động đã tắt",
           "oneLanguage": "Chỉ một trong các ngôn ngữ của bạn hoạt động với mô hình này",
           "undetectable": "Không khả dụng với {{languages}}",
-          "noMatch": "Không ngôn ngữ nào của bạn hoạt động với mô hình này"
+          "noMatch": "Không ngôn ngữ nào của bạn hoạt động với mô hình này",
+          "serverTellsLanguage": "Máy chủ cho mô hình này biết ngôn ngữ của bạn: tự nó hay nhầm ngôn ngữ"
         },
         "detectorMissingTitle": "Tự động cần tải xuống riêng",
         "detectorMissing": "Mô hình này không nhận biết được bạn đang nói ngôn ngữ nào. Tự động cần một trình nhận diện ngôn ngữ nhỏ để xác định",

@@ -178,14 +178,41 @@ impl TranscriptionManager {
         }
     }
 
-    /// DanyWhere: whether a server holds the model loaded now and wants it
-    /// told the language wherever the app can tell it
-    /// (`danywhere_core::recognition::Loaded::needs_language`): the language
-    /// is then planned for as with "Always" (`language_detection::policy`).
-    pub(in crate::transcription) fn server_needs_language(&self) -> bool {
-        lock(&self.sharplight.server)
+    /// DanyWhere: whether a transcription on `model_id` is told its
+    /// language because the server that runs it wants it told wherever the
+    /// app can tell it (`danywhere_core::recognition::Loaded::needs_language`):
+    /// the language is then planned for as with "Always"
+    /// (`language_detection::policy`). The one answer for the run's plan and
+    /// for what the language picker and the tray show
+    /// ([`language_status`](Self::language_status)).
+    ///
+    /// A server that holds the model says it as its load said it, and this
+    /// computer holding it tells nothing. `next_use`: asked for a
+    /// transcription still to come, where the model isn't held, or is due
+    /// to be loaded again: the server's map says it where the server takes
+    /// the model now, as its load would then say it
+    /// (`ServerRecognition::needs_language`).
+    pub(in crate::transcription) fn server_tells_language(
+        &self,
+        model_id: &str,
+        next_use: bool,
+    ) -> bool {
+        if let Some(held) = lock(&self.sharplight.server)
             .as_ref()
-            .is_some_and(|held| held.needs_language)
+            .filter(|held| held.model_id == model_id)
+        {
+            return held.needs_language;
+        }
+        let held_here = lock(&self.sharplight.held)
+            .as_ref()
+            .is_some_and(|held| held.model_id == model_id);
+        let load_due = self.reload_model_on_next_use.load(Ordering::Acquire);
+        if !next_use || (held_here && !load_due) {
+            return false;
+        }
+        self.host.server.as_ref().is_some_and(|server| {
+            server.wanted() && server.needs_language(danywhere_core::catalog::catalog_id(model_id))
+        })
     }
 
     /// DanyWhere: whether the model loaded now is one the server alone

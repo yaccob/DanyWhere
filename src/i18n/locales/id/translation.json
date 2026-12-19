@@ -691,7 +691,8 @@
           "title": "Otomatis dinonaktifkan",
           "oneLanguage": "Hanya satu bahasa Anda yang berfungsi dengan model ini",
           "undetectable": "Tidak tersedia untuk {{languages}}",
-          "noMatch": "Tidak ada bahasa Anda yang berfungsi dengan model ini"
+          "noMatch": "Tidak ada bahasa Anda yang berfungsi dengan model ini",
+          "serverTellsLanguage": "Server memberi tahu model ini bahasa Anda: sendiri ia salah mengenali bahasa"
         },
         "detectorMissingTitle": "Otomatis memerlukan unduhan terpisah",
         "detectorMissing": "Model ini tidak dapat mengenali bahasa yang Anda ucapkan. Otomatis memerlukan pendeteksi bahasa kecil untuk mengenalinya",

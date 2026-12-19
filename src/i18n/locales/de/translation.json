@@ -691,7 +691,8 @@
           "title": "Automatisch ist deaktiviert",
           "oneLanguage": "Nur eine deiner Sprachen funktioniert mit diesem Modell",
           "undetectable": "Nicht verfügbar mit {{languages}}",
-          "noMatch": "Keine deiner Sprachen funktioniert mit diesem Modell"
+          "noMatch": "Keine deiner Sprachen funktioniert mit diesem Modell",
+          "serverTellsLanguage": "Der Server nennt diesem Modell deine Sprache: Allein verwechselt es Sprachen"
         },
         "detectorMissingTitle": "Automatisch braucht einen separaten Download",
         "detectorMissing": "Dieses Modell erkennt nicht, welche Sprache du sprichst. Automatisch braucht eine kleine Spracherkennung, die das herausfindet",

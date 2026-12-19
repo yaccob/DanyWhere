@@ -691,7 +691,8 @@
           "title": "Automatisch is uitgeschakeld",
           "oneLanguage": "Maar één van je talen werkt met dit model",
           "undetectable": "Niet beschikbaar met {{languages}}",
-          "noMatch": "Geen van je talen werkt met dit model"
+          "noMatch": "Geen van je talen werkt met dit model",
+          "serverTellsLanguage": "De server geeft dit model je taal door: op zichzelf verwart het talen"
         },
         "detectorMissingTitle": "Automatisch heeft een aparte download nodig",
         "detectorMissing": "Dit model kan niet bepalen welke taal je spreekt. Automatisch heeft een kleine taaldetector nodig om dat uit te zoeken",

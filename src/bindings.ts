@@ -2245,7 +2245,8 @@ async setModelUnloadTimeout(timeout: ModelUnloadTimeout) : Promise<void> {
     await TAURI_INVOKE("set_model_unload_timeout", { timeout });
 },
 /**
- * The language transcription on `model_id` will use, for the picker.
+ * The language transcription on `model_id` will use, for the picker: the
+ * transcription's own answer, which a dictation's run follows.
  */
 async getLanguageStatus(modelId: string) : Promise<LanguageStatus> {
     return await TAURI_INVOKE("get_language_status", { modelId });
@@ -3424,7 +3425,13 @@ export type AutoUnavailableReason =
 /**
  * None of their languages fit the model.
  */
-{ kind: "no_match" }
+{ kind: "no_match" } | 
+/**
+ * DanyWhere: the model finds the language itself, but the server that
+ * runs it wants it told (`ModelLanguages::needs_language`): it gets
+ * their one language that fits it.
+ */
+{ kind: "server_tells_language" }
 /**
  * An app that can tell its window title by Apple event.
  */

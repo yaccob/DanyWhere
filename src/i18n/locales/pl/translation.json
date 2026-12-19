@@ -691,7 +691,8 @@
           "title": "Automatycznie jest wyłączone",
           "oneLanguage": "Z tym modelem działa tylko jeden z twoich języków",
           "undetectable": "Niedostępne dla {{languages}}",
-          "noMatch": "Żaden z twoich języków nie działa z tym modelem"
+          "noMatch": "Żaden z twoich języków nie działa z tym modelem",
+          "serverTellsLanguage": "Serwer podaje temu modelowi twój język: sam myli języki"
         },
         "detectorMissingTitle": "Tryb automatyczny wymaga osobnego pobrania",
         "detectorMissing": "Ten model nie rozpozna, w jakim języku mówisz. Tryb automatyczny potrzebuje małego detektora języka, żeby to ustalić",

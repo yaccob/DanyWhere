@@ -691,7 +691,8 @@
           "title": "自動已停用",
           "oneLanguage": "你的語言中只有一種適用於此模型",
           "undetectable": "不支援{{languages}}",
-          "noMatch": "你的語言都不適用於此模型"
+          "noMatch": "你的語言都不適用於此模型",
+          "serverTellsLanguage": "伺服器會告訴此模型你的語言：它自己會把語言弄混"
         },
         "detectorMissingTitle": "自動模式需要另外下載",
         "detectorMissing": "此模型無法分辨你說的是哪種語言。自動模式需要一個小型語言偵測器來判斷",
