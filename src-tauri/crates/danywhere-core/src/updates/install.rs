@@ -197,6 +197,11 @@ pub trait UpdatePackage: Send + Sync + 'static {
 pub trait StartsGate: Send + Sync + 'static {
     /// No dictation and no work beside it is at work.
     fn idle(&self) -> bool;
+    /// A dictation runs: from its start to its text sent, not the work
+    /// beside it (a History job, "Paste Last").
+    fn dictation_runs(&self) -> bool {
+        !self.idle()
+    }
     /// Holds every new start off, where nothing is at work: checked and
     /// held in one step against a start; whether it holds now.
     fn hold_if_idle(&self) -> bool;
@@ -247,6 +252,10 @@ impl<J: Fn() -> bool + Send + Sync + 'static> StartsGate for DictationGate<J> {
         self.board.now() == crate::transcription_coordinator::DictationPhase::Idle
             && !(self.jobs_at_work)()
             && !self.work.at_work()
+    }
+
+    fn dictation_runs(&self) -> bool {
+        self.board.now() != crate::transcription_coordinator::DictationPhase::Idle
     }
 
     fn hold_if_idle(&self) -> bool {

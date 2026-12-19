@@ -292,6 +292,22 @@ pub fn frontmost_window_frame() -> Option<ScreenRect> {
     platform::frontmost_window_frame()
 }
 
+/// DanyWhere: the system's number of the frontmost application's frontmost
+/// window (`kCGWindowNumber`), for ordering one of DanyWhere's windows
+/// directly behind it without taking the focus; `None` where DanyWhere
+/// itself is in front, the application in front shows no window, and on
+/// Windows and Linux.
+pub fn frontmost_window_number() -> Option<u32> {
+    #[cfg(target_os = "macos")]
+    {
+        platform::frontmost_window_number()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
 /// DanyWhere: the mouse pointer, in the space of [`ScreenRect`], without
 /// Enigo, which needs Accessibility on macOS. `None` on Linux.
 pub fn cursor_location() -> Option<(f64, f64)> {
@@ -303,6 +319,9 @@ pub fn cursor_location() -> Option<(f64, f64)> {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct ListedWindow {
+    /// The system's number of the window (`kCGWindowNumber`), which
+    /// AppKit orders windows by.
+    number: u32,
     owner_pid: i32,
     layer: i32,
     alpha: f64,
@@ -325,16 +344,20 @@ const MAX_WINDOW_LAYER: i32 = 8;
 /// first one on a layer up to [`MAX_WINDOW_LAYER`] that can be seen.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn frontmost_window_of(windows: &[ListedWindow], pid: i32) -> Option<ScreenRect> {
-    windows
-        .iter()
-        .find(|window| {
-            window.owner_pid == pid
-                && (0..=MAX_WINDOW_LAYER).contains(&window.layer)
-                && window.alpha > 0.0
-                && window.bounds.width >= MIN_WINDOW_SIDE
-                && window.bounds.height >= MIN_WINDOW_SIDE
-        })
-        .map(|window| window.bounds)
+    frontmost_listed_of(windows, pid).map(|window| window.bounds)
+}
+
+/// `pid`'s frontmost window in `windows` (front to back), as
+/// [`frontmost_window_of`] finds it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn frontmost_listed_of(windows: &[ListedWindow], pid: i32) -> Option<&ListedWindow> {
+    windows.iter().find(|window| {
+        window.owner_pid == pid
+            && (0..=MAX_WINDOW_LAYER).contains(&window.layer)
+            && window.alpha > 0.0
+            && window.bounds.width >= MIN_WINDOW_SIDE
+            && window.bounds.height >= MIN_WINDOW_SIDE
+    })
 }
 
 /// The frontmost app and its window's title as a [`CapturedApp`]; that it
@@ -849,9 +872,10 @@ mod platform {
     use objc2_foundation::{NSBundle, NSString};
 
     use super::{
-        ask_for_title, frontmost_window_of, prime_front, status_from_os, title_log, title_source,
-        AccessibilityState, AutomationApp, AutomationStatus, ListedWindow, ScreenRect, ScriptRun,
-        TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
+        ask_for_title, frontmost_listed_of, frontmost_window_of, prime_front, status_from_os,
+        title_log, title_source, AccessibilityState, AutomationApp, AutomationStatus, ListedWindow,
+        ScreenRect, ScriptRun, TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED,
+        LOGGED_REASONS,
     };
     use crate::title_query::{self, Bundle, TitleQuery};
     use danywhere_core::dictation_context;
@@ -899,6 +923,7 @@ mod platform {
     #[link(name = "CoreGraphics", kind = "framework")]
     #[allow(non_upper_case_globals)]
     extern "C" {
+        static kCGWindowNumber: CFTypeRef;
         static kCGWindowOwnerPID: CFTypeRef;
         static kCGWindowLayer: CFTypeRef;
         static kCGWindowAlpha: CFTypeRef;
@@ -1033,6 +1058,11 @@ mod platform {
         frontmost_window_of(&on_screen_windows(), pid)
     }
 
+    pub fn frontmost_window_number() -> Option<u32> {
+        let (_, _, pid) = frontmost_app_with_pid()?;
+        frontmost_listed_of(&on_screen_windows(), pid).map(|window| window.number)
+    }
+
     /// The windows on screen, front to back, without the desktop.
     fn on_screen_windows() -> Vec<ListedWindow> {
         // SAFETY: the list comes from a Copy function, so it is ours; its
@@ -1059,6 +1089,7 @@ mod platform {
         if entry.is_null() || CFGetTypeID(entry) != CFDictionaryGetTypeID() {
             return None;
         }
+        let number = number_i32(CFDictionaryGetValue(entry, kCGWindowNumber))?;
         let owner_pid = number_i32(CFDictionaryGetValue(entry, kCGWindowOwnerPID))?;
         let layer = number_i32(CFDictionaryGetValue(entry, kCGWindowLayer))?;
         let alpha = number_f64(CFDictionaryGetValue(entry, kCGWindowAlpha)).unwrap_or(1.0);
@@ -1071,6 +1102,7 @@ mod platform {
             return None;
         }
         Some(ListedWindow {
+            number: u32::try_from(number).ok()?,
             owner_pid,
             layer,
             alpha,
@@ -2035,6 +2067,7 @@ mod tests {
 
     fn listed(owner_pid: i32, layer: i32, x: f64, width: f64) -> ListedWindow {
         ListedWindow {
+            number: (owner_pid as u32) * 1000 + x as u32,
             owner_pid,
             layer,
             alpha: 1.0,
@@ -2095,6 +2128,28 @@ mod tests {
         assert_eq!(
             frontmost_window_of(&[invisible, tiny, window], 77),
             Some(window.bounds)
+        );
+    }
+
+    /// The window DanyWhere's is ordered behind, without the focus, is
+    /// the same one whose frame the overlay takes: the application's
+    /// frontmost, past menus, status items and other applications'.
+    #[test]
+    fn the_window_to_order_behind_is_the_apps_frontmost() {
+        let windows = [
+            listed(400, 25, 0.0, 30.0),
+            listed(77, 101, 10.0, 200.0),
+            listed(500, 0, 20.0, 900.0),
+            listed(77, 0, 1600.0, 1000.0),
+            listed(77, 0, 30.0, 800.0),
+        ];
+        assert_eq!(
+            frontmost_listed_of(&windows, 77).map(|window| window.number),
+            Some(windows[3].number)
+        );
+        assert_eq!(
+            frontmost_listed_of(&windows[..3], 77).map(|w| w.number),
+            None
         );
     }
 

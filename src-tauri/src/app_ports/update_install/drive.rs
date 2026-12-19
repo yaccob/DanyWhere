@@ -66,6 +66,18 @@
 //!   forward_typed_keys on|off  the application setting, as its switch
 //!                   sets it; answers whether it can work here
 //!
+//! and, for the window's way through a replaced package's restart that
+//! doesn't come (`scripts/` has no runner of it; the run on a Mac with a
+//! screen is a script of the card's):
+//!
+//!   window_show     shows the settings window as DanyWhere shows it by
+//!                   itself, in front and with the focus
+//!   restart_window  takes the settings window off the screen and asks it,
+//!                   as the restart does, then gives it back as a restart
+//!                   that doesn't come does (with the focus only where it
+//!                   had it); answers JSON with `was_shown`, `had_focus`
+//!                   and `unsaved_or_unknown`
+//!
 //! The door's keys add lines of their own: `sluice` (`said`: each change
 //! of the sluice in memory) and `paste` (`part`, with numbers only).
 //!
@@ -224,6 +236,8 @@ pub(crate) enum Command {
     EndTyping { combination: String, keys: usize },
     PasteInMemory(bool),
     ForwardTypedKeys(bool),
+    WindowShow,
+    RestartWindow,
 }
 
 /// Reads one command; white space around it and between its words is
@@ -242,6 +256,8 @@ pub(crate) fn parse(text: &str) -> Result<Command, String> {
         ["defaults"] => Ok(Command::Defaults),
         ["keys"] => Ok(Command::Keys),
         ["phase"] => Ok(Command::Phase),
+        ["window_show"] => Ok(Command::WindowShow),
+        ["restart_window"] => Ok(Command::RestartWindow),
         ["cancel"] => Ok(Command::Cancel),
         ["end_released_in_processing", combination] => Ok(Command::EndReleasedInProcessing {
             combination: (*combination).to_string(),
@@ -540,6 +556,19 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
             Ok("quitting".into())
         }
         Command::Terminate => terminate(app),
+        Command::WindowShow => {
+            crate::app_ports::main_window::show_main_window_by_app(app);
+            Ok("shown".into())
+        }
+        Command::RestartWindow => {
+            let shut = crate::app_ports::package_replaced::window_round(app);
+            Ok(json!({
+                "was_shown": shut.was_shown,
+                "had_focus": shut.had_focus,
+                "unsaved_or_unknown": shut.unsaved_or_unknown,
+            })
+            .to_string())
+        }
         Command::Work(true) => {
             if work.is_some() {
                 return Ok("already at work".into());
@@ -764,6 +793,13 @@ mod tests {
             parse("forward_typed_keys off"),
             Ok(Command::ForwardTypedKeys(false))
         );
+    }
+
+    #[test]
+    fn the_window_s_commands_are_read() {
+        assert_eq!(parse(" window_show\n"), Ok(Command::WindowShow));
+        assert_eq!(parse("restart_window"), Ok(Command::RestartWindow));
+        assert!(parse("restart_window now").is_err());
     }
 
     #[test]
