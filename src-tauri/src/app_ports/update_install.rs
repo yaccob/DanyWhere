@@ -529,6 +529,10 @@ impl UpdatePackage for PluginPackage {
         self.app.request_restart();
     }
 
+    fn version_on_disk(&self) -> Option<String> {
+        super::package_replaced::version_on_disk(&self.app)
+    }
+
     fn remember(&self, wish: Option<&QuitWish>) {
         let kept = wish.and_then(|wish| {
             // The answer of the update loaded, or the one kept from before
@@ -606,7 +610,9 @@ pub(crate) fn way() -> danywhere_core::updates::UpdateWay {
 /// (`install::at_start`). Where it installs, DanyWhere starts again as the
 /// new version and this never returns.
 pub(crate) fn at_start(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
+    // The relauncher's note on macOS, the restarter's after a package
+    // replaced on disk on Linux (`app_ports::package_replaced`).
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     relaunch::tell_at_start(app);
     let running = app.package_info().version.to_string();
     leftovers::remove_in_background(app.package_info().name.clone(), running.clone());
@@ -755,6 +761,8 @@ pub(crate) fn quit(app: &AppHandle) {
         info!("Updates: Quit asked again while it quits; nothing more");
         return;
     }
+    // A package replaced on disk restarts nothing once the person quits.
+    super::package_replaced::app_ends(app, true);
     let app = app.clone();
     std::thread::spawn(move || {
         if let Some(installer) = installer(&app) {
@@ -815,9 +823,9 @@ mod try_out {
 }
 
 mod leftovers;
-#[cfg(any(target_os = "macos", all(test, unix)))]
+#[cfg(any(target_os = "macos", target_os = "linux", all(test, unix)))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-mod relaunch;
+pub(crate) mod relaunch;
 
 #[cfg(test)]
 mod tests;

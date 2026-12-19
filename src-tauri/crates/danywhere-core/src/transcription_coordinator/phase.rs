@@ -131,8 +131,51 @@ struct Published {
     /// Counts the starts: each `Starting` published after another phase.
     start: u64,
     /// New starts are held off: an update is installed and DanyWhere
-    /// starts again ([`PhaseBoard::hold_starts_if_idle`]).
-    starts_held: bool,
+    /// starts again ([`PhaseBoard::hold_starts_if_idle`]), or it starts
+    /// again into a package replaced on disk; each holder apart, so one
+    /// letting go never lets go of the other's hold.
+    starts_held: StartsHolders,
+}
+
+/// DanyWhere: who holds new starts off (or new work, `AppWork`): each holds
+/// and lets go of its own hold only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum StartsHolder {
+    /// DanyWhere's own update: its install, its restart, the Quit's install.
+    Update,
+    /// The restart into a package replaced on disk (`updates::replaced`).
+    Replaced,
+}
+
+/// DanyWhere: the holders that hold now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StartsHolders {
+    update: bool,
+    replaced: bool,
+}
+
+impl StartsHolders {
+    fn slot(&mut self, holder: StartsHolder) -> &mut bool {
+        match holder {
+            StartsHolder::Update => &mut self.update,
+            StartsHolder::Replaced => &mut self.replaced,
+        }
+    }
+
+    /// `holder` holds from now on.
+    pub fn hold(&mut self, holder: StartsHolder) {
+        *self.slot(holder) = true;
+    }
+
+    /// `holder` lets go of its own hold.
+    pub fn release(&mut self, holder: StartsHolder) {
+        *self.slot(holder) = false;
+    }
+
+    /// Anybody holds.
+    pub fn any(&self) -> bool {
+        self.update || self.replaced
+    }
 }
 
 impl PhaseBoard {
@@ -174,27 +217,45 @@ impl PhaseBoard {
     /// update's install and restart take it, so that no dictation begins
     /// in the moment the process ends.
     pub fn hold_starts_if_idle(&self) -> bool {
+        self.hold_starts_if_idle_as(StartsHolder::Update)
+    }
+
+    /// DanyWhere: the same for `holder`: it holds where no dictation is at
+    /// work, or where another holder holds already; whether it holds now.
+    pub fn hold_starts_if_idle_as(&self, holder: StartsHolder) -> bool {
         let mut published = self.published();
-        if published.phase == DictationPhase::Idle {
-            published.starts_held = true;
+        if published.phase == DictationPhase::Idle || published.starts_held.any() {
+            published.starts_held.hold(holder);
+            return true;
         }
-        published.starts_held
+        false
     }
 
     /// DanyWhere: holds every new start off, whatever runs now: the person
     /// quits and an update is installed on the way out.
     pub fn hold_starts(&self) {
-        self.published().starts_held = true;
+        self.hold_starts_as(StartsHolder::Update);
     }
 
-    /// DanyWhere: lets starts begin again (an install that failed).
+    /// DanyWhere: the same for `holder`.
+    pub fn hold_starts_as(&self, holder: StartsHolder) {
+        self.published().starts_held.hold(holder);
+    }
+
+    /// DanyWhere: lets starts begin again (an install that failed), as far
+    /// as the update held them.
     pub fn release_starts(&self) {
-        self.published().starts_held = false;
+        self.release_starts_as(StartsHolder::Update);
     }
 
-    /// DanyWhere: whether new starts are held off now.
+    /// DanyWhere: `holder` lets go of its hold; another's stays.
+    pub fn release_starts_as(&self, holder: StartsHolder) {
+        self.published().starts_held.release(holder);
+    }
+
+    /// DanyWhere: whether new starts are held off now, by anybody.
     pub fn starts_held(&self) -> bool {
-        self.published().starts_held
+        self.published().starts_held.any()
     }
 
     /// DanyWhere: publishes `phase`, the first of a start, unless starts
@@ -202,7 +263,7 @@ impl PhaseBoard {
     /// calls it.
     pub(super) fn claim_start(&self, phase: DictationPhase) -> bool {
         let mut published = self.published();
-        if published.starts_held {
+        if published.starts_held.any() {
             return false;
         }
         if phase == DictationPhase::Starting && published.phase != DictationPhase::Starting {

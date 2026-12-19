@@ -943,3 +943,85 @@ fn a_file_of_today_on_the_disk_is_written_again_byte_for_byte_and_a_text_piece_c
         Vec::<PathBuf>::new()
     );
 }
+
+/// DanyWhere starts again into a package Homebrew, apt or dnf replaced
+/// (`updates::replaced`) while context pieces wait, which don't hold that
+/// restart up: the restart ends this process and the next opens the
+/// collection from its file, as the app's start does. Every piece comes
+/// back, each with its text, application, window and role.
+#[test]
+fn context_pieces_come_back_whole_after_a_restart() {
+    let folder = Folder::new();
+    let before = {
+        let (collection, _) = folder.open();
+        collection
+            .add_as(
+                piece("wombatmarker one", "Mail", "Inbox"),
+                Role::Context,
+                AT,
+            )
+            .unwrap();
+        collection
+            .add_as(
+                piece("narwhalmarker two\nlines", "Safari", "Docs"),
+                Role::Context,
+                AT + 1,
+            )
+            .unwrap();
+        (collection.pieces(), collection.tallies())
+        // The process ends here: the collection goes with it.
+    };
+    let (collection, opened) = folder.open();
+    assert!(matches!(opened, Opened::Read { pieces: 2 }), "{opened:?}");
+    let after = (collection.pieces(), collection.tallies());
+    assert_eq!(after.1, before.1, "the same count and characters");
+    assert_eq!(after.1.context.pieces, 2);
+    assert!(
+        after.0 == before.0,
+        "each piece with its id, text, application, window, time and role"
+    );
+}
+
+/// The same for text pieces, which a dictation would put in: enabled ones
+/// and one a dictation used (disabled), beside a context piece. The
+/// restart ends this process and the next opens the collection from its
+/// file: every piece comes back with its role and whether it is enabled,
+/// so they don't hold that restart up either.
+#[test]
+fn text_pieces_come_back_whole_after_a_restart() {
+    let folder = Folder::new();
+    let before = {
+        let (collection, _) = folder.open();
+        for (n, (text, role)) in [
+            ("koalamarker one", Role::Text),
+            ("ibismarker two\nlines", Role::Text),
+            ("otter context", Role::Context),
+            ("lemurmarker used", Role::Text),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            collection
+                .add_as(piece(text, "Mail", "Inbox"), role, AT + n as i64)
+                .unwrap();
+        }
+        let used = collection
+            .pieces()
+            .into_iter()
+            .find(|piece| piece.text == "lemurmarker used")
+            .unwrap()
+            .id;
+        collection.disable_after_use(&[used]).unwrap();
+        (collection.pieces(), collection.tallies())
+        // The process ends here: the collection goes with it.
+    };
+    assert_eq!(before.1.text.pieces, 2, "two enabled text pieces");
+    let (collection, opened) = folder.open();
+    assert!(matches!(opened, Opened::Read { pieces: 4 }), "{opened:?}");
+    let after = (collection.pieces(), collection.tallies());
+    assert_eq!(after.1, before.1, "the same count and characters");
+    assert!(
+        after.0 == before.0,
+        "each piece with its id, text, role and whether it is enabled"
+    );
+}

@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp.",
     "wrongPackageTitle": "Version för en annan processor",
+    "packageReplacedTitle": "Ny version installerad",
+    "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i det här fönstret (stängt, minimerat eller lämnat i tio minuter), inget som skrivits i det är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",
     "keyNotSentTitle": "Text infogad, tangent inte skickad",
     "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv."
   },

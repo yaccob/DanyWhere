@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
     "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência.",
     "wrongPackageTitle": "Versão para outro processador",
+    "packageReplacedTitle": "Nova versão instalada",
+    "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nesta janela (fechada, minimizada ou sem uso há dez minutos), nada digitado nela estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
     "keyNotSentTitle": "Texto inserido, tecla não enviada",
     "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu pressionar a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Pressione a tecla você mesmo."
   },

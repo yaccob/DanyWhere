@@ -38,6 +38,9 @@ struct Script {
     while_installing: Option<Hook>,
     /// `find` panics, as a bug in the updater would.
     find_panics: bool,
+    /// The version of the package on disk, where another way (Homebrew,
+    /// apt) replaced it meanwhile.
+    on_disk: Option<String>,
 }
 
 impl Default for Script {
@@ -51,6 +54,7 @@ impl Default for Script {
             at_load_end: None,
             while_installing: None,
             find_panics: false,
+            on_disk: None,
         }
     }
 }
@@ -125,6 +129,10 @@ impl UpdatePackage for FakePackage {
 
     fn restart(&self) {
         self.note("restart".into());
+    }
+
+    fn version_on_disk(&self) -> Option<String> {
+        self.script().on_disk.clone()
     }
 
     fn remember(&self, wish: Option<&QuitWish>) {
@@ -1327,4 +1335,81 @@ fn the_gate_holds_work_off_with_starts_and_lets_both_go() {
         work.held() && board.starts_held(),
         "a Quit holds whatever runs"
     );
+}
+
+// ---- 8. a newer version another way put on disk meanwhile ---------------
+
+/// The package loaded for the Quit, its version `SHOWN`, and on disk
+/// `on_disk` by the time the person quits.
+fn quit_with_on_disk(on_disk: &str) -> Run {
+    let run = run(Script::default());
+    run.installer.begin(InstallWhen::AtQuit, Some(SHOWN.into()));
+    run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    run.script().on_disk = Some(on_disk.into());
+    run
+}
+
+impl Run {
+    fn script(&self) -> MutexGuard<'_, Script> {
+        self.script.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+#[test]
+fn a_quit_installs_nothing_over_a_newer_version_already_on_disk() {
+    let run = quit_with_on_disk("0.12.0");
+    assert!(!run.installer.at_quit(), "nothing installed");
+    assert_eq!(run.calls(), vec!["find", "load 0.11.0"]);
+    assert_eq!(
+        run.remembered().last(),
+        Some(&None),
+        "the wish goes: the next start must not install it either"
+    );
+    assert_eq!(run.installer.now(), UpdateLoad::Idle);
+}
+
+#[test]
+fn a_quit_installs_nothing_where_the_same_version_is_on_disk_already() {
+    let run = quit_with_on_disk(SHOWN);
+    assert!(!run.installer.at_quit());
+    assert_eq!(run.calls(), vec!["find", "load 0.11.0"]);
+}
+
+#[test]
+fn a_quit_installs_over_an_older_version_on_disk() {
+    let run = quit_with_on_disk("0.10.0");
+    assert!(run.installer.at_quit());
+    assert_eq!(
+        run.calls(),
+        vec!["find", "load 0.11.0", "install restart_after=false"]
+    );
+}
+
+#[test]
+fn a_quit_installs_where_the_version_on_disk_isnt_known() {
+    let run = run(Script::default());
+    run.installer.begin(InstallWhen::AtQuit, Some(SHOWN.into()));
+    run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    assert!(run.installer.at_quit());
+}
+
+#[test]
+fn installing_after_the_dictation_leaves_a_newer_version_on_disk_alone() {
+    let run = run(Script {
+        on_disk: Some("0.12.0".into()),
+        ..Script::default()
+    });
+    run.phase(RECORDING);
+    run.installer
+        .begin(InstallWhen::AfterDictation, Some(SHOWN.into()));
+    run.until("waiting", |l| *l == waiting(false));
+    run.phase(DictationPhase::Idle);
+    run.until("let go", |l| *l == UpdateLoad::Idle);
+    run.stays(&UpdateLoad::Idle);
+    assert_eq!(
+        run.calls(),
+        vec!["find", "load 0.11.0"],
+        "neither installed nor restarted"
+    );
+    assert!(!run.board.starts_held(), "dictations go on");
 }

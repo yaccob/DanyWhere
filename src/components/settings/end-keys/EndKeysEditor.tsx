@@ -556,6 +556,7 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
             {t("settings.endKeys.name")}
           </label>
           <Input
+            data-saves-on-blur
             id={nameId}
             variant="compact"
             className="min-w-0 w-full"

@@ -259,6 +259,7 @@ export const ProblemReportDialog: React.FC<{
             </p>
             <div className="flex flex-wrap gap-2">
               <input
+                data-not-a-draft
                 type="text"
                 readOnly
                 dir="ltr"

@@ -366,6 +366,8 @@ enum Job {
 /// The thread the presses run on, one after the other, in their order.
 pub struct ContextKeys {
     jobs: mpsc::Sender<Job>,
+    /// Presses queued or running ([`ContextKeys::at_work`]).
+    pending: Arc<std::sync::atomic::AtomicUsize>,
     /// The clock a press is taken by.
     host: Arc<dyn ContextKeyHost>,
 }
@@ -376,6 +378,8 @@ impl ContextKeys {
     pub fn start(host: Arc<dyn ContextKeyHost>) -> Self {
         let (jobs, inbox) = mpsc::channel::<Job>();
         let clock = Arc::clone(&host);
+        let pending = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let done_with = Arc::clone(&pending);
         let _ = std::thread::Builder::new()
             .name("collected-context-keys".to_string())
             .spawn(move || {
@@ -393,6 +397,7 @@ impl ContextKeys {
                                 "Collected context: {key:?} pressed again while the selection \
                                  was being read; the same request"
                             );
+                            done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
                         Job::Press(key, at, pressed_ms) => {
                             let waited = Cell::new(None);
@@ -400,6 +405,7 @@ impl ContextKeys {
                             if key.adds() {
                                 last_read = Some((key, at, Instant::now()));
                             }
+                            done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
                         Job::Flush(done) => {
                             let _ = done.send(());
@@ -407,15 +413,53 @@ impl ContextKeys {
                     }
                 }
             });
-        Self { jobs, host: clock }
+        Self {
+            jobs,
+            pending,
+            host: clock,
+        }
     }
 
     /// Queues a press of `key`; returns at once.
     pub fn press(&self, key: ContextKey) {
+        self.pending
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.queue(key);
+    }
+
+    /// Sends a press counted in `pending` to the thread.
+    fn queue(&self, key: ContextKey) {
         let pressed = Job::Press(key, Instant::now(), self.host.now_ms());
         if self.jobs.send(pressed).is_err() {
+            self.pending
+                .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
             log::warn!("Collected context: the shortcuts' thread is gone; {key:?} not run");
         }
+    }
+
+    /// Queues a press of `key` unless `held` says starts are held (a
+    /// restart or a Quit under way): then nothing is queued and the caller
+    /// tells the person. Whether it was queued.
+    ///
+    /// The press counts as work before `held` is asked: a restart that
+    /// holds starts and then looks at the work finds it, or the press
+    /// finds the hold, never neither.
+    pub fn press_unless_held(&self, key: ContextKey, held: impl FnOnce() -> bool) -> bool {
+        self.pending
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if held() {
+            self.pending
+                .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            log::info!("Collected context: {key:?} not run, DanyWhere starts again");
+            return false;
+        }
+        self.queue(key);
+        true
+    }
+
+    /// Whether a press is queued or runs: a restart waits for it.
+    pub fn at_work(&self) -> bool {
+        self.pending.load(std::sync::atomic::Ordering::SeqCst) > 0
     }
 
     /// Waits until every press queued before has run, at most `limit`;

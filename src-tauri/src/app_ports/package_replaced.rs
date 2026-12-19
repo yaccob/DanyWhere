@@ -1,0 +1,683 @@
+//! DanyWhere: the app's side of `danywhere_core::updates::replaced`: the
+//! package on disk (`danywhere_platform::package_on_disk`: the bundle on
+//! macOS, the deb's or rpm's program and its helpers' folders on Linux),
+//! what runs beside a dictation, the notice while the new version waits,
+//! the note against a second restart, and the restart itself, hidden, once
+//! this process ended. A thread of its own looks now and then
+//! (`replaced::LOOK_EVERY`, more often while a version waits). Whether the
+//! settings window is in use is the core's `WindowUse`, which the
+//! window's own word of a key or click and the person's opening of it feed
+//! ([`window_heard`]).
+//!
+//! Windows looks at nothing: its installer ends the running DanyWhere
+//! before it replaces it. Neither does an AppImage, a build without a
+//! package, or a development build, unless `DANYWHERE_PACKAGE_WATCH_TRY`
+//! is set in a debug build (the try with Homebrew on a Mac).
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Instant;
+
+use danywhere_core::app_paths::AppPaths;
+use danywhere_core::transcription_coordinator::StartsHolder;
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::updates::install::{AppWork, DictationGate};
+use danywhere_core::updates::replaced::{
+    self, AppEnd, Busy, CopyKind, Replaced, ReplacedHost, RestartNote, WindowLook, WindowSignal,
+    WindowUse,
+};
+use danywhere_platform::package_on_disk::DiskPackage;
+use log::{info, warn};
+use tauri::{AppHandle, Manager};
+
+use super::AppSide;
+
+/// The note a restart for a replaced package leaves, in the data folder.
+const NOTE_FILE: &str = "package_restart.json";
+
+/// The word to a starter to start nothing (the person quit while the
+/// restart was under way, or it was given up), in the data folder.
+const STOP_FILE: &str = "package_restart_stop";
+
+/// How long the window, taken off the screen for a restart, may still
+/// tell of text typed in the last moment.
+const WINDOW_TELLS_WITHIN: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// In a debug build: look all the same, for a try with real packages.
+const TRY_SWITCH: &str = "DANYWHERE_PACKAGE_WATCH_TRY";
+
+/// Kept in Tauri's state where this copy looks.
+pub(crate) struct Watching(Arc<Replaced>);
+
+/// Whether the settings window is in use, fed by its focus events and its
+/// word of a key or a click; kept in Tauri's state from the start on,
+/// wherever this copy looks or not.
+pub(crate) struct MainWindowUse(WindowUse);
+
+/// `signal` came from the main window: its focus, an input in it, or the
+/// person opening it (`replaced::WindowSignal`).
+pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
+    if let Some(window) = app.try_state::<MainWindowUse>() {
+        window.0.heard(signal, Instant::now());
+    }
+}
+
+/// The main window holds text typed and not saved, or no more.
+pub(crate) fn unsaved_input(app: &AppHandle, unsaved: bool) {
+    if let Some(window) = app.try_state::<MainWindowUse>() {
+        window.0.unsaved(unsaved);
+    }
+}
+
+/// The main window's page began to load anew (a reload, a web process
+/// that ended and was loaded again), or the window is gone: what was
+/// typed there went with it.
+pub(crate) fn main_page_gone(app: &AppHandle) {
+    if let Some(window) = app.try_state::<MainWindowUse>() {
+        window.0.page_gone();
+    }
+}
+
+/// The app ends: a package replaced on disk restarts nothing from now on.
+/// `by_person`: the tray's Quit; else an end the app hears of (⌘Q, the
+/// Dock, a signal, or the restart's own). Where a restart had begun and
+/// this end isn't its own, its starter is told to start nothing.
+pub(crate) fn app_ends(app: &AppHandle, by_person: bool) {
+    let Some(watching) = app.try_state::<Watching>() else {
+        return;
+    };
+    match watching.0.app_ends(by_person) {
+        AppEnd::NoRestart => {}
+        AppEnd::Restarts => info!("Package: the app ends for its restart"),
+        AppEnd::StopStarter => {
+            info!("Package: the app is quit while its restart is under way; nothing starts again");
+            write_stop(app);
+        }
+    }
+}
+
+fn stop_path(app: &AppHandle) -> Option<PathBuf> {
+    app.state::<AppPaths>()
+        .data_dir()
+        .ok()
+        .map(|dir| dir.join(STOP_FILE))
+}
+
+fn write_stop(app: &AppHandle) {
+    let Some(path) = stop_path(app) else {
+        warn!("Package: no data folder for the starter's word to stop");
+        return;
+    };
+    if let Err(error) = std::fs::write(&path, b"") {
+        warn!("Package: the starter's word to stop isn't written: {error}");
+    }
+}
+
+/// Kept in Tauri's state before any window opens.
+pub(crate) fn keep_window_use(app: &AppHandle) {
+    app.manage(MainWindowUse(WindowUse::default()));
+}
+
+/// What kind of copy runs, and its package on disk where it has one.
+fn this_copy(paths: &AppPaths) -> (CopyKind, Option<DiskPackage>) {
+    let program = match std::env::current_exe() {
+        Ok(program) => program,
+        Err(_) => return (CopyKind::Other, None),
+    };
+    // The helpers' folders, whose files count for the package's state on
+    // Linux; the bundle holds them on macOS.
+    let folders = ["danywhere-live-host", "danywhere-llm-host"]
+        .into_iter()
+        .filter_map(|folder| paths.resource(folder).ok())
+        .collect();
+    copy_of(program, folders)
+}
+
+#[cfg(target_os = "macos")]
+fn copy_of(program: PathBuf, _folders: Vec<PathBuf>) -> (CopyKind, Option<DiskPackage>) {
+    let bundle = program
+        .parent()
+        .filter(|folder| folder.ends_with("Contents/MacOS"))
+        .and_then(|folder| folder.parent())
+        .and_then(|contents| contents.parent())
+        .map(PathBuf::from);
+    match bundle {
+        Some(bundle) => (CopyKind::MacBundle, Some(DiskPackage::bundle(bundle))),
+        None => (CopyKind::Other, None),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn copy_of(program: PathBuf, folders: Vec<PathBuf>) -> (CopyKind, Option<DiskPackage>) {
+    use tauri::utils::config::BundleType;
+    match tauri::utils::platform::bundle_type() {
+        Some(BundleType::Deb | BundleType::Rpm) => (
+            CopyKind::LinuxPackage,
+            Some(DiskPackage::program(program, folders)),
+        ),
+        Some(BundleType::AppImage) => (CopyKind::AppImage, None),
+        _ => (CopyKind::Other, None),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn copy_of(_program: PathBuf, _folders: Vec<PathBuf>) -> (CopyKind, Option<DiskPackage>) {
+    (CopyKind::Windows, None)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+fn copy_of(_program: PathBuf, _folders: Vec<PathBuf>) -> (CopyKind, Option<DiskPackage>) {
+    (CopyKind::Other, None)
+}
+
+fn note_path(app: &AppHandle) -> Option<PathBuf> {
+    app.state::<AppPaths>()
+        .data_dir()
+        .ok()
+        .map(|dir| dir.join(NOTE_FILE))
+}
+
+fn read_note(app: &AppHandle) -> Option<RestartNote> {
+    let text = std::fs::read(note_path(app)?).ok()?;
+    serde_json::from_slice(&text).ok()
+}
+
+/// The app as the restart asks it.
+struct Host(AppHandle);
+
+impl ReplacedHost for Host {
+    fn busy(&self) -> Busy {
+        let app = &self.0;
+        let context_keys = app
+            .try_state::<danywhere_core::context_keys::ContextKeys>()
+            .is_some_and(|keys| keys.at_work());
+        let typed_keys = crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.holding());
+        let clipboard =
+            danywhere_platform::clipboard_restore::restore_pending(&*super::platform::host(app));
+        // Asked on this thread, which holds no lock the main thread takes:
+        // the window's getters wait for the main thread.
+        let window = app.get_webview_window("main").is_some_and(|window| {
+            let look = WindowLook {
+                shown: window.is_visible().unwrap_or(false),
+                // A state the system doesn't tell counts as not minimized.
+                minimized: window.is_minimized().unwrap_or(false),
+            };
+            app.try_state::<MainWindowUse>()
+                .is_some_and(|window| window.0.in_use(look, Instant::now()))
+        });
+        let download = app
+            .try_state::<Arc<danywhere_transcription::model::ModelManager>>()
+            .is_some_and(|models| {
+                !models
+                    .download_tokens()
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_empty()
+            });
+        let update = super::update_install::installer(app)
+            .is_some_and(|installer| installer.now().under_way());
+        let copy = app
+            .try_state::<danywhere_platform::clipboard_copy::Copies>()
+            .is_some_and(|copies| copies.at_work());
+        let notice = app
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+            .is_some_and(|state| state.notice_owed());
+        Busy {
+            dictation: false,
+            context_keys,
+            typed_keys,
+            clipboard,
+            window,
+            download,
+            copy,
+            notice,
+            update,
+        }
+    }
+
+    fn waiting(&self, version: Option<&str>) {
+        replaced::tell_waiting(&AppSide::of(&self.0), version);
+    }
+
+    fn keep_note(&self, note: Option<&RestartNote>) {
+        let Some(path) = note_path(&self.0) else {
+            return;
+        };
+        let kept = match note {
+            Some(note) => serde_json::to_vec(note)
+                .map_err(std::io::Error::other)
+                .and_then(|bytes| std::fs::write(&path, bytes)),
+            None => match std::fs::remove_file(&path) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                other => other,
+            },
+        };
+        if let Err(error) = kept {
+            warn!("Package: the restart's note isn't kept: {error}");
+        }
+    }
+
+    // Asked on the looking thread: the window's getters wait for the main
+    // thread, which holds no lock this thread does.
+    fn shut_window(&self) -> bool {
+        let Some(window) = self.0.get_webview_window("main") else {
+            return false;
+        };
+        let shown = window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
+        if !shown {
+            return false;
+        }
+        if let Err(error) = window.hide() {
+            warn!("Package: the window isn't hidden for the restart ({error})");
+        }
+        std::thread::sleep(WINDOW_TELLS_WITHIN);
+        true
+    }
+
+    fn reopen_window(&self) {
+        if let Some(window) = self.0.get_webview_window("main") {
+            info!("Package: text was typed as the restart began; the window comes back");
+            if let Err(error) = window.show() {
+                warn!("Package: the window doesn't come back ({error})");
+            }
+        }
+    }
+
+    fn forget_stop(&self) {
+        if let Some(path) = stop_path(&self.0) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    fn start_restarter(&self) -> bool {
+        start_after_this_process(&self.0, stop_path(&self.0))
+    }
+
+    fn stop_starter(&self) {
+        write_stop(&self.0);
+    }
+
+    /// Ends DanyWhere through `RunEvent::Exit` (the settings' last change,
+    /// the clipboard, the sound given back); the starter starts the package
+    /// on disk once this process ended, hidden: nobody asked for the
+    /// window.
+    fn exit(&self, restarter_started: bool) {
+        if restarter_started {
+            self.0.exit(0);
+        } else {
+            warn!("Package: no restarter started; Tauri restarts");
+            self.0.request_restart();
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
+    super::update_install::relaunch::after_this_process_with(app, &["--start-hidden"], stop)
+}
+
+/// The restarter on Linux, for `/bin/sh -c`: its arguments are the old
+/// process's id, the tenths of a second it waits for it to end, the tenths
+/// it waits after asking it to end (TERM) before it ends it (KILL), its
+/// note, the word to stop (a file whose presence, once the old process is
+/// gone, starts nothing: the person quit during the restart, or it was
+/// given up), then the program and its arguments. It starts the program only
+/// once the old process is gone: before, the single-instance check of the
+/// new one would find the old one and hand its start over, and no
+/// DanyWhere would run. A process that ended and wasn't reaped yet (a
+/// zombie, which `kill -0` still finds) counts as gone. What it did goes
+/// into the note in the log folder, as the relauncher's on macOS does,
+/// which the next start writes into the log (`relaunch::tell_at_start`):
+/// a restart that started nothing says why there.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+const LINUX_RESTARTER: &str = r#"pid=$1; ends=$2; killed=$3; note=$4; stop=$5; shift 5
+say() { printf '%s\n' "$*" >>"$note"; }
+gone() {
+  kill -0 "$pid" 2>/dev/null || return 0
+  state=$(sed -n 's/^.*) \(.\).*$/\1/p' "/proc/$pid/stat" 2>/dev/null)
+  [ "$state" = Z ] || [ "$state" = X ]
+}
+wait_for() { n=0; while ! gone && [ "$n" -lt "$1" ]; do sleep 0.1; n=$((n + 1)); done; }
+: >"$note"
+wait_for "$ends"
+if ! gone; then
+  say "the old process $pid still runs after $ends tenths of a second; asked to end (TERM)"
+  kill -TERM "$pid" 2>/dev/null
+  wait_for "$killed"
+fi
+if ! gone; then
+  say "the old process $pid still runs after TERM; ended (KILL)"
+  kill -KILL "$pid" 2>/dev/null
+  wait_for 50
+fi
+if gone && [ -n "$stop" ] && [ -e "$stop" ]; then
+  rm -f "$stop"
+  say "the old process $pid ended; the app was quit, or its restart given up; nothing started"
+  exit 0
+fi
+if gone; then
+  say "the old process $pid ended; starting $1"
+  exec "$@" </dev/null >/dev/null 2>>"$note"
+fi
+say "the old process $pid still runs; nothing started"
+exit 1"#;
+
+/// How long the restarter waits for this process to end by itself, and
+/// after asking it to, in tenths of a second.
+#[cfg(target_os = "linux")]
+const LINUX_ENDS_WITHIN_TENTHS: u32 = 600;
+#[cfg(target_os = "linux")]
+const LINUX_KILLED_AFTER_TENTHS: u32 = 100;
+
+/// A program of the system's shell, in a process group of its own, waits
+/// until this process ended ([`LINUX_RESTARTER`]) and starts the program
+/// again.
+#[cfg(target_os = "linux")]
+fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
+    use std::os::unix::process::CommandExt as _;
+    let env = app.env();
+    let Ok(program) = tauri::process::current_binary(&env) else {
+        return false;
+    };
+    let mut args: Vec<std::ffi::OsString> = env.args_os.iter().skip(1).cloned().collect();
+    if !args.iter().any(|arg| arg == "--start-hidden") {
+        args.push("--start-hidden".into());
+    }
+    let note = match app.state::<AppPaths>().log_dir() {
+        Ok(dir) => dir.join(super::update_install::relaunch::NOTE_FILE),
+        Err(_) => std::env::temp_dir().join(super::update_install::relaunch::NOTE_FILE),
+    };
+    let spawned = std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg(LINUX_RESTARTER)
+        .arg("danywhere-restart")
+        .arg(std::process::id().to_string())
+        .arg(LINUX_ENDS_WITHIN_TENTHS.to_string())
+        .arg(LINUX_KILLED_AFTER_TENTHS.to_string())
+        .arg(note)
+        .arg(stop.unwrap_or_default())
+        .arg(program)
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .process_group(0)
+        .spawn();
+    match spawned {
+        Ok(_) => {
+            info!(
+                "Package: DanyWhere starts again once this process ended (its note: {})",
+                super::update_install::relaunch::NOTE_FILE
+            );
+            true
+        }
+        Err(error) => {
+            warn!("Package: the restarter didn't start ({error})");
+            false
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn start_after_this_process(_app: &AppHandle, _stop: Option<PathBuf>) -> bool {
+    false
+}
+
+/// Looks at the package where this copy is one that may be replaced;
+/// after the installer, the coordinator and the collected context are in
+/// Tauri's state.
+pub(crate) fn start(app: &AppHandle) {
+    let (kind, disk) = this_copy(&app.state::<AppPaths>());
+    let tried_out =
+        cfg!(debug_assertions) && danywhere_core::env_vars::env_flag_enabled(TRY_SWITCH);
+    let Some(disk) = disk.filter(|_| replaced::watched(kind, cfg!(debug_assertions), tried_out))
+    else {
+        info!("Package: {kind:?} isn't looked at for a replacement");
+        return;
+    };
+    let board = app.state::<TranscriptionCoordinator>().phase_board();
+    let work = app.state::<AppWork>().inner().clone();
+    let jobs: Option<Arc<danywhere_transcription::transcription_jobs::TranscriptionJobManager>> =
+        app.try_state::<Arc<danywhere_transcription::transcription_jobs::TranscriptionJobManager>>(
+        )
+        .map(|jobs| jobs.inner().clone());
+    // Its own holds: letting go of them never lets go of the update's.
+    let gate = DictationGate::new(board, work, move || {
+        jobs.as_ref().is_some_and(|jobs| jobs.at_work())
+    })
+    .held_as(StartsHolder::Replaced);
+    let running = app.package_info().version.to_string();
+    let replaced = Arc::new(Replaced::new(
+        running,
+        read_note(app),
+        disk,
+        gate,
+        Host(app.clone()),
+    ));
+    app.manage(Watching(replaced.clone()));
+    let spawned = std::thread::Builder::new()
+        .name("package-replaced".into())
+        // Never ends: a restart that doesn't end the app is given up and
+        // tried again (`replaced::RESTART_GIVEN_UP_AFTER`).
+        .spawn(move || loop {
+            let step = replaced.look(Instant::now());
+            std::thread::sleep(step.next_look());
+        });
+    match spawned {
+        Ok(_) => info!("Package: {kind:?} is looked at for a replacement"),
+        Err(error) => warn!("Package: no thread to look at the package: {error}"),
+    }
+}
+
+/// The version of the whole package on disk now, read now; `None` where
+/// this copy doesn't look or it isn't whole.
+pub(crate) fn version_on_disk(app: &AppHandle) -> Option<String> {
+    app.try_state::<Watching>()?.0.version_on_disk()
+}
+
+/// The version installed now, for the update offer, without a look at the
+/// disk (`replaced::installed_now`).
+pub(crate) fn installed_now(app: &AppHandle) -> String {
+    let running = app.package_info().version.to_string();
+    let seen = app
+        .try_state::<Watching>()
+        .and_then(|watching| watching.0.last_seen_on_disk());
+    replaced::installed_now(&running, seen.as_deref())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::LINUX_RESTARTER;
+    use std::path::Path;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    /// A process that isn't the test's child (so it doesn't linger as a
+    /// zombie once ended) and ignores TERM where `stubborn`; its id.
+    fn old_process(stubborn: bool) -> u32 {
+        let trap = if stubborn { "trap '' TERM; " } else { "" };
+        let out = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!("({trap}exec sleep 30) >/dev/null 2>&1 & echo $!"))
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap()
+    }
+
+    fn restarters_note(note: &Path) -> std::path::PathBuf {
+        note.with_file_name("restart-after-update.txt")
+    }
+
+    fn alive(pid: u32) -> bool {
+        Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .stderr(Stdio::null())
+            .status()
+            .unwrap()
+            .success()
+    }
+
+    /// Runs the restarter for `pid`, its note beside `note`; the program it
+    /// starts notes whether the old process was still there.
+    fn restart(pid: u32, ends: u32, killed: u32, note: &Path) -> std::process::ExitStatus {
+        restart_unless(pid, ends, killed, note, Path::new(""))
+    }
+
+    /// [`restart`] with a word to stop at `stop`.
+    fn restart_unless(
+        pid: u32,
+        ends: u32,
+        killed: u32,
+        note: &Path,
+        stop: &Path,
+    ) -> std::process::ExitStatus {
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg(LINUX_RESTARTER)
+            .arg("danywhere-restart")
+            .arg(pid.to_string())
+            .arg(ends.to_string())
+            .arg(killed.to_string())
+            .arg(restarters_note(note))
+            .arg(stop)
+            .arg("/bin/sh")
+            .arg("-c")
+            .arg(format!(
+                // A zombie, ended and not reaped, counts as gone.
+                "s=$(sed -n 's/^.*) \\(.\\).*$/\\1/p' /proc/{pid}/stat 2>/dev/null); \
+                 if kill -0 {pid} 2>/dev/null && [ \"$s\" != Z ]; then echo old-still-there; \
+                 else echo started; fi > '{}'",
+                note.display()
+            ))
+            .status()
+            .unwrap()
+    }
+
+    #[test]
+    fn the_new_process_starts_once_the_old_one_ended_by_itself() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let pid = old_process(false);
+        let killer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        });
+        assert!(restart(pid, 50, 10, &note).success());
+        killer.join().unwrap();
+        assert_eq!(std::fs::read_to_string(&note).unwrap().trim(), "started");
+    }
+
+    /// An old process that doesn't end within the wait: asked, then ended,
+    /// and only then the new one starts, never beside it.
+    #[test]
+    fn an_old_process_that_hangs_is_ended_before_the_new_one_starts() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let pid = old_process(true);
+        let started = Instant::now();
+        assert!(restart(pid, 2, 2, &note).success());
+        assert_eq!(std::fs::read_to_string(&note).unwrap().trim(), "started");
+        assert!(!alive(pid));
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    /// The old process ended, but its parent hasn't reaped it yet: it is a
+    /// zombie, which `kill -0` still finds. It is gone all the same, and
+    /// the new one starts at once, rather than after TERM and KILL, which
+    /// a zombie ignores, with nothing started in the end.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_old_process_ended_and_not_reaped_yet_is_gone() {
+        use std::io::BufRead as _;
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        // `sleep 0.1` ends at once; its parent, `exec`ed into a long sleep,
+        // never reaps it.
+        let mut parent = Command::new("/bin/sh")
+            .arg("-c")
+            .arg("sleep 0.1 & echo $!; exec sleep 30")
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        std::io::BufReader::new(parent.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        let zombie: u32 = line.trim().parse().unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        assert!(alive(zombie), "kill -0 still finds the zombie");
+        let started = Instant::now();
+        let status = restart(zombie, 20, 10, &note);
+        let _ = parent.kill();
+        let _ = parent.wait();
+        assert!(status.success(), "{status:?}");
+        assert_eq!(std::fs::read_to_string(&note).unwrap().trim(), "started");
+        assert!(
+            started.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    /// What the restarter did is in its note for the next start's log, and
+    /// so is a restart that started nothing.
+    #[test]
+    fn the_restarter_says_what_it_did_in_its_note() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let pid = old_process(true);
+        assert!(restart(pid, 1, 1, &note).success());
+        let said = std::fs::read_to_string(restarters_note(&note)).unwrap();
+        assert!(said.contains("asked to end (TERM)"), "{said}");
+        assert!(
+            said.contains(&format!("the old process {pid} ended")),
+            "{said}"
+        );
+        // A process the restarter can't end: our own test process.
+        let ours = std::process::id();
+        let status = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(
+                LINUX_RESTARTER
+                    .replace("kill -TERM", ": ")
+                    .replace("kill -KILL", ": "),
+            )
+            .arg("danywhere-restart")
+            .arg(ours.to_string())
+            .args(["1", "1"])
+            .arg(restarters_note(&note))
+            .arg("")
+            .arg("/bin/true")
+            .status()
+            .unwrap();
+        assert!(!status.success());
+        let said = std::fs::read_to_string(restarters_note(&note)).unwrap();
+        assert!(said.contains("nothing started"), "{said}");
+    }
+
+    /// The person quit while the restart was under way, or it was given
+    /// up: its word to stop lies there once the old process is gone, and
+    /// nothing starts; the word goes, and the note says why.
+    #[test]
+    fn a_word_to_stop_starts_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        let note = folder.path().join("note");
+        let stop = folder.path().join("stop");
+        std::fs::write(&stop, "").unwrap();
+        let pid = old_process(false);
+        let killer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(200));
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        });
+        assert!(restart_unless(pid, 50, 10, &note, &stop).success());
+        killer.join().unwrap();
+        assert!(!note.exists(), "nothing started");
+        assert!(!stop.exists(), "the word goes");
+        let said = std::fs::read_to_string(restarters_note(&note)).unwrap();
+        assert!(said.contains("nothing started"), "{said}");
+    }
+}

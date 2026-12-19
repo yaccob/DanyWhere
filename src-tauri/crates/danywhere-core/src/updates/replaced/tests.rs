@@ -1,0 +1,1217 @@
+//! The restart into a replaced package against a made-up disk and app,
+//! the real coordinator's board and the installer's gate.
+
+use super::*;
+use crate::transcription_coordinator::{DictationPhase, FlowStep, PhaseBoard};
+use crate::updates::install::{AppWork, DictationGate};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+const RUNNING: &str = "0.11.0";
+const NEW: &str = "0.12.0";
+
+#[derive(Default)]
+struct Seen {
+    told: Vec<Option<String>>,
+    notes: Vec<Option<RestartNote>>,
+    restarts: usize,
+    busy_asked: usize,
+    /// What the restart asked of the app, in order.
+    calls: Vec<&'static str>,
+    /// What the app's end came to, where the fake ended it.
+    ends: Vec<AppEnd>,
+}
+
+/// The app to end, and whether the person ends it.
+type QuitWhileStarting = (Arc<Replaced>, bool);
+
+#[derive(Clone)]
+struct Host {
+    busy: Arc<Mutex<Busy>>,
+    /// Busy from the second ask on: something began between the look and
+    /// the hold.
+    busy_after_first: Arc<Mutex<Option<Busy>>>,
+    seen: Arc<Mutex<Seen>>,
+    /// What runs from the moment the window was shut on: a key typed in
+    /// the last moment.
+    on_shut: Arc<Mutex<Option<Busy>>>,
+    /// The person quits while the starter starts.
+    /// The app ends while the starter starts: by the person's Quit
+    /// (`true`) or one the app hears of.
+    quit_while_starting: Arc<Mutex<Option<QuitWhileStarting>>>,
+}
+
+impl ReplacedHost for Host {
+    fn busy(&self) -> Busy {
+        let mut seen = self.seen.lock().unwrap();
+        seen.busy_asked += 1;
+        if seen.busy_asked > 1 {
+            if let Some(later) = *self.busy_after_first.lock().unwrap() {
+                return later;
+            }
+        }
+        *self.busy.lock().unwrap()
+    }
+    fn waiting(&self, version: Option<&str>) {
+        self.seen
+            .lock()
+            .unwrap()
+            .told
+            .push(version.map(str::to_owned));
+    }
+    fn keep_note(&self, note: Option<&RestartNote>) {
+        self.seen.lock().unwrap().notes.push(note.cloned());
+    }
+    fn shut_window(&self) -> bool {
+        self.seen.lock().unwrap().calls.push("shut_window");
+        if let Some(then) = self.on_shut.lock().unwrap().take() {
+            *self.busy.lock().unwrap() = then;
+        }
+        true
+    }
+    fn reopen_window(&self) {
+        self.seen.lock().unwrap().calls.push("reopen_window");
+    }
+    fn forget_stop(&self) {
+        self.seen.lock().unwrap().calls.push("forget_stop");
+    }
+    fn start_restarter(&self) -> bool {
+        self.seen.lock().unwrap().calls.push("start_restarter");
+        let quit = self.quit_while_starting.lock().unwrap().take();
+        if let Some((replaced, by_person)) = quit {
+            let end = replaced.app_ends(by_person);
+            self.seen.lock().unwrap().ends.push(end);
+        }
+        true
+    }
+    fn stop_starter(&self) {
+        self.seen.lock().unwrap().calls.push("stop_starter");
+    }
+    fn exit(&self, restarter_started: bool) {
+        let mut seen = self.seen.lock().unwrap();
+        assert!(restarter_started);
+        seen.calls.push("exit");
+        seen.restarts += 1;
+    }
+}
+
+#[derive(Clone)]
+struct Disk(Arc<Mutex<OnDisk>>);
+
+impl PackageOnDisk for Disk {
+    fn look(&self) -> OnDisk {
+        self.0.lock().unwrap().clone()
+    }
+}
+
+struct World {
+    replaced: Replaced,
+    board: PhaseBoard,
+    work: AppWork,
+    jobs: Arc<AtomicBool>,
+    disk: Disk,
+    host: Host,
+    t0: Instant,
+}
+
+fn world_with(note: Option<RestartNote>) -> World {
+    let board = PhaseBoard::default();
+    let work = AppWork::default();
+    let jobs = Arc::new(AtomicBool::new(false));
+    let jobs_seen = jobs.clone();
+    let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(RUNNING))));
+    let host = Host {
+        busy: Arc::default(),
+        busy_after_first: Arc::default(),
+        seen: Arc::default(),
+        on_shut: Arc::default(),
+        quit_while_starting: Arc::default(),
+    };
+    let replaced = Replaced::new(
+        RUNNING,
+        note,
+        disk.clone(),
+        DictationGate::new(board.clone(), work.clone(), move || {
+            jobs_seen.load(Ordering::SeqCst)
+        }),
+        host.clone(),
+    );
+    World {
+        replaced,
+        board,
+        work,
+        jobs,
+        disk,
+        host,
+        t0: Instant::now(),
+    }
+}
+
+fn world() -> World {
+    world_with(None)
+}
+
+impl World {
+    fn on_disk(&self, on_disk: OnDisk) {
+        *self.disk.0.lock().unwrap() = on_disk;
+    }
+    fn at(&self, seconds: u64) -> Step {
+        self.replaced.look(self.t0 + Duration::from_secs(seconds))
+    }
+    fn busy(&self, busy: Busy) {
+        self.host.seen.lock().unwrap().busy_asked = 0;
+        *self.host.busy.lock().unwrap() = busy;
+    }
+    fn restarts(&self) -> usize {
+        self.host.seen.lock().unwrap().restarts
+    }
+    fn told(&self) -> Vec<Option<String>> {
+        self.host.seen.lock().unwrap().told.clone()
+    }
+    fn notes(&self) -> Vec<Option<RestartNote>> {
+        self.host.seen.lock().unwrap().notes.clone()
+    }
+    /// The new version lies there from second 0 on and settled by 20.
+    fn replaced_and_settled(&self) {
+        self.on_disk(OnDisk::whole(NEW));
+        assert_eq!(self.at(0), Step::Settling(NEW.into()));
+    }
+}
+
+fn note(from: &str, to: &str) -> RestartNote {
+    RestartNote {
+        from: from.into(),
+        to: to.into(),
+    }
+}
+
+#[test]
+fn the_running_version_on_disk_restarts_nothing() {
+    let world = world();
+    for second in [0, 30, 60, 3600] {
+        assert_eq!(world.at(second), Step::Nothing);
+    }
+    // The same version written another way ("v0.11.0", spaces) is the same.
+    world.on_disk(OnDisk::whole(" v0.11.0"));
+    assert_eq!(world.at(4000), Step::Nothing);
+    assert_eq!(world.restarts(), 0);
+    assert!(world.told().is_empty());
+}
+
+#[test]
+fn another_whole_version_restarts_once_it_settled_and_nothing_runs() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(10), Step::Settling(NEW.into()));
+    assert_eq!(world.at(19), Step::Settling(NEW.into()));
+    assert_eq!(world.restarts(), 0, "not before it settled");
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    assert_eq!(world.restarts(), 1);
+    assert_eq!(world.notes(), vec![Some(note(RUNNING, NEW))]);
+    assert!(
+        world.board.starts_held(),
+        "a press from now on is told as an update's restart"
+    );
+    assert!(world.work.held());
+    // Never a second restart from a later look.
+    assert_eq!(world.at(60), Step::Restarts(NEW.into()));
+    assert_eq!(world.restarts(), 1);
+}
+
+#[test]
+fn an_older_version_on_disk_is_another_version_too() {
+    let world = world();
+    world.on_disk(OnDisk::whole("0.10.3"));
+    world.at(0);
+    assert_eq!(world.at(25), Step::Restarts("0.10.3".into()));
+}
+
+#[test]
+fn a_package_in_the_middle_of_its_replacement_is_waited_for() {
+    let world = world();
+    world.replaced_and_settled();
+    world.on_disk(OnDisk::NotWhole);
+    assert_eq!(world.at(10), Step::Nothing);
+    world.on_disk(OnDisk::whole(NEW));
+    assert_eq!(
+        world.at(15),
+        Step::Settling(NEW.into()),
+        "settling begins anew"
+    );
+    assert_eq!(world.at(30), Step::Settling(NEW.into()));
+    assert_eq!(world.restarts(), 0);
+    assert_eq!(world.at(35), Step::Restarts(NEW.into()));
+}
+
+#[test]
+fn a_package_missing_altogether_never_restarts() {
+    let world = world();
+    world.on_disk(OnDisk::NotWhole);
+    for second in [0, 30, 60, 600] {
+        assert_eq!(world.at(second), Step::Nothing);
+    }
+    assert_eq!(world.restarts(), 0);
+}
+
+#[test]
+fn a_version_that_changes_while_it_settles_settles_anew() {
+    let world = world();
+    world.replaced_and_settled();
+    world.on_disk(OnDisk::whole("0.13.0"));
+    assert_eq!(world.at(15), Step::Settling("0.13.0".into()));
+    assert_eq!(world.at(30), Step::Settling("0.13.0".into()));
+    assert_eq!(world.at(35), Step::Restarts("0.13.0".into()));
+    assert_eq!(world.notes(), vec![Some(note(RUNNING, "0.13.0"))]);
+}
+
+/// Each of the phases of a dictation that a restart would cut off: a
+/// hold shortcut's press before its hold time (secret), a shown recording,
+/// the start, each step of the processing, the insertion.
+#[test]
+fn a_dictation_from_its_first_press_to_its_last_key_is_waited_for() {
+    let phases = [
+        DictationPhase::Starting,
+        DictationPhase::Recording {
+            locked: false,
+            shown: false,
+        },
+        DictationPhase::Recording {
+            locked: true,
+            shown: true,
+        },
+        DictationPhase::Processing {
+            step: FlowStep::Transcribing,
+            cancelled: false,
+        },
+        DictationPhase::Processing {
+            step: FlowStep::PostProcessing,
+            cancelled: false,
+        },
+        DictationPhase::Processing {
+            step: FlowStep::Transcribing,
+            cancelled: true,
+        },
+        DictationPhase::Inserting,
+    ];
+    for phase in phases {
+        let world = world();
+        world.replaced_and_settled();
+        world.board.publish(phase);
+        match world.at(25) {
+            Step::Waits { version, busy } => {
+                assert_eq!(version, NEW);
+                assert!(busy.dictation, "{phase:?}");
+            }
+            other => panic!("{phase:?}: {other:?}"),
+        }
+        assert_eq!(world.restarts(), 0, "{phase:?}");
+        assert!(
+            !world.board.starts_held(),
+            "{phase:?}: the dictation goes on"
+        );
+        world.board.publish(DictationPhase::Idle);
+        assert_eq!(world.at(30), Step::Restarts(NEW.into()), "{phase:?}");
+    }
+}
+
+#[test]
+fn history_jobs_and_work_beside_dictations_are_waited_for() {
+    let world = world();
+    world.replaced_and_settled();
+    world.jobs.store(true, Ordering::SeqCst);
+    assert!(matches!(world.at(25), Step::Waits { .. }));
+    world.jobs.store(false, Ordering::SeqCst);
+    let guard = world.work.begin().expect("work begins");
+    assert!(matches!(world.at(30), Step::Waits { .. }));
+    drop(guard);
+    assert_eq!(world.at(35), Step::Restarts(NEW.into()));
+}
+
+#[test]
+fn whatever_waits_beside_a_dictation_is_waited_for_each_alone() {
+    let blockers = [
+        Busy {
+            context_keys: true,
+            ..Busy::default()
+        },
+        Busy {
+            typed_keys: true,
+            ..Busy::default()
+        },
+        Busy {
+            clipboard: true,
+            ..Busy::default()
+        },
+        Busy {
+            window: true,
+            ..Busy::default()
+        },
+        Busy {
+            download: true,
+            ..Busy::default()
+        },
+        Busy {
+            copy: true,
+            ..Busy::default()
+        },
+        Busy {
+            notice: true,
+            ..Busy::default()
+        },
+        Busy {
+            update: true,
+            ..Busy::default()
+        },
+    ];
+    for blocker in blockers {
+        let world = world();
+        world.replaced_and_settled();
+        world.busy(blocker);
+        for second in [20, 25, 300] {
+            assert_eq!(
+                world.at(second),
+                Step::Waits {
+                    version: NEW.into(),
+                    busy: blocker
+                },
+                "{blocker:?}"
+            );
+        }
+        assert_eq!(world.restarts(), 0, "{blocker:?}");
+        assert_eq!(
+            world.told(),
+            vec![Some(NEW.to_string())],
+            "{blocker:?}: told once"
+        );
+        assert!(!world.board.starts_held(), "{blocker:?}");
+        assert!(!world.work.held(), "{blocker:?}");
+        world.busy(Busy::default());
+        assert_eq!(world.at(305), Step::Restarts(NEW.into()), "{blocker:?}");
+    }
+}
+
+#[test]
+fn something_begun_between_the_look_and_the_hold_lets_the_starts_go_again() {
+    let world = world();
+    world.replaced_and_settled();
+    *world.host.busy_after_first.lock().unwrap() = Some(Busy {
+        context_keys: true,
+        ..Busy::default()
+    });
+    assert!(matches!(world.at(25), Step::Waits { .. }));
+    assert_eq!(world.restarts(), 0);
+    assert!(!world.board.starts_held(), "a dictation may start again");
+    assert!(!world.work.held());
+}
+
+/// A gate whose start came in the very moment of the hold: the dictation
+/// wins.
+struct StartInTheMoment;
+
+impl StartsGate for StartInTheMoment {
+    fn idle(&self) -> bool {
+        true
+    }
+    fn hold_if_idle(&self) -> bool {
+        false
+    }
+    fn hold(&self) {}
+    fn release(&self) {}
+}
+
+#[test]
+fn a_dictation_that_begins_in_the_moment_of_the_restart_wins() {
+    let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(NEW))));
+    let host = Host {
+        busy: Arc::default(),
+        busy_after_first: Arc::default(),
+        seen: Arc::default(),
+        on_shut: Arc::default(),
+        quit_while_starting: Arc::default(),
+    };
+    let replaced = Replaced::new(RUNNING, None, disk, StartInTheMoment, host.clone());
+    let t0 = Instant::now();
+    replaced.look(t0);
+    match replaced.look(t0 + SETTLED_AFTER) {
+        Step::Waits { busy, .. } => assert!(busy.dictation),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(host.seen.lock().unwrap().restarts, 0);
+}
+
+#[test]
+fn a_package_put_back_to_the_running_version_ends_the_wait() {
+    let world = world();
+    world.replaced_and_settled();
+    world.busy(Busy {
+        window: true,
+        ..Busy::default()
+    });
+    assert!(matches!(world.at(25), Step::Waits { .. }));
+    world.on_disk(OnDisk::whole(RUNNING));
+    assert_eq!(world.at(30), Step::Nothing);
+    assert_eq!(world.told(), vec![Some(NEW.to_string()), None]);
+    world.busy(Busy::default());
+    assert_eq!(world.at(60), Step::Nothing);
+    assert_eq!(world.restarts(), 0);
+}
+
+#[test]
+fn a_restart_that_brought_the_same_version_back_is_never_tried_again_for_it() {
+    let world = world_with(Some(note(RUNNING, NEW)));
+    world.on_disk(OnDisk::whole(NEW));
+    for second in [0, 25, 60, 3600] {
+        assert_eq!(world.at(second), Step::Refused(NEW.into()));
+    }
+    assert_eq!(world.restarts(), 0, "no loop");
+    assert!(
+        world.notes().is_empty(),
+        "the note stays for a start after this one"
+    );
+    // A still newer version is another matter.
+    world.on_disk(OnDisk::whole("0.13.0"));
+    world.at(4000);
+    assert_eq!(world.at(4020), Step::Restarts("0.13.0".into()));
+}
+
+#[test]
+fn a_restart_that_brought_the_new_version_lets_its_note_go() {
+    let world_after = {
+        let board = PhaseBoard::default();
+        let host = Host {
+            busy: Arc::default(),
+            busy_after_first: Arc::default(),
+            seen: Arc::default(),
+            on_shut: Arc::default(),
+            quit_while_starting: Arc::default(),
+        };
+        let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(NEW))));
+        let replaced = Replaced::new(
+            NEW,
+            Some(note(RUNNING, NEW)),
+            disk,
+            DictationGate::new(board, AppWork::default(), || false),
+            host.clone(),
+        );
+        (replaced, host)
+    };
+    let (replaced, host) = world_after;
+    assert_eq!(host.seen.lock().unwrap().notes, vec![None]);
+    assert_eq!(replaced.look(Instant::now()), Step::Nothing);
+}
+
+#[test]
+fn the_version_on_disk_is_what_a_whole_package_names() {
+    let world = world();
+    assert_eq!(world.replaced.version_on_disk(), Some(RUNNING.into()));
+    world.on_disk(OnDisk::whole(NEW));
+    assert_eq!(world.replaced.version_on_disk(), Some(NEW.into()));
+    world.on_disk(OnDisk::NotWhole);
+    assert_eq!(world.replaced.version_on_disk(), None);
+    // What the last look found, without a look of its own.
+    assert_eq!(world.replaced.last_seen_on_disk(), None, "no look yet");
+    world.on_disk(OnDisk::whole(NEW));
+    world.at(0);
+    world.on_disk(OnDisk::whole("0.13.0"));
+    assert_eq!(world.replaced.last_seen_on_disk(), Some(NEW.into()));
+    world.on_disk(OnDisk::NotWhole);
+    world.at(5);
+    assert_eq!(world.replaced.last_seen_on_disk(), None);
+}
+
+#[test]
+fn only_a_macos_bundle_and_a_linux_package_look_and_never_a_development_build() {
+    use CopyKind::*;
+    for (kind, release, dev, tried) in [
+        (MacBundle, true, false, true),
+        (LinuxPackage, true, false, true),
+        (AppImage, false, false, false),
+        (Windows, false, false, false),
+        (Other, false, false, false),
+    ] {
+        assert_eq!(watched(kind, false, false), release, "{kind:?} release");
+        assert_eq!(watched(kind, true, false), dev, "{kind:?} development");
+        assert_eq!(watched(kind, true, true), tried, "{kind:?} tried out");
+    }
+}
+
+#[test]
+fn the_next_look_comes_sooner_while_something_waits() {
+    assert_eq!(Step::Nothing.next_look(), LOOK_EVERY);
+    assert_eq!(
+        Step::Waits {
+            version: NEW.into(),
+            busy: Busy::default()
+        }
+        .next_look(),
+        LOOK_WHILE_WAITING
+    );
+    assert!(Step::Settling(NEW.into()).next_look() <= SETTLED_AFTER);
+}
+
+#[test]
+fn an_update_already_on_disk_is_offered_no_more() {
+    use crate::updates::notice::{offer, Moment, UpdateNotice};
+    let moment = Moment {
+        phase: DictationPhase::Idle,
+        idle_since: None,
+        now: 1_797_498_000_000,
+    };
+    let notice = UpdateNotice::default();
+    let installed = installed_now(RUNNING, Some(NEW));
+    assert_eq!(installed, NEW);
+    assert_eq!(offer(&notice, &installed, NEW, moment), None);
+    // A still newer one is offered.
+    assert!(offer(&notice, &installed, "0.13.0", moment).is_some());
+    // An older or unreadable package on disk changes nothing.
+    assert_eq!(installed_now(RUNNING, Some("0.10.0")), RUNNING);
+    assert_eq!(installed_now(RUNNING, None), RUNNING);
+    assert_eq!(installed_now(RUNNING, Some("not a version")), RUNNING);
+    assert!(offer(&notice, &installed_now(RUNNING, None), NEW, moment).is_some());
+}
+
+// Round 2.
+
+/// The Finder copies a bundle out of a disk image for longer than
+/// `SETTLED_AFTER`: its Info.plist names the new version from the
+/// beginning while the program and the helpers still grow. A version that
+/// stays the same while its files change hasn't settled.
+#[test]
+fn a_package_whose_files_still_change_under_the_same_version_settles_anew() {
+    let world = world();
+    let files = |files| OnDisk::Whole {
+        version: NEW.into(),
+        files,
+    };
+    world.on_disk(files(1));
+    assert_eq!(world.at(0), Step::Settling(NEW.into()));
+    world.on_disk(files(2));
+    assert_eq!(world.at(15), Step::Settling(NEW.into()));
+    world.on_disk(files(3));
+    assert_eq!(
+        world.at(30),
+        Step::Settling(NEW.into()),
+        "its files changed at 15 s and 30 s"
+    );
+    assert_eq!(world.at(45), Step::Settling(NEW.into()));
+    assert_eq!(world.restarts(), 0, "never into a half-copied package");
+    assert_eq!(world.at(50), Step::Restarts(NEW.into()), "20 s unchanged");
+}
+
+/// A disk that answers only once the test lets it, as `--version` of a
+/// new program may take seconds.
+#[derive(Clone)]
+struct SlowDisk {
+    answer: Arc<Mutex<OnDisk>>,
+    asked: Arc<std::sync::Barrier>,
+    go_on: Arc<std::sync::Barrier>,
+}
+
+impl PackageOnDisk for SlowDisk {
+    fn look(&self) -> OnDisk {
+        self.asked.wait();
+        self.go_on.wait();
+        self.answer.lock().unwrap().clone()
+    }
+}
+
+/// What the main thread asks (`get_update_offer` through
+/// `last_seen_on_disk`) never waits for a look under way: the look asks
+/// the disk, and the app's window on the main thread, without a lock the
+/// main thread takes.
+#[test]
+fn what_the_last_look_found_is_read_while_a_look_waits_for_the_disk() {
+    let disk = SlowDisk {
+        answer: Arc::new(Mutex::new(OnDisk::whole(NEW))),
+        asked: Arc::new(std::sync::Barrier::new(2)),
+        go_on: Arc::new(std::sync::Barrier::new(2)),
+    };
+    let host = Host {
+        busy: Arc::default(),
+        busy_after_first: Arc::default(),
+        seen: Arc::default(),
+        on_shut: Arc::default(),
+        quit_while_starting: Arc::default(),
+    };
+    let replaced = Arc::new(Replaced::new(
+        RUNNING,
+        None,
+        disk.clone(),
+        DictationGate::new(PhaseBoard::default(), AppWork::default(), || false),
+        host,
+    ));
+    let looking = {
+        let replaced = replaced.clone();
+        std::thread::spawn(move || replaced.look(Instant::now()))
+    };
+    disk.asked.wait();
+    // The look waits for the disk now.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let reader = {
+        let replaced = replaced.clone();
+        std::thread::spawn(move || {
+            let _ = sender.send(replaced.last_seen_on_disk());
+        })
+    };
+    let read = receiver.recv_timeout(Duration::from_secs(2));
+    disk.go_on.wait();
+    looking.join().unwrap();
+    reader.join().unwrap();
+    assert_eq!(
+        read,
+        Ok(None),
+        "read at once, while the look waited: nothing seen yet"
+    );
+    assert_eq!(replaced.last_seen_on_disk(), Some(NEW.into()));
+}
+
+/// A host whose `busy` reads what the last look found, as the window's
+/// command on the main thread does while the look asks the window.
+struct ReadsWhileAsked {
+    replaced: Arc<std::sync::OnceLock<Arc<Replaced>>>,
+    read: Arc<Mutex<Vec<Option<String>>>>,
+}
+
+impl ReplacedHost for ReadsWhileAsked {
+    fn busy(&self) -> Busy {
+        let replaced = self.replaced.get().unwrap().clone();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(replaced.last_seen_on_disk());
+        });
+        let read = receiver
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the main thread would wait for ever");
+        self.read.lock().unwrap().push(read);
+        Busy {
+            window: true,
+            ..Busy::default()
+        }
+    }
+    fn waiting(&self, _version: Option<&str>) {}
+    fn keep_note(&self, _note: Option<&RestartNote>) {}
+    fn shut_window(&self) -> bool {
+        false
+    }
+    fn reopen_window(&self) {}
+    fn forget_stop(&self) {}
+    fn start_restarter(&self) -> bool {
+        true
+    }
+    fn stop_starter(&self) {}
+    fn exit(&self, _started: bool) {}
+}
+
+#[test]
+fn what_the_last_look_found_is_read_while_a_look_asks_the_app() {
+    let cell = Arc::new(std::sync::OnceLock::new());
+    let read = Arc::new(Mutex::new(Vec::new()));
+    let replaced = Arc::new(Replaced::new(
+        RUNNING,
+        None,
+        Disk(Arc::new(Mutex::new(OnDisk::whole(NEW)))),
+        DictationGate::new(PhaseBoard::default(), AppWork::default(), || false),
+        ReadsWhileAsked {
+            replaced: cell.clone(),
+            read: read.clone(),
+        },
+    ));
+    cell.set(replaced.clone()).ok().unwrap();
+    let t0 = Instant::now();
+    replaced.look(t0);
+    let looked = {
+        let replaced = replaced.clone();
+        std::thread::spawn(move || replaced.look(t0 + SETTLED_AFTER))
+    };
+    let step = looked.join().expect("the look ends");
+    assert!(matches!(step, Step::Waits { .. }), "{step:?}");
+    assert_eq!(*read.lock().unwrap(), vec![Some(NEW.to_string())]);
+}
+
+/// The person quits (`UpdateInstaller::at_quit` holds starts off) in the
+/// moment between the restart's hold and its second look at what runs,
+/// which sees the update at work and lets go: of its own hold only, so no
+/// dictation can begin that the Quit's install would cut off.
+#[test]
+fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
+    let board = PhaseBoard::default();
+    let work = AppWork::default();
+    let replaced_gate = DictationGate::new(board.clone(), work.clone(), || false)
+        .held_as(crate::transcription_coordinator::StartsHolder::Replaced);
+    let host = Host {
+        busy: Arc::default(),
+        busy_after_first: Arc::default(),
+        seen: Arc::default(),
+        on_shut: Arc::default(),
+        quit_while_starting: Arc::default(),
+    };
+    struct QuitsInBetween {
+        host: Host,
+        quit: DictationGate<fn() -> bool>,
+    }
+    impl ReplacedHost for QuitsInBetween {
+        fn busy(&self) -> Busy {
+            let busy = self.host.busy();
+            if self.host.seen.lock().unwrap().busy_asked == 2 {
+                self.quit.hold();
+                return Busy {
+                    update: true,
+                    ..busy
+                };
+            }
+            busy
+        }
+        fn waiting(&self, version: Option<&str>) {
+            self.host.waiting(version)
+        }
+        fn keep_note(&self, note: Option<&RestartNote>) {
+            self.host.keep_note(note)
+        }
+        fn shut_window(&self) -> bool {
+            self.host.shut_window()
+        }
+        fn reopen_window(&self) {
+            self.host.reopen_window()
+        }
+        fn forget_stop(&self) {
+            self.host.forget_stop()
+        }
+        fn start_restarter(&self) -> bool {
+            self.host.start_restarter()
+        }
+        fn stop_starter(&self) {
+            self.host.stop_starter()
+        }
+        fn exit(&self, started: bool) {
+            self.host.exit(started)
+        }
+    }
+    let replaced = Replaced::new(
+        RUNNING,
+        None,
+        Disk(Arc::new(Mutex::new(OnDisk::whole(NEW)))),
+        replaced_gate,
+        QuitsInBetween {
+            host: host.clone(),
+            quit: DictationGate::new(board.clone(), work.clone(), (|| false) as fn() -> bool),
+        },
+    );
+    let t0 = Instant::now();
+    replaced.look(t0);
+    assert!(matches!(
+        replaced.look(t0 + SETTLED_AFTER),
+        Step::Waits {
+            busy: Busy { update: true, .. },
+            ..
+        }
+    ));
+    assert_eq!(host.seen.lock().unwrap().restarts, 0);
+    assert!(board.starts_held(), "the Quit's hold stays");
+    assert!(work.held(), "the Quit's hold of new work stays");
+    assert!(work.begin().is_none());
+}
+
+/// The real race against the coordinator's board: a start published
+/// between the look at what runs and the hold wins; the restart waits for
+/// it and holds nothing.
+#[test]
+fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
+    let board = PhaseBoard::default();
+    let work = AppWork::default();
+    struct StartsInBetween {
+        host: Host,
+        board: PhaseBoard,
+    }
+    impl ReplacedHost for StartsInBetween {
+        fn busy(&self) -> Busy {
+            let busy = self.host.busy();
+            // After the first look at what runs, before the hold.
+            if self.host.seen.lock().unwrap().busy_asked == 1 {
+                self.board.publish(DictationPhase::Starting);
+            }
+            busy
+        }
+        fn waiting(&self, version: Option<&str>) {
+            self.host.waiting(version)
+        }
+        fn keep_note(&self, note: Option<&RestartNote>) {
+            self.host.keep_note(note)
+        }
+        fn shut_window(&self) -> bool {
+            self.host.shut_window()
+        }
+        fn reopen_window(&self) {
+            self.host.reopen_window()
+        }
+        fn forget_stop(&self) {
+            self.host.forget_stop()
+        }
+        fn start_restarter(&self) -> bool {
+            self.host.start_restarter()
+        }
+        fn stop_starter(&self) {
+            self.host.stop_starter()
+        }
+        fn exit(&self, started: bool) {
+            self.host.exit(started)
+        }
+    }
+    let host = Host {
+        busy: Arc::default(),
+        busy_after_first: Arc::default(),
+        seen: Arc::default(),
+        on_shut: Arc::default(),
+        quit_while_starting: Arc::default(),
+    };
+    let replaced = Replaced::new(
+        RUNNING,
+        None,
+        Disk(Arc::new(Mutex::new(OnDisk::whole(NEW)))),
+        DictationGate::new(board.clone(), work.clone(), || false)
+            .held_as(crate::transcription_coordinator::StartsHolder::Replaced),
+        StartsInBetween {
+            host: host.clone(),
+            board: board.clone(),
+        },
+    );
+    let t0 = Instant::now();
+    replaced.look(t0);
+    match replaced.look(t0 + SETTLED_AFTER) {
+        Step::Waits { busy, .. } => assert!(busy.dictation),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(host.seen.lock().unwrap().restarts, 0, "the dictation wins");
+    assert!(!board.starts_held(), "its start went through");
+    assert!(!work.held());
+    // Once it is over, the restart comes and holds every start after it.
+    board.publish(DictationPhase::Idle);
+    host.seen.lock().unwrap().busy_asked = 5;
+    assert_eq!(
+        replaced.look(t0 + SETTLED_AFTER + LOOK_WHILE_WAITING),
+        Step::Restarts(NEW.into())
+    );
+    assert!(board.starts_held());
+}
+
+fn shown() -> WindowLook {
+    WindowLook {
+        shown: true,
+        minimized: false,
+    }
+}
+
+#[test]
+fn a_window_counts_as_in_use_only_while_somebody_works_in_it() {
+    let t0 = Instant::now();
+    let window = WindowUse::default();
+    assert!(
+        !window.in_use(shown(), t0),
+        "shown and never used: DanyWhere opened it, nobody worked in it"
+    );
+    window.used(t0);
+    assert!(window.in_use(shown(), t0), "a key or a click in it");
+    assert!(
+        !window.in_use(WindowLook::default(), t0),
+        "closed to the tray"
+    );
+    assert!(
+        !window.in_use(
+            WindowLook {
+                shown: true,
+                minimized: true
+            },
+            t0
+        ),
+        "minimized, where the system says so (not Linux on Wayland)"
+    );
+    let minute = Duration::from_secs(60);
+    assert!(
+        window.in_use(shown(), t0 + WINDOW_LEFT_AFTER - minute),
+        "left for a while: somebody may come back to what they typed"
+    );
+    assert!(
+        !window.in_use(shown(), t0 + WINDOW_LEFT_AFTER),
+        "left alone for ten minutes, focused or not"
+    );
+    window.used(t0 + WINDOW_LEFT_AFTER + minute);
+    assert!(window.in_use(shown(), t0 + 2 * WINDOW_LEFT_AFTER));
+    // A use told late, for an earlier moment, doesn't take a later back.
+    window.used(t0);
+    assert!(window.in_use(shown(), t0 + 2 * WINDOW_LEFT_AFTER));
+    assert!(WINDOW_USE_TOLD_EVERY < WINDOW_LEFT_AFTER);
+}
+
+/// The notice that a new version waits and the one of a package for
+/// another processor (`package_fit`) each keep their place.
+#[test]
+fn the_waiting_notice_leaves_the_wrong_package_notice_alone() {
+    use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+    let app = crate::fake_app::FakeApp::default();
+    let codes = |app: &crate::fake_app::FakeApp| {
+        let mut codes: Vec<NoticeCode> = notices::active(&app.notices)
+            .into_iter()
+            .map(|notice| notice.code)
+            .collect();
+        codes.sort_by_key(|code| format!("{code:?}"));
+        codes
+    };
+    notices::raise(
+        &app,
+        Notice::new(NoticeCode::WrongPackage, NoticeSource::Package),
+    );
+    tell_waiting(&app, Some(NEW));
+    assert_eq!(
+        codes(&app),
+        vec![NoticeCode::PackageReplaced, NoticeCode::WrongPackage]
+    );
+    tell_waiting(&app, None);
+    assert_eq!(codes(&app), vec![NoticeCode::WrongPackage]);
+}
+
+/// Text typed in the settings window and not saved lives only in the
+/// window: a restart would take it. It holds the restart up however the
+/// window shows, closed to the tray, minimized or left for hours, until it
+/// is saved, cancelled or typed back.
+#[test]
+fn unsaved_input_holds_the_restart_however_the_window_shows() {
+    let t0 = Instant::now();
+    let window = WindowUse::default();
+    window.unsaved(true);
+    let looks = [
+        shown(),
+        WindowLook::default(),
+        WindowLook {
+            shown: true,
+            minimized: true,
+        },
+    ];
+    for look in looks {
+        for later in [Duration::ZERO, WINDOW_LEFT_AFTER, 10 * WINDOW_LEFT_AFTER] {
+            assert!(window.in_use(look, t0 + later), "{look:?} after {later:?}");
+        }
+    }
+    window.unsaved(false);
+    for look in looks {
+        assert!(!window.in_use(look, t0), "{look:?}: saved");
+    }
+}
+
+/// The person quits (the tray's Quit, ⌘Q, a signal): from then on no look
+/// restarts, so DanyWhere doesn't come back hidden after a Quit, also
+/// where a Quit installs nothing and the update installer is idle.
+#[test]
+fn the_apps_end_is_never_a_restart() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(
+        world.replaced.app_ends(false),
+        AppEnd::NoRestart,
+        "no restart had begun"
+    );
+    for second in [20, 25, 300] {
+        assert_eq!(world.at(second), Step::Nothing);
+    }
+    assert_eq!(world.restarts(), 0);
+    assert!(world.notes().is_empty(), "no note against a second restart");
+}
+
+/// Once the restart ends the app itself, the end the app hears is its
+/// own; the person's Quit after the restart began (the tray's, while the
+/// app's end still runs) tells its starter to start nothing.
+#[test]
+fn a_quit_after_the_restart_began_stops_its_starter() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    assert_eq!(world.restarts(), 1);
+    assert_eq!(
+        world.replaced.app_ends(false),
+        AppEnd::Restarts,
+        "its own end"
+    );
+    assert_eq!(
+        world.replaced.app_ends(true),
+        AppEnd::StopStarter,
+        "the person's Quit"
+    );
+}
+
+/// A Quit (⌘Q, a signal, the tray's) in the moment the starter starts,
+/// before the restart ends the app: the starter is told to start nothing,
+/// and the restart doesn't end the app itself; the Quit does.
+#[test]
+fn a_quit_while_the_starter_starts_stops_it() {
+    for by_person in [false, true] {
+        let world = world();
+        let host = world.host.clone();
+        let replaced = Arc::new(world.replaced);
+        *host.quit_while_starting.lock().unwrap() = Some((replaced.clone(), by_person));
+        *world.disk.0.lock().unwrap() = OnDisk::whole(NEW);
+        replaced.look(world.t0);
+        assert_eq!(
+            replaced.look(world.t0 + SETTLED_AFTER),
+            Step::Restarts(NEW.into())
+        );
+        let seen = host.seen.lock().unwrap();
+        assert_eq!(seen.ends, vec![AppEnd::StopStarter]);
+        assert_eq!(seen.restarts, 0, "the restart doesn't end the app itself");
+        assert!(!seen.calls.contains(&"exit"), "{:?}", seen.calls);
+    }
+}
+
+/// From the moment the restart is decided the settings window takes no
+/// more input: it is taken off the screen first, and what runs is looked
+/// at once more after, before the starter starts.
+#[test]
+fn the_window_is_shut_before_the_restart_and_looked_at_once_more() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    let seen = world.host.seen.lock().unwrap();
+    assert_eq!(
+        seen.calls,
+        vec!["shut_window", "forget_stop", "start_restarter", "exit"]
+    );
+    assert_eq!(seen.busy_asked, 3, "once more after the window was shut");
+}
+
+/// A key typed into the window in the last moment, told while the window
+/// is being shut: the restart doesn't come, the window comes back and
+/// dictations may start again.
+#[test]
+fn text_typed_in_the_last_moment_keeps_the_restart_off_and_the_window_back() {
+    let world = world();
+    world.replaced_and_settled();
+    let typed = Busy {
+        window: true,
+        ..Busy::default()
+    };
+    *world.host.on_shut.lock().unwrap() = Some(typed);
+    assert_eq!(
+        world.at(20),
+        Step::Waits {
+            version: NEW.into(),
+            busy: typed
+        }
+    );
+    assert_eq!(world.restarts(), 0);
+    assert_eq!(
+        world.host.seen.lock().unwrap().calls,
+        vec!["shut_window", "reopen_window"]
+    );
+    assert!(!world.board.starts_held());
+    assert!(!world.work.held());
+    assert!(world.notes().is_empty());
+}
+
+/// A restart that doesn't end the app (its end hung, the starter never
+/// came) is given up after `RESTART_GIVEN_UP_AFTER`: dictations start
+/// again, its starter is told to start nothing, its note goes, and the
+/// restart is tried again once the package settled anew.
+#[test]
+fn a_restart_that_never_ends_the_app_is_given_up_and_tried_again() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    let given_up = 20 + RESTART_GIVEN_UP_AFTER.as_secs();
+    assert_eq!(world.at(given_up - 1), Step::Restarts(NEW.into()));
+    assert!(world.board.starts_held(), "held while it may still come");
+    assert_eq!(world.at(given_up), Step::Settling(NEW.into()));
+    assert!(!world.board.starts_held(), "dictations start again");
+    assert!(!world.work.held());
+    assert_eq!(
+        world.notes(),
+        vec![Some(note(RUNNING, NEW)), None],
+        "no note that would refuse this version after a start by hand"
+    );
+    assert!(world
+        .host
+        .seen
+        .lock()
+        .unwrap()
+        .calls
+        .contains(&"stop_starter"));
+    assert_eq!(world.restarts(), 1);
+    assert_eq!(
+        world.at(given_up + SETTLED_AFTER.as_secs()),
+        Step::Restarts(NEW.into())
+    );
+    assert_eq!(world.restarts(), 2, "tried again");
+}
+
+/// A restart under way while the app ends isn't given up: the end comes.
+#[test]
+fn a_restart_while_the_app_ends_is_not_given_up() {
+    let world = world();
+    world.replaced_and_settled();
+    assert_eq!(world.at(20), Step::Restarts(NEW.into()));
+    world.replaced.app_ends(false);
+    assert_eq!(world.at(1000), Step::Restarts(NEW.into()));
+    assert!(world.board.starts_held());
+}
+
+/// The package taken away while its version waited: the waiting notice
+/// goes, and comes again once a package is back and waits.
+#[test]
+fn a_package_gone_from_disk_ends_the_waiting_notice() {
+    let world = world();
+    world.replaced_and_settled();
+    world.busy(Busy {
+        download: true,
+        ..Busy::default()
+    });
+    assert!(matches!(world.at(20), Step::Waits { .. }));
+    assert_eq!(world.told(), vec![Some(NEW.to_string())]);
+    world.on_disk(OnDisk::NotWhole);
+    assert_eq!(world.at(25), Step::Nothing);
+    assert_eq!(world.told(), vec![Some(NEW.to_string()), None]);
+    world.on_disk(OnDisk::NotWhole);
+    world.at(30);
+    assert_eq!(world.told().len(), 2, "told once");
+    world.on_disk(OnDisk::whole(NEW));
+    world.at(35);
+    assert!(matches!(world.at(55), Step::Waits { .. }));
+    assert_eq!(
+        world.told(),
+        vec![Some(NEW.to_string()), None, Some(NEW.to_string())]
+    );
+}
+
+/// The window's page loaded anew or the window gone: what was typed there
+/// went with it, and the restart isn't held up by it for ever.
+#[test]
+fn a_page_loaded_anew_or_a_window_gone_holds_nothing_typed() {
+    let window = WindowUse::default();
+    let t0 = Instant::now();
+    let hidden = WindowLook::default();
+    window.unsaved(true);
+    assert!(window.in_use(hidden, t0));
+    window.page_gone();
+    assert!(!window.in_use(hidden, t0));
+}
+
+/// A start hidden, as on the Mac with Homebrew (`--start-hidden`, launched
+/// as Accessory) where the page, finding Accessibility not granted, shows
+/// and focuses the window itself (`show_main_window_command`), and nobody
+/// touches it: the restart comes once the package settled, not ten minutes
+/// after the start.
+#[test]
+fn a_window_the_app_showed_itself_at_a_hidden_start_holds_nothing_up() {
+    let t0 = Instant::now();
+    let window = WindowUse::default();
+    // The page shows the window: tao tells its focus gained, and lost
+    // again where another application takes the front.
+    window.heard(WindowSignal::Focused, t0);
+    window.heard(WindowSignal::Focused, t0 + Duration::from_secs(1));
+    // The package is replaced 40 s later and settles 20 s after that.
+    assert!(
+        !window.in_use(shown(), t0 + Duration::from_secs(60)),
+        "shown and focused by DanyWhere, never used"
+    );
+    // The person's own opening, or a key in it, is a use.
+    window.heard(WindowSignal::OpenedByPerson, t0 + Duration::from_secs(61));
+    assert!(window.in_use(shown(), t0 + Duration::from_secs(62)));
+    let other = WindowUse::default();
+    other.heard(WindowSignal::Input, t0);
+    assert!(other.in_use(shown(), t0 + Duration::from_secs(1)));
+}

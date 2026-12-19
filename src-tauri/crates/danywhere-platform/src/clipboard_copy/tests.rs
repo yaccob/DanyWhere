@@ -409,3 +409,28 @@ fn a_copy_without_a_paste_is_written_at_once() {
 
 #[cfg(target_os = "linux")]
 mod x11;
+
+/// A copy asked for is work until it is over, waiting for a paste
+/// included: a restart for a package replaced on disk waits for it
+/// (`updates::replaced::Busy::copy`).
+#[test]
+fn a_copy_is_at_work_from_its_ask_until_it_is_over() {
+    let (fake, host) = host_holding(text("vorher"), true);
+    let (copies, heard) = copies_with(host.clone(), AT_MOST);
+    assert!(!copies.at_work(), "nothing asked");
+    let mut copied = None;
+    let mut while_waiting = false;
+    paste_with(&host, &fake, ms(20), || {
+        copied = Some(copy(&copies, "kopiert"));
+        waits(&heard);
+        while_waiting = copies.at_work();
+    });
+    assert!(while_waiting, "at work while it waits for the paste");
+    assert_eq!(done(&copied.unwrap()), Ok(Copied::Written));
+    let deadline = Instant::now() + AT_MOST;
+    while copies.at_work() && Instant::now() < deadline {
+        std::thread::sleep(ms(5));
+    }
+    assert!(!copies.at_work(), "over once written");
+    settled(&fake);
+}

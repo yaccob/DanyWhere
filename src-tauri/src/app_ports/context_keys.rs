@@ -125,7 +125,23 @@ impl ShortcutAction for ContextKeyAction {
 
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
         match app.try_state::<ContextKeys>() {
-            Some(keys) => keys.press(self.0),
+            Some(keys) => {
+                // DanyWhere starts again (an update, a package replaced on
+                // disk) or quits: the press would go down with it.
+                let board = app
+                    .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+                    .map(|coordinator| coordinator.phase_board());
+                let held = || board.as_ref().is_some_and(|board| board.starts_held());
+                if !keys.press_unless_held(self.0, held) {
+                    danywhere_core::notices::raise(
+                        &AppSide::of(app),
+                        danywhere_core::notices::Notice::new(
+                            danywhere_core::notices::NoticeCode::RestartingForUpdate,
+                            danywhere_core::notices::NoticeSource::Dictation,
+                        ),
+                    );
+                }
+            }
             None => log::warn!(
                 "Collected context: the shortcuts aren't started; {:?} not run",
                 self.0

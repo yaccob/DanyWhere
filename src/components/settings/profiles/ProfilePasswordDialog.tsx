@@ -147,6 +147,7 @@ export const ProfilePasswordDialog: React.FC<ProfilePasswordDialogProps> = ({
         <label className="flex flex-col gap-1 text-sm">
           <span>{t("settings.profileTransfer.password")}</span>
           <Input
+            data-not-a-draft
             id={passwordId}
             type="password"
             autoComplete="new-password"
@@ -159,6 +160,7 @@ export const ProfilePasswordDialog: React.FC<ProfilePasswordDialogProps> = ({
           <label className="flex flex-col gap-1 text-sm">
             <span>{t("settings.profileTransfer.confirmPassword")}</span>
             <Input
+              data-not-a-draft
               type="password"
               autoComplete="new-password"
               value={confirmation}

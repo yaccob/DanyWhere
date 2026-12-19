@@ -253,6 +253,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               {/* Search input */}
               <div className="p-2 border-b border-line-strong">
                 <input
+                  data-not-a-draft
                   ref={searchInputRef}
                   type="text"
                   value={searchQuery}

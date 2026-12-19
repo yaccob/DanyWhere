@@ -1,0 +1,192 @@
+import { describe, expect, test } from "bun:test";
+import { act, render } from "@testing-library/react";
+import { useState } from "react";
+import { callsOf } from "@/test/bindings-mock";
+import { useUnsavedInputNote } from "./useUnsavedInputNote";
+
+function Window({ children }: { children: React.ReactNode }) {
+  useUnsavedInputNote();
+  return <div>{children}</div>;
+}
+
+/** What the window told after the "nothing" of its load. */
+function told(): boolean[] {
+  return callsOf("noteUnsavedInput")
+    .slice(1)
+    .map((args) => args[0] as boolean);
+}
+
+function type(element: HTMLElement, value: string) {
+  act(() => {
+    element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    (element as HTMLInputElement).value = value;
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function leave(element: HTMLElement) {
+  act(() => {
+    element.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+}
+
+function byId(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`no #${id}`);
+  return element;
+}
+
+describe("useUnsavedInputNote", () => {
+  test("a window that loads tells that it holds nothing typed", () => {
+    render(
+      <Window>
+        <textarea id="draft" />
+      </Window>,
+    );
+    expect(callsOf("noteUnsavedInput")).toEqual([[false]]);
+  });
+
+  test("text typed into an editor that saves by a button holds until the editor goes", async () => {
+    function Editor() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Window>
+          {open && <textarea id="draft" defaultValue="old text" />}
+          <button id="save" onClick={() => setOpen(false)} />
+        </Window>
+      );
+    }
+    render(<Editor />);
+    expect(told()).toEqual([]);
+    type(byId("draft"), "old text, changed");
+    expect(told()).toEqual([true]);
+    leave(byId("draft"));
+    expect(told()).toEqual([true]);
+    // The page tells of a field taken off it once the change is done.
+    await act(async () => byId("save").click());
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("a field that saves as it is left holds only while it is being typed in", () => {
+    render(
+      <Window>
+        <input id="seconds" type="text" data-saves-on-blur defaultValue="5" />
+      </Window>,
+    );
+    type(byId("seconds"), "7");
+    expect(told()).toEqual([true]);
+    leave(byId("seconds"));
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("text typed back to what the field held holds nothing", () => {
+    render(
+      <Window>
+        <input id="name" type="text" defaultValue="Work" />
+      </Window>,
+    );
+    type(byId("name"), "Workx");
+    expect(told()).toEqual([true]);
+    act(() => {
+      (byId("name") as HTMLInputElement).value = "Work";
+      byId("name").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("a search box, a checkbox and a slider hold nothing", () => {
+    render(
+      <Window>
+        <input id="search" type="search" data-not-a-draft />
+        <input id="box" type="checkbox" />
+        <input id="range" type="range" />
+      </Window>,
+    );
+    type(byId("search"), "find me");
+    type(byId("box"), "on");
+    type(byId("range"), "3");
+    expect(told()).toEqual([]);
+  });
+
+  test("two drafts hold until the last of them goes", async () => {
+    function Two() {
+      const [shown, setShown] = useState(2);
+      return (
+        <Window>
+          <textarea id="one" />
+          {shown > 1 && <textarea id="two" />}
+          <button id="close" onClick={() => setShown(1)} />
+        </Window>
+      );
+    }
+    render(<Two />);
+    type(byId("one"), "a");
+    type(byId("two"), "b");
+    expect(told()).toEqual([true]);
+    await act(async () => byId("close").click());
+    expect(told()).toEqual([true]);
+    act(() => {
+      (byId("one") as HTMLTextAreaElement).value = "";
+      byId("one").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("a field the page empties after it saved what was typed holds nothing", async () => {
+    function Words() {
+      const [word, setWord] = useState("");
+      return (
+        <Window>
+          <input
+            id="word"
+            value={word}
+            onChange={(event) => setWord(event.target.value)}
+          />
+          <button id="add" onClick={() => setWord("")} />
+        </Window>
+      );
+    }
+    render(<Words />);
+    const field = byId("word") as HTMLInputElement;
+    act(() => {
+      field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      // As a key does: past React's tracker of the value.
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(field, "Kubernetes");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(told()).toEqual([true]);
+    await act(async () => byId("add").click());
+    expect(field.value).toBe("");
+    // At the next look at the latest.
+    await act(() => new Promise((done) => setTimeout(done, 600)));
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("a textarea the page empties without an event holds nothing at the next look", async () => {
+    render(
+      <Window>
+        <textarea id="note" />
+      </Window>,
+    );
+    type(byId("note"), "a draft");
+    expect(told()).toEqual([true]);
+    (byId("note") as HTMLTextAreaElement).value = "";
+    await act(() => new Promise((done) => setTimeout(done, 600)));
+    expect(told()).toEqual([true, false]);
+  });
+
+  test("text the person deleted with keys is a change that holds", async () => {
+    render(
+      <Window>
+        <textarea id="prompt" defaultValue="Fix the grammar." />
+      </Window>,
+    );
+    type(byId("prompt"), "");
+    expect(told()).toEqual([true]);
+    await act(() => new Promise((done) => setTimeout(done, 600)));
+    expect(told()).toEqual([true]);
+  });
+});

@@ -443,3 +443,28 @@ describe("the notice of the package for another processor", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// DanyWhere: another version put in DanyWhere's place while it ran
+// (`updates::replaced`), with the version as its detail.
+describe("the notice of a package replaced while DanyWhere runs", () => {
+  test("names the version and when DanyWhere starts again", async () => {
+    await showToast(notice("PackageReplaced", "replaced", "0.12.0"));
+    const text = visibleText();
+    expect(text).toContain("New Version Installed");
+    expect(text).toContain("DanyWhere 0.12.0 was installed");
+    expect(text).toContain(
+      "once nobody works in this window (closed, minimized or left for ten minutes)",
+    );
+    expect(text).toContain("nothing typed in it is unsaved");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await showToast(notice("PackageReplaced", "replaced", "0.12.0"));
+    const text = visibleText();
+    expect(text).toContain("Neue Version installiert");
+    expect(text).toContain("DanyWhere 0.12.0 wurde installiert");
+    expect(rawTextIn()).toEqual([]);
+  });
+});

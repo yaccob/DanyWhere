@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
     "wrongPackageTitle": "Verze pro jiný procesor",
+    "packageReplacedTitle": "Nainstalována nová verze",
+    "packageReplaced": "DanyWhere {{version}} bylo nainstalováno, zatímco DanyWhere dál běželo. Samo se restartuje do nové verze, jakmile v tomto okně nikdo nepracuje (zavřené, minimalizované nebo opuštěné deset minut), není v něm napsaný neuložený text a nepoběží žádné diktování ani stahování. DanyWhere můžete také sami ukončit a znovu otevřít.",
     "keyNotSentTitle": "Text vložen, klávesa neodeslána",
     "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami."
   },

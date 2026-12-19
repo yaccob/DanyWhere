@@ -524,6 +524,12 @@ impl OwnKeys {
         }
     }
 
+    /// Whether the notice of keys not sent waits for the overlay: a
+    /// restart now would never show it.
+    pub fn notice_owed(&self) -> bool {
+        self.ledger().owed
+    }
+
     /// The overlay was hidden, while a recording runs (`recording`) or
     /// not: whether the notice that waited for it shows there now. Once.
     pub fn overlay_free(&self, recording: bool) -> bool {

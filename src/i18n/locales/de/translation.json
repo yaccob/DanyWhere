@@ -2874,6 +2874,8 @@
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage.",
     "wrongPackageTitle": "Version für einen anderen Prozessor",
+    "packageReplacedTitle": "Neue Version installiert",
+    "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in diesem Fenster arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), darin nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
     "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",
     "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst."
   },

@@ -79,7 +79,8 @@ impl AnnounceHost for Host<'_> {
     }
 
     fn installed(&self) -> String {
-        self.app.package_info().version.to_string()
+        // A version Homebrew or apt put on disk meanwhile is no update.
+        crate::app_ports::package_replaced::installed_now(self.app)
     }
 
     fn window_in_front(&self) -> bool {
