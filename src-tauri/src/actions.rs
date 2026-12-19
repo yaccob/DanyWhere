@@ -45,7 +45,7 @@ pub fn current_recording_session(app: &AppHandle) -> u64 {
 
 /// DanyWhere: a new recording session begins (`dictation_start`); its
 /// number.
-pub(crate) fn begin_recording_session(app: &AppHandle) -> u64 {
+pub(crate) fn begin_recording_session<R: tauri::Runtime>(app: &AppHandle<R>) -> u64 {
     crate::app_ports::dictation_state(app)
         .sessions()
         .begin_for(&crate::app_surface::phase_board(app))

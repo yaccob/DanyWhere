@@ -735,7 +735,8 @@
         "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt itt: Programbeállítások › Kisegítő lehetőségek.",
         "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük.",
         "fnNotReported": "A billentyűzet nem jelzi az Fn-t a Windowsnak.",
-        "takenElsewhere": "Ezeket a billentyűket már egy másik program használja."
+        "takenElsewhere": "Ezeket a billentyűket már egy másik program használja.",
+        "cannotRegister": "Ezeket a billentyűket itt nem lehet regisztrálni."
       },
       "refName": "Indítóbillentyű {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Az utófeldolgozás nem hozott eredményt. Nem tudni, hogy a diktálást elküldték-e hozzá.",
         "notCertain": "Nem biztos, nem jött válasz: {{sent}}",
         "recordingUnknown": "Az alkalmazás a bejegyzés létrejötte előtt leállt. Nem tudni, hogy egy szerver megkapta-e a felvételt.",
+        "recordingServersUnreadable": "Nem ismert, mely szerverek kapták meg a felvételt: a bejegyzés ezen részét a DanyWhere újabb verziója írta.",
         "wordCheckTo": "Elküldve ide: {{provider}}, a szólisták neveinek ellenőrzésére: {{items}}",
         "wordCheckToUnknown": "Elküldve az utófeldolgozás szolgáltatójának, a szólisták neveinek ellenőrzésére: {{items}}",
         "wordCheckToServer": "Elküldve a(z) {{server}} szervernek, a szólisták neveinek ellenőrzésére: {{items}}",

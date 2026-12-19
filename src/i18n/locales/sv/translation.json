@@ -735,7 +735,8 @@
         "remedyLinux": "Eller välj ”Läs tangentbordet direkt” under ”Tangentbordsimplementering” i Programinställningar › Hjälpmedel.",
         "notYetHere": "Ännu inte upptagen i Windows och Linux: tills det har kontrollerats där att ett kort tryck skickas vidare till appen skulle en tangent utan Ctrl, Alt eller Win/Super gå förlorad för skrivandet. Lägg till en av dem.",
         "fnNotReported": "Tangentbordet rapporterar inte Fn till Windows.",
-        "takenElsewhere": "Ett annat program använder redan de här tangenterna."
+        "takenElsewhere": "Ett annat program använder redan de här tangenterna.",
+        "cannotRegister": "De här tangenterna kan inte registreras här."
       },
       "refName": "Startkortkommando {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Efterbearbetningen gav inget resultat. Om dikteringen skickades för den är inte känt.",
         "notCertain": "Inte säkert, inget svar kom: {{sent}}",
         "recordingUnknown": "Appen avslutades innan posten skapades. Om en server fick inspelningen är inte känt.",
+        "recordingServersUnreadable": "Det är inte känt vilka servrar som fick inspelningen: den här delen av posten skrevs av en nyare version av DanyWhere.",
         "wordCheckTo": "Skickat till {{provider}} för att kontrollera namnen i ordlistorna: {{items}}",
         "wordCheckToUnknown": "Skickat till leverantören av efterbearbetning för att kontrollera namnen i ordlistorna: {{items}}",
         "wordCheckToServer": "Skickat till servern {{server}} för att kontrollera namnen i ordlistorna: {{items}}",

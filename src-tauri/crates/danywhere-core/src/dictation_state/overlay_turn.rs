@@ -69,6 +69,17 @@ impl RecordingSessions {
         }
     }
 
+    /// `notice` couldn't take the overlay, which the last dictation still
+    /// has: it shows there once that is hidden ([`overlay_free`]), in place
+    /// of one waiting before.
+    ///
+    /// [`overlay_free`]: Self::overlay_free
+    pub fn owe(&self, notice: Notice) {
+        if notice.source == NoticeSource::Dictation {
+            *self.owed() = Some(notice);
+        }
+    }
+
     /// The overlay was hidden, while a recording runs (`recording`) or
     /// not: the older dictation's notice that waited for it, to show there
     /// now. Once.
@@ -184,6 +195,40 @@ mod tests {
                     .raise_for(session, Notice::new(code, NoticeSource::Dictation), app);
             }
         }
+    }
+
+    /// A start refused while the last dictation still has the overlay (its
+    /// text goes in): its notice is owed, shows once that overlay is hidden,
+    /// once, and a recording that runs then keeps the overlay.
+    #[test]
+    fn a_notice_owed_to_the_overlay_shows_when_the_last_dictation_hides_it() {
+        let app = FakeApp::new();
+        let session = app.start();
+        app.sessions.owe(Notice::new(
+            NoticeCode::NoModelSelected,
+            NoticeSource::Dictation,
+        ));
+        assert_eq!(app.look(), Look::Session(session), "not at once");
+        app.sessions.if_current(session, || app.hide());
+        assert_eq!(app.look(), Look::Notice(NoticeCode::NoModelSelected));
+        app.hide();
+        assert_eq!(app.look(), Look::Hidden, "once");
+
+        let session = app.start();
+        app.sessions.owe(Notice::new(
+            NoticeCode::NoModelSelected,
+            NoticeSource::Dictation,
+        ));
+        assert_eq!(app.sessions.overlay_free(true), None, "a recording runs");
+        app.sessions.if_current(session, || app.hide());
+        assert_eq!(app.look(), Look::Notice(NoticeCode::NoModelSelected));
+        // Only a dictation's notice is owed.
+        app.hide();
+        app.sessions.owe(Notice::new(
+            NoticeCode::UpdateAvailable,
+            NoticeSource::Update,
+        ));
+        assert_eq!(app.sessions.overlay_free(false), None);
     }
 
     #[test]

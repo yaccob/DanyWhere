@@ -735,7 +735,8 @@
         "remedyLinux": "Ali pa izberite »Neposredno branje tipkovnice« pod »Implementacija tipkovnice« v Nastavitve aplikacije › Dostopnost.",
         "notYetHere": "V sistemih Windows in Linux še ni zasedena: dokler tam ni preverjeno posredovanje kratkega pritiska aplikaciji, bi se tipka brez Ctrl, Alt ali Win/Super izgubila za pisanje. Dodajte eno od njih.",
         "fnNotReported": "Tipkovnica sistemu Windows ne sporoča tipke Fn.",
-        "takenElsewhere": "Te tipke že uporablja drug program."
+        "takenElsewhere": "Te tipke že uporablja drug program.",
+        "cannotRegister": "Teh tipk tukaj ni mogoče registrirati."
       },
       "refName": "Bližnjica za začetek {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Naknadna obdelava ni dala rezultata. Ni znano, ali je bil narek zanjo poslan.",
         "notCertain": "Ni gotovo, odgovor ni prišel: {{sent}}",
         "recordingUnknown": "Aplikacija se je končala, preden je nastal vnos. Ni znano, ali je strežnik prejel posnetek.",
+        "recordingServersUnreadable": "Ni znano, kateri strežniki so prejeli posnetek: ta del vnosa je zapisala novejša različica DanyWhere.",
         "wordCheckTo": "Poslano ponudniku {{provider}} za preverjanje imen s seznamov besed: {{items}}",
         "wordCheckToUnknown": "Poslano ponudniku naknadne obdelave za preverjanje imen s seznamov besed: {{items}}",
         "wordCheckToServer": "Poslano strežniku {{server}} za preverjanje imen s seznamov besed: {{items}}",

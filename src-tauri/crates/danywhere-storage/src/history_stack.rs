@@ -192,7 +192,10 @@ pub fn add_transcription_with_conn(
         Some(decision) => (decision.language, Some(decision.source)),
         None => (None, None),
     };
-    let transaction = conn.unchecked_transaction()?;
+    // DanyWhere: it reads before it writes; begun deferred, a writer
+    // elsewhere would refuse it at once instead of being waited for.
+    let transaction =
+        rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
     store_stack(
         &transaction,
         &entry,
@@ -355,6 +358,33 @@ mod tests {
             params![value, id],
         )
         .expect("set column");
+    }
+
+    /// Two connections to one file, one in the middle of writing: the other
+    /// waits its busy time for the lock instead of being refused at once,
+    /// since its transaction reads before it writes.
+    #[test]
+    fn transcribing_again_waits_for_a_connection_that_is_writing() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("history.db");
+        let mut first = Connection::open(&path).expect("open");
+        HistoryManager::apply_migrations(&mut first).expect("migrate");
+        let id = insert(&first, "raw", None);
+        first
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .expect("timeout");
+        let writer = Connection::open(&path).expect("second connection");
+        writer.execute_batch("BEGIN IMMEDIATE").expect("writing");
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            writer.execute_batch("COMMIT").expect("commit");
+        });
+
+        let e = add_transcription_with_conn(&first, id, new_transcription("raw again", None), 77)
+            .expect("waits for the writer, no 'database is locked'");
+
+        release.join().expect("writer ends");
+        assert_eq!(texts(&e.versions), vec!["raw", "raw again"]);
     }
 
     #[test]

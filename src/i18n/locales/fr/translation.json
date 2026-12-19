@@ -735,7 +735,8 @@
         "remedyLinux": "Ou choisissez « Lire le clavier directement » sous « Gestion du clavier » dans Paramètres de l'application › Accessibilité.",
         "notYetHere": "Pas encore pris sous Windows et Linux : tant que la transmission d'un appui bref à l'app n'y a pas été vérifiée, une touche sans Ctrl, Alt ou Win/Super serait perdue pour la saisie. Ajoutez-en une.",
         "fnNotReported": "Le clavier ne signale pas la touche Fn à Windows.",
-        "takenElsewhere": "Un autre programme utilise déjà ces touches."
+        "takenElsewhere": "Un autre programme utilise déjà ces touches.",
+        "cannotRegister": "Ces touches ne peuvent pas être enregistrées ici."
       },
       "refName": "Raccourci de début {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "Le post-traitement n'a donné aucun résultat. On ne sait pas si la dictée a été envoyée pour cela.",
         "notCertain": "Pas certain, aucune réponse n'est venue : {{sent}}",
         "recordingUnknown": "L'app s'est fermée avant que l'entrée ne soit créée. On ne sait pas si un serveur a reçu l'enregistrement.",
+        "recordingServersUnreadable": "On ne sait pas quels serveurs ont reçu l'enregistrement : une version plus récente de DanyWhere a écrit cette partie de l'entrée.",
         "wordCheckTo": "Envoyé à {{provider}} pour vérifier les noms des listes de mots : {{items}}",
         "wordCheckToUnknown": "Envoyé au fournisseur de post-traitement pour vérifier les noms des listes de mots : {{items}}",
         "wordCheckToServer": "Envoyé au serveur {{server}} pour vérifier les noms des listes de mots : {{items}}",

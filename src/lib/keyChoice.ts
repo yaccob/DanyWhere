@@ -20,6 +20,8 @@ export const keyChoiceText = (
       return t("settings.startKeys.notTaken.notYetHere");
     case "taken_elsewhere":
       return t("settings.startKeys.notTaken.takenElsewhere");
+    case "cannot_be_registered":
+      return t("settings.startKeys.notTaken.cannotRegister");
     case "needs_modifier_on_system_shortcuts":
       return [
         t("settings.startKeys.notTaken.systemShortcuts"),
@@ -41,6 +43,7 @@ const PROBLEMS: readonly KeyChoiceProblem[] = [
   "needs_modifier_on_system_shortcuts",
   "needs_modifier_here",
   "taken_elsewhere",
+  "cannot_be_registered",
 ];
 
 /** The problem a refusal of the backend names (`key-choice:<problem>`);

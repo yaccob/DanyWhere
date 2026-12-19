@@ -93,6 +93,7 @@ type Entry = Pick<
   | "window_context"
   | "post_process_requested"
   | "recording_servers"
+  | "recording_servers_unreadable"
 >;
 
 const entry = (id: number, fields: Partial<Entry> = {}): Entry => ({
@@ -991,6 +992,33 @@ check("an entry that keeps no server says what its steps say", () => {
     assert.equal(summary.wentOut, "no");
   }
 });
+
+check(
+  "kept servers this version can't read are unknown, never 'nothing'",
+  () => {
+    const summary = sentSummary(
+      entry(1871, {
+        versions: [heardWith(undefined)],
+        recording_servers: [],
+        recording_servers_unreadable: true,
+      }),
+      [],
+    );
+    assert.equal(summary.recordingServersUnreadable, true);
+    assert.equal(summary.wentOut, "unknown");
+    // What a step still says holds.
+    const said = sentSummary(
+      entry(1872, {
+        versions: [
+          heardWith({ name: "trooper-frankfurt", part: "ran", sent: true }),
+        ],
+        recording_servers_unreadable: true,
+      }),
+      [],
+    );
+    assert.equal(said.wentOut, "yes");
+  },
+);
 
 // ---- a post-processing a DanyWhere server had to do with ------------------------
 // DanyWhere (user, 2026-12-08, "63: a"): a post-processing's request that

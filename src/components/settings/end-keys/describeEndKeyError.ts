@@ -41,6 +41,7 @@ const ROW_CHOICE_CODES: Record<string, KeyChoiceProblem> = {
   "key-needs-modifier-here:": "needs_modifier_here",
   "key-fn-not-reported:": "fn_not_reported",
   "key-taken-elsewhere:": "taken_elsewhere",
+  "key-cannot-be-registered:": "cannot_be_registered",
 };
 
 const rowChoiceText = (

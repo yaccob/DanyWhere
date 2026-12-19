@@ -1133,6 +1133,7 @@ pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         selection: None,
         dictation: None,
         recording_servers: Vec::new(),
+        recording_servers_unreadable: false,
     }
 }
 

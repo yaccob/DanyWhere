@@ -735,7 +735,8 @@
         "remedyLinux": "O tria «Llegeix el teclat directament» a «Implementació del teclat», a Configuració de l'aplicació › Accessibilitat.",
         "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una.",
         "fnNotReported": "El teclat no comunica la tecla Fn a Windows.",
-        "takenElsewhere": "Un altre programa ja fa servir aquestes tecles."
+        "takenElsewhere": "Un altre programa ja fa servir aquestes tecles.",
+        "cannotRegister": "Aquestes tecles no es poden registrar aquí."
       },
       "refName": "Drecera d'inici {{shortcut}}",
       "errors": {
@@ -2142,6 +2143,7 @@
         "unknownWhetherSent": "El postprocessament no ha donat cap resultat. No se sap si s'hi va enviar el dictat.",
         "notCertain": "No és segur, no ha arribat cap resposta: {{sent}}",
         "recordingUnknown": "L'app es va tancar abans de crear l'entrada. No se sap si un servidor va rebre l'enregistrament.",
+        "recordingServersUnreadable": "No se sap quins servidors han rebut l'enregistrament: una versió més nova de DanyWhere va escriure aquesta part de l'entrada.",
         "wordCheckTo": "Enviat a {{provider}} per comprovar els noms de les llistes de paraules: {{items}}",
         "wordCheckToUnknown": "Enviat al proveïdor de postprocessament per comprovar els noms de les llistes de paraules: {{items}}",
         "wordCheckToServer": "Enviat al servidor {{server}} per comprovar els noms de les llistes de paraules: {{items}}",

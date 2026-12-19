@@ -140,8 +140,9 @@ export const useRowProblems = (kind: KeyKind) => {
     end: getSetting("end_keys") ?? [],
   };
   const implementation = getSetting("keyboard_implementation");
-  // DanyWhere: keys another program has, where the system says so: its
-  // shortcuts listen (Linux, macOS without Accessibility).
+  // DanyWhere: keys the system's shortcuts refuse, where they listen
+  // (Linux, macOS without Accessibility): another program has them, which
+  // only Linux says, or they can't be registered here.
   const ownList = kind === "start" || kind === "hold";
   const taken = useTakenElsewhere(
     kind === "start" ? "start_key" : "hold_key",
@@ -154,7 +155,10 @@ export const useRowProblems = (kind: KeyKind) => {
       ...(taken.has(entry.id)
         ? [
             {
-              code: `key-taken-elsewhere:${entry.id}`,
+              code:
+                taken.get(entry.id) === "cannot_be_registered"
+                  ? `key-cannot-be-registered:${entry.id}`
+                  : `key-taken-elsewhere:${entry.id}`,
               level: "warning" as const,
             },
           ]

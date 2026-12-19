@@ -9,10 +9,14 @@
 //!   registered (`key_combo::registration`): Windows and Linux, macOS
 //!   without Accessibility.
 //! - Keys another program has, where the system says so: the system's
-//!   shortcuts (Tauri's plugin) on Linux and on macOS without
-//!   Accessibility, which refuse to register them. Windows with its
-//!   keyboard hook, and macOS with Accessibility, hear the keys before any
-//!   other program, so there is nothing to ask.
+//!   shortcuts (Tauri's plugin) on Linux, whose X11 grab fails with
+//!   "already registered" then. macOS never says it (several programs may
+//!   register the same keys there), and Windows with its keyboard hook, and
+//!   macOS with Accessibility, hear the keys before any other program, so
+//!   there is nothing to ask.
+//! - Keys the system's shortcuts refuse for any other reason (a key X11
+//!   doesn't know, say): [`KeyChoiceProblem::CannotBeRegistered`], never
+//!   said to be another program's.
 //!
 //! Entries already stored keep their state in their rows
 //! (`src/lib/keyProblems.ts`): profiles move between computers.
@@ -38,6 +42,20 @@ pub enum KeyChoiceProblem {
     NeedsModifierHere,
     /// Another program has registered these keys.
     TakenElsewhere,
+    /// The system's shortcuts refuse these keys for a reason that isn't
+    /// another program's (a key the system doesn't know).
+    CannotBeRegistered,
+}
+
+/// What the system's shortcuts answer about one combination.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SystemAnswer {
+    /// It registers, or the system can't be asked.
+    Free,
+    /// The system says another program has it, and only that error says so.
+    Taken,
+    /// It refuses them for any other reason.
+    CannotRegister,
 }
 
 /// The port that asks the system whether another program has the keys.
@@ -45,6 +63,16 @@ pub trait KeysTaken {
     /// Whether registering `combination` as a system shortcut fails since
     /// another program has it.
     fn taken_elsewhere(&self, combination: &str) -> bool;
+
+    /// What the system answers about `combination`; a system that only
+    /// knows whether another program has it never refuses otherwise.
+    fn answer(&self, combination: &str) -> SystemAnswer {
+        if self.taken_elsewhere(combination) {
+            SystemAnswer::Taken
+        } else {
+            SystemAnswer::Free
+        }
+    }
 }
 
 /// DanyWhere: the system's answer for one combination, asked before the
@@ -53,7 +81,7 @@ pub trait KeysTaken {
 /// that lock. Any other combination counts as free.
 pub struct AskedBefore {
     combination: String,
-    taken: bool,
+    answer: SystemAnswer,
 }
 
 impl AskedBefore {
@@ -72,14 +100,26 @@ impl AskedBefore {
             == Ok(AskSystem::Yes);
         Self {
             combination: combination.to_string(),
-            taken: asks && system.taken_elsewhere(combination),
+            answer: if asks {
+                system.answer(combination)
+            } else {
+                SystemAnswer::Free
+            },
         }
     }
 }
 
 impl KeysTaken for AskedBefore {
     fn taken_elsewhere(&self, combination: &str) -> bool {
-        combination == self.combination && self.taken
+        self.answer(combination) == SystemAnswer::Taken
+    }
+
+    fn answer(&self, combination: &str) -> SystemAnswer {
+        if combination == self.combination {
+            self.answer
+        } else {
+            SystemAnswer::Free
+        }
     }
 }
 
@@ -108,9 +148,11 @@ pub fn problem(
     match before_the_system(binding_id, combination, platform, implementation) {
         Err(problem) => Some(problem),
         Ok(AskSystem::No) => None,
-        Ok(AskSystem::Yes) => system
-            .taken_elsewhere(combination)
-            .then_some(KeyChoiceProblem::TakenElsewhere),
+        Ok(AskSystem::Yes) => match system.answer(combination) {
+            SystemAnswer::Free => None,
+            SystemAnswer::Taken => Some(KeyChoiceProblem::TakenElsewhere),
+            SystemAnswer::CannotRegister => Some(KeyChoiceProblem::CannotBeRegistered),
+        },
     }
 }
 
@@ -186,6 +228,48 @@ mod tests {
             taken: vec![combination],
             ..Default::default()
         }
+    }
+
+    /// A system that refuses keys for a reason that isn't another
+    /// program's: the keys can't be registered here, and that is what the
+    /// field says, not "another program uses them".
+    struct Refusing;
+
+    impl KeysTaken for Refusing {
+        fn taken_elsewhere(&self, _combination: &str) -> bool {
+            false
+        }
+        fn answer(&self, _combination: &str) -> SystemAnswer {
+            SystemAnswer::CannotRegister
+        }
+    }
+
+    #[test]
+    fn keys_the_system_refuses_for_another_reason_cannot_be_registered_here() {
+        assert_eq!(
+            problem(START, "ctrl+alt+d", Linux, Tauri, &Refusing),
+            Some(CannotBeRegistered)
+        );
+        assert_eq!(
+            problem(START, "ctrl+alt+d", Linux, Tauri, &taken("ctrl+alt+d")),
+            Some(TakenElsewhere)
+        );
+        let before = AskedBefore::where_the_rule_asks(START, "ctrl+alt+d", Linux, Tauri, &Refusing);
+        assert_eq!(
+            problem(START, "ctrl+alt+d", Linux, Tauri, &before),
+            Some(CannotBeRegistered)
+        );
+        assert!(!before.taken_elsewhere("ctrl+alt+d"));
+        assert_eq!(before.answer("ctrl+alt+e"), SystemAnswer::Free);
+        assert_eq!(
+            refusal(CannotBeRegistered),
+            "key-choice:cannot_be_registered"
+        );
+        // Where nobody is asked, nothing is refused.
+        assert_eq!(
+            problem(START, "ctrl+alt+d", Windows, Tauri, &Refusing),
+            None
+        );
     }
 
     #[test]
