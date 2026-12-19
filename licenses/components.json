@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "505cf6a0787d6d2abebc32332d9fdc6f3ad3a04951183d143c640696989f8cd6"
+    "sha256": "ebb4a13f545b7195880da8d99191ad93fc88b37dd4cb6e0c36af7cc0eacd36d5"
   },
   "cargo": {
     "targets": [
@@ -3534,6 +3534,11 @@
       "name": "Unicode CLDR (language names)",
       "version": "48, as in ICU 78.3 of Bun 1.4.5",
       "license": "Unicode-3.0"
+    },
+    {
+      "name": "FrequencyWords (lists of common words)",
+      "version": "commit 525f9b5, the lists of 2018 made from OpenSubtitles",
+      "license": "CC-BY-SA-4.0"
     }
   ],
   "appimage": [

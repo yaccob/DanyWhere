@@ -18,6 +18,11 @@
 #   macOS, Apple silicon (otool -L): system libraries only.
 #   Windows: not looked at. The audit reads no imports; the program lies beside the app's, where the VC++ runtime is.
 #
+# The lists of common words the program reads at run time (src-tauri/resources/common-words/) are not built here: the
+# package that carries the program brings them, among the app's resources (bundle.resources "resources/**/*"), as
+# resources/common-words in the very folder the program lies in, where it looks for them unless its configuration names
+# another (common_words). The package audits check them there (scripts/ci/common-words-check.sh).
+#
 # A target directory of its own: the server's crates are built with other features than the app's, and neither build
 # then makes the other's again. The target triple is handed to cargo only where it is not the toolchain's own, which
 # keeps the paths short on Windows.
