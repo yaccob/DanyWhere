@@ -548,6 +548,14 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
         entry_id: i64,
         request: &crate::failed_request::FailedRequest,
     ) -> anyhow::Result<()>;
+    /// DanyWhere: keeps `step` as the entry's last post-processing that
+    /// gave no text, in the place of the one it kept
+    /// (`HistoryManager::keep_failed_step`).
+    fn keep_failed_step(
+        &self,
+        entry_id: i64,
+        step: &crate::failed_step::FailedStep,
+    ) -> anyhow::Result<()>;
     /// DanyWhere: the collected context's pieces entry `entry_id` keeps,
     /// those that went along with its dictation, in their order
     /// (`HistoryManager::entry_pieces`); none when it keeps none or they
@@ -1014,7 +1022,7 @@ fn post_process_again(
         crate::dictation_context::kept_selection_went(&query, &processed.pieces_sent);
     // DanyWhere: whom a request that gave no text went to, for History's
     // line "Sent" (`failed_request`).
-    keep_failed_request(ports, entry.id, &processed);
+    keep_failed_request(ports, entry.id, &processed, Some(profile_id));
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -1066,11 +1074,30 @@ fn post_process_again(
 
 /// DanyWhere: keeps the request of `processed`, a post-processing of entry
 /// `entry_id` that gave no text, in its failed requests, as the dictation's
-/// own (`failed_request`).
-fn keep_failed_request(ports: &dyn RedoPorts, entry_id: i64, processed: &ProcessedTranscription) {
+/// own (`failed_request`), and its step as the entry's last failed one
+/// (`failed_step`), in the profile `profile_id` where it ran in one.
+fn keep_failed_request(
+    ports: &dyn RedoPorts,
+    entry_id: i64,
+    processed: &ProcessedTranscription,
+    profile_id: Option<&str>,
+) {
     if let Some(request) = processed.failed_request() {
         if let Err(e) = ports.add_failed_request(entry_id, request) {
             warn!("Failed to keep where the failed post-processing of entry {entry_id} went: {e}");
+        }
+    }
+    if let Some(step) = processed
+        .post_process_failure
+        .as_ref()
+        .and(processed.post_process_failed_step.clone())
+    {
+        let step = match profile_id {
+            Some(id) => step.in_profile(&ports.stored_settings().profiles, id),
+            None => step,
+        };
+        if let Err(e) = ports.keep_failed_step(entry_id, &step.from_history()) {
+            warn!("Failed to keep the failed post-processing of entry {entry_id}: {e}");
         }
     }
 }
@@ -1254,7 +1281,7 @@ fn transcribe_again(
     );
     let selection_went =
         crate::dictation_context::kept_selection_went(&query, &processed.pieces_sent);
-    keep_failed_request(ports, entry.id, &processed);
+    keep_failed_request(ports, entry.id, &processed, None);
     // DanyWhere: the pieces its request carried, where it gave a text.
     let pieces_carried = if processed.post_processed_text.is_some() {
         text_pieces.pieces.len()

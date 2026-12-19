@@ -4,11 +4,21 @@
 //!
 //! The warm-up at a recording's start (W1, `model_warmup::start_through`) stays. W2
 //! warms the local model up as well:
-//! - at the app's start, [`Timing::start_delay`] later so the start doesn't
-//!   suffer, and after a preparation that was due;
+//! - at the app's start, [`Timing::start_delay`] later so the windows, the
+//!   tray and the shortcuts come up first, and after a preparation that was
+//!   due: the profile that applies at the start needn't stay
+//!   [`Timing::settle`] first, so somebody who opens DanyWhere and dictates
+//!   at once waits only for what is left of that load, not for a whole one
+//!   begun with the recording;
 //! - when the profile that applies now becomes one that post-processes with
 //!   the local model (by hand or by the application in front,
 //!   `shortcut::profile_sync`), once it has stayed [`Timing::settle`].
+//!
+//! It loads only what the first dictation would load anyway: nothing where
+//! no profile post-processes with the local model, and the same model once
+//! however often the profile and its prompt change. A warm-up for another
+//! local model doesn't end the server while a request waits for its answer
+//! there (`server::LocalServer::ensure_seen`).
 //!
 //! Not for a profile whose post-processing mode is "never". A prompt the
 //! running server has read recently isn't warmed up again: the port asks
@@ -36,6 +46,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
+use tokio::time::Instant as TokioInstant;
 
 /// The local model's warm-up for the profile that applies now
 /// (`settings_now`, `app_profiles::settings_now`): when it post-processes
@@ -170,7 +181,9 @@ pub trait Port: Send + Sync + 'static {
 /// The worker's waits.
 #[derive(Debug, Clone, Copy)]
 pub struct Timing {
-    /// From the app's start to its first preparation or warm-up.
+    /// From the app's start to its first preparation or warm-up: long
+    /// enough for the windows, the tray and the shortcuts, which the helper
+    /// loading in a process of its own then doesn't hold up.
     pub start_delay: Duration,
     /// How long a profile must stay before it is warmed up.
     pub settle: Duration,
@@ -181,7 +194,7 @@ pub struct Timing {
 impl Timing {
     /// The app's.
     pub const APP: Timing = Timing {
-        start_delay: Duration::from_secs(15),
+        start_delay: Duration::from_secs(2),
         settle: Duration::from_secs(5),
         busy_retry: Duration::from_secs(30),
     };
@@ -206,6 +219,15 @@ impl Background {
         Self { messages }
     }
 
+    /// Starts the worker on the runtime of the test that calls it, so that
+    /// a test with tokio's clock paused plays its waits through at once.
+    #[cfg(test)]
+    fn start_here(port: Arc<dyn Port>, timing: Timing) -> Self {
+        let (messages, received) = mpsc::unbounded_channel();
+        tokio::spawn(run(received, messages.clone(), port, timing));
+        Self { messages }
+    }
+
     /// Tells the worker `event`.
     pub fn tell(&self, event: Event) {
         let _ = self.messages.send(Message::Event(event));
@@ -222,32 +244,30 @@ async fn run(
 ) {
     let mut work = Work::default();
     loop {
-        let message = match work.next_wake(timing) {
-            Some(at) => {
-                let at = tokio::time::Instant::from_std(at);
-                match tokio::time::timeout_at(at, received.recv()).await {
-                    Ok(message) => message,
-                    Err(_) => {
-                        work.act(Instant::now(), &port, &own, timing);
-                        continue;
-                    }
+        let message = match work.next_wake() {
+            Some(at) => match tokio::time::timeout_at(at, received.recv()).await {
+                Ok(message) => message,
+                Err(_) => {
+                    work.act(TokioInstant::now(), &port, &own, timing);
+                    continue;
                 }
-            }
+            },
             None => received.recv().await,
         };
         let Some(message) = message else {
             return;
         };
-        work.take(message, Instant::now(), timing);
-        work.act(Instant::now(), &port, &own, timing);
+        work.take(message, TokioInstant::now(), timing);
+        work.act(TokioInstant::now(), &port, &own, timing);
     }
 }
 
-/// What the worker knows and has to do.
+/// What the worker knows and has to do. Its moments are tokio's, so a
+/// test with tokio's clock paused plays its waits through at once.
 #[derive(Default)]
 struct Work {
     /// The app's start: nothing happens before then.
-    start_at: Option<Instant>,
+    start_at: Option<TokioInstant>,
     /// The local models to prepare, in order.
     to_prepare: Vec<String>,
     /// Every local model a preparation was asked for in this run.
@@ -255,11 +275,16 @@ struct Work {
     /// A preparation runs.
     preparing: bool,
     /// A recording ran: no preparation before then.
-    not_before: Option<Instant>,
+    not_before: Option<TokioInstant>,
     /// The local warm-up of the profile that applies now, with its key.
     profile: Option<(Warmup, u64)>,
-    /// Since when that profile applies.
-    profile_since: Option<Instant>,
+    /// From when on that profile is warmed up: once it has stayed
+    /// [`Timing::settle`], or at once for the profile that applies at the
+    /// start (with [`Self::start_at`]'s delay).
+    profile_due: Option<TokioInstant>,
+    /// The start was told and no profile yet: the next one told is the
+    /// profile that applies at the start.
+    start_profile_due: bool,
     /// The key the profile was warmed up for since it applies.
     warmed: Option<u64>,
     /// The profile's model wasn't downloaded when its warm-up was due: it
@@ -268,10 +293,11 @@ struct Work {
 }
 
 impl Work {
-    fn take(&mut self, message: Message, now: Instant, timing: Timing) {
+    fn take(&mut self, message: Message, now: TokioInstant, timing: Timing) {
         match message {
             Message::Event(Event::Started { models }) => {
                 self.start_at = Some(now + timing.start_delay);
+                self.start_profile_due = true;
                 self.queue(models);
             }
             Message::Event(Event::Downloaded { models }) => {
@@ -284,9 +310,10 @@ impl Work {
                     (warmup, key)
                 });
                 let key = keyed.as_ref().map(|(_, key)| *key);
+                let at_start = std::mem::take(&mut self.start_profile_due);
                 if key != self.profile.as_ref().map(|(_, key)| *key) {
                     self.profile = keyed;
-                    self.profile_since = Some(now);
+                    self.profile_due = Some(if at_start { now } else { now + timing.settle });
                     self.warmed = None;
                     self.model_missing = false;
                 }
@@ -314,13 +341,13 @@ impl Work {
     /// start that no profile used when it was downloaded. Prepared first,
     /// as the models in use at the start are; it costs a look at its marker
     /// when it is prepared already.
-    fn queue_profile_model(&mut self, now: Instant, port: &Arc<dyn Port>, timing: Timing) {
-        let (Some((warmup, key)), Some(since)) = (&self.profile, self.profile_since) else {
+    fn queue_profile_model(&mut self, now: TokioInstant, port: &Arc<dyn Port>) {
+        let (Some((warmup, key)), Some(due)) = (&self.profile, self.profile_due) else {
             return;
         };
         if self.warmed == Some(*key)
             || self.model_missing
-            || now < since + timing.settle
+            || now < due
             || self.asked.contains(&warmup.model)
             || !port.has_model(warmup)
         {
@@ -333,7 +360,7 @@ impl Work {
     /// Starts what is due at `now`: first a preparation, then the warm-up.
     fn act(
         &mut self,
-        now: Instant,
+        now: TokioInstant,
         port: &Arc<dyn Port>,
         own: &mpsc::UnboundedSender<Message>,
         timing: Timing,
@@ -347,7 +374,7 @@ impl Work {
         if self.preparing {
             return;
         }
-        self.queue_profile_model(now, port, timing);
+        self.queue_profile_model(now, port);
         if !self.to_prepare.is_empty() {
             if self.not_before.is_some_and(|at| now < at) {
                 return;
@@ -367,8 +394,8 @@ impl Work {
             });
             return;
         }
-        if let (Some((warmup, key)), Some(since)) = (&self.profile, self.profile_since) {
-            if self.warmed != Some(*key) && !self.model_missing && now >= since + timing.settle {
+        if let (Some((warmup, key)), Some(due)) = (&self.profile, self.profile_due) {
+            if self.warmed != Some(*key) && !self.model_missing && now >= due {
                 if !port.has_model(warmup) {
                     self.model_missing = true;
                     return;
@@ -380,7 +407,7 @@ impl Work {
     }
 
     /// When something may become due without a message.
-    fn next_wake(&self, timing: Timing) -> Option<Instant> {
+    fn next_wake(&self) -> Option<TokioInstant> {
         if let Some(at) = self.start_at {
             return Some(at);
         }
@@ -388,11 +415,11 @@ impl Work {
             return None;
         }
         if !self.to_prepare.is_empty() {
-            return Some(self.not_before.unwrap_or_else(Instant::now));
+            return Some(self.not_before.unwrap_or_else(TokioInstant::now));
         }
-        match (&self.profile, self.profile_since) {
-            (Some((_, key)), Some(since)) if self.warmed != Some(*key) && !self.model_missing => {
-                Some(since + timing.settle)
+        match (&self.profile, self.profile_due) {
+            (Some((_, key)), Some(due)) if self.warmed != Some(*key) && !self.model_missing => {
+                Some(due)
             }
             _ => None,
         }
@@ -839,5 +866,262 @@ mod tests {
         background.tell(Event::ProfileNow(Some(warmup_of("test-b", "B"))));
         after(300).await;
         assert_eq!(calls(&port)[6..], ["warm A", "warm B"]);
+    }
+
+    // The profile that applies at the start is warmed up once the start's
+    // delay is over, without staying the settle time first; a profile that
+    // comes after it, also within the start's delay, still has to stay.
+    #[tokio::test]
+    async fn only_the_profile_at_the_start_is_warmed_up_without_settling() {
+        const SLOW_SETTLE: Timing = Timing {
+            start_delay: Duration::from_millis(100),
+            settle: Duration::from_millis(600),
+            busy_retry: Duration::from_millis(100),
+        };
+        let start = |first: Option<Warmup>| {
+            let port = Arc::new(FakePort {
+                busy: AtomicBool::new(false),
+                prepare_time: Duration::ZERO,
+                calls: Arc::new(Mutex::new(Vec::new())),
+                present: AtomicBool::new(true),
+            });
+            let background = Background::start(port.clone(), SLOW_SETTLE);
+            background.tell(Event::Started {
+                models: vec![MODEL.to_string()],
+            });
+            background.tell(Event::ProfileNow(first));
+            (background, port)
+        };
+
+        let (_at_start, port) = start(Some(warmup("A")));
+        after(350).await;
+        assert_eq!(calls(&port)[2..], ["warm A"], "the start's profile");
+
+        let (later, port) = start(None);
+        after(50).await;
+        later.tell(Event::ProfileNow(Some(warmup("B"))));
+        after(300).await;
+        assert_eq!(calls(&port)[2..], [] as [&str; 0], "B hasn't stayed yet");
+        after(600).await;
+        assert_eq!(calls(&port)[2..], ["warm B"]);
+    }
+
+    /// A stand-in for the local model's helper as `server::LocalServer`
+    /// holds it: one model at a time, loading takes [`LOAD`], and whoever
+    /// asks for the model while it loads waits for that same load.
+    #[derive(Default)]
+    struct SlowHelper {
+        /// The model it holds or loads, and from when on it answers.
+        holds: Mutex<Option<(String, TokioInstant)>>,
+        loads: std::sync::atomic::AtomicUsize,
+    }
+
+    /// How long the stand-in takes to load a model: a load of Gemma 4 12B
+    /// the helper is prepared for takes a few seconds.
+    const LOAD: Duration = Duration::from_secs(5);
+
+    impl SlowHelper {
+        /// Waits until it answers with `model`, loading it first where it
+        /// holds no model or another one.
+        async fn ensure(&self, model: &str) {
+            let ready_at = {
+                let mut holds = self.holds.lock().unwrap();
+                match holds.as_ref() {
+                    Some((held, ready_at)) if held == model => *ready_at,
+                    _ => {
+                        self.loads.fetch_add(1, Ordering::SeqCst);
+                        let ready_at = TokioInstant::now() + LOAD;
+                        *holds = Some((model.to_string(), ready_at));
+                        ready_at
+                    }
+                }
+            };
+            tokio::time::sleep_until(ready_at).await;
+        }
+
+        fn loads(&self) -> usize {
+            self.loads.load(Ordering::SeqCst)
+        }
+    }
+
+    /// The worker's port onto [`SlowHelper`]: every preparation is done
+    /// already (its marker matches), and a warm-up loads the model.
+    struct HelperPort(Arc<SlowHelper>);
+
+    impl Port for HelperPort {
+        fn busy(&self) -> bool {
+            false
+        }
+        fn prepare(&self, _model: String) -> BoxFuture<'static, PrepareEnd> {
+            Box::pin(async { PrepareEnd::NotDue })
+        }
+        fn warm_up(&self, warmup: Warmup) -> BoxFuture<'static, ()> {
+            let helper = self.0.clone();
+            Box::pin(async move { helper.ensure(&warmup.model).await })
+        }
+        fn has_model(&self, _warmup: &Warmup) -> bool {
+            true
+        }
+    }
+
+    /// The app started at the test's start with `settings`, its background
+    /// work told as `commands::local_llm::start_background` tells it.
+    fn app_started(settings: &AppSettings) -> (Background, Arc<SlowHelper>) {
+        let helper = Arc::new(SlowHelper::default());
+        let background = Background::start_here(Arc::new(HelperPort(helper.clone())), Timing::APP);
+        background.tell(Event::Started {
+            models: models_in_use(settings),
+        });
+        background.tell(Event::ProfileNow(local_warmup(settings)));
+        (background, helper)
+    }
+
+    /// How long the first dictation's post-processing waits for the local
+    /// model when the dictation's recording starts `starts_after` the app's
+    /// start and lasts `recording`: its start warms the model up
+    /// (`model_warmup::start_through`), its end asks it.
+    async fn first_dictation_waits(
+        starts_after: Duration,
+        recording: Duration,
+    ) -> (Duration, usize) {
+        let settings = with_local(get_default_settings(), PostProcessMode::Always);
+        let (_background, helper) = app_started(&settings);
+        tokio::time::sleep(starts_after).await;
+        let at_start = helper.clone();
+        tokio::spawn(async move { at_start.ensure(MODEL).await });
+        tokio::time::sleep(recording).await;
+        let asked = TokioInstant::now();
+        helper.ensure(MODEL).await;
+        let waited = asked.elapsed();
+        // Whatever comes later loads nothing more.
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        (waited, helper.loads())
+    }
+
+    /// How soon after the app's start the local model begins to load.
+    const LOAD_BEGINS_WITHIN: Duration = Duration::from_secs(2);
+
+    // Somebody opens DanyWhere and dictates at once, with a profile that
+    // post-processes with the local model: the dictation waits only for
+    // what is left of a load that began right after the start, never for
+    // a whole load that began with its recording.
+    #[tokio::test(start_paused = true)]
+    async fn the_first_dictation_after_the_start_waits_only_for_the_rest_of_the_load() {
+        let recording = Duration::from_secs(2);
+        let mut too_long = Vec::new();
+        for starts_after in [1, 3, 5, 10, 20].map(Duration::from_secs) {
+            let (waited, loads) = first_dictation_waits(starts_after, recording).await;
+            let asked_after = starts_after + recording;
+            let rest = (LOAD + LOAD_BEGINS_WITHIN).saturating_sub(asked_after);
+            eprintln!(
+                "dictation from {starts_after:?} to {asked_after:?} after the start: waited {waited:?} for the local model ({loads} load)"
+            );
+            assert_eq!(loads, 1, "one load, whoever asked first");
+            if waited > rest {
+                too_long.push(format!(
+                    "from {starts_after:?} to {asked_after:?}: waited {waited:?}, left of the load {rest:?}"
+                ));
+            }
+        }
+        assert!(
+            too_long.is_empty(),
+            "dictations that waited longer than what was left of a load begun within {LOAD_BEGINS_WITHIN:?} after the start: {too_long:?}"
+        );
+    }
+
+    // Nobody post-processes with the local model: nothing is loaded at the
+    // start or later.
+    #[tokio::test(start_paused = true)]
+    async fn without_a_profile_on_the_local_model_nothing_is_loaded() {
+        let mut settings = get_default_settings();
+        // A profile on another provider, and one on the local model that
+        // never post-processes.
+        let never = with_local(get_default_settings(), PostProcessMode::Never);
+        settings
+            .profiles
+            .push(danywhere_core::profiles::profile_for_test(
+                &settings,
+                "profile_1795300000001",
+                "Arbeit",
+                |values| *values = danywhere_core::profiles::ProfileValues::from_settings(&never),
+            ));
+        let (background, helper) = app_started(&settings);
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        background.tell(Event::ProfileNow(local_warmup(&never)));
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert_eq!(helper.loads(), 0);
+    }
+
+    // Whether the model is loaded twice: at the start, and again at each
+    // change to another profile with the same local model and another
+    // prompt. Against the real server's stand-in, whose helpers are counted.
+    #[tokio::test]
+    async fn the_start_and_two_profile_changes_on_the_same_model_load_it_once() {
+        use super::super::activity::Asker;
+        use super::super::server::testing::{server, Behaviour, FakeLauncher, HOST};
+        use super::super::server::LocalServer;
+        use std::path::{Path, PathBuf};
+
+        /// The app's port (`super::super::AppPort`) on a server of its own.
+        struct ServerPort(Arc<LocalServer>);
+
+        fn file(model: &str) -> PathBuf {
+            PathBuf::from(format!("/m/{model}.gguf"))
+        }
+
+        impl Port for ServerPort {
+            fn busy(&self) -> bool {
+                false
+            }
+            fn prepare(&self, _model: String) -> BoxFuture<'static, PrepareEnd> {
+                Box::pin(async { PrepareEnd::NotDue })
+            }
+            fn warm_up(&self, warmup: Warmup) -> BoxFuture<'static, ()> {
+                let server = self.0.clone();
+                Box::pin(async move {
+                    let key = prompt_key(&warmup);
+                    let model = file(&warmup.model);
+                    if server.warmed_recently(&model, key) {
+                        return;
+                    }
+                    if server
+                        .ensure(Path::new(HOST), &model, Asker::WarmUp)
+                        .await
+                        .is_ok()
+                    {
+                        server.note_warmed(&model, key).await;
+                    }
+                })
+            }
+            fn has_model(&self, _warmup: &Warmup) -> bool {
+                true
+            }
+        }
+
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let launches = launcher.launches.clone();
+        let server = Arc::new(server(launcher, Duration::from_secs(10)));
+        let background = Background::start(Arc::new(ServerPort(server.clone())), TIMING);
+        background.tell(Event::Started {
+            models: vec![MODEL.to_string()],
+        });
+        background.tell(Event::ProfileNow(Some(warmup("A"))));
+        after(700).await;
+        assert_eq!(launches.load(Ordering::SeqCst), 1, "loaded at the start");
+        background.tell(Event::ProfileNow(Some(warmup("B"))));
+        after(500).await;
+        background.tell(Event::ProfileNow(Some(warmup("A"))));
+        after(500).await;
+        assert!(server.warmed_recently(&file(MODEL), prompt_key(&warmup("A"))));
+        // And the dictation after them.
+        server
+            .ensure(Path::new(HOST), &file(MODEL), Asker::Request)
+            .await
+            .expect("the server");
+        assert_eq!(
+            launches.load(Ordering::SeqCst),
+            1,
+            "the start, two changes of profile and a dictation load the model once"
+        );
     }
 }

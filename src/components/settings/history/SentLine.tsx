@@ -79,6 +79,7 @@ import {
 import { timeOnEntryDay } from "./stepLine";
 import { deliveryLine } from "./dictationRecord";
 import { SentRequestView } from "./SentRequestView";
+import { FailedStepSection } from "./FailedStepView";
 import { useOsType } from "@/hooks/useOsType";
 
 const KEYS = "settings.history.sent";
@@ -142,10 +143,18 @@ export const SentLine: React.FC<SentLineProps> = ({
   const namedByCatalog = (request: SentRequestOfStep): boolean =>
     request.provider === LOCAL_PROVIDER_ID ||
     request.server?.role === "own_model";
+  const failedByCatalog = (() => {
+    const step = entry.dictation?.failed_step?.step;
+    return (
+      step?.model != null &&
+      (step.provider === LOCAL_PROVIDER_ID ||
+        (step.provider == null && step.server != null))
+    );
+  })();
   const localModels = useLocalModelList(
     summary.requests.some(
       (request) => namedByCatalog(request) && request.model !== null,
-    ),
+    ) || failedByCatalog,
   );
 
   const providerLabel = (id: string): string => labelOf(providers, id, t);
@@ -505,6 +514,12 @@ export const SentLine: React.FC<SentLineProps> = ({
         ]),
   ];
   const Icon = summary.wentOut === "no" ? Laptop : CloudUpload;
+  // DanyWhere: the last post-processing that gave no text, with what it
+  // sent or was to send (`FailedStepSection`).
+  const failedStep = entry.dictation?.failed_step ?? null;
+  const failedStepShown =
+    failedStep !== null &&
+    (failedStep.step.request != null || failedStep.job != null);
 
   // DanyWhere (user, 2026-12-08, "C 15: a", and his "c" on how far it
   // reaches): the one place that says what the button under the line is
@@ -517,6 +532,7 @@ export const SentLine: React.FC<SentLineProps> = ({
   // text.
   const showsOnlyUnsentText =
     summary.requests.length === 0 &&
+    !(failedStepShown && failedStep?.reached !== "no") &&
     summary.asContext.length === 0 &&
     summary.contextFallbackAt === null &&
     summary.contextMaybeAt === null;
@@ -647,7 +663,7 @@ export const SentLine: React.FC<SentLineProps> = ({
           {deliveryLine(t, delivered, osType)}
         </p>
       )}
-      {(summary.requests.length > 0 || delivered) && (
+      {(summary.requests.length > 0 || delivered || failedStepShown) && (
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -684,6 +700,21 @@ export const SentLine: React.FC<SentLineProps> = ({
               )}
             </section>
           ))}
+          {failedStep !== null && failedStepShown && (
+            <FailedStepSection
+              entry={entry}
+              step={failedStep}
+              providerLabel={providerLabel}
+              modelLabel={(provider, model) =>
+                model === null
+                  ? null
+                  : provider === LOCAL_PROVIDER_ID ||
+                      (provider === null && failedStep.step.server != null)
+                    ? localModelName(localModels, model)
+                    : model
+              }
+            />
+          )}
           {delivered && (
             <section className="flex flex-col gap-1.5">
               <span className="font-medium text-ink-2">

@@ -22,6 +22,7 @@ pub fn step(by: VersionAuthor, at: i64) -> VersionStep {
         server: None,
         text_pieces: 0,
         added_later: false,
+        took_ms: None,
         replaced: None,
     }
 }
@@ -306,6 +307,7 @@ fn the_column_stores_the_whole_stack() {
                 server: None,
                 text_pieces: 0,
                 added_later: false,
+                took_ms: None,
                 replaced: None,
             },
         ),
@@ -950,6 +952,7 @@ pub fn details() -> AiStepDetails {
             context_entry_ids: vec![3, 7],
         }),
         server: None,
+        took_ms: Some(812),
         text_pieces: 0,
         selection: None,
     }
@@ -971,6 +974,7 @@ fn a_step_keeps_what_made_it_in_the_column_and_reads_as_before_without() {
         "instruction",
         "model",
         "request",
+        "took_ms",
     ] {
         assert!(json.contains(&format!("\"{key}\":")), "{key} in {json}");
     }
@@ -984,6 +988,7 @@ fn a_step_keeps_what_made_it_in_the_column_and_reads_as_before_without() {
         "instruction",
         "model",
         "request",
+        "took_ms",
     ] {
         assert!(!plain.contains(key), "{key} in {plain}");
     }

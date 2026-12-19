@@ -122,6 +122,7 @@ impl JobPostProcessing for FakePostProcessing {
             // A failure's request reached the provider, as a refused
             // key's does.
             post_process_sent: self.answer.is_none().then(sent_to_provider),
+            post_process_failed_step: None,
             post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,

@@ -25,6 +25,11 @@ pub struct ProcessedTranscription {
     /// DanyWhere: with a failure, whom its request was for and whether it
     /// reached them (`failed_request`), for History's line "Sent".
     pub post_process_sent: Option<crate::failed_request::FailedRequest>,
+    /// DanyWhere: with a failure, the step as History shows it: what was
+    /// sent, to whom, the error and how long it took (`failed_step`); the
+    /// profile is the caller's to add (`FailedStep::in_profile`). `None`
+    /// where the post-processing gave a text or wasn't asked for.
+    pub post_process_failed_step: Option<crate::failed_step::FailedStep>,
     /// DanyWhere: the model that refused the profile's effort, so the text
     /// came at its default (`post_process_effort`).
     pub post_process_effort_refused_by: Option<String>,

@@ -11,6 +11,7 @@ mod command_echo;
 mod context_names;
 mod last_text;
 mod memory;
+mod noted;
 mod parts;
 mod reach;
 mod terms;

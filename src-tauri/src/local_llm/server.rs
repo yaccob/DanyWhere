@@ -481,6 +481,15 @@ impl LocalServer {
                 apply(&self.activity, Change::Used);
                 return Ok(current.endpoint.clone());
             }
+            // A warm-up for another model (a profile on it came to the
+            // front) doesn't end the server under a request that waits for
+            // its answer there; the request for that model, when it comes,
+            // loads it itself.
+            if asker == Asker::WarmUp && current.process.is_running() && self.answer_awaited() {
+                return Err(
+                    "Another local model answers a request now; no warm-up replaces it".to_string(),
+                );
+            }
         }
         if let Some(mut old) = running.take() {
             old.process.stop();
@@ -797,6 +806,44 @@ mod tests {
         assert!(alive.lock().unwrap()[0].load(Ordering::SeqCst));
         assert!(server.is_running().await);
         assert!(endpoint.base_url.starts_with("http://127.0.0.1:"));
+    }
+
+    // A profile that post-processes with another local model comes to the
+    // front while a dictation's request to the running one still waits for
+    // its answer: the warm-up for the new profile doesn't end that server,
+    // and once the answer is in, the next warm-up loads the other model.
+    #[tokio::test]
+    async fn a_warm_up_of_another_model_leaves_a_running_request_its_server() {
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let launches = launcher.launches.clone();
+        let alive = launcher.alive.clone();
+        let server = server(launcher, Duration::from_secs(10));
+        let (a, b) = (Path::new("/m/a.gguf"), Path::new("/m/b.gguf"));
+        let answering = server.request_runs();
+        server
+            .ensure(Path::new(HOST), a, Asker::Request)
+            .await
+            .unwrap();
+        let warm_up = server.ensure(Path::new(HOST), b, Asker::WarmUp).await;
+        assert!(warm_up.is_err(), "{warm_up:?}");
+        assert_eq!(launches.load(Ordering::SeqCst), 1);
+        assert!(
+            alive.lock().unwrap()[0].load(Ordering::SeqCst),
+            "the request's server runs on"
+        );
+        let (_, model) = server.endpoint_and_model().await.unwrap();
+        assert_eq!(model, a.to_path_buf());
+
+        // A warm-up's own use of the server (`llm_client`) is no request.
+        let warming = server.warm_up_runs();
+        drop(answering);
+        server
+            .ensure(Path::new(HOST), b, Asker::WarmUp)
+            .await
+            .unwrap();
+        drop(warming);
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
+        assert!(!alive.lock().unwrap()[0].load(Ordering::SeqCst));
     }
 
     // Befund 2 with Sharplight 0.5: a later start took 10–14 s while the

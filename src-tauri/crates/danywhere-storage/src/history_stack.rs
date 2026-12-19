@@ -811,6 +811,7 @@ mod tests {
                 server: None,
                 text_pieces: 0,
                 added_later: true,
+                took_ms: None,
                 replaced: None,
             }]
         );
@@ -978,6 +979,7 @@ mod tests {
             redone.versions[1].steps,
             vec![VersionStep {
                 added_later: true,
+                took_ms: None,
                 // DanyWhere: where the dictation's own request went stays.
                 replaced: Some(Box::new(own)),
                 ..step(Ai, 6)

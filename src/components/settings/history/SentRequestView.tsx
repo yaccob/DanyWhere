@@ -57,7 +57,7 @@ const Verbatim: React.FC<{ label: string; text: string }> = ({
 
 /** One part of a request: its name and, beside it, what it holds; a click
  * shows its text, a piece per message the part stands in. */
-const SectionRow: React.FC<{
+export const SectionRow: React.FC<{
   name: string;
   detail: string;
   parts: readonly string[];

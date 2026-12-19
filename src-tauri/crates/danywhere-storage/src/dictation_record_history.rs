@@ -15,7 +15,8 @@
 //! of a dictation whose model has no files here: the reason's id,
 //! `danywhere_core::server_dictation::ServerNeeded::id`, never words; a
 //! kind this build doesn't know reads as unknown; cleared once the entry
-//! is transcribed). The profile, the end, the failure, the reason and the
+//! is transcribed), and `failed_step` (its last post-processing that gave
+//! no text, `failed_step_history`). The profile, the end, the failure, the reason and the
 //! dictation's failed request are written with the entry; the delivery once the text
 //! went ([`record_entry_delivered`]); a failed request of History's once
 //! it ended ([`add_failed_request`]). An entry whose failure was kept
@@ -88,6 +89,7 @@ pub fn record_from_row(
             .get::<_, Option<String>>(SERVER_NEEDED_COLUMN)?
             .as_deref()
             .map(ServerNeeded::from_id),
+        failed_step: part(row, crate::failed_step_history::FAILED_STEP_COLUMN)?,
     };
     Ok((!record.is_empty()).then_some(record))
 }
@@ -158,6 +160,12 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
     let failed_requests = (!record.failed_requests.is_empty())
         .then(|| serde_json::to_string(&record.failed_requests))
         .transpose()?;
+    let failed_step = record
+        .failed_step
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()?;
+    let failed_step_column = crate::failed_step_history::FAILED_STEP_COLUMN;
     conn.execute(
         &format!(
             "UPDATE transcription_history SET \
@@ -166,8 +174,9 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
              {FAILURE_COLUMN} = COALESCE(?3, {FAILURE_COLUMN}), \
              {DELIVERED_COLUMN} = COALESCE(?4, {DELIVERED_COLUMN}), \
              {FAILED_REQUESTS_COLUMN} = COALESCE(?5, {FAILED_REQUESTS_COLUMN}), \
-             {SERVER_NEEDED_COLUMN} = COALESCE(?6, {SERVER_NEEDED_COLUMN}) \
-             WHERE id = ?7"
+             {SERVER_NEEDED_COLUMN} = COALESCE(?6, {SERVER_NEEDED_COLUMN}), \
+             {failed_step_column} = COALESCE(?7, {failed_step_column}) \
+             WHERE id = ?8"
         ),
         params![
             profile,
@@ -176,6 +185,7 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
             delivered,
             failed_requests,
             record.server_needed.map(|reason| reason.id()),
+            failed_step,
             id
         ],
     )?;
@@ -305,6 +315,7 @@ mod tests {
                 ..FailedRequest::new(1_795_300_030)
             }],
             server_needed: None,
+            failed_step: None,
         }
     }
 

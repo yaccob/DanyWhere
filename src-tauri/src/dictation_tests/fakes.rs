@@ -1270,6 +1270,7 @@ impl PostProcess for FakePorts {
                     post_process_details: Default::default(),
                     // Nobody was asked.
                     post_process_sent: Some(danywhere_core::failed_request::FailedRequest::new(0)),
+                    post_process_failed_step: None,
                     post_process_failure: Some(failure),
                     post_process_effort_refused_by: None,
                     post_process_server_fallback: false,

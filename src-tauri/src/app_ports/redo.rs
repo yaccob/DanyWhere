@@ -163,6 +163,14 @@ impl RedoPorts for AppSide {
         self.history().add_failed_request(entry_id, request)
     }
 
+    fn keep_failed_step(
+        &self,
+        entry_id: i64,
+        step: &danywhere_core::failed_step::FailedStep,
+    ) -> anyhow::Result<()> {
+        self.history().keep_failed_step(entry_id, step)
+    }
+
     fn entry_pieces(&self, entry_id: i64) -> Vec<danywhere_core::collected_context::ContextPiece> {
         self.history().entry_pieces_or_none(entry_id)
     }

@@ -83,9 +83,29 @@ pub(super) struct AtServer {
     /// The tries at the profile's provider from this computer
     /// (`danywhere_llm::flow::Logged`).
     provider: ReachLog,
+    /// What this computer sent the profile's provider, and how long it
+    /// took (`danywhere_llm::flow::Noted`), for History's failed step.
+    sent: danywhere_llm::flow::SentLog,
+    /// What the provider answered to a request that gave no text, from the
+    /// error of its client, as History may show it
+    /// (`failed_step::answer_shown`).
+    answer: Mutex<Option<String>>,
+    /// The job the server got, and when it went and came back.
+    job: Mutex<Option<JobOut>>,
+    /// What the server had to do with the post-processing, once it was to
+    /// run it (`attempt`).
+    step_server: Mutex<Option<StepServer>>,
     /// Told when the profile's provider takes the post-processing from this
     /// computer after the server didn't run it.
     way_back: WayBackHook,
+}
+
+/// A job that went to the server.
+#[derive(Debug, Clone)]
+struct JobOut {
+    job: Job,
+    went: std::time::Instant,
+    came_back: Option<std::time::Instant>,
 }
 
 /// What a dictation's post-processing does at the moment the profile's
@@ -185,6 +205,106 @@ impl AtServer {
     /// Where this computer's tries at the profile's provider are told.
     pub fn provider_log(&self) -> &ReachLog {
         &self.provider
+    }
+
+    /// Where this computer's requests to the profile's provider are noted
+    /// as they go out (`danywhere_llm::flow::Noted`).
+    pub fn sent_log(&self) -> &danywhere_llm::flow::SentLog {
+        &self.sent
+    }
+
+    /// The profile's provider answered a request that gave no text with
+    /// the client's `error` (`failed_step::answer_shown`).
+    pub fn answered(&self, error: Option<&str>) {
+        *locked(&self.answer) = error.and_then(danywhere_core::failed_step::answer_shown);
+    }
+
+    /// How long the post-processing took, in milliseconds: this computer's
+    /// requests to the profile's provider where it sent any, else the job
+    /// at the server, to its answer or to now; `None`: nothing went.
+    pub fn took_ms(&self) -> Option<u32> {
+        let took = self.sent.took().or_else(|| {
+            locked(&self.job).as_ref().map(|out| {
+                out.came_back
+                    .unwrap_or_else(std::time::Instant::now)
+                    .duration_since(out.went)
+            })
+        })?;
+        Some(u32::try_from(took.as_millis()).unwrap_or(u32::MAX))
+    }
+
+    /// The server is to run the job, which goes out now.
+    fn job_went(&self, job: &Job, server: StepServer) {
+        *locked(&self.job) = Some(JobOut {
+            job: job.clone(),
+            went: std::time::Instant::now(),
+            came_back: None,
+        });
+        *locked(&self.step_server) = Some(server);
+    }
+
+    /// The server's answer to the job came, and its part was `server`.
+    fn job_came_back(&self, server: StepServer) {
+        if let Some(out) = locked(&self.job).as_mut() {
+            out.came_back = Some(std::time::Instant::now());
+        }
+        *locked(&self.step_server) = Some(server);
+    }
+
+    /// The server was to run it and didn't get it, as `server` says.
+    fn server_part(&self, server: StepServer) {
+        *locked(&self.step_server) = Some(server);
+    }
+
+    /// History's step of a post-processing that gave no text, at `at`
+    /// (Unix milliseconds): `details` (its prompts, instruction and
+    /// selection) with whom `failure` names, the request this computer
+    /// sent with the earlier entries of `context`, or else the job the
+    /// server got, the server's part, how long it took, the provider's
+    /// answer and whether anybody got anything.
+    pub fn failed_step(
+        &self,
+        at: i64,
+        details: danywhere_core::history_versions::AiStepDetails,
+        failure: &PostProcessFailure,
+        context: Option<&ContextBlock>,
+    ) -> danywhere_core::failed_step::FailedStep {
+        let request = self.sent.request(context);
+        let job = locked(&self.job).clone().filter(|_| request.is_none());
+        let reached = {
+            let sent = self.failed_request(0);
+            let server = sent.server.map(|server| server.reached);
+            let provider = sent.provider.map(|provider| provider.reached);
+            server
+                .into_iter()
+                .chain(provider)
+                .max()
+                .unwrap_or(Reached::No)
+        };
+        let details = danywhere_core::history_versions::AiStepDetails {
+            provider: failure.provider.as_ref().map(|(id, _)| id.clone()),
+            model: failure.model.clone(),
+            request,
+            server: locked(&self.step_server).clone(),
+            took_ms: self.took_ms(),
+            ..details
+        };
+        let step = danywhere_core::failed_step::FailedStep::new(
+            at,
+            &details,
+            failure,
+            // An error's text, else what came back and couldn't be used
+            // without losing text, as the failed request keeps it.
+            locked(&self.answer)
+                .clone()
+                .or_else(|| self.provider.came_back())
+                .or_else(|| self.server.came_back()),
+            reached,
+        );
+        match job {
+            Some(out) => step.of_job(&out.job),
+            None => step,
+        }
     }
 
     /// Whether the request got to anybody, here or elsewhere, or may have,
@@ -346,6 +466,7 @@ pub(super) async fn attempt(
                 NotOnServer::NotOffered | NotOnServer::NotForwarded => ServerPart::NotOffered,
             };
             at_server.server_not_reached(name.clone());
+            at_server.server_part(StepServer::here(name.clone(), part, false));
             return Attempt::NotRun(StepServer::here(name, part, false));
         }
         Place::Server(model) => model,
@@ -397,6 +518,14 @@ pub(super) async fn attempt(
     let to_hand_on = matches!(model, JobModel::Forwarded { .. });
     at_server.set(Some(model.clone()));
     at_server.server_asked(name.clone(), &model);
+    // Until its answer comes, the server may have got the job and not
+    // done it (a time limit that runs out meanwhile).
+    at_server.job_went(
+        &job,
+        StepServer::here(name.clone(), ServerPart::Failed, true)
+            .of_a_job(to_hand_on)
+            .sent_unsure(),
+    );
     let asked_at = std::time::Instant::now();
     let answer = server.run(model.clone(), job, dictation.limit).await;
     at_server.set(None);
@@ -421,6 +550,21 @@ pub(super) async fn attempt(
             dictation.limit,
         ))
     };
+    at_server.job_came_back(match &answer {
+        Ok(_) => StepServer::ran(name.clone()).of_a_job(to_hand_on),
+        Err(ServerJobError::NotSent(_)) => {
+            StepServer::here(name.clone(), ServerPart::Failed, false)
+        }
+        Err(ServerJobError::Lost { sent }) => {
+            StepServer::here(name.clone(), ServerPart::Unreachable, *sent)
+                .of_a_job(to_hand_on)
+                .sent_unsure()
+        }
+        Err(ServerJobError::TimedOut) => StepServer::here(name.clone(), ServerPart::Failed, true)
+            .of_a_job(to_hand_on)
+            .sent_unsure(),
+        Err(_) => StepServer::here(name.clone(), ServerPart::Failed, true).of_a_job(to_hand_on),
+    });
     match answer {
         Ok(done) => {
             let (provider, model) = match &model {

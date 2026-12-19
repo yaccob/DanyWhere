@@ -334,6 +334,7 @@ fn the_word_list_hint_goes_along_only_with_the_transcript_wherever_it_is() {
             server: None,
             text_pieces: 0,
             added_later: false,
+            took_ms: None,
             replaced: None,
         });
     let edited = entry_with_hint(vec![edited]);

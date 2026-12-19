@@ -94,6 +94,10 @@ impl JobPostProcessing for Recorder {
             prompt_ids: prompt_ids.map(<[String]>::to_vec),
             instruction: spoken_instruction.map(str::to_string),
         });
+        let failure = self
+            .answer
+            .is_none()
+            .then(|| PostProcessFailure::new(settings, FailureReason::Unreachable));
         ProcessedTranscription {
             final_text: self
                 .answer
@@ -104,10 +108,20 @@ impl JobPostProcessing for Recorder {
             post_process_prompt_name: self.answer.as_ref().map(|_| "Fix".to_string()),
             post_process_details: Default::default(),
             post_process_sent: None,
-            post_process_failure: self
-                .answer
-                .is_none()
-                .then(|| PostProcessFailure::new(settings, FailureReason::Unreachable)),
+            post_process_failed_step: failure.as_ref().map(|failure| {
+                danywhere_core::failed_step::FailedStep::new(
+                    1_795_300_000_000,
+                    &danywhere_core::history_versions::AiStepDetails {
+                        provider: Some("anthropic".to_string()),
+                        took_ms: Some(31),
+                        ..Default::default()
+                    },
+                    failure,
+                    None,
+                    danywhere_core::failed_request::Reached::No,
+                )
+            }),
+            post_process_failure: failure,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),
@@ -561,4 +575,52 @@ fn a_failure_of_the_plain_wand_names_no_profile() {
     let raised = raised_details(&built.fakes);
     assert_eq!(raised.len(), 1);
     assert_eq!(raised[0].1.get("profile"), None);
+}
+
+/// DanyWhere: post-processing an entry again that gave no text keeps its
+/// step as the entry's last failed one, in the profile it ran in and as
+/// History's, with the wand of the application's profile and the plain one.
+#[test]
+fn a_failure_keeps_its_step_in_the_profile_it_ran_in() {
+    for in_app_profile in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = stored();
+        let post = Recorder::answering(None);
+        let built = built(dir.path(), &settings, post.clone());
+        assert_eq!(
+            entry(&built.history, built.entry_id)
+                .dictation
+                .and_then(|record| record.failed_step),
+            None
+        );
+
+        if in_app_profile {
+            built
+                .jobs
+                .post_process_in_app_profile(built.entry_id, None, MAIL.to_string());
+        } else {
+            built
+                .jobs
+                .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+        }
+        states_until_done(&built.events, built.entry_id);
+
+        let step = entry(&built.history, built.entry_id)
+            .dictation
+            .and_then(|record| record.failed_step)
+            .expect("the failed step");
+        assert_eq!(step.step.provider.as_deref(), Some("anthropic"));
+        assert_eq!(step.step.took_ms, Some(31));
+        assert!(step.step.added_later);
+        let profile = step.step.profile.expect("its profile");
+        let expected = if in_app_profile {
+            MAIL.to_string()
+        } else {
+            settings.active_profile_id.clone()
+        };
+        assert_eq!(
+            profile.id, expected,
+            "in the app's profile: {in_app_profile}"
+        );
+    }
 }

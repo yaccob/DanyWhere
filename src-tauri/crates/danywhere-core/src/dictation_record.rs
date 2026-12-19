@@ -59,6 +59,12 @@ pub struct DictationRecord {
         deserialize_with = "server_needed_or_unknown"
     )]
     pub server_needed: Option<ServerNeeded>,
+    /// DanyWhere: its last post-processing that gave no text, the
+    /// dictation's or History's, as History shows it beside the steps that
+    /// worked (`failed_step`). Only the last: a later failure replaces it,
+    /// a later success leaves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failed_step: Option<crate::failed_step::FailedStep>,
 }
 
 /// Reads [`DictationRecord::server_needed`] by its id, a kind a later
@@ -111,6 +117,7 @@ impl DictationRecord {
             delivered: None,
             failed_requests: failed.into_iter().cloned().collect(),
             server_needed: None,
+            failed_step: None,
         }
     }
 

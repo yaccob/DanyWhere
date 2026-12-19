@@ -28,8 +28,8 @@ use super::{
     marker_block, post_process_settings, serve_once, settings_with_effort, POLISHED, SAID,
 };
 
-const SERVER: &str = "trooper-frankfurt";
-const GEMMA: &str = "gemma-4-12b";
+pub(super) const SERVER: &str = "trooper-frankfurt";
+pub(super) const GEMMA: &str = "gemma-4-12b";
 
 fn own() -> JobModel {
     JobModel::Own {
@@ -53,7 +53,7 @@ fn offer(forwards: &[&str]) -> PostProcessOffer {
 
 /// A server with an open session that offers [`GEMMA`] and hands on to the
 /// default provider of the tests' settings.
-fn connected() -> FakeServer {
+pub(super) fn connected() -> FakeServer {
     let server = FakeServer::default();
     server.connected(SERVER, offer(&["openai"]));
     server
@@ -77,14 +77,14 @@ fn done(text: &str) -> JobDone {
 
 /// Settings that post-process against `url` from this computer, with a
 /// DanyWhere server set and the application's setting `setting` for it.
-fn settings_at(url: &str, setting: ServerPostProcessing) -> AppSettings {
+pub(super) fn settings_at(url: &str, setting: ServerPostProcessing) -> AppSettings {
     let mut settings = post_process_settings(url);
     settings.server_address = "wss://server.example:8443".to_string();
     settings.server_post_processing = setting;
     settings
 }
 
-fn model_setting() -> ServerPostProcessing {
+pub(super) fn model_setting() -> ServerPostProcessing {
     ServerPostProcessing::Model {
         id: GEMMA.to_string(),
     }
@@ -92,10 +92,10 @@ fn model_setting() -> ServerPostProcessing {
 
 /// A provider's address that nothing may ask: [`Untouched::check`] fails
 /// when anything connected to it.
-struct Untouched(TcpListener);
+pub(super) struct Untouched(TcpListener);
 
 impl Untouched {
-    fn new() -> (String, Self) {
+    pub(super) fn new() -> (String, Self) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         (url, Self(listener))
@@ -112,7 +112,7 @@ impl Untouched {
 
 /// Post-processes `text` with `settings` through `server`, with `block` as
 /// its context.
-fn process(
+pub(super) fn process(
     server: &dyn ServerPostProcess,
     settings: &AppSettings,
     text: &str,
@@ -884,7 +884,7 @@ fn a_dictation_without_speech_is_skipped_before_any_server() {
 }
 
 /// A server whose model never answers.
-struct NeverAnswers;
+pub(super) struct NeverAnswers;
 
 impl ServerPostProcess for NeverAnswers {
     fn offer(&self) -> Option<ServerOffer> {

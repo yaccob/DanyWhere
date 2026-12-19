@@ -628,6 +628,40 @@ fn a_redo_whose_post_processing_failed_keeps_whom_its_request_went_to() {
     );
 }
 
+/// DanyWhere: that redo also keeps its step as the entry's last failed
+/// one, in the profile it ran in and as History's; one that gave its text
+/// keeps none.
+#[test]
+fn a_redo_whose_post_processing_failed_keeps_its_step() {
+    use testing::FakeRedo;
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let done = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made.clone()));
+    for_insert_outside_dictation(&done, &e).expect("choosing");
+    assert_eq!(done.failed_steps_kept(), vec![]);
+    let mut ports = FakeRedo::new(settings, Some("com.apple.mail"), Some(made));
+    ports.post_processed = Err(PostProcessFailure::unknown());
+    for_insert_outside_dictation(&ports, &e).expect("choosing");
+    let kept = ports.failed_steps_kept();
+    assert_eq!(kept.len(), 1);
+    let (id, step) = &kept[0];
+    assert_eq!(*id, e.id);
+    assert_eq!(step.step.provider.as_deref(), Some("openai"));
+    assert_eq!(step.step.took_ms, Some(412));
+    assert!(step.step.added_later);
+    assert_eq!(
+        step.step
+            .profile
+            .as_ref()
+            .map(|profile| profile.name.as_str()),
+        Some("Mail")
+    );
+}
+
 /// DanyWhere (review of 2026-11-26, finding 1): an entry with a spoken
 /// instruction, inserted into an application whose profile has another
 /// model and never post-processes: it is transcribed again, and nothing
@@ -1206,6 +1240,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             server: None,
             text_pieces: 0,
             added_later: false,
+            took_ms: None,
             replaced: None,
         },
         crate::history_versions::VersionStep {
@@ -1223,6 +1258,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             server: None,
             text_pieces: 0,
             added_later: false,
+            took_ms: None,
             replaced: None,
         },
     ];

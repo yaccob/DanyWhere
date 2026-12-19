@@ -64,6 +64,7 @@ import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
 import { TextPartsLine } from "./TextPartsLine";
 import { MadeWithLine } from "./MadeWithLine";
+import { FailedStepLine } from "./FailedStepView";
 // DanyWhere (V2, V7): what of the entry left this computer.
 import { SentLine } from "./SentLine";
 import { computePlace, placed, transcriptStep } from "./computePlace";
@@ -1058,6 +1059,11 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                     : undefined
                 }
               />
+            )}
+            {/* DanyWhere: the last post-processing that gave no text,
+                marked as failed (`FailedStepLine`). */}
+            {!retrying && entry.dictation?.failed_step && (
+              <FailedStepLine step={entry.dictation.failed_step} />
             )}
             {/* DanyWhere: the parts its text was made of, each with where
                 it came from, where its dictation had text pieces. */}
