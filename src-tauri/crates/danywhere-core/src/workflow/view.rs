@@ -209,6 +209,7 @@ fn exit_of(problem: &Problem) -> Option<&str> {
         | Problem::UnknownCommand { exit }
         | Problem::UnknownEvent { exit }
         | Problem::UnknownStep { exit, .. }
+        | Problem::StepValue { exit, .. }
         | Problem::UnknownPrompt { exit, .. }
         | Problem::NotOnThisSystem { exit }
         | Problem::InsertBeforePostProcess { exit, .. } => Some(exit),
