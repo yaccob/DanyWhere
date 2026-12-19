@@ -244,10 +244,9 @@ impl LocalModelDownloads for ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use danywhere_core::llm_test_server::{http_server_answering, Reply};
     use sha2::{Digest, Sha256};
     use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpListener;
 
     const BODY: &[u8] = b"GGUF and the weights of a very small model";
 
@@ -260,56 +259,41 @@ mod tests {
     }
 
     /// Serves `body` on every connection, from the requested range on, and
-    /// records each request's `Range` header.
+    /// records each request's `Range` header
+    /// (`llm_test_server::http_server_answering`: only a request below its
+    /// own path, each connection on a thread of its own).
     async fn serve(body: &'static [u8]) -> (String, Arc<Mutex<Vec<Option<String>>>>) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/model.gguf", listener.local_addr().unwrap());
         let ranges = Arc::new(Mutex::new(Vec::new()));
         let seen = ranges.clone();
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut socket, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut head = Vec::new();
-                let mut byte = [0u8; 1];
-                while !head.ends_with(b"\r\n\r\n") {
-                    if socket.read_exact(&mut byte).await.is_err() {
-                        break;
-                    }
-                    head.push(byte[0]);
-                }
-                let head = String::from_utf8_lossy(&head).to_lowercase();
-                let range = head
-                    .lines()
-                    .find_map(|line| line.strip_prefix("range: bytes="))
-                    .map(|range| range.trim().to_string());
-                seen.lock().unwrap().push(range.clone());
-                let start: usize = range
-                    .as_deref()
-                    .and_then(|range| range.trim_end_matches('-').parse().ok())
-                    .unwrap_or(0);
-                let rest = &body[start..];
-                let response = if start > 0 {
-                    format!(
-                        "HTTP/1.1 206 Partial Content\r\ncontent-length: {}\r\ncontent-range: bytes {}-{}/{}\r\nconnection: close\r\n\r\n",
-                        rest.len(),
-                        start,
-                        body.len() - 1,
-                        body.len()
-                    )
-                } else {
-                    format!(
-                        "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                        rest.len()
-                    )
-                };
-                let _ = socket.write_all(response.as_bytes()).await;
-                let _ = socket.write_all(rest).await;
-                let _ = socket.shutdown().await;
-            }
+        let url = http_server_answering(move |request| {
+            let range = request
+                .header("range")
+                .and_then(|range| range.strip_prefix("bytes=").map(|r| r.trim().to_string()));
+            seen.lock().unwrap().push(range.clone());
+            let start: usize = range
+                .as_deref()
+                .and_then(|range| range.trim_end_matches('-').parse().ok())
+                .unwrap_or(0);
+            let rest = &body[start..];
+            Some(if start > 0 {
+                Reply::raw(
+                    "206 Partial Content",
+                    &[
+                        format!("content-length: {}", rest.len()),
+                        format!(
+                            "content-range: bytes {}-{}/{}",
+                            start,
+                            body.len() - 1,
+                            body.len()
+                        ),
+                    ],
+                    rest,
+                )
+            } else {
+                Reply::raw("200 OK", &[format!("content-length: {}", rest.len())], rest)
+            })
         });
-        (url, ranges)
+        (format!("{url}/model.gguf"), ranges)
     }
 
     #[tokio::test]
@@ -336,32 +320,16 @@ mod tests {
     }
 
     /// Answers every request with 404, as DanyWhere's own server does for a
-    /// file it doesn't hold.
+    /// file it doesn't hold (`llm_test_server::http_server_answering`).
     async fn refuse() -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/model.gguf", listener.local_addr().unwrap());
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut socket, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut head = Vec::new();
-                let mut byte = [0u8; 1];
-                while !head.ends_with(b"\r\n\r\n") {
-                    if socket.read_exact(&mut byte).await.is_err() {
-                        break;
-                    }
-                    head.push(byte[0]);
-                }
-                let _ = socket
-                    .write_all(
-                        b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
-                    )
-                    .await;
-                let _ = socket.shutdown().await;
-            }
+        let url = http_server_answering(|_| {
+            Some(Reply::raw(
+                "404 Not Found",
+                &["content-length: 0".to_string()],
+                b"",
+            ))
         });
-        url
+        format!("{url}/model.gguf")
     }
 
     /// A source that doesn't deliver (DanyWhere's own server without the
@@ -598,12 +566,9 @@ mod tests {
         let model = model_for(BODY);
         // A server that takes the request and never answers, so the download
         // waits until the user cancels.
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/model.gguf", listener.local_addr().unwrap());
-        tokio::spawn(async move {
-            let _held = listener.accept().await;
-            std::future::pending::<()>().await;
-        });
+        let url =
+            http_server_answering(|_| Some(Reply::silent_for(std::time::Duration::from_secs(600))));
+        let url = format!("{url}/model.gguf");
         let flags: Arc<Mutex<HashMap<String, CancellationToken>>> = Arc::default();
         let id = download_id(model);
         let (watched, watched_id) = (flags.clone(), id.clone());
