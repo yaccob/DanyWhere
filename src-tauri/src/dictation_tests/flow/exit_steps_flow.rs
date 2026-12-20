@@ -32,25 +32,40 @@ fn changed_for(
     choice: &EndChoice,
     change: impl Fn(&mut Vec<Step>),
 ) -> Followed {
+    changed_where(stored, choice, false, change)
+}
+
+/// [`changed_for`] with the exits out of a circle where a spoken
+/// instruction is recorded (`after_instruction`) or a text recording's.
+pub(super) fn changed_where(
+    stored: &AppSettings,
+    choice: &EndChoice,
+    after_instruction: bool,
+    change: impl Fn(&mut Vec<Step>),
+) -> Followed {
     let values = ProfileValues::from_settings(stored);
     let hold_ms = stored.hold_threshold_ms;
     let platform = KeyPlatform::current();
     let library = stored.keyboard_implementation;
     let mut kept = danywhere_core::workflow::make(&values, hold_ms, platform, library);
-    let mut workflow = danywhere_core::workflow::edit::with_origins(&kept.made.workflow, &kept.made);
+    let mut workflow =
+        danywhere_core::workflow::edit::with_origins(&kept.made.workflow, &kept.made);
     let mut changed = 0;
     for exit in &mut workflow.exits {
         let stands_for = kept.made.origins.get(&exit.id) == Some(&Origin::Ends(choice.clone()));
-        let in_text = !exit
+        let in_instruction = exit
             .steps
             .iter()
             .any(|step| step.action == Action::PostProcessWithInstruction);
-        if stands_for && in_text {
+        if stands_for && in_instruction == after_instruction {
             change(&mut exit.steps);
             changed += 1;
         }
     }
-    assert!(changed > 0, "no exit of a text recording stands for {choice:?}");
+    assert!(
+        changed > 0,
+        "no exit stands for {choice:?} (after an instruction: {after_instruction})"
+    );
     let sha = danywhere_core::workflow::stored::checksum(&values, hold_ms, platform, library);
     kept.values.workflow = Some(danywhere_core::workflow::stored::stored_form(
         &workflow, &sha, false,
@@ -92,7 +107,7 @@ fn ended_through(
 
 /// `settings` whose end [`PLAIN`] has the box "Post-process": its entry
 /// post-processes every dictation it ends.
-fn plain_post_processes(mut settings: AppSettings) -> AppSettings {
+pub(super) fn plain_post_processes(mut settings: AppSettings) -> AppSettings {
     settings
         .end_keys
         .iter_mut()
@@ -102,7 +117,7 @@ fn plain_post_processes(mut settings: AppSettings) -> AppSettings {
     settings
 }
 
-fn without(action: Action) -> impl Fn(&mut Vec<Step>) {
+pub(super) fn without(action: Action) -> impl Fn(&mut Vec<Step>) {
     move |steps| steps.retain(|step| step.action != action)
 }
 
@@ -166,7 +181,7 @@ fn an_exit_without_post_processing_sends_no_text_though_its_entry_post_processes
     assert!(!asked_to_post_process(&events));
     let pasted = pastes(&events);
     assert_eq!(pasted.len(), 1, "{pasted:?}");
-    assert_ne!(pasted[0].0, POLISHED);
+    assert_ne!(pasted[0].0, "polished");
 }
 
 #[test]
@@ -174,14 +189,17 @@ fn an_exit_with_post_processing_post_processes_though_its_entry_does_not() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let choice = EndChoice::Key(PLAIN.to_string());
     let snapshot = ended_through(post_process_settings(&url), choice, post_process_inserted);
-    assert!(!snapshot.end.post_processes, "the entry doesn't post-process");
+    assert!(
+        !snapshot.end.post_processes,
+        "the entry doesn't post-process"
+    );
     let ports = FakePorts::new(Script::default());
     finish(&ports, snapshot);
     let events = ports.take_events();
     assert_eq!(requests.try_iter().count(), 1);
     assert_eq!(
         pastes(&events).first().map(|(text, _)| text.as_str()),
-        Some(POLISHED)
+        Some("polished")
     );
 }
 
@@ -267,8 +285,8 @@ fn serving() -> FakeServer {
 
 /// Runs a dictation with `settings` that ends through the end [`PLAIN`],
 /// whose entry post-processes and whose exit lost its post-processing step, with `server`; gives how
-/// many requests the provider got and how many jobs the server ran.
-fn without_post_processing_on(settings: AppSettings, server: Option<FakeServer>) -> (usize, usize) {
+/// many jobs the server ran.
+fn without_post_processing_on(settings: AppSettings, server: Option<FakeServer>) -> usize {
     let snapshot = ended_through(
         plain_post_processes(settings),
         EndChoice::Key(PLAIN.to_string()),
@@ -284,13 +302,13 @@ fn without_post_processing_on(settings: AppSettings, server: Option<FakeServer>)
     let events = ports.take_events();
     assert!(!asked_to_post_process(&events));
     assert_eq!(pastes(&events).len(), 1);
-    (0, server.map(|server| server.ran().len()).unwrap_or_default())
+    server.map(|server| server.ran().len()).unwrap_or_default()
 }
 
 #[test]
 fn no_text_goes_to_the_provider_from_here() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-    let (_, jobs) = without_post_processing_on(post_process_settings(&url), None);
+    let jobs = without_post_processing_on(post_process_settings(&url), None);
     assert_eq!(jobs, 0);
     assert_eq!(requests.try_iter().count(), 0);
 }
@@ -298,7 +316,7 @@ fn no_text_goes_to_the_provider_from_here() {
 #[test]
 fn no_text_goes_to_the_server_s_own_model() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-    let (_, jobs) = without_post_processing_on(server_model_settings(&url), Some(serving()));
+    let jobs = without_post_processing_on(server_model_settings(&url), Some(serving()));
     assert_eq!(jobs, 0);
     assert_eq!(requests.try_iter().count(), 0);
 }
@@ -309,7 +327,7 @@ fn no_text_goes_to_the_server_to_hand_on() {
     let mut settings = post_process_settings(&url);
     settings.server_address = "wss://server.example:8443".to_string();
     settings.server_post_processing = ServerPostProcessing::Forward;
-    let (_, jobs) = without_post_processing_on(settings, Some(serving()));
+    let jobs = without_post_processing_on(settings, Some(serving()));
     assert_eq!(jobs, 0);
     assert_eq!(requests.try_iter().count(), 0);
 }
