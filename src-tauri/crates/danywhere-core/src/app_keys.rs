@@ -160,8 +160,40 @@ pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), Str
     crate::end_keys::check_against_bindings(shortcut, &others)?;
     for (layer, values) in layers(settings) {
         taken_in(shortcut, &values).map_err(|conflict| format!("{conflict}@{layer}"))?;
+        taken_in_workflow(
+            shortcut,
+            crate::workflow::stored::of_layer(settings, &layer),
+        )
+        .map_err(|conflict| format!("{conflict}@{layer}"))?;
     }
     Ok(())
+}
+
+/// Whether a key of `stored`, a layer's workflow a person changed beyond
+/// what its lists say (W10), shares a press with `keys`: such a workflow
+/// may start or end on keys no list has, which the shortcuts register
+/// (`workflow::registration::at_rest_of`). The conflict's code names the
+/// exit (`conflict:workflow:<exit>`). A workflow the lists say all of has
+/// only their keys, which [`taken_in`] looked at.
+fn taken_in_workflow(keys: &str, stored: Option<&serde_json::Value>) -> Result<(), String> {
+    let Some(stored) = stored else {
+        return Ok(());
+    };
+    if crate::workflow::stored::from_lists_of(stored).is_none_or(|note| note.lossless) {
+        return Ok(());
+    }
+    let Ok(workflow) = crate::workflow::Workflow::from_json(stored) else {
+        return Ok(());
+    };
+    match workflow.exits.iter().find(|exit| {
+        exit.on != crate::workflow::On::Command
+            && exit.keys.as_deref().is_some_and(|own| {
+                own != crate::workflow::OTHER_KEY && crate::key_sides::same_press(own, keys)
+            })
+    }) {
+        Some(exit) => Err(format!("conflict:workflow:{}", exit.id)),
+        None => Ok(()),
+    }
 }
 
 /// The factory's keys of the whole app's shortcut `id` on this system

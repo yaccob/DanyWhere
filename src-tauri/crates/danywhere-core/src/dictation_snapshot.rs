@@ -276,6 +276,24 @@ pub struct SnapshotInputs<'a> {
     pub recording_began_ms: i64,
 }
 
+/// The steps of the exit that stands for `end` in `layer`'s workflow,
+/// where a person changed them (`workflow::stored::end_steps`): a profile
+/// that follows the defaults reads theirs (`workflow::stored::followed`).
+fn changed_exit(
+    stored: &AppSettings,
+    layer: &ProfileValues,
+    end: &EndChoice,
+) -> Option<crate::end_steps::ExitSteps> {
+    let values = crate::workflow::stored::followed(stored, layer.clone());
+    crate::workflow::stored::end_steps(
+        &values,
+        end,
+        stored.hold_threshold_ms,
+        crate::append_text::KeyPlatform::current(),
+        stored.keyboard_implementation,
+    )
+}
+
 /// The snapshot `inputs` give. No app, no global state.
 pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     build_with(inputs, None)
@@ -287,6 +305,26 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
 pub fn build_with(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
+) -> DictationSnapshot {
+    build_from(inputs, exit, None)
+}
+
+/// [`build`] for a recording that followed `followed` until its end (the
+/// coordinator's word, `workflow::Followed`): where that is the workflow of
+/// the dictation's own profile, its end reads the steps of the exit there,
+/// not of a workflow the settings hold since, which a change during the
+/// recording stored and which runs from the next rest on.
+pub fn build_followed(
+    inputs: SnapshotInputs<'_>,
+    followed: Option<&crate::workflow::Followed>,
+) -> DictationSnapshot {
+    build_from(inputs, None, followed)
+}
+
+fn build_from(
+    inputs: SnapshotInputs<'_>,
+    exit: Option<crate::end_steps::ExitSteps>,
+    followed: Option<&crate::workflow::Followed>,
 ) -> DictationSnapshot {
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     // The end shortcut it ended with, in the profile it ends with: its
@@ -303,8 +341,17 @@ pub fn build_with(
     let end = crate::end_keys::resolve(&layer, inputs.end, inputs.binding_id);
     // What its end's steps run with: the profile's values, a step's own
     // over them (`workflow::step_values`).
-    let exit =
-        exit.unwrap_or_else(|| crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode));
+    let exit = exit.unwrap_or_else(|| {
+        let listed = crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode);
+        let changed = match followed.filter(|followed| followed.layer == profile_id) {
+            Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, inputs.end),
+            None => changed_exit(inputs.stored, &layer, inputs.end),
+        };
+        match changed {
+            Some(changed) => changed.over(listed),
+            None => listed,
+        }
+    });
     let taken = exit.values_in(&layer);
     let settings = if taken.own {
         crate::app_profiles::with_values(inputs.stored, Some(&taken.values))

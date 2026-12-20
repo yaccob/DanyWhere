@@ -30,6 +30,7 @@ pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
         app,
         secret: None,
         keys_now: None,
+        layer_now: None,
     })
 }
 
@@ -49,6 +50,9 @@ struct AppEffects {
     /// of a key's edge read them first ([`EffectRunner::workflow`]), for
     /// its press's roles in the same step.
     keys_now: Option<(AppSettings, Arc<Kept>)>,
+    /// The layer the workflow of that step is of: the profile whose keys
+    /// apply, by its id (`EffectRunner::workflow_layer`).
+    layer_now: Option<String>,
 }
 
 impl AppEffects {
@@ -57,22 +61,24 @@ impl AppEffects {
     /// `app_profiles::HeldKey`) and their workflow, kept since the last
     /// change of the settings.
     fn read_keys_now(&self) -> (AppSettings, Arc<Kept>) {
+        let (now, kept, _) = self.read_keys_and_layer();
+        (now, kept)
+    }
+
+    /// [`Self::read_keys_now`] with the id of the profile whose keys apply
+    /// now: the one the application in front chooses, else the one in use
+    /// (`EffectRunner::workflow_layer`). A held key that keeps the keys of
+    /// the profile its recording began in keeps that one's workflow too,
+    /// whatever the id says.
+    fn read_keys_and_layer(&self) -> (AppSettings, Arc<Kept>, String) {
         let settings = crate::settings_store::get_settings(&self.app);
-        let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-            &settings,
-            &danywhere_platform::window_capture::SystemFrontmost,
-        );
-        let now = crate::app_ports::held_key::keys_settings(
-            &self.app,
-            &settings,
-            danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref()),
-        );
+        let (now, layer, _) = crate::app_ports::held_key::keys_and_layer(&self.app, &settings);
         let kept = crate::shortcut::profile_sync::kept_workflows(&self.app).of(
             &now,
             danywhere_core::append_text::KeyPlatform::current(),
             now.keyboard_implementation,
         );
-        (now, kept)
+        (now, kept, layer)
     }
 
     /// DanyWhere: drops a secret recording without a trace: no sound, no
@@ -321,9 +327,22 @@ impl EffectRunner for AppEffects {
     }
 
     fn workflow(&mut self) -> Option<Arc<Kept>> {
-        let (now, kept) = self.read_keys_now();
+        let (now, kept, layer) = self.read_keys_and_layer();
         self.keys_now = Some((now, Arc::clone(&kept)));
+        self.layer_now = Some(layer);
         Some(kept)
+    }
+
+    fn workflow_layer(&mut self) -> Option<String> {
+        self.layer_now.take()
+    }
+
+    fn workflow_followed(&mut self, followed: Option<danywhere_core::workflow::Followed>) {
+        // The shortcuts registered during the recording follow the same
+        // workflow as the run (`shortcut::profile_sync::desired_during`).
+        if crate::shortcut::profile_sync::kept_workflows(&self.app).follow(followed) {
+            crate::shortcut::profile_sync::sync_now(&self.app);
+        }
     }
 
     fn recording_cancelled(&mut self) {
