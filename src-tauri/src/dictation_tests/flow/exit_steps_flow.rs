@@ -259,6 +259,72 @@ fn an_exit_without_enter_presses_none_though_its_entry_appends_it() {
     assert_eq!(pasted[0].1, "");
 }
 
+/// What the redo for the application in front gives where that
+/// application's profile is the dictation's own (choosing the profile by
+/// application on, an application assigned): nothing redone, the text as
+/// it was, with the dictation's own values and end
+/// (`profile_redo::for_insert`).
+fn redo_in_the_same_profile(snapshot: &DictationSnapshot) -> ForInsert {
+    ForInsert {
+        text: None,
+        values: snapshot.values.clone(),
+        end: snapshot.end.clone(),
+        post_process_failure: None,
+    }
+}
+
+#[test]
+fn a_redo_look_in_the_dictation_s_own_profile_keeps_the_exit_s_steps() {
+    // Enter added to the exit: the application in front has the
+    // dictation's own profile, so nothing is redone, and the text goes as
+    // its exit says.
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        EndChoice::Key(PLAIN.to_string()),
+        enter_after_the_text,
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_in_the_same_profile(&snapshot)),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert!(events
+        .iter()
+        .any(|event| matches!(event, Event::RedoLookedAt(_))));
+    let pasted = pastes(&events);
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_eq!(pasted[0].1, "{Enter}");
+}
+
+#[test]
+fn a_redo_look_in_the_dictation_s_own_profile_inserts_nothing_the_exit_doesnt() {
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "{Enter}", false),
+        EndChoice::Key(PLAIN.to_string()),
+        |steps| {
+            steps.retain(|step| {
+                !matches!(
+                    step.action,
+                    Action::Insert | Action::TypeText | Action::SendKey
+                )
+            })
+        },
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_in_the_same_profile(&snapshot)),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert_eq!(pastes(&events), Vec::<(String, String)>::new());
+    assert!(!events
+        .iter()
+        .any(|event| matches!(event, Event::PressKeys(_) | Event::LeftOnClipboard(_))));
+}
+
 // ---- 3: no text to anybody the exit doesn't name, on every way ---------
 
 /// A DanyWhere server's session that offers its own model and hands on to

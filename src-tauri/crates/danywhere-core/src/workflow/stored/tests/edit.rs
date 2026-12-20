@@ -889,6 +889,137 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
     .unwrap();
 }
 
+/// Every press exit of the defaults out of a text recording that stands
+/// for end `SECOND_END` on F6, in the order of their circles: the lists
+/// make one out of each circle where a text recording runs on.
+fn second_end_in_text(settings: &AppSettings) -> Vec<crate::workflow::Exit> {
+    use crate::workflow::checks::Phase;
+    let lists = from_lists(
+        &layer(settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let second = Origin::Ends(crate::end_keys::EndChoice::Key(SECOND_END.to_string()));
+    let mut exits: Vec<_> = lists
+        .workflow
+        .exits
+        .iter()
+        .filter(|exit| {
+            lists.origins.get(&exit.id) == Some(&second)
+                && phases.get(&exit.from) == Some(&Phase::Text)
+        })
+        .cloned()
+        .collect();
+    exits.sort_by_key(|exit| exit.from);
+    exits
+}
+
+/// `steps` with post-processing right after the recognition and Enter
+/// after the text.
+fn post_processed_with_enter(steps: &[Step]) -> Vec<Step> {
+    let mut steps = steps.to_vec();
+    let recognized = steps
+        .iter()
+        .position(|step| step.action == Action::Recognize)
+        .unwrap();
+    steps.insert(recognized + 1, Step::of(Action::PostProcess));
+    let inserted = steps
+        .iter()
+        .position(|step| step.action == Action::Insert)
+        .unwrap();
+    steps.insert(inserted + 1, Step::with_key(Action::SendKey, "Enter"));
+    steps
+}
+
+#[test]
+fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
+    // The run doesn't hand the dictation's end the exit it took: every
+    // end through F6 in a text recording reads one set of steps. One of
+    // its exits changed alone would promise steps the others don't, and
+    // whichever was taken, the end would carry out the changed one's.
+    let mut settings = macos_with_second_end();
+    let exits = second_end_in_text(&settings);
+    assert!(exits.len() >= 2, "{}", exits.len());
+    let last = exits.last().unwrap();
+    let before = serde_json::to_value(&settings).unwrap();
+    let refused = edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::SetSteps {
+            exit: last.id.clone(),
+            steps: post_processed_with_enter(&last.steps),
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap_err();
+    assert_eq!(refused.code, format!("end-steps-differ:{}", exits[0].id));
+    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    // All of them alike, in one change: stored, and every end through F6
+    // carries those steps out.
+    let steps = post_processed_with_enter(&last.steps);
+    edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::Several {
+            edits: exits
+                .iter()
+                .map(|exit| Edit::SetSteps {
+                    exit: exit.id.clone(),
+                    steps: post_processed_with_enter(&exit.steps),
+                })
+                .collect(),
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap();
+    let carried = end_steps(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        &crate::end_keys::EndChoice::Key(SECOND_END.to_string()),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    )
+    .expect("the changed steps");
+    assert_eq!(carried.steps, steps);
+}
+
+#[test]
+fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
+    // As a file could hold it: one of F6's exits in a text recording
+    // post-processes and presses Enter, the others don't.
+    let mut settings = macos_with_second_end();
+    let exits = second_end_in_text(&settings);
+    assert!(exits.len() >= 2, "{}", exits.len());
+    let values = layer(&settings, DEFAULT_PROFILE_ID);
+    let lists = from_lists(
+        &values,
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
+    let last = exits.last().unwrap();
+    for exit in changed.exits.iter_mut().filter(|exit| exit.id == last.id) {
+        exit.steps = post_processed_with_enter(&exit.steps);
+    }
+    assert_eq!(
+        crate::workflow::edit::carried_out(&changed, &lists, false),
+        Err(format!("end-steps-differ:{}", exits[0].id))
+    );
+    let sha256 = sha_of(&settings, &values, KeyPlatform::Macos);
+    settings.default_values.as_mut().unwrap().workflow =
+        Some(stored_form(&changed, &sha256, false));
+    let (_, source) = runs(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    assert_eq!(source, Source::Lists);
+}
+
 #[test]
 fn an_end_s_values_changed_in_a_text_recording_dont_reach_the_same_end_after_an_instruction() {
     use crate::workflow::tests::step_values::other_than;
