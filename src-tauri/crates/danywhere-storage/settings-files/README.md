@@ -69,7 +69,10 @@ that release is out, its folder is made again from the release commit
   under the key `settings`).
 - `defaults.json` - the factory settings of the same version, for the
   test that no value is left at its default.
-- `model.txt` - the version's settings model.
+- `model.txt` - the version's settings model. A field that `AppSettings`
+  leaves out of the bindings (`#[specta(skip)]`, the workflow) counts as
+  well: `AppSettings.<field>` lines and the types they name. Every such
+  field is listed in `skipped_fields` of the core.
 - `today.json` - what became of the file's values today:
   - `gone`: a path whose value has no place any more, with the reason;
   - `changed`: a path whose value is another one today (`now`), with the

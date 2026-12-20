@@ -141,8 +141,8 @@ pub use from_lists::{
 pub use kept::{make, Kept, KeptWorkflows};
 pub use meaning::{meaning_of, same_state, Meaning};
 pub use model::{
-    Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride, RuleOverride, Step,
-    Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
+    skipped_fields, Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride,
+    RuleOverride, Step, Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
 pub use step_values::{ExitValues, Parameter, PARAMETERS};
 
