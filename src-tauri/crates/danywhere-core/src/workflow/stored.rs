@@ -936,15 +936,18 @@ pub fn runs(
 /// The steps a dictation's end `choice` takes where `values`' stored
 /// workflow was changed (W10) and runs: those of the exit that stands for
 /// that end and whose steps or pieces differ from the exit of the same id
-/// the lists make, the first in the order of the circles; `None` where no
-/// such exit differs, the workflow is the lists' or doesn't run, so the
-/// end reads its values as it always did (`end_steps::ExitSteps::of_end`).
-/// Several exits may stand for one end: in a text recording, and after an
-/// instruction, which the choice says (`EndChoice::with_instruction_key`),
-/// so a change of one counts only for the ends of its phase; within a
-/// phase the run doesn't hand over which one it took, so a change counts
-/// for every way to that end there, and a workflow runs only where all
-/// those exits take the same steps (`edit::carried_out`,
+/// the lists make, the first in the order of the circles, without the
+/// reveal a secret recording's exit begins with; `None` where no such
+/// exit differs, the workflow is the lists' or doesn't run, so the end
+/// reads its values as it always did (`end_steps::ExitSteps::of_end`).
+/// Several exits may stand for one end: out of a text recording (a secret
+/// recording's too), and, read with `spoken` (an end after a spoken
+/// instruction, an instruction shortcut's always), out of a recording of
+/// the spoken instruction as the entry after an instruction key
+/// (`edit::read_as`), so a change of one counts only for the ends of its
+/// phase; within a phase the run doesn't hand over which one it took, so
+/// a change counts for every way to that end there, and a workflow runs
+/// only where all those exits take the same steps (`edit::carried_out`,
 /// `end-steps-differ`).
 pub fn end_steps(
     values: &ProfileValues,
@@ -1005,27 +1008,16 @@ fn changed_steps(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
-    use super::checks::Phase;
-    let _ = spoken;
     let lists = from_lists(values, hold_ms, platform, library);
     let phases = super::checks::phases_of(&made.workflow);
     let listed_phases = super::checks::phases_of(&lists.workflow);
-    // The end as the exit's own entry, out of a text recording; an end
-    // after an instruction shortcut as the same entry out of a circle
-    // where the spoken instruction is recorded: one entry's exits in the
-    // two phases take steps of their own.
-    let stands_for = |exit: &super::model::Exit| {
-        let after_instruction = phases.get(&exit.from) == Some(&Phase::Instruction);
-        match made.origins.get(&exit.id) {
-            Some(Origin::Ends(end)) if end == choice => {
-                !after_instruction || choice.after_instruction_key()
-            }
-            Some(Origin::Ends(end)) => {
-                after_instruction
-                    && matches!(choice, crate::end_keys::EndChoice::AfterInstructionKey(inner) if **inner == *end)
-            }
-            _ => false,
-        }
+    // The end as it reads: an instruction shortcut's end always after its
+    // spoken instruction, any other after one where `spoken` says so.
+    let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
+    let read = super::edit::read_as(choice, spoken.then_some(&super::checks::Phase::Instruction));
+    let stands_for = |exit: &super::model::Exit| match made.origins.get(&exit.id) {
+        Some(Origin::Ends(end)) => super::edit::read_as(end, phases.get(&exit.from)) == read,
+        _ => false,
     };
     let mut exits: Vec<_> = made
         .workflow
@@ -1049,7 +1041,7 @@ fn changed_steps(
             })
         })
         .map(|exit| crate::end_steps::ExitSteps {
-            steps: exit.steps.clone(),
+            steps: super::edit::as_carried_out(&exit.steps).to_vec(),
             pieces: exit.pieces.clone(),
         })
 }

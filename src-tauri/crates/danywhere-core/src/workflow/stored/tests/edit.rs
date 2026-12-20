@@ -888,8 +888,9 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
 }
 
 /// `steps` for layer `id`'s exit `exit` and every exit of the lists that
-/// stands for the same end out of a circle of the same phase, in one
-/// change: the dictation's end carries out one set of steps for them all
+/// a dictation's end reads by the same end and phase (`edit::read_as`), a
+/// secret recording's with the reveal it begins with, in one change: the
+/// dictation's end carries out one set of steps for them all
 /// (`edit::carried_out`, `end-steps-differ`).
 fn alike(
     settings: &AppSettings,
@@ -905,22 +906,38 @@ fn alike(
         settings.keyboard_implementation,
     );
     let phases = crate::workflow::checks::phases_of(&lists.workflow);
-    let of = |exit: &crate::workflow::Exit| (lists.origins.get(&exit.id), phases.get(&exit.from));
+    let of = |exit: &crate::workflow::Exit| match lists.origins.get(&exit.id) {
+        Some(Origin::Ends(end)) => {
+            Some(crate::workflow::edit::read_as(end, phases.get(&exit.from)))
+        }
+        _ => None,
+    };
     let own = lists
         .workflow
         .exits
         .iter()
         .find(|other| other.id == exit)
         .expect("the exit");
+    let carried = crate::workflow::edit::as_carried_out(steps);
     Edit::Several {
         edits: lists
             .workflow
             .exits
             .iter()
-            .filter(|other| of(other) == of(own))
-            .map(|other| Edit::SetSteps {
-                exit: other.id.clone(),
-                steps: steps.to_vec(),
+            .filter(|other| other.id == own.id || (of(other).is_some() && of(other) == of(own)))
+            .map(|other| {
+                let mut alike = carried.to_vec();
+                if other.steps.first().map(|step| &step.action) == Some(&Action::RevealRecording) {
+                    alike.insert(0, Step::of(Action::RevealRecording));
+                }
+                Edit::SetSteps {
+                    exit: other.id.clone(),
+                    steps: if other.id == own.id {
+                        steps.to_vec()
+                    } else {
+                        alike
+                    },
+                }
             })
             .collect(),
     }

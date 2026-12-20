@@ -559,11 +559,42 @@ pub fn carried_out(
     alike_within_ends(workflow, lists, &origins, &phases, &listed_phases)
 }
 
-/// Whether the exits that stand for one end out of circles of one phase
-/// take one set of steps and pieces wherever one of them differs from the
-/// lists' ([`carried_out`]): the run doesn't hand the dictation's end the
-/// exit it took, and an end through that entry in that phase carries out
-/// the first changed one's (`stored::end_steps`), whichever was taken. A
+/// The end a dictation reads an exit's steps by, which stands for `end`
+/// out of a circle of `phase`, and whether it reads it after a spoken
+/// instruction (`stored::end_steps`): out of a circle where the spoken
+/// instruction is recorded, as `end` after an instruction key; out of any
+/// other, a secret recording's among them, as `end` itself.
+pub(super) fn read_as(
+    end: &crate::end_keys::EndChoice,
+    phase: Option<&super::checks::Phase>,
+) -> (crate::end_keys::EndChoice, bool) {
+    let spoken = phase == Some(&super::checks::Phase::Instruction);
+    if spoken {
+        (end.clone().with_instruction_key(), true)
+    } else {
+        (end.clone(), false)
+    }
+}
+
+/// `steps` as an end carries them out: an exit out of a secret recording
+/// shows the recording first, which the end needn't, since its recording
+/// shows by then.
+pub(super) fn as_carried_out(steps: &[Step]) -> &[Step] {
+    match steps.first() {
+        Some(step) if step.action == Action::RevealRecording => &steps[1..],
+        _ => steps,
+    }
+}
+
+/// Whether the exits a dictation's end reads by one end and phase
+/// ([`read_as`]) take one set of steps and pieces wherever one of them
+/// differs from the lists' ([`carried_out`]): the run doesn't hand the
+/// dictation's end the exit it took, and an end reads the first changed
+/// one of them (`stored::end_steps`), whichever was taken, also for a
+/// command from outside, which ends a secret and a text recording through
+/// one entry, and after an instruction key through the entry it ends a
+/// spoken instruction's recording with. A secret recording's exit shows
+/// the recording first and is otherwise alike ([`as_carried_out`]). A
 /// workflow nobody changed there keeps the lists' exits, which may differ
 /// among themselves, since the end reads its entry then. Else
 /// `end-steps-differ:<exit>`, the first exit in the order of the circles
@@ -575,13 +606,15 @@ fn alike_within_ends(
     phases: &HashMap<u32, super::checks::Phase>,
     listed_phases: &HashMap<u32, super::checks::Phase>,
 ) -> Result<(), String> {
-    let mut ends: Vec<&Exit> = workflow
+    let mut ends: Vec<(&Exit, (crate::end_keys::EndChoice, bool))> = workflow
         .exits
         .iter()
-        .filter(|exit| matches!(origins.get(&exit.id), Some(Origin::Ends(_))))
+        .filter_map(|exit| match origins.get(&exit.id) {
+            Some(Origin::Ends(end)) => Some((exit, read_as(end, phases.get(&exit.from)))),
+            _ => None,
+        })
         .collect();
-    ends.sort_by_key(|exit| exit.from);
-    let group_of = |exit: &Exit| (origins.get(&exit.id), phases.get(&exit.from));
+    ends.sort_by_key(|(exit, _)| exit.from);
     let changed = |exit: &Exit| {
         !lists.workflow.exits.iter().any(|listed| {
             lists.origins.get(&listed.id) == origins.get(&exit.id)
@@ -590,10 +623,11 @@ fn alike_within_ends(
                 && listed.pieces == exit.pieces
         })
     };
-    for first in ends.iter().filter(|exit| changed(exit)) {
-        if let Some(other) = ends.iter().find(|other| {
-            group_of(other) == group_of(first)
-                && (other.steps != first.steps || other.pieces != first.pieces)
+    for (first, read) in ends.iter().filter(|(exit, _)| changed(exit)) {
+        if let Some((other, _)) = ends.iter().find(|(other, other_read)| {
+            other_read == read
+                && (as_carried_out(&other.steps) != as_carried_out(&first.steps)
+                    || other.pieces != first.pieces)
         }) {
             return Err(format!("end-steps-differ:{}", other.id));
         }

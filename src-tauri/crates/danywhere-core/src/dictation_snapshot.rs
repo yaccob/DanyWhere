@@ -396,8 +396,6 @@ fn build_from(
     let carried = changed.as_ref().map(|changed| changed.steps.clone());
     let carried_after_instruction = if given {
         None
-    } else if inputs.end.after_instruction_key() {
-        carried.clone()
     } else {
         changed_for(&inputs.end.clone().with_instruction_key(), true).map(|changed| changed.steps)
     };
