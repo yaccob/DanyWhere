@@ -1042,12 +1042,18 @@ async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTest
 /**
  * DanyWhere: what the page "Workflow" shows of the defaults' or a
  * profile's keys, only to look at (`danywhere_core::workflow::view`);
- * `None` for a profile that isn't there. Async and on a thread for
- * blocking work: many hold keys unfold into many circles, and the main
- * thread doesn't wait for them.
+ * `None` for a profile that isn't there, an error where the thread that
+ * worked it out ended without a view. Async and on a thread for blocking
+ * work: many hold keys unfold into many circles, and the main thread
+ * doesn't wait for them.
  */
-async getWorkflowView(scope: Scope) : Promise<WorkflowView | null> {
-    return await TAURI_INVOKE("get_workflow_view", { scope });
+async getWorkflowView(scope: Scope) : Promise<Result<WorkflowView | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_workflow_view", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * Stores the active profile's instruction shortcuts (the whole list, as
@@ -5055,9 +5061,10 @@ chars: number;
  */
 role: Role; 
 /**
- * A text piece a result already went in with, disabled: the next
- * dictation doesn't take it, a spoken instruction alone works on it
- * again, and the page can switch it on ([`super::disabled`]).
+ * A piece a result already went in with, disabled by the rule of the
+ * exit its dictation took: the next dictation doesn't take it, a
+ * spoken instruction alone works on disabled text again, and the page
+ * can switch it on ([`super::disabled`]).
  */
 disabled: boolean }
 /**
@@ -5941,8 +5948,9 @@ pieces: number;
  */
 chars: number; 
 /**
- * They go along with the dictation: always for the text, for the
- * context while its end sends it to post-processing.
+ * They go along with the dictation: the text where the exit's text
+ * rule takes it along, the context while its end sends it to
+ * post-processing.
  */
 goes: boolean }
 /**

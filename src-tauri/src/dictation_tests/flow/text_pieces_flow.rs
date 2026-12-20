@@ -32,6 +32,10 @@ mod insertion_place_flow;
 #[path = "disabled_text_flow.rs"]
 mod disabled_text_flow;
 
+// DanyWhere: the workflow's rule for the pieces, every combination.
+#[path = "piece_rules_flow.rs"]
+mod piece_rules_flow;
+
 // DanyWhere: the app's own sounds from the loudspeaker in the sections.
 #[path = "own_sound_flow.rs"]
 mod own_sound_flow;
@@ -40,6 +44,10 @@ mod own_sound_flow;
 // start sound.
 #[path = "start_sound_time_flow.rs"]
 mod start_sound_time_flow;
+
+// DanyWhere: a spoken instruction started at rest, nothing dictated before.
+#[path = "instruction_from_rest_flow.rs"]
+mod instruction_from_rest_flow;
 
 const LONG: Duration = Duration::from_secs(10);
 

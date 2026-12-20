@@ -302,7 +302,7 @@ pub struct Contents<'a> {
     /// The text to work on, in its parts.
     pub parts: &'a [Part<'a>],
     /// The text pieces the speaker worked on last, which a spoken
-    /// instruction alone takes along (`context_collection::AFTER_USE`):
+    /// instruction alone takes along (`context_collection::AfterUse::of`):
     /// they go as the section [`names::LAST_TEXT`], and only where there
     /// is no part and an instruction; else they count as parts.
     pub last_text: &'a [Part<'a>],

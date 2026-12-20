@@ -2668,6 +2668,7 @@
       "enableFailed": "Parça etkinleştirilmedi",
       "contextTitle": "Bağlam",
       "contextHint": "Dil modeli onu siz kaldırana kadar diktelerinizin yanında okur.",
+      "contextDisabledHint": "Devre dışı bırakılan bağlam parçası, siz etkinleştirene kadar dikteleriniz ile birlikte gitmez.",
       "listEmpty": "Parça yok.",
       "moveToText": "Metne Taşı",
       "moveToContext": "Bağlama Taşı",
@@ -2686,6 +2687,7 @@
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "failed": "Şema çizilemedi.",
+      "viewFailed": "İş akışı hesaplanamadı.",
       "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
       "unregistered": "Gri, kesikli kutular: bu bilgisayar bu tuşları geçerli ayarlarla kaydetmiyor, bu yüzden burada hiçbir şey yapmazlar.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
+        "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
         "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar."
       }
     }

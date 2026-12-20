@@ -92,7 +92,7 @@ interface RowProps {
   onToggle: () => void;
   onRemove: (row: HTMLElement) => void;
   onMoveToOther: () => void;
-  /** Switches a disabled text piece on again. */
+  /** Switches a disabled piece on again. */
   onEnable: () => void;
   onKeyMove: (key: "ArrowUp" | "ArrowDown") => void;
   onDragStart: (event: React.PointerEvent<HTMLButtonElement>) => void;
@@ -685,6 +685,16 @@ export const CollectedContextSettings: React.FC = () => {
         <p className="m-0 px-4 pb-2 text-xs text-ink-3">
           {t(ROLE_KEYS[role].hint)}
         </p>
+        {role === "context" && pieces.some((piece) => piece.disabled) && (
+          // A workflow's rule may disable the context that went along
+          // (`context_collection::disabled`): what that means, in words.
+          <p
+            data-disabled-context-hint=""
+            className="m-0 px-4 pb-2 text-xs text-ink-3"
+          >
+            {t("settings.collectedContext.contextDisabledHint")}
+          </p>
+        )}
         {asking === role && (
           <Question
             label={t(ROLE_KEYS[role].clear)}

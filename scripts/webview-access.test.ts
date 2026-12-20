@@ -2,13 +2,14 @@
 //
 // The windows read files of the app's data folder only to play History's
 // recordings (`HistorySettings.tsx`: the recording, or the player's copy in
-// `recording-playback`) and to draw a workflow in the colours the person
-// chose (`workflow-colors.json`, `src/lib/workflowDiagram/appColours.ts`).
+// `recording-playback`), and the settings window to draw a workflow in the
+// colours the person chose (`workflow-colors.json`,
+// `src/lib/workflowDiagram/appColours.ts`, `capabilities/workflow-colours.json`).
 // The same folder holds the settings file, its backups and the sign-ins'
 // file, with the keys in them: a window that could read those would know
 // every key, whatever the settings it gets say.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 let failed = 0;
@@ -27,18 +28,40 @@ const CAPABILITIES = fileURLToPath(
 
 type Permission = string | { identifier: string; allow?: { path: string }[] };
 
-const permissionsOf = (file: string): Permission[] =>
-  JSON.parse(readFileSync(`${CAPABILITIES}${file}`, "utf8")).permissions;
+interface Capability {
+  windows: string[];
+  permissions: Permission[];
+}
 
-/** The paths every capability lets the file plugin reach. */
-const fsPaths = (): string[] =>
-  ["default.json", "desktop.json"].flatMap((file) =>
-    permissionsOf(file).flatMap((permission) =>
-      typeof permission === "object" && permission.identifier.startsWith("fs:")
-        ? (permission.allow ?? []).map((allowed) => allowed.path)
-        : [],
-    ),
-  );
+/** Every capability file, as Tauri reads the folder. */
+const capabilities = (): Capability[] =>
+  readdirSync(CAPABILITIES)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => JSON.parse(readFileSync(`${CAPABILITIES}${file}`, "utf8")));
+
+/** The paths the capabilities let the file plugin reach, for `window` or
+ * for every window. */
+const fsPaths = (window?: string): string[] =>
+  capabilities()
+    .filter((capability) => !window || capability.windows.includes(window))
+    .flatMap((capability) =>
+      capability.permissions.flatMap((permission) =>
+        typeof permission === "object" &&
+        permission.identifier.startsWith("fs:")
+          ? (permission.allow ?? []).map((allowed) => allowed.path)
+          : [],
+      ),
+    );
+
+/** The plain permissions `window` has. */
+const permissionsFor = (window: string): string[] =>
+  capabilities()
+    .filter((capability) => capability.windows.includes(window))
+    .flatMap((capability) =>
+      capability.permissions.filter(
+        (permission): permission is string => typeof permission === "string",
+      ),
+    );
 
 /** The folders of the data folder the windows read from. */
 const READABLE = ["$APPDATA/recordings/", "$APPDATA/recording-playback/"];
@@ -56,6 +79,20 @@ test("the windows may read the recordings, the workflow's colours and nothing el
       path,
     );
   }
+});
+
+test("only the settings window, which draws a workflow, reads its colours", () => {
+  assert.equal(fsPaths("main").includes("$APPDATA/workflow-colors.json"), true);
+  assert.equal(permissionsFor("main").includes("fs:allow-exists"), true);
+  // The recording overlay draws no workflow.
+  assert.equal(
+    fsPaths("recording_overlay").includes("$APPDATA/workflow-colors.json"),
+    false,
+  );
+  assert.equal(
+    permissionsFor("recording_overlay").includes("fs:allow-exists"),
+    false,
+  );
 });
 
 test("no path reaches the files with keys", () => {

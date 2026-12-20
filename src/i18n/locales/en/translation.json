@@ -2668,6 +2668,7 @@
       "enableFailed": "Piece Not Enabled",
       "contextTitle": "Context",
       "contextHint": "The language model reads it beside your dictations, until you remove it.",
+      "contextDisabledHint": "A disabled context piece no longer goes along with your dictations, until you enable it.",
       "listEmpty": "No pieces.",
       "moveToText": "Move to Text",
       "moveToContext": "Move to Context",
@@ -2686,6 +2687,7 @@
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "failed": "The diagram couldn't be drawn.",
+      "viewFailed": "The workflow couldn't be worked out.",
       "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",
       "unregistered": "Grey, dashed boxes: this computer doesn't register these keys with the current settings, so they do nothing here.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} names a prompt that's no longer there; the dictation post-processes without it.",
         "not-on-this-system": "{{keys}} isn't registered on this computer.",
         "insert-before-post-process": "{{keys}} inserts the text before it is post-processed.",
+        "instruction-as-dictation": "{{keys}} starts a spoken instruction, but this profile never post-processes: it records an ordinary dictation.",
         "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest."
       }
     }

@@ -89,7 +89,8 @@ pub struct Pieces {
 
 impl Pieces {
     /// As delivered: the text pieces go along and are disabled afterwards
-    /// (`context_collection::AFTER_USE`); the context goes along where a
+    /// (`context_collection::AFTER_USE`, which `AfterUse::of` reads
+    /// `After::Disabled` as); the context goes along where a
     /// dictation post-processes and stays as it is.
     pub fn factory() -> Self {
         Self {

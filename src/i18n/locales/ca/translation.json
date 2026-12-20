@@ -2668,6 +2668,7 @@
       "enableFailed": "Peça no activada",
       "contextTitle": "Context",
       "contextHint": "El model de llenguatge el llegeix al costat dels vostres dictats, fins que l'elimineu.",
+      "contextDisabledHint": "Un fragment de context desactivat ja no acompanya els teus dictats fins que l'activis.",
       "listEmpty": "Cap peça.",
       "moveToText": "Mou al text",
       "moveToContext": "Mou al context",
@@ -2686,6 +2687,7 @@
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "failed": "No s'ha pogut dibuixar el diagrama.",
+      "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
       "unregistered": "Requadres grisos i discontinus: aquest ordinador no registra aquestes tecles amb la configuració actual, així que aquí no fan res.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
+        "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
         "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta."
       }
     }

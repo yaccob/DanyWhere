@@ -2668,6 +2668,7 @@
       "enableFailed": "Kawałek nie włączony",
       "contextTitle": "Kontekst",
       "contextHint": "Model językowy czyta go obok twoich dyktowań, dopóki go nie usuniesz.",
+      "contextDisabledHint": "Wyłączony fragment kontekstu nie trafia już do Twoich dyktowań, dopóki go nie włączysz.",
       "listEmpty": "Brak kawałków.",
       "moveToText": "Przenieś do tekstu",
       "moveToContext": "Przenieś do kontekstu",
@@ -2686,6 +2687,7 @@
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "failed": "Nie udało się narysować diagramu.",
+      "viewFailed": "Nie udało się ustalić przepływu pracy.",
       "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
       "unregistered": "Szare, przerywane pola: ten komputer nie rejestruje tych klawiszy przy obecnych ustawieniach, więc tutaj nic nie robią.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} wskazuje prompt, którego już nie ma; dyktando jest przetwarzane końcowo bez niego.",
         "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
         "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
+        "instruction-as-dictation": "{{keys}} rozpoczyna polecenie głosowe, ale ten profil nigdy nie wykonuje przetwarzania końcowego: nagrywa zwykłe dyktowanie.",
         "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne."
       }
     }

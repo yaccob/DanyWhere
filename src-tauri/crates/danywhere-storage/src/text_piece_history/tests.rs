@@ -57,6 +57,7 @@ fn pieces() -> EntryTextPieces {
         ],
         spoken_from_ms: 1_797_000_010_000,
         last_text: false,
+        after: None,
     }
 }
 
@@ -306,4 +307,68 @@ fn pieces_that_went_as_the_text_worked_on_last_come_back_so() {
     assert_eq!(history.entry_text_pieces(id).unwrap(), last);
     history.record_entry_text_pieces(id, &pieces()).unwrap();
     assert!(!history.entry_text_pieces(id).unwrap().last_text);
+}
+
+/// What becomes of the pieces once the entry's text goes in later, the
+/// text rule of the exit its dictation took, comes back as it was kept;
+/// an entry kept before it was known reads as disabled, as before.
+#[test]
+fn the_rule_for_the_pieces_afterwards_comes_back_and_an_entry_from_before_reads_as_disabled() {
+    use danywhere_core::workflow::After;
+    let dir = tempfile::tempdir().unwrap();
+    let id = {
+        let history = open_history(dir.path());
+        saved(&history, "handy-1797000040.opus")
+    };
+    // The table as a build before the rule made it, with a row.
+    {
+        let conn = Connection::open(dir.path().join("history.db")).unwrap();
+        conn.execute_batch(
+            "DROP TABLE entry_text_pieces;
+             CREATE TABLE entry_text_pieces (
+                 entry_id INTEGER NOT NULL,
+                 position INTEGER NOT NULL,
+                 text TEXT NOT NULL,
+                 app TEXT,
+                 taken_at_ms INTEGER NOT NULL,
+                 spoken_from_ms INTEGER NOT NULL,
+                 piece_id TEXT,
+                 recording_place INTEGER,
+                 text_place INTEGER,
+                 text_checksum INTEGER,
+                 last_text INTEGER,
+                 PRIMARY KEY (entry_id, position)
+             );",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO entry_text_pieces (entry_id, position, text, app, taken_at_ms,
+                 spoken_from_ms, piece_id)
+             VALUES (?1, 0, 'Absatz', 'Pages', 5, 10, 'piece_5')",
+            [id],
+        )
+        .unwrap();
+    }
+    let history = open_history(dir.path());
+    let kept = history.entry_text_pieces(id).unwrap();
+    assert_eq!(kept.after, None);
+    assert_eq!(kept.after_use(), After::Disabled);
+    for after in [After::Disabled, After::Removed, After::Kept] {
+        let with = pieces().with_after(after.clone());
+        history.record_entry_text_pieces(id, &with).unwrap();
+        let back = history.entry_text_pieces(id).unwrap();
+        assert_eq!(back, with);
+        assert_eq!(back.after_use(), after);
+    }
+    // A build before this one still reads the rows: the column is one it
+    // doesn't ask for.
+    let conn = Connection::open(dir.path().join("history.db")).unwrap();
+    let texts: i64 = conn
+        .query_row(
+            "SELECT COUNT(text) FROM entry_text_pieces WHERE entry_id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(texts, 2);
 }

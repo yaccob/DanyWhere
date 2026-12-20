@@ -2668,6 +2668,7 @@
       "enableFailed": "Morceau non activé",
       "contextTitle": "Contexte",
       "contextHint": "Le modèle de langage le lit à côté de vos dictées, jusqu'à ce que vous le retiriez.",
+      "contextDisabledHint": "Un fragment de contexte désactivé n'accompagne plus vos dictées, jusqu'à ce que vous l'activiez.",
       "listEmpty": "Aucun morceau.",
       "moveToText": "Déplacer vers le texte",
       "moveToContext": "Déplacer vers le contexte",
@@ -2686,6 +2687,7 @@
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "failed": "Le schéma n'a pas pu être dessiné.",
+      "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
       "unregistered": "Boîtes grises en pointillés : cet ordinateur n'enregistre pas ces touches avec les réglages actuels ; elles ne font rien ici.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
+        "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
         "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste."
       }
     }

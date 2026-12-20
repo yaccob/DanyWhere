@@ -2668,6 +2668,7 @@
       "enableFailed": "Baustein nicht aktiviert",
       "contextTitle": "Kontext",
       "contextHint": "Das Sprachmodell liest ihn neben deinen Diktaten, bis du ihn entfernst.",
+      "contextDisabledHint": "Ein deaktivierter Baustein im Kontext geht nicht mehr mit deinen Diktaten mit, bis du ihn aktivierst.",
       "listEmpty": "Keine Bausteine.",
       "moveToText": "Zum Text verschieben",
       "moveToContext": "Zum Kontext verschieben",
@@ -2686,6 +2687,7 @@
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
+      "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
       "unregistered": "Graue, gestrichelte Kästen: Diese Tasten meldet dieser Computer mit den jetzigen Einstellungen nicht an, hier bewirken sie nichts.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} nennt einen Prompt, den es nicht mehr gibt; das Diktat wird ohne ihn nachbearbeitet.",
         "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
         "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
+        "instruction-as-dictation": "{{keys}} startet eine gesprochene Anweisung, aber dieses Profil bearbeitet nie nach: Es nimmt ein gewöhnliches Diktat auf.",
         "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen."
       }
     }

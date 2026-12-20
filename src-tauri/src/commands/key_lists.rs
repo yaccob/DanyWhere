@@ -109,15 +109,16 @@ pub fn get_key_test_reason(
 
 /// DanyWhere: what the page "Workflow" shows of the defaults' or a
 /// profile's keys, only to look at (`danywhere_core::workflow::view`);
-/// `None` for a profile that isn't there. Async and on a thread for
-/// blocking work: many hold keys unfold into many circles, and the main
-/// thread doesn't wait for them.
+/// `None` for a profile that isn't there, an error where the thread that
+/// worked it out ended without a view. Async and on a thread for blocking
+/// work: many hold keys unfold into many circles, and the main thread
+/// doesn't wait for them.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_workflow_view(
     app: AppHandle,
     scope: danywhere_core::profile_layers::Scope,
-) -> Option<danywhere_core::workflow::view::WorkflowView> {
+) -> Result<Option<danywhere_core::workflow::view::WorkflowView>, String> {
     let settings = crate::settings_store::get_settings(&app);
     let wayland = crate::app_ports::key_test::wayland();
     tauri::async_runtime::spawn_blocking(move || {
@@ -129,8 +130,7 @@ pub async fn get_workflow_view(
         )
     })
     .await
-    .ok()
-    .flatten()
+    .map_err(|error| format!("the workflow's view wasn't worked out: {error}"))
 }
 
 /// Stores the active profile's end shortcuts (the whole list, as the editor

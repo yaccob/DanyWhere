@@ -50,6 +50,7 @@ use log::debug;
 
 use super::after_start_sound::{self, StartSound};
 use super::ports::{Overlay, Recording, Report, Session, Transcribe};
+use crate::dictation_snapshot::DictationSnapshot;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 use crate::transcription_result::Transcription;
@@ -229,6 +230,26 @@ impl TextTranscription {
         }
     }
 
+    /// DanyWhere: no text section at all: a spoken instruction started at
+    /// rest records the instruction from its first moment, and nothing
+    /// before it is heard ([`HeardBefore::Nothing`](super::ports::HeardBefore)),
+    /// so neither the start sound nor a noise beside it can be a dictation.
+    pub fn none() -> Self {
+        Self {
+            recording: Recording {
+                samples: Vec::new(),
+                input_silent: false,
+                speech: false,
+                timeline: Default::default(),
+            },
+            heard: super::ports::HeardBefore::Nothing,
+            pause_of_own_sound: false,
+            task: None,
+            ready: Arc::new(AtomicBool::new(true)),
+            discarded: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
     /// The text section's audio.
     pub fn recording(&self) -> &Recording {
         &self.recording
@@ -383,6 +404,9 @@ pub struct PendingInstruction {
     /// (`DictationSnapshot::use_streaming_overlay`).
     use_streaming_overlay: bool,
     text: TextTranscription,
+    /// DanyWhere: the recording is the instruction from its first moment
+    /// ([`begin_from_rest`]): no text section, no cut.
+    from_rest: bool,
 }
 
 impl PendingInstruction {
@@ -391,12 +415,53 @@ impl PendingInstruction {
         self.use_streaming_overlay
     }
 
+    /// DanyWhere: whether the recording is the instruction from its first
+    /// moment ([`begin_from_rest`]).
+    pub fn from_rest(&self) -> bool {
+        self.from_rest
+    }
+
     /// The part the dictation's end takes (`Dictation::instruction`).
     pub fn into_part(self) -> InstructionPart {
         InstructionPart {
             key_id: self.key_id,
             text: self.text,
+            from_rest: self.from_rest,
         }
+    }
+}
+
+/// DanyWhere: the snapshot a dictation ends with and the spoken instruction
+/// it ends with, once its recording stopped (`actions::stop_transcription`):
+/// with an instruction after a cut, the snapshot of a spoken instruction
+/// ([`DictationSnapshot::with_spoken_instruction`]); with one started at
+/// rest ([`begin_from_rest`]), the snapshot of an instruction without a
+/// dictation ([`DictationSnapshot::with_instruction_from_rest`]), unless
+/// the profile it ends with never post-processes: then the recording is an
+/// ordinary dictation, and the instruction goes.
+pub fn at_the_end(
+    snapshot: DictationSnapshot,
+    pending: Option<PendingInstruction>,
+) -> (DictationSnapshot, Option<PendingInstruction>) {
+    match pending {
+        Some(pending) if pending.from_rest => {
+            let instruction = snapshot.clone().with_instruction_from_rest();
+            if instruction.post_process {
+                (instruction, Some(pending))
+            } else {
+                log::info!(
+                    "The spoken instruction started at rest is an ordinary dictation: \
+                     the profile never post-processes"
+                );
+                pending.text.discard();
+                (snapshot, None)
+            }
+        }
+        Some(pending) => {
+            let snapshot = snapshot.with_spoken_instruction(pending.use_streaming_overlay);
+            (snapshot, Some(pending))
+        }
+        None => (snapshot, None),
     }
 }
 
@@ -404,8 +469,12 @@ impl PendingInstruction {
 pub struct InstructionPart {
     /// The instruction key that was pressed, for the log.
     pub key_id: String,
-    /// The text before the cut, transcribed in the background.
+    /// The text before the cut, transcribed in the background;
+    /// [`TextTranscription::none`] for an instruction started at rest.
     pub text: TextTranscription,
+    /// DanyWhere: the recording is the instruction from its first moment
+    /// ([`begin_from_rest`]).
+    pub from_rest: bool,
 }
 
 /// Where the instruction of the dictation in progress waits for its end.
@@ -547,7 +616,7 @@ where
     // DanyWhere: whether earlier dictations go along now, as the end would
     // send them if the key ended the dictation; the stop decides again.
     ports.sends_context(cut.sends_context);
-    ports.collected_context(cut.session, cut.sends_collected, None);
+    ports.collected_context(cut.session, cut.sends_collected.into(), None);
     // An instruction is always post-processed: ➤ says where to.
     ports.text_decided(cut.session, true);
     // An instruction is always post-processed, also when the start planned
@@ -574,8 +643,87 @@ where
         key_id: cut.key_id.to_string(),
         use_streaming_overlay: cut.use_streaming_overlay,
         text,
+        from_rest: false,
     });
     true
+}
+
+/// DanyWhere: what a spoken instruction started at rest runs with
+/// ([`begin_from_rest`]).
+pub struct FromRest<'a> {
+    /// The recording session (`actions::current_recording_session`).
+    pub session: u64,
+    /// The binding the recording started under.
+    pub binding_id: &'a str,
+    /// What the pill shows of the pieces from its start on
+    /// ([`goes_from_rest`]).
+    pub goes: crate::collected_pill::Goes,
+}
+
+/// DanyWhere: the recording that just started under `start.binding_id` is
+/// the spoken instruction from its first moment (a workflow's exit at rest
+/// that takes A8): nothing is cut and nothing dictated before it, so no
+/// text section is transcribed ([`TextTranscription::none`]). The start
+/// played its sound and opened the microphone as every start does; the
+/// overlay says "Instruction" from now on, its live decode ends (an
+/// instruction is transcribed in a run of its own), nothing earlier goes
+/// along, and a model on this computer loads while the instruction is
+/// spoken. Its end takes it from `slot` as an instruction after a cut is
+/// taken ([`take_pending`], [`at_the_end`]). `false`: one waits for this
+/// session already.
+pub fn begin_from_rest<P>(ports: &P, slot: &InstructionSlot, start: FromRest<'_>) -> bool
+where
+    P: Transcribe + Report + Session,
+{
+    if slot.holds(start.session) {
+        debug!("The recording is an instruction already");
+        return false;
+    }
+    log::info!(
+        "The recording of {} is a spoken instruction from its start",
+        start.binding_id
+    );
+    ports.cancel_stream();
+    ports.overlay(Overlay::Instruction {
+        text_ready: true,
+        heard: None,
+    });
+    // Earlier dictations never go along with an instruction alone.
+    ports.sends_context(false);
+    ports.collected_context(start.session, start.goes, None);
+    ports.text_decided(start.session, true);
+    ports.warm_up_post_processing();
+    slot.hold(PendingInstruction {
+        session: start.session,
+        binding_id: start.binding_id.to_string(),
+        key_id: start.binding_id.to_string(),
+        use_streaming_overlay: false,
+        text: TextTranscription::none(),
+        from_rest: true,
+    });
+    true
+}
+
+/// DanyWhere: whether a spoken instruction started at rest in a profile
+/// with `values` sends the collected pieces: where it post-processes, as
+/// every instruction does unless the profile never does.
+pub fn sends_collected_from_rest(values: &ProfileValues) -> bool {
+    crate::dictation_snapshot::wants_post_processing(values, true, false)
+}
+
+/// DanyWhere: what the pill of a spoken instruction started at rest in a
+/// profile with `values` shows of the pieces, by `pieces`, the rule of the
+/// exit that starts it (`workflow::decide::pieces_at_instruction_start`):
+/// the text pieces as its text rule says, the collected context as
+/// [`sends_collected_from_rest`] says.
+pub fn goes_from_rest(
+    values: &ProfileValues,
+    pieces: &crate::workflow::Pieces,
+) -> crate::collected_pill::Goes {
+    crate::collected_pill::Goes {
+        text: pieces.text.along,
+        context: sends_collected_from_rest(values),
+    }
 }
 
 /// DanyWhere: whether a dictation with `values` sends context when the

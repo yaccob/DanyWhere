@@ -1,6 +1,9 @@
 //! DanyWhere: the text pieces a dictation took, from the end of its
-//! recording until it is over (`ContextCollection::take_at_end`,
-//! `ContextCollection::dictation_over`).
+//! recording until it is over (`ContextCollection::take_at_end_by`,
+//! `ContextCollection::dictation_over_after`), and the context pieces that
+//! went along with its post-processing (`ContextCollection::context_over`):
+//! what becomes of both is the rule of the exit it took
+//! (`ExitValues::pieces`), read from its snapshot.
 
 use std::sync::Arc;
 
@@ -35,35 +38,62 @@ pub(super) fn failed_notice(
 }
 
 /// DanyWhere: the text pieces a dictation reserved when its recording
-/// ended (`ContextCollection::take_at_end`), until it is over: shared by
+/// ended (`ContextCollection::take_at_end_by`), until it is over: shared by
 /// its end and its paste thread, and handed back to the collection with
-/// how it ended once both let go, whichever way it ends. Without a result
-/// that went in it ends as failed, which gives them back.
+/// how it ended once both let go, whichever way it ends, with the exit's
+/// rule for what becomes of them and of the context pieces that went
+/// along (`workflow::Pieces`). Without a result that went in it ends as
+/// failed, which gives them back.
 pub(crate) struct PiecesHeld {
     pub(super) taken: crate::context_collection::TextPieces,
+    /// The exit's rule (`ExitValues::pieces`).
+    rule: crate::workflow::Pieces,
+    /// The context pieces that went along with its post-processing.
+    context_ids: Vec<String>,
     outcome: std::sync::Mutex<crate::context_collection::Outcome>,
     over: std::sync::Mutex<Option<PiecesOver>>,
     /// They were left out of the dictation's text ([`Self::left_out`]).
     left_out: std::sync::atomic::AtomicBool,
+    /// Its post-processing gave a result, which the context went into
+    /// ([`Self::context_used`]).
+    context_used: std::sync::atomic::AtomicBool,
 }
 
 type PiecesOver = Box<
-    dyn FnOnce(&crate::context_collection::TextPieces, crate::context_collection::Outcome) + Send,
+    dyn FnOnce(
+            &crate::context_collection::listing::PiecesUsed<'_>,
+            crate::context_collection::Outcome,
+        ) + Send,
 >;
 
 impl PiecesHeld {
+    /// What `snapshot`'s dictation took, told to `ports` once it is over.
     pub(crate) fn new<P: Deliver + Send + 'static>(
         ports: P,
-        taken: crate::context_collection::TextPieces,
+        snapshot: &crate::dictation_snapshot::DictationSnapshot,
     ) -> Arc<Self> {
         Arc::new(Self {
-            taken,
+            taken: snapshot.text_pieces.clone(),
+            rule: snapshot.taken.pieces.clone(),
+            context_ids: if snapshot.pieces_go() {
+                snapshot.collected_ids.clone()
+            } else {
+                Vec::new()
+            },
             outcome: std::sync::Mutex::new(crate::context_collection::Outcome::Failed),
-            over: std::sync::Mutex::new(Some(Box::new(move |taken, outcome| {
-                ports.text_pieces_over(taken, outcome)
+            over: std::sync::Mutex::new(Some(Box::new(move |used, outcome| {
+                ports.text_pieces_over(used, outcome)
             }))),
             left_out: std::sync::atomic::AtomicBool::new(false),
+            context_used: std::sync::atomic::AtomicBool::new(false),
         })
+    }
+
+    /// Its post-processing gave a result with the context pieces that went
+    /// along: once it went in, the exit's context rule applies to them.
+    pub(super) fn context_used(&self) {
+        self.context_used
+            .store(true, std::sync::atomic::Ordering::SeqCst);
     }
 
     /// The pieces were left out of the dictation's text (nothing was heard,
@@ -93,19 +123,30 @@ impl Drop for PiecesHeld {
             .get_mut()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
-        if let Some(over) = over.filter(|_| !self.taken.is_empty()) {
+        let context_used = *self.context_used.get_mut() && !self.context_ids.is_empty();
+        if let Some(over) = over.filter(|_| !self.taken.is_empty() || context_used) {
             let outcome = *self
                 .outcome
                 .get_mut()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            over(&self.taken, outcome);
+            over(
+                &crate::context_collection::listing::PiecesUsed {
+                    text: &self.taken,
+                    text_after: &self.rule.text.after,
+                    context_ids: &self.context_ids,
+                    context_after: &self.rule.context.after,
+                    context_used,
+                },
+                outcome,
+            );
         }
     }
 }
 
 /// DanyWhere: what becomes of the text pieces of a dictation whose text
-/// went `way`: in, on the clipboard or kept in History, they are disabled
-/// (`context_collection::disabled`); else they stay new. A cancel that
+/// went `way`: in, on the clipboard or kept in History, the exit's rule
+/// applies to them (disabled out of the box, `context_collection::disabled`);
+/// else they stay new. A cancel that
 /// came while the text went in changes nothing: `way` says where the text is. After a post-processing that
 /// failed they stay too, since only what was spoken went in
 /// (`pieces_kept`), and after "End Without Inserting" whose text went
@@ -135,7 +176,9 @@ pub(super) fn pieces_outcome(
 
 /// DanyWhere: a spoken instruction alone, with nothing said before its key
 /// and no new text piece, works on the disabled text, all of it in its
-/// order, where the rule says so (`AFTER_USE`): the snapshot takes it as
+/// order, where the exit's text rule says so (`AfterUse::of`, which says
+/// so by every rule; a rule that doesn't take text along took no disabled
+/// text either, `ContextCollection::take_at_end_by`): the snapshot takes it as
 /// its text pieces, as the text worked on last
 /// (`TextPieces::as_last_text`), which the request carries apart from a
 /// text to work on and the command uses only where it needs an existing
@@ -149,7 +192,7 @@ pub(super) fn with_disabled_for_instruction(
     said_before: bool,
     instruction_heard: bool,
 ) {
-    let rule = crate::context_collection::AFTER_USE;
+    let rule = crate::context_collection::AfterUse::of(&snapshot.taken.pieces.text.after);
     if rule.instruction_takes_disabled(
         instruction_heard,
         said_before,

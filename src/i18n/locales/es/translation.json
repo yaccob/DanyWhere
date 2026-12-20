@@ -2668,6 +2668,7 @@
       "enableFailed": "Pieza no activada",
       "contextTitle": "Contexto",
       "contextHint": "El modelo de lenguaje lo lee junto a tus dictados, hasta que lo quites.",
+      "contextDisabledHint": "Un fragmento de contexto desactivado ya no acompaña tus dictados hasta que lo actives.",
       "listEmpty": "Ninguna pieza.",
       "moveToText": "Mover al texto",
       "moveToContext": "Mover al contexto",
@@ -2686,6 +2687,7 @@
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "failed": "No se pudo dibujar el diagrama.",
+      "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",
       "unregistered": "Recuadros grises y discontinuos: este equipo no registra estas teclas con los ajustes actuales, así que aquí no hacen nada.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} nombra un prompt que ya no existe; el dictado se postprocesa sin él.",
         "not-on-this-system": "{{keys}} no está registrada en este equipo.",
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
+        "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
         "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto."
       }
     }

@@ -2668,6 +2668,7 @@
       "enableFailed": "Kousek nezapnut",
       "contextTitle": "Kontext",
       "contextHint": "Jazykový model ho čte vedle vašich diktátů, dokud ho neodeberete.",
+      "contextDisabledHint": "Vypnutý kousek kontextu už vaše diktáty neprovází, dokud ho nezapnete.",
       "listEmpty": "Žádné kousky.",
       "moveToText": "Přesunout do textu",
       "moveToContext": "Přesunout do kontextu",
@@ -2686,6 +2687,7 @@
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "failed": "Diagram se nepodařilo nakreslit.",
+      "viewFailed": "Pracovní postup se nepodařilo zjistit.",
       "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",
       "unregistered": "Šedá přerušovaná pole: tento počítač tyto klávesy se současným nastavením neregistruje, takže tu nic nedělají.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} uvádí prompt, který už neexistuje; diktát se následně zpracuje bez něj.",
         "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
+        "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
         "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární."
       }
     }

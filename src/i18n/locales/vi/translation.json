@@ -2668,6 +2668,7 @@
       "enableFailed": "Chưa bật mẩu",
       "contextTitle": "Ngữ cảnh",
       "contextHint": "Mô hình ngôn ngữ đọc nó bên cạnh các lần đọc của bạn, cho đến khi bạn xóa nó.",
+      "contextDisabledHint": "Mảnh ngữ cảnh đã tắt không còn đi kèm các lần đọc chính tả của bạn cho đến khi bạn bật lại.",
       "listEmpty": "Không có mẩu nào.",
       "moveToText": "Chuyển sang văn bản",
       "moveToContext": "Chuyển sang ngữ cảnh",
@@ -2686,6 +2687,7 @@
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "failed": "Không thể vẽ sơ đồ.",
+      "viewFailed": "Không thể tính toán quy trình làm việc.",
       "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
       "unregistered": "Ô xám nét đứt: máy tính này không đăng ký các phím này với cài đặt hiện tại, nên ở đây chúng không làm gì.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} nêu một prompt không còn nữa; lần đọc chính tả được xử lý sau mà không có nó.",
         "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
         "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
+        "instruction-as-dictation": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng hồ sơ này không bao giờ hậu xử lý: nó ghi một bản đọc chính tả thông thường.",
         "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung."
       }
     }

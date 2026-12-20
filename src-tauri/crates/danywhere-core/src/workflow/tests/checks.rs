@@ -815,3 +815,184 @@ fn a_prompt_or_earlier_dictations_only_on_a_step_that_post_processes() {
     );
     assert!(problems.iter().all(Problem::is_error));
 }
+
+// ---- A spoken instruction from rest (A8 without a dictation before) -------
+
+/// F8 starts the spoken instruction at rest: tapped, its next press sends
+/// it; held, its release does.
+fn instruction_from_rest(ending_with: Action) -> Workflow {
+    instruction_from_rest_on("f8", ending_with)
+}
+
+/// [`instruction_from_rest`] on `key` instead of F8.
+fn instruction_from_rest_on(key: &str, ending_with: Action) -> Workflow {
+    use Action::*;
+    let send = || {
+        steps(&[
+            StopRecording,
+            Recognize,
+            ending_with.clone(),
+            History,
+            Insert,
+        ])
+    };
+    let mut workflow = base();
+    workflow.exits.extend([
+        exit("i1", 0, On::Press, Some(key), 6, steps(&[StartInstruction])),
+        exit("i2", 6, On::Release, Some(key), 7, vec![]),
+        exit("i3", 6, On::Time, Some(key), 8, vec![]),
+        exit("i4", 7, On::Press, Some(key), 0, send()),
+        exit("i5", 8, On::Release, Some(key), 0, send()),
+    ]);
+    workflow
+}
+
+#[test]
+fn a_spoken_instruction_may_start_at_rest() {
+    let workflow = instruction_from_rest(Action::PostProcessWithInstruction);
+    for context in super::every_context() {
+        let errors: Vec<Problem> = check(&workflow, &context)
+            .into_iter()
+            .filter(Problem::is_error)
+            .collect();
+        assert_eq!(errors, vec![], "{context:?}");
+    }
+    assert_eq!(check(&workflow, &on_macos()), vec![]);
+    assert_eq!(
+        super::super::checks::phases_of(&workflow).get(&6),
+        Some(&Phase::Instruction)
+    );
+}
+
+#[test]
+fn an_instruction_from_rest_is_never_post_processed_without_it() {
+    // A9 needs a recording of a text: there is none.
+    let problems = check(&instruction_from_rest(Action::PostProcess), &on_macos());
+    assert_eq!(
+        problems,
+        vec![
+            Problem::StepNeeds {
+                exit: "i4".to_string(),
+                step: 2,
+                need: Need::TextRecording,
+            },
+            Problem::StepNeeds {
+                exit: "i5".to_string(),
+                step: 2,
+                need: Need::TextRecording,
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_second_instruction_after_one_from_rest_is_an_error() {
+    use Action::*;
+    let mut workflow = instruction_from_rest(PostProcessWithInstruction);
+    workflow.exits.extend([
+        exit(
+            "i6",
+            7,
+            On::Press,
+            Some("tab"),
+            9,
+            steps(&[StopRecording, Recognize, StartInstruction]),
+        ),
+        exit("i7", 9, On::Press, Some("tab"), 0, ending()),
+    ]);
+    let errors: Vec<Problem> = check(&workflow, &on_macos())
+        .into_iter()
+        .filter(Problem::is_error)
+        .collect();
+    assert!(
+        errors.contains(&Problem::StepNeeds {
+            exit: "i6".to_string(),
+            step: 2,
+            need: Need::TextRecording,
+        }),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn an_instruction_from_rest_is_started_only_where_nothing_records() {
+    use Action::*;
+    let mut workflow = instruction_from_rest(PostProcessWithInstruction);
+    // A press during the base's recording that starts an instruction
+    // without stopping and recognizing the text first.
+    workflow.exits.extend([
+        exit(
+            "i6",
+            2,
+            On::Press,
+            Some("f9"),
+            10,
+            steps(&[StartInstruction]),
+        ),
+        exit("i7", 10, On::Press, Some("f9"), 0, ending()),
+    ]);
+    let errors: Vec<Problem> = check(&workflow, &on_macos())
+        .into_iter()
+        .filter(Problem::is_error)
+        .collect();
+    assert!(
+        errors.contains(&Problem::StepNeeds {
+            exit: "i6".to_string(),
+            step: 0,
+            need: Need::Recognized,
+        }),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn an_instruction_from_rest_in_a_profile_that_never_post_processes_is_a_hint() {
+    let workflow = instruction_from_rest(Action::PostProcessWithInstruction);
+    let context = on_macos().never_post_processing();
+    let problems = check(&workflow, &context);
+    assert_eq!(
+        problems,
+        vec![Problem::InstructionAsDictation {
+            exit: "i1".to_string()
+        }]
+    );
+    assert_eq!(problems[0].code(), "instruction-as-dictation");
+    assert_eq!(problems[0].severity(), Severity::Hint);
+    // The lists' workflow never starts an instruction at rest.
+    assert!(!check(&base(), &context)
+        .iter()
+        .any(|problem| matches!(problem, Problem::InstructionAsDictation { .. })));
+}
+
+#[test]
+fn on_linux_the_instruction_from_rest_ends_by_its_own_key_and_a_key_only_a_recording_registers_is_a_hint(
+) {
+    use crate::append_text::KeyPlatform::Linux;
+    use crate::settings::KeyboardImplementation::{HandyKeys, Tauri};
+    let workflow = instruction_from_rest_on("alt+shift+i", Action::PostProcessWithInstruction);
+    for library in [HandyKeys, Tauri] {
+        let context = CheckContext::new(Linux, library);
+        // F8 is registered at rest, so its press during the instruction is
+        // too.
+        let i4 = workflow.exits.iter().find(|exit| exit.id == "i4").unwrap();
+        assert!(
+            super::super::registration::registers(&workflow, i4, Linux, library),
+            "{library:?}"
+        );
+        assert_eq!(check(&workflow, &context), vec![], "{library:?}");
+    }
+    // An end on Return alone: nothing registers it during a recording on
+    // Linux. The checks say so as a hint; Escape still ends the recording.
+    let mut on_return = workflow.clone();
+    for exit in &mut on_return.exits {
+        if exit.id == "i4" {
+            exit.keys = Some("return".to_string());
+        }
+    }
+    assert_eq!(
+        check(&on_return, &CheckContext::new(Linux, HandyKeys)),
+        vec![Problem::NotOnThisSystem {
+            exit: "i4".to_string()
+        }]
+    );
+}

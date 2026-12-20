@@ -807,6 +807,7 @@ fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
                 }],
                 spoken_from_ms: 1_000,
                 last_text: false,
+                after: None,
             },
         )
         .expect("kept");
@@ -876,6 +877,7 @@ fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
                 }],
                 spoken_from_ms: 1_000,
                 last_text: false,
+                after: None,
             },
         )
         .expect("kept");

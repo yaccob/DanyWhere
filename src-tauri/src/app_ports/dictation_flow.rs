@@ -544,16 +544,16 @@ impl Deliver for AppPorts {
 
     fn text_pieces_over(
         &self,
-        taken: &danywhere_core::context_collection::TextPieces,
+        used: &danywhere_core::context_collection::listing::PiecesUsed<'_>,
         outcome: danywhere_core::context_collection::Outcome,
     ) {
         if let Some(collection) = self
             .app
             .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
         {
-            danywhere_core::context_collection::listing::dictation_over(
+            danywhere_core::context_collection::listing::pieces_over(
                 &collection,
-                taken,
+                used,
                 outcome,
                 &AppSide::of(&self.app),
             );
@@ -723,7 +723,7 @@ impl Report for AppPorts {
     fn collected_context(
         &self,
         session: u64,
-        goes: bool,
+        goes: danywhere_core::collected_pill::Goes,
         taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         super::dictation_state(&self.app).collected_pill().decide(
@@ -967,6 +967,32 @@ pub fn begin_instruction(
         },
     );
     cut
+}
+
+/// DanyWhere: the recording that just started under `binding_id` is the
+/// spoken instruction from its first moment (a workflow's exit at rest
+/// that takes A8, `dictation_flow::instruction::begin_from_rest`).
+/// `settings` are the dictation's now (`app_profiles::CurrentDictation`),
+/// `pieces` the rule of the exit that started it
+/// (`workflow::decide::pieces_at_instruction_start`).
+/// `false`: an instruction waits for this recording already.
+pub fn begin_from_rest(
+    app: &tauri::AppHandle,
+    settings: AppSettings,
+    binding_id: &str,
+    pieces: &danywhere_core::workflow::Pieces,
+) -> bool {
+    let ports = AppPorts::for_recording(app, settings.clone());
+    let values = ProfileValues::from_settings(&settings);
+    instruction::begin_from_rest(
+        &ports,
+        super::dictation_state(app).instruction(),
+        instruction::FromRest {
+            session: crate::actions::current_recording_session(app),
+            binding_id,
+            goes: instruction::goes_from_rest(&values, pieces),
+        },
+    )
 }
 
 /// The app's notices and overlay as a dictation's end reaches them

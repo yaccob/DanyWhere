@@ -2668,6 +2668,7 @@
       "enableFailed": "Potongan tidak diaktifkan",
       "contextTitle": "Konteks",
       "contextHint": "Model bahasa membacanya di samping dikte Anda, sampai Anda menghapusnya.",
+      "contextDisabledHint": "Potongan konteks yang dinonaktifkan tidak lagi ikut dengan dikte Anda, sampai Anda mengaktifkannya.",
       "listEmpty": "Tidak ada potongan.",
       "moveToText": "Pindahkan ke Teks",
       "moveToContext": "Pindahkan ke Konteks",
@@ -2686,6 +2687,7 @@
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "failed": "Diagram tidak dapat digambar.",
+      "viewFailed": "Alur kerja tidak dapat dihitung.",
       "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",
       "unregistered": "Kotak abu-abu putus-putus: komputer ini tidak mendaftarkan tombol-tombol ini dengan pengaturan saat ini, jadi tidak berfungsi di sini.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
+        "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascapemrosesan: ia merekam dikte biasa.",
         "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya."
       }
     }

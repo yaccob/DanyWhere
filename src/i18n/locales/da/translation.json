@@ -2668,6 +2668,7 @@
       "enableFailed": "Brik ikke aktiveret",
       "contextTitle": "Kontekst",
       "contextHint": "Sprogmodellen læser den ved siden af dine dikteringer, indtil du fjerner den.",
+      "contextDisabledHint": "Et deaktiveret kontekststykke følger ikke længere med dine dikteringer, før du aktiverer det.",
       "listEmpty": "Ingen brikker.",
       "moveToText": "Flyt til tekst",
       "moveToContext": "Flyt til kontekst",
@@ -2686,6 +2687,7 @@
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "failed": "Diagrammet kunne ikke tegnes.",
+      "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
       "unregistered": "Grå, stiplede bokse: denne computer registrerer ikke disse taster med de nuværende indstillinger, så de gør ingenting her.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
+        "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
         "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten."
       }
     }

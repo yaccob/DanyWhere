@@ -61,6 +61,12 @@ fn did_of(made: &Made, exit: &Exit) -> Vec<Did> {
                 key_name(&key)
             }),
             Decision::Stop(_) => Did::End(outcome_of(&made.workflow, exit)),
+            Decision::StartInstruction { .. } => {
+                panic!(
+                    "a workflow of lists starts no instruction at rest: {}",
+                    exit.id
+                )
+            }
         })
         .collect()
 }

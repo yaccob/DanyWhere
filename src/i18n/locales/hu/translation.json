@@ -2668,6 +2668,7 @@
       "enableFailed": "A darab nincs bekapcsolva",
       "contextTitle": "Kontextus",
       "contextHint": "A nyelvi modell a diktálásaid mellett olvassa, amíg el nem távolítod.",
+      "contextDisabledHint": "A letiltott kontextusdarab már nem megy a diktálásaiddal, amíg újra nem engedélyezed.",
       "listEmpty": "Nincs darab.",
       "moveToText": "Áthelyezés a szövegbe",
       "moveToContext": "Áthelyezés a kontextusba",
@@ -2686,6 +2687,7 @@
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "failed": "Az ábrát nem sikerült megrajzolni.",
+      "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
       "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
       "unregistered": "Szürke, szaggatott dobozok: ez a számítógép a jelenlegi beállításokkal nem regisztrálja ezeket a billentyűket, így itt nem csinálnak semmit.",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} olyan promptot nevez meg, amely már nincs meg; a diktálást enélkül dolgozza fel utólag.",
         "not-on-this-system": "{{keys}} nincs regisztrálva ezen a számítógépen.",
         "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
+        "instruction-as-dictation": "{{keys}} kimondott utasítást indít, de ez a profil soha nem végez utófeldolgozást: szokásos diktálást rögzít.",
         "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki."
       }
     }

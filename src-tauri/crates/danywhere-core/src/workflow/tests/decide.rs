@@ -1,7 +1,7 @@
 //! What a run's exits come to in the coordinator's terms
 //! (`workflow::decide`).
 
-use super::super::decide::{decisions, of_exit, Decision, Unnamed};
+use super::super::decide::{decisions, of_exit, pieces_at_instruction_start, Decision, Unnamed};
 use super::super::run::{step, Event, Position};
 use super::super::{from_lists, Made};
 use crate::append_text::KeyPlatform;
@@ -150,5 +150,203 @@ fn an_exit_that_stands_for_nothing_is_named() {
         Err(Unnamed {
             exit: starts.id.clone()
         })
+    );
+}
+
+// ---- A spoken instruction from rest ---------------------------------------
+
+/// A workflow built by hand: F8 starts a spoken instruction at rest, its
+/// next press (tapped) or its release (held) sends it, and the command
+/// `toggle` does both; `origins` as given.
+fn instruction_from_rest(origins: &[(&str, super::super::Origin)]) -> Made {
+    use super::super::{Action, On, Step, Workflow};
+    use super::exit;
+    let send = || {
+        [
+            Action::StopRecording,
+            Action::Recognize,
+            Action::PostProcessWithInstruction,
+            Action::History,
+            Action::Insert,
+        ]
+        .into_iter()
+        .map(Step::of)
+        .collect::<Vec<_>>()
+    };
+    let start = || vec![Step::of(Action::StartInstruction)];
+    let mut workflow = Workflow::new(HOLD_MS);
+    workflow.exits = vec![
+        exit("i1", 0, On::Press, Some("f8"), 1, start()),
+        exit("i2", 1, On::Release, Some("f8"), 2, vec![]),
+        exit("i3", 1, On::Time, Some("f8"), 3, vec![]),
+        exit("i4", 2, On::Press, Some("f8"), 0, send()),
+        exit("i5", 3, On::Release, Some("f8"), 0, send()),
+        exit("c1", 0, On::Command, Some("toggle"), 4, start()),
+        exit("c2", 4, On::Command, Some("toggle"), 0, send()),
+    ];
+    Made {
+        workflow,
+        left_out: Vec::new(),
+        origins: origins
+            .iter()
+            .map(|(id, origin)| (id.to_string(), origin.clone()))
+            .collect(),
+    }
+}
+
+#[test]
+fn an_instruction_at_rest_starts_under_the_binding_its_exit_stands_for() {
+    use super::super::Origin;
+    let made = instruction_from_rest(&[
+        (
+            "i1",
+            Origin::Starts {
+                binding_id: "start_key:instruction".to_string(),
+            },
+        ),
+        ("i4", Origin::Ends(EndChoice::Key("end_1".to_string()))),
+        ("i5", Origin::Ends(EndChoice::Held("hold_1".to_string()))),
+    ]);
+    let tapped = run(
+        &made,
+        &[
+            (Event::Press("f8"), 0),
+            (Event::Release("f8"), 100),
+            (Event::Press("f8"), 2000),
+        ],
+    );
+    assert_eq!(
+        tapped,
+        vec![
+            vec![Decision::StartInstruction {
+                binding_id: "start_key:instruction".to_string()
+            }],
+            vec![],
+            vec![Decision::Stop(EndChoice::Key("end_1".to_string()))],
+        ]
+    );
+    let held = run(
+        &made,
+        &[(Event::Press("f8"), 0), (Event::Release("f8"), 1000)],
+    );
+    assert_eq!(
+        held,
+        vec![
+            vec![Decision::StartInstruction {
+                binding_id: "start_key:instruction".to_string()
+            }],
+            vec![Decision::Stop(EndChoice::Held("hold_1".to_string()))],
+        ]
+    );
+}
+
+#[test]
+fn an_instruction_at_rest_that_stands_for_no_entry_runs_under_its_exit_s_name() {
+    let made = instruction_from_rest(&[]);
+    let start = made
+        .workflow
+        .exits
+        .iter()
+        .find(|exit| exit.id == "c1")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        of_exit(&made, &start),
+        Ok(vec![Decision::StartInstruction {
+            binding_id: "workflow:c1".to_string()
+        }])
+    );
+    // Its end stands for no entry: it can't be carried out yet.
+    let end = made
+        .workflow
+        .exits
+        .iter()
+        .find(|exit| exit.id == "c2")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        of_exit(&made, &end),
+        Err(Unnamed {
+            exit: "c2".to_string()
+        })
+    );
+}
+
+#[test]
+fn a_command_at_rest_starts_the_instruction_and_its_next_command_sends_it() {
+    use super::super::Origin;
+    let made = instruction_from_rest(&[
+        (
+            "c1",
+            Origin::Starts {
+                binding_id: "start_key:instruction".to_string(),
+            },
+        ),
+        (
+            "c2",
+            Origin::Ends(EndChoice::Start("instruction".to_string())),
+        ),
+    ]);
+    let decided = run(
+        &made,
+        &[
+            (Event::Command("toggle"), 0),
+            (Event::Command("toggle"), 2000),
+        ],
+    );
+    assert_eq!(
+        decided,
+        vec![
+            vec![Decision::StartInstruction {
+                binding_id: "start_key:instruction".to_string()
+            }],
+            vec![Decision::Stop(EndChoice::Start("instruction".to_string()))],
+        ]
+    );
+    // The command's toggle is the one the app sends (`commands::remote`).
+    let toggle = super::super::commands::toggle(&made, "toggle").expect("a toggle");
+    assert_eq!(toggle.binding_id, "start_key:instruction");
+}
+
+#[test]
+fn an_instruction_at_rest_takes_the_pieces_as_its_starting_exit_says() {
+    use super::super::{Origin, PiecesOverride, RuleOverride};
+    let mut made = instruction_from_rest(&[(
+        "i1",
+        Origin::Starts {
+            binding_id: "start_key:instruction".to_string(),
+        },
+    )]);
+    let without_text = PiecesOverride {
+        text: Some(RuleOverride {
+            along: Some(false),
+            ..RuleOverride::default()
+        }),
+        ..PiecesOverride::default()
+    };
+    for exit in &mut made.workflow.exits {
+        if exit.id == "i1" || exit.id == "c1" {
+            exit.pieces = Some(without_text.clone());
+        }
+    }
+    // The exit that stands for an entry, by its entry's binding.
+    let pieces = pieces_at_instruction_start(&made, "start_key:instruction");
+    assert!(!pieces.text.along);
+    assert_eq!(pieces.context, made.workflow.default_pieces().context);
+    // The exit that stands for none, by the binding named after it.
+    assert!(!pieces_at_instruction_start(&made, "workflow:c1").text.along);
+    // Where its exit changes nothing, the workflow's defaults hold.
+    for exit in &mut made.workflow.exits {
+        exit.pieces = None;
+    }
+    assert!(
+        pieces_at_instruction_start(&made, "start_key:instruction")
+            .text
+            .along
+    );
+    // A binding no exit at rest starts an instruction under: the defaults.
+    assert_eq!(
+        pieces_at_instruction_start(&made, "start_key:other"),
+        made.workflow.default_pieces()
     );
 }

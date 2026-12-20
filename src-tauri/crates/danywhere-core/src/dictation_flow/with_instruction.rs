@@ -41,8 +41,16 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     part: instruction::InstructionPart,
     pieces: std::sync::Arc<super::PiecesHeld>,
 ) {
-    let instruction::InstructionPart { key_id, text } = part;
-    log::info!("The dictation ends with its spoken instruction (key {key_id})");
+    let instruction::InstructionPart {
+        key_id,
+        text,
+        from_rest,
+    } = part;
+    if from_rest {
+        log::info!("The spoken instruction started at rest ends ({key_id})");
+    } else {
+        log::info!("The dictation ends with its spoken instruction (key {key_id})");
+    }
     let Some(said) = ports.stop_recording(binding_id) else {
         debug!("No instruction retrieved from recording stop");
         text.discard();
@@ -66,17 +74,23 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     // DanyWhere: the instruction's own sound from the loudspeaker is no
     // instruction: where it accounts for the voice heard after the key,
     // nothing was said, and nothing is transcribed of it
-    // (`Recording::speech_beside_own_sound`).
+    // (`Recording::speech_beside_own_sound`). An instruction started at
+    // rest begins with the start sound instead.
     let mut said = said;
+    let own_sound = if from_rest {
+        crate::sound_type::SoundType::Start
+    } else {
+        crate::sound_type::SoundType::Instruction
+    };
     if let Some(of_sound) = super::ports::own_sound_voice(
         ports,
         &said,
-        crate::sound_type::SoundType::Instruction,
+        own_sound,
         super::ports::OwnSoundPlace::Instruction,
         &snapshot.settings,
     ) {
         if !said.speech_beside_own_sound(Some(of_sound)) {
-            log::info!("Only the instruction's own sound was heard after its key");
+            log::info!("Only the app's own sound was heard in the spoken instruction");
             said.speech = false;
         }
     }
@@ -237,8 +251,8 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 redact_text(&heard)
             );
             // DanyWhere: with nothing said before the key, the instruction
-            // alone works on the disabled text pieces again, where the rule
-            // says so (`context_collection::AFTER_USE`).
+            // alone works on the disabled text pieces again, where the
+            // exit's text rule says so (`context_collection::AfterUse::of`).
             let mut snapshot = snapshot;
             // Speech heard before the key that gave no word counts as
             // nothing said (`HeardBefore::said`).

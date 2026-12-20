@@ -2668,6 +2668,7 @@
       "enableFailed": "片段未启用",
       "contextTitle": "上下文",
       "contextHint": "在你移除之前，语言模型会在你的听写旁一并阅读它。",
+      "contextDisabledHint": "已停用的上下文片段不再随你的听写一起发送，直到你重新启用它。",
       "listEmpty": "没有片段。",
       "moveToText": "移到文本",
       "moveToContext": "移到上下文",
@@ -2686,6 +2687,7 @@
       "none": "此配置文件已不存在。",
       "follows": "此配置文件沿用基本设置的工作流；图中显示的是基本设置的工作流。",
       "failed": "无法绘制图表。",
+      "viewFailed": "无法计算工作流。",
       "commands": "未绘制：来自外部的命令（--toggle-transcription、--toggle-post-process），它们会在空闲时开始文本录音，并完成任何正在显示的录音。",
       "unregistered": "灰色虚线方框：在当前设置下，这台电脑不会注册这些按键，因此在这里它们不起作用。",
       "unheard": {
@@ -2808,6 +2810,7 @@
         "unknown-prompt": "{{keys}} 指向一个已不存在的提示词；听写将不使用它进行后处理。",
         "not-on-this-system": "{{keys}} 未在这台电脑上注册。",
         "insert-before-post-process": "{{keys}} 会在后处理之前插入文本。",
+        "instruction-as-dictation": "{{keys}} 开始一条口述指令，但此配置文件从不进行后处理：它会录制一段普通的听写。",
         "pieces-in-part": "片段规则只设置了一部分；其余由出厂规则补全。"
       }
     }
