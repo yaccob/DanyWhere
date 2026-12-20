@@ -149,6 +149,17 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
         }
     }
 
+    // A workflow a person changed beyond what its lists say runs as it is
+    // (W10): a file's would bring keys and steps nobody here chose, so the
+    // lists make it anew until the import asks for it as for the values
+    // above (review of W9). One its lists say all of is theirs,
+    // and one noted so that isn't is made anew too (`workflow::stored`).
+    if values.workflow.as_ref().is_some_and(|stored| {
+        !crate::workflow::stored::from_lists_of(stored).is_some_and(|note| note.lossless)
+    }) {
+        values.workflow = None;
+    }
+
     // A provider that doesn't exist here can't be the profile's.
     let known = values
         .post_process_providers

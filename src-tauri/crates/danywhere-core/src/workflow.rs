@@ -117,6 +117,7 @@ mod checks;
 pub mod commands;
 pub mod decide;
 pub mod diagram;
+pub mod edit;
 pub mod ends;
 pub(crate) mod from_lists;
 mod kept;

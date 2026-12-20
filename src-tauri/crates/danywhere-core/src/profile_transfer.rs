@@ -245,6 +245,9 @@ pub fn profile_for_export(
     let not_found =
         || TransferError::with_detail(TransferErrorCode::ProfileNotFound, id.to_string());
     let values = profiles::values_of(settings, id).ok_or_else(not_found)?;
+    // A profile that follows the defaults' workflow carries theirs (review
+    // of W9).
+    let values = crate::workflow::stored::followed(settings, values);
     let mut profile = if id == profiles::DEFAULT_PROFILE_ID {
         Profile::new(id, default_name, values)
     } else {
