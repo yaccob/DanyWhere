@@ -301,24 +301,87 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
         steps
     );
     passes(&edited.workflow, &checks);
-    // A text, a key and post-processing its end doesn't carry out: refused
-    // (`carried_out`).
+    // A text, a key and post-processing its entry doesn't have: the end
+    // carries them out (`carried_out`), post-processing right after the
+    // recognition.
+    let recognized = end
+        .steps
+        .iter()
+        .position(|step| step.action == Action::Recognize)
+        .expect("an end recognizes");
     let mut more = end.steps.clone();
     more.push(Step::type_text("!"));
     more.push(Step::with_key(Action::SendKey, "Enter"));
     let mut post = Step::of(Action::PostProcess);
     post.earlier_dictations = Some(true);
-    more.insert(3, post);
+    more.insert(recognized + 1, post.clone());
+    let edited = run(
+        &made,
+        &checks,
+        Edit::SetSteps {
+            exit: end.id.clone(),
+            steps: more.clone(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        exit_where(&edited.workflow, |exit| exit.id == end.id).steps,
+        more
+    );
+    // Post-processing elsewhere, after History: refused.
+    let mut late = end.steps.clone();
+    let history = late
+        .iter()
+        .position(|step| step.action == Action::History)
+        .expect("an end keeps an entry");
+    late.insert(history + 1, post.clone());
     let refused = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
-            steps: more,
+            steps: late,
         },
     )
     .unwrap_err();
-    assert_eq!(refused.code, format!("steps-not-carried-out:{}", end.id));
+    assert_eq!(refused.code, format!("post-process-place:{}", end.id));
+    // Post-processing in a profile that never post-processes: refused.
+    let mut never = checks.clone();
+    never.never_post_processes = true;
+    let mut with_post = end.steps.clone();
+    with_post.insert(recognized + 1, post);
+    let refused = run(
+        &made,
+        &never,
+        Edit::SetSteps {
+            exit: end.id.clone(),
+            steps: with_post,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(refused.code, format!("post-process-never:{}", end.id));
+    // The text inserted before the entry is kept: the end can't do that.
+    let mut early = end.steps.clone();
+    let insert = early
+        .iter()
+        .position(|step| step.action == Action::Insert)
+        .expect("an end inserts");
+    let step = early.remove(insert);
+    early.insert(recognized + 1, step);
+    let refused = run(
+        &made,
+        &checks,
+        Edit::SetSteps {
+            exit: end.id.clone(),
+            steps: early,
+        },
+    )
+    .unwrap_err();
+    assert!(
+        refused.code == format!("steps-not-carried-out:{}", end.id)
+            || refused.code.starts_with("breaks:"),
+        "{refused:?}"
+    );
     // Recognized before it stopped: refused.
     let mut wrong = end.steps.clone();
     wrong.swap(0, 1);

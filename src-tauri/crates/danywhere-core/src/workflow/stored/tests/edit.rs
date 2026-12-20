@@ -840,7 +840,7 @@ fn second_end_by_phase(settings: &AppSettings) -> (crate::workflow::Exit, crate:
 }
 
 #[test]
-fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_recording() {
+fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_recording_s() {
     let mut settings = macos_with_second_end();
     let (text, instruction) = second_end_by_phase(&settings);
     let actions = |exit: &crate::workflow::Exit| -> Vec<Action> {
@@ -849,8 +849,35 @@ fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_
     // The end doesn't post-process in a text recording, but after an
     // instruction it does.
     assert_ne!(actions(&text), actions(&instruction));
+    // The post-processing of a text recording after an instruction, which
+    // would leave the instruction out: refused.
     let before = serde_json::to_value(&settings).unwrap();
+    let mut of_text = instruction.steps.clone();
+    for step in &mut of_text {
+        if step.action == Action::PostProcessWithInstruction {
+            step.action = Action::PostProcess;
+        }
+    }
     let refused = edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::SetSteps {
+            exit: instruction.id.clone(),
+            steps: of_text,
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap_err();
+    // The checks find it first: that post-processing needs no instruction.
+    assert!(
+        refused.code == format!("post-process-place:{}", instruction.id)
+            || refused.code.starts_with("breaks:"),
+        "{refused:?}"
+    );
+    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    // The text recording's steps, without post-processing: the end sends
+    // no instruction to a language model, and the app carries that out.
+    edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
         &Edit::SetSteps {
@@ -859,12 +886,7 @@ fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_
         },
         KeyPlatform::Macos,
     )
-    .unwrap_err();
-    assert!(
-        refused.code.starts_with("steps-not-carried-out:") || refused.code.starts_with("breaks:"),
-        "{refused:?}"
-    );
-    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    .unwrap();
 }
 
 #[test]
@@ -1666,6 +1688,41 @@ fn delivers(step: &Step) -> bool {
 /// Layer `id`'s exit `exit` with `steps` instead: refused with the code
 /// that the app doesn't carry them out, and nothing stored.
 fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
+    refused_steps_with(settings, id, exit, steps, "steps-not-carried-out");
+}
+
+/// Layer `id`'s exit `exit` with `steps` instead: stored, the workflow
+/// that runs then a person's with the exit's steps as given.
+fn taken_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
+    edit_layer(
+        settings,
+        id,
+        &Edit::SetSteps {
+            exit: exit.to_string(),
+            steps: steps.clone(),
+        },
+        platform(),
+    )
+    .unwrap();
+    let (made, source) = what_runs(settings, id);
+    assert_eq!(source, Source::Stored);
+    let now = made
+        .workflow
+        .exits
+        .iter()
+        .find(|other| other.id == exit)
+        .unwrap();
+    assert_eq!(now.steps, steps);
+}
+
+/// [`refused_steps`] with the code `kind`.
+fn refused_steps_with(
+    settings: &mut AppSettings,
+    id: &str,
+    exit: &str,
+    steps: Vec<Step>,
+    kind: &str,
+) {
     let before = serde_json::to_value(&*settings).unwrap();
     let refused = edit_layer(
         settings,
@@ -1677,13 +1734,13 @@ fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<St
         platform(),
     )
     .unwrap_err();
-    assert_eq!(refused.code, format!("steps-not-carried-out:{exit}"));
+    assert_eq!(refused.code, format!("{kind}:{exit}"));
     assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
 }
 
 #[test]
-fn an_end_s_post_processing_step_taken_away_or_added_is_refused() {
-    let mut settings = three_profiles();
+fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refused() {
+    let settings = three_profiles();
     // The profile that always post-processes: its ends have the step.
     let always =
         if layer(&settings, NEVER).post_process_mode == crate::settings::PostProcessMode::Always {
@@ -1707,19 +1764,40 @@ fn an_end_s_post_processing_step_taken_away_or_added_is_refused() {
             let mut steps = exit.steps.clone();
             let at = steps
                 .iter()
-                .position(|step| step.action == Action::Insert)
+                .position(|step| step.action == Action::Recognize)
                 .unwrap();
-            steps.insert(at, Step::of(Action::PostProcess));
+            steps.insert(at + 1, Step::of(Action::PostProcess));
             steps
         };
-        refused_steps(&mut settings, id, &exit.id, steps);
+        let mut changed = settings.clone();
+        let never =
+            layer(&settings, id).post_process_mode == crate::settings::PostProcessMode::Never;
+        if never {
+            // A profile that never post-processes sends nothing, whatever
+            // an exit says: refused.
+            assert!(!holds);
+            refused_steps_with(&mut changed, id, &exit.id, steps, "post-process-never");
+            continue;
+        }
+        taken_steps(&mut changed, id, &exit.id, steps);
+        if !holds {
+            // Right before the text goes in, after History: refused.
+            let mut late = exit.steps.clone();
+            let at = late
+                .iter()
+                .position(|step| step.action == Action::Insert)
+                .unwrap();
+            late.insert(at, Step::of(Action::PostProcess));
+            let mut changed = settings.clone();
+            refused_steps_with(&mut changed, id, &exit.id, late, "post-process-place");
+        }
     }
     assert!(found >= 2, "{found}");
 }
 
 #[test]
-fn an_end_s_delivery_changed_is_refused() {
-    let mut settings = three_profiles();
+fn an_end_s_delivery_changes_as_far_as_the_end_carries_it_out() {
+    let settings = three_profiles();
     let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
     // Kept in History only: nothing inserted, typed or pressed.
     let without: Vec<Step> = exit
@@ -1728,15 +1806,30 @@ fn an_end_s_delivery_changed_is_refused() {
         .filter(|step| !delivers(step))
         .cloned()
         .collect();
-    refused_steps(&mut settings, WORK, &exit.id, without);
     // Another key after the text.
     let mut other_key = exit.steps.clone();
     other_key.push(Step::with_key(Action::SendKey, "Tab"));
-    refused_steps(&mut settings, WORK, &exit.id, other_key);
     // A text typed after it.
     let mut typed = exit.steps.clone();
     typed.push(Step::type_text("!"));
-    refused_steps(&mut settings, WORK, &exit.id, typed);
+    for steps in [without, other_key, typed] {
+        let mut changed = settings.clone();
+        taken_steps(&mut changed, WORK, &exit.id, steps);
+    }
+    // Inserted before the entry is kept: refused.
+    let mut early = exit.steps.clone();
+    let at = early
+        .iter()
+        .position(|step| step.action == Action::Insert)
+        .unwrap();
+    let insert = early.remove(at);
+    let history = early
+        .iter()
+        .position(|step| step.action == Action::History)
+        .unwrap();
+    early.insert(history, insert);
+    let mut changed = settings.clone();
+    refused_steps(&mut changed, WORK, &exit.id, early);
 }
 
 #[test]
@@ -1744,7 +1837,7 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
     let mut settings = three_profiles();
     let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
     // As a file could hold it: the same workflow with that end inserting
-    // nothing, noting its entries.
+    // its text before the entry is kept, noting its entries.
     let values = layer(&settings, WORK);
     let lists = from_lists(
         &values,
@@ -1754,8 +1847,24 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
     );
     let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
     for other in changed.exits.iter_mut().filter(|other| other.id == exit.id) {
-        other.steps.retain(|step| !delivers(step));
+        // The text inserted before its entry is kept.
+        let at = other
+            .steps
+            .iter()
+            .position(|step| step.action == Action::Insert)
+            .unwrap();
+        let insert = other.steps.remove(at);
+        let history = other
+            .steps
+            .iter()
+            .position(|step| step.action == Action::History)
+            .unwrap();
+        other.steps.insert(history, insert);
     }
+    assert_eq!(
+        crate::workflow::edit::carried_out(&changed, &lists, false),
+        Err(format!("steps-not-carried-out:{}", exit.id))
+    );
     let sha256 = sha_of(&settings, &values, platform());
     let profile = settings
         .profiles

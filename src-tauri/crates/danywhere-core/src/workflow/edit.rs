@@ -240,9 +240,10 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
             return Err(Refused::new(format!("key-not-taken:{exit}")));
         }
     }
-    if let Err(exit) = carried_out(&changed, context.lists) {
-        if carried_out(workflow, context.lists).is_ok() {
-            return Err(Refused::new(format!("steps-not-carried-out:{exit}")));
+    let never = context.checks.never_post_processes;
+    if let Err(code) = carried_out(&changed, context.lists, never) {
+        if carried_out(workflow, context.lists, never).is_ok() {
+            return Err(Refused::new(code));
         }
     }
     let told = if changed == *workflow {
@@ -429,13 +430,30 @@ pub fn keys_taken(
     Ok(())
 }
 
-/// What of an exit's steps a dictation's end carries out as the exit
-/// says: each step's action in its order, with the text it types and the
-/// key it presses; not the values a step runs with, which the end reads
-/// from the exit (`stored::end_steps`).
-fn what_it_does(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
+/// Whether `action` takes the dictation's text where it goes once it is
+/// recognized and post-processed (`end_run::plan`).
+fn delivers(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Insert | Action::Clipboard | Action::TypeText | Action::SendKey
+    )
+}
+
+/// Whether `action` sends the text to a language model.
+fn post_processes(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::PostProcess | Action::PostProcessWithInstruction
+    )
+}
+
+/// The steps of `exit` the flow runs in its own order, whatever the exit
+/// says (stop, recognize, History, …): each action, with the text and key
+/// it names; neither post-processing nor what delivers.
+fn frame_of(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
     exit.steps
         .iter()
+        .filter(|step| !delivers(&step.action) && !post_processes(&step.action))
         .map(|step| {
             (
                 step.action.clone(),
@@ -447,15 +465,35 @@ fn what_it_does(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
 }
 
 /// Whether the app carries out what each exit of `workflow` that ends a
-/// recording says: whether it post-processes, inserts, types and presses,
-/// and in which order, the app still takes from the entry the exit stands
-/// for, so such an exit has to say what an exit the lists make for the
-/// same entry says out of a circle of the same phase (one end does
-/// otherwise in a text recording than after a spoken instruction; a
-/// step's values may differ: they are read from the exit). Else the first
-/// exit that says something else: no text may go to a provider, into an
-/// application or nowhere where the exit doesn't say so.
-pub fn carried_out(workflow: &Workflow, lists: &Made) -> Result<(), String> {
+/// recording says, as a dictation's end runs it (`dictation_snapshot`,
+/// `end_run`): the steps it runs in its own order (stop, recognize,
+/// History) have to be those an exit the lists make for the same entry out
+/// of a circle of the same phase has (one end does otherwise in a text
+/// recording than after a spoken instruction); post-processing may be
+/// added or taken away, as the post-processing of that phase
+/// (`PostProcess` in a text recording, `PostProcessWithInstruction` after
+/// a spoken instruction), once, right after the recognition, where the
+/// lists put it, and never in a profile that never post-processes
+/// (`never_post_processes`); what delivers the text (insert, onto the
+/// clipboard, a text typed, a key) may be added, taken away and ordered
+/// freely after the rest, as far as `end_run::plan` runs it. A step's
+/// values may differ: they are read from the exit. Else the first refusal,
+/// as a code with the exit's id:
+///
+/// - `steps-not-carried-out:<exit>`: the steps the flow runs in its own
+///   order differ, or something delivers before them;
+/// - `post-process-place:<exit>`: post-processing twice, of the other
+///   phase, or elsewhere than right after the recognition;
+/// - `post-process-never:<exit>`: post-processing in a profile that never
+///   post-processes;
+/// - `delivery-not-carried-out:<exit>`: what delivers doesn't plan (a key
+///   without the text inserted, two deliveries, a key or step this version
+///   doesn't know).
+pub fn carried_out(
+    workflow: &Workflow,
+    lists: &Made,
+    never_post_processes: bool,
+) -> Result<(), String> {
     let origins = origins_of(workflow, lists);
     let phases = super::checks::phases_of(workflow);
     let listed_phases = super::checks::phases_of(&lists.workflow);
@@ -463,15 +501,56 @@ pub fn carried_out(workflow: &Workflow, lists: &Made) -> Result<(), String> {
         let Some(origin @ Origin::Ends(_)) = origins.get(&exit.id) else {
             continue;
         };
-        let does = what_it_does(exit);
+        let refused = |kind: &str| Err(format!("{kind}:{}", exit.id));
+        let frame = frame_of(exit);
         let phase = phases.get(&exit.from);
         let listed = lists.workflow.exits.iter().any(|listed| {
             lists.origins.get(&listed.id) == Some(origin)
                 && listed_phases.get(&listed.from) == phase
-                && what_it_does(listed) == does
+                && frame_of(listed) == frame
         });
         if !listed {
-            return Err(exit.id.clone());
+            return refused("steps-not-carried-out");
+        }
+        // What delivers comes after everything else.
+        let first_delivery = exit.steps.iter().position(|step| delivers(&step.action));
+        if let Some(first) = first_delivery {
+            if exit.steps[first..]
+                .iter()
+                .any(|step| !delivers(&step.action))
+            {
+                return refused("steps-not-carried-out");
+            }
+        }
+        let at: Vec<usize> = exit
+            .steps
+            .iter()
+            .enumerate()
+            .filter(|(_, step)| post_processes(&step.action))
+            .map(|(index, _)| index)
+            .collect();
+        if let Some(&index) = at.first() {
+            let kind = if phase == Some(&super::checks::Phase::Instruction) {
+                Action::PostProcessWithInstruction
+            } else {
+                Action::PostProcess
+            };
+            let after_recognition = index > 0 && exit.steps[index - 1].action == Action::Recognize;
+            if at.len() > 1 || exit.steps[index].action != kind || !after_recognition {
+                return refused("post-process-place");
+            }
+            if never_post_processes {
+                return refused("post-process-never");
+            }
+        }
+        let delivery: Vec<_> = exit
+            .steps
+            .iter()
+            .filter(|step| delivers(&step.action))
+            .cloned()
+            .collect();
+        if crate::end_run::plan(&delivery).is_err() {
+            return refused("delivery-not-carried-out");
         }
     }
     Ok(())

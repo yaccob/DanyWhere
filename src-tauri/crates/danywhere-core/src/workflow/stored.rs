@@ -915,9 +915,9 @@ pub fn runs(
         );
         return (made, Source::Lists);
     }
-    if let Err(exit) = super::edit::carried_out(&workflow, &made) {
+    if let Err(code) = super::edit::carried_out(&workflow, &made, context.never_post_processes) {
         log::warn!(
-            "The stored workflow's exit {exit} says what its end doesn't carry out; the lists' runs"
+            "The stored workflow says what its end doesn't carry out ({code}); the lists' runs"
         );
         return (made, Source::Lists);
     }
