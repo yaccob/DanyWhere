@@ -20,6 +20,7 @@
 //! model is the newest file's (`model.txt`, see `model.rs`).
 
 mod model;
+mod older_app;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

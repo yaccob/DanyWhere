@@ -270,7 +270,7 @@ const userOf = (parts: Parts): string => {
 };
 
 /** The one message of a provider without a system message
- * (`llm_request::one_message`). */
+ * (`framed_message_as`). */
 const wholeOf = (parts: Parts): string =>
   `${systemOf(parts)}\n\n${userOf(parts)}`;
 

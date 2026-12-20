@@ -47,7 +47,7 @@ pub const WARM_UP_LIMIT: Duration = Duration::from_secs(60);
 
 /// What a job gets whose model's helper isn't there and couldn't be started
 /// again: the model is unavailable now. Nothing of the job was asked.
-pub const UNAVAILABLE: JobError = JobError::new(JobFailure::Unavailable, None);
+pub const UNAVAILABLE: JobError = (JobFailure::Unavailable, None);
 
 use danywhere_llm::helper::each_line;
 pub use danywhere_llm::helper::{own_line, OWN_LINE};
@@ -236,8 +236,7 @@ impl OwnModel for LlmHost {
                 LOCAL_MODEL_PROVIDER_ID,
                 &error,
                 true,
-            )))
-            .into()),
+            )))),
         }
     }
 }
@@ -578,7 +577,7 @@ mod tests {
         ));
         assert_eq!(
             rig.host.run(&job(), &not_cancelled()),
-            Err(JobError::new(JobFailure::TooLongForLocalModel, None))
+            Err((JobFailure::TooLongForLocalModel, None))
         );
         assert_eq!(rig.launcher.exchange().asked().len(), 1);
 
@@ -587,7 +586,7 @@ mod tests {
         rig.launcher.exchange().reply(Reply::status(503, "{}"));
         assert_eq!(
             rig.host.run(&job(), &not_cancelled()),
-            Err(JobError::new(JobFailure::Status, Some(503)))
+            Err((JobFailure::Status, Some(503)))
         );
         assert_eq!(rig.launcher.exchange().asked().len(), 1);
     }
@@ -614,7 +613,7 @@ mod tests {
             rig.launcher.exchange().reply(Reply::completion(WRITTEN));
             assert_eq!(
                 rig.host.run(&job(), &not_cancelled()),
-                Err(JobError::from(failure)),
+                Err(failure),
                 "{status}"
             );
             let asked = rig.launcher.exchange().asked();
@@ -667,7 +666,7 @@ mod tests {
             if freed {
                 assert_eq!(ran.expect("asked once more").text, WRITTEN);
             } else {
-                assert_eq!(ran, Err(JobError::new(JobFailure::TooLittleMemory, None)));
+                assert_eq!(ran, Err((JobFailure::TooLittleMemory, None)));
             }
             assert_eq!(rig.launcher.exchange().asked().len(), 2, "freed: {freed}");
             assert_eq!(rig.launcher.launches(), 1, "freed: {freed}");
@@ -688,7 +687,7 @@ mod tests {
         let began = Instant::now();
         assert_eq!(
             rig.host.run(&job, &not_cancelled()),
-            Err(JobError::new(JobFailure::Timeout, None))
+            Err((JobFailure::Timeout, None))
         );
         assert!(began.elapsed() < WAIT, "it waited {:?}", began.elapsed());
         assert_eq!(rig.launcher.exchange().asked().len(), 1);
@@ -713,7 +712,7 @@ mod tests {
         let began = Instant::now();
         assert_eq!(
             host.run(&job, &not_cancelled()),
-            Err(JobError::new(JobFailure::Timeout, None))
+            Err((JobFailure::Timeout, None))
         );
         assert!(began.elapsed() < WAIT, "it waited {:?}", began.elapsed());
     }
@@ -890,7 +889,7 @@ mod tests {
             .host
             .warm(&job(), &not_cancelled())
             .expect_err("the helper refused it");
-        assert_eq!(failed, JobError::new(JobFailure::Other, None));
+        assert_eq!(failed, (JobFailure::Other, None));
     }
 
     #[test]
@@ -902,7 +901,7 @@ mod tests {
         };
         assert_eq!(
             rig.host.run(&empty, &not_cancelled()),
-            Err(JobError::new(JobFailure::EmptyReply, None))
+            Err((JobFailure::EmptyReply, None))
         );
         assert!(rig.launcher.exchange().asked().is_empty());
     }
@@ -1202,13 +1201,13 @@ mod tests {
         exchange.reply(Reply::status(500, echo.clone()));
         assert_eq!(
             rig.host.run(&job, &not_cancelled()),
-            Err(JobError::new(JobFailure::Other, None))
+            Err((JobFailure::Other, None))
         );
         // And a warm-up it refuses in the same words.
         exchange.reply(Reply::status(500, echo));
         assert_eq!(
             rig.host.warm(&job, &not_cancelled()),
-            Err(JobError::new(JobFailure::Other, None))
+            Err((JobFailure::Other, None))
         );
 
         // The helper did get all of it …

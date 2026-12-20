@@ -2097,8 +2097,7 @@
         "line": "Mislykkedes: {{step}}",
         "after": "efter {{seconds}} s",
         "heading": "Mislykket efterbehandling",
-        "cameBack": "Det, der kom tilbage",
-        "notInserted": "DanyWhere indsatte ikke dette svar.",
+        "answer": "Svaret: »{{answer}}«",
         "nothingSent": "Intet blev sendt.",
         "maybeSent": "Der kom intet svar, så det kan være nået frem.",
         "job": "Sendt til serveren som opgave: serveren bygger forespørgslen ud fra disse værdier."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Tidligere dikteringer",
           "pieces": "Brikker",
           "rule": "Regel",
-          "ruleOf": "Regel: {{section}}",
           "characters_zero": "{{count}} tegn",
           "characters_one": "{{count}} tegn",
           "characters_two": "{{count}} tegn",

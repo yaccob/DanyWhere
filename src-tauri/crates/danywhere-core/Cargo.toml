@@ -35,6 +35,8 @@ once_cell = { workspace = true }
 regex = { workspace = true }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
+# `workflow::stored`: the checksum of the lists a stored workflow came from.
+sha2 = "0.10"
 # `catalog`: the bundled catalog.json. "unbounded_depth": a History stack
 # whose chain of kept steps is deeper than serde_json reads by default
 # (`history_versions::deep`).

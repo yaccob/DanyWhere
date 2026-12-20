@@ -1031,6 +1031,13 @@ mod tests {
             values.end_keys = ends.clone();
             values.instruction_keys = instructions.clone();
         }
+        // The store as this version writes it: with the workflow of
+        // these lists (`workflow::stored`).
+        let _ = crate::workflow::stored::settle(
+            &mut settings,
+            crate::settings::system_platform(),
+            None,
+        );
         let stored = serde_json::to_value(&settings).expect("serializes");
         let file = MemoryFile::holding(stored.clone());
         let opened = crate::settings::load(&file);

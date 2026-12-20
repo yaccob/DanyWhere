@@ -2097,8 +2097,7 @@
         "line": "Falhou: {{step}}",
         "after": "após {{seconds}} s",
         "heading": "Pós-processamento com falha",
-        "cameBack": "O que voltou",
-        "notInserted": "O DanyWhere não inseriu esta resposta.",
+        "answer": "A resposta: “{{answer}}”",
         "nothingSent": "Nada foi enviado.",
         "maybeSent": "Não veio resposta, então pode ter chegado.",
         "job": "Enviado ao servidor como tarefa: o servidor monta a solicitação a partir destes valores."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Ditados anteriores",
           "pieces": "Peças",
           "rule": "Regra",
-          "ruleOf": "Regra: {{section}}",
           "characters_zero": "{{count}} caracteres",
           "characters_one": "{{count}} caractere",
           "characters_two": "{{count}} caracteres",

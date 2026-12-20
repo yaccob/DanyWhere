@@ -322,7 +322,7 @@ pub enum SeenFrom {
 pub fn with_values(settings: &AppSettings, values: Option<&ProfileValues>) -> AppSettings {
     let mut settings = settings.clone();
     if let Some(values) = values {
-        values.apply_to(&mut settings);
+        crate::workflow::stored::followed(&settings, values.clone()).apply_to(&mut settings);
     }
     settings
 }

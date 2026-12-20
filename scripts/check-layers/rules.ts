@@ -86,6 +86,7 @@ export const CORE_DEPENDENCIES: Record<DepKind, Record<string, string>> = {
     serde: "the settings and every value on the wire",
     "serde-saphyr": "profiles exported and imported as YAML",
     serde_json: "the bundled catalog.json and JSON values",
+    sha2: "the checksum of the lists a stored workflow came from",
     specta: "the derive for the types bindings.ts gets, without Tauri",
     strsim: "string distances for the word lists",
     tokio: "the async runtime, its timers and channels",

@@ -59,6 +59,26 @@ impl SettingsFile for AppSide {
         AppSettingsFile(&self.0).write(value);
     }
 
+    fn kept_workflows(&self) -> Option<serde_json::Value> {
+        AppSettingsFile(&self.0).kept_workflows()
+    }
+
+    fn keep_workflows(&self, value: serde_json::Value) {
+        AppSettingsFile(&self.0).keep_workflows(value);
+    }
+
+    fn generation(&self) -> Option<danywhere_core::settings::Generation> {
+        AppSettingsFile(&self.0).generation()
+    }
+
+    fn settled_at(&self) -> Option<danywhere_core::settings::Generation> {
+        AppSettingsFile(&self.0).settled_at()
+    }
+
+    fn note_settled(&self, generation: danywhere_core::settings::Generation) {
+        AppSettingsFile(&self.0).note_settled(generation);
+    }
+
     fn changed(&self) {
         AppSettingsFile(&self.0).changed();
     }

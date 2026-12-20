@@ -128,6 +128,7 @@ pub mod registration;
 pub mod roles;
 pub mod run;
 pub mod step_values;
+pub mod stored;
 pub mod view;
 mod walk;
 

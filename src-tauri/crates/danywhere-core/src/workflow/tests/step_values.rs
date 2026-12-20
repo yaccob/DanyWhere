@@ -96,6 +96,7 @@ const NOT_A_PARAMETER: &[&str] = &[
     "post_process_api_keys",
     "context_excluded_apps",
     "always_on_microphone",
+    "workflow",
 ];
 
 #[test]

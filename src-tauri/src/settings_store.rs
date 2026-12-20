@@ -7,7 +7,7 @@
 //! opens it in the app's data folder, tells the user what it found and
 //! gives the core the [`SystemFacts`] of this system.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use log::debug;
 use tauri::{AppHandle, Manager};
@@ -18,8 +18,11 @@ use danywhere_core::notices::{self, NoticeSource};
 use danywhere_core::profiles::Profile;
 use danywhere_core::settings;
 use danywhere_core::settings::secrets::{self, WindowMarks};
-use danywhere_core::settings::{AppSettings, SettingsFile, SystemFacts, SETTINGS_STORE_PATH};
+use danywhere_core::settings::{
+    AppSettings, Generation, SettingsFile, SystemFacts, SETTINGS_STORE_PATH,
+};
 use danywhere_storage::settings_disk::{self, Options, SettingsDisk};
+use danywhere_storage::workflows_file::WorkflowsFile;
 
 use crate::app_ports::AppSide;
 
@@ -64,6 +67,11 @@ pub struct SettingsFileSlot {
     /// it reads the file and changes nothing on disk.
     passive: bool,
     disk: OnceLock<Arc<SettingsDisk>>,
+    /// The workflows kept beside it, read from the disk once.
+    workflows: OnceLock<WorkflowsFile>,
+    /// The generation the last read found settled
+    /// (`SettingsFile::settled_at`).
+    settled_at: Mutex<Option<Generation>>,
     /// What the window got in place of the secrets, for this run.
     marks: WindowMarks,
 }
@@ -73,6 +81,8 @@ impl SettingsFileSlot {
         Self {
             passive,
             disk: OnceLock::new(),
+            workflows: OnceLock::new(),
+            settled_at: Mutex::new(None),
             marks: WindowMarks::new(),
         }
     }
@@ -82,6 +92,14 @@ impl SettingsFileSlot {
 fn disk(app: &AppHandle) -> Arc<SettingsDisk> {
     let slot = app.state::<SettingsFileSlot>();
     slot.disk.get_or_init(|| open(app, slot.passive)).clone()
+}
+
+/// The workflows kept beside the settings file (`workflows.json`), never
+/// written by a passive run; read from the disk once.
+fn workflows_file(app: &AppHandle) -> &WorkflowsFile {
+    let slot = app.state::<SettingsFileSlot>().inner();
+    slot.workflows
+        .get_or_init(|| WorkflowsFile::beside(disk(app).path(), slot.passive))
 }
 
 /// Opens the file. Nothing here may read the settings or raise a notice:
@@ -139,6 +157,15 @@ pub fn finish(app: &AppHandle) {
     }
 }
 
+/// The generation the last read found settled.
+fn settled_at(app: &AppHandle) -> std::sync::MutexGuard<'_, Option<Generation>> {
+    app.state::<SettingsFileSlot>()
+        .inner()
+        .settled_at
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// The app's settings file as the core's [`SettingsFile`].
 pub struct AppSettingsFile<'a>(pub &'a AppHandle);
 
@@ -153,6 +180,29 @@ impl SettingsFile for AppSettingsFile<'_> {
 
     fn window_marks(&self) -> Option<&WindowMarks> {
         Some(&self.0.state::<SettingsFileSlot>().inner().marks)
+    }
+
+    fn kept_workflows(&self) -> Option<serde_json::Value> {
+        workflows_file(self.0).read()
+    }
+
+    fn keep_workflows(&self, value: serde_json::Value) {
+        workflows_file(self.0).write(&value);
+    }
+
+    fn generation(&self) -> Option<Generation> {
+        Some((
+            disk(self.0).generation(),
+            workflows_file(self.0).generation(),
+        ))
+    }
+
+    fn settled_at(&self) -> Option<Generation> {
+        *settled_at(self.0)
+    }
+
+    fn note_settled(&self, generation: Generation) {
+        *settled_at(self.0) = Some(generation);
     }
 
     /// The tray and the footer look again (`tray::AfterChange`), and the
@@ -178,13 +228,19 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
 
 /// The settings as the window may see them: a mark in place of every
 /// stored secret (`danywhere_core::settings::secrets`).
+///
+/// Without the workflow, which the window knows only through the page
+/// "Workflow" (`danywhere_core::workflow::stored::for_window`).
 pub fn settings_for_window(app: &AppHandle) -> AppSettings {
-    secrets::hidden(get_settings(app), &app.state::<SettingsFileSlot>().marks)
+    let mut settings = secrets::hidden(get_settings(app), &app.state::<SettingsFileSlot>().marks);
+    danywhere_core::workflow::stored::for_window(&mut settings);
+    settings
 }
 
 /// A profile as the window may see it.
 pub fn profile_for_window(app: &AppHandle, mut profile: Profile) -> Profile {
     secrets::hide_in_profile(&mut profile, &app.state::<SettingsFileSlot>().marks);
+    danywhere_core::workflow::stored::profile_for_window(&mut profile);
     profile
 }
 

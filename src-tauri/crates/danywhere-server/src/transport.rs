@@ -684,7 +684,6 @@ mod tests {
             code,
             reason: None,
             status: None,
-            answer: None,
         };
         say(&mut socket, message(3, &own, &"zu lang ".repeat(60))).await;
         assert_eq!(

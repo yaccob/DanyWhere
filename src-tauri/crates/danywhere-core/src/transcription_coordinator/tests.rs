@@ -2214,6 +2214,9 @@ mod workflow;
 #[path = "workflow_proof_tests.rs"]
 mod workflow_proof;
 
+#[path = "workflow_moved_tests.rs"]
+mod workflow_moved;
+
 #[path = "workflow_sha256.rs"]
 mod sha;
 
