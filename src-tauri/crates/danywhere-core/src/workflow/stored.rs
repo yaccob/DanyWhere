@@ -64,7 +64,10 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::checks::{check, errors, CheckContext};
-use super::edit::{apply, Edit, EditContext, Refused, Told};
+use super::edit::{
+    apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
+    Told,
+};
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
 use crate::append_text::KeyPlatform;
@@ -280,6 +283,15 @@ fn current(
     kept: Option<&KeptLayer>,
 ) -> Option<Value> {
     let found = current_noted(values, sha256, kept)?;
+    // A changed workflow that doesn't note the entries its exits stand
+    // for (the first part of W10 stored them so) would stand for whatever
+    // the lists' numbering gives its exits' ids now: made anew, and kept
+    // to restore ([`made_anew`]).
+    if !lossless(&found) {
+        if let Stored::Known(workflow) = Stored::read(&found) {
+            noted_origins(&workflow)?;
+        }
+    }
     if lossless(&found) {
         let made = making.made(values, sha256);
         let same = matches!(
@@ -324,7 +336,7 @@ fn made_anew(
 ) -> Layer {
     let workflow = making.made(values, sha256);
     let same = |other: &Value| match (Workflow::from_json(other), Workflow::from_json(&workflow)) {
-        (Ok(other), Ok(made)) => body(&other) == body(&made),
+        (Ok(other), Ok(made)) => bare(&other) == bare(&made),
         _ => false,
     };
     let says_more =
@@ -648,12 +660,14 @@ pub fn restore_earlier(
         .ok_or_else(|| format!("workflow-nothing-to-restore:{id}"))?;
     let restore = |values: &mut ProfileValues| {
         let sha256 = making.checksum(values);
-        let made = from_lists(values, making.hold_ms, making.platform, making.library).workflow;
+        let made = from_lists(values, making.hold_ms, making.platform, making.library);
         let workflow = match Workflow::from_json(&earlier.workflow) {
-            Ok(workflow) => {
-                let lossless = body(&workflow) == body(&made);
-                stored_form(&body(&workflow), &sha256, lossless)
+            // Its exits stand for the entries it notes, whatever the
+            // lists' numbering is now; one that notes none, by their ids.
+            Ok(workflow) if bare(&workflow) == bare(&made.workflow) => {
+                stored_form(&made.workflow, &sha256, true)
             }
+            Ok(workflow) => stored_form(&with_origins(&body(&workflow), &made), &sha256, false),
             // Of a newer form or unreadable: as it was, never run.
             Err(_) => {
                 let mut value = earlier.workflow.clone();
@@ -743,6 +757,10 @@ pub fn runs(
         log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
         return (made, Source::Lists);
     }
+    if noted_origins(&workflow).is_none() {
+        log::warn!("The stored workflow doesn't say what its exits stand for; the lists' runs");
+        return (made, Source::Lists);
+    }
     let mut context = CheckContext::new(platform, library);
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
@@ -758,6 +776,18 @@ pub fn runs(
         );
         return (made, Source::Lists);
     }
+    if let Err(exit) = super::edit::keys_taken(&workflow, &made, library) {
+        log::warn!(
+            "The stored workflow's exit {exit} has a key the keyboard library doesn't take; the lists' runs"
+        );
+        return (made, Source::Lists);
+    }
+    if let Err(exit) = super::edit::carried_out(&workflow, &made) {
+        log::warn!(
+            "The stored workflow's exit {exit} says what its end doesn't carry out; the lists' runs"
+        );
+        return (made, Source::Lists);
+    }
     match super::edit::nameable(&workflow, &made) {
         Ok(own) => (own, Source::Stored),
         Err(unnamed) => {
@@ -768,6 +798,97 @@ pub fn runs(
             (made, Source::Lists)
         }
     }
+}
+
+/// The steps a dictation's end `choice` takes where `values`' stored
+/// workflow was changed (W10) and runs: those of the exit that stands for
+/// that end and whose steps or pieces differ from the exit of the same id
+/// the lists make, the first in the order of the circles; `None` where no
+/// such exit differs, the workflow is the lists' or doesn't run, so the
+/// end reads its values as it always did (`end_steps::ExitSteps::of_end`).
+/// Several exits may stand for one end (in a text recording and after an
+/// instruction): the run doesn't hand over which one it took, so a change
+/// of one of them counts for every way to that end.
+pub fn end_steps(
+    values: &ProfileValues,
+    choice: &crate::end_keys::EndChoice,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Option<crate::end_steps::ExitSteps> {
+    // Cheap first: only a stored workflow the lists can't say is looked at.
+    let stored = values.workflow.as_ref()?;
+    if from_lists_of(stored).is_none_or(|note| note.lossless) {
+        return None;
+    }
+    let (made, source) = runs(values, hold_ms, platform, library);
+    if source != Source::Stored {
+        return None;
+    }
+    changed_steps(&made, values, choice, hold_ms, platform, library)
+}
+
+/// [`end_steps`] in the workflow `kept` that a recording followed until
+/// its end ([`super::Followed`]), as it was made then: the dictation's end
+/// reads the steps of the workflow the run ended in, not one the settings
+/// hold since (a change during the recording waits for rest).
+pub fn end_steps_in(
+    kept: &super::Kept,
+    choice: &crate::end_keys::EndChoice,
+) -> Option<crate::end_steps::ExitSteps> {
+    let (hold_ms, platform, library) = kept.made_with?;
+    if !kept.runs || kept.made.origins.is_empty() {
+        return None;
+    }
+    let stored = kept.values.workflow.as_ref()?;
+    if from_lists_of(stored).is_none_or(|note| note.lossless) {
+        return None;
+    }
+    changed_steps(&kept.made, &kept.values, choice, hold_ms, platform, library)
+}
+
+/// The steps of the exit of `made`, the stored workflow that runs, that
+/// stands for `choice` and differs from the lists' ([`end_steps`]).
+fn changed_steps(
+    made: &Made,
+    values: &ProfileValues,
+    choice: &crate::end_keys::EndChoice,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Option<crate::end_steps::ExitSteps> {
+    let lists = from_lists(values, hold_ms, platform, library);
+    let stands_for = |origin: Option<&Origin>| match origin {
+        Some(Origin::Ends(end)) => {
+            end == choice
+                || matches!(choice, crate::end_keys::EndChoice::AfterInstructionKey(inner) if **inner == *end)
+        }
+        _ => false,
+    };
+    let mut exits: Vec<_> = made
+        .workflow
+        .exits
+        .iter()
+        .filter(|exit| stands_for(made.origins.get(&exit.id)))
+        .collect();
+    exits.sort_by_key(|exit| exit.from);
+    // An exit differs where no exit of the lists for the same entry
+    // takes the same steps (the lists' numbers may be others').
+    let origin = |exit: &super::model::Exit| made.origins.get(&exit.id);
+    exits
+        .into_iter()
+        .find(|exit| {
+            !lists.workflow.exits.iter().any(|listed| {
+                lists.origins.get(&listed.id) == origin(exit)
+                    && listed.from == exit.from
+                    && listed.steps == exit.steps
+                    && listed.pieces == exit.pieces
+            })
+        })
+        .map(|exit| crate::end_steps::ExitSteps {
+            steps: exit.steps.clone(),
+            pieces: exit.pieces.clone(),
+        })
 }
 
 /// The values of layer `id` (`default` or a profile's id), with the
@@ -788,22 +909,38 @@ fn layer_values(settings: &AppSettings, id: &str) -> Result<ProfileValues, Refus
     Ok(values)
 }
 
+/// What a change of a layer's workflow did ([`edit_layer`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Done {
+    /// What to tell the person.
+    pub told: Told,
+    /// The change that undoes it; `None` where nothing changed.
+    pub undo: Option<Edit>,
+}
+
 /// Changes layer `id`'s workflow by `edit` (W10), checked
 /// ([`super::edit::apply`]), and stores it ([`store_edited`]); nothing
 /// changes where it is refused. Called under `update_settings`' lock, so
-/// every valid change is stored at once.
+/// every valid change is stored at once; `settings::update` then settles
+/// every layer ([`settle`]) with the workflows kept beside the settings.
 pub fn edit_layer(
     settings: &mut AppSettings,
     id: &str,
     edit: &Edit,
     platform: KeyPlatform,
-) -> Result<Told, Refused> {
-    let values = layer_values(settings, id)?;
+) -> Result<Done, Refused> {
+    let mut next = settings.clone();
+    let put_back = match edit {
+        Edit::Replace { entries, .. } => entries.as_slice(),
+        _ => &[],
+    };
+    put_entries_back(&mut next, id, put_back)?;
+    let values = layer_values(&next, id)?;
     let workflow = match values.workflow.as_ref().map(Stored::read) {
         Some(Stored::Known(workflow)) => body(&workflow),
         _ => return Err(Refused::new("not-editable")),
     };
-    let making = Making::of(settings, platform);
+    let making = Making::of(&next, platform);
     let lists = from_lists(&values, making.hold_ms, platform, making.library);
     let mut checks = CheckContext::new(platform, making.library);
     checks.never_post_processes =
@@ -816,11 +953,97 @@ pub fn edit_layer(
             lists: &lists,
         },
     )?;
-    if edited.told == Told::Unchanged {
-        return Ok(Told::Unchanged);
+    if edited.told == Told::Unchanged && put_back.is_empty() {
+        return Ok(Done {
+            told: Told::Unchanged,
+            undo: None,
+        });
     }
-    store_edited(settings, id, &edited.workflow, platform)?;
-    Ok(edited.told)
+    let before = with_origins(&workflow, &lists).to_json();
+    store_edited(&mut next, id, &edited.workflow, platform)?;
+    let taken = taken_away(&values, &layer_values(&next, id)?);
+    *settings = next;
+    Ok(Done {
+        told: match edited.told {
+            Told::Unchanged => Told::Changed,
+            told => told,
+        },
+        undo: Some(Edit::Replace {
+            workflow: before,
+            entries: taken,
+        }),
+    })
+}
+
+/// The entries of the lists that `before` has and `after` lacks, by
+/// their id, each with its place in `before`.
+fn taken_away(before: &ProfileValues, after: &ProfileValues) -> Vec<ListEntry> {
+    let (Ok(before), Ok(after)) = (serde_json::to_value(before), serde_json::to_value(after))
+    else {
+        return Vec::new();
+    };
+    let id_of = |entry: &Value| entry.get("id").and_then(Value::as_str).map(str::to_string);
+    let mut taken = Vec::new();
+    for list in LISTS {
+        let now: Vec<Option<String>> = after[list]
+            .as_array()
+            .map(|entries| entries.iter().map(id_of).collect())
+            .unwrap_or_default();
+        for (index, entry) in before[list].as_array().into_iter().flatten().enumerate() {
+            if !now.contains(&id_of(entry)) {
+                taken.push(ListEntry {
+                    list: list.to_string(),
+                    index,
+                    entry: entry.clone(),
+                });
+            }
+        }
+    }
+    taken
+}
+
+/// Puts `entries` back into layer `id`'s lists, each at its place, through
+/// the layers' own way of changing a list (`profile_layers::set_value`,
+/// with its checks); an entry whose id the list has again stays out.
+fn put_entries_back(
+    settings: &mut AppSettings,
+    id: &str,
+    entries: &[ListEntry],
+) -> Result<(), Refused> {
+    if entries.is_empty() {
+        return Ok(());
+    }
+    if entries
+        .iter()
+        .any(|entry| !LISTS.contains(&entry.list.as_str()))
+    {
+        return Err(Refused::new("entries-not-back:list"));
+    }
+    let scope = if id == DEFAULT_PROFILE_ID {
+        crate::profile_layers::Scope::Defaults
+    } else {
+        crate::profile_layers::Scope::Profile { id: id.to_string() }
+    };
+    let values = serde_json::to_value(layer_values(settings, id)?)
+        .map_err(|e| Refused::new(format!("unreadable:{e}")))?;
+    for list in LISTS {
+        let mut back: Vec<&ListEntry> = entries.iter().filter(|e| e.list == list).collect();
+        if back.is_empty() {
+            continue;
+        }
+        back.sort_by_key(|entry| entry.index);
+        let mut now = values[list].as_array().cloned().unwrap_or_default();
+        for entry in back {
+            let id = entry.entry.get("id");
+            if now.iter().any(|other| other.get("id") == id) {
+                continue;
+            }
+            now.insert(entry.index.min(now.len()), entry.entry.clone());
+        }
+        crate::profile_layers::set_value(settings, &scope, list, Value::Array(now))
+            .map_err(|reason| Refused::new(format!("entries-not-back:{reason}")))?;
+    }
+    Ok(())
 }
 
 /// Stores `workflow` as layer `id`'s, noted as made from the layer's
@@ -856,7 +1079,10 @@ pub fn store_edited(
         put_layer(settings, id, stored_form(workflow, &sha256, false), true);
         false
     };
-    settle(settings, platform, None);
+    // Not settled here: `settings::update` settles every layer once the
+    // change is made, with the workflows kept beside the settings, so a
+    // changed workflow of another layer that this change replaces (the
+    // defaults' lists a profile is coupled to) stays restorable.
     Ok(lossless)
 }
 
@@ -941,12 +1167,17 @@ fn written_back(
     made: &Made,
     platform: KeyPlatform,
 ) -> Option<AppSettings> {
+    // Exits are paired by their id where it stands for the same entry in
+    // both (the workflow's ids may be another numbering's).
+    let origins = origins_of(workflow, made);
     let mut renames: Vec<(String, String)> = Vec::new();
     for exit in &made.workflow.exits {
         if exit.on == super::model::On::Command {
             continue;
         }
-        let now = workflow.exits.iter().find(|other| other.id == exit.id);
+        let now = workflow.exits.iter().find(|other| {
+            other.id == exit.id && origins.get(&other.id) == made.origins.get(&exit.id)
+        });
         if let (Some(old), Some(new)) = (&exit.keys, now.and_then(|now| now.keys.as_ref())) {
             if !crate::key_sides::identical_press(old, new)
                 && !renames
@@ -957,12 +1188,7 @@ fn written_back(
             }
         }
     }
-    let still = |origin: &Origin| {
-        workflow
-            .exits
-            .iter()
-            .any(|exit| made.origins.get(&exit.id) == Some(origin))
-    };
+    let still = |origin: &Origin| origins.values().any(|other| other == origin);
     let mut removed: Vec<String> = Vec::new();
     for origin in made.origins.values() {
         let entry = match origin {
@@ -1075,7 +1301,7 @@ pub fn start_over(
         let made = making.made(&values, &sha256);
         put_layer(settings, id, made, false);
     }
-    settle(settings, platform, None);
+    // Settled by `settings::update`, as after [`store_edited`].
     Ok(())
 }
 

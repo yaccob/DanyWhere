@@ -92,6 +92,7 @@ fn workflow() -> Arc<Kept> {
         runs: true,
         roles,
         values: ProfileValues::default(),
+        made_with: None,
     })
 }
 

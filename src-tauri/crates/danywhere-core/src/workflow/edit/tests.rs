@@ -267,14 +267,26 @@ fn a_command_from_outside_is_an_exit_like_any_other() {
 
 #[test]
 fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused() {
+    use crate::workflow::tests::step_values::other_than;
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
+    // A value of its own on a step it has: taken.
+    let layer = factory(KeyPlatform::Macos);
+    let (name, index) = crate::workflow::PARAMETERS
+        .iter()
+        .find_map(|parameter| {
+            end.steps
+                .iter()
+                .position(|step| {
+                    parameter.actions.contains(&step.action) && step.action != Action::StopRecording
+                })
+                .map(|index| (parameter.name, index))
+        })
+        .expect("a value the end's steps run with");
     let mut steps = end.steps.clone();
-    steps.push(Step::type_text("!"));
-    steps.push(Step::with_key(Action::SendKey, "Enter"));
-    let mut post = Step::of(Action::PostProcess);
-    post.earlier_dictations = Some(true);
-    steps.insert(3, post);
+    steps[index]
+        .values
+        .insert(name.to_string(), other_than(&layer, name));
     let edited = run(
         &made,
         &checks,
@@ -289,6 +301,24 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
         steps
     );
     passes(&edited.workflow, &checks);
+    // A text, a key and post-processing its end doesn't carry out: refused
+    // (`carried_out`).
+    let mut more = end.steps.clone();
+    more.push(Step::type_text("!"));
+    more.push(Step::with_key(Action::SendKey, "Enter"));
+    let mut post = Step::of(Action::PostProcess);
+    post.earlier_dictations = Some(true);
+    more.insert(3, post);
+    let refused = run(
+        &made,
+        &checks,
+        Edit::SetSteps {
+            exit: end.id.clone(),
+            steps: more,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(refused.code, format!("steps-not-carried-out:{}", end.id));
     // Recognized before it stopped: refused.
     let mut wrong = end.steps.clone();
     wrong.swap(0, 1);
@@ -554,11 +584,12 @@ fn a_circle_that_loses_its_last_way_in_goes_with_what_only_it_reached_and_undo_b
         &edited.workflow,
         &Edit::Replace {
             workflow: made.workflow.to_json(),
+            entries: vec![],
         },
         &context,
     )
     .unwrap();
-    assert_eq!(undone.workflow, made.workflow);
+    assert_eq!(bare(&undone.workflow), made.workflow);
     assert_eq!(undone.told, Told::Changed);
     let missing = run(
         &made,
@@ -579,6 +610,7 @@ fn a_workflow_that_doesnt_read_is_no_undo() {
         &checks,
         Edit::Replace {
             workflow: json!({ "format": 1, "exits": "none" }),
+            entries: vec![],
         },
     )
     .unwrap_err();
@@ -770,14 +802,15 @@ fn random_sequences_of_operations_never_store_a_workflow_the_checks_refuse() {
                         &workflow,
                         &Edit::Replace {
                             workflow: before.to_json(),
+                            entries: vec![],
                         },
                         &context,
                     )
                     .unwrap();
-                    assert_eq!(back.workflow, before);
+                    assert_eq!(bare(&back.workflow), bare(&before));
                     workflow = back.workflow;
                 }
-                assert_eq!(workflow, made.workflow);
+                assert_eq!(bare(&workflow), made.workflow);
             }
         }
     }
@@ -816,4 +849,38 @@ fn an_edit_reads_from_its_json_form() {
         told,
         json!({ "kind": "removed_with", "circles": [4], "exits": ["x18"] })
     );
+}
+
+#[test]
+fn a_key_the_keyboard_library_doesnt_take_is_refused() {
+    // Tauri's shortcuts take no Fn: a start moved to it would start
+    // nothing. handy-keys takes it.
+    for (library, taken) in [
+        (KeyboardImplementation::Tauri, false),
+        (KeyboardImplementation::HandyKeys, true),
+    ] {
+        let (made, checks) = made_on(KeyPlatform::Macos, library);
+        let start = exit_where(&made.workflow, |exit| {
+            exit.from == REST
+                && exit.on == On::Press
+                && exit.steps.first().map(|step| &step.action) == Some(&Action::StartRecording)
+        })
+        .clone();
+        let result = run(
+            &made,
+            &checks,
+            Edit::RenameKey {
+                from: start.keys.clone().unwrap(),
+                to: "fn+f10".to_string(),
+            },
+        );
+        match taken {
+            true => assert!(result.is_ok(), "{library:?}: {result:?}"),
+            false => assert_eq!(
+                result.unwrap_err().code,
+                format!("key-not-taken:{}", start.id),
+                "{library:?}"
+            ),
+        }
+    }
 }

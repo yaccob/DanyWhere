@@ -138,7 +138,7 @@ pub use from_lists::{
     for_settings, from_lists, LayerWorkflows, ListProblem, Made, Origin,
     OWN_KEY_IN_SECRET_DOES_ITS_OWN, SHORT_HOLD_WITH_INSTRUCTION_SENDS,
 };
-pub use kept::{make, Kept, KeptWorkflows};
+pub use kept::{during_recording, make, Followed, Kept, KeptWorkflows};
 pub use meaning::{meaning_of, same_state, Meaning};
 pub use model::{
     skipped_fields, Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride,

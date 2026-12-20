@@ -1575,6 +1575,19 @@ pub trait EffectRunner: Send + 'static {
     fn workflow(&mut self) -> Option<std::sync::Arc<crate::workflow::Kept>> {
         None
     }
+
+    /// DanyWhere: the layer (`default` or a profile's id) the last
+    /// [`EffectRunner::workflow`] is of, so that a workflow of the same
+    /// layer changed during a recording waits for rest and the dictation
+    /// keeps the one it began with; `None`: not said, and every change is
+    /// followed at once.
+    fn workflow_layer(&mut self) -> Option<String> {
+        None
+    }
+
+    /// DanyWhere: the workflow the recording follows, with its layer, told
+    /// where it changed; `None` at rest. Its shortcuts and end go by it.
+    fn workflow_followed(&mut self, _followed: Option<crate::workflow::Followed>) {}
 }
 
 /// DanyWhere: what the coordinator thread waited for. One exists at a
@@ -1621,7 +1634,9 @@ fn handle_step(
         _ => None,
     };
     if let Some(at) = edge_at {
-        state.follow.offer_at(runner.workflow(), Some(at));
+        let workflow = runner.workflow();
+        let layer = runner.workflow_layer();
+        state.follow.offer_in(workflow, layer, Some(at));
     }
     let cmd = match step {
         Step::Command(cmd) => cmd,
@@ -1796,6 +1811,8 @@ fn recover_after_panic(
 struct Reported {
     phase: DictationPhase,
     board: PhaseBoard,
+    /// The workflow last told as followed ([`EffectRunner::workflow_followed`]).
+    followed: Option<crate::workflow::Followed>,
 }
 
 impl Reported {
@@ -1803,6 +1820,7 @@ impl Reported {
         Self {
             phase: DictationPhase::Idle,
             board,
+            followed: None,
         }
     }
 
@@ -1822,6 +1840,10 @@ fn publish_phase(
     reported: &mut Reported,
 ) {
     announce(runner, reported, state.phase());
+    if state.follow.followed() != reported.followed {
+        reported.followed = state.follow.followed();
+        runner.workflow_followed(reported.followed.clone());
+    }
 }
 
 /// DanyWhere: publishes `phase` if it is a change: on the board, and to

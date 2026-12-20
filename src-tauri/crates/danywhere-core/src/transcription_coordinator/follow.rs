@@ -97,6 +97,10 @@ pub(super) struct Follow {
     /// another one's ids is said in its ids, as the dictation's end takes
     /// it (`end_keys::as_begun`).
     began: Option<Arc<Kept>>,
+    /// The layer (`default` or a profile's id) the workflow followed now
+    /// is of, where the runner says: a changed workflow of the same layer
+    /// waits for rest, so a dictation keeps the workflow it began with.
+    layer: Option<String>,
     /// The coordinator went where the workflow doesn't follow; until idle.
     lost: bool,
     /// The coordinator decided this step outside the workflow.
@@ -127,7 +131,19 @@ impl Follow {
     /// then pass in the workflow the recording began in first (a key held
     /// past its hold time is a hold there, whichever profile it is let go
     /// of in, A239, 4).
+    #[cfg(test)]
     pub(super) fn offer_at(&mut self, kept: Option<Arc<Kept>>, at: Option<Instant>) {
+        self.offer_in(kept, None, at);
+    }
+
+    /// `offer_at` with the layer the workflow is of (`default` or a
+    /// profile's id; `None` where the runner doesn't say).
+    pub(super) fn offer_in(
+        &mut self,
+        kept: Option<Arc<Kept>>,
+        layer: Option<String>,
+        at: Option<Instant>,
+    ) {
         let kept = kept.filter(|kept| kept.runs);
         let same = match (&self.kept, &kept) {
             (Some(old), Some(new)) => {
@@ -136,6 +152,16 @@ impl Follow {
             (None, None) => true,
             _ => false,
         };
+        // The workflow of the same layer changed (the settings were
+        // changed) while a recording runs: the dictation keeps the one it
+        // began with, and the changed one runs from the next rest on. A
+        // change of the profile whose keys apply is followed as below, and
+        // noted even where its workflow is the same, so that a change of
+        // that profile's afterwards is kept too.
+        if !same && self.position.circle != REST && layer.is_some() && layer == self.layer {
+            return;
+        }
+        self.layer = layer;
         if same {
             return;
         }
@@ -185,6 +211,18 @@ impl Follow {
                 .retain(|held| crate::workflow::run::names_key(workflow, &held.keys));
         }
         self.kept = kept;
+    }
+
+    /// The workflow a recording that runs follows, with its layer: `None`
+    /// at rest, and where the runner names no layer or no workflow runs.
+    pub(super) fn followed(&self) -> Option<crate::workflow::Followed> {
+        if self.position.circle == REST {
+            return None;
+        }
+        Some(crate::workflow::Followed {
+            layer: self.layer.clone()?,
+            kept: self.kept.clone()?,
+        })
     }
 
     fn ms(&mut self, at: Instant) -> u64 {
@@ -711,6 +749,161 @@ mod tests {
             KeyPlatform::Macos,
             KeyboardImplementation::HandyKeys,
         ))
+    }
+
+    fn factory_with_hold(hold_ms: u64) -> Arc<Kept> {
+        let facts = SystemFacts {
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        };
+        let values = ProfileValues::from_settings(&get_default_settings_for(&facts));
+        Arc::new(crate::workflow::make(
+            &values,
+            hold_ms,
+            KeyPlatform::Macos,
+            KeyboardImplementation::HandyKeys,
+        ))
+    }
+
+    #[test]
+    fn a_recording_keeps_the_workflow_it_began_with_when_its_layer_s_changes() {
+        // The settings change while a recording runs (the page changed the
+        // workflow of the profile the keys come from): the recording goes
+        // on in the workflow it began with, and the next one, from rest,
+        // runs the changed one.
+        let began = factory();
+        let changed = factory_with_hold(900);
+        assert_ne!(began.made.workflow, changed.made.workflow);
+        let mut follow = Follow::default();
+        let t0 = Instant::now();
+        follow.offer_in(Some(began.clone()), Some("default".to_string()), Some(t0));
+        follow.press("ctrl+space", t0);
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        assert_ne!(follow.position.circle, REST);
+        let later = t0 + Duration::from_millis(50);
+        follow.offer_in(
+            Some(changed.clone()),
+            Some("default".to_string()),
+            Some(later),
+        );
+        let kept = follow.kept.clone().expect("a workflow");
+        assert!(
+            Arc::ptr_eq(&kept, &began),
+            "the recording changed its workflow"
+        );
+        assert!(!follow.switched);
+    }
+
+    #[test]
+    fn a_changed_workflow_runs_from_the_next_rest_on() {
+        let began = factory();
+        let changed = factory_with_hold(900);
+        let mut follow = Follow::default();
+        let t0 = Instant::now();
+        follow.offer_in(Some(began), Some("default".to_string()), Some(t0));
+        follow.offer_in(Some(changed.clone()), Some("default".to_string()), Some(t0));
+        let kept = follow.kept.clone().expect("a workflow");
+        assert!(Arc::ptr_eq(&kept, &changed));
+    }
+
+    #[test]
+    fn another_profile_s_workflow_is_still_followed_during_a_recording() {
+        // A239, 4: the application in front changes the profile; the run
+        // goes on in the circle of the same meaning there, as before.
+        let began = factory();
+        let other = factory_with_hold(900);
+        let mut follow = Follow::default();
+        let t0 = Instant::now();
+        follow.offer_in(Some(began), Some("default".to_string()), Some(t0));
+        follow.press("ctrl+space", t0);
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        let later = t0 + Duration::from_millis(50);
+        follow.offer_in(
+            Some(other.clone()),
+            Some("profile_1795300000001".to_string()),
+            Some(later),
+        );
+        let kept = follow.kept.clone().expect("a workflow");
+        assert!(Arc::ptr_eq(&kept, &other));
+        assert!(follow.switched);
+    }
+
+    /// A recording begun in `layer` with `began`.
+    fn recording_in(layer: &str, began: &Arc<Kept>) -> (Follow, Instant) {
+        let mut follow = Follow::default();
+        let t0 = Instant::now();
+        follow.offer_in(Some(began.clone()), Some(layer.to_string()), Some(t0));
+        follow.press("ctrl+space", t0);
+        follow.saw(&start("start_key:start"));
+        follow.settle(true);
+        assert_ne!(follow.position.circle, REST);
+        (follow, t0)
+    }
+
+    #[test]
+    fn a_change_of_the_layer_switched_to_is_kept_also_where_both_profiles_had_one_workflow() {
+        // Two profiles that both follow the defaults' workflow: the
+        // application in front switches from one to the other during the
+        // recording (the same workflow, nothing to follow), and then the
+        // settings of the one switched to change: the recording keeps its
+        // workflow, since that is a change of the layer whose keys apply.
+        let began = factory();
+        let same = factory();
+        let changed = factory_with_hold(900);
+        let (mut follow, t0) = recording_in("profile_1795300000001", &began);
+        follow.offer_in(
+            Some(same),
+            Some("profile_1795300000002".to_string()),
+            Some(t0 + Duration::from_millis(20)),
+        );
+        follow.offer_in(
+            Some(changed),
+            Some("profile_1795300000002".to_string()),
+            Some(t0 + Duration::from_millis(40)),
+        );
+        let kept = follow.kept.clone().expect("a workflow");
+        assert!(Arc::ptr_eq(&kept, &began), "the change was followed");
+        assert_eq!(
+            follow.followed().map(|followed| followed.layer),
+            Some("profile_1795300000002".to_string())
+        );
+    }
+
+    #[test]
+    fn a_profile_switch_after_one_with_the_same_workflow_is_still_followed() {
+        // P to Q with the same workflow, then to R with another: R's is
+        // followed, as every change of the profile whose keys apply (A239).
+        let began = factory();
+        let other = factory_with_hold(900);
+        let (mut follow, t0) = recording_in("profile_1795300000001", &began);
+        follow.offer_in(
+            Some(factory()),
+            Some("profile_1795300000002".to_string()),
+            Some(t0 + Duration::from_millis(20)),
+        );
+        follow.offer_in(
+            Some(other.clone()),
+            Some("profile_1795300000003".to_string()),
+            Some(t0 + Duration::from_millis(40)),
+        );
+        let kept = follow.kept.clone().expect("a workflow");
+        assert!(Arc::ptr_eq(&kept, &other));
+        assert!(follow.switched);
+    }
+
+    #[test]
+    fn the_workflow_followed_is_named_with_its_layer_while_recording_and_never_at_rest() {
+        let began = factory();
+        let mut follow = Follow::default();
+        let t0 = Instant::now();
+        follow.offer_in(Some(began.clone()), Some("default".to_string()), Some(t0));
+        assert!(follow.followed().is_none(), "at rest");
+        let (follow, _) = recording_in("default", &began);
+        let followed = follow.followed().expect("named while recording");
+        assert_eq!(followed.layer, "default");
+        assert!(Arc::ptr_eq(&followed.kept, &began));
     }
 
     fn start(binding_id: &str) -> Effect {

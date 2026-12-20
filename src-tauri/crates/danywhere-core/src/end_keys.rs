@@ -449,7 +449,8 @@ pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
 }
 
 /// How a recording ends.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EndChoice {
     /// With the end shortcut of this id: pressed, or a start or hold
     /// shortcut with exactly its combination was.

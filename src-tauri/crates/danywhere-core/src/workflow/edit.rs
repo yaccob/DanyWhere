@@ -29,10 +29,18 @@
 //! (an error it had before stays the person's to mend, and a change that
 //! mends it goes), and where an exit that starts, cuts or ends a recording
 //! would stand for nothing the app can carry out ([`nameable`]): such an
-//! exit stands for the entry of the lists it was made from, by its id, or
-//! for the one of the exit it was added like ([`LIKE`]); an exit at rest
-//! that starts a recording without either starts under a binding of its
-//! own (`decide::binding_of_exit`).
+//! exit stands for the entry of the lists it was made from, or for the one
+//! of the exit it was added like ([`LIKE`]); an exit at rest that starts a
+//! recording without either starts under a binding of its own
+//! (`decide::binding_of_exit`). A changed workflow notes the entry each
+//! exit stands for ([`STANDS_FOR`]), so it stays that entry whatever the
+//! lists' numbering of their exits is later; undo ([`Edit::Replace`])
+//! carries the entries a change took away from the lists
+//! ([`ListEntry`]), which come back with it. An exit that ends a recording
+//! has to say what the app carries out for its entry ([`carried_out`]):
+//! whether the text is post-processed, inserted, typed after and which
+//! keys follow, in that order; only the values its steps run with may
+//! differ.
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
@@ -110,9 +118,27 @@ pub enum Edit {
     SetExitMs { exit: String, ms: Option<u64> },
     /// Several changes, checked as one.
     Several { edits: Vec<Edit> },
-    /// The whole workflow (undo: the one before a change).
-    Replace { workflow: Value },
+    /// The whole workflow (undo: the one before a change), with the
+    /// entries of the lists the change took away, which come back first
+    /// (`stored::edit_layer`).
+    Replace {
+        workflow: Value,
+        #[serde(default)]
+        entries: Vec<ListEntry>,
+    },
 }
+
+/// An entry of one of the lists, as it stood: in list `list` at `index`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ListEntry {
+    pub list: String,
+    pub index: usize,
+    pub entry: Value,
+}
+
+/// The field of a stored workflow that names, by exit id, the entry of
+/// the lists each exit stands for ([`origins_of`]).
+pub const STANDS_FOR: &str = "stands_for";
 
 /// What to tell the person after a change.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
@@ -165,12 +191,19 @@ pub struct EditContext<'a> {
 }
 
 /// What `edit` makes of `workflow`, checked; refused with its reason.
+///
+/// The workflow given and the one it gives back name the entry each exit
+/// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
+/// same entry whatever the lists' numbering of their exits is later.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
+    let workflow = &with_origins(workflow, context.lists);
     let mut changed = workflow.clone();
     let mut news = HashMap::new();
     change(&mut changed, edit, &mut news)?;
     let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_exits = prune(&mut changed);
+    changed = with_origins(&changed, context.lists);
+    keep_origins_of_its_exits(&mut changed);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 
@@ -193,6 +226,16 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
         }
     }
+    if let Err(exit) = keys_taken(&changed, context.lists, context.checks.library) {
+        if keys_taken(workflow, context.lists, context.checks.library).is_ok() {
+            return Err(Refused::new(format!("key-not-taken:{exit}")));
+        }
+    }
+    if let Err(exit) = carried_out(&changed, context.lists) {
+        if carried_out(workflow, context.lists).is_ok() {
+            return Err(Refused::new(format!("steps-not-carried-out:{exit}")));
+        }
+    }
     let told = if changed == *workflow {
         Told::Unchanged
     } else if pruned_exits.is_empty() {
@@ -209,29 +252,88 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     })
 }
 
-/// The entry of the lists each exit of `workflow` stands for: its own by
-/// its id in `lists`, else the one of the exit it was added like; an exit
-/// at rest that starts a recording without either starts under a binding
-/// of its own.
+/// The entries `workflow` notes its exits stand for ([`STANDS_FOR`]), by
+/// exit id; `None` where it notes none (it is the lists', or of a form
+/// before the note).
+pub fn noted_origins(workflow: &Workflow) -> Option<HashMap<String, Origin>> {
+    serde_json::from_value(workflow.extra.get(STANDS_FOR)?.clone()).ok()
+}
+
+/// `workflow` noting the entry each of its exits stands for: as it notes
+/// already, else as [`origins_of`] finds it in `lists` by the exit's id
+/// (a workflow the lists make now, before its first change).
+pub fn with_origins(workflow: &Workflow, lists: &Made) -> Workflow {
+    if noted_origins(workflow).is_some() {
+        return workflow.clone();
+    }
+    let origins: std::collections::BTreeMap<String, Origin> =
+        origins_of(workflow, lists).into_iter().collect();
+    let mut noted = workflow.clone();
+    noted.extra.insert(
+        STANDS_FOR.to_string(),
+        serde_json::to_value(origins).unwrap_or(Value::Null),
+    );
+    noted
+}
+
+/// Leaves in `workflow`'s note only the exits it has.
+fn keep_origins_of_its_exits(workflow: &mut Workflow) {
+    let ids: BTreeSet<String> = workflow.exits.iter().map(|exit| exit.id.clone()).collect();
+    if let Some(Value::Object(noted)) = workflow.extra.get_mut(STANDS_FOR) {
+        noted.retain(|id, _| ids.contains(id));
+    }
+}
+
+/// `workflow` without what it notes beside its exits: what it was made
+/// from and the entries they stand for; to compare two workflows by what
+/// they do.
+pub fn bare(workflow: &Workflow) -> Workflow {
+    let mut workflow = workflow.clone();
+    workflow.extra.remove(super::stored::FROM_LISTS);
+    workflow.extra.remove(STANDS_FOR);
+    workflow
+}
+
+/// The entry of the lists each exit of `workflow` stands for. Where the
+/// workflow notes them ([`STANDS_FOR`]), as noted, each only while the
+/// lists still have it (an entry another way took away stands for
+/// nothing, and the workflow doesn't run); else by the exit's id in
+/// `lists`, or the one of the exit it was added like. An exit at rest that
+/// starts a recording without either starts under a binding of its own.
 pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
+    let noted = noted_origins(workflow);
+    let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
     let mut origins = HashMap::new();
     for exit in &workflow.exits {
         let like = exit.extra.get(LIKE).and_then(Value::as_str);
-        let origin = lists
-            .origins
-            .get(&exit.id)
-            .or_else(|| like.and_then(|like| lists.origins.get(like)))
-            .cloned()
-            .or_else(|| {
-                let starts = exit.from == REST
-                    && matches!(
-                        exit.steps.first().map(|step| &step.action),
-                        Some(Action::StartRecording | Action::StartSecret)
-                    );
-                starts.then(|| Origin::Starts {
-                    binding_id: decide::binding_of_exit(&exit.id),
-                })
-            });
+        let own_start = || {
+            let starts = exit.from == REST
+                && matches!(
+                    exit.steps.first().map(|step| &step.action),
+                    Some(Action::StartRecording | Action::StartSecret)
+                );
+            starts.then(|| Origin::Starts {
+                binding_id: decide::binding_of_exit(&exit.id),
+            })
+        };
+        let origin = match &noted {
+            Some(noted) => match noted
+                .get(&exit.id)
+                .or_else(|| like.and_then(|like| noted.get(like)))
+            {
+                Some(origin) if listed(origin) || own_start().as_ref() == Some(origin) => {
+                    Some(origin.clone())
+                }
+                Some(_) => None,
+                None => own_start(),
+            },
+            None => lists
+                .origins
+                .get(&exit.id)
+                .or_else(|| like.and_then(|like| lists.origins.get(like)))
+                .cloned()
+                .or_else(own_start),
+        };
         if let Some(origin) = origin {
             origins.insert(exit.id.clone(), origin);
         }
@@ -251,6 +353,87 @@ pub fn nameable(workflow: &Workflow, lists: &Made) -> Result<Made, Unnamed> {
         decide::of_exit(&made, exit)?;
     }
     Ok(made)
+}
+
+/// Whether keyboard library `library` takes every key of `workflow` that
+/// the workflow the lists make, `lists`, doesn't have: the backends
+/// register the lists' keys at their start, each checked and reset where
+/// the library can't take it (`shortcut::backend::reset_invalid` in the
+/// app), and a pass after it moves a start or an end to the key its
+/// workflow gives it (`registration::at_rest_of`,
+/// `registration::recording_bindings_of`), which nothing checks then. A
+/// key the library refuses would leave that start or end without any key.
+/// Else the first exit with such a key.
+pub fn keys_taken(
+    workflow: &Workflow,
+    lists: &Made,
+    library: crate::settings::KeyboardImplementation,
+) -> Result<(), String> {
+    let listed = |keys: &str| {
+        lists
+            .workflow
+            .exits
+            .iter()
+            .filter_map(|exit| exit.keys.as_deref())
+            .any(|other| identical_press(other, keys))
+    };
+    for exit in &workflow.exits {
+        if exit.on == On::Command {
+            continue;
+        }
+        let Some(keys) = exit.keys.as_deref() else {
+            continue;
+        };
+        if keys == super::model::OTHER_KEY || listed(keys) {
+            continue;
+        }
+        if !super::registration::library_takes(keys, library) {
+            return Err(exit.id.clone());
+        }
+    }
+    Ok(())
+}
+
+/// What of an exit's steps a dictation's end carries out as the exit
+/// says: each step's action in its order, with the text it types and the
+/// key it presses; not the values a step runs with, which the end reads
+/// from the exit (`stored::end_steps`).
+fn what_it_does(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
+    exit.steps
+        .iter()
+        .map(|step| {
+            (
+                step.action.clone(),
+                step.text.as_deref(),
+                step.key.as_deref(),
+            )
+        })
+        .collect()
+}
+
+/// Whether the app carries out what each exit of `workflow` that ends a
+/// recording says: whether it post-processes, inserts, types and presses,
+/// and in which order, the app still takes from the entry the exit stands
+/// for, so such an exit has to say what an exit the lists make for the
+/// same entry says (a step's values may differ: they are read from the
+/// exit). Else the first exit that says something else: no text may go to
+/// a provider, into an application or nowhere where the exit doesn't say
+/// so.
+pub fn carried_out(workflow: &Workflow, lists: &Made) -> Result<(), String> {
+    let origins = origins_of(workflow, lists);
+    for exit in &workflow.exits {
+        let Some(origin @ Origin::Ends(_)) = origins.get(&exit.id) else {
+            continue;
+        };
+        let does = what_it_does(exit);
+        let listed = lists.workflow.exits.iter().any(|listed| {
+            lists.origins.get(&listed.id) == Some(origin) && what_it_does(listed) == does
+        });
+        if !listed {
+            return Err(exit.id.clone());
+        }
+    }
+    Ok(())
 }
 
 /// Carries out `edit` on `workflow`, unchecked.
@@ -323,6 +506,14 @@ fn change(
                 extra.insert(LIKE.to_string(), of);
             }
             let id = fresh_id(workflow);
+            // It stands for the entry the exit it is like stands for.
+            if let (Some(like), Some(Value::Object(noted))) =
+                (like, workflow.extra.get_mut(STANDS_FOR))
+            {
+                if let Some(origin) = noted.get(like).cloned() {
+                    noted.insert(id.clone(), origin);
+                }
+            }
             workflow.exits.push(Exit {
                 id,
                 from,
@@ -361,7 +552,9 @@ fn change(
                 change(workflow, edit, news)?;
             }
         }
-        Edit::Replace { workflow: value } => {
+        Edit::Replace {
+            workflow: value, ..
+        } => {
             let mut replaced = Workflow::from_json(value)
                 .map_err(|reason| Refused::new(format!("unreadable:{reason}")))?;
             replaced.extra.remove(super::stored::FROM_LISTS);

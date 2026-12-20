@@ -169,3 +169,142 @@ fn a_combination_the_keyboard_library_refuses_counts_as_not_registered() {
         );
     }
 }
+
+/// `values`' workflow with the exit `pick` finds moved to `keys`, as the
+/// page changes it, with the entries its exits stand for.
+fn moved(
+    values: &ProfileValues,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    pick: impl Fn(&Exit) -> bool,
+    keys: &str,
+) -> (Made, String) {
+    moved_by(values, platform, library, pick, |exit| {
+        super::super::edit::Edit::SetEvent {
+            exit: exit.id.clone(),
+            on: On::Press,
+            keys: Some(keys.to_string()),
+        }
+    })
+}
+
+/// [`moved`] by the change `edit` makes of the exit.
+fn moved_by(
+    values: &ProfileValues,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    pick: impl Fn(&Exit) -> bool,
+    edit: impl Fn(&Exit) -> super::super::edit::Edit,
+) -> (Made, String) {
+    let lists = from_lists(values, 300, platform, library);
+    let exit = lists
+        .workflow
+        .exits
+        .iter()
+        .find(|exit| pick(exit))
+        .expect("the exit")
+        .clone();
+    let edited = super::super::edit::apply(
+        &lists.workflow,
+        &edit(&exit),
+        &super::super::edit::EditContext {
+            checks: CheckContext::new(platform, library),
+            lists: &lists,
+        },
+    )
+    .expect("the move is taken");
+    let made = super::super::edit::nameable(&edited.workflow, &lists).expect("it runs");
+    (made, exit.id)
+}
+
+#[test]
+fn an_end_moved_to_another_key_is_asked_for_with_that_key_during_a_recording() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        let library = KeyboardImplementation::HandyKeys;
+        let values = factory(platform);
+        let (made, exit) = moved(
+            &values,
+            platform,
+            library,
+            |exit| {
+                exit.from != REST
+                    && exit.on == On::Press
+                    && exit.to == REST
+                    && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+            },
+            "f9",
+        );
+        let Some(Origin::Ends(crate::end_keys::EndChoice::Key(end))) = made.origins.get(&exit)
+        else {
+            panic!("{platform:?}: the exit ends as an end shortcut");
+        };
+        let id = crate::end_keys::binding_id(end);
+        let during = registration::recording_bindings_of(&values, &made, platform, library);
+        assert!(
+            during
+                .iter()
+                .any(|binding| binding.id == id && binding.current_binding == "f9"),
+            "{platform:?}: {during:?}"
+        );
+        assert_eq!(
+            during.iter().filter(|binding| binding.id == id).count(),
+            1,
+            "{platform:?}"
+        );
+    }
+}
+
+#[test]
+fn nothing_moved_asks_for_what_the_lists_ask_for() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let library = KeyboardImplementation::HandyKeys;
+        let values = factory(platform);
+        let made = from_lists(&values, 300, platform, library);
+        assert_eq!(
+            registration::recording_bindings_of(&values, &made, platform, library),
+            recording_bindings(&values, &made.workflow, platform, library),
+            "{platform:?}"
+        );
+        let mut bindings =
+            crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
+        let before = bindings.clone();
+        registration::at_rest_of(&mut bindings, &made);
+        assert_eq!(bindings, before, "{platform:?}");
+    }
+}
+
+#[test]
+fn a_start_moved_to_another_key_is_registered_with_that_key_at_rest() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let library = KeyboardImplementation::HandyKeys;
+        let values = factory(platform);
+        // Its key is renamed in every exit, its release's and its time's
+        // too, as the page does it.
+        let (made, exit) = moved_by(
+            &values,
+            platform,
+            library,
+            |exit| {
+                exit.from == REST
+                    && exit.on == On::Press
+                    && exit.steps.first().map(|step| &step.action) == Some(&Action::StartRecording)
+            },
+            |exit| super::super::edit::Edit::RenameKey {
+                from: exit.keys.clone().unwrap_or_default(),
+                to: "f10".to_string(),
+            },
+        );
+        let Some(Origin::Starts { binding_id }) = made.origins.get(&exit).cloned() else {
+            panic!("{platform:?}: the exit starts");
+        };
+        let mut bindings =
+            crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
+        assert!(bindings.iter().any(|binding| binding.id == binding_id));
+        registration::at_rest_of(&mut bindings, &made);
+        let start = bindings
+            .iter()
+            .find(|binding| binding.id == binding_id)
+            .unwrap();
+        assert_eq!(start.current_binding, "f10", "{platform:?}");
+    }
+}

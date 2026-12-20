@@ -173,7 +173,26 @@ fn said_more(settings: &AppSettings, platform: KeyPlatform) -> Value {
     workflow
         .extra
         .insert("drawn_by".to_string(), json!("a newer app"));
+    let workflow = noting_entries(&workflow, settings, defaults, platform);
     stored_form(&workflow, &sha_of(settings, defaults, platform), false)
+}
+
+/// `workflow` noting the entries its exits stand for in the lists of
+/// `values`, as every changed workflow is stored
+/// (`workflow::edit::STANDS_FOR`).
+fn noting_entries(
+    workflow: &Workflow,
+    settings: &AppSettings,
+    values: &ProfileValues,
+    platform: KeyPlatform,
+) -> Workflow {
+    let lists = from_lists(
+        values,
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    crate::workflow::edit::with_origins(workflow, &lists)
 }
 
 // ---- 2a: where it is stored ----------------------------------------------
@@ -624,6 +643,7 @@ fn an_unknown_step_is_kept_and_written_back_and_its_workflow_never_runs() {
     let mut step = Step::of(Action::Unknown("speak_aloud".to_string()));
     step.extra.insert("voice".to_string(), json!("Anna"));
     workflow.exits[0].steps.push(step);
+    let workflow = noting_entries(&workflow, &settings, &defaults, platform);
     let unknown = stored_form(&workflow, &sha_of(&settings, &defaults, platform), false);
     crate::settings::update(&memory, |settings| {
         settings.default_values.as_mut().unwrap().workflow = Some(unknown.clone());
