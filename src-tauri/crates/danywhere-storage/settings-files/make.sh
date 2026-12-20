@@ -17,5 +17,18 @@ example="$work/checkout/src-tauri/crates/danywhere-core/examples/make_settings_f
 mkdir -p "$example"
 cp "$here/make_file.rs" "$example/main.rs"
 cp "$here/../src/settings_disk/old_files/model.rs" "$example/model.rs"
+# The fields AppSettings leaves out of the bindings count in the model; a
+# version that has none of them gets an empty list.
+if grep -rq "pub fn skipped_fields" "$work/checkout/src-tauri/crates/danywhere-core/src"; then
+  cp "$here/../src/settings_disk/old_files/skipped.rs" "$example/skipped.rs"
+else
+  cat > "$example/skipped.rs" <<'RS'
+use specta::datatype::DataType;
+use specta::TypeCollection;
+pub fn fields(_: &mut TypeCollection) -> Vec<(String, DataType)> {
+    Vec::new()
+}
+RS
+fi
 cd "$work/checkout/src-tauri"
 cargo run -q -p danywhere-core --example make_settings_file -- "$(cd "$here" && realpath -m "$folder")"

@@ -17,6 +17,8 @@
 
 #[path = "model.rs"]
 mod model;
+#[path = "skipped.rs"]
+mod skipped;
 
 use std::sync::Mutex;
 
