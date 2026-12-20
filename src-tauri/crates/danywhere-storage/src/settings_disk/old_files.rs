@@ -21,6 +21,7 @@
 
 mod model;
 mod older_app;
+mod skipped;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -906,6 +907,22 @@ fn an_older_installation_gets_forward_typed_keys_once_and_keeps_its_choice_after
             assert!(found.is_empty(), "{}", found.join("\n"));
         },
     );
+}
+
+/// A field `AppSettings` leaves out of the bindings (the workflow, which
+/// the window never sees) counts in the model, down to its types' fields.
+#[test]
+fn the_model_describes_the_fields_left_out_of_the_bindings() {
+    let text = model::Model::of_app_settings().text();
+    let line = |start: &str| {
+        text.lines()
+            .find(|l| l.starts_with(start))
+            .map(str::to_string)
+    };
+    let workflow = line("AppSettings.workflow ").expect("the field workflow is in the model");
+    assert!(workflow.contains("exits: [Exit]"), "{workflow}");
+    let step = line("Step = ").expect("the workflow's step is in the model");
+    assert!(step.contains("do: Action"), "{step}");
 }
 
 #[test]
