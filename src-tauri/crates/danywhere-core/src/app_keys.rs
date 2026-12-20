@@ -147,6 +147,20 @@ pub fn take_back(values: &mut ProfileValues, lent: Vec<String>) {
 /// defaults, else the profile's id), since the factory's start shortcut has
 /// the same id in every layer. No combination is always fine.
 pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), String> {
+    check_while(settings, id, shortcut, None)
+}
+
+/// [`check`] while a recording runs that follows `running`, a workflow it
+/// kept (`workflow::Followed`): until rest the shortcuts registered are
+/// its keys (`shortcut::profile_sync::desired_in`), not the lists' of now,
+/// so none of the whole app's may take one of them either
+/// (`conflict:workflow:<exit>@<layer>`).
+pub fn check_while(
+    settings: &AppSettings,
+    id: &str,
+    shortcut: &str,
+    running: Option<&crate::workflow::Followed>,
+) -> Result<(), String> {
     let shortcut = shortcut.trim();
     if shortcut.is_empty() {
         return Ok(());
@@ -166,7 +180,25 @@ pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), Str
         )
         .map_err(|conflict| format!("{conflict}@{layer}"))?;
     }
+    if let Some(running) = running {
+        taken_by_exits(shortcut, &running.kept.made.workflow)
+            .map_err(|conflict| format!("{conflict}@{}", running.layer))?;
+    }
     Ok(())
+}
+
+/// Whether a key of an exit of `workflow` shares a press with `keys`
+/// (`conflict:workflow:<exit>`).
+fn taken_by_exits(keys: &str, workflow: &crate::workflow::Workflow) -> Result<(), String> {
+    match workflow.exits.iter().find(|exit| {
+        exit.on != crate::workflow::On::Command
+            && exit.keys.as_deref().is_some_and(|own| {
+                own != crate::workflow::OTHER_KEY && crate::key_sides::same_press(own, keys)
+            })
+    }) {
+        Some(exit) => Err(format!("conflict:workflow:{}", exit.id)),
+        None => Ok(()),
+    }
 }
 
 /// Whether a key of `stored`, a layer's workflow a person changed beyond
@@ -185,15 +217,7 @@ fn taken_in_workflow(keys: &str, stored: Option<&serde_json::Value>) -> Result<(
     let Ok(workflow) = crate::workflow::Workflow::from_json(stored) else {
         return Ok(());
     };
-    match workflow.exits.iter().find(|exit| {
-        exit.on != crate::workflow::On::Command
-            && exit.keys.as_deref().is_some_and(|own| {
-                own != crate::workflow::OTHER_KEY && crate::key_sides::same_press(own, keys)
-            })
-    }) {
-        Some(exit) => Err(format!("conflict:workflow:{}", exit.id)),
-        None => Ok(()),
-    }
+    taken_by_exits(keys, &workflow)
 }
 
 /// The factory's keys of the whole app's shortcut `id` on this system

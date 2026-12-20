@@ -156,9 +156,13 @@ struct Thread {
 
 impl Thread {
     fn new() -> Self {
+        Self::with(workflow())
+    }
+
+    fn with(kept: Arc<Kept>) -> Self {
         Self {
             runner: Recorder {
-                kept: workflow(),
+                kept,
                 did: Vec::new(),
                 begins: true,
             },
@@ -370,4 +374,141 @@ fn a_press_remembered_while_a_dictation_is_at_work_starts_the_instruction() {
         [started(), vec!["Locked".to_string()]].concat()
     );
     assert_eq!(thread.state.stage, Stage::Instruction(BINDING.to_string()));
+}
+
+// ---- an ordinary start added at rest ----------------------------------------
+
+/// The factory's workflow on macOS with handy-keys, with F9 added at rest
+/// as a start of its own (`workflow:<exit>`), which its next press ends as
+/// the factory's press end does: a change of the page, checked.
+fn with_own_start() -> (Arc<Kept>, EndChoice) {
+    use crate::append_text::KeyPlatform;
+    use crate::settings::KeyboardImplementation;
+    use crate::workflow::edit::{apply, origins_of, Edit, EditContext, Target};
+    let facts = crate::settings::SystemFacts {
+        platform: Some(KeyPlatform::Macos),
+        ..crate::settings::SystemFacts::default()
+    };
+    let values = crate::settings::loaded_for(&facts, serde_json::json!({}))
+        .default_values
+        .unwrap();
+    let lists = crate::workflow::from_lists(
+        &values,
+        THRESHOLD.as_millis() as u64,
+        KeyPlatform::Macos,
+        KeyboardImplementation::HandyKeys,
+    );
+    let press_end = lists
+        .workflow
+        .exits
+        .iter()
+        .find(|exit| {
+            exit.on == On::Press
+                && exit.from != 0
+                && exit.to == 0
+                && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+        })
+        .unwrap()
+        .clone();
+    let Some(Origin::Ends(end)) = lists.origins.get(&press_end.id).cloned() else {
+        panic!("the press end stands for an end");
+    };
+    let edit = Edit::Several {
+        edits: vec![
+            Edit::AddExit {
+                from: Target::Circle(0),
+                on: On::Press,
+                keys: Some("f9".to_string()),
+                ms: None,
+                to: Target::New(1),
+                steps: vec![WorkflowStep::of(Action::StartRecording)],
+                like: None,
+            },
+            Edit::AddExit {
+                from: Target::New(1),
+                on: On::Press,
+                keys: Some("f9".to_string()),
+                ms: None,
+                to: Target::Circle(0),
+                steps: press_end.steps.clone(),
+                like: Some(press_end.id.clone()),
+            },
+        ],
+    };
+    let context = EditContext {
+        checks: crate::workflow::CheckContext::new(
+            KeyPlatform::Macos,
+            KeyboardImplementation::HandyKeys,
+        ),
+        lists: &lists,
+    };
+    let edited = apply(&lists.workflow, &edit, &context).unwrap().workflow;
+    let made = Made {
+        origins: origins_of(&edited, &lists),
+        workflow: edited,
+        left_out: Vec::new(),
+    };
+    let roles = crate::workflow::roles::all(&made);
+    (
+        Arc::new(Kept {
+            made,
+            runs: true,
+            roles,
+            values,
+            made_with: None,
+        }),
+        end,
+    )
+}
+
+#[test]
+fn an_ordinary_start_added_at_rest_starts_and_ends_through_the_coordinator() {
+    let (kept, end) = with_own_start();
+    let binding = crate::workflow::decide::binding_of_exit(
+        &kept
+            .made
+            .workflow
+            .exits
+            .iter()
+            .find(|exit| exit.from == 0 && exit.keys.as_deref() == Some("f9"))
+            .unwrap()
+            .id,
+    );
+    let roles = kept.roles.get(&binding).cloned().unwrap_or_default();
+    let mut thread = Thread::with(kept);
+    let key = |thread: &mut Thread, is_pressed: bool, ms: u64| {
+        let at = thread.t0 + Duration::from_millis(ms);
+        thread.step(Step::Command(Command::Input(InputEvent {
+            binding_id: binding.clone(),
+            hotkey_string: "f9".to_string(),
+            is_pressed,
+            hold_threshold: THRESHOLD,
+            external: None,
+            received_at: at,
+            roles: roles.clone(),
+        })));
+        if !is_pressed {
+            thread.step(Step::GraceExpired);
+        }
+    };
+    key(&mut thread, true, 0);
+    // A start without a hold of its own is locked from its press, as a
+    // start shortcut of the lists is.
+    assert_eq!(
+        thread.did(),
+        [
+            format!("start {binding}"),
+            "Started".to_string(),
+            "Locked".to_string()
+        ]
+    );
+    key(&mut thread, false, 100);
+    assert_eq!(thread.did(), Vec::<String>::new());
+    key(&mut thread, true, 2_000);
+    assert_eq!(
+        thread.did(),
+        [format!("stop {binding} {end:?}"), "Stopped".to_string()]
+    );
+    assert_eq!(thread.state.stage, Stage::Processing);
+    thread.in_step();
 }

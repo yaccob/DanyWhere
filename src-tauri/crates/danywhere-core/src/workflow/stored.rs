@@ -93,8 +93,54 @@ pub struct FromLists {
     /// Whether the lists say all of it: the workflow is what they make.
     #[serde(default)]
     pub lossless: bool,
+    /// [`lists_checksum`] of the values a workflow a person changed was
+    /// made from: while its lists stay, a change of the hold time, the
+    /// system or the keyboard library keeps it ([`current`]).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lists: String,
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+/// The SHA-256, in hex, of the four lists and the post-processing mode of
+/// `values` alone: what a workflow a person changed was changed beside.
+pub fn lists_checksum(values: &ProfileValues) -> String {
+    let made_from = serde_json::json!({
+        "start_keys": values.start_keys,
+        "hold_keys": values.hold_keys,
+        "end_keys": values.end_keys,
+        "instruction_keys": values.instruction_keys,
+        "post_process_mode": values.post_process_mode,
+    });
+    let digest = Sha256::digest(made_from.to_string().as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// `workflow`, which a person changed, in its file form: noted as made
+/// from values of `sha256` whose lists are those of `values`.
+pub fn changed_form(workflow: &Workflow, sha256: &str, values: &ProfileValues) -> Value {
+    let mut stored = stored_form(workflow, sha256, false);
+    if let Some(note) = stored.get_mut(FROM_LISTS).and_then(Value::as_object_mut) {
+        note.insert("lists".to_string(), Value::String(lists_checksum(values)));
+    }
+    stored
+}
+
+/// `stored`, a workflow a person changed whose lists are those of
+/// `values`, noted as made from values of `sha256`, where the hold time,
+/// the system or the keyboard library changed; `None` otherwise.
+fn renoted(stored: &Value, values: &ProfileValues, sha256: &str) -> Option<Value> {
+    let note = from_lists_of(stored)?;
+    if note.lossless || note.lists.is_empty() || note.lists != lists_checksum(values) {
+        return None;
+    }
+    if !matches!(Stored::read(stored), Stored::Known(_)) {
+        return None;
+    }
+    let mut stored = stored.clone();
+    let note = stored.get_mut(FROM_LISTS)?.as_object_mut()?;
+    note.insert("sha256".to_string(), Value::String(sha256.to_string()));
+    Some(stored)
 }
 
 /// The SHA-256, in hex, of what [`from_lists`] makes a workflow from: the
@@ -132,6 +178,7 @@ pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
     let note = FromLists {
         sha256: sha256.to_string(),
         lossless,
+        lists: String::new(),
         extra: Extra::new(),
     };
     workflow.extra.insert(
@@ -151,6 +198,25 @@ fn body(workflow: &Workflow) -> Workflow {
 /// Whether `stored` is noted as made from values of `sha256`.
 fn made_from(stored: &Value, sha256: &str) -> bool {
     from_lists_of(stored).is_some_and(|note| note.sha256 == sha256)
+}
+
+/// `stored` noted as made from no layer's values here and not lossless:
+/// a workflow from elsewhere (a profile's file), which [`settle`] replaces
+/// with the lists' and keeps to restore.
+pub fn made_from_nothing_here(mut stored: Value) -> Value {
+    if let Some(map) = stored.as_object_mut() {
+        let note = FromLists {
+            sha256: String::new(),
+            lossless: false,
+            lists: String::new(),
+            extra: Extra::new(),
+        };
+        map.insert(
+            FROM_LISTS.to_string(),
+            serde_json::to_value(note).unwrap_or(Value::Null),
+        );
+    }
+    stored
 }
 
 /// Whether the lists say all of `stored`.
@@ -181,9 +247,17 @@ pub struct KeptLayer {
     /// be restored ([`restore_earlier`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub earlier: Option<Earlier>,
+    /// The workflows replaced before `earlier`, newest first, at most
+    /// [`OLDER_KEPT`]: a replacement never takes one that is kept to
+    /// restore; [`restore_earlier`] offers the newest of them next.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub older: Vec<Earlier>,
     #[serde(flatten)]
     pub extra: Extra,
 }
+
+/// How many workflows replaced before the newest one a layer keeps.
+pub const OLDER_KEPT: usize = 4;
 
 /// A workflow the lists replaced.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -276,11 +350,14 @@ struct Layer {
 /// comes without one; `None` where neither is so, and where one the lists
 /// say all of isn't what they make in this build (review of W9:
 /// it would stay stale in the file).
+/// That last comparison runs only where `compare_lossless`: a read of the
+/// file, not a change this build made ([`settle_after_change`]).
 fn current(
     making: &Making,
     values: &ProfileValues,
     sha256: &str,
     kept: Option<&KeptLayer>,
+    compare_lossless: bool,
 ) -> Option<Value> {
     let found = current_noted(values, sha256, kept)?;
     // A changed workflow that doesn't note the entries its exits stand
@@ -292,7 +369,7 @@ fn current(
             noted_origins(&workflow)?;
         }
     }
-    if lossless(&found) {
+    if compare_lossless && lossless(&found) {
         let made = making.made(values, sha256);
         let same = matches!(
             (Workflow::from_json(&found), Workflow::from_json(&made)),
@@ -314,6 +391,9 @@ fn current_noted(values: &ProfileValues, sha256: &str, kept: Option<&KeptLayer>)
                 && !matches!(Stored::read(stored), Stored::Unreadable { .. }) =>
         {
             Some(stored.clone())
+        }
+        Some(stored) if renoted(stored, values, sha256).is_some() => {
+            renoted(stored, values, sha256)
         }
         None => kept
             .filter(|kept| kept.sha256 == sha256 && made_from(&kept.workflow, sha256))
@@ -471,6 +551,28 @@ fn lists_own(profile: &Profile) -> bool {
 /// makes anew what isn't, follows the lists' coupling, and sets the flat
 /// copy. Returns whether the settings changed, and the workflows to keep.
 pub fn settle(settings: &mut AppSettings, platform: KeyPlatform, kept: Option<&Kept>) -> Settled {
+    settle_with(settings, platform, kept, true)
+}
+
+/// [`settle`] after a change this build made to settings it read and
+/// settled before (`settings::update`): a workflow noted lossless there
+/// is the one this build makes, so it isn't made again to be compared,
+/// which kept every change of the settings at the cost it had before the
+/// comparison; a read of the file compares ([`settle`]).
+pub fn settle_after_change(
+    settings: &mut AppSettings,
+    platform: KeyPlatform,
+    kept: Option<&Kept>,
+) -> Settled {
+    settle_with(settings, platform, kept, false)
+}
+
+fn settle_with(
+    settings: &mut AppSettings,
+    platform: KeyPlatform,
+    kept: Option<&Kept>,
+    compare_lossless: bool,
+) -> Settled {
     let making = Making::of(settings, platform);
     let kept_layer = |id: &str| kept.and_then(|kept| kept.layers.get(id));
     let mut layers: BTreeMap<String, Layer> = BTreeMap::new();
@@ -492,7 +594,13 @@ pub fn settle(settings: &mut AppSettings, platform: KeyPlatform, kept: Option<&K
         };
     };
     let sha256 = making.checksum(defaults);
-    let layer = match current(&making, defaults, &sha256, kept_layer(DEFAULT_PROFILE_ID)) {
+    let layer = match current(
+        &making,
+        defaults,
+        &sha256,
+        kept_layer(DEFAULT_PROFILE_ID),
+        compare_lossless,
+    ) {
         Some(workflow) => Layer {
             workflow: Some(workflow),
             sha256,
@@ -508,7 +616,7 @@ pub fn settle(settings: &mut AppSettings, platform: KeyPlatform, kept: Option<&K
     for profile in settings.profiles.iter_mut() {
         let sha256 = making.checksum(&profile.values);
         let kept = kept_layer(&profile.id);
-        let found = current(&making, &profile.values, &sha256, kept);
+        let found = current(&making, &profile.values, &sha256, kept, compare_lossless);
         let own = match &found {
             Some(workflow) => lists_own(profile) || !lossless(workflow),
             None => lists_own(profile),
@@ -573,13 +681,22 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
         let before = kept.and_then(|kept| kept.layers.get(&id));
         if layer.workflow.is_none()
             && layer.earlier.is_none()
-            && before.and_then(|b| b.earlier.as_ref()).is_none()
+            && before.is_none_or(|b| b.earlier.is_none() && b.older.is_empty())
         {
             continue;
         }
+        let mut older = before.map(|b| b.older.clone()).unwrap_or_default();
         let earlier = match layer.earlier {
             Some(workflow) => {
                 log::info!("The workflow of layer {id} follows its lists; the one before is kept to restore");
+                // The one kept before stays restorable behind it.
+                if let Some(previous) = before.and_then(|before| before.earlier.clone()) {
+                    if previous.workflow != workflow {
+                        older.insert(0, previous);
+                    }
+                }
+                older.retain(|kept| kept.workflow != workflow);
+                older.truncate(OLDER_KEPT);
                 Some(Earlier {
                     workflow,
                     told: false,
@@ -594,6 +711,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                 workflow: layer.workflow.unwrap_or(Value::Null),
                 sha256: layer.sha256,
                 earlier,
+                older,
                 extra: before
                     .map(|before| before.extra.clone())
                     .unwrap_or_default(),
@@ -607,7 +725,8 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
     if let Some(kept) = kept {
         for (id, layer) in &kept.layers {
             let said_more = !layer.workflow.is_null() && !lossless(&layer.workflow);
-            if !now.layers.contains_key(id) && (said_more || layer.earlier.is_some()) {
+            let restorable = layer.earlier.is_some() || !layer.older.is_empty();
+            if !now.layers.contains_key(id) && (said_more || restorable) {
                 now.layers.insert(id.clone(), layer.clone());
             }
         }
@@ -644,8 +763,10 @@ pub fn told(kept: &mut Kept, id: &str) -> bool {
 /// Puts layer `id`'s earlier workflow back in place of the lists' (a
 /// profile then holds it as its own), noted as made from the layer's
 /// values now, and lossless only where it is what they make. The kept
-/// earlier one goes. Fails where nothing is kept for `id` or the layer
-/// is gone.
+/// earlier one goes, and the one replaced before it
+/// ([`KeptLayer::older`]) is offered next. Fails where nothing is kept
+/// for `id`, the layer is gone, or the earlier one notes no entries its exits stand for and
+/// the lists are no longer those it was made from; nothing changes then.
 pub fn restore_earlier(
     settings: &mut AppSettings,
     kept: &mut Kept,
@@ -663,11 +784,20 @@ pub fn restore_earlier(
         let made = from_lists(values, making.hold_ms, making.platform, making.library);
         let workflow = match Workflow::from_json(&earlier.workflow) {
             // Its exits stand for the entries it notes, whatever the
-            // lists' numbering is now; one that notes none, by their ids.
+            // lists' numbering is now; one that notes none, by their ids,
+            // only in the lists it was made from: in others the same id
+            // may be another entry's exit.
             Ok(workflow) if bare(&workflow) == bare(&made.workflow) => {
                 stored_form(&made.workflow, &sha256, true)
             }
-            Ok(workflow) => stored_form(&with_origins(&body(&workflow), &made), &sha256, false),
+            Ok(workflow)
+                if noted_origins(&workflow).is_none()
+                    && from_lists_of(&earlier.workflow)
+                        .is_none_or(|note| note.sha256 != sha256) =>
+            {
+                return Err(format!("workflow-earlier-stands-for-nothing:{id}"));
+            }
+            Ok(workflow) => changed_form(&with_origins(&body(&workflow), &made), &sha256, values),
             // Of a newer form or unreadable: as it was, never run.
             Err(_) => {
                 let mut value = earlier.workflow.clone();
@@ -675,6 +805,7 @@ pub fn restore_earlier(
                     let note = FromLists {
                         sha256: sha256.clone(),
                         lossless: false,
+                        lists: String::new(),
                         extra: Extra::new(),
                     };
                     map.insert(
@@ -686,27 +817,29 @@ pub fn restore_earlier(
             }
         };
         values.workflow = Some(workflow.clone());
-        (workflow, sha256)
+        Ok((workflow, sha256))
     };
     let (workflow, sha256) = if id == DEFAULT_PROFILE_ID {
         let defaults = settings
             .default_values
             .as_mut()
             .ok_or_else(|| "workflow-no-defaults".to_string())?;
-        restore(defaults)
+        restore(defaults)?
     } else {
         let profile = settings
             .profiles
             .iter_mut()
             .find(|profile| profile.id == id)
             .ok_or_else(|| format!("workflow-profile-gone:{id}"))?;
+        let restored = restore(&mut profile.values)?;
         profile.own.insert(FIELD.to_string());
-        restore(&mut profile.values)
+        restored
     };
     if let Some(layer) = kept.layers.get_mut(id) {
         layer.workflow = workflow;
         layer.sha256 = sha256;
-        layer.earlier = None;
+        // The one replaced before it is offered next.
+        layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
     }
     // Profiles that follow the defaults follow a restored one too; the
     // flat copy is the layer's in use.
@@ -806,9 +939,11 @@ pub fn runs(
 /// the lists make, the first in the order of the circles; `None` where no
 /// such exit differs, the workflow is the lists' or doesn't run, so the
 /// end reads its values as it always did (`end_steps::ExitSteps::of_end`).
-/// Several exits may stand for one end (in a text recording and after an
-/// instruction): the run doesn't hand over which one it took, so a change
-/// of one of them counts for every way to that end.
+/// Several exits may stand for one end: in a text recording, and after an
+/// instruction, which the choice says (`EndChoice::with_instruction_key`),
+/// so a change of one counts only for the ends of its phase; within a
+/// phase the run doesn't hand over which one it took, so a change of one
+/// of them counts for every way to that end there.
 pub fn end_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
@@ -857,30 +992,44 @@ fn changed_steps(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
+    use super::checks::Phase;
     let lists = from_lists(values, hold_ms, platform, library);
-    let stands_for = |origin: Option<&Origin>| match origin {
-        Some(Origin::Ends(end)) => {
-            end == choice
-                || matches!(choice, crate::end_keys::EndChoice::AfterInstructionKey(inner) if **inner == *end)
+    let phases = super::checks::phases_of(&made.workflow);
+    let listed_phases = super::checks::phases_of(&lists.workflow);
+    // The end as the exit's own entry, out of a text recording; an end
+    // after an instruction shortcut as the same entry out of a circle
+    // where the spoken instruction is recorded: one entry's exits in the
+    // two phases take steps of their own.
+    let stands_for = |exit: &super::model::Exit| {
+        let after_instruction = phases.get(&exit.from) == Some(&Phase::Instruction);
+        match made.origins.get(&exit.id) {
+            Some(Origin::Ends(end)) if end == choice => {
+                !after_instruction || choice.after_instruction_key()
+            }
+            Some(Origin::Ends(end)) => {
+                after_instruction
+                    && matches!(choice, crate::end_keys::EndChoice::AfterInstructionKey(inner) if **inner == *end)
+            }
+            _ => false,
         }
-        _ => false,
     };
     let mut exits: Vec<_> = made
         .workflow
         .exits
         .iter()
-        .filter(|exit| stands_for(made.origins.get(&exit.id)))
+        .filter(|exit| stands_for(exit))
         .collect();
     exits.sort_by_key(|exit| exit.from);
-    // An exit differs where no exit of the lists for the same entry
-    // takes the same steps (the lists' numbers may be others').
+    // An exit differs where no exit of the lists for the same entry, out
+    // of a circle of the same phase, takes the same steps (the lists'
+    // numbers may be others').
     let origin = |exit: &super::model::Exit| made.origins.get(&exit.id);
     exits
         .into_iter()
         .find(|exit| {
             !lists.workflow.exits.iter().any(|listed| {
                 lists.origins.get(&listed.id) == origin(exit)
-                    && listed.from == exit.from
+                    && listed_phases.get(&listed.from) == phases.get(&exit.from)
                     && listed.steps == exit.steps
                     && listed.pieces == exit.pieces
             })
@@ -961,7 +1110,8 @@ pub fn edit_layer(
     }
     let before = with_origins(&workflow, &lists).to_json();
     store_edited(&mut next, id, &edited.workflow, platform)?;
-    let taken = taken_away(&values, &layer_values(&next, id)?);
+    let mut taken = taken_away(&values, &layer_values(&next, id)?);
+    held_as(settings, id, &mut taken);
     *settings = next;
     Ok(Done {
         told: match edited.told {
@@ -995,6 +1145,8 @@ fn taken_away(before: &ProfileValues, after: &ProfileValues) -> Vec<ListEntry> {
                     list: list.to_string(),
                     index,
                     entry: entry.clone(),
+                    followed: false,
+                    off_in: Vec::new(),
                 });
             }
         }
@@ -1002,9 +1154,63 @@ fn taken_away(before: &ProfileValues, after: &ProfileValues) -> Vec<ListEntry> {
     taken
 }
 
+/// Notes how the layers held each of `taken` before the change of layer
+/// `id` (`settings` as they were): in a profile, whether it followed the
+/// defaults' entry; in the defaults, the profiles that had it switched off.
+fn held_as(settings: &AppSettings, id: &str, taken: &mut [ListEntry]) {
+    let entry_id = |entry: &ListEntry| {
+        entry
+            .entry
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    };
+    if id == DEFAULT_PROFILE_ID {
+        for entry in taken.iter_mut() {
+            let Some(entry_id) = entry_id(entry) else {
+                continue;
+            };
+            entry.off_in = settings
+                .profiles
+                .iter()
+                .filter(|profile| {
+                    profile
+                        .own_entries
+                        .get(&entry.list)
+                        .is_some_and(|held| held.off.contains(&entry_id))
+                })
+                .map(|profile| profile.id.clone())
+                .collect();
+        }
+        return;
+    }
+    let Some(profile) = settings.profiles.iter().find(|profile| profile.id == id) else {
+        return;
+    };
+    let Ok(defaults) = serde_json::to_value(crate::profiles::default_values(settings)) else {
+        return;
+    };
+    for entry in taken.iter_mut() {
+        let Some(entry_id) = entry_id(entry) else {
+            continue;
+        };
+        let in_defaults = defaults[entry.list.as_str()]
+            .as_array()
+            .is_some_and(|list| list.iter().any(|e| e.get("id") == entry.entry.get("id")));
+        let own = profile
+            .own_entries
+            .get(&entry.list)
+            .is_some_and(|held| held.own.contains(&entry_id));
+        entry.followed = in_defaults && !own;
+    }
+}
+
 /// Puts `entries` back into layer `id`'s lists, each at its place, through
 /// the layers' own way of changing a list (`profile_layers::set_value`,
-/// with its checks); an entry whose id the list has again stays out.
+/// with its checks); an entry whose id the list has again stays out. Each
+/// comes back held as it was ([`held_as`]): one a profile followed
+/// follows the defaults again, and one the defaults get back stays
+/// switched off in the profiles that had switched it off.
 fn put_entries_back(
     settings: &mut AppSettings,
     id: &str,
@@ -1043,6 +1249,37 @@ fn put_entries_back(
         crate::profile_layers::set_value(settings, &scope, list, Value::Array(now))
             .map_err(|reason| Refused::new(format!("entries-not-back:{reason}")))?;
     }
+    let not_back = |reason: String| Refused::new(format!("entries-not-back:{reason}"));
+    for entry in entries {
+        let Some(entry_id) = entry.entry.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        if entry.followed && id != DEFAULT_PROFILE_ID {
+            crate::profile_layers::reset_entry(settings, id, &entry.list, entry_id)
+                .map_err(not_back)?;
+        }
+        for profile in &entry.off_in {
+            let has_it = settings.profiles.iter().any(|p| {
+                &p.id == profile
+                    && serde_json::to_value(&p.values).is_ok_and(|values| {
+                        values[entry.list.as_str()].as_array().is_some_and(|list| {
+                            list.iter().any(|e| e.get("id") == entry.entry.get("id"))
+                        })
+                    })
+            });
+            if has_it {
+                crate::profile_layers::remove_entry(
+                    settings,
+                    &crate::profile_layers::Scope::Profile {
+                        id: profile.clone(),
+                    },
+                    &entry.list,
+                    entry_id,
+                )
+                .map_err(not_back)?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -1076,7 +1313,7 @@ pub fn store_edited(
         *settings = next;
         true
     } else {
-        put_layer(settings, id, stored_form(workflow, &sha256, false), true);
+        put_layer(settings, id, changed_form(workflow, &sha256, &values), true);
         false
     };
     // Not settled here: `settings::update` settles every layer once the

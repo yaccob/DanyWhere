@@ -73,10 +73,13 @@ impl AppEffects {
     fn read_keys_and_layer(&self) -> (AppSettings, Arc<Kept>, String) {
         let settings = crate::settings_store::get_settings(&self.app);
         let (now, layer, _) = crate::app_ports::held_key::keys_and_layer(&self.app, &settings);
-        let kept = crate::shortcut::profile_sync::kept_workflows(&self.app).of(
+        // During a recording, the workflow it kept with its keys, as the
+        // shortcuts registered and the run mean (`profile_sync::keys_meant`).
+        let (now, kept) = crate::shortcut::profile_sync::keys_meant(
             &now,
+            &layer,
             danywhere_core::append_text::KeyPlatform::current(),
-            now.keyboard_implementation,
+            &crate::shortcut::profile_sync::kept_workflows(&self.app),
         );
         (now, kept, layer)
     }
