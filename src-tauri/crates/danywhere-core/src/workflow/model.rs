@@ -30,7 +30,7 @@ pub const TOGGLE_POST_PROCESS: &str = "toggle_post_process";
 pub type Extra = BTreeMap<String, Value>;
 
 /// One workflow.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, specta::Type)]
 pub struct Workflow {
     pub format: u32,
     /// The hold time: how long a key is down before "time passed".
@@ -49,7 +49,7 @@ pub struct Workflow {
 /// They are a view of the layer's values, never a copy
 /// ([`super::step_values`]): only the two values that had no profile value
 /// before are here.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, specta::Type)]
 pub struct Defaults {
     /// Whether a post-processing gets earlier dictations as context; out of
     /// the box no (`end_keys::EndKey::default`).
@@ -140,7 +140,7 @@ impl PieceRule {
 
 /// What becomes of the pieces that went along ("deaktiviert", "gelöscht",
 /// "aktiv gelassen").
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, specta::Type)]
 #[serde(from = "String", into = "String")]
 pub enum After {
     /// They stay, disabled: a dictation leaves them out.
@@ -153,7 +153,7 @@ pub enum After {
 }
 
 /// Where an exit differs from the workflow's [`Pieces`].
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, specta::Type)]
 pub struct PiecesOverride {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<RuleOverride>,
@@ -189,7 +189,7 @@ impl PiecesOverride {
 }
 
 /// Where an exit differs from one [`PieceRule`].
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, specta::Type)]
 pub struct RuleOverride {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub along: Option<bool>,
@@ -200,7 +200,9 @@ pub struct RuleOverride {
 }
 
 /// The kind of an exit's event.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(
+    Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, specta::Type,
+)]
 #[serde(from = "String", into = "String")]
 pub enum On {
     /// `keys` went down ([`OTHER_KEY`]: any key no other press names).
@@ -218,7 +220,7 @@ pub enum On {
 }
 
 /// One exit of a circle.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, specta::Type)]
 pub struct Exit {
     pub id: String,
     pub from: u32,
@@ -238,7 +240,7 @@ pub struct Exit {
 }
 
 /// What an action does; table 1a of the plan of the workflows.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, specta::Type)]
 #[serde(from = "String", into = "String")]
 pub enum Action {
     /// A1: microphone, overlay, start sound.
@@ -281,7 +283,7 @@ pub enum Action {
 
 /// One step: an action and the parameters in which it differs from the
 /// defaults, or that it needs.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, specta::Type)]
 pub struct Step {
     #[serde(rename = "do")]
     pub action: Action,
@@ -513,3 +515,20 @@ named!(Action {
     TypeText => "type_text",
     SendKey => "send_key",
 });
+
+/// The settings' fields that `AppSettings` leaves out of the bindings
+/// (`#[specta(skip)]`) and the type each holds as JSON, by their name in
+/// the file. The window never sees them, so `bindings.ts` doesn't change,
+/// but the test of the old settings files describes them in its model, so
+/// a change of their form is noticed all the same
+/// (`danywhere-storage`'s `settings-files/README.md`). Every such field
+/// belongs here.
+pub fn skipped_fields(
+    collection: &mut specta::TypeCollection,
+) -> Vec<(&'static str, specta::datatype::DataType)> {
+    use specta::Type;
+    vec![(
+        "workflow",
+        Option::<Workflow>::inline(collection, specta::Generics::Definition),
+    )]
+}

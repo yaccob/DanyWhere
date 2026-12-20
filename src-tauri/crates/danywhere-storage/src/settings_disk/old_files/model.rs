@@ -48,6 +48,9 @@ pub enum Repr {
 /// The settings model: the type of `AppSettings` and every type it names.
 pub struct Model {
     pub root: Ty,
+    /// The fields `AppSettings` leaves out of the bindings, which count
+    /// all the same: each by its name in the file, with its type.
+    pub skipped: Vec<(String, Ty)>,
     pub types: BTreeMap<String, Ty>,
 }
 
@@ -58,7 +61,15 @@ impl Model {
         let root = AppSettings::inline(&mut collection, Generics::Definition);
         let mut types = BTreeMap::new();
         let root = convert(&root, &mut collection, &mut types);
-        Model { root, types }
+        let skipped = super::skipped::fields(&mut collection)
+            .iter()
+            .map(|(name, dt)| (name.clone(), convert(dt, &mut collection, &mut types)))
+            .collect();
+        Model {
+            root,
+            skipped,
+            types,
+        }
     }
 
     /// The type named `name`, or `ty` itself where it names none.
@@ -74,6 +85,13 @@ impl Model {
     /// field, a type or a variant changes, and nothing else.
     pub fn text(&self) -> String {
         let mut out = format!("AppSettings = {}\n", render(&self.root));
+        for (name, ty) in &self.skipped {
+            let _ = writeln!(
+                out,
+                "AppSettings.{name} (left out of the bindings) = {}",
+                render(ty)
+            );
+        }
         for (name, ty) in &self.types {
             let _ = writeln!(out, "{name} = {}", render(ty));
         }
