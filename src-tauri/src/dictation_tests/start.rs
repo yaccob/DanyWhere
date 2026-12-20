@@ -242,7 +242,7 @@ impl StartReport for FakeReport {
         note(&self.0, Did::ContextBubble(sends));
     }
     // The paperclip's start is `collected_pill`'s, tested there.
-    fn collected_context(&self, _goes: bool) {}
+    fn collected_context(&self, _goes: danywhere_core::collected_pill::Goes) {}
     fn overlay(&self, overlay: StartOverlay) {
         note(&self.0, Did::Overlay(overlay));
     }

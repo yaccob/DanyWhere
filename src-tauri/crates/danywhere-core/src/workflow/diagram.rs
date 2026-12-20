@@ -260,13 +260,17 @@ impl Played {
             .filter(|at| !self.position.held[*at].passed)
             .collect();
         running.sort_by_key(|at| self.position.held[*at].since_ms);
+        let count = running.len() as u64;
         for (rank, at) in running.into_iter().enumerate() {
             let held = &mut self.position.held[at];
             let overdue = held.since_ms + hold_ms <= self.now;
+            // A hold time still running went down a moment ago, so that it
+            // passes only once the run plays it, however short it is (the
+            // settings offer 100 ms).
             held.since_ms = if overdue {
                 NOW_MS - hold_ms - 100 + rank as u64
             } else {
-                NOW_MS - 100 + rank as u64
+                NOW_MS - count + rank as u64
             };
         }
         for held in self.position.held.iter_mut().filter(|held| held.passed) {

@@ -36,9 +36,10 @@ pub struct ListedPiece {
     pub chars: u32,
     /// Which collection it is in.
     pub role: Role,
-    /// A text piece a result already went in with, disabled: the next
-    /// dictation doesn't take it, a spoken instruction alone works on it
-    /// again, and the page can switch it on ([`super::disabled`]).
+    /// A piece a result already went in with, disabled by the rule of the
+    /// exit its dictation took: the next dictation doesn't take it, a
+    /// spoken instruction alone works on disabled text again, and the page
+    /// can switch it on ([`super::disabled`]).
     pub disabled: bool,
 }
 
@@ -214,18 +215,97 @@ pub fn dictation_over(
     }
 }
 
+/// What a dictation took of the collection and the rule of the exit it
+/// took for them afterwards, handed back when it is over
+/// ([`pieces_over`]).
+pub struct PiecesUsed<'a> {
+    /// The text pieces it reserved.
+    pub text: &'a super::TextPieces,
+    /// What becomes of them where a result with them went in
+    /// (`workflow::PieceRule::after` of the text).
+    pub text_after: &'a crate::workflow::After,
+    /// The ids of the context pieces that went along with its
+    /// post-processing; none where they didn't.
+    pub context_ids: &'a [String],
+    /// What becomes of them (`workflow::PieceRule::after` of the context).
+    pub context_after: &'a crate::workflow::After,
+    /// Its post-processing gave a result, which the context went into.
+    pub context_used: bool,
+}
+
+/// Tells the collection how a dictation that took `used` ended
+/// (`outcome`): its text pieces as [`dictation_over`] does, by the exit's
+/// text rule, and, where a result of its post-processing went in, its
+/// context pieces by the exit's context rule
+/// ([`ContextCollection::context_over`]); tells the window and the menu
+/// bar of what changed.
+pub fn pieces_over(
+    collection: &ContextCollection,
+    used: &PiecesUsed<'_>,
+    outcome: super::Outcome,
+    events: &dyn EventSink,
+) {
+    if !used.text.is_empty() {
+        match collection.dictation_over_after(used.text, outcome, used.text_after) {
+            Ok(MarkedDisabled::Pieces { marked, left }) => {
+                log::info!(
+                    "Collected context: {} text pieces are {} now ({outcome:?})",
+                    marked.len(),
+                    used.text_after.name()
+                );
+                tell(events, left);
+            }
+            Ok(MarkedDisabled::Nothing { left }) => tell(events, left),
+            Err(error) => {
+                log::warn!("Collected context: text pieces used not written: {error}");
+                tell(events, collection.tallies());
+            }
+        }
+    }
+    if used.context_ids.is_empty() || !used.context_used || !outcome.disables() {
+        return;
+    }
+    match collection.context_over(used.context_ids, used.context_after) {
+        Ok(MarkedDisabled::Pieces { marked, left }) => {
+            log::info!(
+                "Collected context: {} context pieces are {} now ({outcome:?})",
+                marked.len(),
+                used.context_after.name()
+            );
+            tell(events, left);
+        }
+        Ok(MarkedDisabled::Nothing { .. }) => {}
+        Err(error) => {
+            log::warn!("Collected context: context pieces used not written: {error}");
+            tell(events, collection.tallies());
+        }
+    }
+}
+
 /// Disables the text pieces with `ids` as [`ContextCollection::disable_after_use`]
 /// does, and tells the window and the menu bar when any were. A file
 /// that couldn't be written is logged, without a text.
 pub fn disable_after_use(collection: &ContextCollection, ids: &[String], events: &dyn EventSink) {
+    disable_after_use_by(collection, ids, &crate::workflow::After::Disabled, events);
+}
+
+/// [`disable_after_use`] by the text rule `after` of the exit the entry's
+/// dictation took (`EntryTextPieces::after`).
+pub fn disable_after_use_by(
+    collection: &ContextCollection,
+    ids: &[String],
+    after: &crate::workflow::After,
+    events: &dyn EventSink,
+) {
     if ids.is_empty() {
         return;
     }
-    match collection.disable_after_use(ids) {
+    match collection.disable_after_use_by(ids, after) {
         Ok(MarkedDisabled::Pieces { marked, left }) => {
             log::info!(
-                "Collected context: {} text pieces are disabled now, put in again",
-                marked.len()
+                "Collected context: {} text pieces are {} now, put in again",
+                marked.len(),
+                after.name()
             );
             tell(events, left);
         }
@@ -263,7 +343,7 @@ pub fn remove_piece(
     Ok(listing(Some(collection)))
 }
 
-/// Switches the disabled text piece `id` on again
+/// Switches the disabled piece `id` on again
 /// ([`ContextCollection::enable`]), tells the window when it changed, and
 /// returns the collection as it is now.
 pub fn enable_piece(
@@ -386,7 +466,7 @@ fn listed(piece: &CollectedPiece) -> ListedPiece {
         taken_at_ms: piece.taken_at_ms,
         chars: saturating(chars_of(&piece.text)),
         role: piece.role,
-        disabled: piece.is_disabled_text(),
+        disabled: piece.disabled,
     }
 }
 

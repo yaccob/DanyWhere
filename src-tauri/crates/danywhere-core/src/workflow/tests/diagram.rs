@@ -47,7 +47,12 @@ fn sorted(mut lines: Vec<String>) -> Vec<String> {
 /// Space starts a recording that runs while it is held; ↩ ends it, Space's
 /// release discards it before the hold time and ends it after.
 fn hold_space() -> Workflow {
-    let mut workflow = Workflow::new(300);
+    hold_space_for(300)
+}
+
+/// [`hold_space`] with a hold time of `hold_ms`.
+fn hold_space_for(hold_ms: u64) -> Workflow {
+    let mut workflow = Workflow::new(hold_ms);
     workflow.exits = vec![
         exit(
             "start",
@@ -96,6 +101,19 @@ fn a_workflow_unfolds_by_the_keys_down_and_ends_at_rest() {
                 .to_string(),
         ])
     );
+}
+
+/// The shortest hold time the settings offer (100 ms) is drawn as a longer
+/// one: a tap and a key pressed while it runs are ways out as well.
+#[test]
+fn the_shortest_hold_time_is_drawn_as_a_longer_one() {
+    for hold_ms in [100, 101, 102] {
+        assert_eq!(
+            sorted(lines(&diagram(&hold_space_for(hold_ms)))),
+            sorted(lines(&diagram(&hold_space()))),
+            "hold time {hold_ms} ms"
+        );
+    }
 }
 
 #[test]
@@ -324,13 +342,16 @@ impl Played {
             .filter(|at| !self.position.held[*at].passed)
             .collect();
         running.sort_by_key(|at| self.position.held[*at].since_ms);
+        let count = running.len() as u64;
         for (rank, at) in running.into_iter().enumerate() {
             let held = &mut self.position.held[at];
             let overdue = held.since_ms + hold_ms <= self.now;
+            // A hold time still running went down a moment ago, so that it
+            // passes only once the run plays it, however short it is.
             held.since_ms = if overdue {
                 NOW_MS - hold_ms - 100 + rank as u64
             } else {
-                NOW_MS - 100 + rank as u64
+                NOW_MS - count + rank as u64
             };
         }
         for held in self.position.held.iter_mut().filter(|held| held.passed) {
@@ -623,8 +644,8 @@ fn spell_taken(ran: &Ran, after: &Played) -> String {
 fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
     let hold_ms = workflow.hold_ms;
     assert!(
-        hold_ms > 200,
-        "the comparison's moments need a hold time over 200 ms"
+        hold_ms >= 100,
+        "the comparison's moments need a hold time of 100 ms at least"
     );
     assert!(
         workflow
@@ -926,6 +947,32 @@ fn workflows_to_compare() -> Vec<(String, Workflow)> {
             from_lists(&values, 300, context.platform, context.library).workflow,
         ));
     }
+    // The shortest hold time the settings offer.
+    workflows.push((
+        "the user's keys with a hold time of 100 ms".to_string(),
+        from_lists(
+            &super::users_keys::users_keys(),
+            100,
+            KeyPlatform::Macos,
+            KeyboardImplementation::HandyKeys,
+        )
+        .workflow,
+    ));
+    workflows.push((
+        "the factory's keys on macOS with a hold time of 100 ms".to_string(),
+        from_lists(
+            &ProfileValues::from_settings(&crate::settings::get_default_settings_for(
+                &SystemFacts {
+                    platform: Some(KeyPlatform::Macos),
+                    ..SystemFacts::default()
+                },
+            )),
+            100,
+            KeyPlatform::Macos,
+            KeyboardImplementation::HandyKeys,
+        )
+        .workflow,
+    ));
     let base = ProfileValues::from_settings(&crate::settings::get_default_settings());
     let contexts = super::every_context();
     let mut numbers = super::random_lists::Numbers(0x5eed_2026_1217);

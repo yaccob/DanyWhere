@@ -72,7 +72,10 @@ pub fn make(
     library: KeyboardImplementation,
 ) -> Kept {
     let made = from_lists(values, hold_ms, platform, library);
-    let problems = check(&made.workflow, &CheckContext::new(platform, library));
+    let mut context = CheckContext::new(platform, library);
+    context.never_post_processes =
+        values.post_process_mode == crate::settings::PostProcessMode::Never;
+    let problems = check(&made.workflow, &context);
     let found = errors(&problems);
     if !found.is_empty() {
         log::error!(

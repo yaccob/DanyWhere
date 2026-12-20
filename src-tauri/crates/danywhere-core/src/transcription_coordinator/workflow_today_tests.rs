@@ -537,6 +537,9 @@ impl Today {
                 self.state.on_start_result(&binding_id, true);
                 self.did.push(Did::Start);
             }
+            Effect::StartInstruction { binding_id, .. } => {
+                panic!("the lists start no instruction at rest: {binding_id}")
+            }
             Effect::StartSecret { hotkey_string, .. } => {
                 self.holds(&hotkey_string);
                 self.secret = true;

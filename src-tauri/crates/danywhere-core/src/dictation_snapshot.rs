@@ -84,12 +84,22 @@ pub struct DictationSnapshot {
     /// number its pill keeps from then on (`collected_pill`). Where they
     /// were read for `collected`, the tally of those.
     pub collected_tally: Tally,
+    /// DanyWhere: the ids of the pieces in `collected`, in their order:
+    /// what becomes of them once a result of its post-processing went in
+    /// follows the exit's context rule (`ExitValues::pieces`,
+    /// `ContextCollection::context_over`).
+    pub collected_ids: Vec<String>,
     /// DanyWhere: the text pieces there were when the recording ended,
-    /// whatever its end and profile: they are put in with what was spoken
+    /// where the exit's text rule takes them along (`ExitValues::pieces`;
+    /// the factory's always): they are put in with what was spoken
     /// ([`DictationSnapshot::text_of`]), with post-processing and without,
-    /// and are disabled once a result with them is in
-    /// (`ContextCollection::dictation_over`).
+    /// and once a result with them is in, the same rule disables them,
+    /// removes them or keeps them new (`ContextCollection::dictation_over_after`).
     pub text_pieces: TextPieces,
+    /// DanyWhere: the new text pieces it left behind, where the exit's text
+    /// rule doesn't take them along: its pill shows them crossed out
+    /// (`collected_pill`).
+    pub text_left: Tally,
     /// DanyWhere: the disabled text when the recording ended, which a
     /// spoken instruction alone works on again where no new text and
     /// nothing dictated is there (`context_collection::disabled`,
@@ -165,11 +175,23 @@ impl DictationSnapshot {
         self.post_process && self.taken.collected_context
     }
 
+    /// DanyWhere: whether the text pieces go along with this dictation, by
+    /// the exit's text rule (`workflow::PieceRule::along`): its pill shows
+    /// them plain then, crossed out otherwise (`collected_pill`).
+    pub fn text_goes(&self) -> bool {
+        self.taken.pieces.text.along
+    }
+
     /// What the pill keeps from the recording's end on: the context it
-    /// counted and the text pieces it took (`collected_pill`).
+    /// counted and the text pieces it took, or left behind where they
+    /// don't go along (`collected_pill`).
     pub fn taken_tallies(&self) -> crate::context_collection::Tallies {
         crate::context_collection::Tallies {
-            text: self.text_pieces.tally(),
+            text: if self.text_goes() {
+                self.text_pieces.tally()
+            } else {
+                self.text_left
+            },
             context: self.collected_tally,
         }
     }
@@ -188,6 +210,19 @@ impl DictationSnapshot {
             instruction_key: true,
             use_streaming_overlay,
             ..self
+        }
+    }
+
+    /// DanyWhere: the snapshot of a dictation whose recording was the
+    /// spoken instruction from its first moment
+    /// (`dictation_flow::instruction::begin_from_rest`): as
+    /// [`with_spoken_instruction`](Self::with_spoken_instruction), without
+    /// earlier dictations, which never go along with an instruction alone,
+    /// and without the live text, which ended at its start.
+    pub fn with_instruction_from_rest(self) -> Self {
+        Self {
+            with_context: false,
+            ..self.with_spoken_instruction(false)
         }
     }
 }
@@ -285,8 +320,19 @@ pub fn build_with(
     // dictated without asking anybody (`not_set_up_notice`).
     let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
         && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
-    let (collected, collected_tally, text_pieces, disabled_text_pieces) =
-        collected_at_end(inputs.collected, &values, taken.collected_context);
+    let AtEnd {
+        collected,
+        collected_ids,
+        collected_tally,
+        text_pieces,
+        disabled_text_pieces,
+        text_left,
+    } = collected_at_end(
+        inputs.collected,
+        &values,
+        taken.collected_context,
+        taken.pieces.text.along,
+    );
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -307,11 +353,24 @@ pub fn build_with(
         session: inputs.session,
         cancel_generation: inputs.cancel_generation,
         collected,
+        collected_ids,
         collected_tally,
         text_pieces,
+        text_left,
         disabled_text_pieces,
         recording_began_ms: inputs.recording_began_ms,
     }
+}
+
+/// What a dictation takes of the collection when its recording ends
+/// ([`collected_at_end`]).
+struct AtEnd {
+    collected: Vec<ContextPiece>,
+    collected_ids: Vec<String>,
+    collected_tally: Tally,
+    text_pieces: TextPieces,
+    disabled_text_pieces: TextPieces,
+    text_left: Tally,
 }
 
 /// DanyWhere: the pieces of `collection` a dictation with `values` keeps
@@ -319,34 +378,45 @@ pub fn build_with(
 /// along (`along`) or the profile never post-processes, so no
 /// text is read out then. Beside them, how many context pieces there
 /// were, for the pill, and the text pieces, which go in whatever the end
-/// and the profile say and which the dictation reserves; all of it read
-/// under one lock (`ContextCollection::take_at_end`). A collection that
+/// and the profile say where the exit's text rule takes them along
+/// (`text_along`) and which the dictation reserves; all of it read
+/// under one lock (`ContextCollection::take_at_end_by`). A collection that
 /// can't be read gives nothing, and the log says why, without a text.
 fn collected_at_end(
     collection: &dyn CollectedPieces,
     values: &ProfileValues,
     along: bool,
-) -> (Vec<ContextPiece>, Tally, TextPieces, TextPieces) {
+    text_along: bool,
+) -> AtEnd {
     let with_context = along && values.post_process_mode.allows();
-    match collection.take_at_end(with_context) {
+    match collection.take_at_end_by(with_context, text_along) {
         Ok(taken) => {
             let tally = if with_context {
                 crate::collected_pill::tally_of(&taken.context)
             } else {
                 taken.tally
             };
-            (taken.context, tally, taken.text, taken.disabled)
+            AtEnd {
+                collected: taken.context,
+                collected_ids: taken.context_ids,
+                collected_tally: tally,
+                text_pieces: taken.text,
+                disabled_text_pieces: taken.disabled,
+                text_left: taken.text_left,
+            }
         }
         Err(reason) => {
             log::warn!(
                 "The collected context can't be read; the dictation goes on without it: {reason}"
             );
-            (
-                Vec::new(),
-                Tally::default(),
-                TextPieces::default(),
-                TextPieces::default(),
-            )
+            AtEnd {
+                collected: Vec::new(),
+                collected_ids: Vec::new(),
+                collected_tally: Tally::default(),
+                text_pieces: TextPieces::default(),
+                disabled_text_pieces: TextPieces::default(),
+                text_left: Tally::default(),
+            }
         }
     }
 }

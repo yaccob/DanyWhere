@@ -4,9 +4,10 @@
 //! paperclip), each with how many pieces there are and their length. The
 //! context's is plain while it goes along with the dictation's
 //! post-processing, crossed out while it stays behind (its end doesn't send
-//! it, or it isn't post-processed); the text always goes in with the
-//! dictation, so its sign is never crossed out. Nothing shows without
-//! pieces.
+//! it, or it isn't post-processed); the text goes in with the dictation
+//! wherever the exit's text rule takes it along (`workflow::PieceRule`,
+//! the factory's always), and is crossed out where it doesn't ([`Goes`]).
+//! Nothing shows without pieces.
 //!
 //! The collection never expires, so a piece forgotten hours ago would go to
 //! a provider with the next dictation; the pill says so before it does.
@@ -40,9 +41,30 @@ pub struct PiecesSign {
     pub pieces: u32,
     /// Their length in characters, all together.
     pub chars: u32,
-    /// They go along with the dictation: always for the text, for the
-    /// context while its end sends it to post-processing.
+    /// They go along with the dictation: the text where the exit's text
+    /// rule takes it along, the context while its end sends it to
+    /// post-processing.
     pub goes: bool,
+}
+
+/// Whether each kind of pieces goes along with a dictation, for its pill.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Goes {
+    /// The text pieces (`workflow::PieceRule::along` of the text).
+    pub text: bool,
+    /// The context pieces: the exit sends them and the dictation
+    /// post-processes.
+    pub context: bool,
+}
+
+/// The context's answer alone, the text going along as the factory has it.
+impl From<bool> for Goes {
+    fn from(context: bool) -> Self {
+        Self {
+            text: true,
+            context,
+        }
+    }
 }
 
 impl PiecesSign {
@@ -66,12 +88,14 @@ pub struct DictationPieces {
 }
 
 impl DictationPieces {
-    /// What the pill shows for `tallies`, the context going along where
-    /// `goes`: nothing without pieces in either collection.
-    pub fn of(tallies: Tallies, goes: bool) -> Option<Self> {
+    /// What the pill shows for `tallies`, each kind going along as `goes`
+    /// says (a `bool`: the context's, the text going along): nothing
+    /// without pieces in either collection.
+    pub fn of(tallies: Tallies, goes: impl Into<Goes>) -> Option<Self> {
+        let goes = goes.into();
         let shown = Self {
-            text: PiecesSign::of(tallies.text, true),
-            context: PiecesSign::of(tallies.context, goes),
+            text: PiecesSign::of(tallies.text, goes.text),
+            context: PiecesSign::of(tallies.context, goes.context),
         };
         (shown.text.is_some() || shown.context.is_some()).then_some(shown)
     }
@@ -95,7 +119,7 @@ struct State {
     session: Option<u64>,
     /// Its recording runs: changes of the collection show.
     live: bool,
-    goes: bool,
+    goes: Option<Goes>,
     tallies: Tallies,
 }
 
@@ -118,7 +142,7 @@ impl CollectedPill {
         surface: &dyn Surface,
         session: u64,
         collection: &dyn CollectedPieces,
-        goes: bool,
+        goes: impl Into<Goes>,
     ) {
         // The text pieces a running dictation took are that one's.
         let tallies = collection.free_tallies().unwrap_or_else(|reason| {
@@ -129,7 +153,7 @@ impl CollectedPill {
         *state = State {
             session: Some(session),
             live: true,
-            goes,
+            goes: Some(goes.into()),
             tallies,
         };
         show(surface, &state);
@@ -151,12 +175,18 @@ impl CollectedPill {
     /// (`taken`), which the pill keeps from then on. `taken` is `None` at a
     /// cut for a spoken instruction, where the recording runs on. Nothing
     /// changes for another session than the one the pill shows.
-    pub fn decide(&self, surface: &dyn Surface, session: u64, goes: bool, taken: Option<Tallies>) {
+    pub fn decide(
+        &self,
+        surface: &dyn Surface,
+        session: u64,
+        goes: impl Into<Goes>,
+        taken: Option<Tallies>,
+    ) {
         let mut state = self.lock();
         if state.session != Some(session) {
             return;
         }
-        state.goes = goes;
+        state.goes = Some(goes.into());
         if let Some(taken) = taken {
             state.live = false;
             state.tallies = taken;
@@ -172,7 +202,13 @@ impl CollectedPill {
 }
 
 fn show(surface: &dyn Surface, state: &State) {
-    surface.set_dictation_pieces(DictationPieces::of(state.tallies, state.goes));
+    surface.set_dictation_pieces(DictationPieces::of(
+        state.tallies,
+        state.goes.unwrap_or(Goes {
+            text: true,
+            context: false,
+        }),
+    ));
 }
 
 #[cfg(test)]

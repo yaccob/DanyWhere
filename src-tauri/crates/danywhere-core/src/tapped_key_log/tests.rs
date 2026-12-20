@@ -353,7 +353,7 @@ impl StartReport for Ports {
     ) {
     }
     fn context_bubble(&self, _sends: bool) {}
-    fn collected_context(&self, _goes: bool) {}
+    fn collected_context(&self, _goes: crate::collected_pill::Goes) {}
     fn overlay(&self, _overlay: StartOverlay) {}
     fn ready(&self) {}
     fn start_sound(&self, _settings: &AppSettings) -> bool {

@@ -233,7 +233,7 @@ impl StartReport for AppReport {
         danywhere_core::send_context::begin_dictation(&AppSide::of(&self.app), sends);
     }
 
-    fn collected_context(&self, goes: bool) {
+    fn collected_context(&self, goes: danywhere_core::collected_pill::Goes) {
         // The recording session began before (`StartSession::begin`).
         let state = super::dictation_state(&self.app);
         let collection = self

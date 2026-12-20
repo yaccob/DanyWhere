@@ -304,6 +304,7 @@ fn drive(events: &[Ev]) -> DriveResult {
             Some(
                 Effect::Discard { .. }
                 | Effect::BeginInstruction { .. }
+                | Effect::StartInstruction { .. }
                 | Effect::StartSecret { .. }
                 | Effect::Reveal { .. }
                 | Effect::DiscardSecret { .. }

@@ -271,6 +271,14 @@ enum Effect {
         /// stamp, for the section before it (`after_start_sound`).
         pressed_at: Instant,
     },
+    /// DanyWhere: a recording begins as the spoken instruction from its
+    /// first moment (a workflow's exit at rest that takes A8): microphone,
+    /// start sound and the overlay's "Instruction"; nothing is dictated
+    /// before it.
+    StartInstruction {
+        binding_id: String,
+        hotkey_string: String,
+    },
     /// DanyWhere: a tap-through press began: only the microphone opens,
     /// nothing shows or sounds (user, 2026-12-06, T1 (2)).
     StartSecret {
@@ -656,6 +664,18 @@ impl CoordinatorState {
         }
         if input.is_pressed {
             match &self.stage {
+                // DanyWhere: an exit at rest that starts the spoken
+                // instruction (A8), as the workflow's run decided it.
+                Stage::Idle if self.follow.starts_instruction().is_some() => {
+                    let binding_id = self.follow.starts_instruction().unwrap_or_default();
+                    return Some(self.begin_instruction_from_rest(
+                        binding_id,
+                        input.hotkey_string,
+                        now,
+                        press,
+                        input.hold_threshold,
+                    ));
+                }
                 Stage::Idle => {
                     let Some(press) = press else {
                         debug!(
@@ -1086,6 +1106,11 @@ impl CoordinatorState {
             "Pipeline drained; starting remembered press for '{}'",
             pending.binding_id
         );
+        // DanyWhere: a press of a key that starts the spoken instruction
+        // at rest starts it.
+        if self.follow.instruction_binding(&pending.binding_id) {
+            return Some(self.remembered_instruction(pending));
+        }
         // DanyWhere: a tap-through press whose hold isn't reported yet
         // starts secretly; its tap may still take it back.
         if pending.tap_through && !pending.held && !pending.locked {
@@ -1109,8 +1134,11 @@ impl CoordinatorState {
     /// Reconcile the optimistic `Stage::Recording` after the executor reports
     /// whether recording actually began (microphone access can be denied).
     fn on_start_result(&mut self, binding_id: &str, started: bool) {
-        if !started && matches!(&self.stage, Stage::Recording(id) if id == binding_id) {
+        if !started
+            && matches!(&self.stage, Stage::Recording(id) | Stage::Instruction(id) if id == binding_id)
+        {
             self.stage = Stage::Idle;
+            self.instruction = None;
             self.hold = None;
             self.held_back = None;
             self.follow.rest();
@@ -1534,6 +1562,12 @@ pub trait EffectRunner: Send + 'static {
     /// says why. A hold shortcut's tap-through press is told only once it
     /// turns out a hold, never for a tap.
     fn start_held(&mut self, _binding_id: &str) {}
+    /// DanyWhere: start recording for `binding_id` as a spoken instruction
+    /// from its first moment (a workflow's exit at rest that takes A8);
+    /// whether it began.
+    fn start_instruction(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
+        false
+    }
 
     /// DanyWhere: the workflow of the profile whose keys apply now, kept
     /// since the last change of the settings (`workflow::KeptWorkflows`);
@@ -1876,6 +1910,10 @@ fn run_effect(
                 runner.instruction_key_holds(&id);
             }
         }
+        Effect::StartInstruction {
+            binding_id,
+            hotkey_string,
+        } => from_rest::run(runner, state, reported, &binding_id, &hotkey_string),
         Effect::StartSecret {
             binding_id,
             hotkey_string,
@@ -1924,6 +1962,7 @@ fn run_effect(
 mod classify;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod follow;
+mod from_rest;
 mod instruction;
 use instruction::InstructionPress;
 mod phase;
@@ -1932,5 +1971,7 @@ pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder,
 mod tap_through;
 pub use tap_through::TapThroughPhase;
 
+#[cfg(test)]
+mod from_rest_tests;
 #[cfg(test)]
 mod tests;

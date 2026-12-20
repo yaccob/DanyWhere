@@ -825,6 +825,7 @@ fn paragraph_before() -> danywhere_core::history_entry::EntryTextPieces {
         }],
         spoken_from_ms: 1000,
         last_text: false,
+        after: None,
     }
 }
 
@@ -921,6 +922,7 @@ fn transcribing_again_cuts_at_the_place_of_the_piece_after_a_long_pause_too() {
         }],
         spoken_from_ms: 1_000,
         last_text: false,
+        after: None,
     };
     let mut calls = Vec::new();
     let again = hear_again_in_parts(
@@ -967,6 +969,7 @@ fn transcribing_again_without_a_piece_inside_hears_the_recording_once() {
         }],
         spoken_from_ms: 1_000,
         last_text: false,
+        after: None,
     };
     let mut calls = Vec::new();
     let again = hear_again_in_parts(

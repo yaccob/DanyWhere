@@ -204,8 +204,13 @@ pub struct ExitValues {
     pub prompt_id: Option<String>,
     /// Whether earlier dictations go along with its post-processing.
     pub earlier_dictations: bool,
-    /// Whether the collected context goes along with its post-processing.
+    /// Whether the collected context goes along with its post-processing:
+    /// `pieces.context.along`.
     pub collected_context: bool,
+    /// What becomes of the collected pieces: the factory's rule, the
+    /// workflow's defaults and the exit's own deviation laid over it
+    /// ([`Along::pieces`]).
+    pub pieces: Pieces,
 }
 
 impl ExitValues {
@@ -251,6 +256,7 @@ impl ExitValues {
             prompt_id: along.prompt_id,
             earlier_dictations: along.earlier_dictations,
             collected_context: along.collected_context,
+            pieces: along.pieces,
         }
     }
 }
@@ -258,7 +264,7 @@ impl ExitValues {
 /// What an exit's post-processing takes along, read from its steps alone,
 /// without the layer's values: the part of [`ExitValues::of`] that
 /// `workflow::ends::end_of` reads too, so both read it by one rule.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Along {
     /// The prompt its post-processing step names; `None`: none.
     pub prompt_id: Option<String>,
@@ -266,6 +272,10 @@ pub struct Along {
     pub earlier_dictations: bool,
     /// Whether the collected context goes along with its post-processing.
     pub collected_context: bool,
+    /// What becomes of the collected pieces, the text pieces and the
+    /// context apart: [`Pieces::factory`], then the workflow's defaults,
+    /// then the exit's own deviation.
+    pub pieces: Pieces,
 }
 
 impl Along {
@@ -275,6 +285,7 @@ impl Along {
     /// two switches say what would go along if it did.
     pub fn of(steps: &[Step], pieces: Option<&PiecesOverride>, defaults: &Defaults) -> Self {
         let post_process = steps.iter().find(|step| post_processes(&step.action));
+        let rule = Pieces::factory().with(Some(&defaults.pieces)).with(pieces);
         Self {
             prompt_id: post_process
                 .and_then(|step| step.prompt_id.as_deref())
@@ -284,11 +295,8 @@ impl Along {
             earlier_dictations: post_process
                 .and_then(|step| step.earlier_dictations)
                 .unwrap_or(defaults.earlier_dictations),
-            collected_context: Pieces::factory()
-                .with(Some(&defaults.pieces))
-                .with(pieces)
-                .context
-                .along,
+            collected_context: rule.context.along,
+            pieces: rule,
         }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "workflow-colours",
+  "description": "The settings window reads the workflow picture's colours, workflow-colors.json in the app's data folder (src/lib/workflowDiagram/appColours.ts); the recording overlay draws no workflow",
+  "windows": ["main"],
+  "permissions": [
+    "fs:allow-exists",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$APPDATA/workflow-colors.json" }]
+    }
+  ]
+}

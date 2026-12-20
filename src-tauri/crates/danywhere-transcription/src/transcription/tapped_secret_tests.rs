@@ -143,7 +143,7 @@ impl StartReport for Report {
     fn context_bubble(&self, _sends: bool) {
         note(&self.0, "overlay bubble");
     }
-    fn collected_context(&self, _goes: bool) {
+    fn collected_context(&self, _goes: danywhere_core::collected_pill::Goes) {
         note(&self.0, "overlay paperclip");
     }
     fn overlay(&self, _overlay: StartOverlay) {

@@ -224,6 +224,12 @@ pub struct EntryTextPieces {
     /// sends them so again. An entry kept before this was known reads as
     /// not.
     pub last_text: bool,
+    /// What becomes of them once the entry's text goes in later ("Paste
+    /// Last Transcript", "Copy Last Transcript", the service): the text
+    /// rule of the exit its dictation took (`workflow::PieceRule::after`).
+    /// `None`: an entry kept before this was known, which reads as
+    /// disabled, as the factory has it ([`Self::after_use`]).
+    pub after: Option<crate::workflow::After>,
 }
 
 impl EntryTextPieces {
@@ -256,8 +262,26 @@ impl EntryTextPieces {
                 .collect(),
             spoken_from_ms,
             last_text: taken.are_last_text(),
+            after: None,
         }
         .placed(places, spoken, transcript)
+    }
+
+    /// These pieces with `after`, what becomes of them once the entry's
+    /// text goes in later.
+    pub fn with_after(self, after: crate::workflow::After) -> Self {
+        Self {
+            after: Some(after),
+            ..self
+        }
+    }
+
+    /// What becomes of them once the entry's text goes in later: the rule
+    /// kept with them, else the factory's (`After::Disabled`).
+    pub fn after_use(&self) -> crate::workflow::After {
+        self.after
+            .clone()
+            .unwrap_or(crate::workflow::After::Disabled)
     }
 
     /// These pieces at `places` in the recording (in their order), and in
@@ -481,6 +505,7 @@ mod text_piece_tests {
             }],
             spoken_from_ms: 1_000,
             last_text: false,
+            after: None,
         }
     }
 
@@ -713,6 +738,7 @@ mod text_piece_tests {
             pieces: vec![placed("vorher", 500, None), placed("während", 2_000, None)],
             spoken_from_ms: 1_000,
             last_text: false,
+            after: None,
         };
         let places: Vec<Option<usize>> = kept.places(48_000).iter().map(|p| p.place).collect();
         assert_eq!(places, vec![None, Some(48_000)]);
@@ -727,6 +753,7 @@ mod text_piece_tests {
             ],
             spoken_from_ms: 1_000,
             last_text: false,
+            after: None,
         };
         assert_eq!(
             kept.text_with("danke für den Bericht."),
@@ -740,6 +767,7 @@ mod text_piece_tests {
             pieces: vec![placed("den Vertrag", 4_000, Some(48_000))],
             spoken_from_ms: 1_000,
             last_text: false,
+            after: None,
         };
         let parts =
             [("Ich schicke dir", 1_000), ("morgen zurück.", 4_000)].map(|(text, from_ms)| {

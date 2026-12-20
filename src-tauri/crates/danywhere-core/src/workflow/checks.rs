@@ -34,7 +34,17 @@
 //! - the text inserted before it is post-processed
 //!   ([`Problem::InsertBeforePostProcess`]);
 //! - a rule for the pieces the workflow's defaults leave in part to the
-//!   factory ([`Problem::PiecesInPart`]).
+//!   factory ([`Problem::PiecesInPart`]);
+//! - a spoken instruction started at rest in a profile that never
+//!   post-processes: it records an ordinary dictation there
+//!   ([`Problem::InstructionAsDictation`]).
+//!
+//! A spoken instruction (A8) starts after the text was recognized, or at
+//! rest, where nothing records: there the recording is the instruction
+//! from its first moment, and the steps that follow are those after a
+//! cut (stop, recognize, post-process with the instruction, History,
+//! insert or clipboard, a text, a key); post-processing without it (A9)
+//! and a second instruction are refused there.
 //!
 //! Keys are compared as the run compares them ([`super::keys`],
 //! [`super::walk`]), so what the checks let through never hangs.
@@ -58,6 +68,10 @@ pub struct CheckContext {
     /// The ids of the prompts in the library; `None` leaves the steps'
     /// prompts unchecked.
     pub prompts: Option<BTreeSet<String>>,
+    /// The profile never post-processes (`post_process_mode` "Never"): a
+    /// spoken instruction started at rest records an ordinary dictation
+    /// there ([`Problem::InstructionAsDictation`]).
+    pub never_post_processes: bool,
 }
 
 impl CheckContext {
@@ -67,6 +81,15 @@ impl CheckContext {
             platform,
             library,
             prompts: None,
+            never_post_processes: false,
+        }
+    }
+
+    /// This context in a profile that never post-processes.
+    pub fn never_post_processing(self) -> Self {
+        Self {
+            never_post_processes: true,
+            ..self
         }
     }
 
@@ -183,6 +206,9 @@ pub enum Problem {
     /// The workflow's defaults leave a value of the pieces' rules out: the
     /// factory's holds for it. A hint.
     PiecesInPart,
+    /// The exit starts a spoken instruction at rest in a profile that never
+    /// post-processes: it records an ordinary dictation there. A hint.
+    InstructionAsDictation { exit: String },
 }
 
 /// How much a problem weighs.
@@ -222,6 +248,7 @@ impl Problem {
             Self::NotOnThisSystem { .. } => "not-on-this-system",
             Self::InsertBeforePostProcess { .. } => "insert-before-post-process",
             Self::PiecesInPart => "pieces-in-part",
+            Self::InstructionAsDictation { .. } => "instruction-as-dictation",
         }
     }
 
@@ -231,7 +258,8 @@ impl Problem {
             Self::UnknownPrompt { .. }
             | Self::NotOnThisSystem { .. }
             | Self::InsertBeforePostProcess { .. }
-            | Self::PiecesInPart => Severity::Hint,
+            | Self::PiecesInPart
+            | Self::InstructionAsDictation { .. } => Severity::Hint,
             _ => Severity::Error,
         }
     }
@@ -464,6 +492,8 @@ struct Done {
     history: bool,
     inserted: bool,
     clipboard: bool,
+    /// A8 at rest started the spoken instruction.
+    instruction_from_rest: bool,
 }
 
 /// The phase after `exit`'s steps from `phase`, with what they lack.
@@ -536,6 +566,17 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::Once);
                 }
                 done.recognized = true;
+            }
+            // A8 at rest: the recording is the instruction from its first
+            // moment, nothing dictated before it.
+            Action::StartInstruction
+                if now == Phase::Idle
+                    && done.stopped.is_none()
+                    && !done.discarded
+                    && !done.recognized =>
+            {
+                now = Phase::Instruction;
+                done.instruction_from_rest = true;
             }
             Action::StartInstruction => {
                 if !done.recognized {
@@ -619,6 +660,11 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
             }
             Action::Unknown(_) => {}
         }
+    }
+    if done.instruction_from_rest && context.never_post_processes {
+        problems.push(Problem::InstructionAsDictation {
+            exit: exit.id.clone(),
+        });
     }
     if let Some(stopped) = done.stopped {
         let last = exit.steps.len().saturating_sub(1);

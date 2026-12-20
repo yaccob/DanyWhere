@@ -212,7 +212,8 @@ fn exit_of(problem: &Problem) -> Option<&str> {
         | Problem::StepValue { exit, .. }
         | Problem::UnknownPrompt { exit, .. }
         | Problem::NotOnThisSystem { exit }
-        | Problem::InsertBeforePostProcess { exit, .. } => Some(exit),
+        | Problem::InsertBeforePostProcess { exit, .. }
+        | Problem::InstructionAsDictation { exit } => Some(exit),
         Problem::UnknownPieceRule { exit } => exit.as_deref(),
         Problem::KeyTwice { exits, .. } => Some(&exits[0]),
         Problem::NoWayToRest { .. }

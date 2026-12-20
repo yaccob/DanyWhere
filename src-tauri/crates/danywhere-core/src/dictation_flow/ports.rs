@@ -643,13 +643,13 @@ pub trait Deliver {
     /// Puts a dictation's text, its "Append" text included, on the
     /// clipboard without pasting it (`clipboard::leave_on_clipboard`).
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
-    /// DanyWhere: tells the collection how a dictation that reserved the
-    /// text pieces `taken` ended (`ContextCollection::dictation_over`):
-    /// disabled, or given back; and the window and the menu bar of what
-    /// changed.
+    /// DanyWhere: tells the collection how a dictation that took the
+    /// pieces `used` ended (`context_collection::listing::pieces_over`):
+    /// what the exit's rule makes of them, or given back; and the window
+    /// and the menu bar of what changed.
     fn text_pieces_over(
         &self,
-        taken: &crate::context_collection::TextPieces,
+        used: &crate::context_collection::listing::PiecesUsed<'_>,
         outcome: crate::context_collection::Outcome,
     );
     /// Hands `text` to a waiting service call; whether one took it.
@@ -740,13 +740,14 @@ pub trait Report {
     /// (`send_context::decide_at_stop`).
     fn sends_context(&self, sends: bool);
     /// DanyWhere: whether the collected pieces go along with the dictation
-    /// of recording session `session`, for its pill's paperclip, and what
+    /// of recording session `session`, each kind apart, for its pill's
+    /// page and paperclip, and what
     /// it took once its recording ended (`taken`; `None` at the cut for a
     /// spoken instruction, where it records on): `collected_pill`.
     fn collected_context(
         &self,
         session: u64,
-        goes: bool,
+        goes: crate::collected_pill::Goes,
         taken: Option<crate::context_collection::Tallies>,
     );
     /// DanyWhere: whether the dictation of recording session `session` is
