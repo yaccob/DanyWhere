@@ -116,39 +116,61 @@ pub fn desired_following(
     followed: Option<&danywhere_core::workflow::Followed>,
 ) -> Registered {
     let implementation = settings_now.keyboard_implementation;
-    if recording {
-        let kept = danywhere_core::workflow::during_recording(
-            followed,
-            layer,
-            std::sync::Arc::clone(&fresh),
-        );
-        if !std::sync::Arc::ptr_eq(&kept, &fresh) {
-            let mut keys = settings_now.clone();
-            kept.values.apply_to(&mut keys);
-            return desired_with(
-                &keys,
-                recording,
-                service_available,
-                platform,
-                implementation,
-                &kept,
-            );
-        }
-    }
+    let (keys, kept) = meant(settings_now, layer, fresh, followed.filter(|_| recording));
     desired_with(
-        settings_now,
+        &keys,
         recording,
         service_available,
         platform,
         implementation,
-        &fresh,
+        &kept,
     )
+}
+
+/// The keys of `layer` and the workflow they run: `settings_now` with
+/// `fresh`, the workflow of the settings now, unless `followed`, the one a
+/// running recording follows, is of that layer
+/// (`workflow::during_recording`); then that one, with the keys of the
+/// values it was made from.
+fn meant<'a>(
+    settings_now: &'a AppSettings,
+    layer: &str,
+    fresh: std::sync::Arc<Kept>,
+    followed: Option<&danywhere_core::workflow::Followed>,
+) -> (std::borrow::Cow<'a, AppSettings>, std::sync::Arc<Kept>) {
+    let kept =
+        danywhere_core::workflow::during_recording(followed, layer, std::sync::Arc::clone(&fresh));
+    if std::sync::Arc::ptr_eq(&kept, &fresh) {
+        return (std::borrow::Cow::Borrowed(settings_now), fresh);
+    }
+    let mut keys = settings_now.clone();
+    kept.values.apply_to(&mut keys);
+    (std::borrow::Cow::Owned(keys), kept)
+}
+
+/// The keys a press means now and the workflow they run, for the
+/// coordinator's roles of a press (`coordinator_effects`): `settings_now`,
+/// the keys of `layer` (`app_ports::held_key::keys_and_layer`), and while a
+/// recording runs the workflow it follows where it is of that layer, with
+/// the keys it was made from, as the shortcuts registered then
+/// ([`desired_following`]) and the run mean.
+pub fn keys_meant(
+    settings_now: &AppSettings,
+    layer: &str,
+    platform: KeyPlatform,
+    workflows: &KeptWorkflows,
+) -> (AppSettings, std::sync::Arc<Kept>) {
+    let fresh = workflows.of(settings_now, platform, settings_now.keyboard_implementation);
+    let followed = workflows.followed();
+    let (keys, kept) = meant(settings_now, layer, fresh, followed.as_ref());
+    (keys.into_owned(), kept)
 }
 
 /// What the Secure Input fallback registers through macOS's system
 /// shortcuts (Carbon) while Secure Input silences handy-keys: the shortcuts
 /// wanted now, of the profile that applies with `frontmost` in front, worked
 /// out for that way ([`desired_with`]).
+#[cfg(test)]
 pub fn shadows(
     settings: &AppSettings,
     frontmost: Option<&str>,
@@ -157,15 +179,66 @@ pub fn shadows(
     workflows: &KeptWorkflows,
 ) -> Registered {
     let now = danywhere_core::app_profiles::settings_now(settings, frontmost);
+    let layer = danywhere_core::app_profiles::dictation_profile(settings, frontmost)
+        .map(|profile| profile.id.clone())
+        .unwrap_or_else(|| settings.active_profile_id.clone());
+    shadows_in(&now, &layer, recording, service_available, workflows)
+}
+
+/// [`shadows`] for `settings_now`, the keys of `layer`
+/// (`app_ports::held_key::keys_and_layer`): during a recording the
+/// workflow it follows where it is of that layer, as the shortcuts
+/// registered otherwise ([`desired_following`]).
+pub fn shadows_in(
+    settings_now: &AppSettings,
+    layer: &str,
+    recording: bool,
+    service_available: bool,
+    workflows: &KeptWorkflows,
+) -> Registered {
     let (platform, implementation) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
+    let fresh = workflows.of(settings_now, platform, implementation);
+    // The run's workflow is made with the settings' library; the fallback
+    // registers with Tauri's, so it takes the workflow of the keys the run
+    // kept as Tauri's shortcuts make it: with nothing changed, the one it
+    // takes at rest.
+    let followed = workflows
+        .followed()
+        .filter(|_| recording)
+        .map(|followed| in_library(followed, settings_now, platform, implementation, workflows));
+    let (keys, kept) = meant(settings_now, layer, fresh, followed.as_ref());
     desired_with(
-        &now,
+        &keys,
         recording,
         service_available,
         platform,
         implementation,
-        &workflows.of(&now, platform, implementation),
+        &kept,
     )
+}
+
+/// `followed` as `library` makes it on `platform`: the same where it was
+/// made so, else the workflow of the keys and hold time it was made from.
+fn in_library(
+    followed: danywhere_core::workflow::Followed,
+    settings_now: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    workflows: &KeptWorkflows,
+) -> danywhere_core::workflow::Followed {
+    let made_with = followed.kept.made_with;
+    if made_with.is_some_and(|(_, p, l)| p == platform && l == library) {
+        return followed;
+    }
+    let mut keys = settings_now.clone();
+    followed.kept.values.apply_to(&mut keys);
+    if let Some((hold_ms, _, _)) = made_with {
+        keys.hold_threshold_ms = hold_ms;
+    }
+    danywhere_core::workflow::Followed {
+        layer: followed.layer,
+        kept: workflows.of(&keys, platform, library),
+    }
 }
 
 /// The workflows the app keeps ([`work_out_workflows`]); a fresh, empty

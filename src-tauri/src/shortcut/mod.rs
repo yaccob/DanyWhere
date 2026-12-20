@@ -356,7 +356,12 @@ pub fn change_binding_to(
     // another of them nor with a shortcut of the defaults or any profile
     // (`app_keys`), as a profile's shortcut is checked against them.
     if danywhere_core::app_keys::is_app_binding(&id) {
-        if let Err(e) = danywhere_core::app_keys::check(&settings, &id, &binding) {
+        // While a recording runs, the keys of the workflow it kept stay
+        // registered until rest (`profile_sync::desired_in`).
+        let running = crate::shortcut::profile_sync::kept_workflows(&app).followed();
+        if let Err(e) =
+            danywhere_core::app_keys::check_while(&settings, &id, &binding, running.as_ref())
+        {
             warn!("change_binding: refused {binding} for {id}: {e}");
             return Err(e);
         }

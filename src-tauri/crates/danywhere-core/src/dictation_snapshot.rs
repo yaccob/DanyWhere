@@ -338,12 +338,17 @@ fn build_from(
             ProfileValues::from_settings(inputs.stored),
         ),
     };
-    let end = crate::end_keys::resolve(&layer, inputs.end, inputs.binding_id);
+    // A recording that kept its profile's workflow takes the end's entry
+    // (its post-processing, its "Append" text and keys) from the values
+    // that workflow was made from, as it takes its steps from it.
+    let kept_here = followed.filter(|followed| followed.layer == profile_id);
+    let entry_from = kept_here.map_or(&layer, |followed| &followed.kept.values);
+    let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
     // What its end's steps run with: the profile's values, a step's own
     // over them (`workflow::step_values`).
     let exit = exit.unwrap_or_else(|| {
         let listed = crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode);
-        let changed = match followed.filter(|followed| followed.layer == profile_id) {
+        let changed = match kept_here {
             Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, inputs.end),
             None => changed_exit(inputs.stored, &layer, inputs.end),
         };

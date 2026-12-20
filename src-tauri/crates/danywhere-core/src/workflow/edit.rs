@@ -128,12 +128,20 @@ pub enum Edit {
     },
 }
 
-/// An entry of one of the lists, as it stood: in list `list` at `index`.
+/// An entry of one of the lists, as it stood: in list `list` at `index`,
+/// with how the layers held it, so it comes back coupled as it was.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct ListEntry {
     pub list: String,
     pub index: usize,
     pub entry: Value,
+    /// In a profile: the entry was the defaults' and the profile followed
+    /// it, rather than holding it as its own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub followed: bool,
+    /// In the defaults: the profiles that had the entry switched off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub off_in: Vec<String>,
 }
 
 /// The field of a stored workflow that names, by exit id, the entry of
@@ -200,6 +208,7 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     let mut changed = workflow.clone();
     let mut news = HashMap::new();
     change(&mut changed, edit, &mut news)?;
+    times_in_range(&[workflow, &context.lists.workflow], &changed)?;
     let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_exits = prune(&mut changed);
     changed = with_origins(&changed, context.lists);
@@ -254,9 +263,32 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
 
 /// The entries `workflow` notes its exits stand for ([`STANDS_FOR`]), by
 /// exit id; `None` where it notes none (it is the lists', or of a form
-/// before the note).
+/// before the note). An entry of a kind this build doesn't know (a newer
+/// build's) is left out, so its exit stands for nothing here and the
+/// workflow doesn't run, while it stays as that build wrote it.
 pub fn noted_origins(workflow: &Workflow) -> Option<HashMap<String, Origin>> {
-    serde_json::from_value(workflow.extra.get(STANDS_FOR)?.clone()).ok()
+    let Value::Object(noted) = workflow.extra.get(STANDS_FOR)? else {
+        return None;
+    };
+    Some(
+        noted
+            .iter()
+            .filter_map(|(id, origin)| {
+                serde_json::from_value(origin.clone())
+                    .ok()
+                    .map(|origin| (id.clone(), origin))
+            })
+            .collect(),
+    )
+}
+
+/// Whether `workflow` notes anything for exit `id`, or for the exit it
+/// was added `like`, readable here or not.
+fn noted_at_all(workflow: &Workflow, id: &str, like: Option<&str>) -> bool {
+    let Some(Value::Object(noted)) = workflow.extra.get(STANDS_FOR) else {
+        return false;
+    };
+    noted.contains_key(id) || like.is_some_and(|like| noted.contains_key(like))
 }
 
 /// `workflow` noting the entry each of its exits stands for: as it notes
@@ -325,6 +357,9 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
                     Some(origin.clone())
                 }
                 Some(_) => None,
+                // A note this build can't read (a newer build's kind)
+                // stands for nothing, not for a start of its own.
+                None if noted_at_all(workflow, &exit.id, like) => None,
                 None => own_start(),
             },
             None => lists
@@ -415,19 +450,25 @@ fn what_it_does(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
 /// recording says: whether it post-processes, inserts, types and presses,
 /// and in which order, the app still takes from the entry the exit stands
 /// for, so such an exit has to say what an exit the lists make for the
-/// same entry says (a step's values may differ: they are read from the
-/// exit). Else the first exit that says something else: no text may go to
-/// a provider, into an application or nowhere where the exit doesn't say
-/// so.
+/// same entry says out of a circle of the same phase (one end does
+/// otherwise in a text recording than after a spoken instruction; a
+/// step's values may differ: they are read from the exit). Else the first
+/// exit that says something else: no text may go to a provider, into an
+/// application or nowhere where the exit doesn't say so.
 pub fn carried_out(workflow: &Workflow, lists: &Made) -> Result<(), String> {
     let origins = origins_of(workflow, lists);
+    let phases = super::checks::phases_of(workflow);
+    let listed_phases = super::checks::phases_of(&lists.workflow);
     for exit in &workflow.exits {
         let Some(origin @ Origin::Ends(_)) = origins.get(&exit.id) else {
             continue;
         };
         let does = what_it_does(exit);
+        let phase = phases.get(&exit.from);
         let listed = lists.workflow.exits.iter().any(|listed| {
-            lists.origins.get(&listed.id) == Some(origin) && what_it_does(listed) == does
+            lists.origins.get(&listed.id) == Some(origin)
+                && listed_phases.get(&listed.from) == phase
+                && what_it_does(listed) == does
         });
         if !listed {
             return Err(exit.id.clone());
@@ -559,6 +600,32 @@ fn change(
                 .map_err(|reason| Refused::new(format!("unreadable:{reason}")))?;
             replaced.extra.remove(super::stored::FROM_LISTS);
             *workflow = replaced;
+        }
+    }
+    Ok(())
+}
+
+/// Whether every hold time of `changed` is one the page takes, or one of
+/// `before` has in the same place: the workflow before the change, and
+/// the one the lists make, whose hold time the settings may hold outside
+/// the page's range (undo, [`Edit::Replace`], brings such a one back).
+fn times_in_range(before: &[&Workflow], changed: &Workflow) -> Result<(), Refused> {
+    if !before
+        .iter()
+        .any(|before| before.hold_ms == changed.hold_ms)
+    {
+        hold_ms_in_range(changed.hold_ms)?;
+    }
+    for exit in &changed.exits {
+        let Some(ms) = exit.ms else { continue };
+        let had = before.iter().any(|before| {
+            before
+                .exits
+                .iter()
+                .any(|other| other.id == exit.id && other.ms == Some(ms))
+        });
+        if !had {
+            hold_ms_in_range(ms)?;
         }
     }
     Ok(())

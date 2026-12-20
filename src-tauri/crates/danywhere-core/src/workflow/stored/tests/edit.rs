@@ -171,6 +171,33 @@ fn a_lossless_workflow_this_build_makes_otherwise_is_made_anew_and_doesnt_run() 
     );
 }
 
+#[test]
+fn a_stale_lossless_workflow_in_the_file_is_made_anew_by_the_read_before_a_change() {
+    let mut settings = three_profiles();
+    let defaults = settings.default_values.as_mut().unwrap();
+    let stored = defaults.workflow.clone().unwrap();
+    let mut workflow = Workflow::from_json(&stored).unwrap();
+    workflow.hold_ms += 1;
+    let sha = from_lists_of(&stored).unwrap().sha256;
+    let stale = stored_form(&body(&workflow), &sha, true);
+    defaults.workflow = Some(stale.clone());
+    // A change this build made compares nothing it noted lossless …
+    let mut after_change = settings.clone();
+    settle_after_change(&mut after_change, platform(), None);
+    assert_eq!(
+        layer(&after_change, DEFAULT_PROFILE_ID).workflow,
+        Some(stale.clone())
+    );
+    // … since every change reads the file first, which does.
+    let memory = MemoryFile::holding(serde_json::to_value(&settings).unwrap());
+    crate::settings::update(&memory, |_| Ok(())).unwrap();
+    let again = crate::settings::load(&memory);
+    assert_eq!(
+        body(&workflow_of(&layer(&again, DEFAULT_PROFILE_ID))),
+        made(&again, &layer(&again, DEFAULT_PROFILE_ID), platform())
+    );
+}
+
 // ---- 3: saving ---------------------------------------------------------------
 
 #[test]
@@ -566,6 +593,93 @@ fn an_imported_workflow_the_lists_dont_say_is_made_anew_from_them() {
     );
 }
 
+/// Imports profile `WORK` of `settings`, exported, into the settings
+/// `memory` holds, as `profile_transfer::import` does, through
+/// `settings::update`; the new profile's id. `change` changes the file's
+/// values before.
+fn imported_through_update(
+    memory: &MemoryFile,
+    change: impl FnOnce(&mut ProfileValues, &AppSettings),
+) -> String {
+    let settings = crate::settings::load(memory);
+    let text = crate::profile_transfer::build_export(&settings, WORK, "Defaults", None).unwrap();
+    let (mut profile, key) = crate::profile_transfer::read_import(&text, None).unwrap();
+    crate::profile_transfer::prepare_import_values(&text, &mut profile.values, &settings);
+    change(&mut profile.values, &settings);
+    crate::profile_import_trust::settle(
+        &mut profile.values,
+        &crate::profiles::default_values(&settings),
+        &Default::default(),
+    );
+    let mut id = String::new();
+    crate::settings::update(memory, |settings| {
+        let result = crate::profile_transfer::apply_import(
+            settings,
+            profile,
+            key,
+            crate::profile_transfer::KeyConflictChoice::Keep,
+            "Defaults",
+            1_795_400_000_000,
+        );
+        id = result.profile.unwrap().id;
+        Ok(())
+    })
+    .unwrap();
+    id
+}
+
+#[test]
+fn an_imported_changed_workflow_is_kept_to_restore_and_offered_never_run() {
+    let (memory, own) = work_changed();
+    let id = imported_through_update(&memory, |_, _| {});
+    let settings = crate::settings::load(&memory);
+    // What runs is what its lists make here …
+    assert!(note(&settings, &id).lossless);
+    let imported = layer(&settings, &id);
+    assert_eq!(
+        body(&workflow_of(&imported)),
+        made(&settings, &imported, platform())
+    );
+    // … and the file's is kept to restore, which the core offers.
+    let kept = kept_of(&memory);
+    let earlier = kept.layers[&id].earlier.as_ref().expect("kept to restore");
+    assert_eq!(
+        bare(&Workflow::from_json(&earlier.workflow).unwrap()),
+        bare(&Workflow::from_json(&own).unwrap())
+    );
+    assert!(to_offer(&kept).contains(&id));
+}
+
+#[test]
+fn an_imported_workflow_noted_lossless_that_its_lists_dont_make_is_made_anew() {
+    let (memory, _) = work_changed();
+    let id = imported_through_update(&memory, |values, settings| {
+        // A file whose workflow says lossless, noted as made from these
+        // very lists here, with keys nobody here chose.
+        values.workflow = None;
+        let mut made = from_lists(
+            values,
+            settings.hold_threshold_ms,
+            platform(),
+            settings.keyboard_implementation,
+        );
+        let sha = checksum(
+            values,
+            settings.hold_threshold_ms,
+            platform(),
+            settings.keyboard_implementation,
+        );
+        made.workflow.hold_ms += 1;
+        values.workflow = Some(stored_form(&made.workflow, &sha, true));
+    });
+    let settings = crate::settings::load(&memory);
+    let imported = layer(&settings, &id);
+    assert_eq!(
+        body(&workflow_of(&imported)),
+        made(&settings, &imported, platform())
+    );
+}
+
 #[test]
 fn a_changed_workflow_of_a_layer_the_settings_lost_stays_beside_them() {
     // Review of W9.
@@ -673,6 +787,145 @@ fn a_dictation_s_end_runs_with_the_values_of_its_exit_s_steps_as_changed() {
     assert_eq!(
         value_of(&ends.values, name),
         value_of(&layer(&settings, WORK), name),
+        "{name}"
+    );
+}
+
+/// Settings of macOS, whose instruction shortcut records a spoken
+/// instruction (Linux's holds without one), with end `SECOND_END` on F6.
+fn macos_with_second_end() -> AppSettings {
+    let mac = KeyPlatform::Macos;
+    let mut settings = crate::settings::loaded_for(&facts(mac), json!({}));
+    settings.keyboard_implementation = KeyboardImplementation::factory_on(mac);
+    // Every list at once: a start key names the factory's ends.
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.start_keys = crate::start_keys::factory_start_keys_on(mac);
+    defaults.hold_keys = crate::start_keys::factory_hold_keys_on(mac);
+    defaults.end_keys = crate::end_keys::factory_end_keys_on(mac);
+    defaults.instruction_keys = crate::instruction_keys::factory_instruction_keys_on(mac);
+    defaults.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+    defaults.workflow = None;
+    settle(&mut settings, mac, None);
+    with_end_at_on(&mut settings, SECOND_END, "f6", 1, KeyPlatform::Macos);
+    settings
+}
+
+/// The press exits of the defaults that stand for end `SECOND_END` on F6:
+/// one out of a circle where the text is recorded, one out of a circle
+/// where the spoken instruction is.
+fn second_end_by_phase(settings: &AppSettings) -> (crate::workflow::Exit, crate::workflow::Exit) {
+    use crate::workflow::checks::Phase;
+    let lists = from_lists(
+        &layer(settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let second = Origin::Ends(crate::end_keys::EndChoice::Key(SECOND_END.to_string()));
+    let of_phase = |phase: Phase| {
+        lists
+            .workflow
+            .exits
+            .iter()
+            .find(|exit| {
+                exit.on == On::Press
+                    && lists.origins.get(&exit.id) == Some(&second)
+                    && phases.get(&exit.from) == Some(&phase)
+            })
+            .cloned()
+            .unwrap_or_else(|| panic!("an exit of the second end in {phase:?}"))
+    };
+    (of_phase(Phase::Text), of_phase(Phase::Instruction))
+}
+
+#[test]
+fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_recording() {
+    let mut settings = macos_with_second_end();
+    let (text, instruction) = second_end_by_phase(&settings);
+    let actions = |exit: &crate::workflow::Exit| -> Vec<Action> {
+        exit.steps.iter().map(|step| step.action.clone()).collect()
+    };
+    // The end doesn't post-process in a text recording, but after an
+    // instruction it does.
+    assert_ne!(actions(&text), actions(&instruction));
+    let before = serde_json::to_value(&settings).unwrap();
+    let refused = edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::SetSteps {
+            exit: instruction.id.clone(),
+            steps: text.steps.clone(),
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap_err();
+    assert!(
+        refused.code.starts_with("steps-not-carried-out:") || refused.code.starts_with("breaks:"),
+        "{refused:?}"
+    );
+    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+}
+
+#[test]
+fn an_end_s_values_changed_in_a_text_recording_dont_reach_the_same_end_after_an_instruction() {
+    use crate::workflow::tests::step_values::other_than;
+    let mut settings = macos_with_second_end();
+    let (text, _) = second_end_by_phase(&settings);
+    let starting = [
+        Action::StartRecording,
+        Action::StartSecret,
+        Action::RevealRecording,
+    ];
+    let (name, index) = crate::workflow::PARAMETERS
+        .iter()
+        .find_map(|parameter| {
+            text.steps
+                .iter()
+                .position(|step| {
+                    parameter.actions.contains(&step.action) && !starting.contains(&step.action)
+                })
+                .map(|index| (parameter.name, index))
+        })
+        .expect("a value the end's steps run with");
+    let base = layer(&settings, DEFAULT_PROFILE_ID);
+    let own = other_than(&base, name);
+    let mut steps = text.steps.clone();
+    steps[index].values.insert(name.to_string(), own.clone());
+    edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::SetSteps {
+            exit: text.id.clone(),
+            steps,
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap();
+    let plain = crate::end_keys::EndChoice::Key(SECOND_END.to_string());
+    let defaults = layer(&settings, DEFAULT_PROFILE_ID);
+    let steps_of = |choice: &crate::end_keys::EndChoice| {
+        end_steps(
+            &defaults,
+            choice,
+            settings.hold_threshold_ms,
+            KeyPlatform::Macos,
+            settings.keyboard_implementation,
+        )
+    };
+    let holds_own = |steps: Option<crate::end_steps::ExitSteps>| {
+        steps.is_some_and(|steps| {
+            steps
+                .steps
+                .iter()
+                .any(|step| step.values.get(name) == Some(&own))
+        })
+    };
+    assert!(holds_own(steps_of(&plain)), "{name}");
+    // The same end after an instruction runs with the values its own exit
+    // says, which nobody changed.
+    assert!(
+        !holds_own(steps_of(&plain.clone().with_instruction_key())),
         "{name}"
     );
 }
@@ -820,6 +1073,11 @@ fn renamed_on_its_main_key(combo: &str) -> String {
         .to_string()
 }
 
+/// The workflows kept beside the settings `memory` holds.
+fn kept_of(memory: &MemoryFile) -> Kept {
+    Kept::read(&memory.kept().expect("workflows.json")).unwrap()
+}
+
 /// The workflow kept to restore for layer `id`.
 fn earlier_of(memory: &MemoryFile, id: &str) -> Option<Value> {
     let kept = Kept::read(&memory.kept().expect("workflows.json")).unwrap();
@@ -900,6 +1158,16 @@ const SECOND_END: &str = "end_1795307930035";
 /// at `index` of their end shortcuts, appending `{Tab}` and named, so its
 /// entry is told from any other; settled.
 fn with_end_at(settings: &mut AppSettings, id: &str, shortcut: &str, index: usize) {
+    with_end_at_on(settings, id, shortcut, index, platform());
+}
+
+fn with_end_at_on(
+    settings: &mut AppSettings,
+    id: &str,
+    shortcut: &str,
+    index: usize,
+    platform: KeyPlatform,
+) {
     let mut ends = layer(settings, DEFAULT_PROFILE_ID).end_keys;
     let mut end = ends[0].clone();
     end.id = id.to_string();
@@ -915,7 +1183,7 @@ fn with_end_at(settings: &mut AppSettings, id: &str, shortcut: &str, index: usiz
         serde_json::to_value(&ends).unwrap(),
     )
     .unwrap();
-    settle(settings, platform(), None);
+    settle(settings, platform, None);
 }
 
 /// The ids of the exits of layer `id` on `keys`.
@@ -1071,6 +1339,111 @@ fn a_changed_workflow_stored_without_its_entries_is_made_anew_and_kept_to_restor
     );
 }
 
+/// [`edited_defaults`] with the changed workflow as the first part of W10
+/// stored it, without the entries its exits stand for, made anew from the
+/// lists and kept to restore.
+fn earlier_without_entries() -> (AppSettings, Kept, crate::workflow::Exit) {
+    let (mut settings, end) = edited_defaults();
+    let mut changed = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
+    changed
+        .as_object_mut()
+        .unwrap()
+        .remove(crate::workflow::edit::STANDS_FOR);
+    settings.default_values.as_mut().unwrap().workflow = Some(changed);
+    let kept = settle(&mut settings, platform(), None).kept;
+    assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_some());
+    (settings, kept, end)
+}
+
+#[test]
+fn an_earlier_workflow_without_its_entries_is_restored_while_the_lists_are_as_it_was_made_from() {
+    let (mut settings, mut kept, end) = earlier_without_entries();
+    let lists = from_lists(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let own = lists.origins.get(&end.id).cloned().unwrap();
+    restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform()).unwrap();
+    assert_eq!(standing_for(&settings, DEFAULT_PROFILE_ID, "f5"), [own]);
+}
+
+#[test]
+fn an_earlier_workflow_without_its_entries_isnt_restored_once_the_lists_changed() {
+    let (mut settings, kept, _) = earlier_without_entries();
+    // The lists get an end before the others: every exit after it has
+    // another number in what they make now, and the ids of the earlier
+    // workflow's exits would stand for other entries.
+    let mut ends = layer(&settings, DEFAULT_PROFILE_ID).end_keys;
+    let mut end = ends[0].clone();
+    end.id = SECOND_END.to_string();
+    end.shortcut = "f9".to_string();
+    end.append_text = "{Tab}".to_string();
+    ends.insert(0, end);
+    crate::profile_layers::set_value(
+        &mut settings,
+        &Scope::Defaults,
+        "end_keys",
+        serde_json::to_value(&ends).unwrap(),
+    )
+    .unwrap();
+    let mut kept = settle(&mut settings, platform(), Some(&kept)).kept;
+    assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_some());
+    let before = serde_json::to_value(&settings).unwrap();
+    let refused =
+        restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform()).unwrap_err();
+    assert!(
+        refused.starts_with("workflow-earlier-stands-for-nothing"),
+        "{refused}"
+    );
+    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    // Still kept, for a build or lists that can say what it stands for.
+    assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_some());
+}
+
+#[test]
+fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and_doesnt_run() {
+    let (mut settings, end) = edited_defaults();
+    let mut newer = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
+    newer[crate::workflow::edit::STANDS_FOR][&end.id] = json!({ "rings_a_bell": { "id": "x" } });
+    settings.default_values.as_mut().unwrap().workflow = Some(newer.clone());
+    let kept = settle(&mut settings, platform(), None).kept;
+    // As a newer build wrote it, not made anew from the lists.
+    assert_eq!(
+        layer(&settings, DEFAULT_PROFILE_ID).workflow.as_ref(),
+        Some(&newer)
+    );
+    assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_none());
+    // Its exit stands for nothing this build can carry out: the lists run.
+    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+}
+
+#[test]
+fn a_start_at_rest_noting_an_entry_of_a_kind_this_build_doesnt_know_doesnt_run_either() {
+    let (mut settings, _) = edited_defaults();
+    let start = workflow_of(&layer(&settings, DEFAULT_PROFILE_ID))
+        .exits
+        .into_iter()
+        .find(|exit| {
+            exit.from == REST
+                && exit.on == On::Press
+                && exit.steps.first().map(|step| &step.action) == Some(&Action::StartRecording)
+        })
+        .unwrap();
+    let mut newer = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
+    newer[crate::workflow::edit::STANDS_FOR][&start.id] = json!({ "rings_a_bell": { "id": "x" } });
+    settings.default_values.as_mut().unwrap().workflow = Some(newer.clone());
+    settle(&mut settings, platform(), None);
+    assert_eq!(
+        layer(&settings, DEFAULT_PROFILE_ID).workflow.as_ref(),
+        Some(&newer)
+    );
+    // It would start under a binding of its own; it stands for what a
+    // newer build noted, which this one can't carry out: the lists run.
+    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+}
+
 #[test]
 fn undo_after_a_profile_s_own_end_removed_brings_it_back_as_its_own() {
     let mut settings = three_profiles();
@@ -1128,6 +1501,108 @@ fn undo_after_a_profile_s_own_end_removed_brings_it_back_as_its_own() {
     assert_eq!(after.values.workflow, before.values.workflow);
 }
 
+fn profile_of(settings: &AppSettings, id: &str) -> crate::profiles::Profile {
+    settings
+        .profiles
+        .iter()
+        .find(|profile| profile.id == id)
+        .unwrap()
+        .clone()
+}
+
+/// Removes every exit of layer `id` on `keys`, and gives back the undo.
+fn remove_exits_on(settings: &mut AppSettings, id: &str, keys: &str) -> Edit {
+    let exits = exits_on(settings, id, keys);
+    assert!(!exits.is_empty());
+    let removed = edit_layer(
+        settings,
+        id,
+        &Edit::Several {
+            edits: exits
+                .into_iter()
+                .map(|exit| Edit::RemoveExit { exit })
+                .collect(),
+        },
+        platform(),
+    )
+    .unwrap();
+    settle(settings, platform(), None);
+    removed.undo.expect("an undo")
+}
+
+#[test]
+fn undo_in_the_defaults_keeps_an_end_switched_off_where_a_profile_had_switched_it_off() {
+    let mut settings = three_profiles();
+    with_end_at(&mut settings, SECOND_END, "f6", 1);
+    crate::profile_layers::remove_entry(
+        &mut settings,
+        &Scope::Profile {
+            id: FOLLOWS.to_string(),
+        },
+        "end_keys",
+        SECOND_END,
+    )
+    .unwrap();
+    settle(&mut settings, platform(), None);
+    let before = profile_of(&settings, FOLLOWS);
+    assert!(before.own_entries["end_keys"].off.contains(SECOND_END));
+    let undo = remove_exits_on(&mut settings, DEFAULT_PROFILE_ID, "f6");
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &undo, platform()).unwrap();
+    settle(&mut settings, platform(), None);
+    let after = profile_of(&settings, FOLLOWS);
+    // Still switched off there, and so not one of its ends.
+    assert_eq!(after.own_entries, before.own_entries);
+    assert_eq!(after.values.end_keys, before.values.end_keys);
+    assert_eq!(after.values.workflow, before.values.workflow);
+    // The defaults have it back.
+    assert!(layer(&settings, DEFAULT_PROFILE_ID)
+        .end_keys
+        .iter()
+        .any(|end| end.id == SECOND_END));
+}
+
+#[test]
+fn undo_in_a_profile_brings_an_entry_it_followed_back_as_followed() {
+    let mut settings = three_profiles();
+    with_end_at(&mut settings, SECOND_END, "f6", 1);
+    let before = profile_of(&settings, FOLLOWS);
+    assert!(before.own_entries.is_empty());
+    assert!(!before.own.contains(FIELD));
+    let undo = remove_exits_on(&mut settings, FOLLOWS, "f6");
+    assert!(profile_of(&settings, FOLLOWS).own_entries["end_keys"]
+        .off
+        .contains(SECOND_END));
+    edit_layer(&mut settings, FOLLOWS, &undo, platform()).unwrap();
+    settle(&mut settings, platform(), None);
+    let after = profile_of(&settings, FOLLOWS);
+    assert_eq!(after.own_entries, before.own_entries);
+    assert_eq!(after.own, before.own);
+    assert_eq!(after.values.end_keys, before.values.end_keys);
+    assert_eq!(
+        after.values.workflow, None,
+        "it follows the defaults' workflow again"
+    );
+    // Coupled: a change of the entry in the defaults reaches it.
+    let mut ends = layer(&settings, DEFAULT_PROFILE_ID).end_keys;
+    let second = ends.iter_mut().find(|end| end.id == SECOND_END).unwrap();
+    second.append_text = "{Escape}".to_string();
+    crate::profile_layers::set_value(
+        &mut settings,
+        &Scope::Defaults,
+        "end_keys",
+        serde_json::to_value(&ends).unwrap(),
+    )
+    .unwrap();
+    let followed = profile_of(&settings, FOLLOWS);
+    let second = followed
+        .values
+        .end_keys
+        .iter()
+        .find(|end| end.id == SECOND_END)
+        .unwrap();
+    assert_eq!(second.append_text, "{Escape}");
+}
+
 #[test]
 fn entries_for_a_list_that_isnt_one_are_refused_and_nothing_changes() {
     let mut settings = three_profiles();
@@ -1142,6 +1617,8 @@ fn entries_for_a_list_that_isnt_one_are_refused_and_nothing_changes() {
                 list: "history".to_string(),
                 index: 0,
                 entry: json!({ "id": "x" }),
+                followed: false,
+                off_in: Vec::new(),
             }],
         },
         platform(),
@@ -1371,3 +1848,39 @@ fn a_whole_app_shortcut_on_a_key_only_a_changed_workflow_has_is_refused() {
     assert!(refused.ends_with(&format!("@{WORK}")), "{refused}");
     assert_eq!(crate::app_keys::check(&settings, id, "f11"), Ok(()));
 }
+
+#[test]
+fn a_whole_app_shortcut_on_a_key_the_running_recording_s_workflow_kept_is_refused() {
+    // A locked recording kept the workflow it began with; its start key
+    // was moved to F11 since. Until rest F10 stays registered for it, so
+    // no shortcut of the whole app may take F10 meanwhile.
+    let mut settings = three_profiles();
+    let platform = platform();
+    let library = settings.keyboard_implementation;
+    let mut began = layer(&settings, DEFAULT_PROFILE_ID);
+    began.start_keys[0].shortcut = "f10".to_string();
+    let followed = crate::workflow::Followed {
+        layer: DEFAULT_PROFILE_ID.to_string(),
+        kept: std::sync::Arc::new(crate::workflow::make(
+            &began,
+            settings.hold_threshold_ms,
+            platform,
+            library,
+        )),
+    };
+    settings.default_values.as_mut().unwrap().start_keys[0].shortcut = "f11".to_string();
+    let id = crate::app_keys::APP_BINDINGS[0];
+    assert_eq!(crate::app_keys::check(&settings, id, "f10"), Ok(()));
+    let refused = crate::app_keys::check_while(&settings, id, "f10", Some(&followed)).unwrap_err();
+    assert!(refused.starts_with("conflict:workflow:"), "{refused}");
+    assert!(
+        refused.ends_with(&format!("@{DEFAULT_PROFILE_ID}")),
+        "{refused}"
+    );
+    assert_eq!(
+        crate::app_keys::check_while(&settings, id, "f12", Some(&followed)),
+        Ok(())
+    );
+}
+
+mod kept;
