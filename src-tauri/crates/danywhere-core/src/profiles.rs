@@ -329,7 +329,16 @@ impl ProfileValues {
         settings.instruction_keys = self.instruction_keys.clone();
         settings.live_preview_beside_model = self.live_preview_beside_model;
         settings.dictation_context.scope = self.context_scope;
-        settings.workflow = self.workflow.clone();
+        // A profile that follows the defaults' workflow holds no copy of
+        // it: the defaults' applies (`workflow::stored::followed`; review
+        // of W9: a redo or the language detection in such a
+        // profile saw none).
+        settings.workflow = self.workflow.clone().or_else(|| {
+            settings
+                .default_values
+                .as_ref()
+                .and_then(|defaults| defaults.workflow.clone())
+        });
     }
 }
 

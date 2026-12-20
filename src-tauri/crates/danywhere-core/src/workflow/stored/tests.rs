@@ -11,6 +11,8 @@ use crate::settings::testing::MemoryFile;
 use crate::settings::SystemFacts;
 use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
+mod edit;
+
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
@@ -198,9 +200,11 @@ fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_a
                     assert!(note.lossless, "{case}");
                     assert_eq!(note.sha256.len(), 64, "{case}");
                 }
-                let in_use = crate::profiles::values_of(&settings, &settings.active_profile_id)
-                    .unwrap_or_else(|| settings.default_values.clone().unwrap());
-                assert_eq!(settings.workflow, in_use.workflow, "{version}, flat copy");
+                // The flat copy is the layer's in use, by the layer itself
+                // (review of W9: `values_of` gave the flat copy).
+                let in_use = of_layer(&settings, &settings.active_profile_id)
+                    .or_else(|| of_layer(&settings, DEFAULT_PROFILE_ID));
+                assert_eq!(settings.workflow.as_ref(), in_use, "{version}, flat copy");
             }
         }
     }

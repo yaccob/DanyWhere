@@ -1,7 +1,9 @@
 //! The last release before the workflow, 0.11.1, reads the file this
-//! version writes as it read it before the move: every value its settings
-//! model knows is the same, path for path, as after a start of this
-//! version without the move (review of W9, 2026-12-20).
+//! version writes as it read it before the move: the move of the workflow
+//! changes no value its settings model knows, path for path, against a
+//! start of this version without the move (review of W9, 2026-12-20).
+//! Whether the other migrations of this version change one is not asked
+//! here: `old_files` and Probe 2 (`workflow::stored`'s tests) say that.
 //!
 //! 0.11.1's model is the file `0.11.0/model.txt` (0.11.1 changed nothing,
 //! the folders' README says so), the types of its `AppSettings` without

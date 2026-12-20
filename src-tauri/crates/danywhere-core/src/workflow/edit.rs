@@ -1,0 +1,460 @@
+//! Changing a workflow (W10): operations on the model, each checked by
+//! the workflow's checks ([`super::check`]) before anything is stored,
+//! each giving back what to tell the person ([`Told`]) or why it was
+//! refused ([`Refused`]).
+//!
+//! The operations know nothing of a picture: the page "Workflow" calls
+//! them with exit ids, circle numbers and keys as the model has them, and
+//! a later form of the picture (BPMN, a cut-out, circles for the phase
+//! only) calls the same ones.
+//!
+//! - an exit's event and key ([`Edit::SetEvent`]), or one combination in
+//!   every exit that names it ([`Edit::RenameKey`]: a key and its
+//!   modifiers, left and right apart as `key_sides` reads them; the
+//!   commands from outside are exits with [`On::Command`] like any other);
+//! - an exit's steps with their values of their own ([`Edit::SetSteps`])
+//!   and its rule for the pieces ([`Edit::SetPieces`]);
+//! - its target ([`Edit::SetTarget`]);
+//! - an exit added ([`Edit::AddExit`]), also into a new circle
+//!   ([`Target::New`]), which is stored only together with a way back to
+//!   rest ([`Edit::Several`], since alone it is a dead end the checks
+//!   refuse), and one removed ([`Edit::RemoveExit`]): a circle that loses
+//!   its last way in goes with every exit that only it reached
+//!   ([`Told::RemovedWith`]), and undo ([`Edit::Replace`] with the
+//!   workflow before) brings it back;
+//! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
+//!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]).
+//!
+//! A change is refused where it brings an error the workflow didn't have
+//! (an error it had before stays the person's to mend, and a change that
+//! mends it goes), and where an exit that starts, cuts or ends a recording
+//! would stand for nothing the app can carry out ([`nameable`]): such an
+//! exit stands for the entry of the lists it was made from, by its id, or
+//! for the one of the exit it was added like ([`LIKE`]); an exit at rest
+//! that starts a recording without either starts under a binding of its
+//! own (`decide::binding_of_exit`).
+
+use std::collections::{BTreeSet, HashMap};
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::checks::{check, errors, CheckContext, Problem};
+use super::decide::{self, Unnamed};
+use super::from_lists::{Made, Origin};
+use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
+use crate::key_sides::identical_press;
+
+/// The shortest hold time the page takes.
+pub const HOLD_MS_MIN: u64 = 50;
+/// The longest hold time the page takes.
+pub const HOLD_MS_MAX: u64 = 3000;
+/// The field of an exit added by a person that names the exit of the
+/// lists whose entry it stands for (its end, its start, its instruction).
+pub const LIKE: &str = "like";
+
+/// A circle an exit leaves or reaches.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum Target {
+    /// A circle the workflow has.
+    Circle(u32),
+    /// A new circle: the next free number; within one [`Edit::Several`]
+    /// the same `New(k)` is the same circle.
+    New(u32),
+}
+
+/// One change of a workflow.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum Edit {
+    /// The exit's event and key (a hold time of its own goes where the
+    /// event is no longer the time).
+    SetEvent {
+        exit: String,
+        on: On,
+        keys: Option<String>,
+    },
+    /// Every exit whose key is `from` gets `to`.
+    RenameKey { from: String, to: String },
+    /// The exit's steps, each with the values in which it differs from the
+    /// workflow's defaults.
+    SetSteps { exit: String, steps: Vec<Step> },
+    /// Where the exit differs from the workflow's rule for the pieces.
+    SetPieces {
+        exit: String,
+        pieces: Option<PiecesOverride>,
+    },
+    /// The circle the exit leads to.
+    SetTarget { exit: String, to: Target },
+    /// A new exit; `like` names an exit of the workflow whose entry of the
+    /// lists it stands for.
+    AddExit {
+        from: Target,
+        on: On,
+        keys: Option<String>,
+        #[serde(default)]
+        ms: Option<u64>,
+        to: Target,
+        #[serde(default)]
+        steps: Vec<Step>,
+        #[serde(default)]
+        like: Option<String>,
+    },
+    /// The exit goes, and with it what only it reached.
+    RemoveExit { exit: String },
+    /// The workflow's hold time.
+    SetHoldMs { ms: u64 },
+    /// A time exit's own hold time; `None`: the workflow's.
+    SetExitMs { exit: String, ms: Option<u64> },
+    /// Several changes, checked as one.
+    Several { edits: Vec<Edit> },
+    /// The whole workflow (undo: the one before a change).
+    Replace { workflow: Value },
+}
+
+/// What to tell the person after a change.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Told {
+    /// The change is in.
+    Changed,
+    /// Nothing changed.
+    Unchanged,
+    /// The change is in, and these circles went with the exits only they
+    /// reached (undo brings them back).
+    RemovedWith {
+        circles: Vec<u32>,
+        exits: Vec<String>,
+    },
+}
+
+/// Why a change was refused; nothing was stored. Its code names the
+/// sentence the page says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refused {
+    pub code: String,
+}
+
+impl Refused {
+    /// A refusal of `code`.
+    pub fn new(code: impl Into<String>) -> Self {
+        Self { code: code.into() }
+    }
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.code)
+    }
+}
+
+/// A workflow after a change.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edited {
+    pub workflow: Workflow,
+    pub told: Told,
+}
+
+/// Where a change is checked: the checks' context and the workflow the
+/// layer's lists make, whose entries the exits stand for.
+pub struct EditContext<'a> {
+    pub checks: CheckContext,
+    pub lists: &'a Made,
+}
+
+/// What `edit` makes of `workflow`, checked; refused with its reason.
+pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
+    let mut changed = workflow.clone();
+    let mut news = HashMap::new();
+    change(&mut changed, edit, &mut news)?;
+    let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
+    let pruned_exits = prune(&mut changed);
+    let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
+    let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
+
+    let had: Vec<Problem> = errors(&check(workflow, &context.checks))
+        .into_iter()
+        .cloned()
+        .collect();
+    let problems = check(&changed, &context.checks);
+    let brought: Vec<&Problem> = errors(&problems)
+        .into_iter()
+        .filter(|problem| !had.contains(problem))
+        .collect();
+    if !brought.is_empty() {
+        let mut codes: Vec<&str> = brought.iter().map(|problem| problem.code()).collect();
+        codes.dedup();
+        return Err(Refused::new(format!("breaks:{}", codes.join(","))));
+    }
+    if let Err(unnamed) = nameable(&changed, context.lists) {
+        if nameable(workflow, context.lists).is_ok() {
+            return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
+        }
+    }
+    let told = if changed == *workflow {
+        Told::Unchanged
+    } else if pruned_exits.is_empty() {
+        Told::Changed
+    } else {
+        Told::RemovedWith {
+            circles: pruned_circles,
+            exits: pruned_exits,
+        }
+    };
+    Ok(Edited {
+        workflow: changed,
+        told,
+    })
+}
+
+/// The entry of the lists each exit of `workflow` stands for: its own by
+/// its id in `lists`, else the one of the exit it was added like; an exit
+/// at rest that starts a recording without either starts under a binding
+/// of its own.
+pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
+    let mut origins = HashMap::new();
+    for exit in &workflow.exits {
+        let like = exit.extra.get(LIKE).and_then(Value::as_str);
+        let origin = lists
+            .origins
+            .get(&exit.id)
+            .or_else(|| like.and_then(|like| lists.origins.get(like)))
+            .cloned()
+            .or_else(|| {
+                let starts = exit.from == REST
+                    && matches!(
+                        exit.steps.first().map(|step| &step.action),
+                        Some(Action::StartRecording | Action::StartSecret)
+                    );
+                starts.then(|| Origin::Starts {
+                    binding_id: decide::binding_of_exit(&exit.id),
+                })
+            });
+        if let Some(origin) = origin {
+            origins.insert(exit.id.clone(), origin);
+        }
+    }
+    origins
+}
+
+/// `workflow` with the origins of its exits in `lists`, where the app can
+/// carry out every exit; else the first exit it can't.
+pub fn nameable(workflow: &Workflow, lists: &Made) -> Result<Made, Unnamed> {
+    let made = Made {
+        workflow: workflow.clone(),
+        left_out: lists.left_out.clone(),
+        origins: origins_of(workflow, lists),
+    };
+    for exit in &made.workflow.exits {
+        decide::of_exit(&made, exit)?;
+    }
+    Ok(made)
+}
+
+/// Carries out `edit` on `workflow`, unchecked.
+fn change(
+    workflow: &mut Workflow,
+    edit: &Edit,
+    news: &mut HashMap<u32, u32>,
+) -> Result<(), Refused> {
+    match edit {
+        Edit::SetEvent { exit, on, keys } => {
+            let exit = exit_mut(workflow, exit)?;
+            exit.on = on.clone();
+            exit.keys = keys.as_ref().map(|keys| keys.trim().to_string());
+            if exit.on != On::Time {
+                exit.ms = None;
+            }
+        }
+        Edit::RenameKey { from, to } => {
+            let mut found = false;
+            for exit in workflow.exits.iter_mut() {
+                if exit.on == On::Command {
+                    continue;
+                }
+                if exit
+                    .keys
+                    .as_deref()
+                    .is_some_and(|keys| identical_press(keys, from))
+                {
+                    exit.keys = Some(to.trim().to_string());
+                    found = true;
+                }
+            }
+            if !found {
+                return Err(Refused::new(format!("key-not-found:{from}")));
+            }
+        }
+        Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
+        Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
+        Edit::SetTarget { exit, to } => {
+            let to = circle(workflow, *to, news)?;
+            exit_mut(workflow, exit)?.to = to;
+        }
+        Edit::AddExit {
+            from,
+            on,
+            keys,
+            ms,
+            to,
+            steps,
+            like,
+        } => {
+            let from = circle(workflow, *from, news)?;
+            let to = circle(workflow, *to, news)?;
+            if let Some(ms) = ms {
+                hold_ms_in_range(*ms)?;
+            }
+            let mut extra = Extra::new();
+            if let Some(like) = like {
+                if !workflow.exits.iter().any(|exit| &exit.id == like) {
+                    return Err(Refused::new(format!("exit-not-found:{like}")));
+                }
+                // An exit added like one added like another stands for
+                // that other's entry.
+                let of = workflow
+                    .exits
+                    .iter()
+                    .find(|exit| &exit.id == like)
+                    .and_then(|exit| exit.extra.get(LIKE).cloned())
+                    .unwrap_or_else(|| Value::String(like.clone()));
+                extra.insert(LIKE.to_string(), of);
+            }
+            let id = fresh_id(workflow);
+            workflow.exits.push(Exit {
+                id,
+                from,
+                on: on.clone(),
+                keys: keys.as_ref().map(|keys| keys.trim().to_string()),
+                ms: if *on == On::Time { *ms } else { None },
+                to,
+                steps: steps.clone(),
+                pieces: None,
+                extra,
+            });
+        }
+        Edit::RemoveExit { exit } => {
+            let before = workflow.exits.len();
+            workflow.exits.retain(|other| &other.id != exit);
+            if workflow.exits.len() == before {
+                return Err(Refused::new(format!("exit-not-found:{exit}")));
+            }
+        }
+        Edit::SetHoldMs { ms } => {
+            hold_ms_in_range(*ms)?;
+            workflow.hold_ms = *ms;
+        }
+        Edit::SetExitMs { exit, ms } => {
+            if let Some(ms) = ms {
+                hold_ms_in_range(*ms)?;
+            }
+            let exit = exit_mut(workflow, exit)?;
+            if exit.on != On::Time {
+                return Err(Refused::new(format!("ms-only-for-time:{}", exit.id)));
+            }
+            exit.ms = *ms;
+        }
+        Edit::Several { edits } => {
+            for edit in edits {
+                change(workflow, edit, news)?;
+            }
+        }
+        Edit::Replace { workflow: value } => {
+            let mut replaced = Workflow::from_json(value)
+                .map_err(|reason| Refused::new(format!("unreadable:{reason}")))?;
+            replaced.extra.remove(super::stored::FROM_LISTS);
+            *workflow = replaced;
+        }
+    }
+    Ok(())
+}
+
+/// The hold time `ms` where the page takes it.
+fn hold_ms_in_range(ms: u64) -> Result<(), Refused> {
+    if (HOLD_MS_MIN..=HOLD_MS_MAX).contains(&ms) {
+        Ok(())
+    } else {
+        Err(Refused::new(format!(
+            "hold-time-out-of-range:{HOLD_MS_MIN}-{HOLD_MS_MAX}"
+        )))
+    }
+}
+
+fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
+    workflow
+        .exits
+        .iter_mut()
+        .find(|exit| exit.id == id)
+        .ok_or_else(|| Refused::new(format!("exit-not-found:{id}")))
+}
+
+/// The number of `target` in `workflow`: a circle it has, or a new one.
+fn circle(
+    workflow: &Workflow,
+    target: Target,
+    news: &mut HashMap<u32, u32>,
+) -> Result<u32, Refused> {
+    match target {
+        Target::Circle(nr) => {
+            if workflow.circle_numbers().contains(&nr) || news.values().any(|new| *new == nr) {
+                Ok(nr)
+            } else {
+                Err(Refused::new(format!("circle-not-found:{nr}")))
+            }
+        }
+        Target::New(k) => {
+            if let Some(nr) = news.get(&k) {
+                return Ok(*nr);
+            }
+            let highest = workflow
+                .circle_numbers()
+                .into_iter()
+                .chain(news.values().copied())
+                .max()
+                .unwrap_or(REST);
+            let nr = highest + 1;
+            news.insert(k, nr);
+            Ok(nr)
+        }
+    }
+}
+
+/// An exit id no exit of `workflow` has.
+fn fresh_id(workflow: &Workflow) -> String {
+    (1..)
+        .map(|n| format!("w{n}"))
+        .find(|id| workflow.exits.iter().all(|exit| &exit.id != id))
+        .unwrap_or_default()
+}
+
+/// Takes every exit out of a circle no way from rest reaches; returns
+/// their ids.
+fn prune(workflow: &mut Workflow) -> Vec<String> {
+    let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
+    loop {
+        let more: Vec<u32> = workflow
+            .exits
+            .iter()
+            .filter(|exit| reached.contains(&exit.from) && !reached.contains(&exit.to))
+            .map(|exit| exit.to)
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        reached.extend(more);
+    }
+    let mut gone = Vec::new();
+    workflow.exits.retain(|exit| {
+        let stays = reached.contains(&exit.from);
+        if !stays {
+            gone.push(exit.id.clone());
+        }
+        stays
+    });
+    gone
+}
+
+#[cfg(test)]
+mod tests;
