@@ -531,7 +531,12 @@ pub enum ServerMessage {
     /// The post-processing gave no text. `code` says whether the server
     /// took the job at all; with [`ErrorCode::PostProcessFailed`] it ran,
     /// and `reason` is why it failed, `status` the provider's status where
-    /// the reason is one.
+    /// the reason is one. `answer`: what the model answered where that
+    /// couldn't be used without losing text (`llm_request::read_answer`,
+    /// `reply_check`), for the app's History, which keeps it as it keeps
+    /// such an answer of a provider asked from the app; the server keeps
+    /// nothing of it. A server of an older build sends none, and an app of
+    /// an older build skips it.
     #[serde(rename = "post_process.failed")]
     PostProcessFailed {
         id: OpId,
@@ -540,6 +545,8 @@ pub enum ServerMessage {
         reason: Option<JobFailure>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         status: Option<u16>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        answer: Option<crate::post_process_job::UnusableAnswer>,
     },
     /// The model has read a warm-up's job.
     #[serde(rename = "post_process.warmed")]
@@ -1003,12 +1010,14 @@ mod tests {
                 code: ErrorCode::NotForwarded,
                 reason: None,
                 status: None,
+                answer: None,
             },
             ServerMessage::PostProcessFailed {
                 id: 5,
                 code: ErrorCode::PostProcessFailed,
                 reason: Some(JobFailure::Status),
                 status: Some(503),
+                answer: None,
             },
             ServerMessage::PostProcessWarmed { id: 7, ms: 800 },
             ServerMessage::Pong { id: 77 },
@@ -1307,6 +1316,7 @@ mod tests {
             code: ErrorCode::QueueFull,
             reason: None,
             status: None,
+            answer: None,
         };
         assert_eq!(
             as_value(refused.to_json()),
@@ -1317,6 +1327,7 @@ mod tests {
             code: ErrorCode::PostProcessFailed,
             reason: Some(JobFailure::Status),
             status: Some(503),
+            answer: None,
         };
         assert_eq!(
             as_value(failed.to_json()),
@@ -1324,6 +1335,42 @@ mod tests {
                 "type": "post_process.failed", "id": 5, "code": "post_process_failed",
                 "reason": "status", "status": 503
             }))
+        );
+    }
+
+    #[test]
+    fn a_failure_carries_the_answer_that_could_not_be_used_and_no_log_holds_it() {
+        const CAME: &str = r#"{"parts":["Sehr geehrte Frau Berger"]}"#;
+        let as_value = |json: String| serde_json::from_str::<serde_json::Value>(&json).ok();
+        let failed = ServerMessage::PostProcessFailed {
+            id: 5,
+            code: ErrorCode::PostProcessFailed,
+            reason: Some(JobFailure::ImplausibleReply),
+            status: None,
+            answer: Some(crate::post_process_job::UnusableAnswer::new(CAME)),
+        };
+        assert_eq!(
+            as_value(failed.to_json()),
+            Some(serde_json::json!({
+                "type": "post_process.failed", "id": 5, "code": "post_process_failed",
+                "reason": "implausible_reply", "answer": CAME
+            }))
+        );
+        assert_eq!(ServerMessage::parse(&failed.to_json()), Ok(failed.clone()));
+        // A log line that names the message names the answer's length only.
+        assert!(!format!("{failed:?}").contains("Berger"), "{failed:?}");
+        // A server of an older build sends none.
+        assert_eq!(
+            ServerMessage::parse(
+                r#"{"type":"post_process.failed","id":5,"code":"post_process_failed","reason":"empty_reply"}"#
+            ),
+            Ok(ServerMessage::PostProcessFailed {
+                id: 5,
+                code: ErrorCode::PostProcessFailed,
+                reason: Some(JobFailure::EmptyReply),
+                status: None,
+                answer: None,
+            })
         );
     }
 

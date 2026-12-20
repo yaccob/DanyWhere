@@ -270,17 +270,20 @@ impl SignIns {
                     inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
                     return;
                 };
-                let ended = if event.ok {
-                    TryEnded::SignedIn
-                } else {
-                    TryEnded::Ended
-                };
+                let ended;
                 if inner.finish(id) {
+                    ended = if event.ok {
+                        TryEnded::SignedIn
+                    } else {
+                        TryEnded::Ended
+                    };
                     if came_back {
                         host.bring_to_front();
                     }
                     host.finished(event);
                 } else {
+                    // A newer try began meanwhile: its tab is where it goes on.
+                    ended = TryEnded::Replaced;
                     log::info!("A replaced {provider:?} sign-in ended: {:?}", event.error);
                 }
                 inner.kept.keep(leftover, ended, &old_tabs);

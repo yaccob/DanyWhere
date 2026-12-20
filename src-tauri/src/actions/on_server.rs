@@ -219,6 +219,18 @@ impl AtServer {
         *locked(&self.answer) = error.and_then(danywhere_core::failed_step::answer_shown);
     }
 
+    /// The answer `text` came back and is no text at all (`reply_check`,
+    /// judged after the request): History keeps it as an answer whose
+    /// list didn't fit, with whoever answered, the profile's provider
+    /// where this computer asked it, else the server.
+    pub fn answer_turned_down(&self, text: &str) {
+        if self.provider.reached().is_some() {
+            self.provider.answer_unusable(text);
+        } else {
+            self.server.answer_unusable(text);
+        }
+    }
+
     /// How long the post-processing took, in milliseconds: this computer's
     /// requests to the profile's provider where it sent any, else the job
     /// at the server, to its answer or to now; `None`: nothing went.

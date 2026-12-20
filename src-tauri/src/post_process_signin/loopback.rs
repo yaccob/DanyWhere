@@ -585,14 +585,14 @@ fn answer(
         respond(
             &mut stream,
             "405 Method Not Allowed",
-            &page_html("Method not allowed"),
+            &expected.page_for("Method not allowed"),
             deadline,
         );
         return;
     }
     let verdict = judge(&target, expected.path, &expected.state);
     let (status, page) = match &verdict {
-        Verdict::NotFound => ("404 Not Found", page_html("Not found")),
+        Verdict::NotFound => ("404 Not Found", expected.page_for("Not found")),
         Verdict::BadRequest { .. } => {
             ("400 Bad Request", expected.page_for(&expected.page.failure))
         }
@@ -749,11 +749,6 @@ fn judge(target: &str, path: &str, state: &str) -> Verdict {
             None => Verdict::BadRequest { wrong_state: false },
         },
     }
-}
-
-/// The HTML page for `text`.
-fn page_html(text: &str) -> String {
-    page_html_in(text, "", false)
 }
 
 /// The HTML page for `text` in `language` (a BCP 47 tag; left out when it
@@ -1069,7 +1064,7 @@ mod tests {
 
     #[test]
     fn the_page_escapes_its_text_and_declares_utf8() {
-        let html = page_html("Verbunden <script>&\"'");
+        let html = page_html_in("Verbunden <script>&\"'", "", false);
         assert!(
             html.contains("Verbunden &lt;script&gt;&amp;&quot;&#39;"),
             "{html}"
@@ -1186,6 +1181,28 @@ mod tests {
         assert_eq!(status, 200);
         let code = handle.join().unwrap().expect("a code");
         assert_eq!(code.client_id.as_deref(), Some("app_X1"));
+    }
+
+    #[test]
+    fn the_pages_for_a_missing_path_and_a_wrong_method_carry_the_apps_language() {
+        let pending = start(CallbackHost::Localhost, "/callback").in_language("de", false);
+        let port = port_of(pending.redirect_uri());
+        let (_cancel, handle) = wait_in_thread(pending, Duration::from_secs(10));
+
+        let (status, body) = browser_get(v4(port), "/elsewhere").unwrap();
+        assert_eq!(status, 404);
+        assert!(body.contains("<html lang=\"de\">"), "{body}");
+
+        let mut stream = TcpStream::connect(v4(port)).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        write!(stream, "POST /callback HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        assert!(answer.contains("405"), "{answer}");
+        assert!(answer.contains("<html lang=\"de\">"), "{answer}");
+        assert!(!handle.is_finished());
     }
 
     #[test]

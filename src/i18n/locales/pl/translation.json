@@ -2097,7 +2097,8 @@
         "line": "Nieudane: {{step}}",
         "after": "po {{seconds}} s",
         "heading": "Nieudane przetwarzanie końcowe",
-        "answer": "Odpowiedź: „{{answer}}”",
+        "cameBack": "Co wróciło",
+        "notInserted": "DanyWhere nie wstawił tej odpowiedzi.",
         "nothingSent": "Nic nie zostało wysłane.",
         "maybeSent": "Nie przyszła żadna odpowiedź, więc mogło dotrzeć.",
         "job": "Wysłano do serwera jako zadanie: serwer tworzy żądanie z tych wartości."
@@ -2233,6 +2234,7 @@
           "earlierDictations": "Wcześniejsze dyktowania",
           "pieces": "Kawałki",
           "rule": "Reguła",
+          "ruleOf": "Reguła: {{section}}",
           "characters_zero": "{{count}} znaków",
           "characters_one": "{{count}} znak",
           "characters_two": "{{count}} znaki",

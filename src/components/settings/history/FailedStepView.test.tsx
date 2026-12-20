@@ -143,12 +143,41 @@ describe("a failed post-processing in History", () => {
     expect(text).toContain(
       "Failed post-processing · 09:12 AM · OpenAI · gpt-5.4-mini · after 0.4 s",
     );
-    expect(text).toContain(
-      "The answer: “The server had an error while processing your request.”",
+    // The answer is folded, with the sentence that it wasn't inserted.
+    expect(text).not.toContain("The server had an error");
+    expect(text).toContain("DanyWhere didn't insert this answer.");
+    const cameBack = screen.getByRole("button", { name: /^What came back/ });
+    expect(cameBack.getAttribute("aria-expanded")).toBe("false");
+    await press(cameBack);
+    expect(cameBack.getAttribute("aria-expanded")).toBe("true");
+    expect(visibleText(section)).toContain(
+      "The server had an error while processing your request.",
     );
     expect(text).toContain("Your instructions");
     expect(text).toContain("Dictation");
     expect(text).not.toContain("Nothing was sent.");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("an answer that would have lost text shows folded, and wasn't inserted", async () => {
+    const came = '{"parts":["So the numbers","for March"]}';
+    sentLine(
+      failedStep({
+        failure:
+          '{"reason":"implausible-reply","providerId":"openai","provider":"OpenAI","model":"gpt-5.4-mini"}',
+        answer: came,
+      }),
+    );
+    await open();
+    const section = screen.getByRole("region", {
+      name: "Last failed post-processing",
+    });
+    expect(visibleText(section)).not.toContain("So the numbers");
+    expect(visibleText(section)).toContain(
+      "DanyWhere didn't insert this answer.",
+    );
+    await press(screen.getByRole("button", { name: /^What came back/ }));
+    expect(visibleText(section)).toContain(came);
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
