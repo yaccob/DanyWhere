@@ -50,14 +50,15 @@ const LONGEST: usize = 8;
 /// At most this many sequences per case in the test that always runs: for
 /// the keys every case of the file is about (the factory's, variant b's,
 /// the user's and those of `workflow_tests.rs`), and for the others.
-const ALWAYS: [usize; 2] = [20_000, 800];
+pub(super) const ALWAYS: [usize; 2] = [20_000, 800];
 /// At most this many in the test run on purpose.
 const ON_PURPOSE: [usize; 2] = [600_000, 20_000];
 /// The factory's lines go into the file up to this length.
 const WHOLE_LENGTH: usize = 3;
 
-const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
-const LIBRARIES: [KeyboardImplementation; 2] = [
+pub(super) const SYSTEMS: [KeyPlatform; 3] =
+    [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+pub(super) const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
     KeyboardImplementation::Tauri,
 ];
@@ -87,7 +88,7 @@ fn known_sets() -> Vec<u8> {
 }
 
 /// The names of the set `mask`.
-fn known_name(mask: u8) -> String {
+pub(super) fn known_name(mask: u8) -> String {
     KNOWN
         .iter()
         .enumerate()
@@ -109,7 +110,7 @@ pub(super) struct Case {
     pub main: bool,
 }
 
-fn system_name(platform: KeyPlatform) -> &'static str {
+pub(super) fn system_name(platform: KeyPlatform) -> &'static str {
     match platform {
         KeyPlatform::Macos => "macos",
         KeyPlatform::Windows => "windows",
@@ -117,7 +118,7 @@ fn system_name(platform: KeyPlatform) -> &'static str {
     }
 }
 
-fn library_name(library: KeyboardImplementation) -> &'static str {
+pub(super) fn library_name(library: KeyboardImplementation) -> &'static str {
     match library {
         KeyboardImplementation::HandyKeys => "handy-keys",
         KeyboardImplementation::Tauri => "tauri",
@@ -125,7 +126,7 @@ fn library_name(library: KeyboardImplementation) -> &'static str {
     }
 }
 
-fn facts(platform: KeyPlatform) -> SystemFacts {
+pub(super) fn facts(platform: KeyPlatform) -> SystemFacts {
     SystemFacts {
         platform: Some(platform),
         ..SystemFacts::default()
@@ -487,32 +488,47 @@ pub(super) fn line(keys: &[Key], did: &[Did]) -> String {
 }
 
 /// What a case came to.
-struct Proved {
-    length: usize,
-    sequences: usize,
-    sum: String,
+pub(super) struct Proved {
+    pub(super) length: usize,
+    pub(super) sequences: usize,
+    pub(super) sum: String,
     /// The lines, where the case keeps them whole.
-    lines: Vec<String>,
+    pub(super) lines: Vec<String>,
     /// The sequences whose two sides differ unexplained, the first few.
-    differ: Vec<String>,
-    differing: usize,
+    pub(super) differ: Vec<String>,
+    pub(super) differing: usize,
     /// How many differ as each set of [`KNOWN`] says, by its mask.
-    known: std::collections::BTreeMap<u8, usize>,
+    pub(super) known: std::collections::BTreeMap<u8, usize>,
     /// The sequences whose last key the run of the workflow inside today's
     /// coordinator (`transcription_coordinator::follow`) decided otherwise,
     /// the first few, and how many.
-    follow_differ: Vec<String>,
-    follow_differing: usize,
+    pub(super) follow_differ: Vec<String>,
+    pub(super) follow_differing: usize,
 }
 
 /// Every sequence of `case` up to the length with at most `most` of them,
 /// through today's coordinator and through the workflow, each side going
 /// on from the sequence it begins with.
 fn prove(case: &Case, most: usize) -> Proved {
+    let values = std::slice::from_ref(&case.values);
+    prove_with(
+        case,
+        most,
+        workflows_of(values, case.platform, case.library),
+    )
+}
+
+/// [`prove`] with the workflow's side running `workflows` (one, the
+/// case's), not the one its lists make: the stored one of settings the
+/// workflow moved into (`workflow_moved_tests.rs`).
+pub(super) fn prove_with(
+    case: &Case,
+    most: usize,
+    workflows: Vec<crate::workflow::Made>,
+) -> Proved {
     let combos = combinations(&case.values, case.platform);
     let length = length_within(&combos, most);
     let values = std::slice::from_ref(&case.values);
-    let workflows = workflows_of(values, case.platform, case.library);
     let mut proved = Proved {
         length,
         sequences: 0,
@@ -617,7 +633,7 @@ fn walk<'w>(
     });
 }
 
-fn file_path(name: &str) -> PathBuf {
+pub(super) fn file_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src/workflow/tests")
         .join(name)

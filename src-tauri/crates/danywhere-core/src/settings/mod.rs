@@ -500,6 +500,13 @@ pub struct AppSettings {
     /// provider's API key (`post_process_api_keys["openrouter"]`).
     #[serde(default)]
     pub openrouter_connection: Option<crate::post_process_stored::OpenRouterConnection>,
+    /// DanyWhere: the workflow of the keys in use, the flat copy of the
+    /// layer's (`ProfileValues::workflow`, `workflow::stored`): its file
+    /// form, kept as read. Never shown to the window, which knows it only
+    /// through `get_workflow_view`.
+    #[serde(default)]
+    #[specta(skip)]
+    pub workflow: Option<serde_json::Value>,
 }
 
 impl Default for AppSettings {
@@ -555,6 +562,33 @@ pub trait SettingsFile {
     fn window_marks(&self) -> Option<&secrets::WindowMarks> {
         None
     }
+    /// The workflows kept beside the settings (`workflows.json`,
+    /// `workflow::stored::Kept`), as JSON; `None` where none are kept or
+    /// the file doesn't read.
+    fn kept_workflows(&self) -> Option<serde_json::Value> {
+        None
+    }
+    /// Keeps the workflows beside the settings, written for the user only;
+    /// only [`load`] and [`update`] call it, under the lock, after the
+    /// settings they belong to were written.
+    fn keep_workflows(&self, _value: serde_json::Value) {}
+    /// A mark of what [`read`](Self::read) and
+    /// [`kept_workflows`](Self::kept_workflows) give now, which every
+    /// write of either changes: the generation of the settings and that of
+    /// the workflows kept beside them. `None` where the file keeps none:
+    /// then every [`load`] brings the workflows in line with the lists.
+    fn generation(&self) -> Option<Generation> {
+        None
+    }
+    /// The [`generation`](Self::generation) the last [`load`] found the
+    /// settings settled at: completed, migrated and every workflow in line
+    /// with its lists, so that a [`load`] at the same generation reads
+    /// neither the kept workflows nor settles them again.
+    fn settled_at(&self) -> Option<Generation> {
+        None
+    }
+    /// Notes `generation` as settled; only [`load`] calls it.
+    fn note_settled(&self, _generation: Generation) {}
     /// A change [`update`] stored, told once it let go of its lock, so
     /// whoever hears it may read and change the settings (the app looks at
     /// the tray's and the footer's line again: where a dictation's words go
@@ -563,12 +597,40 @@ pub trait SettingsFile {
     fn changed(&self) {}
 }
 
+/// A [`SettingsFile`]'s generation: that of its settings and that of the
+/// workflows it keeps beside them.
+pub type Generation = (u64, u64);
+
 /// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
 /// where its value comes from: the defaults or the profile in use
 /// (`profile_layers`).
+///
+/// DanyWhere: then every layer's workflow is brought in line with its
+/// lists, which the change may have changed (`workflow::stored::settle`),
+/// and kept beside the settings.
 fn store(file: &dyn SettingsFile, mut settings: AppSettings) {
     let _ = crate::profile_layers::route_flat(&mut settings);
+    let kept = kept_workflows(file);
+    let settled = crate::workflow::stored::settle(&mut settings, system_platform(), kept.as_ref());
     file.write(stored_value(&settings));
+    keep_workflows(file, kept.as_ref(), &settled.kept);
+}
+
+/// The workflows `file` keeps beside the settings.
+fn kept_workflows(file: &dyn SettingsFile) -> Option<crate::workflow::stored::Kept> {
+    file.kept_workflows()
+        .and_then(|value| crate::workflow::stored::Kept::read(&value))
+}
+
+/// Keeps `now` beside the settings where it isn't what `before` was.
+fn keep_workflows(
+    file: &dyn SettingsFile,
+    before: Option<&crate::workflow::stored::Kept>,
+    now: &crate::workflow::stored::Kept,
+) {
+    if before != Some(now) {
+        file.keep_workflows(now.to_json());
+    }
 }
 
 /// `settings` as the file keeps them. DanyWhere: with the switches of
@@ -708,7 +770,7 @@ pub fn get_stored_binding(settings: &AppSettings, id: &str) -> Result<ShortcutBi
 /// Fakes of this module's ports, for tests here and elsewhere.
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
-    use super::SettingsFile;
+    use super::{Generation, SettingsFile};
     use std::sync::Mutex;
 
     /// Settings kept in memory: a [`SettingsFile`] for tests of what reads
@@ -718,6 +780,14 @@ pub mod testing {
         stored: Mutex<Option<serde_json::Value>>,
         writes: Mutex<usize>,
         at_next_read: Mutex<Option<OtherChange>>,
+        /// The workflows kept beside the settings (`workflows.json`).
+        kept_workflows: Mutex<Option<serde_json::Value>>,
+        /// How often the kept workflows were read.
+        kept_reads: Mutex<usize>,
+        /// The generation of the settings and of the kept workflows.
+        generation: Mutex<Generation>,
+        /// The generation a load found settled.
+        settled_at: Mutex<Option<Generation>>,
     }
 
     /// A change another thread stores, as JSON.
@@ -738,6 +808,22 @@ pub mod testing {
 
         pub fn writes(&self) -> usize {
             *self.writes.lock().unwrap()
+        }
+
+        /// The workflows kept beside the settings, as written last.
+        pub fn kept(&self) -> Option<serde_json::Value> {
+            self.kept_workflows.lock().unwrap().clone()
+        }
+
+        /// Puts `kept` beside the settings, as an earlier run left it.
+        pub fn with_kept(self, kept: serde_json::Value) -> Self {
+            *self.kept_workflows.lock().unwrap() = Some(kept);
+            self
+        }
+
+        /// How often the kept workflows were read.
+        pub fn kept_reads(&self) -> usize {
+            *self.kept_reads.lock().unwrap()
         }
 
         /// `change`, stored by another thread at the moment of the next
@@ -768,6 +854,7 @@ pub mod testing {
             let read = stored.clone();
             if let Some(value) = stored.as_mut() {
                 other(value);
+                self.generation.lock().unwrap().0 += 1;
             }
             if change_lock_held() {
                 stored.clone()
@@ -779,6 +866,29 @@ pub mod testing {
         fn write(&self, value: serde_json::Value) {
             *self.stored.lock().unwrap() = Some(value);
             *self.writes.lock().unwrap() += 1;
+            self.generation.lock().unwrap().0 += 1;
+        }
+
+        fn kept_workflows(&self) -> Option<serde_json::Value> {
+            *self.kept_reads.lock().unwrap() += 1;
+            self.kept()
+        }
+
+        fn keep_workflows(&self, value: serde_json::Value) {
+            *self.kept_workflows.lock().unwrap() = Some(value);
+            self.generation.lock().unwrap().1 += 1;
+        }
+
+        fn generation(&self) -> Option<Generation> {
+            Some(*self.generation.lock().unwrap())
+        }
+
+        fn settled_at(&self) -> Option<Generation> {
+            *self.settled_at.lock().unwrap()
+        }
+
+        fn note_settled(&self, generation: Generation) {
+            *self.settled_at.lock().unwrap() = Some(generation);
         }
     }
 }

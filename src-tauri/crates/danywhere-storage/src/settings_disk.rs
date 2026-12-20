@@ -252,6 +252,12 @@ impl SettingsDisk {
         &self.shared.path
     }
 
+    /// The number of changes so far: the same number, the same content
+    /// (the core's `SettingsFile::generation`).
+    pub fn generation(&self) -> u64 {
+        lock(&self.shared.state).changed
+    }
+
     /// The backups of the file, newest first.
     pub fn backups(&self) -> Vec<PathBuf> {
         backups_of(&self.shared.path)

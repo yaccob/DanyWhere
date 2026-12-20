@@ -81,6 +81,11 @@ impl Profile {
     }
 }
 
+/// The serde name of [`ProfileValues::workflow`]: inherited as a whole, a
+/// profile that follows the defaults' holds none (`workflow::stored`), and
+/// `profile_layers` neither copies, routes nor compares it.
+pub const WORKFLOW_FIELD: &str = "workflow";
+
 /// Everything that is per profile. Mirrors fields of [`AppSettings`] with the
 /// same names and types; the context settings mirror `dictation_context`.
 /// New fields go at the end; `setting_classes` checks that every setting is
@@ -183,6 +188,16 @@ pub struct ProfileValues {
     pub live_preview_beside_model: bool,
     /// `dictation_context.scope`
     pub context_scope: crate::dictation_context::ContextScope,
+    /// The workflow of the keys (`workflow::stored`), one value: a profile
+    /// follows the defaults' and then holds none (`None`,
+    /// `workflow::stored::of_layer`), or holds its own (the user's 518 a,
+    /// `own` names it). Its file
+    /// form as read, so that what this version doesn't know stays; moved
+    /// in from the four lists of shortcuts and kept in step with them. Not
+    /// in the window's types: the window never sees it
+    /// (`workflow::stored::for_window`).
+    #[specta(skip)]
+    pub workflow: Option<serde_json::Value>,
 }
 
 impl Default for ProfileValues {
@@ -251,6 +266,7 @@ impl ProfileValues {
             word_list_llm_check: settings.word_list_llm_check,
             live_preview_beside_model: settings.live_preview_beside_model,
             context_scope: settings.dictation_context.scope,
+            workflow: settings.workflow.clone(),
         }
     }
 
@@ -313,6 +329,7 @@ impl ProfileValues {
         settings.instruction_keys = self.instruction_keys.clone();
         settings.live_preview_beside_model = self.live_preview_beside_model;
         settings.dictation_context.scope = self.context_scope;
+        settings.workflow = self.workflow.clone();
     }
 }
 
@@ -603,6 +620,8 @@ pub fn switch_to(
     }
     crate::profile_layers::route_flat(settings);
     let target = values_of(settings, id).unwrap_or_else(|| default_values(settings));
+    // The flat copy is the workflow that applies (`workflow::stored`).
+    let target = crate::workflow::stored::followed(settings, target);
     settings.active_profile_id = id.to_string();
     let changes = SwitchChanges {
         model_changed: target.selected_model != settings.selected_model,
@@ -1102,6 +1121,7 @@ mod tests {
             }],
             live_preview_beside_model: true,
             context_scope: crate::dictation_context::ContextScope::App,
+            workflow: Some(serde_json::json!({ "format": 1, "hold_ms": 777 })),
         }
     }
 
@@ -1112,6 +1132,8 @@ mod tests {
         ensure_profiles(&mut s);
         let mut work = Profile::new("work", "Work", other_values());
         couple_equal(&mut work, &default_values(&s));
+        // Whose a workflow is, `own` says alone (`workflow::stored`).
+        work.own.insert(crate::workflow::stored::FIELD.to_string());
         s.profiles.push(work);
         s
     }

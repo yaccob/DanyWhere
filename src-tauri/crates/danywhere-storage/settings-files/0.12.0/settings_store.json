@@ -401,7 +401,2829 @@
             "Exampleton"
           ]
         }
-      ]
+      ],
+      "workflow": {
+        "defaults": {
+          "earlier_dictations": false,
+          "pieces": {
+            "context": {
+              "after": "kept",
+              "along": true
+            },
+            "text": {
+              "after": "disabled",
+              "along": true
+            }
+          }
+        },
+        "exits": [
+          {
+            "from": 0,
+            "id": "x1",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "from": 0,
+            "id": "x2",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "from": 0,
+            "id": "x3",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "from": 0,
+            "id": "x4",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 2
+          },
+          {
+            "from": 0,
+            "id": "x5",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 3
+          },
+          {
+            "from": 1,
+            "id": "x6",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 1,
+            "id": "x7",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 1,
+            "id": "x8",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 1,
+            "id": "x9",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 1
+          },
+          {
+            "from": 1,
+            "id": "x10",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 1
+          },
+          {
+            "from": 1,
+            "id": "x11",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 1
+          },
+          {
+            "from": 1,
+            "id": "x12",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 4
+          },
+          {
+            "from": 2,
+            "id": "x13",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x14",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x15",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x16",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 2
+          },
+          {
+            "from": 2,
+            "id": "x17",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 2
+          },
+          {
+            "from": 2,
+            "id": "x18",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 5
+          },
+          {
+            "from": 2,
+            "id": "x19",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "steps": [
+              {
+                "do": "discard_recording"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x20",
+            "keys": "ctrl+alt+shift+w",
+            "on": "time",
+            "steps": [],
+            "to": 6
+          },
+          {
+            "from": 3,
+            "id": "x21",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x22",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x23",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x24",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 3
+          },
+          {
+            "from": 3,
+            "id": "x25",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 3
+          },
+          {
+            "from": 3,
+            "id": "x26",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 7
+          },
+          {
+            "from": 3,
+            "id": "x27",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "steps": [
+              {
+                "do": "discard_recording"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x28",
+            "keys": "ctrl+alt+shift+x",
+            "on": "time",
+            "steps": [],
+            "to": 8
+          },
+          {
+            "from": 4,
+            "id": "x29",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 4,
+            "id": "x30",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 4,
+            "id": "x31",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 4,
+            "id": "x32",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 4,
+            "id": "x33",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 4,
+            "id": "x34",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 4,
+            "id": "x35",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "steps": [],
+            "to": 9
+          },
+          {
+            "from": 4,
+            "id": "x36",
+            "keys": "ctrl+alt+shift+y",
+            "on": "time",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 5,
+            "id": "x37",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 5,
+            "id": "x38",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 5,
+            "id": "x39",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 5,
+            "id": "x40",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 5
+          },
+          {
+            "from": 5,
+            "id": "x41",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 5
+          },
+          {
+            "from": 5,
+            "id": "x42",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 5,
+            "id": "x43",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "steps": [],
+            "to": 11
+          },
+          {
+            "from": 5,
+            "id": "x44",
+            "keys": "ctrl+alt+shift+w",
+            "on": "time",
+            "steps": [],
+            "to": 12
+          },
+          {
+            "from": 6,
+            "id": "x45",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x46",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x47",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x48",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 6
+          },
+          {
+            "from": 6,
+            "id": "x49",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 6
+          },
+          {
+            "from": 6,
+            "id": "x50",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 12
+          },
+          {
+            "from": 6,
+            "id": "x51",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x52",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x53",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x54",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x55",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 7
+          },
+          {
+            "from": 7,
+            "id": "x56",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 7
+          },
+          {
+            "from": 7,
+            "id": "x57",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 7,
+            "id": "x58",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "steps": [],
+            "to": 13
+          },
+          {
+            "from": 7,
+            "id": "x59",
+            "keys": "ctrl+alt+shift+x",
+            "on": "time",
+            "steps": [],
+            "to": 14
+          },
+          {
+            "from": 8,
+            "id": "x60",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x61",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x62",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x63",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 8
+          },
+          {
+            "from": 8,
+            "id": "x64",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 8
+          },
+          {
+            "from": 8,
+            "id": "x65",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 14
+          },
+          {
+            "from": 8,
+            "id": "x66",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 9,
+            "id": "x67",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 9,
+            "id": "x68",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 9,
+            "id": "x69",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 9,
+            "id": "x70",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 9
+          },
+          {
+            "from": 9,
+            "id": "x71",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 9
+          },
+          {
+            "from": 9,
+            "id": "x72",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 9
+          },
+          {
+            "from": 9,
+            "id": "x73",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [],
+            "to": 9
+          },
+          {
+            "from": 10,
+            "id": "x74",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 10,
+            "id": "x75",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 10,
+            "id": "x76",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 10,
+            "id": "x77",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 10,
+            "id": "x78",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 10,
+            "id": "x79",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 10,
+            "id": "x80",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 11,
+            "id": "x81",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 11,
+            "id": "x82",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 11,
+            "id": "x83",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 11,
+            "id": "x84",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 11
+          },
+          {
+            "from": 11,
+            "id": "x85",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 11
+          },
+          {
+            "from": 11,
+            "id": "x86",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [],
+            "to": 11
+          },
+          {
+            "from": 11,
+            "id": "x87",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "steps": [
+              {
+                "do": "discard_recording"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 11,
+            "id": "x88",
+            "keys": "ctrl+alt+shift+w",
+            "on": "time",
+            "steps": [],
+            "to": 15
+          },
+          {
+            "from": 12,
+            "id": "x89",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 12,
+            "id": "x90",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 12,
+            "id": "x91",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 12,
+            "id": "x92",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 12
+          },
+          {
+            "from": 12,
+            "id": "x93",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 12
+          },
+          {
+            "from": 12,
+            "id": "x94",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 12,
+            "id": "x95",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "steps": [],
+            "to": 15
+          },
+          {
+            "from": 12,
+            "id": "x96",
+            "keys": "ctrl+alt+shift+y",
+            "on": "time",
+            "steps": [],
+            "to": 16
+          },
+          {
+            "from": 13,
+            "id": "x97",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 13,
+            "id": "x98",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 13,
+            "id": "x99",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 13,
+            "id": "x100",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 13
+          },
+          {
+            "from": 13,
+            "id": "x101",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 13
+          },
+          {
+            "from": 13,
+            "id": "x102",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [],
+            "to": 13
+          },
+          {
+            "from": 13,
+            "id": "x103",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "steps": [
+              {
+                "do": "discard_recording"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 13,
+            "id": "x104",
+            "keys": "ctrl+alt+shift+x",
+            "on": "time",
+            "steps": [],
+            "to": 17
+          },
+          {
+            "from": 14,
+            "id": "x105",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 14,
+            "id": "x106",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 14,
+            "id": "x107",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 14,
+            "id": "x108",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 14
+          },
+          {
+            "from": 14,
+            "id": "x109",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 14
+          },
+          {
+            "from": 14,
+            "id": "x110",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "steps": [],
+            "to": 4
+          },
+          {
+            "from": 14,
+            "id": "x111",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "steps": [],
+            "to": 17
+          },
+          {
+            "from": 14,
+            "id": "x112",
+            "keys": "ctrl+alt+shift+y",
+            "on": "time",
+            "steps": [],
+            "to": 18
+          },
+          {
+            "from": 15,
+            "id": "x113",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 15,
+            "id": "x114",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 15,
+            "id": "x115",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 15,
+            "id": "x116",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 15
+          },
+          {
+            "from": 15,
+            "id": "x117",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 15
+          },
+          {
+            "from": 15,
+            "id": "x118",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [],
+            "to": 15
+          },
+          {
+            "from": 15,
+            "id": "x119",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 16,
+            "id": "x120",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 16,
+            "id": "x121",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 16,
+            "id": "x122",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 16,
+            "id": "x123",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 16
+          },
+          {
+            "from": 16,
+            "id": "x124",
+            "keys": "ctrl+alt+shift+x",
+            "on": "press",
+            "steps": [],
+            "to": 16
+          },
+          {
+            "from": 16,
+            "id": "x125",
+            "keys": "ctrl+alt+shift+w",
+            "on": "release",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 16,
+            "id": "x126",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 17,
+            "id": "x127",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 17,
+            "id": "x128",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 17,
+            "id": "x129",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 17,
+            "id": "x130",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 17
+          },
+          {
+            "from": 17,
+            "id": "x131",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 17
+          },
+          {
+            "from": 17,
+            "id": "x132",
+            "keys": "ctrl+alt+shift+y",
+            "on": "press",
+            "steps": [],
+            "to": 17
+          },
+          {
+            "from": 17,
+            "id": "x133",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 18,
+            "id": "x134",
+            "keys": "toggle",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 18,
+            "id": "x135",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 18,
+            "id": "x136",
+            "keys": "ctrl+alt+shift+t",
+            "on": "press",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 18,
+            "id": "x137",
+            "keys": "ctrl+alt+shift+u",
+            "on": "press",
+            "steps": [],
+            "to": 18
+          },
+          {
+            "from": 18,
+            "id": "x138",
+            "keys": "ctrl+alt+shift+w",
+            "on": "press",
+            "steps": [],
+            "to": 18
+          },
+          {
+            "from": 18,
+            "id": "x139",
+            "keys": "ctrl+alt+shift+x",
+            "on": "release",
+            "steps": [],
+            "to": 10
+          },
+          {
+            "from": 18,
+            "id": "x140",
+            "keys": "ctrl+alt+shift+y",
+            "on": "release",
+            "pieces": {
+              "context": {
+                "along": false
+              }
+            },
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction",
+                "earlier_dictations": true,
+                "prompt_id": "prompt_1795300000201"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              },
+              {
+                "do": "type_text",
+                "text": " example1"
+              }
+            ],
+            "to": 0
+          }
+        ],
+        "format": 1,
+        "from_lists": {
+          "lossless": true,
+          "sha256": "f3b273d88dfc2db80cf186deaf7983871c3fe4cc55e302dfc13ae7c155786776"
+        },
+        "hold_ms": 450
+      }
     },
     "dictation_context": {
       "age_limit_minutes": 9,
@@ -749,7 +3571,8 @@
           "translate_to_english",
           "typing_tool",
           "vad_enabled",
-          "word_list_llm_check"
+          "word_list_llm_check",
+          "workflow"
         ],
         "own_entries": {
           "word_lists": {
@@ -1062,7 +3885,643 @@
                 "Testoria"
               ]
             }
-          ]
+          ],
+          "workflow": {
+            "defaults": {
+              "earlier_dictations": false,
+              "pieces": {
+                "context": {
+                  "after": "kept",
+                  "along": true
+                },
+                "text": {
+                  "after": "disabled",
+                  "along": true
+                }
+              }
+            },
+            "exits": [
+              {
+                "from": 0,
+                "id": "x1",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x2",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x3",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x4",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 2
+              },
+              {
+                "from": 0,
+                "id": "x5",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 3
+              },
+              {
+                "from": 1,
+                "id": "x6",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x7",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x8",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x9",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 1,
+                "id": "x10",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 1,
+                "id": "x11",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 2,
+                "id": "x12",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x13",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x14",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x15",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 2
+              },
+              {
+                "from": 2,
+                "id": "x16",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 2
+              },
+              {
+                "from": 2,
+                "id": "x17",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x18",
+                "keys": "ctrl+alt+shift+w",
+                "on": "time",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 3,
+                "id": "x19",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x20",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x21",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x22",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 3
+              },
+              {
+                "from": 3,
+                "id": "x23",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 3
+              },
+              {
+                "from": 3,
+                "id": "x24",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x25",
+                "keys": "ctrl+alt+shift+x",
+                "on": "time",
+                "steps": [],
+                "to": 5
+              },
+              {
+                "from": 4,
+                "id": "x26",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x27",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x28",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x29",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 4,
+                "id": "x30",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 4,
+                "id": "x31",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x32",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x33",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x34",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x35",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 5
+              },
+              {
+                "from": 5,
+                "id": "x36",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 5
+              },
+              {
+                "from": 5,
+                "id": "x37",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              }
+            ],
+            "format": 1,
+            "from_lists": {
+              "lossless": true,
+              "sha256": "b63f2675b98b03b3a371b70de4b2a55f731101a15682225ffcc0f3838852d863"
+            },
+            "hold_ms": 450
+          }
         }
       },
       {
@@ -1089,7 +4548,8 @@
           "selected_model",
           "selected_output_device",
           "sound_theme",
-          "vad_enabled"
+          "vad_enabled",
+          "workflow"
         ],
         "own_entries": {},
         "values": {
@@ -1387,7 +4847,2829 @@
                 "Exampleton"
               ]
             }
-          ]
+          ],
+          "workflow": {
+            "defaults": {
+              "earlier_dictations": false,
+              "pieces": {
+                "context": {
+                  "after": "kept",
+                  "along": true
+                },
+                "text": {
+                  "after": "disabled",
+                  "along": true
+                }
+              }
+            },
+            "exits": [
+              {
+                "from": 0,
+                "id": "x1",
+                "keys": "toggle",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x2",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x3",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 1
+              },
+              {
+                "from": 0,
+                "id": "x4",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 2
+              },
+              {
+                "from": 0,
+                "id": "x5",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "start_recording"
+                  }
+                ],
+                "to": 3
+              },
+              {
+                "from": 1,
+                "id": "x6",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x7",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x8",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 1,
+                "id": "x9",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 1,
+                "id": "x10",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 1,
+                "id": "x11",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 1
+              },
+              {
+                "from": 1,
+                "id": "x12",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "start_instruction"
+                  }
+                ],
+                "to": 4
+              },
+              {
+                "from": 2,
+                "id": "x13",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x14",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x15",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x16",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 2
+              },
+              {
+                "from": 2,
+                "id": "x17",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 2
+              },
+              {
+                "from": 2,
+                "id": "x18",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "start_instruction"
+                  }
+                ],
+                "to": 5
+              },
+              {
+                "from": 2,
+                "id": "x19",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 2,
+                "id": "x20",
+                "keys": "ctrl+alt+shift+w",
+                "on": "time",
+                "steps": [],
+                "to": 6
+              },
+              {
+                "from": 3,
+                "id": "x21",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x22",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x23",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x24",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 3
+              },
+              {
+                "from": 3,
+                "id": "x25",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 3
+              },
+              {
+                "from": 3,
+                "id": "x26",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "start_instruction"
+                  }
+                ],
+                "to": 7
+              },
+              {
+                "from": 3,
+                "id": "x27",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 3,
+                "id": "x28",
+                "keys": "ctrl+alt+shift+x",
+                "on": "time",
+                "steps": [],
+                "to": 8
+              },
+              {
+                "from": 4,
+                "id": "x29",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x30",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x31",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 4,
+                "id": "x32",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 4,
+                "id": "x33",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 4,
+                "id": "x34",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 4,
+                "id": "x35",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "steps": [],
+                "to": 9
+              },
+              {
+                "from": 4,
+                "id": "x36",
+                "keys": "ctrl+alt+shift+y",
+                "on": "time",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 5,
+                "id": "x37",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x38",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x39",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 5,
+                "id": "x40",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 5
+              },
+              {
+                "from": 5,
+                "id": "x41",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 5
+              },
+              {
+                "from": 5,
+                "id": "x42",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 5,
+                "id": "x43",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "steps": [],
+                "to": 11
+              },
+              {
+                "from": 5,
+                "id": "x44",
+                "keys": "ctrl+alt+shift+w",
+                "on": "time",
+                "steps": [],
+                "to": 12
+              },
+              {
+                "from": 6,
+                "id": "x45",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 6,
+                "id": "x46",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 6,
+                "id": "x47",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 6,
+                "id": "x48",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 6
+              },
+              {
+                "from": 6,
+                "id": "x49",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 6
+              },
+              {
+                "from": 6,
+                "id": "x50",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "start_instruction"
+                  }
+                ],
+                "to": 12
+              },
+              {
+                "from": 6,
+                "id": "x51",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 7,
+                "id": "x52",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 7,
+                "id": "x53",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 7,
+                "id": "x54",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 7,
+                "id": "x55",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 7
+              },
+              {
+                "from": 7,
+                "id": "x56",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 7
+              },
+              {
+                "from": 7,
+                "id": "x57",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 7,
+                "id": "x58",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "steps": [],
+                "to": 13
+              },
+              {
+                "from": 7,
+                "id": "x59",
+                "keys": "ctrl+alt+shift+x",
+                "on": "time",
+                "steps": [],
+                "to": 14
+              },
+              {
+                "from": 8,
+                "id": "x60",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 8,
+                "id": "x61",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 8,
+                "id": "x62",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 8,
+                "id": "x63",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 8
+              },
+              {
+                "from": 8,
+                "id": "x64",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 8
+              },
+              {
+                "from": 8,
+                "id": "x65",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "start_instruction"
+                  }
+                ],
+                "to": 14
+              },
+              {
+                "from": 8,
+                "id": "x66",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 9,
+                "id": "x67",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 9,
+                "id": "x68",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 9,
+                "id": "x69",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 9,
+                "id": "x70",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 9
+              },
+              {
+                "from": 9,
+                "id": "x71",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 9
+              },
+              {
+                "from": 9,
+                "id": "x72",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 9
+              },
+              {
+                "from": 9,
+                "id": "x73",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [],
+                "to": 9
+              },
+              {
+                "from": 10,
+                "id": "x74",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 10,
+                "id": "x75",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 10,
+                "id": "x76",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 10,
+                "id": "x77",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 10,
+                "id": "x78",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 10,
+                "id": "x79",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 10,
+                "id": "x80",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 11,
+                "id": "x81",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 11,
+                "id": "x82",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 11,
+                "id": "x83",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 11,
+                "id": "x84",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 11
+              },
+              {
+                "from": 11,
+                "id": "x85",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 11
+              },
+              {
+                "from": 11,
+                "id": "x86",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [],
+                "to": 11
+              },
+              {
+                "from": 11,
+                "id": "x87",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 11,
+                "id": "x88",
+                "keys": "ctrl+alt+shift+w",
+                "on": "time",
+                "steps": [],
+                "to": 15
+              },
+              {
+                "from": 12,
+                "id": "x89",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 12,
+                "id": "x90",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 12,
+                "id": "x91",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 12,
+                "id": "x92",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 12
+              },
+              {
+                "from": 12,
+                "id": "x93",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 12
+              },
+              {
+                "from": 12,
+                "id": "x94",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 12,
+                "id": "x95",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "steps": [],
+                "to": 15
+              },
+              {
+                "from": 12,
+                "id": "x96",
+                "keys": "ctrl+alt+shift+y",
+                "on": "time",
+                "steps": [],
+                "to": 16
+              },
+              {
+                "from": 13,
+                "id": "x97",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 13,
+                "id": "x98",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 13,
+                "id": "x99",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 13,
+                "id": "x100",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 13
+              },
+              {
+                "from": 13,
+                "id": "x101",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 13
+              },
+              {
+                "from": 13,
+                "id": "x102",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [],
+                "to": 13
+              },
+              {
+                "from": 13,
+                "id": "x103",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [
+                  {
+                    "do": "discard_recording"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 13,
+                "id": "x104",
+                "keys": "ctrl+alt+shift+x",
+                "on": "time",
+                "steps": [],
+                "to": 17
+              },
+              {
+                "from": 14,
+                "id": "x105",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 14,
+                "id": "x106",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 14,
+                "id": "x107",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 14,
+                "id": "x108",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 14
+              },
+              {
+                "from": 14,
+                "id": "x109",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 14
+              },
+              {
+                "from": 14,
+                "id": "x110",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [],
+                "to": 4
+              },
+              {
+                "from": 14,
+                "id": "x111",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "steps": [],
+                "to": 17
+              },
+              {
+                "from": 14,
+                "id": "x112",
+                "keys": "ctrl+alt+shift+y",
+                "on": "time",
+                "steps": [],
+                "to": 18
+              },
+              {
+                "from": 15,
+                "id": "x113",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 15,
+                "id": "x114",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 15,
+                "id": "x115",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 15,
+                "id": "x116",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 15
+              },
+              {
+                "from": 15,
+                "id": "x117",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 15
+              },
+              {
+                "from": 15,
+                "id": "x118",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [],
+                "to": 15
+              },
+              {
+                "from": 15,
+                "id": "x119",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 16,
+                "id": "x120",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 16,
+                "id": "x121",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 16,
+                "id": "x122",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 16,
+                "id": "x123",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 16
+              },
+              {
+                "from": 16,
+                "id": "x124",
+                "keys": "ctrl+alt+shift+x",
+                "on": "press",
+                "steps": [],
+                "to": 16
+              },
+              {
+                "from": 16,
+                "id": "x125",
+                "keys": "ctrl+alt+shift+w",
+                "on": "release",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 16,
+                "id": "x126",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 17,
+                "id": "x127",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 17,
+                "id": "x128",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 17,
+                "id": "x129",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 17,
+                "id": "x130",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 17
+              },
+              {
+                "from": 17,
+                "id": "x131",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 17
+              },
+              {
+                "from": 17,
+                "id": "x132",
+                "keys": "ctrl+alt+shift+y",
+                "on": "press",
+                "steps": [],
+                "to": 17
+              },
+              {
+                "from": 17,
+                "id": "x133",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 18,
+                "id": "x134",
+                "keys": "toggle",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 18,
+                "id": "x135",
+                "keys": "toggle_post_process",
+                "on": "command",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 18,
+                "id": "x136",
+                "keys": "ctrl+alt+shift+t",
+                "on": "press",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              },
+              {
+                "from": 18,
+                "id": "x137",
+                "keys": "ctrl+alt+shift+u",
+                "on": "press",
+                "steps": [],
+                "to": 18
+              },
+              {
+                "from": 18,
+                "id": "x138",
+                "keys": "ctrl+alt+shift+w",
+                "on": "press",
+                "steps": [],
+                "to": 18
+              },
+              {
+                "from": 18,
+                "id": "x139",
+                "keys": "ctrl+alt+shift+x",
+                "on": "release",
+                "steps": [],
+                "to": 10
+              },
+              {
+                "from": 18,
+                "id": "x140",
+                "keys": "ctrl+alt+shift+y",
+                "on": "release",
+                "pieces": {
+                  "context": {
+                    "along": false
+                  }
+                },
+                "steps": [
+                  {
+                    "do": "stop_recording"
+                  },
+                  {
+                    "do": "recognize"
+                  },
+                  {
+                    "do": "post_process_with_instruction",
+                    "earlier_dictations": true,
+                    "prompt_id": "prompt_1795300000201"
+                  },
+                  {
+                    "do": "history"
+                  },
+                  {
+                    "do": "insert"
+                  },
+                  {
+                    "do": "type_text",
+                    "text": " example1"
+                  }
+                ],
+                "to": 0
+              }
+            ],
+            "format": 1,
+            "from_lists": {
+              "lossless": true,
+              "sha256": "f3b273d88dfc2db80cf186deaf7983871c3fe4cc55e302dfc13ae7c155786776"
+            },
+            "hold_ms": 450
+          }
         }
       }
     ],
@@ -1414,15 +7696,7 @@
     },
     "server_post_processing_choices": [
       {
-        "address": "Example server_post_processing_choices * address 1",
-        "kind": "sharplight",
-        "value": {
-          "id": "Example server_post_processing_choices * value model id 1",
-          "kind": "model"
-        }
-      },
-      {
-        "address": "https://sharplight.example.invalid/v1",
+        "address": "sharplight.example.invalid",
         "kind": "sharplight",
         "value": {
           "id": "Example server_post_processing model id 1",
@@ -1489,6 +7763,642 @@
           "Testoria"
         ]
       }
-    ]
+    ],
+    "workflow": {
+      "defaults": {
+        "earlier_dictations": false,
+        "pieces": {
+          "context": {
+            "after": "kept",
+            "along": true
+          },
+          "text": {
+            "after": "disabled",
+            "along": true
+          }
+        }
+      },
+      "exits": [
+        {
+          "from": 0,
+          "id": "x1",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 1
+        },
+        {
+          "from": 0,
+          "id": "x2",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 1
+        },
+        {
+          "from": 0,
+          "id": "x3",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 1
+        },
+        {
+          "from": 0,
+          "id": "x4",
+          "keys": "ctrl+alt+shift+w",
+          "on": "press",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 2
+        },
+        {
+          "from": 0,
+          "id": "x5",
+          "keys": "ctrl+alt+shift+x",
+          "on": "press",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 3
+        },
+        {
+          "from": 1,
+          "id": "x6",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 1,
+          "id": "x7",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 1,
+          "id": "x8",
+          "keys": "ctrl+alt+shift+t",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 1,
+          "id": "x9",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [],
+          "to": 1
+        },
+        {
+          "from": 1,
+          "id": "x10",
+          "keys": "ctrl+alt+shift+w",
+          "on": "press",
+          "steps": [],
+          "to": 1
+        },
+        {
+          "from": 1,
+          "id": "x11",
+          "keys": "ctrl+alt+shift+x",
+          "on": "press",
+          "steps": [],
+          "to": 1
+        },
+        {
+          "from": 2,
+          "id": "x12",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x13",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x14",
+          "keys": "ctrl+alt+shift+t",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x15",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [],
+          "to": 2
+        },
+        {
+          "from": 2,
+          "id": "x16",
+          "keys": "ctrl+alt+shift+x",
+          "on": "press",
+          "steps": [],
+          "to": 2
+        },
+        {
+          "from": 2,
+          "id": "x17",
+          "keys": "ctrl+alt+shift+w",
+          "on": "release",
+          "steps": [
+            {
+              "do": "discard_recording"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x18",
+          "keys": "ctrl+alt+shift+w",
+          "on": "time",
+          "steps": [],
+          "to": 4
+        },
+        {
+          "from": 3,
+          "id": "x19",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x20",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x21",
+          "keys": "ctrl+alt+shift+t",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x22",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [],
+          "to": 3
+        },
+        {
+          "from": 3,
+          "id": "x23",
+          "keys": "ctrl+alt+shift+w",
+          "on": "press",
+          "steps": [],
+          "to": 3
+        },
+        {
+          "from": 3,
+          "id": "x24",
+          "keys": "ctrl+alt+shift+x",
+          "on": "release",
+          "steps": [
+            {
+              "do": "discard_recording"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x25",
+          "keys": "ctrl+alt+shift+x",
+          "on": "time",
+          "steps": [],
+          "to": 5
+        },
+        {
+          "from": 4,
+          "id": "x26",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 4,
+          "id": "x27",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 4,
+          "id": "x28",
+          "keys": "ctrl+alt+shift+t",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 4,
+          "id": "x29",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [],
+          "to": 4
+        },
+        {
+          "from": 4,
+          "id": "x30",
+          "keys": "ctrl+alt+shift+x",
+          "on": "press",
+          "steps": [],
+          "to": 4
+        },
+        {
+          "from": 4,
+          "id": "x31",
+          "keys": "ctrl+alt+shift+w",
+          "on": "release",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x32",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x33",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x34",
+          "keys": "ctrl+alt+shift+t",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x35",
+          "keys": "ctrl+alt+shift+u",
+          "on": "press",
+          "steps": [],
+          "to": 5
+        },
+        {
+          "from": 5,
+          "id": "x36",
+          "keys": "ctrl+alt+shift+w",
+          "on": "press",
+          "steps": [],
+          "to": 5
+        },
+        {
+          "from": 5,
+          "id": "x37",
+          "keys": "ctrl+alt+shift+x",
+          "on": "release",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "type_text",
+              "text": " example1"
+            }
+          ],
+          "to": 0
+        }
+      ],
+      "format": 1,
+      "from_lists": {
+        "lossless": true,
+        "sha256": "b63f2675b98b03b3a371b70de4b2a55f731101a15682225ffcc0f3838852d863"
+      },
+      "hold_ms": 450
+    }
   }
 }

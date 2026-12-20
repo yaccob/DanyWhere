@@ -52,8 +52,15 @@ fn only_the_second_may_change(base: &Value, broken: &Value) -> Result<AppSetting
     if once.active_profile_id != SECOND {
         wrong.push("the profile in use".into());
     }
-    match profiles::active_profile(&once) {
-        Some(in_use) if in_use.values == ProfileValues::from_settings(&once) => {}
+    // The flat copy of the workflow is the one that applies: a profile that
+    // follows the defaults' holds none of its own.
+    let in_use_values = profiles::active_profile(&once).map(|in_use| {
+        let mut values = in_use.values.clone();
+        values.workflow = crate::workflow::stored::of_layer(&once, &in_use.id).cloned();
+        values
+    });
+    match in_use_values {
+        Some(values) if values == ProfileValues::from_settings(&once) => {}
         _ => wrong.push("the flat fields".into()),
     }
     let (twice, changed) = loaded_with(&facts(), Some(json.clone()));
