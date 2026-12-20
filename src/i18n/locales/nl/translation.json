@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "Dit einde kan deze stappen niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",
         "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
-        "deliveryNotCarriedOut": "Met deze stappen kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek."
+        "deliveryNotCarriedOut": "Met deze stappen kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek.",
+        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere cirkels, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
       }
     }
   },

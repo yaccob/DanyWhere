@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "To zakończenie nie może wykonać tych kroków. Zatrzymanie, rozpoznawanie i historia pozostają bez zmian, a wstawianie, pisanie i klawisze następują po nich.",
         "postProcessPlace": "Przetwarzanie końcowe następuje raz, zaraz po rozpoznaniu tekstu.",
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
-        "deliveryNotCarriedOut": "Tymi krokami tekst nie może dotrzeć: klawisz wymaga wstawionego tekstu, a tekst trafia tylko w jedno miejsce."
+        "deliveryNotCarriedOut": "Tymi krokami tekst nie może dotrzeć: klawisz wymaga wstawionego tekstu, a tekst trafia tylko w jedno miejsce.",
+        "endStepsDiffer": "To zakończenie wychodzi też z innych kół, a koniec nagrania wykonuje dla wszystkich te same kroki. Zmień je tak samo."
       }
     }
   },

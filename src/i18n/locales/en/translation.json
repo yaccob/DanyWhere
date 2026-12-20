@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "This end can't carry out these steps. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",
         "postProcessPlace": "Post-processing comes once, right after the text is recognized.",
         "postProcessNever": "This profile never post-processes. Switch post-processing on for it first.",
-        "deliveryNotCarriedOut": "These steps can't deliver the text: a key needs the text inserted, and the text goes to one place only."
+        "deliveryNotCarriedOut": "These steps can't deliver the text: a key needs the text inserted, and the text goes to one place only.",
+        "endStepsDiffer": "This end also leaves from other circles, and the recording's end carries out one set of steps for all of them. Change them alike."
       }
     }
   },

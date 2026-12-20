@@ -877,16 +877,53 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
-    edit_layer(
-        &mut settings,
+    let edit = alike(
+        &settings,
         DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: instruction.id.clone(),
-            steps: text.steps.clone(),
-        },
         KeyPlatform::Macos,
-    )
-    .unwrap();
+        &instruction.id,
+        &text.steps,
+    );
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+}
+
+/// `steps` for layer `id`'s exit `exit` and every exit of the lists that
+/// stands for the same end out of a circle of the same phase, in one
+/// change: the dictation's end carries out one set of steps for them all
+/// (`edit::carried_out`, `end-steps-differ`).
+fn alike(
+    settings: &AppSettings,
+    id: &str,
+    platform: KeyPlatform,
+    exit: &str,
+    steps: &[Step],
+) -> Edit {
+    let lists = from_lists(
+        &layer(settings, id),
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    let phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let of = |exit: &crate::workflow::Exit| (lists.origins.get(&exit.id), phases.get(&exit.from));
+    let own = lists
+        .workflow
+        .exits
+        .iter()
+        .find(|other| other.id == exit)
+        .expect("the exit");
+    Edit::Several {
+        edits: lists
+            .workflow
+            .exits
+            .iter()
+            .filter(|other| of(other) == of(own))
+            .map(|other| Edit::SetSteps {
+                exit: other.id.clone(),
+                steps: steps.to_vec(),
+            })
+            .collect(),
+    }
 }
 
 /// Every press exit of the defaults out of a text recording that stands
@@ -1045,16 +1082,14 @@ fn an_end_s_values_changed_in_a_text_recording_dont_reach_the_same_end_after_an_
     let own = other_than(&base, name);
     let mut steps = text.steps.clone();
     steps[index].values.insert(name.to_string(), own.clone());
-    edit_layer(
-        &mut settings,
+    let edit = alike(
+        &settings,
         DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: text.id.clone(),
-            steps,
-        },
         KeyPlatform::Macos,
-    )
-    .unwrap();
+        &text.id,
+        &steps,
+    );
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
     let plain = crate::end_keys::EndChoice::Key(SECOND_END.to_string());
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
     let steps_of = |choice: &crate::end_keys::EndChoice| {
@@ -1822,19 +1857,12 @@ fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<St
     refused_steps_with(settings, id, exit, steps, "steps-not-carried-out");
 }
 
-/// Layer `id`'s exit `exit` with `steps` instead: stored, the workflow
-/// that runs then a person's with the exit's steps as given.
+/// Layer `id`'s exit `exit`, and the exits of the same end in its phase
+/// ([`alike`]), with `steps` instead: stored, the workflow that runs then
+/// a person's with the exit's steps as given.
 fn taken_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
-    edit_layer(
-        settings,
-        id,
-        &Edit::SetSteps {
-            exit: exit.to_string(),
-            steps: steps.clone(),
-        },
-        platform(),
-    )
-    .unwrap();
+    let edit = alike(settings, id, platform(), exit, &steps);
+    edit_layer(settings, id, &edit, platform()).unwrap();
     let (made, source) = what_runs(settings, id);
     assert_eq!(source, Source::Stored);
     let now = made

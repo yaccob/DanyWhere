@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "Kết thúc này không thể thực hiện các bước này. Dừng, nhận dạng và lịch sử giữ nguyên, còn chèn, gõ và phím đến sau chúng.",
         "postProcessPlace": "Xử lý hậu kỳ diễn ra một lần, ngay sau khi văn bản được nhận dạng.",
         "postProcessNever": "Hồ sơ này không bao giờ xử lý hậu kỳ. Hãy bật xử lý hậu kỳ cho nó trước.",
-        "deliveryNotCarriedOut": "Với các bước này văn bản không thể đến nơi: một phím cần văn bản đã được chèn, và văn bản chỉ đi đến một nơi."
+        "deliveryNotCarriedOut": "Với các bước này văn bản không thể đến nơi: một phím cần văn bản đã được chèn, và văn bản chỉ đi đến một nơi.",
+        "endStepsDiffer": "Kết thúc này cũng đi ra từ các vòng khác, và kết thúc bản ghi thực hiện cùng các bước cho tất cả. Hãy đổi chúng giống nhau."
       }
     }
   },

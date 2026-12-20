@@ -488,7 +488,10 @@ fn frame_of(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
 ///   post-processes;
 /// - `delivery-not-carried-out:<exit>`: what delivers doesn't plan (a key
 ///   without the text inserted, two deliveries, a key or step this version
-///   doesn't know).
+///   doesn't know);
+/// - `end-steps-differ:<exit>`: the exits that stand for one end out of
+///   circles of one phase don't take the same steps and pieces where one
+///   of them was changed ([`alike_within_ends`]).
 pub fn carried_out(
     workflow: &Workflow,
     lists: &Made,
@@ -551,6 +554,48 @@ pub fn carried_out(
             .collect();
         if crate::end_run::plan(&delivery).is_err() {
             return refused("delivery-not-carried-out");
+        }
+    }
+    alike_within_ends(workflow, lists, &origins, &phases, &listed_phases)
+}
+
+/// Whether the exits that stand for one end out of circles of one phase
+/// take one set of steps and pieces wherever one of them differs from the
+/// lists' ([`carried_out`]): the run doesn't hand the dictation's end the
+/// exit it took, and an end through that entry in that phase carries out
+/// the first changed one's (`stored::end_steps`), whichever was taken. A
+/// workflow nobody changed there keeps the lists' exits, which may differ
+/// among themselves, since the end reads its entry then. Else
+/// `end-steps-differ:<exit>`, the first exit in the order of the circles
+/// that differs from the first changed one.
+fn alike_within_ends(
+    workflow: &Workflow,
+    lists: &Made,
+    origins: &HashMap<String, Origin>,
+    phases: &HashMap<u32, super::checks::Phase>,
+    listed_phases: &HashMap<u32, super::checks::Phase>,
+) -> Result<(), String> {
+    let mut ends: Vec<&Exit> = workflow
+        .exits
+        .iter()
+        .filter(|exit| matches!(origins.get(&exit.id), Some(Origin::Ends(_))))
+        .collect();
+    ends.sort_by_key(|exit| exit.from);
+    let group_of = |exit: &Exit| (origins.get(&exit.id), phases.get(&exit.from));
+    let changed = |exit: &Exit| {
+        !lists.workflow.exits.iter().any(|listed| {
+            lists.origins.get(&listed.id) == origins.get(&exit.id)
+                && listed_phases.get(&listed.from) == phases.get(&exit.from)
+                && listed.steps == exit.steps
+                && listed.pieces == exit.pieces
+        })
+    };
+    for first in ends.iter().filter(|exit| changed(exit)) {
+        if let Some(other) = ends.iter().find(|other| {
+            group_of(other) == group_of(first)
+                && (other.steps != first.steps || other.pieces != first.pieces)
+        }) {
+            return Err(format!("end-steps-differ:{}", other.id));
         }
     }
     Ok(())

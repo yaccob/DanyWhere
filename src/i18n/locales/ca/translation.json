@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "Aquest final no pot executar aquests passos. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
-        "deliveryNotCarriedOut": "Amb aquests passos el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc."
+        "deliveryNotCarriedOut": "Amb aquests passos el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
+        "endStepsDiffer": "Aquest final també surt d'altres cercles, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
       }
     }
   },

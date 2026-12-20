@@ -942,8 +942,10 @@ pub fn runs(
 /// Several exits may stand for one end: in a text recording, and after an
 /// instruction, which the choice says (`EndChoice::with_instruction_key`),
 /// so a change of one counts only for the ends of its phase; within a
-/// phase the run doesn't hand over which one it took, so a change of one
-/// of them counts for every way to that end there.
+/// phase the run doesn't hand over which one it took, so a change counts
+/// for every way to that end there, and a workflow runs only where all
+/// those exits take the same steps (`edit::carried_out`,
+/// `end-steps-differ`).
 pub fn end_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,

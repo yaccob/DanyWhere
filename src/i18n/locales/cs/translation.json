@@ -2819,7 +2819,8 @@
         "stepsNotCarriedOut": "Tento konec nemůže provést tyto kroky. Zastavení, rozpoznání a historie zůstávají beze změny a vložení, psaní a klávesy přicházejí po nich.",
         "postProcessPlace": "Následné zpracování proběhne jednou, hned po rozpoznání textu.",
         "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
-        "deliveryNotCarriedOut": "Těmito kroky text nemůže dorazit: klávesa potřebuje vložený text a text jde jen na jedno místo."
+        "deliveryNotCarriedOut": "Těmito kroky text nemůže dorazit: klávesa potřebuje vložený text a text jde jen na jedno místo.",
+        "endStepsDiffer": "Tento konec vychází i z jiných kruhů a konec nahrávky pro všechny provede stejné kroky. Změňte je stejně."
       }
     }
   },
