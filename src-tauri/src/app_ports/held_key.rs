@@ -9,17 +9,6 @@
 use danywhere_core::settings::AppSettings;
 use tauri::{AppHandle, Manager};
 
-/// DanyWhere: the settings the keys follow now, `now` being those of the
-/// profile that applies now: the profile a recording began in while the
-/// key that holds it means nothing in `now`, so that its release still
-/// reaches the dictation (`app_profiles::HeldKey`, A239, 4).
-pub fn keys_settings(app: &AppHandle, stored: &AppSettings, now: AppSettings) -> AppSettings {
-    match app.try_state::<danywhere_core::app_profiles::HeldKey>() {
-        Some(held) => held.keys_settings(stored, now),
-        None => now,
-    }
-}
-
 /// DanyWhere: a recording began on a press of `hotkey`: where the press
 /// holds it, the key holds it in the profile whose keys apply now, until
 /// [`key_let_go`].
@@ -27,7 +16,10 @@ pub fn key_holds(app: &AppHandle, hotkey: &str) {
     let Some(held) = app.try_state::<danywhere_core::app_profiles::HeldKey>() else {
         return;
     };
-    held.holds(hotkey, keys_now(app, &held));
+    let (values, layer) = keys_now(app, &held);
+    if held.holds(hotkey, values) {
+        held.began_in(&layer);
+    }
 }
 
 /// DanyWhere: the recording was cut to its instruction by the instruction
@@ -37,24 +29,60 @@ pub fn instruction_key_holds(app: &AppHandle, instruction_id: &str) {
     let Some(held) = app.try_state::<danywhere_core::app_profiles::HeldKey>() else {
         return;
     };
-    held.instruction_holds(instruction_id, keys_now(app, &held));
+    let fresh = !held.is_held();
+    let (values, layer) = keys_now(app, &held);
+    if held.instruction_holds(instruction_id, values) && fresh {
+        held.began_in(&layer);
+    }
 }
 
-/// The values of the profile whose keys apply now.
+/// The values of the profile whose keys apply now, and its layer.
 fn keys_now(
     app: &AppHandle,
     held: &danywhere_core::app_profiles::HeldKey,
-) -> danywhere_core::profiles::ProfileValues {
+) -> (danywhere_core::profiles::ProfileValues, String) {
     let settings = crate::settings_store::get_settings(app);
+    let (now, layer, _) = keys_and_layer_with(&settings, held);
+    (
+        danywhere_core::profiles::ProfileValues::from_settings(&now),
+        layer,
+    )
+}
+
+/// DanyWhere: the settings the keys follow now (those of the profile that
+/// applies now, or of the profile a recording began in while the key that
+/// holds it means nothing there, `HeldKey::keys_settings`, A239, 4), the
+/// layer they are of (the profile whose keys apply: the one the
+/// application in front chooses, else the one in use, or the one a held
+/// key keeps, `HeldKey::keys_layer`) and the application in front where it
+/// chooses. The coordinator's run and the shortcuts registered during a
+/// recording ask this one place, so they mean the same layer
+/// (`workflow::Followed`).
+pub fn keys_and_layer(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> (AppSettings, String, Option<String>) {
+    match app.try_state::<danywhere_core::app_profiles::HeldKey>() {
+        Some(held) => keys_and_layer_with(settings, &held),
+        None => keys_and_layer_with(settings, &danywhere_core::app_profiles::HeldKey::default()),
+    }
+}
+
+fn keys_and_layer_with(
+    settings: &AppSettings,
+    held: &danywhere_core::app_profiles::HeldKey,
+) -> (AppSettings, String, Option<String>) {
     let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-        &settings,
+        settings,
         &danywhere_platform::window_capture::SystemFrontmost,
     );
-    let now = held.keys_settings(
-        &settings,
-        danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref()),
-    );
-    danywhere_core::profiles::ProfileValues::from_settings(&now)
+    let applies = danywhere_core::app_profiles::settings_now(settings, frontmost.as_deref());
+    let layer_now = danywhere_core::app_profiles::dictation_profile(settings, frontmost.as_deref())
+        .map(|profile| profile.id.clone())
+        .unwrap_or_else(|| settings.active_profile_id.clone());
+    let layer = held.keys_layer(&applies, layer_now);
+    let now = held.keys_settings(settings, applies);
+    (now, layer, frontmost)
 }
 
 /// DanyWhere: the recording was locked: its start or hold shortcut no longer

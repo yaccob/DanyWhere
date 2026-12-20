@@ -40,12 +40,47 @@ pub struct Kept {
     /// The values it was made from: what an end's id means in them
     /// (`end_keys::as_begun`).
     pub values: ProfileValues,
+    /// The hold time, system and keyboard library it was made with, so
+    /// that the end of a recording that kept it reads its exits' steps as
+    /// they were (`stored::end_steps_in`).
+    pub made_with: Option<(u64, KeyPlatform, KeyboardImplementation)>,
+}
+
+/// The workflow a recording follows while it runs, with the layer
+/// (`default` or a profile's id) whose keys it is of: the coordinator says
+/// it after every step ([`KeptWorkflows::follow`]), so that the shortcuts
+/// registered during the recording, the run and the dictation's end mean
+/// one workflow. A change of the same layer's workflow while the recording
+/// runs waits for rest; a change of the profile whose keys apply is
+/// followed (A239).
+#[derive(Debug, Clone)]
+pub struct Followed {
+    pub layer: String,
+    pub kept: Arc<Kept>,
+}
+
+impl PartialEq for Followed {
+    fn eq(&self, other: &Self) -> bool {
+        self.layer == other.layer && Arc::ptr_eq(&self.kept, &other.kept)
+    }
+}
+
+/// The workflow the keys of `layer` follow while a recording runs:
+/// `followed`'s where it is of that layer, else `fresh`, the one worked out
+/// from the settings now (the profile whose keys apply changed, A239).
+pub fn during_recording(followed: Option<&Followed>, layer: &str, fresh: Arc<Kept>) -> Arc<Kept> {
+    match followed {
+        Some(followed) if followed.layer == layer => Arc::clone(&followed.kept),
+        _ => fresh,
+    }
 }
 
 /// The workflows worked out so far, newest last.
 #[derive(Debug, Default)]
 pub struct KeptWorkflows {
     kept: Mutex<Vec<(u64, Arc<Kept>)>>,
+    /// The workflow the recording that runs follows ([`Followed`]).
+    followed: Mutex<Option<Followed>>,
 }
 
 /// What a workflow is made from, as one number.
@@ -94,12 +129,30 @@ pub fn make(
         runs,
         roles,
         values: values.clone(),
+        made_with: Some((hold_ms, platform, library)),
     }
 }
 
 impl KeptWorkflows {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The coordinator's word on the workflow the recording that runs
+    /// follows, `None` at rest; whether it changed.
+    pub fn follow(&self, followed: Option<Followed>) -> bool {
+        let mut slot = self.followed.lock().unwrap_or_else(PoisonError::into_inner);
+        let changed = *slot != followed;
+        *slot = followed;
+        changed
+    }
+
+    /// The workflow the recording that runs follows, `None` at rest.
+    pub fn followed(&self) -> Option<Followed> {
+        self.followed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     fn find(&self, key: u64) -> Option<Arc<Kept>> {

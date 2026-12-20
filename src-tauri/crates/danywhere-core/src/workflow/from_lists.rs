@@ -89,7 +89,8 @@ impl fmt::Display for ListProblem {
 /// The entry of the lists an exit stands for, by which the app still
 /// names what it starts and how it ends (`EndChoice`, until an exit's steps
 /// say all of it).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Origin {
     /// It starts a recording that runs under this binding (a start or
     /// hold shortcut's, as `start_keys::bindings_to_register` registers it).

@@ -102,6 +102,32 @@ impl ExitSteps {
         Self { steps, pieces }
     }
 
+    /// These steps, an exit's as a person changed them, read over
+    /// `listed`, those its end makes ([`Self::of_end`]): where they have no
+    /// post-processing step, `listed`'s goes along, so the end's prompt and
+    /// what goes along still read as after an instruction; their own rule
+    /// for the pieces, else `listed`'s.
+    pub fn over(mut self, listed: Self) -> Self {
+        let has = |steps: &[Step]| {
+            steps
+                .iter()
+                .any(|step| step.action == crate::workflow::Action::PostProcess)
+        };
+        if !has(&self.steps) {
+            if let Some(step) = listed
+                .steps
+                .iter()
+                .find(|step| step.action == crate::workflow::Action::PostProcess)
+            {
+                self.steps.push(step.clone());
+            }
+        }
+        if self.pieces.is_none() {
+            self.pieces = listed.pieces;
+        }
+        self
+    }
+
     /// The steps of a start that begins a recording: the start alone, with
     /// no value of its own, as `workflow::from_lists` makes every start.
     pub fn of_start() -> Self {

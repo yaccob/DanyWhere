@@ -1205,31 +1205,37 @@ fn take_dictation_snapshot(
     transcribed_with_end_values: bool,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
-    danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
-        // DanyWhere: when its recording session began, for the order of
-        // its text pieces and what is spoken.
-        recording_began_ms: crate::app_ports::dictation_state(app)
-            .sessions()
-            .began_at_ms(),
-        stored,
-        own_profile: app
-            .state::<danywhere_core::app_profiles::CurrentDictation>()
-            .own(),
-        end,
-        binding_id,
-        transcribed_with_end_values,
-        streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
-        session: current_recording_session(app),
-        cancel_generation: app
-            .state::<Arc<AudioRecordingManager>>()
-            .cancel_generation(),
-        // DanyWhere: the collected context's pieces as they are now, when
-        // the recording ends; none without a collection.
-        collected: match &collection {
-            Some(collection) => collection.inner().as_ref(),
-            None => &danywhere_core::context_collection::NoCollection,
+    // DanyWhere: the workflow the recording followed until this end, which
+    // the coordinator still names while its stop runs (`workflow::Followed`).
+    let followed = crate::shortcut::profile_sync::kept_workflows(app).followed();
+    danywhere_core::dictation_snapshot::build_followed(
+        danywhere_core::dictation_snapshot::SnapshotInputs {
+            // DanyWhere: when its recording session began, for the order of
+            // its text pieces and what is spoken.
+            recording_began_ms: crate::app_ports::dictation_state(app)
+                .sessions()
+                .began_at_ms(),
+            stored,
+            own_profile: app
+                .state::<danywhere_core::app_profiles::CurrentDictation>()
+                .own(),
+            end,
+            binding_id,
+            transcribed_with_end_values,
+            streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
+            session: current_recording_session(app),
+            cancel_generation: app
+                .state::<Arc<AudioRecordingManager>>()
+                .cancel_generation(),
+            // DanyWhere: the collected context's pieces as they are now, when
+            // the recording ends; none without a collection.
+            collected: match &collection {
+                Some(collection) => collection.inner().as_ref(),
+                None => &danywhere_core::context_collection::NoCollection,
+            },
         },
-    })
+        followed.as_ref(),
+    )
 }
 
 /// Stops the recording of `binding_id` and finishes the dictation as `end`

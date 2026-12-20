@@ -45,7 +45,12 @@ impl Held {
 /// cut to an instruction, and let go of once it is locked (the
 /// instruction key's once it is tapped), ends or goes.
 #[derive(Debug, Default)]
-pub struct HeldKey(Mutex<Option<(Vec<Held>, ProfileValues)>>);
+pub struct HeldKey(
+    Mutex<Option<(Vec<Held>, ProfileValues)>>,
+    /// The layer (a profile's id) the values are of, where the app said
+    /// ([`HeldKey::began_in`]).
+    Mutex<Option<String>>,
+);
 
 impl HeldKey {
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<(Vec<Held>, ProfileValues)>> {
@@ -130,9 +135,45 @@ impl HeldKey {
         changed
     }
 
+    /// Whether a key holds the recording now.
+    pub fn is_held(&self) -> bool {
+        self.lock().is_some()
+    }
+
     /// No key holds a recording. Whether one did.
     pub fn let_go(&self) -> bool {
         self.lock().take().is_some()
+    }
+
+    /// The recording the key holds began in layer `layer` (a profile's
+    /// id): [`HeldKey::keys_layer`] names it while the key keeps that
+    /// profile's keys.
+    pub fn began_in(&self, layer: &str) {
+        *self
+            .1
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(layer.to_string());
+    }
+
+    /// The layer whose keys apply now: `layer_now`, the profile that applies
+    /// now, unless a held key keeps the profile the recording began in
+    /// ([`HeldKey::keys_settings`]), when that one's, where the app named it
+    /// ([`HeldKey::began_in`]). So a recording's workflow and the keys it
+    /// follows are of one layer (`workflow::Followed`).
+    pub fn keys_layer(&self, settings_now: &AppSettings, layer_now: String) -> String {
+        let held = self.lock();
+        let Some((keys, _)) = held.as_ref() else {
+            return layer_now;
+        };
+        let now = ProfileValues::from_settings(settings_now);
+        if keys.iter().all(|key| key.means_something(&now)) {
+            return layer_now;
+        }
+        self.1
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+            .unwrap_or(layer_now)
     }
 
     /// The settings the keys follow now: `settings_now`, the profile that
@@ -193,6 +234,34 @@ mod tests {
             "Mail's keys once it is let go of"
         );
         assert!(!held.let_go());
+    }
+
+    #[test]
+    fn the_layer_of_the_keys_is_the_one_a_held_key_keeps_and_after_its_lock_the_one_in_front() {
+        // Its workflow and its layer are of one profile, so that the run
+        // keeps a change of that layer and follows a real switch after
+        // the lock (A239, 4).
+        let (stored, in_mail) = stored_with_mail(|values| {
+            values.hold_keys.clear();
+            values.start_keys[0].shortcut = "f5".to_string();
+        });
+        let held = HeldKey::default();
+        assert!(held.holds("ctrl+space", ProfileValues::from_settings(&stored)));
+        held.began_in("default");
+        assert_eq!(held.keys_layer(&in_mail, "mail".to_string()), "default");
+        assert!(held.locked());
+        assert_eq!(held.keys_layer(&in_mail, "mail".to_string()), "mail");
+    }
+
+    #[test]
+    fn a_held_key_that_means_something_in_front_has_the_layer_in_front() {
+        let (stored, in_mail) = stored_with_mail(|values| {
+            values.end_keys[0].shortcut = "f6".to_string();
+        });
+        let held = HeldKey::default();
+        assert!(held.holds("ctrl+space", ProfileValues::from_settings(&stored)));
+        held.began_in("default");
+        assert_eq!(held.keys_layer(&in_mail, "mail".to_string()), "mail");
     }
 
     #[test]

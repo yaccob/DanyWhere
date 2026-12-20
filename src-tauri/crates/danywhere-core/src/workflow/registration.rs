@@ -362,6 +362,29 @@ fn named_bindings(values: &ProfileValues, platform: KeyPlatform) -> Vec<Shortcut
     named
 }
 
+/// Every combination a circle of a recording registers in `workflow` that
+/// rest doesn't, each once, in the order of the circles.
+fn asked_during(
+    workflow: &Workflow,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<String> {
+    let at_rest = asked_in(workflow, REST, platform, library);
+    let mut combos: Vec<String> = Vec::new();
+    for circle in workflow.circle_numbers() {
+        if circle == REST {
+            continue;
+        }
+        for registered in asked_in(workflow, circle, platform, library) {
+            let new = |combo: &String| !identical_press(combo, &registered.combo);
+            if at_rest.iter().all(|rest| new(&rest.combo)) && combos.iter().all(new) {
+                combos.push(registered.combo);
+            }
+        }
+    }
+    combos
+}
+
 /// The bindings `shortcut::profile_sync` asks the keyboard library for
 /// during a recording, besides the start and hold shortcuts it registers
 /// all along: every combination a circle of a recording registers in
@@ -377,19 +400,7 @@ pub fn recording_bindings(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    let at_rest = asked_in(workflow, REST, platform, library);
-    let mut combos: Vec<String> = Vec::new();
-    for circle in workflow.circle_numbers() {
-        if circle == REST {
-            continue;
-        }
-        for registered in asked_in(workflow, circle, platform, library) {
-            let new = |combo: &String| !identical_press(combo, &registered.combo);
-            if at_rest.iter().all(|rest| new(&rest.combo)) && combos.iter().all(new) {
-                combos.push(registered.combo);
-            }
-        }
-    }
+    let combos = asked_during(workflow, platform, library);
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for binding in named_bindings(values, platform) {
         let combo = &binding.current_binding;
@@ -402,4 +413,84 @@ pub fn recording_bindings(
         }
     }
     bindings
+}
+
+/// [`recording_bindings`] for the workflow `made` that runs, a person's
+/// changed one too (W10): an end or instruction key whose exit the person
+/// moved to another key is asked for under its own binding with the key
+/// the workflow gives it, also one no list has; the run takes its press
+/// by the entry it stands for (`Follow::entry_key`).
+pub fn recording_bindings_of(
+    values: &ProfileValues,
+    made: &super::Made,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<ShortcutBinding> {
+    let mut bindings = recording_bindings(values, &made.workflow, platform, library);
+    let named = named_bindings(values, platform);
+    for combo in asked_during(&made.workflow, platform, library) {
+        let covered = bindings
+            .iter()
+            .any(|binding| crate::key_sides::same_press(&binding.current_binding, &combo));
+        if covered {
+            continue;
+        }
+        // The entry the exit pressed with it in a recording stands for.
+        let id = made
+            .workflow
+            .exits
+            .iter()
+            .filter(|exit| exit.from != REST && exit.on == On::Press)
+            .filter(|exit| {
+                exit.keys
+                    .as_deref()
+                    .is_some_and(|keys| identical_press(keys, &combo))
+            })
+            .find_map(|exit| match made.origins.get(&exit.id) {
+                Some(super::Origin::Ends(crate::end_keys::EndChoice::Key(id))) => {
+                    Some(crate::end_keys::binding_id(id))
+                }
+                Some(super::Origin::Instructs { id }) => {
+                    Some(crate::instruction_keys::binding_id(id))
+                }
+                _ => None,
+            });
+        let Some(id) = id else {
+            continue;
+        };
+        if bindings.iter().any(|binding| binding.id == id) {
+            continue;
+        }
+        if let Some(listed) = named.iter().find(|binding| binding.id == id) {
+            bindings.push(ShortcutBinding {
+                current_binding: combo,
+                ..listed.clone()
+            });
+        }
+    }
+    bindings
+}
+
+/// The start and hold shortcuts registered at rest, `bindings`, with the
+/// keys the workflow `made` that runs gives their exits at rest, where a
+/// person moved one (W10).
+pub fn at_rest_of(bindings: &mut [ShortcutBinding], made: &super::Made) {
+    for exit in made.workflow.exits_from(REST) {
+        if exit.on != On::Press {
+            continue;
+        }
+        let (Some(keys), Some(super::Origin::Starts { binding_id })) =
+            (exit.keys.as_deref(), made.origins.get(&exit.id))
+        else {
+            continue;
+        };
+        if let Some(binding) = bindings
+            .iter_mut()
+            .find(|binding| &binding.id == binding_id)
+        {
+            if !identical_press(&binding.current_binding, keys) {
+                binding.current_binding = keys.to_string();
+            }
+        }
+    }
 }
