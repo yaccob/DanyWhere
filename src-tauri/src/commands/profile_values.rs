@@ -30,7 +30,7 @@ fn change<T>(
 #[tauri::command]
 #[specta::specta]
 pub fn get_profile_fields() -> Vec<ProfileField> {
-    profile_layers::fields()
+    danywhere_core::workflow::stored::window_fields()
 }
 
 /// Sets a value in the defaults or in a profile (P7.3: in a profile it

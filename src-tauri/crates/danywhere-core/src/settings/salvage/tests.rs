@@ -290,11 +290,22 @@ fn following_the_defaults(store: &Value, index: usize, field: &str) -> Value {
     expected
 }
 
+/// The profile values of a type of their own: every one but the workflow,
+/// which is kept as whatever JSON it is, so no value is unreadable to the
+/// serde read; one that doesn't read as a workflow is made anew from the
+/// lists (`workflow::stored`, whose tests hold it).
+fn typed_value_names() -> Vec<&'static String> {
+    profiles::value_names()
+        .iter()
+        .filter(|name| name.as_str() != crate::workflow::stored::FIELD)
+        .collect()
+}
+
 #[test]
 fn every_profile_value_that_cant_be_read_costs_only_itself() {
     let mut failed = Vec::new();
     for (second_in_use, base) in both_stores() {
-        for field in profiles::value_names() {
+        for field in typed_value_names() {
             let mut broken = base.clone();
             second_values(&mut broken)[field] = unreadable_object();
             assert!(
@@ -323,7 +334,7 @@ fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_cop
     let mut failed = Vec::new();
     for (second_in_use, base) in both_stores() {
         let expected = as_json(&load(&base));
-        for field in profiles::value_names() {
+        for field in typed_value_names() {
             let mut broken = base.clone();
             broken["default_values"][field] = unreadable_object();
             assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
@@ -357,7 +368,7 @@ fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
     base["profiles"] = json!([]);
     let base = as_json(&load(&base));
     let mut failed = Vec::new();
-    for field in profiles::value_names() {
+    for field in typed_value_names() {
         let mut broken = base.clone();
         broken["default_values"][field] = unreadable_object();
         *flat_mut(&mut broken, field) = unreadable_object();

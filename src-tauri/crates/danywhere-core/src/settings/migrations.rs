@@ -11,15 +11,42 @@ use super::*;
 /// DanyWhere (review of 2026-12-05, no. 33): the write-back takes the lock
 /// of [`update`] and starts again from what is stored then, so a change
 /// another writer made after the first read stays.
+///
+/// DanyWhere: the read also moves the workflow in from the lists and keeps
+/// it in step with them, and keeps every workflow beside the settings
+/// (`workflow::stored`, plan of the workflows 2b and 2d): written after the
+/// settings, under the same lock.
+///
+/// A read at the generation an earlier read found settled
+/// ([`SettingsFile::settled_at`]) only completes the settings: it reads no
+/// kept workflows and settles nothing, since every write settles what it
+/// writes (review of W9, 2026-12-20: every `get_settings`, a dictation's
+/// start among them, read workflows.json and settled every layer).
 pub fn load(file: &dyn SettingsFile) -> AppSettings {
-    let (settings, changed) = loaded(file.read());
-    if !changed {
+    let generation = file.generation();
+    if let Some(at) = generation.filter(|at| file.settled_at() == Some(*at)) {
+        let (settings, changed) = loaded_completed(system_facts(), file.read());
+        if !changed && file.generation() == Some(at) {
+            return settings;
+        }
+    }
+    let kept = super::kept_workflows(file);
+    let (settings, changed, now) = loaded_keeping(system_facts(), file.read(), kept.as_ref());
+    if !changed && kept.as_ref() == Some(&now) {
+        if let Some(at) = generation.filter(|at| file.generation() == Some(*at)) {
+            file.note_settled(at);
+        }
         return settings;
     }
     super::with_change_lock(|| {
-        let (settings, changed) = loaded(file.read());
+        let kept = super::kept_workflows(file);
+        let (settings, changed, now) = loaded_keeping(system_facts(), file.read(), kept.as_ref());
         if changed {
             file.write(stored_value(&settings));
+        }
+        super::keep_workflows(file, kept.as_ref(), &now);
+        if let Some(at) = file.generation() {
+            file.note_settled(at);
         }
         settings
     })
@@ -27,6 +54,7 @@ pub fn load(file: &dyn SettingsFile) -> AppSettings {
 
 /// The settings in `stored`, completed and migrated, and whether that
 /// changed them (the pure part of [`load`]).
+#[cfg(test)]
 pub(super) fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
     loaded_with(system_facts(), stored)
 }
@@ -46,11 +74,69 @@ pub(crate) fn loaded_with_change(
     loaded_with(facts, Some(stored))
 }
 
+/// The settings in `stored` as a start where `facts` hold reads them,
+/// before the workflow moved in: what a start read before it did.
+#[cfg(test)]
+pub(crate) fn loaded_before_workflows_for(
+    facts: &SystemFacts,
+    stored: serde_json::Value,
+) -> AppSettings {
+    loaded_completed(facts, Some(stored)).0
+}
+
+/// `stored` as a start of this version writes it back without the
+/// workflow moved in (for the test that an older version reads the moved
+/// file as before, in `danywhere-storage`'s old files).
+#[cfg(any(test, feature = "test-support"))]
+pub fn stored_before_workflows(stored: serde_json::Value) -> serde_json::Value {
+    stored_value(&loaded_completed(system_facts(), Some(stored)).0)
+}
+
 /// [`loaded`] where `facts` hold.
+#[cfg(test)]
 pub(super) fn loaded_with(
     facts: &SystemFacts,
     stored: Option<serde_json::Value>,
 ) -> (AppSettings, bool) {
+    let (settings, changed, _) = loaded_keeping(facts, stored, None);
+    (settings, changed)
+}
+
+/// [`loaded_with`] with the workflows `kept` beside the settings, and the
+/// workflows to keep now: every layer's workflow brought in line with its
+/// lists last (`workflow::stored::settle`).
+pub(super) fn loaded_keeping(
+    facts: &SystemFacts,
+    stored: Option<serde_json::Value>,
+    kept: Option<&crate::workflow::stored::Kept>,
+) -> (AppSettings, bool, crate::workflow::stored::Kept) {
+    let (mut settings, mut changed) = loaded_completed(facts, stored);
+    // DanyWhere: the workflow moves in from the four lists of shortcuts and
+    // stays in step with them, after every migration of the lists above;
+    // the lists stay as they are.
+    let settled = crate::workflow::stored::settle(&mut settings, facts.platform(), kept);
+    if settled.changed {
+        changed = true;
+    }
+    (settings, changed, settled.kept)
+}
+
+/// The settings in `stored`, completed and migrated, without the workflow
+/// brought in line with the lists.
+fn loaded_completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+    // The workflows wait aside meanwhile (`workflow::stored::Aside`).
+    let mut stored = stored;
+    let aside = stored
+        .as_mut()
+        .map(crate::workflow::stored::Aside::take)
+        .unwrap_or_default();
+    let (mut settings, changed) = completed(facts, stored);
+    aside.put_back(&mut settings);
+    (settings, changed)
+}
+
+/// [`loaded_completed`] with the workflows aside.
+fn completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
     let (mut settings, mut changed) = match stored {
         Some(settings_value) => {
             // What the migrations read: the stored value, or after a

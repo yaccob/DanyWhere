@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use super::checks::{check, errors, CheckContext};
-use super::from_lists::{from_lists, Made};
+use super::from_lists::Made;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -71,7 +71,8 @@ pub fn make(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Kept {
-    let made = from_lists(values, hold_ms, platform, library);
+    // The stored workflow where it is the lists' (`stored::runs`).
+    let (made, _) = super::stored::runs(values, hold_ms, platform, library);
     let mut context = CheckContext::new(platform, library);
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;

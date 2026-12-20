@@ -573,13 +573,17 @@ mod tests {
         // real key derivation makes slow; the profile is exported as one
         // that never post-processes and compared without the mode.
         here.profiles[1].values.post_process_mode = PostProcessMode::Never;
+        here.profiles[1].own.insert("post_process_mode".to_string());
+        // Stored as the app stores it, with the workflow its lists make.
+        let _ =
+            crate::workflow::stored::settle(&mut here, crate::settings::system_platform(), None);
+        let expected = here.profiles[1].values.clone();
+        assert!(expected.workflow.is_some());
         let yaml = profile_transfer::build_export(&here, "work", "Standard", None).expect("a file");
         here.profiles.remove(1);
         let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
         assert_eq!(shown.needs_consent, ImportConsent::default());
         let imported = import(&here, &yaml, &ImportConsent::default());
-        let mut expected = work.values.clone();
-        expected.post_process_mode = PostProcessMode::Never;
         assert_eq!(imported.values, expected);
         assert_eq!(imported.apps, work.apps);
     }

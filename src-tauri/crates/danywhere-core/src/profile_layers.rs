@@ -55,7 +55,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 
-use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID};
+use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::settings::{self, AppSettings};
 
 /// Where a command sets or removes a value: in the defaults or in a profile.
@@ -357,7 +357,7 @@ fn effective_fields(
 ) -> Fields {
     let mut effective = profile.clone();
     let coupled = OwnEntries::default();
-    for (field, default) in defaults {
+    for (field, default) in defaults.iter().filter(|f| f.0 != WORKFLOW_FIELD) {
         let value = match list_key(lists, field) {
             Some(key) => merge_list(
                 key,
@@ -383,7 +383,7 @@ fn compare_fields(
     let mut own = BTreeSet::new();
     let mut own_entries = BTreeMap::new();
     for (field, value) in profile {
-        let Some(default) = defaults.get(field) else {
+        let Some(default) = defaults.get(field).filter(|_| field != WORKFLOW_FIELD) else {
             continue;
         };
         match list_key(lists, field) {
@@ -418,8 +418,8 @@ fn route_fields(
 ) {
     for (field, new_value) in new {
         let old_value = old.get(field).unwrap_or(&Value::Null);
-        if old_value == new_value {
-            continue;
+        if old_value == new_value || field == WORKFLOW_FIELD {
+            continue; // the workflow is never routed: the flat one is a copy
         }
         let Some(key) = list_key(lists, field) else {
             let target = if own.contains(field) {
@@ -673,7 +673,7 @@ pub fn propagate(settings: &mut AppSettings) -> bool {
             changed = true;
         }
     }
-    let in_use = in_use_values(settings);
+    let in_use = crate::workflow::stored::followed(settings, in_use_values(settings));
     if ProfileValues::from_settings(settings) != in_use {
         in_use.apply_to(settings);
         changed = true;
@@ -685,7 +685,8 @@ pub fn propagate(settings: &mut AppSettings) -> bool {
 /// use where its value came from (rule in the module comment), then
 /// [`propagate`]s. Returns whether anything changed.
 pub fn route_flat(settings: &mut AppSettings) -> bool {
-    let flat = ProfileValues::from_settings(settings);
+    let mut flat = ProfileValues::from_settings(settings);
+    flat.workflow = in_use_values(settings).workflow; // a copy only (workflow::stored)
     let in_use = settings.active_profile_id.clone();
     let routed = route(settings, &in_use, &flat);
     propagate(settings) || routed
