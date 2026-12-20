@@ -949,6 +949,7 @@ pub fn runs(
 pub fn end_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
+    spoken: bool,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
@@ -962,7 +963,7 @@ pub fn end_steps(
     if source != Source::Stored {
         return None;
     }
-    changed_steps(&made, values, choice, hold_ms, platform, library)
+    changed_steps(&made, values, choice, spoken, hold_ms, platform, library)
 }
 
 /// [`end_steps`] in the workflow `kept` that a recording followed until
@@ -972,6 +973,7 @@ pub fn end_steps(
 pub fn end_steps_in(
     kept: &super::Kept,
     choice: &crate::end_keys::EndChoice,
+    spoken: bool,
 ) -> Option<crate::end_steps::ExitSteps> {
     let (hold_ms, platform, library) = kept.made_with?;
     if !kept.runs || kept.made.origins.is_empty() {
@@ -981,7 +983,15 @@ pub fn end_steps_in(
     if from_lists_of(stored).is_none_or(|note| note.lossless) {
         return None;
     }
-    changed_steps(&kept.made, &kept.values, choice, hold_ms, platform, library)
+    changed_steps(
+        &kept.made,
+        &kept.values,
+        choice,
+        spoken,
+        hold_ms,
+        platform,
+        library,
+    )
 }
 
 /// The steps of the exit of `made`, the stored workflow that runs, that
@@ -990,11 +1000,13 @@ fn changed_steps(
     made: &Made,
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
+    spoken: bool,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
     use super::checks::Phase;
+    let _ = spoken;
     let lists = from_lists(values, hold_ms, platform, library);
     let phases = super::checks::phases_of(&made.workflow);
     let listed_phases = super::checks::phases_of(&lists.workflow);

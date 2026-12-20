@@ -1014,6 +1014,7 @@ fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
     let carried = end_steps(
         &layer(&settings, DEFAULT_PROFILE_ID),
         &crate::end_keys::EndChoice::Key(SECOND_END.to_string()),
+        false,
         settings.hold_threshold_ms,
         KeyPlatform::Macos,
         settings.keyboard_implementation,
@@ -1096,6 +1097,7 @@ fn an_end_s_values_changed_in_a_text_recording_dont_reach_the_same_end_after_an_
         end_steps(
             &defaults,
             choice,
+            choice.after_instruction_key(),
             settings.hold_threshold_ms,
             KeyPlatform::Macos,
             settings.keyboard_implementation,

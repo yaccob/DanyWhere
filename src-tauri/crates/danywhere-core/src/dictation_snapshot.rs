@@ -319,11 +319,13 @@ fn changed_exit(
     stored: &AppSettings,
     layer: &ProfileValues,
     end: &EndChoice,
+    spoken: bool,
 ) -> Option<crate::end_steps::ExitSteps> {
     let values = crate::workflow::stored::followed(stored, layer.clone());
     crate::workflow::stored::end_steps(
         &values,
         end,
+        spoken,
         stored.hold_threshold_ms,
         crate::append_text::KeyPlatform::current(),
         stored.keyboard_implementation,
@@ -382,13 +384,13 @@ fn build_from(
     let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
     // The exit a person changed that stands for `choice`, in the workflow
     // the recording kept, else in its profile's.
-    let changed_for = |choice: &EndChoice| match kept_here {
-        Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, choice),
-        None => changed_exit(inputs.stored, &layer, choice),
+    let changed_for = |choice: &EndChoice, spoken: bool| match kept_here {
+        Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken),
+        None => changed_exit(inputs.stored, &layer, choice, spoken),
     };
     // An exit handed in is read for its values only.
     let given = exit.is_some();
-    let changed = (!given).then(|| changed_for(inputs.end)).flatten();
+    let changed = (!given).then(|| changed_for(inputs.end, false)).flatten();
     // The steps its end carries out where a person changed them, and
     // those of the same entry's exit after a spoken instruction.
     let carried = changed.as_ref().map(|changed| changed.steps.clone());
@@ -397,7 +399,7 @@ fn build_from(
     } else if inputs.end.after_instruction_key() {
         carried.clone()
     } else {
-        changed_for(&inputs.end.clone().with_instruction_key()).map(|changed| changed.steps)
+        changed_for(&inputs.end.clone().with_instruction_key(), true).map(|changed| changed.steps)
     };
     // What its end's steps run with: the profile's values, a step's own
     // over them (`workflow::step_values`).
