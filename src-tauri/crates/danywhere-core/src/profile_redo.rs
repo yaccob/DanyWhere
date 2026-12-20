@@ -455,6 +455,11 @@ pub struct ForInsert {
     /// A redone post-processing failed, and why; the text is the
     /// transcription.
     pub post_process_failure: Option<PostProcessFailure>,
+    /// The application in front has another profile than the one the
+    /// dictation was made with (or that isn't known): its text goes by
+    /// that profile's end. `false`: the dictation's own profile, whose end
+    /// carries out the steps of the exit the dictation ended through.
+    pub other_profile: bool,
 }
 
 /// DanyWhere: what a redo needs from the app (layer rework, strand W6): the
@@ -692,6 +697,7 @@ fn redo_for_insert(
             end: crate::end_keys::fallback_end(&target_values),
             values: target_values,
             post_process_failure: None,
+            other_profile: true,
         });
     };
     let target_end = end_in(&target_values, &made.end);
@@ -812,6 +818,7 @@ fn redo_for_insert(
         values: target_values,
         end: target_end,
         post_process_failure,
+        other_profile: target_id != made.profile_id,
     })
 }
 

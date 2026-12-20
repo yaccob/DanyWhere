@@ -270,6 +270,7 @@ fn redo_in_the_same_profile(snapshot: &DictationSnapshot) -> ForInsert {
         values: snapshot.values.clone(),
         end: snapshot.end.clone(),
         post_process_failure: None,
+        other_profile: false,
     }
 }
 

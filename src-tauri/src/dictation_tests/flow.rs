@@ -2054,6 +2054,7 @@ fn redo_into_other(
             ..EndKey::default()
         },
         post_process_failure,
+        other_profile: true,
     }
 }
 

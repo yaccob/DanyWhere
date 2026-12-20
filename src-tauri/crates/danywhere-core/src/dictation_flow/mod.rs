@@ -1556,7 +1556,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // with its text.
     let mut server_fell_back = server_fell_back;
     let mut pieces_kept = pieces_kept;
-    let (final_text, dictation_values, end, post_process_failure, effort_refused_by, redone) =
+    let (final_text, dictation_values, end, post_process_failure, effort_refused_by, other_profile) =
         match redo_for_app_in_front(
             ports,
             &snapshot.settings,
@@ -1581,7 +1581,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                         insert.end,
                         insert.post_process_failure,
                         None,
-                        true,
+                        insert.other_profile,
                     )
                 }
                 None => (
@@ -1590,7 +1590,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                     insert.end,
                     post_process_failure,
                     effort_refused_by,
-                    true,
+                    insert.other_profile,
                 ),
             },
             None => (
@@ -1608,9 +1608,11 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere: the steps its text goes by (`end_run`): those of the exit
     // it ended through where a person changed them, else, for every end of
     // the settings, the text, then the end's "Append" value, as before. A
-    // text redone for the application in front goes by that profile's end.
+    // text that goes into an application of another profile goes by that
+    // profile's end; one whose profile is the dictation's own, redone or
+    // not, by the exit it ended through.
     let append_text = end.append_text.clone();
-    let carried = snapshot.carried.as_deref().filter(|_| !redone);
+    let carried = snapshot.carried.as_deref().filter(|_| !other_profile);
     let plan = match carried {
         Some(steps) => crate::end_run::plan(steps),
         None => by_steps::plan_of(&end),
