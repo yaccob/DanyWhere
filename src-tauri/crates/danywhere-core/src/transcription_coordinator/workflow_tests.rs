@@ -724,6 +724,134 @@ fn the_workflow_s_run_inside_the_coordinator_decides_as_it_while_the_profile_cha
     );
 }
 
+#[test]
+fn a_change_of_the_profile_s_keys_during_a_recording_waits_for_rest_while_the_profile_changes() {
+    // As above, with the run told the layer of the keys that apply
+    // (`EffectRunner::workflow_layer`) and, now and then, the keys of the
+    // profile in use changed during a recording (the settings window):
+    // the recording keeps the workflow it began with and its shortcuts,
+    // until rest, while a change of the profile whose keys apply, also
+    // where a held key keeps the keys of the profile it began in
+    // (`app_profiles::HeldKey`), is followed at once (A239). At each key
+    // the run must have decided what the coordinator did.
+    let sets = vec![
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let combos = [
+        "ctrl+space",
+        "ctrl+shift+space",
+        "tab",
+        "ctrl+tab",
+        "space",
+        "return",
+        "shift+return",
+        "x",
+    ];
+    let mut numbers = Numbers(0x1a7e_c0de);
+    let (mut compared, mut kept_aside, mut differ) = (0, 0, Vec::new());
+    for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+        for _ in 0..1000 {
+            let mut values = sets.clone();
+            let mut today = Today::starting(
+                values[0].clone(),
+                KeyPlatform::Macos,
+                library,
+                Leave::default(),
+            );
+            let mut fed = Vec::new();
+            for key in random_keys(&mut numbers, &combos, true) {
+                let at = key.at();
+                today.feed(key, &values);
+                fed.push(format!("{key:?}"));
+                if let Some(difference) = today.follow_difference() {
+                    differ.push(format!("{library:?} {fed:?}\n  {difference}"));
+                    break;
+                }
+                match numbers.below(6) {
+                    0 => {
+                        let to = numbers.below(values.len());
+                        today.feed(Switch(at + 15, to), &values);
+                        fed.push(format!("Switch({}, {to})", at + 15));
+                    }
+                    1 => {
+                        // The profile in use gets the keys of another set.
+                        let here = today.in_use();
+                        let to = numbers.below(sets.len());
+                        values[here] = sets[to].clone();
+                        if today.recording_followed() {
+                            kept_aside += 1;
+                        }
+                        today.change_here(at + 20, values[here].clone());
+                        fed.push(format!("Change({}, {here} to set {to})", at + 20));
+                    }
+                    _ => {}
+                }
+            }
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 2000);
+    assert!(kept_aside > 300, "{kept_aside}");
+    assert!(
+        differ.is_empty(),
+        "{} differences, the first ones:\n{}",
+        differ.len(),
+        differ
+            .iter()
+            .take(20)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+#[test]
+fn a_change_of_the_profile_s_keys_during_a_recording_ends_it_as_it_began() {
+    // ⌃Space tapped starts a recording on macOS's factory keys; while it
+    // runs, the profile in use gets the hold shortcut alone on ⌃Space,
+    // where a tap of it would start nothing. The next ⌃Space still ends
+    // the recording, as the keys it began with say; afterwards the new
+    // keys apply. (What the end then does is read from the settings at
+    // the end, as always: `dictation_snapshot::build`.)
+    let values = vec![mac_factory()];
+    let keys = [Down(0, "ctrl+space"), Up(100, "ctrl+space")];
+    let mut changed = Today::starting(
+        values[0].clone(),
+        KeyPlatform::Macos,
+        HANDY_KEYS,
+        Leave::default(),
+    );
+    for key in keys {
+        changed.feed(key, &values);
+    }
+    assert!(changed.recording_followed());
+    let hold_only = mac_hold_only();
+    changed.change_here(500, hold_only.clone());
+    for key in [Down(900, "ctrl+space"), Up(1000, "ctrl+space")] {
+        changed.feed(key, std::slice::from_ref(&hold_only));
+        assert_eq!(changed.follow_difference(), None);
+    }
+    assert!(matches!(changed.finished()[..], [Did::Start, Did::End(_)]));
+    assert!(!changed.recording_followed());
+    // At rest the new keys apply: a tap of ⌃Space starts nothing to keep.
+    let mut theirs = Today::starting(
+        hold_only.clone(),
+        KeyPlatform::Macos,
+        HANDY_KEYS,
+        Leave::default(),
+    );
+    let next = [Down(2000, "ctrl+space"), Up(2100, "ctrl+space")];
+    let before = changed.finished().len();
+    for key in next {
+        changed.feed(key, std::slice::from_ref(&hold_only));
+        theirs.feed(key, std::slice::from_ref(&hold_only));
+    }
+    assert_eq!(changed.finished()[before..], theirs.finished()[..]);
+    assert!(!changed.recording_followed());
+}
+
 /// macOS's factory keys with the hold shortcut alone on ⌃Space: no start
 /// shortcut.
 fn mac_hold_only() -> ProfileValues {

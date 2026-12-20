@@ -374,6 +374,18 @@ pub(super) struct Today {
     /// The workflow of [`Self::keys`], which the run beside the coordinator
     /// follows (`EffectRunner::workflow`).
     workflow: std::sync::Arc<crate::workflow::Kept>,
+    /// The index of the profile in use among those fed in ([`Self::feed`]),
+    /// and of the one whose keys apply, which the run hears of as the
+    /// workflow's layer (`EffectRunner::workflow_layer`).
+    values_layer: usize,
+    keys_layer: usize,
+    /// The profile whose keys apply was changed during the recording
+    /// ([`Self::change_here`]): its workflow as changed, which the run is
+    /// offered and keeps aside until rest, while the shortcuts registered
+    /// and the roles of a press stay those of the workflow it kept
+    /// (`shortcut::profile_sync::desired_in`,
+    /// `shortcut::profile_sync::keys_meant`).
+    changed_here: Option<(Rc<ProfileValues>, std::sync::Arc<crate::workflow::Kept>)>,
     did: Vec<Did>,
     /// A dictation ended stays processed until [`Self::done`]; else it is
     /// processed at once.
@@ -405,6 +417,9 @@ impl Today {
             began: None,
             workflow: kept_of(&values, platform, library),
             keys: Rc::new(values),
+            values_layer: 0,
+            keys_layer: 0,
+            changed_here: None,
             held: None,
             instruction_held: None,
             locked: false,
@@ -455,8 +470,37 @@ impl Today {
     /// takes its values where its key means something there, else the
     /// values of the profile it began in (`app_profiles::settle_at_end`,
     /// `end_keys::followed`).
-    fn switch_to(&mut self, values: ProfileValues) {
+    fn switch_to(&mut self, values: ProfileValues, layer: usize) {
         self.values = Rc::new(values);
+        self.values_layer = layer;
+        self.follow_keys();
+    }
+
+    /// The settings of the profile in use change to `values` at `ms` (a
+    /// person changed its keys): at rest its keys apply at once; during a
+    /// recording of its keys the run keeps the workflow it began with, and
+    /// the shortcuts and the roles of a press stay with it until rest
+    /// (`workflow::during_recording`).
+    pub(super) fn change_here(&mut self, ms: u64, values: ProfileValues) {
+        self.time_until(ms);
+        let values = Rc::new(values);
+        let recording = self.state.follow.followed().is_some();
+        self.values = values.clone();
+        if recording && self.keys_layer == self.values_layer {
+            let changed = kept_of(&values, self.platform, self.library);
+            self.changed_here = Some((values, changed));
+            return;
+        }
+        self.follow_keys();
+    }
+
+    /// At rest a change of the profile whose keys apply that waited
+    /// ([`Self::change_here`]) applies.
+    fn rest_takes_the_change(&mut self) {
+        if self.changed_here.is_none() || self.state.follow.followed().is_some() {
+            return;
+        }
+        self.changed_here = None;
         self.follow_keys();
     }
 
@@ -477,8 +521,18 @@ impl Today {
         if Rc::ptr_eq(&self.keys, &self.values) {
             return;
         }
+        if self.changed_here.is_some()
+            && self.values_layer == self.keys_layer
+            && self.state.follow.followed().is_some()
+        {
+            return;
+        }
+        // Keys of another profile, or the change's at rest: what waited is
+        // the profile's stored state now, which applies when it comes back.
+        self.changed_here = None;
         let (always, during) = registrations(&self.values, self.platform, self.library, self.leave);
         self.keys = self.values.clone();
+        self.keys_layer = self.values_layer;
         self.workflow = kept_of(&self.keys, self.platform, self.library);
         self.always = Rc::new(always);
         self.during = Rc::new(during);
@@ -719,9 +773,15 @@ impl Today {
     /// application in front itself.
     fn edge(&mut self, ms: u64) {
         let at = self.at(ms);
-        self.state
-            .follow
-            .offer_at(Some(self.workflow.clone()), Some(at));
+        let offered = match &self.changed_here {
+            Some((_, changed)) => changed.clone(),
+            None => self.workflow.clone(),
+        };
+        self.state.follow.offer_in(
+            Some(offered),
+            Some(format!("profile_{}", self.keys_layer)),
+            Some(at),
+        );
     }
 
     /// Another key, one no list names, tapped: it reaches the app in front
@@ -843,13 +903,14 @@ impl Today {
             Key::Command(ms, name) => self.command(ms, name),
             Key::Switch(ms, to) => {
                 self.time_until(ms);
-                self.switch_to(profiles[to].clone());
+                self.switch_to(profiles[to].clone(), to);
             }
             Key::Escape(ms) => self.escape(ms),
             Key::Other(ms) => self.other(ms),
         }
         self.see_lock();
         self.state.settle_follow();
+        self.rest_takes_the_change();
     }
 
     /// A locked recording no longer holds on its key: told once, as the
@@ -877,6 +938,17 @@ impl Today {
         (self.state.follow.differed > 0)
             .then_some(self.state.follow.last_difference.as_deref())
             .flatten()
+    }
+
+    /// The index of the profile in use among those fed in.
+    pub(super) fn in_use(&self) -> usize {
+        self.values_layer
+    }
+
+    /// Whether a recording runs, as the run beside the coordinator follows
+    /// it.
+    pub(super) fn recording_followed(&self) -> bool {
+        self.state.follow.followed().is_some()
     }
 
     pub(super) fn forget_follow_difference(&mut self) {

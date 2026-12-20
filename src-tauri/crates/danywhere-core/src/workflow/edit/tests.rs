@@ -639,6 +639,57 @@ fn the_hold_time_goes_from_50_to_3000_ms_and_says_so_otherwise() {
 }
 
 #[test]
+fn undo_takes_no_hold_time_the_page_doesnt_take_but_one_the_workflow_had() {
+    let (made, checks) = on_macos();
+    let time = exit_where(&made.workflow, |exit| exit.on == On::Time).clone();
+    let with = |hold_ms: u64, exit_ms: Option<u64>| {
+        let mut workflow = made.workflow.clone();
+        workflow.hold_ms = hold_ms;
+        workflow
+            .exits
+            .iter_mut()
+            .find(|exit| exit.id == time.id)
+            .unwrap()
+            .ms = exit_ms;
+        Edit::Replace {
+            workflow: workflow.to_json(),
+            entries: vec![],
+        }
+    };
+    for (hold_ms, exit_ms) in [(10, None), (5000, None), (300, Some(4000)), (300, Some(1))] {
+        let refused = run(&made, &checks, with(hold_ms, exit_ms)).unwrap_err();
+        assert_eq!(
+            refused.code, "hold-time-out-of-range:50-3000",
+            "{hold_ms} {exit_ms:?}"
+        );
+    }
+    assert!(run(&made, &checks, with(800, Some(2000))).is_ok());
+    // A workflow made from a hold time outside the page's range (the
+    // settings hold it so) comes back with it.
+    let lists = from_lists(
+        &factory(KeyPlatform::Macos),
+        20,
+        KeyPlatform::Macos,
+        KeyboardImplementation::HandyKeys,
+    );
+    let changed = run(&lists, &checks, Edit::SetHoldMs { ms: 400 }).unwrap();
+    let context = EditContext {
+        checks: checks.clone(),
+        lists: &lists,
+    };
+    let back = apply(
+        &changed.workflow,
+        &Edit::Replace {
+            workflow: lists.workflow.to_json(),
+            entries: vec![],
+        },
+        &context,
+    )
+    .unwrap();
+    assert_eq!(back.workflow.hold_ms, 20);
+}
+
+#[test]
 fn a_time_exit_has_a_time_of_its_own_and_no_other_exit_has_one() {
     let (made, checks) = on_macos();
     let time = exit_where(&made.workflow, |exit| exit.on == On::Time).clone();

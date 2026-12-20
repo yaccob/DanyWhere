@@ -58,8 +58,15 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
     let pressed = step(workflow, &Position::rest(), Event::Press(&combo), 0);
     // A tap: let go of at once, the recording runs on, locked.
     let tapped = step(workflow, &pressed.position, Event::Release(&combo), 0);
+    // A start of the lists names its entry; one added at rest, which runs
+    // under a binding of its own (`decide::binding_of_exit`), names that.
+    let own = binding_id.starts_with(&super::decide::binding_of_exit(""));
     let start = (pressed.position.circle != REST && tapped.position.circle != REST)
-        .then(|| crate::start_keys::start_id_of(binding_id).map(str::to_string))
+        .then(|| {
+            crate::start_keys::start_id_of(binding_id)
+                .map(str::to_string)
+                .or_else(|| own.then(|| binding_id.to_string()))
+        })
         .flatten();
     // A hold: let go of long after the hold time, it ends as a hold
     // shortcut's release.

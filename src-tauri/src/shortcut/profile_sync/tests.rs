@@ -1235,3 +1235,123 @@ fn during_a_recording_the_shortcuts_mean_the_workflow_the_run_kept() {
         );
     }
 }
+
+/// The default settings with handy-keys, the workflow `kept` made of them
+/// on `platform` and kept by a recording of the defaults' keys, and the
+/// settings since, with the first start key moved to F10.
+fn start_moved_during_a_recording(
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+) -> (AppSettings, AppSettings, danywhere_core::workflow::Followed) {
+    let mut before = get_default_settings();
+    before.keyboard_implementation = implementation;
+    let began = std::sync::Arc::new(danywhere_core::workflow::make(
+        &danywhere_core::profiles::ProfileValues::from_settings(&before),
+        before.hold_threshold_ms,
+        platform,
+        implementation,
+    ));
+    let mut after = before.clone();
+    after.start_keys[0].shortcut = "f10".to_string();
+    let followed = danywhere_core::workflow::Followed {
+        layer: "default".to_string(),
+        kept: began,
+    };
+    (before, after, followed)
+}
+
+#[test]
+fn during_a_recording_a_press_means_the_keys_of_the_workflow_the_run_kept() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let (before, after, followed) =
+            start_moved_during_a_recording(platform, KeyboardImplementation::HandyKeys);
+        let workflows = KeptWorkflows::new();
+        workflows.follow(Some(followed.clone()));
+        let (keys, kept) = keys_meant(&after, "default", platform, &workflows);
+        assert!(
+            std::sync::Arc::ptr_eq(&kept, &followed.kept),
+            "{platform:?}: the run's workflow"
+        );
+        assert_eq!(
+            keys.start_keys[0].shortcut, before.start_keys[0].shortcut,
+            "{platform:?}: its keys"
+        );
+        // Another profile's keys apply: followed at once (A239).
+        let (keys, kept) = keys_meant(&after, "profile_1795300000001", platform, &workflows);
+        assert!(
+            !std::sync::Arc::ptr_eq(&kept, &followed.kept),
+            "{platform:?}"
+        );
+        assert_eq!(keys.start_keys[0].shortcut, "f10", "{platform:?}");
+        // At rest: the keys of now.
+        workflows.follow(None);
+        let (keys, _) = keys_meant(&after, "default", platform, &workflows);
+        assert_eq!(keys.start_keys[0].shortcut, "f10", "{platform:?}");
+    }
+}
+
+#[test]
+fn during_a_recording_the_secure_input_fallback_means_the_workflow_the_run_kept() {
+    let (before, after, followed) =
+        start_moved_during_a_recording(KeyPlatform::Macos, KeyboardImplementation::Tauri);
+    let binding = danywhere_core::start_keys::start_binding_id(&before.start_keys[0].id);
+    let workflows = KeptWorkflows::new();
+    workflows.follow(Some(followed));
+    let during = shadows_in(&after, "default", true, true, &workflows);
+    assert_eq!(
+        keys(&during, &binding).as_deref(),
+        Some(before.start_keys[0].shortcut.as_str())
+    );
+    workflows.follow(None);
+    let at_rest = shadows_in(&after, "default", false, true, &workflows);
+    assert_eq!(keys(&at_rest, &binding).as_deref(), Some("f10"));
+}
+
+#[test]
+fn during_a_recording_nobody_changed_the_secure_input_fallback_registers_what_it_did_before() {
+    // Lists in which handy-keys' workflow asks for an instruction key with
+    // a hold key's modifiers that Tauri's doesn't (Return with ⇧ held,
+    // where a hold shortcut lies on ⇧Return).
+    let mut settings = get_default_settings();
+    let entry = |id: &str, shortcut: &str| {
+        let mut entry = settings.end_keys[0].clone();
+        entry.id = id.to_string();
+        entry.shortcut = shortcut.to_string();
+        entry
+    };
+    let start = danywhere_core::start_keys::StartKey {
+        id: "start_0".to_string(),
+        shortcut: "ctrl+option+return".to_string(),
+    };
+    let holds = vec![
+        entry("hold_0", "option+space"),
+        entry("hold_1", "fn+f7"),
+        entry("hold_2", "shift+return"),
+    ];
+    let ends = vec![entry("end_0", "return"), entry("end_1", "ctrl+space")];
+    let instructions = vec![entry("instruction_0", "return")];
+    settings.start_keys = vec![start];
+    settings.hold_keys = holds;
+    settings.end_keys = ends;
+    settings.instruction_keys = instructions;
+    settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
+    settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+    let workflows = KeptWorkflows::new();
+    // As the app keeps it: made with the settings' library.
+    let began = workflows.of(
+        &settings,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let before = shadows_in(&settings, "default", true, true, &workflows);
+    workflows.follow(Some(danywhere_core::workflow::Followed {
+        layer: "default".to_string(),
+        kept: began,
+    }));
+    let during = shadows_in(&settings, "default", true, true, &workflows);
+    assert_eq!(during, before);
+    assert_eq!(
+        keys(&during, "instruction_key:instruction_0#held:shift"),
+        None
+    );
+}
