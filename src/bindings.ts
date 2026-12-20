@@ -5061,9 +5061,10 @@ chars: number;
  */
 role: Role; 
 /**
- * A text piece a result already went in with, disabled: the next
- * dictation doesn't take it, a spoken instruction alone works on it
- * again, and the page can switch it on ([`super::disabled`]).
+ * A piece a result already went in with, disabled by the rule of the
+ * exit its dictation took: the next dictation doesn't take it, a
+ * spoken instruction alone works on disabled text again, and the page
+ * can switch it on ([`super::disabled`]).
  */
 disabled: boolean }
 /**
@@ -5947,8 +5948,9 @@ pieces: number;
  */
 chars: number; 
 /**
- * They go along with the dictation: always for the text, for the
- * context while its end sends it to post-processing.
+ * They go along with the dictation: the text where the exit's text
+ * rule takes it along, the context while its end sends it to
+ * post-processing.
  */
 goes: boolean }
 /**
