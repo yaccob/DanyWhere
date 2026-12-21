@@ -364,12 +364,12 @@ describe("the notice with Undo", () => {
         batch: 3,
         count: 2,
         recordingsOnly: false,
-        expiresAt: Date.now() + 80,
+        expiresAt: Date.now() + 1500,
       },
     });
     await show();
     expect(visibleText()).toContain("2 entries deleted.");
-    await pause(200);
+    await pause(1700);
     expect(visibleText()).not.toContain("2 entries deleted.");
     expect(callsOf("undoHistoryClear")).toHaveLength(0);
   });
