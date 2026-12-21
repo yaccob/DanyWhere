@@ -337,6 +337,38 @@ check("a refusal names its text and, where it has one, the shortcut", () => {
 });
 
 check(
+  "a conflict with a changed workflow's key names the workflow and its layer",
+  () => {
+    const layer = (id: string) =>
+      id === "profile_1795300000001" ? "Work" : null;
+    assert.equal(
+      shortcutRefusalText("conflict:workflow:x3", t, undefined, "", layer),
+      "A key of the workflow already uses this shortcut",
+    );
+    assert.equal(
+      shortcutRefusalText(
+        "conflict:workflow:x3@profile_1795300000001",
+        t,
+        undefined,
+        "",
+        layer,
+      ),
+      "A key of the workflow of “Work” already uses this shortcut",
+    );
+    assert.equal(
+      shortcutRefusalText(
+        "conflict:workflow:w2@profile_1795300000001",
+        tDe,
+        undefined,
+        "",
+        layer,
+      ),
+      "Eine Taste des Workflows von „Work“ verwendet diese Tastenkombination schon",
+    );
+  },
+);
+
+check(
   "a conflict with a shortcut no layer has names its kind, never its id",
   () => {
     const none = () => null;

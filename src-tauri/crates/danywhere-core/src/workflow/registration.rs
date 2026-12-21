@@ -494,3 +494,35 @@ pub fn at_rest_of(bindings: &mut [ShortcutBinding], made: &super::Made) {
         }
     }
 }
+
+/// The starts a person added at rest that stand for no entry of the lists
+/// (W10): each exit at rest the workflow `made` that runs starts under a
+/// binding of its own (`decide::binding_of_exit`), as a binding to
+/// register with its exit's keys, at rest and during a recording alike, as
+/// a start shortcut of the lists is; each binding once.
+pub fn starts_of_their_own(made: &super::Made) -> Vec<ShortcutBinding> {
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for exit in made.workflow.exits_from(REST) {
+        if exit.on != On::Press {
+            continue;
+        }
+        let (Some(keys), Some(super::Origin::Starts { binding_id })) =
+            (exit.keys.as_deref(), made.origins.get(&exit.id))
+        else {
+            continue;
+        };
+        if !super::decide::is_exit_binding(binding_id)
+            || bindings.iter().any(|binding| &binding.id == binding_id)
+        {
+            continue;
+        }
+        bindings.push(ShortcutBinding {
+            id: binding_id.clone(),
+            name: String::new(),
+            description: String::new(),
+            default_binding: keys.to_string(),
+            current_binding: keys.to_string(),
+        });
+    }
+    bindings
+}

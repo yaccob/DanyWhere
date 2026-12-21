@@ -331,9 +331,14 @@ pub fn desired_with(
     // The bindings the backends register at their start, as they do.
     let mut starting = super::backend::start_bindings(settings_now, service_available);
     // The keys the workflow that runs gives its starts, where a person
-    // moved one (`workflow::registration::at_rest_of`).
+    // moved one (`workflow::registration::at_rest_of`), and the starts a
+    // person added at rest under a binding of their own, registered as a
+    // start shortcut is (`workflow::registration::starts_of_their_own`).
     if kept.runs {
         danywhere_core::workflow::registration::at_rest_of(&mut starting, &kept.made);
+        starting.extend(danywhere_core::workflow::registration::starts_of_their_own(
+            &kept.made,
+        ));
     }
     let mut wanted: Registered = starting
         .into_iter()

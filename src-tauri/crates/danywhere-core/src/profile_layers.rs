@@ -773,6 +773,7 @@ fn commit<T>(
     crate::end_keys::check_layers(settings, &next)?;
     crate::start_keys::check_layers(settings, &next)?;
     crate::instruction_keys::check_layers(settings, &next)?;
+    crate::workflow::stored::bindings_beside_workflows(settings, &next)?;
     *settings = next;
     Ok(out)
 }
@@ -904,14 +905,7 @@ pub fn set_value(
 ) -> Result<(), String> {
     let key = check_field(field)?;
     commit(settings, |s| match scope {
-        Scope::Defaults => {
-            let mut fields = defaults_fields(s);
-            fields.insert(field.to_string(), value);
-            let mut values = from_fields(fields)?;
-            validate(s, &mut values, field, None)?;
-            s.default_values = Some(values);
-            Ok(())
-        }
+        Scope::Defaults => together::set_in_defaults(s, &[(field, value)]),
         Scope::Profile { id } => {
             let index = index_of(s, id)?;
             let defaults = defaults_fields(s);
@@ -1191,6 +1185,9 @@ pub fn reset_entry(
         Ok(())
     })
 }
+
+mod together;
+pub use together::set_default_values;
 
 #[cfg(test)]
 mod tests {

@@ -374,6 +374,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/profiles/ProfileApps.tsx": { count: 1, tested: "here" },
+  "components/settings/workflow/WorkflowEditor.tsx": {
+    count: 9,
+    tested: "components/settings/workflow/WorkflowEditor.test.tsx",
+  },
   "components/settings/profiles/ProfileSelector.tsx": {
     count: 1,
     tested: "here",

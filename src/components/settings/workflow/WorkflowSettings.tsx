@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type JsonValue,
+  type WorkflowEditing,
   type PieceRuleView,
   type WorkflowHint,
   type WorkflowLeftOut,
@@ -21,6 +23,14 @@ import { useDarkTheme } from "./useDarkTheme";
 import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
+import { Button } from "../../ui/Button";
+import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
+import {
+  commandAsTyped,
+  refusalSentence,
+  toldSentence,
+  type WorkflowEdit,
+} from "./workflowEdits";
 
 const keysOf = (keys: string, os: OSType, t: T) =>
   formatKeyCombination(keys, os, t);
@@ -71,13 +81,6 @@ export const leftOutSentence = (
   }
 };
 
-/** A command from outside as it is typed (`model.rs`, `TOGGLE`,
- * `TOGGLE_POST_PROCESS`; `src-tauri/src/cli.rs`). */
-const commandAsTyped = (command: string): string =>
-  command === "toggle"
-    ? "--toggle-transcription"
-    : `--${command.split("_").join("-")}`;
-
 /** A hint of the checks, in a sentence: a command's names the command as it
  * is typed, since the diagram doesn't draw it. */
 export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
@@ -93,8 +96,11 @@ export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
 /**
  * DanyWhere: the page "Workflow", for the defaults and each profile: what
  * the layer's keys do, as the diagram the user approved, made by the
- * program from the settings as they are (`get_workflow_view`). Only to
- * look at; nothing can be changed here yet.
+ * program from the settings as they are (`get_workflow_view`). A click on
+ * a box or a circle, or a row of the list, chooses what to change
+ * (`WorkflowEditor`); every valid change is stored at once
+ * (`edit_workflow`), undo lives as long as the page, and the starting
+ * picture is the defaults' in a profile, the factory's in the defaults.
  */
 export const WorkflowSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -106,6 +112,26 @@ export const WorkflowSettings: React.FC = () => {
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [failed, setFailed] = useState(false);
   const [viewFailed, setViewFailed] = useState(false);
+  const [editing, setEditing] = useState<WorkflowEditing | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [message, setMessage] = useState<{
+    text: string;
+    refused: boolean;
+  } | null>(null);
+  const [asking, setAsking] = useState(false);
+  // Undo for the page's session, per layer: each entry the change that
+  // undoes one (`Done.undo`), newest last.
+  const [undos, setUndos] = useState<JsonValue[]>([]);
+  const [round, setRound] = useState(0);
+  const busy = useRef(false);
+  useEffect(() => {
+    setUndos([]);
+    setChosen(null);
+    setPicking(false);
+    setMessage(null);
+    setAsking(false);
+  }, [scopeKey]);
   // The shortcuts of the whole app (`danywhere_core::app_keys`) do the same
   // in every circle and end nothing: they stand beside the picture, never
   // in it, each with its keys and name as Application settings name it.
@@ -148,7 +174,117 @@ export const WorkflowSettings: React.FC = () => {
     return () => {
       current = false;
     };
-  }, [scopeKey, settings]);
+  }, [scopeKey, settings, round]);
+
+  useEffect(() => {
+    let current = true;
+    void commands
+      .getWorkflowEditing(JSON.parse(scopeKey))
+      .then((answer) => {
+        if (current) setEditing(answer);
+      })
+      .catch(() => {
+        if (current) setEditing(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [scopeKey, settings, round]);
+
+  /** Hands `edit` to the core; true where it went in. */
+  const send = useCallback(
+    async (edit: JsonValue, undoing: boolean): Promise<boolean> => {
+      if (busy.current) return false;
+      busy.current = true;
+      try {
+        const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
+        if (answer.status === "error") {
+          setMessage({ text: refusalSentence(answer.error, t), refused: true });
+          return false;
+        }
+        const { told, undo } = answer.data;
+        if (!undoing && undo != null) setUndos((before) => [...before, undo]);
+        setMessage({
+          text: undoing
+            ? t("settings.workflow.edit.told.undone")
+            : toldSentence(told, t),
+          refused: false,
+        });
+        setRound((r) => r + 1);
+        return true;
+      } catch {
+        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+        return false;
+      } finally {
+        busy.current = false;
+      }
+    },
+    [scopeKey, t],
+  );
+  const onEdit = useCallback(
+    (edit: WorkflowEdit) => send(edit as unknown as JsonValue, false),
+    [send],
+  );
+  const undo = async () => {
+    const last = undos[undos.length - 1];
+    if (last === undefined) return;
+    if (await send(last, true)) setUndos((before) => before.slice(0, -1));
+  };
+  const startOver = async () => {
+    setAsking(false);
+    try {
+      const answer = await commands.startWorkflowOver(JSON.parse(scopeKey));
+      if (answer.status === "error") {
+        setMessage({ text: refusalSentence(answer.error, t), refused: true });
+        return;
+      }
+      setUndos([]);
+      setChosen(null);
+      setMessage({
+        text: t("settings.workflow.edit.told.startedOver"),
+        refused: false,
+      });
+      setRound((r) => r + 1);
+    } catch {
+      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+    }
+  };
+  const isDefaults = JSON.parse(scopeKey).kind === "defaults";
+  // In a profile the starting picture takes its own entries away for good
+  // (undo can't bring them back), so the page asks where it has any.
+  const askText = isDefaults
+    ? t("settings.workflow.edit.startOverAsk")
+    : t("settings.workflow.edit.startOverProfileAsk", {
+        n: String(editing?.own_entries ?? 0),
+      });
+  // Boxes and circles name the exits of the workflow drawn: only where it
+  // is the one the keys run with (not where no key is heard here).
+  const clickable = !!editing?.editable && !view?.keys_unheard;
+  const onPick = (picked: { box?: number; state?: number }) => {
+    if (!drawn || !clickable) return;
+    if (picked.state !== undefined) {
+      const circle = drawn.states.find((s) => s.id === picked.state);
+      if (!circle) return;
+      if (picking && chosen?.kind === "box") {
+        const box = drawn.boxes.find((b) => b.k === chosen.k);
+        setPicking(false);
+        if (box)
+          void onEdit({
+            op: "several",
+            edits: box.exits.map((exit) => ({
+              op: "set_target" as const,
+              exit,
+              to: { circle: circle.circles[0] },
+            })),
+          });
+        return;
+      }
+      setChosen({ kind: "circle", circles: circle.circles });
+    } else if (picked.box !== undefined) {
+      setPicking(false);
+      setChosen({ kind: "box", k: picked.box });
+    }
+  };
 
   useEffect(() => {
     if (!view) return;
@@ -159,7 +295,7 @@ export const WorkflowSettings: React.FC = () => {
       .then((colours) => {
         if (colours.problems.length)
           console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
-        return drawView(view, os, t, dark ? colours.dark : colours.light);
+        return drawView(view, os, t, dark ? colours.dark : colours.light, true);
       })
       .then((picture) => {
         if (current) {
@@ -231,7 +367,99 @@ export const WorkflowSettings: React.FC = () => {
               width={drawn.width}
               height={drawn.height}
               label={t("settings.workflow.picture.label")}
+              onPick={onPick}
             />
+          )}
+          {view && editing && (
+            <div className="space-y-3 border-t border-line pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold text-sm">
+                  {t("settings.workflow.edit.heading")}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={undos.length === 0}
+                  onClick={() => void undo()}
+                >
+                  {t("settings.workflow.edit.undo")}
+                </Button>
+                {editing.editable && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      isDefaults || editing.own_entries > 0
+                        ? setAsking(true)
+                        : void startOver()
+                    }
+                  >
+                    {t("settings.workflow.edit.startOver")}
+                  </Button>
+                )}
+              </div>
+              {asking && (
+                <div
+                  className="flex flex-wrap items-center gap-2 text-sm"
+                  role="alertdialog"
+                  aria-label={askText}
+                >
+                  <span>{askText}</span>
+                  <Button size="sm" onClick={() => void startOver()}>
+                    {isDefaults
+                      ? t("settings.workflow.edit.startOverYes")
+                      : t("settings.workflow.edit.startOverProfileYes")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setAsking(false)}
+                  >
+                    {t("settings.workflow.edit.cancel")}
+                  </Button>
+                </div>
+              )}
+              {message && (
+                <p
+                  role="status"
+                  data-testid="workflow-message"
+                  className={`text-sm ${message.refused ? "text-error" : "text-ink-2"}`}
+                >
+                  {message.text}
+                </p>
+              )}
+              {!editing.editable ? (
+                <p className="text-sm text-ink-2">
+                  {t("settings.workflow.edit.notEditable")}
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-ink-2">
+                    {t("settings.workflow.edit.help")}
+                  </p>
+                  {editing.changed && !editing.runs && (
+                    <p className="text-sm text-error">
+                      {t("settings.workflow.edit.notRunning")}
+                    </p>
+                  )}
+                  {os === "linux" && (
+                    <p className="text-sm text-ink-2">
+                      {t("settings.workflow.edit.linuxEnds")}
+                    </p>
+                  )}
+                  <WorkflowEditor
+                    editing={editing}
+                    drawn={drawn}
+                    os={os}
+                    chosen={clickable ? chosen : null}
+                    onChoose={setChosen}
+                    picking={picking}
+                    onPicking={setPicking}
+                    onEdit={onEdit}
+                  />
+                </>
+              )}
+            </div>
           )}
           {view && (
             <ul
@@ -254,7 +482,19 @@ export const WorkflowSettings: React.FC = () => {
               </ul>
             </div>
           )}
-          {drawn && <WorkflowList drawn={drawn} />}
+          {drawn && (
+            <WorkflowList
+              drawn={drawn}
+              onChoose={
+                clickable
+                  ? (k) => {
+                      setPicking(false);
+                      setChosen({ kind: "box", k });
+                    }
+                  : undefined
+              }
+            />
+          )}
         </div>
       </SettingsGroup>
     </div>

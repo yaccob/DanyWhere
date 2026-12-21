@@ -1652,6 +1652,41 @@ fn a_start_at_rest_noting_an_entry_of_a_kind_this_build_doesnt_know_doesnt_run_e
 }
 
 #[test]
+fn an_exit_whose_own_note_this_build_cant_read_never_takes_the_note_of_the_exit_it_is_like() {
+    let (mut settings, end) = edited_defaults();
+    let start = workflow_of(&layer(&settings, DEFAULT_PROFILE_ID))
+        .exits
+        .into_iter()
+        .find(|exit| {
+            exit.from == REST
+                && exit.on == On::Press
+                && exit.steps.first().map(|step| &step.action) == Some(&Action::StartRecording)
+        })
+        .unwrap();
+    let mut newer = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
+    newer[crate::workflow::edit::STANDS_FOR][&end.id] = json!({ "rings_a_bell": { "id": "x" } });
+    // The end was added like the start, whose note this build reads.
+    let exits = newer["exits"].as_array_mut().unwrap();
+    let exit = exits.iter_mut().find(|exit| exit["id"] == end.id).unwrap();
+    exit[crate::workflow::edit::LIKE] = json!(start.id);
+    let newer_workflow = Workflow::from_json(&newer).unwrap();
+    settings.default_values.as_mut().unwrap().workflow = Some(newer.clone());
+    let lists = from_lists(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let origins = crate::workflow::edit::origins_of(&newer_workflow, &lists);
+    // Its own note, unreadable here, stands for nothing; never for the
+    // start's entry its like names.
+    assert_eq!(origins.get(&end.id), None);
+    assert!(origins.contains_key(&start.id));
+    settle(&mut settings, platform(), None);
+    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+}
+
+#[test]
 fn undo_after_a_profile_s_own_end_removed_brings_it_back_as_its_own() {
     let mut settings = three_profiles();
     let mut ends = layer(&settings, WORK).end_keys;
