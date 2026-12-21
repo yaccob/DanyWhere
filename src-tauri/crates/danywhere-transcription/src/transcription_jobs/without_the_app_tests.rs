@@ -662,6 +662,159 @@ fn an_entry_queued_again_as_its_queued_job_is_cancelled_is_told_finished_before_
     );
 }
 
+/// A sink that, as a job's end of `entry` is told, takes what the notice
+/// board got by then, as a listener that looks at the notices once a job
+/// ended would find them.
+#[derive(Default)]
+struct LooksAtNoticesAtEnd {
+    events: Arc<RecordingSink>,
+    entry: Mutex<Option<i64>>,
+    notices: Mutex<Option<Arc<danywhere_core::notice_board::testing::RecordingNotices>>>,
+    /// What the board held as each end of `entry` was told.
+    at_end: Mutex<Vec<Vec<NoticeCall>>>,
+}
+
+impl LooksAtNoticesAtEnd {
+    fn watch(
+        &self,
+        entry: i64,
+        notices: Arc<danywhere_core::notice_board::testing::RecordingNotices>,
+    ) {
+        *self.entry.lock().unwrap() = Some(entry);
+        *self.notices.lock().unwrap() = Some(notices);
+    }
+
+    fn at_end(&self) -> Vec<Vec<NoticeCall>> {
+        self.at_end.lock().unwrap().clone()
+    }
+}
+
+impl EventSink for LooksAtNoticesAtEnd {
+    fn send(&self, event: CoreEvent) {
+        if let CoreEvent::TranscriptionJob { entry_id, status } = &event {
+            let ends = !matches!(
+                status,
+                Queued | PostProcessing | TranscriptionJobStatus::Running { .. }
+            );
+            if ends && Some(*entry_id) == *self.entry.lock().unwrap() {
+                if let Some(notices) = self.notices.lock().unwrap().as_ref() {
+                    self.at_end.lock().unwrap().push(notices.take());
+                }
+            }
+        }
+        self.events.send(event);
+    }
+}
+
+/// A job's notice is raised before its end is told: whoever waits for the
+/// end and then looks at the notices finds the notice of that job, also
+/// on a slow machine.
+#[test]
+fn a_failed_post_processing_s_notice_is_there_when_its_end_is_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(LooksAtNoticesAtEnd {
+        events: events.clone(),
+        ..Default::default()
+    });
+    let built = jobs_telling(
+        dir.path(),
+        FakePostProcessing::answering(None),
+        sink.clone(),
+        events,
+    );
+    sink.watch(built.entry_id, built.fakes.notices.clone());
+
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+
+    let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false, None);
+    assert_eq!(
+        sink.at_end(),
+        vec![vec![
+            NoticeCall::Clear(NoticeSource::File, None),
+            NoticeCall::Raise(raised)
+        ]]
+    );
+}
+
+/// [`a_failed_post_processing_s_notice_is_there_when_its_end_is_told`] for
+/// a job that fails: its notice is there when `Failed` is told.
+#[test]
+fn a_failed_job_s_notice_is_there_when_its_failure_is_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(LooksAtNoticesAtEnd {
+        events: events.clone(),
+        ..Default::default()
+    });
+    let built = jobs_telling(
+        dir.path(),
+        FakePostProcessing::answering(Some("Hello, world.")),
+        sink.clone(),
+        events,
+    );
+    // An entry History doesn't have: its job fails as it begins.
+    let missing = built.entry_id + 1000;
+    sink.watch(missing, built.fakes.notices.clone());
+
+    built
+        .jobs
+        .reprocess(missing, ReprocessMode::PostProcess, None);
+    let states = states_until_done(&built.events, missing);
+    assert!(
+        matches!(states.last(), Some(TranscriptionJobStatus::Failed { .. })),
+        "{states:?}"
+    );
+
+    let at_end = sink.at_end();
+    assert_eq!(at_end.len(), 1, "{at_end:?}");
+    assert!(
+        matches!(
+            at_end[0].as_slice(),
+            [NoticeCall::Raise(notice)] if notice.code == NoticeCode::HistoryPostProcessFailed
+        ),
+        "{at_end:?}"
+    );
+}
+
+/// A job that worked clears the notice of the job before it before its
+/// end is told.
+#[test]
+fn a_job_that_worked_cleared_the_notices_when_its_end_is_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(LooksAtNoticesAtEnd {
+        events: events.clone(),
+        ..Default::default()
+    });
+    let built = jobs_telling(
+        dir.path(),
+        FakePostProcessing::answering(Some("Hello, world.")),
+        sink.clone(),
+        events,
+    );
+    sink.watch(built.entry_id, built.fakes.notices.clone());
+
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+
+    assert_eq!(
+        sink.at_end(),
+        vec![vec![NoticeCall::Clear(NoticeSource::File, None)]]
+    );
+}
+
 /// DanyWhere: stage 1 of the workflows, session 3: the wand post-processes
 /// a dictation that ended with ⌃E "Auf Englisch" again with that prompt, as
 /// it was dictated.

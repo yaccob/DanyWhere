@@ -883,27 +883,12 @@ impl TranscriptionJobManager {
                 Ok(JobEnd::Finished { unchanged, .. }) => finished_status(*unchanged),
                 _ => TranscriptionJobStatus::Finished,
             };
-            let idle = {
-                let mut jobs = self.lock();
-                jobs.running = None;
-                self.sync_job_active(&jobs);
-                // Told under the lock, as `queue` tells `Queued`: the entry
-                // queued again as its job ends is told queued after this,
-                // never before, so the window never shows it finished while
-                // it waits. What follows (the notices, the tray, the model)
-                // may tell listeners and stays outside the lock.
-                self.tell_status(entry_id, status);
-                jobs.is_idle()
-            };
-            let tm = &self.host.transcription;
-            if idle {
-                // A dictation under way unloads the model itself when it ends.
-                if !self.host.surface.dictation_in_progress() {
-                    tm.maybe_unload_immediately("background transcription");
-                }
-                self.host.surface.refresh_tray();
-            }
-            match result {
+            // The notices go before the end is told, outside the lock: a
+            // listener that hears the end finds the job's notice there.
+            // Raising one may tell listeners, so it never runs under the
+            // lock; the job is still `running` meanwhile, so the entry can't
+            // be queued again before its end is told.
+            match &result {
                 Err(e) if failed => {
                     let (what, code) = if mode.transcribes() {
                         ("Transcription", NoticeCode::FileTranscriptionFailed)
@@ -920,8 +905,8 @@ impl TranscriptionJobManager {
                     );
                     self.host.notices.raise(
                         Notice::new(code, NoticeSource::File)
-                            .with_detail(notice_detail(&e))
-                            .with_origin(danywhere_core::speech_failure::notice_origin(&e)),
+                            .with_detail(notice_detail(e))
+                            .with_origin(danywhere_core::speech_failure::notice_origin(e)),
                     );
                 }
                 Ok(JobEnd::Finished {
@@ -932,15 +917,35 @@ impl TranscriptionJobManager {
                 }) => {
                     // Clear first, so the warning about this job survives it.
                     self.host.notices.clear(NoticeSource::File);
-                    if let Some(failure) = &post_process_failure {
+                    if let Some(failure) = post_process_failure {
                         self.host.notices.raise(post_process_failure_notice(
                             failure,
-                            transcribed,
+                            *transcribed,
                             profile.as_deref(),
                         ));
                     }
                 }
                 _ => {}
+            }
+            let idle = {
+                let mut jobs = self.lock();
+                jobs.running = None;
+                self.sync_job_active(&jobs);
+                // Told under the lock, as `queue` tells `Queued`: the entry
+                // queued again as its job ends is told queued after this,
+                // never before, so the window never shows it finished while
+                // it waits. The notices went before; what follows (the tray,
+                // the model) may tell listeners and stays outside the lock.
+                self.tell_status(entry_id, status);
+                jobs.is_idle()
+            };
+            let tm = &self.host.transcription;
+            if idle {
+                // A dictation under way unloads the model itself when it ends.
+                if !self.host.surface.dictation_in_progress() {
+                    tm.maybe_unload_immediately("background transcription");
+                }
+                self.host.surface.refresh_tray();
             }
         }
     }
