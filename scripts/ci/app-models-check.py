@@ -4,7 +4,8 @@ after the other, on this computer?
 
   app-models-check.py --app <program> --models-dir <dir> --models "<catalog id> …" --wav <16 kHz mono 16 bit>
                       --expect "<the words spoken>" --work <dir> --reports <dir>
-                      [--long-copies 10] [--ordinary <id>] [--label <text>] [--summary <file>] [--catalog <catalog.json>]
+                      [--long-copies 10] [--ordinary <id>] [--language-recording <id> …] [--label <text>]
+                      [--summary <file>] [--catalog <catalog.json>]
                       [--mirror <url>] [--hugging-face <url>] [--selection <model_selection.toml>]
 
 For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-core/src/catalog/catalog.json):
@@ -22,6 +23,11 @@ For each model, by its id in DanyWhere's catalog (src-tauri/crates/danywhere-cor
      settings hold the recording's word lists for this run, as many people's do, and the settings that were there come
      back after it. Here a passage that is missing fails too, however few of all words it has: a whole sentence of a
      long recording is less than the quarter of wrong words a run may have
+  5. with --language-recording (as often as wanted) the same check with that recording of the list in the language it
+     names, fetched the same way: the app is told the language (a model without a detection of its own would hear it
+     as another one), and only a model whose languages in the catalog have it hears it. Any other is skipped, with a
+     row of the table that says so, and that fails nothing: a recording in German says nothing about a model that
+     hears no German. Word lists and the passage go with it only where the recording names them
 
 Only what app-transcribe-check.py counts as a failure fails here (no text, other words, a text that isn't the
 package's helper's, a stream that wrote nothing). How fast and how good a model is, is for the reader of the table at
@@ -118,6 +124,11 @@ def whisper_check():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def hears(model, language):
+    """Whether the catalog's model hears `language`: a model the catalog names no languages for is asked all the same."""
+    return "languages" not in model or language in model["languages"]
 
 
 def ordinary_recording(listed, wanted, clips, target):
@@ -220,6 +231,7 @@ def main():
     parser.add_argument("--reports", required=True)
     parser.add_argument("--long-copies", type=int, default=10)
     parser.add_argument("--ordinary", default="")
+    parser.add_argument("--language-recording", action="append", default=[])
     parser.add_argument("--ordinary-list", type=Path, default=HERE / "live-host-whisper-clips.json")
     parser.add_argument("--ordinary-clips", type=Path)
     parser.add_argument("--label", default="danywhere")
@@ -240,23 +252,35 @@ def main():
         return bad_input(f"--models takes ids of the catalog, not {', '.join(unknown) or 'none at all'}")
     if args.long_copies < 0:
         return bad_input("--long-copies must be 0 or more")
-    listed = json.loads(args.ordinary_list.read_text(encoding="utf-8")) if args.ordinary else {"clips": []}
+    wanted = args.ordinary or args.language_recording
+    listed = json.loads(args.ordinary_list.read_text(encoding="utf-8")) if wanted else {"clips": []}
     ordinary = next((clip for clip in listed["clips"] if clip["id"] == args.ordinary), None)
     if args.ordinary and ordinary is None:
         return bad_input(f"--ordinary: {args.ordinary_list.name} has no recording {args.ordinary}")
+    in_language = [next((clip for clip in listed["clips"] if clip["id"] == one), one) for one in args.language_recording]
+    unlisted = [one for one in in_language if isinstance(one, str)]
+    if unlisted:
+        return bad_input(f"--language-recording: {args.ordinary_list.name} has no recording {', '.join(unlisted)}")
     args.mirror = args.mirror or mirror_of(Path(args.selection))
     offered = offered_in(Path(args.selection))
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     Path(args.reports).mkdir(parents=True, exist_ok=True)
 
-    recordings = [("short", args.wav, args.expect)]
+    # Each recording with the list's entry it comes from (None for the short and the long one), and the language the
+    # app is told (None: the stored one).
+    recordings = [("short", args.wav, args.expect, None, None)]
     if args.long_copies:
         long_wav = longer(args.wav, args.long_copies, work / "long.wav")
-        recordings.append(("long", long_wav, " ".join([args.expect] * args.long_copies)))
+        recordings.append(("long", long_wav, " ".join([args.expect] * args.long_copies), None, None))
+    clips = args.ordinary_clips or work / "clips"
     if ordinary:
-        clips = args.ordinary_clips or work / "clips"
-        recordings.append(("ordinary", ordinary_recording(listed, ordinary, clips, work / "ordinary.wav"), ordinary["text"]))
+        recordings.append(
+            ("ordinary", ordinary_recording(listed, ordinary, clips, work / "ordinary.wav"), ordinary["text"], ordinary, None)
+        )
+    for clip in in_language:
+        wav = ordinary_recording(listed, clip, clips, work / f"{clip['id']}.wav")
+        recordings.append((clip["id"], wav, clip["text"], clip, clip["language"]))
 
     rows, failed = [], []
     for model_id in ids:
@@ -271,13 +295,20 @@ def main():
             continue
         # The app knows every file of a model it offers by the repository and the file, and any other by the file's name.
         app_id = f"{model['repository']}/{model_file.name}" if model["id"] in offered else model_file.stem
-        for name, wav, expect in recordings:
+        for name, wav, expect, clip, language in recordings:
+            if language and not hears(model, language):
+                print(f"{model_id} hears no {language}: {name} skipped", flush=True)
+                rows.append((model_id, name, f"skipped: the catalog lists no {language} for it", "", "", "", "", ""))
+                continue
             extra = ["--repeat", str(REPEAT)] if name == "short" else []
             if name == "short" and model["capabilities"]["streaming"]:
                 extra.append("--stream")
-            if name == "ordinary":
-                extra += ["--passage", str(ordinary["passage"])]
-            with word_lists(args.models_dir, ordinary["vocabulary"]) if name == "ordinary" else contextlib.nullcontext():
+            if clip and clip.get("passage"):
+                extra += ["--passage", str(clip["passage"])]
+            if language:
+                extra += ["--language", language]
+            words = (clip or {}).get("vocabulary")
+            with word_lists(args.models_dir, words) if words else contextlib.nullcontext():
                 counted, report = check(args, model_id, app_id, model_file, wav, expect, name, extra)
             rows += rows_of(model_id, name, report)
             if not counted and model_id not in failed:

@@ -17,7 +17,8 @@ name: "live host speech check (trial)"
 # With the input "app-release" it checks something else instead, and only that: the app out of that release's packages
 # for Windows on ARM64 and on x64, installed on GitHub's machines as a person installs it, with every speech model named
 # in "app-models", one after the other (scripts/ci/app-models-check.py): a short recording, the same one ten times over,
-# and an ordinary one of two minutes with word lists, of which no passage may be missing. It is the only look at a
+# an ordinary one of two minutes with word lists, of which no passage may be missing, and half a minute in German for
+# the models whose languages have German (the others are skipped, in a row of the table). It is the only look at a
 # model on Windows on ARM64 that we have: nobody here has a computer of that kind. "<id>@<quantization>" checks
 # another file of a model, or one DanyWhere doesn't offer: what a person puts into the models folder goes to
 # Sharplight by its family.
@@ -257,7 +258,7 @@ jobs:
           EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
         run: |
-          python scripts/ci/app-models-check.py --app $env:APP --models-dir $env:MODELS_DIR --models $env:MODELS --ordinary en-two-minutes --wav (Join-Path $env:RUNNER_TEMP "speech\jfk.wav") --expect $env:EXPECT --work (Join-Path $env:RUNNER_TEMP "models") --reports app-models-report --label "$($env:RELEASE) on $($env:RUNNER_NAMED)" --summary $env:GITHUB_STEP_SUMMARY
+          python scripts/ci/app-models-check.py --app $env:APP --models-dir $env:MODELS_DIR --models $env:MODELS --ordinary en-two-minutes --language-recording de-four-sentences --wav (Join-Path $env:RUNNER_TEMP "speech\jfk.wav") --expect $env:EXPECT --work (Join-Path $env:RUNNER_TEMP "models") --reports app-models-report --label "$($env:RELEASE) on $($env:RUNNER_NAMED)" --summary $env:GITHUB_STEP_SUMMARY
           exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
