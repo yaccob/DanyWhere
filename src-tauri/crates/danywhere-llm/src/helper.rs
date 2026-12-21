@@ -1330,7 +1330,7 @@ mod tests {
         assert_eq!(said(&format!("{PORT_LINE}abc")).as_deref(), Some("abc"));
         assert_eq!(said(&format!("{PORT_LINE}0")).as_deref(), Some("0"));
         assert_eq!(said(&format!("{PORT_LINE}70000")).as_deref(), Some("70000"));
-        assert_eq!(said(&format!("{PORT_LINE}")).as_deref(), Some(""));
+        assert_eq!(said(PORT_LINE).as_deref(), Some(""));
         assert_eq!(said(&format!("{PORT_LINE}8080")), None);
         assert_eq!(said("something else"), None);
         let long = format!("{PORT_LINE}{}", "x".repeat(500));
