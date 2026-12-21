@@ -3,11 +3,7 @@
 // request, what the buttons and notices name, and how the limits compare.
 // The backend decides what goes (`history_clear.rs`, `history_keep.rs`);
 // this file only builds what it is asked with and reads what it answers.
-import type {
-  ClearCount,
-  ClearRequest,
-  HistoryKeepFor,
-} from "@/bindings";
+import type { ClearCount, ClearRequest, HistoryKeepFor } from "@/bindings";
 
 /** The ages "Older than" offers, from one day to a year. */
 export const AGES = [
