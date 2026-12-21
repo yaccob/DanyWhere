@@ -1,0 +1,207 @@
+//! The page "Workflow" changing a layer's workflow (W10): what it reads of
+//! the stored workflow to offer its changes ([`editing`]), a change as the
+//! window hands it over ([`edit`]) and the starting picture
+//! ([`start_over`]). Each only reads and hands on: the operations and
+//! their checks are [`super::edit`], storing them [`super::stored`]; a
+//! later form of the picture calls the same functions.
+
+use serde::Serialize;
+use serde_json::Value;
+use specta::Type;
+
+use super::edit::{Edit, Told};
+use super::model::{On, Stored};
+use super::stored::{self, Source};
+use crate::append_text::KeyPlatform;
+use crate::profile_layers::Scope;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::settings::AppSettings;
+
+/// What a change did, for the window: what to tell, and the change that
+/// undoes it (handed back as it is, `Edit::Replace`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct WorkflowEdited {
+    pub told: Told,
+    pub undo: Option<Value>,
+}
+
+/// One exit of the stored workflow as the page offers it to be changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct EditableExit {
+    pub id: String,
+    pub from: u32,
+    /// `press`, `release`, `time` or `command`.
+    pub on: String,
+    /// Its key, or for a command its command.
+    pub keys: Option<String>,
+    /// A hold time of its own.
+    pub ms: Option<u32>,
+    pub to: u32,
+    /// Its steps as the file has them, for an exit added to do the same.
+    pub steps: Value,
+}
+
+/// The stored workflow of one layer, as the page changes it.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct WorkflowEditing {
+    /// Whether the page can change it: a workflow this build reads.
+    pub editable: bool,
+    /// Whether the stored workflow is the one that runs; else the lists'
+    /// runs (a changed one with an error, or one of another system).
+    pub runs: bool,
+    /// Whether it says more than the lists can.
+    pub changed: bool,
+    pub hold_ms: u32,
+    /// In a profile, its own and switched-off entries of the four lists,
+    /// which its starting picture takes away for good (the page asks
+    /// first where there are any); 0 in the defaults.
+    pub own_entries: u32,
+    /// Its circles, rest (0) first.
+    pub circles: Vec<u32>,
+    pub exits: Vec<EditableExit>,
+}
+
+/// The layer id of `scope`.
+fn layer_id(scope: &Scope) -> &str {
+    match scope {
+        Scope::Defaults => DEFAULT_PROFILE_ID,
+        Scope::Profile { id } => id,
+    }
+}
+
+/// The values of `scope`'s layer with the workflow it holds or follows.
+fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
+    let values = match scope {
+        Scope::Defaults => settings
+            .default_values
+            .clone()
+            .unwrap_or_else(|| ProfileValues::from_settings(settings)),
+        Scope::Profile { id } => settings
+            .profiles
+            .iter()
+            .find(|profile| &profile.id == id)?
+            .values
+            .clone(),
+    };
+    Some(stored::followed(settings, values))
+}
+
+/// How many entries of the four lists profile `scope` holds as its own or
+/// switched off (`Profile::own_entries`); 0 for the defaults.
+fn own_entries_of(settings: &AppSettings, scope: &Scope) -> u32 {
+    let Scope::Profile { id } = scope else {
+        return 0;
+    };
+    let Some(profile) = settings.profiles.iter().find(|profile| &profile.id == id) else {
+        return 0;
+    };
+    let count: usize = stored::LISTS
+        .iter()
+        .filter_map(|list| profile.own_entries.get(*list))
+        .map(|held| held.own.len() + held.off.len())
+        .sum();
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+/// What the page can change of `scope`'s workflow on `platform`; none for
+/// a profile that isn't there.
+pub fn editing(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+) -> Option<WorkflowEditing> {
+    let values = values_of(settings, scope)?;
+    let own_entries = own_entries_of(settings, scope);
+    let read = values.workflow.as_ref().map(Stored::read);
+    let (_, source) = stored::runs(
+        &values,
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    let Some(Stored::Known(workflow)) = read else {
+        return Some(WorkflowEditing {
+            editable: false,
+            runs: false,
+            changed: false,
+            hold_ms: u32::try_from(settings.hold_threshold_ms).unwrap_or(u32::MAX),
+            own_entries,
+            circles: vec![super::model::REST],
+            exits: Vec::new(),
+        });
+    };
+    let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
+    Some(WorkflowEditing {
+        editable: true,
+        runs: source == Source::Stored,
+        changed,
+        hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
+        own_entries,
+        circles: workflow.circle_numbers(),
+        exits: workflow
+            .exits
+            .iter()
+            .map(|exit| EditableExit {
+                id: exit.id.clone(),
+                from: exit.from,
+                on: match &exit.on {
+                    On::Press => "press".to_string(),
+                    On::Release => "release".to_string(),
+                    On::Time => "time".to_string(),
+                    On::Command => "command".to_string(),
+                    On::Unknown(name) => name.clone(),
+                },
+                keys: exit.keys.clone(),
+                ms: exit.ms.map(|ms| u32::try_from(ms).unwrap_or(u32::MAX)),
+                to: exit.to,
+                steps: serde_json::to_value(&exit.steps).unwrap_or(Value::Null),
+            })
+            .collect(),
+    })
+}
+
+/// Changes `scope`'s workflow by `edit` as the window hands it over
+/// (`Edit` in its JSON form); refused with the refusal's code, nothing
+/// changed. Called under `update_settings`' lock.
+pub fn edit(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    edit: &Value,
+    platform: KeyPlatform,
+) -> Result<WorkflowEdited, String> {
+    let edit: Edit =
+        serde_json::from_value(edit.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    let done = stored::edit_layer(settings, layer_id(scope), &edit, platform)
+        .map_err(|refused| refused.code)?;
+    Ok(WorkflowEdited {
+        told: done.told,
+        undo: done
+            .undo
+            .map(|undo| serde_json::to_value(undo).unwrap_or(Value::Null)),
+    })
+}
+
+/// The factory's values of the defaults, which their starting picture
+/// takes.
+pub fn factory_values() -> ProfileValues {
+    let factory = crate::settings::get_default_settings();
+    factory
+        .default_values
+        .clone()
+        .unwrap_or_else(|| ProfileValues::from_settings(&factory))
+}
+
+/// The starting picture of `scope` (`stored::start_over`): the defaults'
+/// in a profile, the factory's in the defaults, whose values `factory`
+/// are.
+pub fn start_over(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    factory: &ProfileValues,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    stored::start_over(settings, layer_id(scope), factory, platform).map_err(|refused| refused.code)
+}
+
+#[cfg(test)]
+mod tests;

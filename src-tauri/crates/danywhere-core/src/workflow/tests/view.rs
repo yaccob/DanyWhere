@@ -377,3 +377,51 @@ fn the_views_the_window_draws_are_the_programs() {
         path.display()
     );
 }
+
+#[test]
+fn a_workflow_changed_on_the_page_is_what_the_picture_shows() {
+    let platform = crate::settings::system_platform();
+    let mut settings = crate::settings::loaded_for(
+        &SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        },
+        serde_json::json!({}),
+    );
+    let before = view(&settings, &Scope::Defaults, platform, false).unwrap();
+    let end = before
+        .diagram
+        .transitions
+        .iter()
+        .find(|transition| {
+            transition.from != 0
+                && transition.to.is_none()
+                && transition.on == super::super::diagram::WorkflowMoves::Press
+                && transition.exit.is_some()
+        })
+        .unwrap()
+        .exit
+        .clone()
+        .unwrap();
+    crate::workflow::stored::edit_layer(
+        &mut settings,
+        crate::profiles::DEFAULT_PROFILE_ID,
+        &crate::workflow::edit::Edit::SetEvent {
+            exit: end.clone(),
+            on: crate::workflow::On::Press,
+            keys: Some("f5".to_string()),
+        },
+        platform,
+    )
+    .unwrap();
+    crate::workflow::stored::settle(&mut settings, platform, None);
+    let after = view(&settings, &Scope::Defaults, platform, false).unwrap();
+    assert!(after
+        .diagram
+        .transitions
+        .iter()
+        .any(
+            |transition| transition.exit.as_deref() == Some(end.as_str())
+                && transition.keys == "f5"
+        ));
+}

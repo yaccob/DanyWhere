@@ -66,3 +66,12 @@ openssl = "0.10"
 name = "known_terms_rule"
 path = "examples/known_terms_rule/main.rs"
 test = true
+
+# The measurement of what a model makes of a spoken instruction a speech
+# recognizer made up from noise, and of real ones, beside a dictated text
+# (`cargo run -p danywhere-llm --example spoken_instruction_rule -- --help`).
+# Its tests, the dry run among them, run with the crate's.
+[[example]]
+name = "spoken_instruction_rule"
+path = "examples/spoken_instruction_rule/main.rs"
+test = true

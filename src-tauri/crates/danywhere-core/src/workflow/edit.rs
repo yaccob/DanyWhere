@@ -149,7 +149,7 @@ pub struct ListEntry {
 pub const STANDS_FOR: &str = "stands_for";
 
 /// What to tell the person after a change.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Told {
     /// The change is in.
@@ -349,11 +349,15 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
                 binding_id: decide::binding_of_exit(&exit.id),
             })
         };
+        // An exit's own note decides, readable here or not; the note of
+        // the exit it is like only where it has none of its own.
+        let own_noted = noted_at_all(workflow, &exit.id, None);
         let origin = match &noted {
-            Some(noted) => match noted
-                .get(&exit.id)
-                .or_else(|| like.and_then(|like| noted.get(like)))
-            {
+            Some(noted) => match if own_noted {
+                noted.get(&exit.id)
+            } else {
+                like.and_then(|like| noted.get(like))
+            } {
                 Some(origin) if listed(origin) || own_start().as_ref() == Some(origin) => {
                     Some(origin.clone())
                 }

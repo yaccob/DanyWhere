@@ -5,9 +5,15 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 /**
  * DanyWhere: the picture's content as a table one can read with a screen
  * reader, in the picture's numbers: for each circle each box, its key,
- * what happens and where it leads.
+ * what happens and where it leads; where the workflow can be changed, a
+ * button per box chooses it, the keyboard's way to what a click on the
+ * picture chooses.
  */
-export const WorkflowList: React.FC<{ drawn: Drawn }> = ({ drawn }) => {
+export const WorkflowList: React.FC<{
+  drawn: Drawn;
+  /** Chooses box `k` to change; none where nothing can be changed. */
+  onChoose?: (k: number) => void;
+}> = ({ drawn, onChoose }) => {
   const { t } = useTranslation();
   return (
     <details className="text-sm">
@@ -32,6 +38,11 @@ export const WorkflowList: React.FC<{ drawn: Drawn }> = ({ drawn }) => {
             <th scope="col" className="text-start">
               {t("settings.workflow.list.to")}
             </th>
+            {onChoose && (
+              <th scope="col" className="sr-only">
+                {t("settings.workflow.edit.change")}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -59,6 +70,26 @@ export const WorkflowList: React.FC<{ drawn: Drawn }> = ({ drawn }) => {
                   ? t("settings.workflow.list.toRest")
                   : t("settings.workflow.list.circleNumber", { n: box.to })}
               </td>
+              {onChoose && (
+                <td className="ps-2">
+                  <button
+                    type="button"
+                    className="underline text-logo-primary"
+                    aria-label={t("settings.workflow.edit.changeBox", {
+                      event: box.event,
+                      circle:
+                        box.from === 0
+                          ? t("settings.workflow.list.rest")
+                          : t("settings.workflow.list.circleNumber", {
+                              n: box.from,
+                            }),
+                    })}
+                    onClick={() => onChoose(box.k)}
+                  >
+                    {t("settings.workflow.edit.change")}
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

@@ -308,3 +308,120 @@ fn a_start_moved_to_another_key_is_registered_with_that_key_at_rest() {
         assert_eq!(start.current_binding, "f10", "{platform:?}");
     }
 }
+
+/// The factory's workflow on `platform` with `keys` added at rest as a
+/// start of its own, whose next press ends as the factory's press end
+/// does: a change of the page, checked, with the entries its exits stand
+/// for. Gives the binding the start runs under.
+fn with_own_start(platform: KeyPlatform, keys: &str) -> (ProfileValues, Made, String) {
+    use super::super::edit::{apply, nameable, Edit, EditContext, Target};
+    let library = KeyboardImplementation::HandyKeys;
+    let values = factory(platform);
+    let lists = from_lists(&values, 300, platform, library);
+    let press_end = lists
+        .workflow
+        .exits
+        .iter()
+        .find(|exit| {
+            exit.on == On::Press
+                && exit.from != REST
+                && exit.to == REST
+                && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+        })
+        .unwrap()
+        .clone();
+    let edit = Edit::Several {
+        edits: vec![
+            Edit::AddExit {
+                from: Target::Circle(REST),
+                on: On::Press,
+                keys: Some(keys.to_string()),
+                ms: None,
+                to: Target::New(1),
+                steps: vec![Step::of(Action::StartRecording)],
+                like: None,
+            },
+            Edit::AddExit {
+                from: Target::New(1),
+                on: On::Press,
+                keys: Some(keys.to_string()),
+                ms: None,
+                to: Target::Circle(REST),
+                steps: press_end.steps.clone(),
+                like: Some(press_end.id.clone()),
+            },
+        ],
+    };
+    let edited = apply(
+        &lists.workflow,
+        &edit,
+        &EditContext {
+            checks: CheckContext::new(platform, library),
+            lists: &lists,
+        },
+    )
+    .expect("the start is taken")
+    .workflow;
+    let made = nameable(&edited, &lists).expect("it runs");
+    let start = made
+        .workflow
+        .exits_from(REST)
+        .find(|exit| exit.keys.as_deref() == Some(keys))
+        .unwrap()
+        .id
+        .clone();
+    (values, made, super::super::decide::binding_of_exit(&start))
+}
+
+#[test]
+fn a_start_added_at_rest_is_registered_under_a_binding_of_its_own_as_a_start_is() {
+    for (platform, keys) in [
+        (KeyPlatform::Macos, "f9"),
+        (KeyPlatform::Windows, "ctrl+f9"),
+        (KeyPlatform::Linux, "ctrl+f9"),
+    ] {
+        let (_, made, binding) = with_own_start(platform, keys);
+        let own = registration::starts_of_their_own(&made);
+        assert_eq!(own.len(), 1, "{platform:?}: {own:?}");
+        assert_eq!(own[0].id, binding, "{platform:?}");
+        assert_eq!(own[0].current_binding, keys, "{platform:?}");
+        // It registers as a start of the lists with those keys would.
+        assert_eq!(
+            crate::key_combo::registration::key_registration(
+                &binding,
+                keys,
+                platform,
+                KeyboardImplementation::HandyKeys
+            ),
+            crate::key_combo::registration::key_registration(
+                "start_key:any",
+                keys,
+                platform,
+                KeyboardImplementation::HandyKeys
+            ),
+            "{platform:?}"
+        );
+    }
+}
+
+#[test]
+fn the_lists_workflow_has_no_start_of_its_own() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let made = from_lists(
+            &factory(platform),
+            300,
+            platform,
+            KeyboardImplementation::HandyKeys,
+        );
+        assert!(registration::starts_of_their_own(&made).is_empty());
+    }
+}
+
+#[test]
+fn a_binding_of_an_exit_is_told_apart_from_every_other() {
+    use super::super::decide::{binding_of_exit, is_exit_binding};
+    assert!(is_exit_binding(&binding_of_exit("w3")));
+    for other in ["workflow:", "start_key:start", "hold_key:x", "cancel", "w3"] {
+        assert!(!is_exit_binding(other), "{other}");
+    }
+}

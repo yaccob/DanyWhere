@@ -133,6 +133,75 @@ pub async fn get_workflow_view(
     .map_err(|error| format!("the workflow's view wasn't worked out: {error}"))
 }
 
+/// DanyWhere: what the page "Workflow" can change of the defaults' or a
+/// profile's stored workflow (`danywhere_core::workflow::page::editing`);
+/// `None` for a profile that isn't there.
+#[tauri::command]
+#[specta::specta]
+pub fn get_workflow_editing(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Option<danywhere_core::workflow::page::WorkflowEditing> {
+    danywhere_core::workflow::page::editing(
+        &crate::settings_store::get_settings(&app),
+        &scope,
+        system_platform(),
+    )
+}
+
+/// DanyWhere: changes the defaults' or a profile's workflow by `edit`, as
+/// the page "Workflow" hands it over (`danywhere_core::workflow::edit::Edit`
+/// in its JSON form), stored at once; refused with the refusal's code,
+/// nothing stored (`danywhere_core::workflow::page::edit`).
+#[tauri::command]
+#[specta::specta]
+pub fn edit_workflow(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    edit: serde_json::Value,
+) -> Result<danywhere_core::workflow::page::WorkflowEdited, String> {
+    let mut done = None;
+    let (before, after) = update_settings(&app, |settings| {
+        done = Some(danywhere_core::workflow::page::edit(
+            settings,
+            &scope,
+            &edit,
+            system_platform(),
+        )?);
+        Ok(())
+    })?;
+    workflow_changed(&app, &before, &after);
+    done.ok_or_else(|| "the change wasn't made".to_string())
+}
+
+/// DanyWhere: the starting picture of the defaults' or a profile's
+/// workflow (`danywhere_core::workflow::page::start_over`): the defaults'
+/// in a profile, the factory's in the defaults.
+#[tauri::command]
+#[specta::specta]
+pub fn start_workflow_over(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Result<(), String> {
+    let factory = danywhere_core::workflow::page::factory_values();
+    let (before, after) = update_settings(&app, |settings| {
+        danywhere_core::workflow::page::start_over(settings, &scope, &factory, system_platform())
+    })?;
+    workflow_changed(&app, &before, &after);
+    Ok(())
+}
+
+/// After a change of a workflow: what the values in use need, the
+/// shortcuts of the workflow that runs registered, the windows told.
+fn workflow_changed(
+    app: &AppHandle,
+    before: &danywhere_core::settings::AppSettings,
+    after: &danywhere_core::settings::AppSettings,
+) {
+    danywhere_core::profile_effects::apply(&crate::app_ports::AppSide::of(app), before, after);
+    announce(app, "workflow");
+}
+
 /// Stores the active profile's end shortcuts (the whole list, as the editor
 /// holds it). A running recording takes the new ones at once.
 #[tauri::command]

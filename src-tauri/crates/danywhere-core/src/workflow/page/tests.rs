@@ -1,0 +1,429 @@
+//! The page's changes as the window hands them over, stored through
+//! `settings::update`, and what the page reads to offer them.
+
+use serde_json::json;
+
+use super::*;
+use crate::settings::testing::MemoryFile;
+
+fn platform() -> KeyPlatform {
+    crate::settings::system_platform()
+}
+
+/// The defaults' exit that ends a running recording with a press.
+fn press_end(editing: &WorkflowEditing) -> EditableExit {
+    editing
+        .exits
+        .iter()
+        .find(|exit| {
+            exit.on == "press"
+                && exit.from != 0
+                && exit.to == 0
+                && exit.steps[0]["do"] == json!("stop_recording")
+        })
+        .cloned()
+        .unwrap()
+}
+
+fn fresh() -> MemoryFile {
+    let memory = MemoryFile::holding(json!({}));
+    let _ = crate::settings::load(&memory);
+    memory
+}
+
+fn page_of(memory: &MemoryFile, scope: &Scope) -> WorkflowEditing {
+    editing(&crate::settings::load(memory), scope, platform()).unwrap()
+}
+
+fn change(memory: &MemoryFile, scope: &Scope, change: Value) -> Result<WorkflowEdited, String> {
+    let mut out = None;
+    crate::settings::update(memory, |settings| {
+        out = Some(edit(settings, scope, &change, platform())?);
+        Ok(())
+    })?;
+    Ok(out.unwrap())
+}
+
+#[test]
+fn the_page_offers_the_stored_workflow_s_exits_as_they_run() {
+    let memory = fresh();
+    let page = page_of(&memory, &Scope::Defaults);
+    assert!(page.editable);
+    assert!(page.runs);
+    assert!(!page.changed);
+    assert_eq!(page.circles[0], 0);
+    assert!(page
+        .exits
+        .iter()
+        .any(|exit| exit.from == 0 && exit.on == "press"));
+    assert!(page.exits.iter().any(|exit| exit.on == "command"));
+    let end = press_end(&page);
+    assert!(end.steps.as_array().is_some_and(|steps| !steps.is_empty()));
+}
+
+#[test]
+fn a_change_from_the_page_is_stored_at_once_and_its_undo_brings_it_back() {
+    let memory = fresh();
+    let end = press_end(&page_of(&memory, &Scope::Defaults));
+    let done = change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": "f5" }),
+    )
+    .unwrap();
+    assert_eq!(done.told, Told::Changed);
+    let page = page_of(&memory, &Scope::Defaults);
+    let now = page.exits.iter().find(|exit| exit.id == end.id).unwrap();
+    assert_eq!(now.keys.as_deref(), Some("f5"));
+    assert!(page.runs, "a changed workflow without an error runs");
+    let undone = change(&memory, &Scope::Defaults, done.undo.unwrap()).unwrap();
+    assert_eq!(undone.told, Told::Changed);
+    let page = page_of(&memory, &Scope::Defaults);
+    let back = page.exits.iter().find(|exit| exit.id == end.id).unwrap();
+    assert_eq!(back.keys, end.keys);
+}
+
+#[test]
+fn a_refused_change_says_its_code_and_stores_nothing() {
+    let memory = fresh();
+    let before = crate::settings::load(&memory);
+    let refused = change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_hold_ms", "ms": 10 }),
+    )
+    .unwrap_err();
+    assert_eq!(refused, "hold-time-out-of-range:50-3000");
+    let unreadable =
+        change(&memory, &Scope::Defaults, json!({ "op": "rings_a_bell" })).unwrap_err();
+    assert!(unreadable.starts_with("unreadable:"), "{unreadable}");
+    let gone = change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "remove_exit", "exit": "no_such_exit" }),
+    )
+    .unwrap_err();
+    assert_eq!(gone, "exit-not-found:no_such_exit");
+    assert_eq!(
+        serde_json::to_value(crate::settings::load(&memory)).unwrap(),
+        serde_json::to_value(before).unwrap()
+    );
+}
+
+#[test]
+fn the_hold_time_changes_in_the_workflow_alone() {
+    let memory = fresh();
+    let threshold = crate::settings::load(&memory).hold_threshold_ms;
+    change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_hold_ms", "ms": 700 }),
+    )
+    .unwrap();
+    let page = page_of(&memory, &Scope::Defaults);
+    assert_eq!(page.hold_ms, 700);
+    assert!(page.changed);
+    assert_eq!(crate::settings::load(&memory).hold_threshold_ms, threshold);
+}
+
+#[test]
+fn an_exit_added_like_an_end_does_what_it_does_and_runs() {
+    let memory = fresh();
+    let end = press_end(&page_of(&memory, &Scope::Defaults));
+    let done = change(
+        &memory,
+        &Scope::Defaults,
+        json!({
+            "op": "add_exit",
+            "from": { "circle": end.from },
+            "on": "press",
+            "keys": "f6",
+            "to": { "circle": 0 },
+            "steps": end.steps,
+            "like": end.id,
+        }),
+    )
+    .unwrap();
+    assert_eq!(done.told, Told::Changed);
+    let page = page_of(&memory, &Scope::Defaults);
+    assert!(page.runs);
+    let added = page
+        .exits
+        .iter()
+        .find(|exit| exit.keys.as_deref() == Some("f6"))
+        .unwrap();
+    assert_eq!(added.steps, end.steps);
+}
+
+#[test]
+fn the_starting_picture_of_the_defaults_is_the_factory_s() {
+    let memory = fresh();
+    let end = press_end(&page_of(&memory, &Scope::Defaults));
+    change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": "f5" }),
+    )
+    .unwrap();
+    let factory = crate::settings::load(&fresh()).default_values.unwrap();
+    crate::settings::update(&memory, |settings| {
+        start_over(settings, &Scope::Defaults, &factory, platform())
+    })
+    .unwrap();
+    let page = page_of(&memory, &Scope::Defaults);
+    assert!(!page.changed);
+    assert_eq!(page.exits, page_of(&fresh(), &Scope::Defaults).exits);
+}
+
+#[test]
+fn a_profile_that_follows_the_defaults_shows_their_workflow() {
+    let memory = fresh();
+    crate::settings::update(&memory, |settings| {
+        let values = settings.default_values.clone().unwrap();
+        settings.profiles.push(crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Follows",
+            values,
+        ));
+        Ok(())
+    })
+    .unwrap();
+    let scope = Scope::Profile {
+        id: "profile_1795300000001".to_string(),
+    };
+    let page = page_of(&memory, &scope);
+    assert!(page.editable);
+    assert_eq!(page.exits, page_of(&memory, &Scope::Defaults).exits);
+    let gone = Scope::Profile {
+        id: "profile_gone".to_string(),
+    };
+    assert!(editing(&crate::settings::load(&memory), &gone, platform()).is_none());
+}
+
+/// The keys of the whole app's shortcuts and of cancel in `settings`,
+/// each with its binding id, where it has keys.
+fn shortcuts_beside_the_workflow(settings: &crate::settings::AppSettings) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = crate::app_keys::APP_BINDINGS
+        .iter()
+        .chain(["cancel"].iter())
+        .filter_map(|id| {
+            let keys = settings
+                .bindings
+                .get(*id)?
+                .current_binding
+                .trim()
+                .to_string();
+            (!keys.is_empty()).then(|| (id.to_string(), keys))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// A start at rest on `keys` with its end on the same keys.
+fn own_start_on(end: &EditableExit, keys: &str) -> Value {
+    json!({
+        "op": "several",
+        "edits": [
+            {
+                "op": "add_exit",
+                "from": { "circle": 0 },
+                "on": "press",
+                "keys": keys,
+                "to": { "new": 1 },
+                "steps": [{ "do": "start_recording" }],
+            },
+            {
+                "op": "add_exit",
+                "from": { "new": 1 },
+                "on": "press",
+                "keys": keys,
+                "to": { "circle": 0 },
+                "steps": end.steps,
+                "like": end.id,
+            },
+        ],
+    })
+}
+
+/// An end added on `keys` in the circle `end` leaves, doing what it does.
+fn end_on(end: &EditableExit, keys: &str) -> Value {
+    json!({
+        "op": "add_exit",
+        "from": { "circle": end.from },
+        "on": "press",
+        "keys": keys,
+        "to": { "circle": 0 },
+        "steps": end.steps,
+        "like": end.id,
+    })
+}
+
+#[test]
+fn a_key_of_a_whole_app_shortcut_or_of_cancel_is_refused_and_nothing_is_stored() {
+    let memory = fresh();
+    let settings = crate::settings::load(&memory);
+    let taken = shortcuts_beside_the_workflow(&settings);
+    assert!(
+        taken.iter().any(|(id, _)| id == "cancel") && taken.len() >= 4,
+        "{taken:?}"
+    );
+    let end = press_end(&page_of(&memory, &Scope::Defaults));
+    let before = serde_json::to_value(&settings).unwrap();
+    for (id, keys) in &taken {
+        for edit in [own_start_on(&end, keys), end_on(&end, keys)] {
+            let refused = change(&memory, &Scope::Defaults, edit.clone())
+                .expect_err(&format!("{id} on {keys}: {edit}"));
+            assert!(
+                refused.starts_with(&format!("key-of-shortcut:{id}:")),
+                "{id} on {keys}: {refused}"
+            );
+            assert_eq!(
+                serde_json::to_value(crate::settings::load(&memory)).unwrap(),
+                before,
+                "{id} on {keys}: nothing is stored"
+            );
+        }
+    }
+}
+
+#[test]
+fn in_a_profile_too_a_key_of_a_whole_app_shortcut_is_refused() {
+    let memory = fresh();
+    crate::settings::update(&memory, |settings| {
+        let values = settings.default_values.clone().unwrap();
+        settings.profiles.push(crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Own",
+            values,
+        ));
+        Ok(())
+    })
+    .unwrap();
+    let scope = Scope::Profile {
+        id: "profile_1795300000001".to_string(),
+    };
+    let settings = crate::settings::load(&memory);
+    let (id, keys) = shortcuts_beside_the_workflow(&settings)
+        .into_iter()
+        .find(|(id, _)| id == crate::app_keys::PASTE_LAST_BINDING)
+        .unwrap();
+    let end = press_end(&page_of(&memory, &scope));
+    let refused = change(&memory, &scope, end_on(&end, &keys)).unwrap_err();
+    assert!(
+        refused.starts_with(&format!("key-of-shortcut:{id}:")),
+        "{refused}"
+    );
+    let changed = change(
+        &memory,
+        &scope,
+        json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": keys }),
+    )
+    .unwrap_err();
+    assert!(
+        changed.starts_with(&format!("key-of-shortcut:{id}:")),
+        "{changed}"
+    );
+}
+
+#[test]
+fn a_free_key_is_still_taken_beside_the_whole_app_s_shortcuts() {
+    let memory = fresh();
+    let end = press_end(&page_of(&memory, &Scope::Defaults));
+    change(&memory, &Scope::Defaults, own_start_on(&end, "ctrl+f9")).unwrap();
+    change(&memory, &Scope::Defaults, end_on(&end, "ctrl+f10")).unwrap();
+    assert!(page_of(&memory, &Scope::Defaults).runs);
+}
+
+/// A profile with two end shortcuts of its own, "f7" and "f6", beside the
+/// defaults'.
+fn with_own_entries(memory: &MemoryFile) -> Scope {
+    crate::settings::update(memory, |settings| {
+        let values = settings.default_values.clone().unwrap();
+        settings.profiles.push(crate::profiles::Profile::new(
+            "profile_1795300000001",
+            "Own",
+            values,
+        ));
+        Ok(())
+    })
+    .unwrap();
+    let scope = Scope::Profile {
+        id: "profile_1795300000001".to_string(),
+    };
+    crate::settings::update(memory, |settings| {
+        let values = crate::profiles::default_values(settings);
+        let mut ends = serde_json::to_value(&values.end_keys).unwrap();
+        for (id, keys) in [("end_1795307930035", "f7"), ("end_1795307930036", "f6")] {
+            let mut own = ends[0].clone();
+            own["id"] = json!(id);
+            own["shortcut"] = json!(keys);
+            ends.as_array_mut().unwrap().push(own);
+        }
+        crate::profile_layers::set_value(settings, &scope, "end_keys", ends)
+    })
+    .unwrap();
+    scope
+}
+
+#[test]
+fn the_page_knows_how_many_own_entries_a_profile_s_starting_picture_takes_away() {
+    let memory = fresh();
+    let scope = with_own_entries(&memory);
+    let page = serde_json::to_value(page_of(&memory, &scope)).unwrap();
+    assert_eq!(page["own_entries"], json!(2), "two of its own");
+    let defaults = serde_json::to_value(page_of(&memory, &Scope::Defaults)).unwrap();
+    assert_eq!(defaults["own_entries"], json!(0));
+    crate::settings::update(&memory, |settings| {
+        start_over(settings, &scope, &factory_values(), platform())
+    })
+    .unwrap();
+    let after = serde_json::to_value(page_of(&memory, &scope)).unwrap();
+    assert_eq!(
+        after["own_entries"],
+        json!(0),
+        "gone with the starting picture"
+    );
+}
+
+#[test]
+fn the_defaults_starting_picture_comes_back_whatever_keys_the_lists_hold_now() {
+    let memory = fresh();
+    let factory = crate::settings::load(&fresh()).default_values.unwrap();
+    let start = factory.start_keys[0].shortcut.clone();
+    let hold = factory.hold_keys[0].shortcut.clone();
+    // The start shortcut and the ends on its keys moved to "f8", the hold
+    // shortcut to the start's keys, as a stored file may hold them: each
+    // list set alone to the factory's would meet the others as they are
+    // (on Linux a start needs an end on its keys, `start_keys::still_starts`).
+    crate::settings::update(&memory, |settings| {
+        let mut defaults = settings.default_values.clone().unwrap();
+        for end in defaults.end_keys.iter_mut() {
+            if crate::key_sides::identical_press(&end.shortcut, &start) {
+                end.shortcut = "f8".to_string();
+            }
+        }
+        defaults.start_keys[0].shortcut = "f8".to_string();
+        defaults.hold_keys[0].shortcut = start.clone();
+        defaults.apply_to(settings);
+        settings.default_values = Some(defaults);
+        Ok(())
+    })
+    .unwrap();
+    let swapped = crate::profiles::default_values(&crate::settings::load(&memory));
+    assert_eq!(swapped.start_keys[0].shortcut, "f8");
+    assert_eq!(swapped.hold_keys[0].shortcut, start);
+    crate::settings::update(&memory, |settings| {
+        start_over(settings, &Scope::Defaults, &factory, platform())
+    })
+    .expect("the factory's lists are set together");
+    let back = crate::profiles::default_values(&crate::settings::load(&memory));
+    assert_eq!(back.start_keys[0].shortcut, start);
+    assert_eq!(back.hold_keys[0].shortcut, hold);
+    assert_eq!(
+        page_of(&memory, &Scope::Defaults).exits,
+        page_of(&fresh(), &Scope::Defaults).exits
+    );
+}
+
+mod beside;

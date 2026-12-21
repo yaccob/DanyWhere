@@ -1,5 +1,6 @@
-//! What the page "Workflow" shows of the defaults or of one profile, only
-//! to look at: the workflow today's lists make ([`from_lists`]), unfolded
+//! What the page "Workflow" shows of the defaults or of one profile: the
+//! workflow that runs (`stored::runs`: the stored one, changed on the page
+//! too, else the one today's lists make, `from_lists`), unfolded
 //! for the drawing ([`diagram`]), what becomes of the pieces in the whole
 //! workflow and where an exit differs, the entries of the lists left out,
 //! and the hints of the checks, a press this system doesn't register among
@@ -13,7 +14,7 @@ use specta::Type;
 
 use super::checks::{check, CheckContext, Problem};
 use super::diagram::{diagram, WorkflowDiagram};
-use super::from_lists::{from_lists, Made};
+use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, OTHER_KEY};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
@@ -247,8 +248,11 @@ pub fn view(
         Some(_) => KeyboardImplementation::Tauri,
         None => library,
     };
+    // What runs: the stored workflow, a changed one too, where it runs
+    // here; else the lists'.
     let make = |values: &ProfileValues| {
-        from_lists(values, settings.hold_threshold_ms, platform, drawn_with)
+        let values = super::stored::followed(settings, values.clone());
+        super::stored::runs(&values, settings.hold_threshold_ms, platform, drawn_with).0
     };
     let values = values_of(settings, scope)?;
     let Made {

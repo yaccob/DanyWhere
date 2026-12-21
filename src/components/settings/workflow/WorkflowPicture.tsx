@@ -15,6 +15,9 @@ interface Props {
   height: number;
   /** What the picture shows, for a screen reader. */
   label: string;
+  /** A click (not a drag) on a box or a circle, by the marks a picture
+   * drawn with `ids` carries (`data-box`, `data-state`). */
+  onPick?: (picked: { box?: number; state?: number }) => void;
 }
 
 const clamp = (scale: number) => Math.min(LARGEST, Math.max(SMALLEST, scale));
@@ -31,6 +34,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   width,
   height,
   label,
+  onPick,
 }) => {
   const { t } = useTranslation();
   const frame = useRef<HTMLDivElement>(null);
@@ -40,6 +44,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     y: number;
     left: number;
     top: number;
+    target: EventTarget | null;
   } | null>(null);
   const gestureStart = useRef(1);
 
@@ -142,6 +147,17 @@ export const WorkflowPicture: React.FC<Props> = ({
     event.preventDefault();
   };
 
+  /** The box or circle `target` lies in, handed to `onPick`. */
+  const pickAt = (target: EventTarget | null) => {
+    if (!onPick || !(target instanceof Element)) return;
+    const marked = target.closest("[data-box],[data-state]");
+    if (!marked) return;
+    const box = marked.getAttribute("data-box");
+    const state = marked.getAttribute("data-state");
+    if (box !== null) onPick({ box: Number(box) });
+    else if (state !== null) onPick({ state: Number(state) });
+  };
+
   const shown = scale ?? 1;
   const percent = Math.round(shown * 100);
   return (
@@ -195,6 +211,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             y: event.clientY,
             left: el.scrollLeft,
             top: el.scrollTop,
+            target: event.target,
           };
           el.setPointerCapture?.(event.pointerId);
         }}
@@ -205,8 +222,15 @@ export const WorkflowPicture: React.FC<Props> = ({
           el.scrollLeft = from.left - (event.clientX - from.x);
           el.scrollTop = from.top - (event.clientY - from.y);
         }}
-        onPointerUp={() => {
+        onPointerUp={(event) => {
+          const from = drag.current;
           drag.current = null;
+          if (!from) return;
+          const moved =
+            Math.abs(event.clientX - from.x) +
+              Math.abs(event.clientY - from.y) >
+            4;
+          if (!moved) pickAt(from.target);
         }}
         onPointerCancel={() => {
           drag.current = null;

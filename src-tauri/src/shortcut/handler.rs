@@ -161,10 +161,13 @@ fn hand_on_shortcut_event(
         return;
     }
 
-    // DanyWhere: start and hold shortcuts (`start_keys`) go to the
-    // coordinator, which finds what the combination is in the profile that
-    // applies now.
-    if danywhere_core::start_keys::is_dictation_binding(binding_id) {
+    // DanyWhere: start and hold shortcuts (`start_keys`), and a start a
+    // person added at rest under a binding of its own
+    // (`workflow::decide::binding_of_exit`), go to the coordinator, which
+    // finds what the combination is in the profile that applies now.
+    if danywhere_core::start_keys::is_dictation_binding(binding_id)
+        || danywhere_core::workflow::decide::is_exit_binding(binding_id)
+    {
         if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
             coordinator.send_input(
                 binding_id,

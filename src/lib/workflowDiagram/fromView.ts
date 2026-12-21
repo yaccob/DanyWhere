@@ -308,7 +308,10 @@ export function graphOf(
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
   return {
-    states: view.diagram.states.map((state) => ({ held: state.held })),
+    states: view.diagram.states.map((state) => ({
+      held: state.held,
+      circle: state.circle,
+    })),
     trans: view.diagram.transitions.map((transition) => {
       const phase = phases[transition.from];
       const pieces = piecesWords(
@@ -340,6 +343,7 @@ export function graphOf(
         text: lines.join(t("settings.workflow.steps.separator")),
         steps: lines,
         muted,
+        exit: transition.exit,
       };
     }),
   };

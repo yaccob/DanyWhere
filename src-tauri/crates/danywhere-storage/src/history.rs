@@ -215,6 +215,9 @@ pub struct HistoryManager {
     /// DanyWhere: how long entries stay, set once by the app
     /// (`history_clear::AgeLimit`); without it none goes by age.
     pub(crate) age_limit: std::sync::OnceLock<crate::history_clear::AgeLimit>,
+    /// DanyWhere: whether a commit waits until the disk holds it (the
+    /// app's History always; [`Self::open_without_flushes`] not).
+    flushes: bool,
 }
 
 /// A transcription's language as its two columns.
@@ -303,6 +306,31 @@ impl HistoryManager {
         Ok(manager)
     }
 
+    /// DanyWhere: [`Self::open`] for tests that run a dictation against a
+    /// real History: its commits never wait for the disk to flush, and its
+    /// rollback journal stays in memory. A commit that flushes takes as long
+    /// as the machine's disk does, which on a busy CI machine is seconds
+    /// (each test's History lives in a folder of its own and goes with it,
+    /// so nothing needs to outlast a crash).
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn open_without_flushes(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+    ) -> Result<Self> {
+        let mut manager = Self::unopened(
+            app_data_dir,
+            events,
+            storage_limit,
+            crate::history_open::Availability::open(),
+        );
+        manager.flushes = false;
+        let existed = manager.db_path().is_file();
+        manager.prepare()?;
+        manager.mark_opened(existed);
+        Ok(manager)
+    }
+
     /// DanyWhere: History in `app_data_dir` before its folder and database
     /// are prepared ([`Self::prepare`]).
     pub(crate) fn unopened(
@@ -320,6 +348,7 @@ impl HistoryManager {
             availability,
             opened: std::sync::OnceLock::new(),
             age_limit: std::sync::OnceLock::new(),
+            flushes: true,
         }
     }
 
@@ -347,7 +376,7 @@ impl HistoryManager {
     fn init_database(&self) -> Result<()> {
         info!("Initializing database at {:?}", self.db_path);
 
-        let mut conn = Connection::open(&self.db_path)?;
+        let mut conn = self.connect()?;
         // DanyWhere: how long to wait for another program's lock.
         conn.busy_timeout(self.availability.busy_timeout())?;
         conn.pragma_update(None, "secure_delete", true)?;
@@ -517,16 +546,39 @@ impl HistoryManager {
     // (`history_open`).
     pub fn get_connection(&self) -> Result<Connection> {
         self.ensure_available()?;
-        let conn = Connection::open(&self.db_path)?;
-        // DanyWhere: what is deleted is overwritten, so no deleted text
-        // stays readable in the file (`history_clear`).
-        conn.pragma_update(None, "secure_delete", true)?;
-        Ok(conn)
+        self.connect()
     }
 
     /// DanyWhere: where the player's copies of recordings lie.
     pub(crate) fn playback_dir(&self) -> &Path {
         &self.playback_dir
+    }
+
+    /// DanyWhere: a connection to the database, committing as
+    /// [`Self::flushes`] says. What is deleted is overwritten, so no
+    /// deleted text stays readable in the file (`history_clear`).
+    fn connect(&self) -> Result<Connection> {
+        let conn = Connection::open(&self.db_path)?;
+        conn.pragma_update(None, "secure_delete", true)?;
+        if !self.flushes {
+            conn.pragma_update(None, "synchronous", "OFF")?;
+            conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |row| {
+                row.get::<_, String>(0)
+            })?;
+        }
+        Ok(conn)
+    }
+
+    /// DanyWhere: how a connection of this History commits, as SQLite
+    /// names it: whether it waits for the disk to flush
+    /// (`PRAGMA synchronous`, 0 for never) and where it keeps its rollback
+    /// journal (`PRAGMA journal_mode`).
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn commit_mode(&self) -> Result<(i64, String)> {
+        let conn = self.get_connection()?;
+        let synchronous = conn.pragma_query_value(None, "synchronous", |row| row.get(0))?;
+        let journal = conn.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+        Ok((synchronous, journal))
     }
 
     /// DanyWhere: the columns an entry is read from, and reading one, for
