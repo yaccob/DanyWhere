@@ -200,15 +200,10 @@ const workflowWith = (...rows: [platform: string, args: string][]): string =>
     ),
     [],
   );
-  // release.yml is Handy's, switched off in the settings and left alone.
   assert.deepEqual(
-    files
-      .filter(({ name }) => name !== "release.yml")
-      .flatMap(({ name, text }) =>
-        notInContainer(text).map(
-          (line) => `.github/workflows/${name}: ${line}`,
-        ),
-      ),
+    files.flatMap(({ name, text }) =>
+      notInContainer(text).map((line) => `.github/workflows/${name}: ${line}`),
+    ),
     [],
   );
   assert.deepEqual(

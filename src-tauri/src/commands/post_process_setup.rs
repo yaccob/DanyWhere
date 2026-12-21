@@ -74,7 +74,10 @@ pub async fn check_post_process_key(
     api_key: String,
 ) -> Result<KeyCheck, FailureDto> {
     let settings = crate::settings_store::get_settings(&app);
-    let probe = NetworkProbe::new(crate::post_process_signin::app_side::plan_session(&app));
+    let probe = NetworkProbe::new(
+        crate::post_process_signin::app_side::plan_session(&app),
+        settings.effort_memory.clone(),
+    );
     check_key(&probe, &settings, &provider_id, &api_key).await
 }
 
@@ -86,7 +89,10 @@ pub async fn run_post_process_sample(
     text: String,
 ) -> Result<SampleResult, FailureDto> {
     let settings = crate::settings_store::get_settings(&app);
-    let probe = NetworkProbe::new(crate::post_process_signin::app_side::plan_session(&app));
+    let probe = NetworkProbe::new(
+        crate::post_process_signin::app_side::plan_session(&app),
+        settings.effort_memory.clone(),
+    );
     run_sample(&probe, &settings, &text).await
 }
 

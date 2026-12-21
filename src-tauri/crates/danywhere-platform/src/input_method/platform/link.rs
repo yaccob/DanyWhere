@@ -510,6 +510,8 @@ impl Server {
                 return;
             }
         };
+        // A peer gone already takes no deadline on macOS (`EINVAL`); the
+        // first write below then fails and closes the connection.
         let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let generation = {
             let mut state = self.shared.lock();
@@ -650,8 +652,22 @@ mod tests {
                 }),
                 "could not connect to {path:?}"
             );
-            let stream = stream.unwrap();
-            stream.set_read_timeout(Some(WAIT)).unwrap();
+            FakeIm::over(stream.unwrap())
+        }
+
+        /// The input method's end of a connection made already.
+        ///
+        /// The link may have closed it already (a refused peer): macOS then
+        /// takes no deadline (`EINVAL`, its sockets shut down both ways take
+        /// no option), and none is needed, since every read returns at once.
+        fn over(stream: UnixStream) -> FakeIm {
+            if let Err(e) = stream.set_read_timeout(Some(WAIT)) {
+                assert_eq!(
+                    e.kind(),
+                    io::ErrorKind::InvalidInput,
+                    "no read deadline: {e}"
+                );
+            }
             FakeIm {
                 reader: BufReader::new(stream.try_clone().unwrap()),
                 writer: stream,
@@ -1004,6 +1020,42 @@ mod tests {
         );
         let mut intruder = FakeIm::connect(link.path());
         assert_eq!(intruder.closed(), Some(Vec::new()));
+        assert!(!link.connected());
+    }
+
+    /// The link may close a refused connection before the test's end has
+    /// set its read deadline: macOS then refuses the deadline (`EINVAL`,
+    /// a socket shut down both ways takes no option), Linux doesn't. That
+    /// connection is closed, not broken.
+    #[test]
+    fn a_connection_the_link_closed_before_the_deadline_reads_as_closed() {
+        let (ours, link_end) = UnixStream::pair().unwrap();
+        link_end.shutdown(Shutdown::Both).unwrap();
+        drop(link_end);
+        let mut im = FakeIm::over(ours);
+        assert_eq!(im.closed(), Some(Vec::new()));
+    }
+
+    /// The same race on the link's side: the input method's end is gone
+    /// before the link sets its write deadline. The connection is not
+    /// taken, and nothing waits.
+    #[test]
+    fn a_peer_gone_before_the_link_takes_its_connection_is_no_connection() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (link_end, im_end) = UnixStream::pair().unwrap();
+        im_end.shutdown(Shutdown::Both).unwrap();
+        drop(im_end);
+        let mut server = Server {
+            path: dir.path().join("unused.sock"),
+            shared: link.shared.clone(),
+            peer_check: Arc::new(AllowAll),
+            recheck: Duration::from_secs(60),
+            last_refusal: None,
+        };
+        let began = Instant::now();
+        server.take(link_end);
+        assert!(began.elapsed() < WAIT, "taking a dead connection waited");
         assert!(!link.connected());
     }
 

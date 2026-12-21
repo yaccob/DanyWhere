@@ -29,7 +29,8 @@ async fn custom_post_processes_through_a_sharplight_server() {
     let key = var("DANYWHERE_SHARPLIGHT_TEST_KEY");
     let model = var("DANYWHERE_SHARPLIGHT_TEST_CHAT_MODEL");
 
-    let models = fetch_models(&provider, key.clone(), Duration::from_secs(10))
+    let efforts = danywhere_core::post_process_effort::EffortMemory::new();
+    let models = fetch_models(&provider, key.clone(), Duration::from_secs(10), &efforts)
         .await
         .expect("the model list");
     println!("models: {models:?}");
@@ -96,7 +97,13 @@ async fn custom_post_processes_through_a_sharplight_server() {
     assert!(answer["transcription"].is_string(), "{answer}");
 
     // A wrong key is refused.
-    let refused = fetch_models(&provider, "sl_wrong".to_string(), Duration::from_secs(10)).await;
+    let refused = fetch_models(
+        &provider,
+        "sl_wrong".to_string(),
+        Duration::from_secs(10),
+        &efforts,
+    )
+    .await;
     println!("wrong key: {refused:?}");
     assert!(refused.is_err());
 }

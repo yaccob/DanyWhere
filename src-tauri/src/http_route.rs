@@ -218,7 +218,7 @@ mod tests {
             .await
             .expect("the warm-up");
         // The model list, and the setup's list of Ollama's tags.
-        crate::llm_client::fetch_models(None, &here, key(), LIMIT)
+        crate::llm_client::fetch_models(None, &here, key(), LIMIT, &Default::default())
             .await
             .expect("the model list");
         crate::app_setup_probe::NetworkProbe::default()
@@ -285,6 +285,7 @@ mod tests {
                             server,
                             "sk-test".to_string(),
                             LIMIT,
+                            &Default::default(),
                         )
                         .await
                         .map(|_| ()),

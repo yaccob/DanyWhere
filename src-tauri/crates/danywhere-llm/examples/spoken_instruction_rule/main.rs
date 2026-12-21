@@ -48,6 +48,7 @@ use std::time::Duration;
 
 use danywhere_core::context_collection::{join_parts, PartKind, TextPart};
 use danywhere_core::dictation_context::ContextBlock;
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
 use danywhere_core::settings::{get_default_settings, PostProcessProvider};
@@ -109,6 +110,8 @@ pub struct Config {
     pub prompt: String,
     pub prompts: Vec<bool>,
     pub effort: Option<String>,
+    /// What the endpoint refused while the run goes on, shared by its cases.
+    pub effort_memory: EffortMemory,
     pub price_in: Option<f64>,
     pub price_out: Option<f64>,
     pub answers: Option<PathBuf>,
@@ -145,6 +148,7 @@ impl Config {
             prompt: IMPROVE_TRANSCRIPTIONS.to_string(),
             prompts: vec![false, true],
             effort: None,
+            effort_memory: EffortMemory::new(),
             price_in: None,
             price_out: None,
             answers: None,
@@ -240,6 +244,7 @@ struct Measured {
     model: String,
     replace: Vec<(String, String)>,
     effort: Option<String>,
+    effort_memory: EffortMemory,
 }
 
 impl Measured {
@@ -265,6 +270,7 @@ impl Measured {
             effort: self.effort.clone(),
             extra_fields: Default::default(),
             answer_limit,
+            effort_memory: self.effort_memory.clone(),
         }
     }
 
@@ -408,6 +414,7 @@ async fn ask_once(
         model: config.model.clone(),
         replace: wording.replace.clone(),
         effort: config.effort.clone(),
+        effort_memory: config.effort_memory.clone(),
     };
     let answer = match flow::run(&request, &model).await {
         Outcome::Done(done) => Ok(done.text),

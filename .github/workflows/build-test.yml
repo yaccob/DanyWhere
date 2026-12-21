@@ -73,7 +73,7 @@ jobs:
       # other branch it builds and audits every package unsigned, without
       # updater artifacts.
       sign-binaries: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
-      asset-prefix: "handy-test"
+      asset-prefix: "danywhere-test"
       upload-artifacts: true
       is-debug-build: ${{ contains(matrix.args, '--debug') }}
       live-host-speech-check: ${{ inputs.live-host-speech-check }}

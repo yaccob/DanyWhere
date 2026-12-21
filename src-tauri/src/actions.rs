@@ -412,6 +412,7 @@ impl<'a> ProfileModel<'a> {
             effort: self.effort.clone(),
             extra_fields: self.extra_fields.clone(),
             answer_limit,
+            effort_memory: self.settings.effort_memory.clone(),
         }
     }
 

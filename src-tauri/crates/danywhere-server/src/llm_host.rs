@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::classify_provider_error;
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure};
 use danywhere_core::settings::{
@@ -91,6 +92,9 @@ pub struct LlmHost {
     /// The helper that runs; `None` before the first load and after one
     /// that failed.
     running: Mutex<Option<Started>>,
+    /// What the helper refused while the server runs
+    /// (`post_process_effort`).
+    effort_memory: EffortMemory,
 }
 
 impl LlmHost {
@@ -113,6 +117,7 @@ impl LlmHost {
             load_limit,
             longest_job: LONGEST_JOB,
             running: Mutex::new(None),
+            effort_memory: EffortMemory::new(),
         }
     }
 
@@ -201,6 +206,7 @@ impl OwnModel for LlmHost {
             // A model of the server's own is no request to OpenRouter,
             // whatever way a job says.
             openrouter_way: None,
+            effort_memory: &self.effort_memory,
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
     }

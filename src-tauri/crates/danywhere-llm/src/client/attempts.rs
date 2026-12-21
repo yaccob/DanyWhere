@@ -1,8 +1,9 @@
 //! Which requests are tried, in which order: the one with the chosen effort
 //! or with reasoning switched off first, the plain one after it for an
 //! endpoint that refuses those fields, and one of them once more after a
-//! short rate limit. What an endpoint refused is remembered
-//! (`danywhere_core::post_process_effort`), so the next request skips it.
+//! short rate limit. What an endpoint refused is remembered in the
+//! request's `EffortMemory` (`danywhere_core::post_process_effort`), so the
+//! next request with the same memory skips it.
 
 use super::body::{
     anthropic_request, effort_params, reasoning_disable_params, AnthropicMessagesRequest,
@@ -14,7 +15,7 @@ use super::transport::{
 use super::ReasoningRequest;
 use danywhere_core::log_without_words::words_left_out;
 use danywhere_core::post_process_effort::{
-    effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection,
+    effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection, EffortMemory,
 };
 use danywhere_core::post_process_failure::STATUS_ERROR_PREFIX;
 use danywhere_core::settings::PostProcessProvider;
@@ -63,8 +64,9 @@ impl<B> Plan<B> {
 }
 
 /// `effort` and the plain body after it, unless the endpoint refused the
-/// effort before; `fallback` when no effort is chosen.
+/// effort before, as `memory` has it; `fallback` when no effort is chosen.
 fn with_effort<B>(
+    memory: &EffortMemory,
     provider: &PostProcessProvider,
     model: &str,
     effort: Option<&str>,
@@ -76,7 +78,7 @@ fn with_effort<B>(
         return fallback(plain);
     };
     let key = effort_rejection_key(provider, model, level);
-    if is_known_rejected(&key) {
+    if is_known_rejected(memory, &key) {
         return Plan {
             effort_skipped: true,
             ..Plan::plain(plain)
@@ -91,13 +93,16 @@ fn with_effort<B>(
 
 /// The reasoning fields for an OpenAI-compatible request: the chosen effort,
 /// or else Handy's reasoning-disable fields where asked for, each followed by
-/// a plain request in case the endpoint refuses them.
+/// a plain request in case the endpoint refuses them; what was refused
+/// before comes from the request's `effort_memory`.
 pub(super) fn reasoning_attempts(
     provider: &PostProcessProvider,
     model: &str,
     reasoning: &ReasoningRequest,
 ) -> Plan<ReasoningParams> {
+    let memory = &reasoning.effort_memory;
     with_effort(
+        memory,
         provider,
         model,
         reasoning.effort.as_deref(),
@@ -105,7 +110,7 @@ pub(super) fn reasoning_attempts(
         ReasoningParams::default(),
         |plain| {
             let key = endpoint_key(provider, model);
-            if reasoning.disable_by_default && !is_known_rejected(&key) {
+            if reasoning.disable_by_default && !is_known_rejected(memory, &key) {
                 Plan {
                     attempts: vec![
                         (reasoning_disable_params(provider), Some(key)),
@@ -121,25 +126,29 @@ pub(super) fn reasoning_attempts(
     )
 }
 
-/// The Messages requests for `prompt`: with the chosen effort, then without.
+/// The Messages requests for `prompt`: with the chosen effort, then without;
+/// what was refused before comes from `memory`.
 pub(super) fn anthropic_attempts(
+    memory: &EffortMemory,
     provider: &PostProcessProvider,
     model: &str,
     prompt: String,
     effort: Option<&str>,
 ) -> Plan<AnthropicMessagesRequest> {
     with_effort(
+        memory,
         provider,
         model,
         effort,
-        |level| anthropic_request(provider, model, prompt.clone(), Some(level)),
-        anthropic_request(provider, model, prompt.clone(), None),
+        |level| anthropic_request(memory, provider, model, prompt.clone(), Some(level)),
+        anthropic_request(memory, provider, model, prompt.clone(), None),
         Plan::plain,
     )
 }
 
-// DanyWhere: the endpoints' refusals are remembered in `post_process_effort`
-// (`endpoint_key`, `is_known_rejected`, `remember_rejection`).
+// DanyWhere: the endpoints' refusals are remembered in the request's
+// `EffortMemory` (`post_process_effort`: `endpoint_key`,
+// `is_known_rejected`, `remember_rejection`).
 
 /// DanyWhere: the longest wait a rate limit's `retry-after` may ask for
 /// before the one retry (sidecar note
@@ -162,14 +171,15 @@ fn retry_after(headers: &HeaderMap) -> Option<Duration> {
 
 /// DanyWhere: sends the plan's bodies in turn until one is not refused with
 /// 400/422, the answer endpoints give to fields they don't take. When a later
-/// body gets through, the keys of the refused ones are remembered, so the
-/// next request skips them. Returns the response and which body it answers.
+/// body gets through, the keys of the refused ones are remembered in
+/// `memory`, so the next request skips them. Returns the response and which body it answers.
 ///
 /// DanyWhere (2026-11-26): a rate limit (`post_process_failure`'s
 /// `rate-limited`) whose `retry-after` is at most [`MAX_RATE_LIMIT_WAIT`] is
 /// waited for and sent once more; any other 429 (no credit, ChatGPT's plan
 /// limit, OpenRouter's busy free model or its limits) is not.
 pub(super) async fn post_until_accepted<B: Serialize>(
+    memory: &EffortMemory,
     client: &ProviderClient,
     url: &str,
     plan: &Plan<B>,
@@ -251,7 +261,7 @@ pub(super) async fn post_until_accepted<B: Serialize>(
                 .iter()
                 .filter_map(|(_, key)| key.clone())
             {
-                remember_rejection(key);
+                remember_rejection(memory, key);
             }
         }
         return Ok((response, used));
@@ -271,11 +281,15 @@ mod tests {
         let deepseek = provider("custom", "https://api.deepseek.com/");
         let key = endpoint_key(&deepseek, "deepseek-chat");
         assert_eq!(key, "https://api.deepseek.com|deepseek-chat");
-        assert!(!is_known_rejected(&key));
-        remember_rejection(key.clone());
-        assert!(is_known_rejected(&key));
+        let memory = EffortMemory::new();
+        assert!(!is_known_rejected(&memory, &key));
+        remember_rejection(&memory, key.clone());
+        assert!(is_known_rejected(&memory, &key));
         // A different model on the same endpoint is tracked separately
-        assert!(!is_known_rejected(&endpoint_key(&deepseek, "other-model")));
+        assert!(!is_known_rejected(
+            &memory,
+            &endpoint_key(&deepseek, "other-model")
+        ));
     }
 
     // ---- DanyWhere: the effort (`post_process_effort`) ------------------
@@ -381,8 +395,16 @@ mod tests {
     #[test]
     fn an_effort_refused_before_is_not_sent_again() {
         let custom = provider("custom", "http://127.0.0.1:9/effort-known");
-        remember_effort_rejection(&custom, "m", "xhigh");
-        assert_eq!(rejected_efforts(&custom, "m"), vec!["xhigh".to_string()]);
+        let memory = EffortMemory::new();
+        let effort = |level: &str| ReasoningRequest {
+            effort_memory: memory.clone(),
+            ..effort(level)
+        };
+        remember_effort_rejection(&memory, &custom, "m", "xhigh");
+        assert_eq!(
+            rejected_efforts(&memory, &custom, "m"),
+            vec!["xhigh".to_string()]
+        );
         let plan = reasoning_attempts(&custom, "m", &effort("xhigh"));
         assert_eq!(plan.attempts, vec![(ReasoningParams::default(), None)]);
         assert!(plan.effort_ignored(0));

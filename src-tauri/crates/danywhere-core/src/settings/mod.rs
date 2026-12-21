@@ -518,6 +518,14 @@ pub struct AppSettings {
     #[serde(skip)]
     #[specta(skip)]
     pub local_models: crate::post_process_setup::LocalModels,
+    /// DanyWhere: what the providers refused and their model lists said
+    /// about each model's effort while the program runs, handed every value
+    /// [`load`] reads by the settings' file
+    /// ([`SettingsFile::effort_memory`]); a clone or a layer of the value
+    /// shares it. Never stored and never shown to the window.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub effort_memory: crate::post_process_effort::EffortMemory,
 }
 
 impl Default for AppSettings {
@@ -588,6 +596,12 @@ pub trait SettingsFile {
     /// `LocalModels::default()`, no model, where nothing asks this computer.
     fn local_models(&self) -> crate::post_process_setup::LocalModels {
         crate::post_process_setup::LocalModels::default()
+    }
+    /// What the providers said about effort while the program runs, as
+    /// every value [`load`] reads carries it (`AppSettings::effort_memory`).
+    /// A new memory, which remembers nothing, where the file keeps none.
+    fn effort_memory(&self) -> crate::post_process_effort::EffortMemory {
+        crate::post_process_effort::EffortMemory::new()
     }
     /// A mark of what [`read`](Self::read) and
     /// [`kept_workflows`](Self::kept_workflows) give now, which every
@@ -823,6 +837,9 @@ pub mod testing {
         generation: Mutex<Generation>,
         /// The generation a load found settled.
         settled_at: Mutex<Option<Generation>>,
+        /// What every value read carries of the providers' word on effort,
+        /// one for the file as the app keeps one for its run.
+        effort_memory: crate::post_process_effort::EffortMemory,
     }
 
     /// A change another thread stores, as JSON.
@@ -881,6 +898,10 @@ pub mod testing {
     }
 
     impl SettingsFile for MemoryFile {
+        fn effort_memory(&self) -> crate::post_process_effort::EffortMemory {
+            self.effort_memory.clone()
+        }
+
         fn read(&self) -> Option<serde_json::Value> {
             let Some(other) = self.at_next_read.lock().unwrap().take() else {
                 return self.stored();

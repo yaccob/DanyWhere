@@ -1070,7 +1070,7 @@ pub fn set_entry(
             with_entry(&mut fields);
             let mut values = from_fields(fields)?;
             validate(s, &mut values, field, Some(entry_id))?;
-            if model_changes && effort_unsupported(&values, entry_id) {
+            if model_changes && effort_unsupported(&values, entry_id, s) {
                 values.post_process_efforts.remove(entry_id);
             }
             s.default_values = Some(values);
@@ -1085,7 +1085,7 @@ pub fn set_entry(
             with_entry(&mut fields);
             let mut values = from_fields(fields)?;
             validate(s, &mut values, field, Some(entry_id))?;
-            let drop_effort = model_changes && effort_unsupported(&values, entry_id);
+            let drop_effort = model_changes && effort_unsupported(&values, entry_id, s);
             if drop_effort {
                 values.post_process_efforts.remove(entry_id);
             }
@@ -1116,10 +1116,12 @@ const EFFORT_FOLLOWS: &str = "post_process_models";
 
 /// Whether `values` (a layer's: the defaults' or a profile's) hold an effort
 /// for provider `provider_id` that its model there is known not to take, as
-/// `post_process_effort::drop_if_unsupported` decides for the values in use.
-fn effort_unsupported(values: &ProfileValues, provider_id: &str) -> bool {
+/// `post_process_effort::drop_if_unsupported` decides for the values in use,
+/// by what `from`, the settings changed, carry of the providers' word.
+fn effort_unsupported(values: &ProfileValues, provider_id: &str, from: &AppSettings) -> bool {
     let mut layer = AppSettings::default();
     values.apply_to(&mut layer);
+    layer.effort_memory = from.effort_memory.clone();
     crate::post_process_effort::drop_if_unsupported(&mut layer, provider_id)
 }
 
