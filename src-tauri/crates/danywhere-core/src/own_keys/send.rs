@@ -81,14 +81,26 @@ pub trait StepAside {
     /// the moment of the key: whether one did (it stood in the key's way);
     /// an error where that can't be done now.
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String>;
-    /// Takes off every shortcut registered now that `aside` names
-    /// ([`ModifiersAside::takes_off`]: on modifiers alone that DanyWhere's
-    /// modifiers set off by themselves, and that the person doesn't hold),
-    /// for the moment they are out: whether one did; an error where that
-    /// can't be done now. Only where the shortcuts hear DanyWhere's
-    /// modifiers alone ([`Reach::modifiers_heard`]).
-    fn take_off_modifiers(&mut self, aside: &ModifiersAside) -> Result<bool, String> {
-        let _ = aside;
+    /// Takes off every shortcut registered now on modifiers alone that
+    /// DanyWhere's `modifiers` set off by themselves and the person doesn't
+    /// hold ([`ModifiersAside::takes_off`]), for the moment they are out:
+    /// whether one did; an error where that can't be done now, or not in
+    /// time. Only where the shortcuts hear DanyWhere's modifiers alone
+    /// ([`Reach::modifiers_heard`]).
+    ///
+    /// Where it takes them off, it does so through [`modifiers_step_aside`]
+    /// with `own`, on the thread that holds the shortcuts, right where they
+    /// go: the person's keyboard is read right before, and the ledger hears
+    /// of every shortcut that went, also where that came after the caller
+    /// stopped waiting or broke off after some of them. Only so a press of
+    /// the person's in that moment gets its release
+    /// ([`OwnKeys::stepped_aside`]).
+    fn take_off_modifiers(
+        &mut self,
+        own: Option<&OwnKeys>,
+        modifiers: Modifiers,
+    ) -> Result<bool, String> {
+        let _ = (own, modifiers);
         Err("no shortcuts on modifiers alone to step aside".to_string())
     }
     /// Registers what is to be registered now: the shortcuts taken off come
@@ -125,6 +137,68 @@ impl ModifiersAside {
     }
 }
 
+/// What a taking off of the shortcuts for DanyWhere's modifiers did
+/// ([`modifiers_step_aside`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TakenOff {
+    /// The combinations of the shortcuts taken off, as their backend names
+    /// them, those before a refusal too.
+    pub combinations: Vec<String>,
+    /// Why it broke off, where it did: the shortcuts not in `combinations`
+    /// stay.
+    pub refused: Option<String>,
+}
+
+/// Takes off the shortcuts on modifiers alone that DanyWhere's `modifiers`
+/// set off by themselves ([`StepAside::take_off_modifiers`]), with
+/// `take_off`, which takes off those the [`ModifiersAside`] it is handed
+/// names and says which went: run on the thread that holds the shortcuts,
+/// whenever that comes to it. The person's keyboard is read right before
+/// (`own`'s [`Keyboards`](super::Keyboards); where there is none, or it
+/// can't be read, nothing goes), so a shortcut they hold now stays, however
+/// long ago the caller asked; and the ledger hears of each shortcut that
+/// went right after, also where `take_off` broke off after some
+/// ([`OwnKeys::stepped_aside`]): a press of the person's between the read
+/// and the taking off gets its release once their keyboard lets go.
+/// Whether one went; the refusal where it broke off.
+pub fn modifiers_step_aside(
+    own: Option<&OwnKeys>,
+    modifiers: Modifiers,
+    take_off: impl FnOnce(&ModifiersAside) -> TakenOff,
+) -> Result<bool, String> {
+    let aside = ModifiersAside {
+        modifiers,
+        held: own.and_then(OwnKeys::keys_held),
+    };
+    let taken = take_off(&aside);
+    if let Some(own) = own {
+        if !taken.combinations.is_empty() {
+            own.stepped_aside(|combination| {
+                taken
+                    .combinations
+                    .iter()
+                    .any(|off| same_combination(off, combination))
+            });
+        }
+        // Where this came late, nothing else lets go of what the read keeps
+        // open; where it came in time, the keys' own way reads again.
+        own.let_go_of_keyboards_if_idle();
+    }
+    match taken.refused {
+        Some(refused) => Err(refused),
+        None => Ok(!taken.combinations.is_empty()),
+    }
+}
+
+/// Whether two names of combinations name the same one: as keys, else as
+/// written.
+fn same_combination(a: &str, b: &str) -> bool {
+    match (a.parse::<Hotkey>(), b.parse::<Hotkey>()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
 /// A [`StepAside`] that can't take anything off, with why.
 pub struct CannotStepAside(pub &'static str);
 
@@ -133,7 +207,11 @@ impl StepAside for CannotStepAside {
         Err(self.0.to_string())
     }
 
-    fn take_off_modifiers(&mut self, _aside: &ModifiersAside) -> Result<bool, String> {
+    fn take_off_modifiers(
+        &mut self,
+        _own: Option<&OwnKeys>,
+        _modifiers: Modifiers,
+    ) -> Result<bool, String> {
         Err(self.0.to_string())
     }
 
@@ -316,19 +394,13 @@ impl OwnKeys {
         // them alone step aside too. The modifiers count as ours only on
         // the way that sends them, which notes them itself
         // ([`OwnKeys::key_modifiers_going`]).
+        // The ledger hears of those that went from the taking off itself
+        // ([`modifiers_step_aside`]).
         let modifiers = super::combination_of(key).modifiers;
         if !modifiers.is_empty() && sender.modifiers_heard() {
-            let aside = ModifiersAside {
-                modifiers,
-                held: self.keys_held(),
-            };
-            if back
-                .0
-                .take_off_modifiers(&aside)
-                .map_err(Why::ShortcutsStay)?
-            {
-                self.stepped_aside(|combination| aside.takes_off(combination));
-            }
+            back.0
+                .take_off_modifiers(Some(self), modifiers)
+                .map_err(Why::ShortcutsStay)?;
         }
         front.after_a_wait(sender)?;
         let outgoing = self.sending(key);
@@ -349,8 +421,10 @@ impl OwnKeys {
 /// ([`StepAside::take_off_modifiers`]): handy-keys would otherwise keep a
 /// modifier that sets one off from the application (the paste's Ctrl+V
 /// would arrive as "v"), and start a recording with it; not one the person
-/// holds as read from `own`'s keyboards, nor any where they can't be read
-/// ([`ModifiersAside::takes_off`]). [`Pace::settle`]
+/// holds as read from `own`'s keyboards right before, nor any where they
+/// can't be read ([`ModifiersAside::takes_off`]); the ledger hears of
+/// those that went from the taking off itself, however late it comes
+/// ([`modifiers_step_aside`]). [`Pace::settle`]
 /// is waited (`pause`) after it where one was taken off, so the system
 /// hands the keys on before they come back, and they come back however it
 /// went. Where they can't be taken off, `send` runs all the same: a paste
@@ -363,11 +437,7 @@ pub fn with_modifiers_aside<T>(
     send: impl FnOnce() -> T,
 ) -> T {
     let back = Back(aside);
-    let going = ModifiersAside {
-        modifiers,
-        held: own.and_then(OwnKeys::keys_held),
-    };
-    let taken_off = match back.0.take_off_modifiers(&going) {
+    let taken_off = match back.0.take_off_modifiers(own, modifiers) {
         Ok(taken_off) => taken_off,
         Err(error) => {
             log::warn!(
@@ -377,11 +447,6 @@ pub fn with_modifiers_aside<T>(
             false
         }
     };
-    if taken_off {
-        if let Some(own) = own {
-            own.stepped_aside(|combination| going.takes_off(combination));
-        }
-    }
     let sent = send();
     if taken_off {
         pause(Pace::WORKER.settle);

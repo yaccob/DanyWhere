@@ -581,7 +581,12 @@ async fn the_helper_keeps_its_contract() {
     // The schema's grammar ends the answer: one that is cut every time is
     // a finding.
     let content = content.expect("an answer by the schema that ends");
-    let read = danywhere_core::llm_request::read_answer(&content, &dictation_parts(), false);
+    let read = danywhere_core::llm_request::read_answer_beside(
+        &content,
+        &dictation_parts(),
+        None,
+        danywhere_core::llm_request::Counts::InSchema,
+    );
     println!("contract:   read by the schema: {read:?}");
     assert!(
         !matches!(

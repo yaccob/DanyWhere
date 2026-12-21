@@ -254,10 +254,41 @@ pub fn parse_outcome(ended: &Ended) -> Outcome {
                 message: text(&json, "message"),
             }
         }
-        _ => Outcome::Failed {
+        // A result line that parsed but says neither ok nor not ok.
+        Some(json) => {
+            let shown = beginning(&json.to_string());
+            unreadable(&shown)
+        }
+        None if ended.stdout.trim().is_empty() => Outcome::Failed {
             error: error_of_exit(ended.code).to_string(),
             message: "no result line".to_string(),
         },
+        None => unreadable(&beginning(&ended.stdout)),
+    }
+}
+
+/// How many characters of an unreadable result an error and the log show.
+const UNREADABLE_SHOWN: usize = 80;
+
+/// The beginning of `text`, on one line and cut short.
+fn beginning(text: &str) -> String {
+    let line: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(UNREADABLE_SHOWN)
+        .collect();
+    if text.chars().count() > UNREADABLE_SHOWN {
+        format!("{line}…")
+    } else {
+        line
+    }
+}
+
+/// A run whose output holds no result line that can be read.
+fn unreadable(shown: &str) -> Outcome {
+    Outcome::Failed {
+        error: "unreadable".to_string(),
+        message: format!("unreadable result, it began: {shown}"),
     }
 }
 
@@ -781,6 +812,31 @@ mod tests {
                 sharplight: "0.3.3".to_string(),
             }
         );
+    }
+
+    #[test]
+    fn an_unreadable_result_is_unreadable_and_shows_its_beginning() {
+        for stdout in [
+            "this is not json\n".to_string(),
+            "{\"ok\":tru\n".to_string(),
+            "{\"seconds\":1}\n".to_string(),
+            format!("{{broken {}\n", "x".repeat(300)),
+        ] {
+            let ended = Ended {
+                code: Some(0),
+                stdout: stdout.clone(),
+            };
+            match parse_outcome(&ended) {
+                Outcome::Failed { error, message } => {
+                    assert_eq!(error, "unreadable", "{stdout:?}");
+                    assert!(message.contains("unreadable"), "{message}");
+                    let begin: String = stdout.chars().take(8).collect();
+                    assert!(message.contains(begin.trim_end()), "{message}");
+                    assert!(message.chars().count() < 140, "{message}");
+                }
+                other => panic!("{stdout:?}: {other:?}"),
+            }
+        }
     }
 
     #[test]
