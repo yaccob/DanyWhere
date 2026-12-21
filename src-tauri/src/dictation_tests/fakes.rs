@@ -535,6 +535,8 @@ pub struct Fake {
     flow_told: Mutex<Vec<Told>>,
     /// [`FakePorts::work_steps`].
     work_steps: WorkSteps,
+    /// Where each thread of the dictation is ([`whereabouts`]).
+    whereabouts: whereabouts::Whereabouts,
 }
 
 /// DanyWhere: what the flow told the coordinator of how far it is.
@@ -577,6 +579,7 @@ pub struct FakePorts(Arc<Fake>);
 
 // DanyWhere: the overlay's board of signs a dictation's flow tells.
 mod sign_watch;
+mod whereabouts;
 pub use sign_watch::SignWatch;
 // DanyWhere: the steps of the work a dictation's flow tells.
 mod work_steps;
@@ -633,9 +636,12 @@ impl FakePorts {
     pub fn new(script: Script) -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
         let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+        // A real History, whose commits don't wait for the disk: a flush
+        // takes as long as the machine's disk does, seconds on a busy CI
+        // machine, longer than a dictation may take here.
         let history = {
             let events = Arc::clone(&events);
-            HistoryManager::open(
+            HistoryManager::open_without_flushes(
                 dir.path(),
                 Arc::new(HistoryEvents(events)),
                 Arc::new(|| RecordingStorageLimit::Unlimited),
@@ -682,6 +688,7 @@ impl FakePorts {
             held_paste: Mutex::new(None),
             flow_told: Mutex::new(Vec::new()),
             work_steps: WorkSteps::default(),
+            whereabouts: whereabouts::Whereabouts::default(),
         }))
     }
 
@@ -788,6 +795,7 @@ impl FakePorts {
     }
 
     fn checkpoint(&self, at: &'static str) {
+        let _visit = self.0.whereabouts.enter("checkpoint");
         let seen = self.look(at);
         self.0.checkpoints.lock().unwrap().push(seen);
     }
@@ -955,6 +963,7 @@ impl FakePorts {
              events:\n  {}\n\
              told the coordinator: {:?}\n\
              coordinator's phase: {phase}\n\
+             threads:\n  {}\n\
              provider's servers:\n{}",
             if about.is_empty() { "" } else { ": " },
             events
@@ -963,6 +972,7 @@ impl FakePorts {
                 .collect::<Vec<_>>()
                 .join("\n  "),
             self.flow_told(),
+            self.0.whereabouts.lines(Instant::now()).join("\n  "),
             danywhere_core::llm_test_server::seen_by_servers_of_this_thread(),
         )
     }
@@ -993,11 +1003,17 @@ impl FakePorts {
     }
 
     fn script(&self) -> std::sync::MutexGuard<'_, Script> {
+        let _waiting = self.0.whereabouts.enter("the script's lock");
         self.0.script.lock().unwrap()
     }
 
     fn record(&self, event: Event) {
-        self.0.events.lock().unwrap().push(event);
+        let kind = whereabouts::kind_of(&format!("{event:?}"));
+        {
+            let _waiting = self.0.whereabouts.enter("the events' lock");
+            self.0.events.lock().unwrap().push(event);
+        }
+        self.0.whereabouts.recorded(kind);
     }
 
     /// Notes `notice` as raised by the dictation under way, and the
@@ -1021,20 +1037,24 @@ impl FakePorts {
 
 impl Transcribe for FakePorts {
     fn stop_recording(&self, _binding_id: &str) -> Option<Recording> {
+        let _visit = self.0.whereabouts.enter("stop_recording");
         self.record(Event::StopRecording);
         self.cancel_if(CancelAt::Recording);
         self.script().recording.clone()
     }
 
     fn recording_fault(&self) -> Option<RecordingFault> {
+        let _visit = self.0.whereabouts.enter("recording_fault");
         self.script().recording_fault
     }
 
     fn cancel_stream(&self) {
+        let _visit = self.0.whereabouts.enter("cancel_stream");
         self.record(Event::CancelStream);
     }
 
     fn drop_live(&self) -> Option<danywhere_core::history_versions::StepServer> {
+        let _visit = self.0.whereabouts.enter("drop_live");
         self.record(Event::CancelStream);
         self.script().sent_ahead.clone()
     }
@@ -1045,6 +1065,7 @@ impl Transcribe for FakePorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        let _visit = self.0.whereabouts.enter("transcribe");
         self.note_settings(settings);
         self.record(Event::Transcribe {
             samples: samples.len(),
@@ -1102,6 +1123,7 @@ impl Transcribe for FakePorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Vec<Transcription>> {
+        let _visit = self.0.whereabouts.enter("transcribe_parts");
         self.note_settings(settings);
         self.record(Event::TranscribeParts {
             samples: parts.iter().map(Vec::len).collect(),
@@ -1127,6 +1149,7 @@ impl Transcribe for FakePorts {
     }
 
     fn split_recording(&self, _binding_id: &str) -> Option<Recording> {
+        let _visit = self.0.whereabouts.enter("split_recording");
         self.record(Event::SplitRecording);
         self.script().split.clone()
     }
@@ -1138,6 +1161,7 @@ impl Transcribe for FakePorts {
         place: danywhere_core::dictation_flow::ports::OwnSoundPlace,
         _settings: &AppSettings,
     ) -> Option<usize> {
+        let _visit = self.0.whereabouts.enter("voice_of_own_sound");
         let mut script = self.script();
         script.own_sound_asked += 1;
         script.own_sound_places.push(place);
@@ -1149,6 +1173,7 @@ impl Transcribe for FakePorts {
     }
 
     fn start_sound(&self) -> danywhere_core::dictation_flow::after_start_sound::StartSound {
+        let _visit = self.0.whereabouts.enter("start_sound");
         self.script().start_sound
     }
 
@@ -1157,6 +1182,7 @@ impl Transcribe for FakePorts {
         _sound: danywhere_core::sound_type::SoundType,
         _settings: &AppSettings,
     ) -> Option<usize> {
+        let _visit = self.0.whereabouts.enter("own_sound_ms");
         self.script().own_sound_ms
     }
 
@@ -1166,6 +1192,7 @@ impl Transcribe for FakePorts {
         samples: Vec<f32>,
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
+        let _visit = self.0.whereabouts.enter("transcribe_text_section");
         self.note_settings(settings);
         self.record(Event::TranscribeTextSection {
             samples: samples.len(),
@@ -1194,6 +1221,7 @@ impl Transcribe for FakePorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        let _visit = self.0.whereabouts.enter("transcribe_instruction");
         self.note_settings(settings);
         self.record(Event::TranscribeInstruction {
             samples: samples.len(),
@@ -1214,10 +1242,12 @@ impl Transcribe for FakePorts {
     }
 
     fn release_model(&self) {
+        let _visit = self.0.whereabouts.enter("release_model");
         self.record(Event::ReleaseModel);
     }
 
     fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
+        let _visit = self.0.whereabouts.enter("why_server_needed");
         self.record(Event::WhyServerNeeded(model.to_string()));
         let speech = self.script().speech.clone();
         if let Some(speech) = speech {
@@ -1238,6 +1268,7 @@ impl PostProcess for FakePorts {
         post_process: bool,
         context: &ContextQuery,
     ) -> impl std::future::Future<Output = ProcessedTranscription> + Send {
+        let _visit = self.0.whereabouts.enter("post_process");
         if let Some(instruction) = spoken_instruction {
             self.record(Event::SpokenInstruction(instruction.to_string()));
         }
@@ -1268,6 +1299,7 @@ impl PostProcess for FakePorts {
         let port = self.0.script.lock().unwrap().server_port.clone();
         let fails = self.0.script.lock().unwrap().post_process_fails.clone();
         async move {
+            let _visit = self.0.whereabouts.enter("post_process's future");
             if pend {
                 std::future::pending::<()>().await;
             }
@@ -1337,6 +1369,7 @@ impl CheckWordList for FakePorts {
     ) -> impl std::future::Future<
         Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
     > + Send {
+        let _visit = self.0.whereabouts.enter("check_word_list");
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
         if let Some(watch) = self.sign_watch() {
@@ -1398,6 +1431,7 @@ impl CheckWordList for FakePorts {
     }
 
     fn check_server_offer(&self) -> Option<danywhere_core::post_process_place::ServerOffer> {
+        let _visit = self.0.whereabouts.enter("check_server_offer");
         self.check_server()?.offer()
     }
 }
@@ -1408,6 +1442,7 @@ impl FakePorts {
     fn check_server(
         &self,
     ) -> Option<Arc<dyn danywhere_core::post_process_place::ServerPostProcess>> {
+        let _visit = self.0.whereabouts.enter("check_server");
         let script = self.script();
         script.server_port.clone().or_else(|| {
             script.server_session.clone().map(|session| {
@@ -1427,6 +1462,7 @@ impl FakePorts {
 
 impl InProgress for FakePorts {
     fn show_in_progress(&self, dictation: &DictationInProgress) {
+        let _visit = self.0.whereabouts.enter("show_in_progress");
         if self.script().row_after_save {
             let written = self.0.written.lock().unwrap();
             let (written, waited) = self
@@ -1450,6 +1486,7 @@ impl InProgress for FakePorts {
 
     /// Ends the row only if it shows that dictation, as the app's board.
     fn end_in_progress(&self, file_name: &str) {
+        let _visit = self.0.whereabouts.enter("end_in_progress");
         if self
             .row()
             .is_some_and(|dictation| dictation.file_name == file_name)
@@ -1462,18 +1499,22 @@ impl InProgress for FakePorts {
 
 impl Deliver for FakePorts {
     fn insert_service_available(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("insert_service_available");
         self.script().service_available
     }
 
     fn app_in_front(&self) -> Option<String> {
+        let _visit = self.0.whereabouts.enter("app_in_front");
         self.script().app_in_front.clone()
     }
 
     fn copies_instead_of_pasting(&self, _session: u64) -> bool {
+        let _visit = self.0.whereabouts.enter("copies_instead_of_pasting");
         self.script().copy_requested
     }
 
     fn call_waiting(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("call_waiting");
         self.script().call_waiting
     }
 
@@ -1482,6 +1523,7 @@ impl Deliver for FakePorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
+        let _visit = self.0.whereabouts.enter("redo_for_app_in_front");
         self.record(Event::RedoLookedAt(entry.id));
         let shows = self.script().redo_shows.clone();
         for working in shows {
@@ -1491,6 +1533,7 @@ impl Deliver for FakePorts {
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
+        let _visit = self.0.whereabouts.enter("apply_hook");
         self.record(Event::Hook(text.clone()));
         let pend = self.cancel_if(CancelAt::Hook);
         let hook = self.script().hook;
@@ -1511,6 +1554,7 @@ impl Deliver for FakePorts {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> {
+        let _visit = self.0.whereabouts.enter("paste");
         let sends_keys = values
             .as_ref()
             .is_some_and(|values| danywhere_core::insertion::sends_keys(values.paste_method));
@@ -1528,6 +1572,7 @@ impl Deliver for FakePorts {
     }
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
+        let _visit = self.0.whereabouts.enter("leave_on_clipboard");
         self.record(Event::LeftOnClipboard(text.to_string()));
         self.script().clipboard.clone()
     }
@@ -1537,6 +1582,7 @@ impl Deliver for FakePorts {
         used: &danywhere_core::context_collection::listing::PiecesUsed<'_>,
         outcome: danywhere_core::context_collection::Outcome,
     ) {
+        let _visit = self.0.whereabouts.enter("text_pieces_over");
         // How the text pieces' dictation ended: a dictation that took
         // context alone tells it only for its context.
         if !used.text.is_empty() {
@@ -1563,6 +1609,7 @@ impl Deliver for FakePorts {
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
+        let _visit = self.0.whereabouts.enter("deliver_to_waiting_call");
         if self.script().service_takes {
             self.record(Event::ServiceInserted(text.to_string()));
         }
@@ -1570,14 +1617,17 @@ impl Deliver for FakePorts {
     }
 
     fn field_waiting(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("field_waiting");
         self.script().field_waiting
     }
 
     fn deliver_to_field(&self, text: Option<String>) {
+        let _visit = self.0.whereabouts.enter("deliver_to_field");
         self.record(Event::Field(text));
     }
 
     fn put_on_clipboard_if_requested(&self, _session: u64, text: &str) -> Option<ClipboardReason> {
+        let _visit = self.0.whereabouts.enter("put_on_clipboard_if_requested");
         let reason = self.script().clipboard_reason.clone()?;
         self.record(Event::PutOnClipboard(text.to_string()));
         Some(reason)
@@ -1586,6 +1636,7 @@ impl Deliver for FakePorts {
     /// Added and inserting as the script says now; its calls go into the
     /// dictation's events.
     fn input_method(&self) -> Arc<dyn InputMethod> {
+        let _visit = self.0.whereabouts.enter("input_method");
         let (added, insert) = {
             let script = self.script();
             (
@@ -1600,6 +1651,7 @@ impl Deliver for FakePorts {
     }
 
     fn insertion_place(&self) -> danywhere_core::insertion_place::InsertionPlace {
+        let _visit = self.0.whereabouts.enter("insertion_place");
         let recorded = self
             .0
             .events
@@ -1618,10 +1670,12 @@ impl Deliver for FakePorts {
     }
 
     fn delivery_turn(&self) -> Option<&danywhere_core::end_run::DeliveryTurn> {
+        let _visit = self.0.whereabouts.enter("delivery_turn");
         Some(&self.0.delivery_turn)
     }
 
     fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+        let _visit = self.0.whereabouts.enter("key_window");
         self.record(Event::KeyWindow);
         Some(danywhere_core::own_keys::FrontWindow::named(
             "the application in front",
@@ -1634,6 +1688,7 @@ impl Deliver for FakePorts {
         keys: Vec<AppendKey>,
         window: Option<danywhere_core::own_keys::FrontWindow>,
     ) -> Result<(), String> {
+        let _visit = self.0.whereabouts.enter("press_keys");
         assert!(window.is_some(), "the keys get the place");
         self.record(Event::PressKeys(keys));
         if self.script().input_simulation {
@@ -1644,6 +1699,7 @@ impl Deliver for FakePorts {
     }
 
     fn app_to_restart_for_input_method(&self) -> Option<String> {
+        let _visit = self.0.whereabouts.enter("app_to_restart_for_input_method");
         self.0.restart_asks.fetch_add(1, Ordering::SeqCst);
         self.script().app_to_restart.clone()
     }
@@ -1651,18 +1707,22 @@ impl Deliver for FakePorts {
 
 impl Report for FakePorts {
     fn overlay(&self, overlay: Overlay) {
+        let _visit = self.0.whereabouts.enter("overlay");
         self.record(Event::Overlay(overlay));
     }
 
     fn stop_sound(&self) {
+        let _visit = self.0.whereabouts.enter("stop_sound");
         self.record(Event::StopSound);
     }
 
     fn instruction_sound(&self) {
+        let _visit = self.0.whereabouts.enter("instruction_sound");
         self.record(Event::InstructionSound);
     }
 
     fn sends_context(&self, sends: bool) {
+        let _visit = self.0.whereabouts.enter("sends_context");
         self.record(Event::SendsContext(sends));
     }
 
@@ -1672,6 +1732,7 @@ impl Report for FakePorts {
         goes: danywhere_core::collected_pill::Goes,
         taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
+        let _visit = self.0.whereabouts.enter("collected_context");
         self.0.text_goes_told.lock().unwrap().push(goes.text);
         self.0
             .collected_told
@@ -1681,6 +1742,7 @@ impl Report for FakePorts {
     }
 
     fn text_decided(&self, session: u64, post_process: bool) {
+        let _visit = self.0.whereabouts.enter("text_decided");
         self.0
             .text_told
             .lock()
@@ -1697,6 +1759,7 @@ impl Report for FakePorts {
         asks: bool,
         written: Option<&danywhere_core::history_versions::StepServer>,
     ) {
+        let _visit = self.0.whereabouts.enter("name_check_decided");
         self.0.name_check_told.lock().unwrap().push((session, asks));
         if let Some(watch) = self.sign_watch() {
             watch
@@ -1709,44 +1772,53 @@ impl Report for FakePorts {
     }
 
     fn sign_held(&self, session: u64) {
+        let _visit = self.0.whereabouts.enter("sign_held");
         if let Some(watch) = self.sign_watch() {
             watch.told.hold(session);
         }
     }
 
     fn sign_let_go(&self, session: u64) {
+        let _visit = self.0.whereabouts.enter("sign_let_go");
         if let Some(watch) = self.sign_watch() {
             watch.told.release(session, &*watch.board);
         }
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
+        let _visit = self.0.whereabouts.enter("sound_after_dictation");
         self.record(Event::SoundAfterDictation(end));
     }
 
     fn after_text_inserted(&self) {
+        let _visit = self.0.whereabouts.enter("after_text_inserted");
         self.0.texts_inserted.fetch_add(1, Ordering::SeqCst);
     }
 
     fn not_set_up_told(&self) {
+        let _visit = self.0.whereabouts.enter("not_set_up_told");
         self.record(Event::NotSetUpTold);
     }
 
     fn raise(&self, notice: Notice) {
+        let _visit = self.0.whereabouts.enter("raise");
         self.raised_once(&notice);
         self.record(Event::Raise(notice));
     }
 
     fn raise_without_overlay(&self, notice: Notice) {
+        let _visit = self.0.whereabouts.enter("raise_without_overlay");
         self.raised_once(&notice);
         self.record(Event::RaiseWithoutOverlay(notice));
     }
 
     fn clear_notice(&self) {
+        let _visit = self.0.whereabouts.enter("clear_notice");
         self.record(Event::ClearNotice);
     }
 
     fn complete(&self, outcome: TranscriptionOutcome, sample_count: usize, _stop_time: Instant) {
+        let _visit = self.0.whereabouts.enter("complete");
         self.0.raised.lock().unwrap().clear();
         self.record(Event::Complete(outcome, sample_count));
     }
@@ -1754,25 +1826,30 @@ impl Report for FakePorts {
 
 impl Session for FakePorts {
     fn work_step(&self, session: u64, limit: std::time::Duration) {
+        let _visit = self.0.whereabouts.enter("work_step");
         let before = self.0.events.lock().unwrap().len();
         self.0.work_steps.push(limit, before, session);
     }
 
     fn cancelled(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("cancelled");
         self.0.cancelled.load(Ordering::SeqCst)
     }
 
     fn owns_ui(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("owns_ui");
         self.script().owns_ui
     }
 
     fn begin_window_capture(&self, _settings: &AppSettings) {
+        let _visit = self.0.whereabouts.enter("begin_window_capture");
         self.record(Event::BeginWindowCapture);
     }
 
     /// The script's window; that the app is excluded when the script says
     /// so; else nothing.
     fn take_window(&self) -> FrontCapture {
+        let _visit = self.0.whereabouts.enter("take_window");
         self.checkpoint("take window");
         let script = self.script();
         if script.front_excluded {
@@ -1785,6 +1862,7 @@ impl Session for FakePorts {
     /// Runs `run` on a thread of its own and waits for it, so the paste's
     /// effects come in a fixed order before the task's last ones.
     fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
+        let _visit = self.0.whereabouts.enter("spawn_paste");
         self.record(Event::SpawnPaste);
         if self.script().spawn_fails {
             return Err(std::io::Error::other("no thread for the test"));
@@ -1798,7 +1876,9 @@ impl Session for FakePorts {
             *self.0.held_paste.lock().unwrap() = Some(held);
             return Ok(());
         }
-        std::thread::spawn(run)
+        std::thread::Builder::new()
+            .name("paste".into())
+            .spawn(run)?
             .join()
             .map_err(|_| std::io::Error::other("the paste thread panicked"))
     }
@@ -1806,6 +1886,7 @@ impl Session for FakePorts {
     /// DanyWhere: told to the coordinator, if any ([`FakePorts::tell`]),
     /// and kept ([`FakePorts::flow_told`]); not an event of the list.
     fn step(&self, step: FlowStep) {
+        let _visit = self.0.whereabouts.enter("step");
         self.0.flow_told.lock().unwrap().push(Told::Step(step));
         if let Some(coordinator) = self.coordinator() {
             coordinator.flow_step(step);
@@ -1813,6 +1894,7 @@ impl Session for FakePorts {
     }
 
     fn inserting(&self) {
+        let _visit = self.0.whereabouts.enter("inserting");
         self.0.flow_told.lock().unwrap().push(Told::Inserting);
         if let Some(coordinator) = self.coordinator() {
             coordinator.inserting();
@@ -1820,6 +1902,7 @@ impl Session for FakePorts {
     }
 
     fn inserted(&self) {
+        let _visit = self.0.whereabouts.enter("inserted");
         self.0.flow_told.lock().unwrap().push(Told::Inserted);
         if let Some(coordinator) = self.coordinator() {
             coordinator.inserted();
@@ -1827,6 +1910,7 @@ impl Session for FakePorts {
     }
 
     fn finished(&self) {
+        let _visit = self.0.whereabouts.enter("finished");
         self.record(Event::Finished);
         if let Some(coordinator) = self.coordinator() {
             coordinator.notify_processing_finished();
@@ -1835,6 +1919,7 @@ impl Session for FakePorts {
     }
 
     fn warm_up_post_processing(&self) {
+        let _visit = self.0.whereabouts.enter("warm_up_post_processing");
         self.record(Event::WarmUpPostProcessing);
     }
 }

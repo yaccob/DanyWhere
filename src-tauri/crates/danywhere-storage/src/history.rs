@@ -212,6 +212,9 @@ pub struct HistoryManager {
     /// Set once by [`Self::open`] or [`Self::open_or_recover`]; never by a
     /// later try after History was unavailable or its file was set aside.
     pub(crate) opened: std::sync::OnceLock<(bool, i64)>,
+    /// DanyWhere: whether a commit waits until the disk holds it (the
+    /// app's History always; [`Self::open_without_flushes`] not).
+    flushes: bool,
 }
 
 /// A transcription's language as its two columns.
@@ -300,6 +303,31 @@ impl HistoryManager {
         Ok(manager)
     }
 
+    /// DanyWhere: [`Self::open`] for tests that run a dictation against a
+    /// real History: its commits never wait for the disk to flush, and its
+    /// rollback journal stays in memory. A commit that flushes takes as long
+    /// as the machine's disk does, which on a busy CI machine is seconds
+    /// (each test's History lives in a folder of its own and goes with it,
+    /// so nothing needs to outlast a crash).
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn open_without_flushes(
+        app_data_dir: &Path,
+        events: Arc<dyn EventSink>,
+        storage_limit: StorageLimit,
+    ) -> Result<Self> {
+        let mut manager = Self::unopened(
+            app_data_dir,
+            events,
+            storage_limit,
+            crate::history_open::Availability::open(),
+        );
+        manager.flushes = false;
+        let existed = manager.db_path().is_file();
+        manager.prepare()?;
+        manager.mark_opened(existed);
+        Ok(manager)
+    }
+
     /// DanyWhere: History in `app_data_dir` before its folder and database
     /// are prepared ([`Self::prepare`]).
     pub(crate) fn unopened(
@@ -316,6 +344,7 @@ impl HistoryManager {
             db_path: app_data_dir.join("history.db"),
             availability,
             opened: std::sync::OnceLock::new(),
+            flushes: true,
         }
     }
 
@@ -343,7 +372,7 @@ impl HistoryManager {
     fn init_database(&self) -> Result<()> {
         info!("Initializing database at {:?}", self.db_path);
 
-        let mut conn = Connection::open(&self.db_path)?;
+        let mut conn = self.connect()?;
         // DanyWhere: how long to wait for another program's lock.
         conn.busy_timeout(self.availability.busy_timeout())?;
 
@@ -502,7 +531,32 @@ impl HistoryManager {
     // (`history_open`).
     pub fn get_connection(&self) -> Result<Connection> {
         self.ensure_available()?;
-        Ok(Connection::open(&self.db_path)?)
+        self.connect()
+    }
+
+    /// DanyWhere: a connection to the database, committing as
+    /// [`Self::flushes`] says.
+    fn connect(&self) -> Result<Connection> {
+        let conn = Connection::open(&self.db_path)?;
+        if !self.flushes {
+            conn.pragma_update(None, "synchronous", "OFF")?;
+            conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |row| {
+                row.get::<_, String>(0)
+            })?;
+        }
+        Ok(conn)
+    }
+
+    /// DanyWhere: how a connection of this History commits, as SQLite
+    /// names it: whether it waits for the disk to flush
+    /// (`PRAGMA synchronous`, 0 for never) and where it keeps its rollback
+    /// journal (`PRAGMA journal_mode`).
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn commit_mode(&self) -> Result<(i64, String)> {
+        let conn = self.get_connection()?;
+        let synchronous = conn.pragma_query_value(None, "synchronous", |row| row.get(0))?;
+        let journal = conn.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+        Ok((synchronous, journal))
     }
 
     /// DanyWhere: the columns an entry is read from, and reading one, for
