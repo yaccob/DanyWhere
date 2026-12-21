@@ -138,7 +138,12 @@ impl DictationSnapshot {
             entry_id,
             profile_id: self.profile_id.clone(),
             values: self.values.clone(),
-            end: self.end.clone(),
+            // Where a person changed the exit it ended through, the end as
+            // that exit decided it, so a redo compares what was done.
+            end: match &self.carried {
+                Some(_) => end_as_exit(self.end.clone(), &self.taken, self.post_process),
+                None => self.end.clone(),
+            },
             instruction_key: self.instruction_key,
             // The flow says what its transcript had
             // (`MadeWith::with_misheard`).
@@ -361,6 +366,27 @@ pub(crate) fn changed_exit(
         crate::append_text::KeyPlatform::current(),
         stored.keyboard_implementation,
     )
+}
+
+/// `end` as an exit a person changed decides it, with `taken`, the values
+/// that exit runs with: the prompt its post-processing step names, whether
+/// earlier dictations and the collected context go along, and the box
+/// "Post-process" as whether its steps post-process (`post_processes`,
+/// [`carried_post_processes`]), so the prompt counts
+/// (`end_steps::key_prompt`). Its id, append text and keys stay the
+/// entry's. A redo compares and sends with it (`profile_redo`).
+pub(crate) fn end_as_exit(
+    end: EndKey,
+    taken: &crate::workflow::ExitValues,
+    post_processes: bool,
+) -> EndKey {
+    EndKey {
+        prompt_id: taken.prompt_id.clone().unwrap_or_default(),
+        send_context: taken.earlier_dictations,
+        send_collected_context: taken.collected_context,
+        post_processes,
+        ..end
+    }
 }
 
 /// The snapshot `inputs` give. No app, no global state.

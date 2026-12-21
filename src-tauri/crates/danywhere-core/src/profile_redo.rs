@@ -770,12 +770,9 @@ fn redo_for_insert(
             let listed =
                 crate::end_steps::ExitSteps::of_end(&target_end, target_values.post_process_mode);
             let taken = exit.over(listed).values_in(&target_values);
-            let end = EndKey {
-                prompt_id: taken.prompt_id.clone().unwrap_or_default(),
-                send_context: taken.earlier_dictations,
-                send_collected_context: taken.collected_context,
-                ..target_end
-            };
+            let post_processes =
+                crate::dictation_snapshot::carried_post_processes(&steps, &taken.values);
+            let end = crate::dictation_snapshot::end_as_exit(target_end, &taken, post_processes);
             (taken.values, end, Some(steps))
         }
         None => (target_values, target_end, None),

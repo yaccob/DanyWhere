@@ -171,3 +171,133 @@ fn a_redo_for_a_profile_whose_workflow_the_lists_make_is_as_before() {
     assert_eq!(insert.text.as_deref(), Some("POLISHED"));
     assert_eq!(insert.carried, None);
 }
+
+/// `steps` with a post-processing step after the recognition, naming
+/// `prompt` where given.
+fn post_process_after_recognizing(steps: &mut Vec<Step>, prompt: Option<&str>) {
+    let at = steps
+        .iter()
+        .position(|step| step.action == Action::Recognize)
+        .expect("an end recognizes");
+    let mut step = Step::of(Action::PostProcess);
+    step.prompt_id = prompt.map(str::to_string);
+    steps.insert(at + 1, step);
+}
+
+/// What a dictation in profile `id` that ended with [`plain`] remembers
+/// as entry `entry_id`, as its snapshot says (`DictationSnapshot::made_with`).
+fn made_by_snapshot_in(settings: &AppSettings, id: &str, entry_id: i64) -> MadeWith {
+    let end = plain();
+    let snapshot = crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
+        stored: settings,
+        own_profile: Some(crate::app_profiles::DictationProfile {
+            id: id.to_string(),
+            values: values_of(settings, id).expect("the profile"),
+        }),
+        end: &end,
+        binding_id: "transcribe",
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected: &crate::context_collection::NoCollection,
+        recording_began_ms: 0,
+    });
+    assert!(snapshot.post_process, "the changed exit post-processes");
+    snapshot.made_with(entry_id)
+}
+
+#[test]
+fn a_dictation_post_processed_by_its_changed_exit_is_not_post_processed_again_in_its_own_profile() {
+    // Mail's entry post-processes with "clean"; its exit, which a person
+    // changed, with "formal". The dictation in mail went to the provider
+    // with "formal" once; inserted into mail it is what mail makes.
+    let settings = with_changed_exit(
+        choosing_mail(|values| {
+            let plain = values
+                .end_keys
+                .iter_mut()
+                .find(|end| end.id == PLAIN_ID)
+                .expect("the plain end");
+            plain.post_processes = true;
+            plain.prompt_id = "clean".to_string();
+        }),
+        "mail",
+        |steps| {
+            steps.retain(|step| step.action != Action::PostProcess);
+            post_process_after_recognizing(steps, Some("formal"));
+        },
+    );
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo, formal.", VersionAuthor::Ai),
+    ]);
+    let made = made_by_snapshot_in(&settings, "mail", e.id);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    let calls = ports.take();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| matches!(call, RedoCall::PostProcess { .. })),
+        "post-processed a second time: {calls:?}"
+    );
+    assert_eq!(insert.text, None);
+}
+
+#[test]
+fn a_dictation_whose_changed_exit_sends_earlier_dictations_is_not_post_processed_again() {
+    // Mail's entry has no box but sends earlier dictations; its exit
+    // post-processes without a prompt of its own.
+    let settings = with_changed_exit(
+        choosing_mail(|values| {
+            let plain = values
+                .end_keys
+                .iter_mut()
+                .find(|end| end.id == PLAIN_ID)
+                .expect("the plain end");
+            plain.post_processes = false;
+            plain.send_context = true;
+        }),
+        "mail",
+        |steps| post_process_after_recognizing(steps, None),
+    );
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_by_snapshot_in(&settings, "mail", e.id);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    let calls = ports.take();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| matches!(call, RedoCall::PostProcess { .. })),
+        "post-processed a second time: {calls:?}"
+    );
+    assert_eq!(insert.text, None);
+}
+
+#[test]
+fn a_redo_for_another_profile_sends_the_prompt_of_its_changed_exit() {
+    // Mail's entry has no box; its exit post-processes with "formal", as
+    // a dictation in mail would.
+    let settings = with_changed_exit(choosing_mail(|_| {}), "mail", |steps| {
+        post_process_after_recognizing(steps, Some("formal"));
+    });
+    let e = entry(vec![transcription("hallo")]);
+    let made = made_through_plain(&settings, e.id);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+    let instructions: Vec<Option<String>> = ports
+        .take()
+        .into_iter()
+        .filter_map(|call| match call {
+            RedoCall::PostProcess { instruction, .. } => Some(instruction),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(instructions, vec![Some("Make it formal.".to_string())]);
+}
