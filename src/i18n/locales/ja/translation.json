@@ -2097,8 +2097,7 @@
         "line": "失敗: {{step}}",
         "after": "{{seconds}} 秒後",
         "heading": "失敗した後処理",
-        "cameBack": "返ってきた内容",
-        "notInserted": "DanyWhere はこの応答を挿入しませんでした。",
+        "answer": "応答: 「{{answer}}」",
         "nothingSent": "何も送信されませんでした。",
         "maybeSent": "応答がなかったため、届いた可能性があります。",
         "job": "ジョブとしてサーバーに送信: リクエストはサーバーがこれらの値から作成します。"
@@ -2234,7 +2233,6 @@
           "earlierDictations": "以前の音声入力",
           "pieces": "ピース",
           "rule": "ルール",
-          "ruleOf": "ルール：{{section}}",
           "characters_zero": "{{count}} 文字",
           "characters_one": "{{count}} 文字",
           "characters_two": "{{count}} 文字",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} は後処理の前にテキストを挿入します。",
         "instruction-as-dictation": "{{keys}} は音声指示を開始しますが、このプロファイルは後処理を行いません。通常の音声入力として録音します。",
         "pieces-in-part": "ピースのルールは一部しか設定されていません。残りは初期設定で補われます。"
+      },
+      "refused": {
+        "stepsNotCarriedOut": "この終了ではこれらのステップを実行できません。停止、認識、履歴はそのままで、挿入、入力、キーはその後に来ます。",
+        "postProcessPlace": "後処理は一度だけ、テキストが認識された直後に行われます。",
+        "postProcessNever": "このプロファイルは後処理を行いません。先にこのプロファイルの後処理をオンにしてください。",
+        "deliveryNotCarriedOut": "これらのステップではテキストを届けられません。キーには挿入されたテキストが必要で、テキストの行き先は一か所だけです。",
+        "endStepsDiffer": "この終了はほかの円からも出ており、録音の終了はそのすべてで同じステップを実行します。同じように変更してください。"
       }
     }
   },

@@ -2097,8 +2097,7 @@
         "line": "Başarısız: {{step}}",
         "after": "{{seconds}} sn sonra",
         "heading": "Başarısız son işlem",
-        "cameBack": "Geri gelen",
-        "notInserted": "DanyWhere bu yanıtı eklemedi.",
+        "answer": "Yanıt: “{{answer}}”",
         "nothingSent": "Hiçbir şey gönderilmedi.",
         "maybeSent": "Yanıt gelmedi, bu yüzden ulaşmış olabilir.",
         "job": "Sunucuya iş olarak gönderildi: isteği bu değerlerden sunucu oluşturur."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Önceki dikteler",
           "pieces": "Parçalar",
           "rule": "Kural",
-          "ruleOf": "Kural: {{section}}",
           "characters_zero": "{{count}} karakter",
           "characters_one": "{{count}} karakter",
           "characters_two": "{{count}} karakter",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
         "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
         "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Bu bitiş bu adımları uygulayamaz. Durdurma, tanıma ve geçmiş olduğu gibi kalır; ekleme, yazma ve tuşlar bunlardan sonra gelir.",
+        "postProcessPlace": "Son işleme bir kez, metin tanındıktan hemen sonra yapılır.",
+        "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
+        "deliveryNotCarriedOut": "Bu adımlarla metin ulaşamaz: bir tuş eklenmiş metin gerektirir ve metin yalnızca tek bir yere gider.",
+        "endStepsDiffer": "Bu bitiş başka dairelerden de çıkar ve kaydın sonu hepsi için aynı adımları uygular. Hepsini aynı şekilde değiştirin."
       }
     }
   },

@@ -2097,8 +2097,7 @@
         "line": "Neuspešno: {{step}}",
         "after": "po {{seconds}} s",
         "heading": "Neuspela naknadna obdelava",
-        "cameBack": "Kaj se je vrnilo",
-        "notInserted": "DanyWhere tega odgovora ni vstavil.",
+        "answer": "Odgovor: »{{answer}}«",
         "nothingSent": "Nič ni bilo poslano.",
         "maybeSent": "Odgovor ni prišel, zato je morda prispelo.",
         "job": "Poslano strežniku kot opravilo: strežnik iz teh vrednosti sestavi zahtevo."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Prejšnji nareki",
           "pieces": "Koščki",
           "rule": "Pravilo",
-          "ruleOf": "Pravilo: {{section}}",
           "characters_zero": "{{count}} znakov",
           "characters_one": "{{count}} znak",
           "characters_two": "{{count}} znaka",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
         "instruction-as-dictation": "{{keys}} začne izgovorjeno navodilo, vendar ta profil nikoli ne izvaja naknadne obdelave: posname običajen narek.",
         "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Ta konec ne more izvesti teh korakov. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",
+        "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
+        "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
+        "deliveryNotCarriedOut": "S temi koraki besedilo ne more priti na cilj: tipka potrebuje vstavljeno besedilo, besedilo pa gre samo na eno mesto.",
+        "endStepsDiffer": "Ta konec izhaja tudi iz drugih krogov, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
       }
     }
   },

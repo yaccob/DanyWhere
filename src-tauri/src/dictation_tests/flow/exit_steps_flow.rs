@@ -1,0 +1,426 @@
+//! DanyWhere: a dictation's end carries out the steps of the exit it ended
+//! through, not those of the entry of the lists the exit stands for:
+//! whether its text is post-processed, whether it goes in, and what is
+//! typed and pressed after it. A workflow the lists make has the entry's
+//! steps in its exits, so nothing changes for it
+//! (`end_steps_flow.golden.txt`); a workflow a person changed has others.
+//!
+//! The tests hand the recording a workflow changed as a person could
+//! change it once the page offers it, kept as the recording kept it
+//! (`workflow::Followed`), and run the dictation's end with fakes and real
+//! post-processing against a local server, a DanyWhere server's session or
+//! the local model's place.
+
+use super::*;
+use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::post_process_job::JobDone;
+use danywhere_core::post_process_place::testing::FakeServer;
+use danywhere_core::post_process_place::ServerPostProcessing;
+use danywhere_core::server_protocol::{OfferedLlm, PostProcessOffer};
+use danywhere_core::workflow::{Action, Followed, Origin, Step};
+use std::sync::Arc;
+
+/// The workflow the lists of `stored`'s profile in use make, with every
+/// exit of a text recording that stands for `choice` changed by
+/// `change`, kept for the recording as a changed workflow that runs.
+///
+/// The test makes it itself, past the check that keeps a person from
+/// storing such a change until the end carries it out
+/// (`workflow::edit::carried_out`).
+fn changed_for(
+    stored: &AppSettings,
+    choice: &EndChoice,
+    change: impl Fn(&mut Vec<Step>),
+) -> Followed {
+    changed_where(stored, choice, false, change)
+}
+
+/// [`changed_for`] with the exits out of a circle where a spoken
+/// instruction is recorded (`after_instruction`) or a text recording's.
+pub(super) fn changed_where(
+    stored: &AppSettings,
+    choice: &EndChoice,
+    after_instruction: bool,
+    change: impl Fn(&mut Vec<Step>),
+) -> Followed {
+    let values = ProfileValues::from_settings(stored);
+    let hold_ms = stored.hold_threshold_ms;
+    let platform = KeyPlatform::current();
+    let library = stored.keyboard_implementation;
+    let mut kept = danywhere_core::workflow::make(&values, hold_ms, platform, library);
+    let mut workflow =
+        danywhere_core::workflow::edit::with_origins(&kept.made.workflow, &kept.made);
+    let mut changed = 0;
+    for exit in &mut workflow.exits {
+        let stands_for = kept.made.origins.get(&exit.id) == Some(&Origin::Ends(choice.clone()));
+        let in_instruction = exit
+            .steps
+            .iter()
+            .any(|step| step.action == Action::PostProcessWithInstruction);
+        if stands_for && in_instruction == after_instruction {
+            change(&mut exit.steps);
+            changed += 1;
+        }
+    }
+    assert!(
+        changed > 0,
+        "no exit stands for {choice:?} (after an instruction: {after_instruction})"
+    );
+    let sha = danywhere_core::workflow::stored::checksum(&values, hold_ms, platform, library);
+    kept.values.workflow = Some(danywhere_core::workflow::stored::stored_form(
+        &workflow, &sha, false,
+    ));
+    kept.made.workflow = workflow;
+    kept.runs = true;
+    Followed {
+        layer: stored.active_profile_id.clone(),
+        kept: Arc::new(kept),
+    }
+}
+
+/// The snapshot of a dictation with `settings` that ended as `choice`
+/// after its recording followed the workflow `change` makes of the lists'.
+fn ended_through(
+    settings: AppSettings,
+    choice: EndChoice,
+    change: impl Fn(&mut Vec<Step>),
+) -> DictationSnapshot {
+    let mut stored = settings;
+    ensure_profiles(&mut stored);
+    let followed = changed_for(&stored, &choice, change);
+    danywhere_core::dictation_snapshot::build_followed(
+        SnapshotInputs {
+            recording_began_ms: 0,
+            stored: &stored,
+            own_profile: None,
+            end: &choice,
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &danywhere_core::context_collection::NoCollection,
+        },
+        Some(&followed),
+    )
+}
+
+/// `settings` whose end [`PLAIN`] has the box "Post-process": its entry
+/// post-processes every dictation it ends.
+pub(super) fn plain_post_processes(mut settings: AppSettings) -> AppSettings {
+    settings
+        .end_keys
+        .iter_mut()
+        .find(|end| end.id == PLAIN)
+        .expect("the plain end")
+        .post_processes = true;
+    settings
+}
+
+pub(super) fn without(action: Action) -> impl Fn(&mut Vec<Step>) {
+    move |steps| steps.retain(|step| step.action != action)
+}
+
+fn post_process_inserted(steps: &mut Vec<Step>) {
+    let after = steps
+        .iter()
+        .position(|step| step.action == Action::Recognize)
+        .expect("an end recognizes");
+    steps.insert(after + 1, Step::of(Action::PostProcess));
+}
+
+fn enter_after_the_text(steps: &mut Vec<Step>) {
+    let at = steps
+        .iter()
+        .position(|step| step.action == Action::Insert)
+        .expect("an end inserts");
+    steps.insert(at + 1, Step::with_key(Action::SendKey, "Enter"));
+}
+
+/// What a dictation pasted: its text and what it appended.
+fn pastes(events: &[Event]) -> Vec<(String, String)> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Paste {
+                text, append_text, ..
+            } => Some((text.clone(), append_text.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether the flow asked for post-processing.
+fn asked_to_post_process(events: &[Event]) -> bool {
+    events.iter().any(|event| {
+        matches!(
+            event,
+            Event::PostProcess {
+                post_process: true,
+                ..
+            }
+        )
+    })
+}
+
+// ---- 1: the end follows the exit, not its entry --------------------------
+
+#[test]
+fn an_exit_without_post_processing_sends_no_text_though_its_entry_post_processes() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let snapshot = ended_through(
+        plain_post_processes(post_process_settings(&url)),
+        EndChoice::Key(PLAIN.to_string()),
+        without(Action::PostProcess),
+    );
+    assert!(snapshot.end.post_processes, "the entry post-processes");
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert_eq!(requests.try_iter().count(), 0, "a request went out");
+    assert!(!asked_to_post_process(&events));
+    let pasted = pastes(&events);
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_ne!(pasted[0].0, "polished");
+}
+
+#[test]
+fn an_exit_with_post_processing_post_processes_though_its_entry_does_not() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let choice = EndChoice::Key(PLAIN.to_string());
+    let snapshot = ended_through(post_process_settings(&url), choice, post_process_inserted);
+    assert!(
+        !snapshot.end.post_processes,
+        "the entry doesn't post-process"
+    );
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert_eq!(requests.try_iter().count(), 1);
+    assert_eq!(
+        pastes(&events).first().map(|(text, _)| text.as_str()),
+        Some("polished")
+    );
+}
+
+#[test]
+fn an_exit_without_insert_keeps_the_text_in_history_only() {
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "{Enter}", false),
+        EndChoice::Key(PLAIN.to_string()),
+        |steps| {
+            steps.retain(|step| {
+                !matches!(
+                    step.action,
+                    Action::Insert | Action::TypeText | Action::SendKey
+                )
+            })
+        },
+    );
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert_eq!(pastes(&events), Vec::<(String, String)>::new());
+    assert!(!events
+        .iter()
+        .any(|event| matches!(event, Event::PressKeys(_) | Event::LeftOnClipboard(_))));
+    assert_eq!(ports.entries().len(), 1);
+}
+
+#[test]
+fn an_exit_with_enter_presses_it_after_the_text_though_its_entry_appends_nothing() {
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        EndChoice::Key(PLAIN.to_string()),
+        enter_after_the_text,
+    );
+    assert_eq!(snapshot.end.append_text, "");
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let pasted = pastes(&ports.take_events());
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_eq!(pasted[0].1, "{Enter}");
+}
+
+#[test]
+fn an_exit_without_enter_presses_none_though_its_entry_appends_it() {
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "{Enter}", false),
+        EndChoice::Key(PLAIN.to_string()),
+        without(Action::SendKey),
+    );
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let pasted = pastes(&ports.take_events());
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_eq!(pasted[0].1, "");
+}
+
+/// What the redo for the application in front gives where that
+/// application's profile is the dictation's own (choosing the profile by
+/// application on, an application assigned): nothing redone, the text as
+/// it was, with the dictation's own values and end
+/// (`profile_redo::for_insert`).
+fn redo_in_the_same_profile(snapshot: &DictationSnapshot) -> ForInsert {
+    ForInsert {
+        text: None,
+        values: snapshot.values.clone(),
+        end: snapshot.end.clone(),
+        post_process_failure: None,
+        other_profile: false,
+    }
+}
+
+#[test]
+fn a_redo_look_in_the_dictation_s_own_profile_keeps_the_exit_s_steps() {
+    // Enter added to the exit: the application in front has the
+    // dictation's own profile, so nothing is redone, and the text goes as
+    // its exit says.
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        EndChoice::Key(PLAIN.to_string()),
+        enter_after_the_text,
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_in_the_same_profile(&snapshot)),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert!(events
+        .iter()
+        .any(|event| matches!(event, Event::RedoLookedAt(_))));
+    let pasted = pastes(&events);
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_eq!(pasted[0].1, "{Enter}");
+}
+
+#[test]
+fn a_redo_look_in_the_dictation_s_own_profile_inserts_nothing_the_exit_doesnt() {
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "{Enter}", false),
+        EndChoice::Key(PLAIN.to_string()),
+        |steps| {
+            steps.retain(|step| {
+                !matches!(
+                    step.action,
+                    Action::Insert | Action::TypeText | Action::SendKey
+                )
+            })
+        },
+    );
+    let ports = FakePorts::new(Script {
+        redo: Some(redo_in_the_same_profile(&snapshot)),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert_eq!(pastes(&events), Vec::<(String, String)>::new());
+    assert!(!events
+        .iter()
+        .any(|event| matches!(event, Event::PressKeys(_) | Event::LeftOnClipboard(_))));
+}
+
+// ---- 3: no text to anybody the exit doesn't name, on every way ---------
+
+/// A DanyWhere server's session that offers its own model and hands on to
+/// OpenAI, and answers every job.
+fn serving() -> FakeServer {
+    let server = FakeServer::default();
+    server.connected(
+        "trooper-frankfurt",
+        PostProcessOffer {
+            models: vec![OfferedLlm {
+                id: SERVER_MODEL.to_string(),
+            }],
+            forwards: vec!["openai".to_string()],
+            knows: PostProcessOffer::known_requirements(),
+            ..Default::default()
+        },
+    );
+    server.answers(Ok(JobDone {
+        text: "Server text.".to_string(),
+        ..Default::default()
+    }));
+    server
+}
+
+/// Runs a dictation with `settings` that ends through the end [`PLAIN`],
+/// whose entry post-processes and whose exit lost its post-processing step, with `server`; gives how
+/// many jobs the server ran.
+fn without_post_processing_on(settings: AppSettings, server: Option<FakeServer>) -> usize {
+    let snapshot = ended_through(
+        plain_post_processes(settings),
+        EndChoice::Key(PLAIN.to_string()),
+        without(Action::PostProcess),
+    );
+    assert!(snapshot.end.post_processes, "the entry post-processes");
+    assert!(!snapshot.post_process);
+    let ports = FakePorts::new(Script {
+        server_session: server.clone(),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert!(!asked_to_post_process(&events));
+    assert_eq!(pastes(&events).len(), 1);
+    server.map(|server| server.ran().len()).unwrap_or_default()
+}
+
+#[test]
+fn no_text_goes_to_the_provider_from_here() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let jobs = without_post_processing_on(post_process_settings(&url), None);
+    assert_eq!(jobs, 0);
+    assert_eq!(requests.try_iter().count(), 0);
+}
+
+#[test]
+fn no_text_goes_to_the_server_s_own_model() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let jobs = without_post_processing_on(server_model_settings(&url), Some(serving()));
+    assert_eq!(jobs, 0);
+    assert_eq!(requests.try_iter().count(), 0);
+}
+
+#[test]
+fn no_text_goes_to_the_server_to_hand_on() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = post_process_settings(&url);
+    settings.server_address = "wss://server.example:8443".to_string();
+    settings.server_post_processing = ServerPostProcessing::Forward;
+    let jobs = without_post_processing_on(settings, Some(serving()));
+    assert_eq!(jobs, 0);
+    assert_eq!(requests.try_iter().count(), 0);
+}
+
+#[test]
+fn no_text_goes_to_the_local_model() {
+    // The local model's place: a request would start its helper, which
+    // isn't there in a test; asked, the dictation would fail its
+    // post-processing and say so.
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = post_process_settings(&url);
+    settings.post_process_provider_id =
+        danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
+    let snapshot = ended_through(
+        plain_post_processes(settings),
+        EndChoice::Key(PLAIN.to_string()),
+        without(Action::PostProcess),
+    );
+    assert!(snapshot.end.post_processes, "the entry post-processes");
+    assert!(!snapshot.post_process);
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    assert!(!asked_to_post_process(&events));
+    assert!(!events
+        .iter()
+        .any(|event| matches!(event, Event::Raise(_) | Event::RaiseWithoutOverlay(_))));
+    assert_eq!(requests.try_iter().count(), 0);
+}

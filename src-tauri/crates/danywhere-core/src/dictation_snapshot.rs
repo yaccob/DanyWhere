@@ -109,6 +109,18 @@ pub struct DictationSnapshot {
     /// epoch: a text piece collected before goes before what was spoken,
     /// one collected during it after.
     pub recording_began_ms: i64,
+    /// DanyWhere: the steps of the exit it ended through, where a person
+    /// changed them (`workflow::stored::end_steps`): its end carries them
+    /// out, whether it post-processes ([`carried_post_processes`]) and how
+    /// its text goes (`end_run::plan`), not its entry's. `None`: the exit
+    /// is the one the lists make, whose steps are its entry's, and the end
+    /// goes by the entry as it always did.
+    pub carried: Option<Vec<crate::workflow::Step>>,
+    /// DanyWhere: [`DictationSnapshot::carried`] of the same entry's exit
+    /// out of a circle where a spoken instruction is recorded, which a
+    /// dictation that goes on to one carries out
+    /// ([`DictationSnapshot::with_spoken_instruction`]).
+    pub carried_after_instruction: Option<Vec<crate::workflow::Step>>,
 }
 
 impl DictationSnapshot {
@@ -203,8 +215,15 @@ impl DictationSnapshot {
     /// `use_streaming_overlay` is what the overlay showed at the cut, since
     /// the live stream ended there.
     pub fn with_spoken_instruction(self, use_streaming_overlay: bool) -> Self {
-        let post_process = wants_post_processing(&self.values, true, self.end.post_processes);
+        // A changed exit out of the instruction's circle says itself
+        // whether the instruction goes to a language model.
+        let carried = self.carried_after_instruction.clone();
+        let post_process = match &carried {
+            Some(steps) => carried_post_processes(steps, &self.values),
+            None => wants_post_processing(&self.values, true, self.end.post_processes),
+        };
         Self {
+            carried,
             with_context: post_process && self.taken.earlier_dictations,
             post_process,
             instruction_key: true,
@@ -223,6 +242,21 @@ impl DictationSnapshot {
         Self {
             with_context: false,
             ..self.with_spoken_instruction(false)
+        }
+    }
+
+    /// DanyWhere: the snapshot of a dictation whose recording was the
+    /// spoken instruction from its first moment and that ended through an
+    /// exit a person changed without post-processing, whose steps are
+    /// `steps` (`dictation_flow::instruction::at_the_end`): an ordinary
+    /// dictation that carries out those steps and sends no text to a
+    /// language model, whatever its entry or its profile's mode says.
+    pub fn as_ordinary_at(self, steps: Vec<crate::workflow::Step>) -> Self {
+        Self {
+            carried: Some(steps),
+            post_process: false,
+            with_context: false,
+            ..self
         }
     }
 }
@@ -250,6 +284,23 @@ pub fn wants_post_processing(values: &ProfileValues, instruction_key: bool, end_
     values
         .post_process_mode
         .post_processes(instruction_key || end_box)
+}
+
+/// DanyWhere: whether a dictation that ends through an exit a person
+/// changed, whose steps are `steps`, post-processes: where a step says so
+/// (`workflow::Action::PostProcess`, `PostProcessWithInstruction`), and
+/// never in a profile whose mode is "Never", whatever the steps say, so no
+/// text goes to a language model there. Without such a step nothing goes
+/// to one, on any way: a provider, the local model, a server.
+pub fn carried_post_processes(steps: &[crate::workflow::Step], values: &ProfileValues) -> bool {
+    values.post_process_mode.allows()
+        && steps.iter().any(|step| {
+            matches!(
+                step.action,
+                crate::workflow::Action::PostProcess
+                    | crate::workflow::Action::PostProcessWithInstruction
+            )
+        })
 }
 
 /// What a snapshot is built from, as read when the recording ends.
@@ -283,11 +334,13 @@ fn changed_exit(
     stored: &AppSettings,
     layer: &ProfileValues,
     end: &EndChoice,
+    spoken: bool,
 ) -> Option<crate::end_steps::ExitSteps> {
     let values = crate::workflow::stored::followed(stored, layer.clone());
     crate::workflow::stored::end_steps(
         &values,
         end,
+        spoken,
         stored.hold_threshold_ms,
         crate::append_text::KeyPlatform::current(),
         stored.keyboard_implementation,
@@ -344,14 +397,27 @@ fn build_from(
     let kept_here = followed.filter(|followed| followed.layer == profile_id);
     let entry_from = kept_here.map_or(&layer, |followed| &followed.kept.values);
     let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
+    // The exit a person changed that stands for `choice`, in the workflow
+    // the recording kept, else in its profile's.
+    let changed_for = |choice: &EndChoice, spoken: bool| match kept_here {
+        Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken),
+        None => changed_exit(inputs.stored, &layer, choice, spoken),
+    };
+    // An exit handed in is read for its values only.
+    let given = exit.is_some();
+    let changed = (!given).then(|| changed_for(inputs.end, false)).flatten();
+    // The steps its end carries out where a person changed them, and
+    // those of the same entry's exit after a spoken instruction.
+    let carried = changed.as_ref().map(|changed| changed.steps.clone());
+    let carried_after_instruction = if given {
+        None
+    } else {
+        changed_for(&inputs.end.clone().with_instruction_key(), true).map(|changed| changed.steps)
+    };
     // What its end's steps run with: the profile's values, a step's own
     // over them (`workflow::step_values`).
     let exit = exit.unwrap_or_else(|| {
         let listed = crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode);
-        let changed = match kept_here {
-            Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, inputs.end),
-            None => changed_exit(inputs.stored, &layer, inputs.end),
-        };
         match changed {
             Some(changed) => changed.over(listed),
             None => listed,
@@ -370,8 +436,13 @@ fn build_from(
     // A new installation's end asks for post-processing (`end_keys`): once
     // the notice said that it isn't set up, such a dictation goes in as
     // dictated without asking anybody (`not_set_up_notice`).
-    let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
-        && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
+    // A changed exit's steps say it; else the entry, as always.
+    let asks = match &carried {
+        Some(steps) => carried_post_processes(steps, &values),
+        None => wants_post_processing(&values, instruction_key, end.post_processes),
+    };
+    let post_process =
+        asks && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
     let AtEnd {
         collected,
         collected_ids,
@@ -411,6 +482,8 @@ fn build_from(
         text_left,
         disabled_text_pieces,
         recording_began_ms: inputs.recording_began_ms,
+        carried,
+        carried_after_instruction,
     }
 }
 

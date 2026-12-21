@@ -402,7 +402,6 @@ impl PostProcessShared {
                     code: failed.code,
                     reason: failed.reason,
                     status: failed.status,
-                    answer: failed.answer,
                 }
             }
         };
@@ -635,7 +634,6 @@ impl Session {
             code,
             reason: None,
             status: None,
-            answer: None,
         });
     }
 

@@ -2097,8 +2097,7 @@
         "line": "Fallido: {{step}}",
         "after": "tras {{seconds}} s",
         "heading": "Posprocesamiento fallido",
-        "cameBack": "Lo que volvió",
-        "notInserted": "DanyWhere no insertó esta respuesta.",
+        "answer": "La respuesta: «{{answer}}»",
         "nothingSent": "No se envió nada.",
         "maybeSent": "No llegó ninguna respuesta, así que puede haber llegado.",
         "job": "Enviado al servidor como tarea: el servidor crea la solicitud a partir de estos valores."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Dictados anteriores",
           "pieces": "Piezas",
           "rule": "Regla",
-          "ruleOf": "Regla: {{section}}",
           "characters_zero": "{{count}} caracteres",
           "characters_one": "{{count}} carácter",
           "characters_two": "{{count}} caracteres",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
         "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Este final no puede ejecutar estos pasos. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",
+        "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
+        "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
+        "deliveryNotCarriedOut": "Con estos pasos el texto no puede llegar: una tecla necesita el texto insertado, y el texto va a un solo lugar.",
+        "endStepsDiffer": "Este final también sale de otros círculos, y el final de la grabación hace los mismos pasos para todos. Cámbialos igual."
       }
     }
   },

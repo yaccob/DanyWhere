@@ -840,7 +840,7 @@ fn second_end_by_phase(settings: &AppSettings) -> (crate::workflow::Exit, crate:
 }
 
 #[test]
-fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_recording() {
+fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_recording_s() {
     let mut settings = macos_with_second_end();
     let (text, instruction) = second_end_by_phase(&settings);
     let actions = |exit: &crate::workflow::Exit| -> Vec<Action> {
@@ -849,22 +849,230 @@ fn an_end_after_an_instruction_may_not_take_the_steps_of_the_same_end_in_a_text_
     // The end doesn't post-process in a text recording, but after an
     // instruction it does.
     assert_ne!(actions(&text), actions(&instruction));
+    // The post-processing of a text recording after an instruction, which
+    // would leave the instruction out: refused.
     let before = serde_json::to_value(&settings).unwrap();
+    let mut of_text = instruction.steps.clone();
+    for step in &mut of_text {
+        if step.action == Action::PostProcessWithInstruction {
+            step.action = Action::PostProcess;
+        }
+    }
     let refused = edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
         &Edit::SetSteps {
             exit: instruction.id.clone(),
-            steps: text.steps.clone(),
+            steps: of_text,
         },
         KeyPlatform::Macos,
     )
     .unwrap_err();
+    // The checks find it first: that post-processing needs no instruction.
     assert!(
-        refused.code.starts_with("steps-not-carried-out:") || refused.code.starts_with("breaks:"),
+        refused.code == format!("post-process-place:{}", instruction.id)
+            || refused.code.starts_with("breaks:"),
         "{refused:?}"
     );
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    // The text recording's steps, without post-processing: the end sends
+    // no instruction to a language model, and the app carries that out.
+    let edit = alike(
+        &settings,
+        DEFAULT_PROFILE_ID,
+        KeyPlatform::Macos,
+        &instruction.id,
+        &text.steps,
+    );
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+}
+
+/// `steps` for layer `id`'s exit `exit` and every exit of the lists that
+/// a dictation's end reads by the same end and phase (`edit::read_as`), a
+/// secret recording's with the reveal it begins with, in one change: the
+/// dictation's end carries out one set of steps for them all
+/// (`edit::carried_out`, `end-steps-differ`).
+fn alike(
+    settings: &AppSettings,
+    id: &str,
+    platform: KeyPlatform,
+    exit: &str,
+    steps: &[Step],
+) -> Edit {
+    let lists = from_lists(
+        &layer(settings, id),
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    let phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let of = |exit: &crate::workflow::Exit| match lists.origins.get(&exit.id) {
+        Some(Origin::Ends(end)) => {
+            Some(crate::workflow::edit::read_as(end, phases.get(&exit.from)))
+        }
+        _ => None,
+    };
+    let own = lists
+        .workflow
+        .exits
+        .iter()
+        .find(|other| other.id == exit)
+        .expect("the exit");
+    let carried = crate::workflow::edit::as_carried_out(steps);
+    Edit::Several {
+        edits: lists
+            .workflow
+            .exits
+            .iter()
+            .filter(|other| other.id == own.id || (of(other).is_some() && of(other) == of(own)))
+            .map(|other| {
+                let mut alike = carried.to_vec();
+                if other.steps.first().map(|step| &step.action) == Some(&Action::RevealRecording) {
+                    alike.insert(0, Step::of(Action::RevealRecording));
+                }
+                Edit::SetSteps {
+                    exit: other.id.clone(),
+                    steps: if other.id == own.id {
+                        steps.to_vec()
+                    } else {
+                        alike
+                    },
+                }
+            })
+            .collect(),
+    }
+}
+
+/// Every press exit of the defaults out of a text recording that stands
+/// for end `SECOND_END` on F6, in the order of their circles: the lists
+/// make one out of each circle where a text recording runs on.
+fn second_end_in_text(settings: &AppSettings) -> Vec<crate::workflow::Exit> {
+    use crate::workflow::checks::Phase;
+    let lists = from_lists(
+        &layer(settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let second = Origin::Ends(crate::end_keys::EndChoice::Key(SECOND_END.to_string()));
+    let mut exits: Vec<_> = lists
+        .workflow
+        .exits
+        .iter()
+        .filter(|exit| {
+            lists.origins.get(&exit.id) == Some(&second)
+                && phases.get(&exit.from) == Some(&Phase::Text)
+        })
+        .cloned()
+        .collect();
+    exits.sort_by_key(|exit| exit.from);
+    exits
+}
+
+/// `steps` with post-processing right after the recognition and Enter
+/// after the text.
+fn post_processed_with_enter(steps: &[Step]) -> Vec<Step> {
+    let mut steps = steps.to_vec();
+    let recognized = steps
+        .iter()
+        .position(|step| step.action == Action::Recognize)
+        .unwrap();
+    steps.insert(recognized + 1, Step::of(Action::PostProcess));
+    let inserted = steps
+        .iter()
+        .position(|step| step.action == Action::Insert)
+        .unwrap();
+    steps.insert(inserted + 1, Step::with_key(Action::SendKey, "Enter"));
+    steps
+}
+
+#[test]
+fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
+    // The run doesn't hand the dictation's end the exit it took: every
+    // end through F6 in a text recording reads one set of steps. One of
+    // its exits changed alone would promise steps the others don't, and
+    // whichever was taken, the end would carry out the changed one's.
+    let mut settings = macos_with_second_end();
+    let exits = second_end_in_text(&settings);
+    assert!(exits.len() >= 2, "{}", exits.len());
+    let last = exits.last().unwrap();
+    let before = serde_json::to_value(&settings).unwrap();
+    let refused = edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::SetSteps {
+            exit: last.id.clone(),
+            steps: post_processed_with_enter(&last.steps),
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap_err();
+    assert_eq!(refused.code, format!("end-steps-differ:{}", exits[0].id));
+    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    // All of them alike, in one change: stored, and every end through F6
+    // carries those steps out.
+    let steps = post_processed_with_enter(&last.steps);
+    edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::Several {
+            edits: exits
+                .iter()
+                .map(|exit| Edit::SetSteps {
+                    exit: exit.id.clone(),
+                    steps: post_processed_with_enter(&exit.steps),
+                })
+                .collect(),
+        },
+        KeyPlatform::Macos,
+    )
+    .unwrap();
+    let carried = end_steps(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        &crate::end_keys::EndChoice::Key(SECOND_END.to_string()),
+        false,
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    )
+    .expect("the changed steps");
+    assert_eq!(carried.steps, steps);
+}
+
+#[test]
+fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
+    // As a file could hold it: one of F6's exits in a text recording
+    // post-processes and presses Enter, the others don't.
+    let mut settings = macos_with_second_end();
+    let exits = second_end_in_text(&settings);
+    assert!(exits.len() >= 2, "{}", exits.len());
+    let values = layer(&settings, DEFAULT_PROFILE_ID);
+    let lists = from_lists(
+        &values,
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
+    let last = exits.last().unwrap();
+    for exit in changed.exits.iter_mut().filter(|exit| exit.id == last.id) {
+        exit.steps = post_processed_with_enter(&exit.steps);
+    }
+    assert_eq!(
+        crate::workflow::edit::carried_out(&changed, &lists, false),
+        Err(format!("end-steps-differ:{}", exits[0].id))
+    );
+    let sha256 = sha_of(&settings, &values, KeyPlatform::Macos);
+    settings.default_values.as_mut().unwrap().workflow =
+        Some(stored_form(&changed, &sha256, false));
+    let (_, source) = runs(
+        &layer(&settings, DEFAULT_PROFILE_ID),
+        settings.hold_threshold_ms,
+        KeyPlatform::Macos,
+        settings.keyboard_implementation,
+    );
+    assert_eq!(source, Source::Lists);
 }
 
 #[test]
@@ -892,22 +1100,21 @@ fn an_end_s_values_changed_in_a_text_recording_dont_reach_the_same_end_after_an_
     let own = other_than(&base, name);
     let mut steps = text.steps.clone();
     steps[index].values.insert(name.to_string(), own.clone());
-    edit_layer(
-        &mut settings,
+    let edit = alike(
+        &settings,
         DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: text.id.clone(),
-            steps,
-        },
         KeyPlatform::Macos,
-    )
-    .unwrap();
+        &text.id,
+        &steps,
+    );
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
     let plain = crate::end_keys::EndChoice::Key(SECOND_END.to_string());
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
     let steps_of = |choice: &crate::end_keys::EndChoice| {
         end_steps(
             &defaults,
             choice,
+            choice.after_instruction_key(),
             settings.hold_threshold_ms,
             KeyPlatform::Macos,
             settings.keyboard_implementation,
@@ -1631,141 +1838,6 @@ fn entries_for_a_list_that_isnt_one_are_refused_and_nothing_changes() {
     );
 }
 
-// ---- an end's steps decide nothing the app doesn't carry out ----------------
-
-/// An exit of layer `id` that ends a recording as an end shortcut does
-/// and whose steps hold `action`, or lack it where `holds` is false.
-fn end_exit_with(
-    settings: &AppSettings,
-    id: &str,
-    action: Action,
-    holds: bool,
-) -> Option<crate::workflow::Exit> {
-    let values = layer(settings, id);
-    let lists = from_lists(
-        &values,
-        settings.hold_threshold_ms,
-        platform(),
-        settings.keyboard_implementation,
-    );
-    lists.workflow.exits.into_iter().find(|exit| {
-        matches!(lists.origins.get(&exit.id), Some(Origin::Ends(_)))
-            && exit.steps.iter().any(|step| step.action == action) == holds
-            && exit.steps.iter().any(|step| step.action == Action::Insert)
-    })
-}
-
-/// Whether `step` takes the text somewhere or follows it there.
-fn delivers(step: &Step) -> bool {
-    matches!(
-        step.action,
-        Action::Insert | Action::Clipboard | Action::TypeText | Action::SendKey
-    )
-}
-
-/// Layer `id`'s exit `exit` with `steps` instead: refused with the code
-/// that the app doesn't carry them out, and nothing stored.
-fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
-    let before = serde_json::to_value(&*settings).unwrap();
-    let refused = edit_layer(
-        settings,
-        id,
-        &Edit::SetSteps {
-            exit: exit.to_string(),
-            steps,
-        },
-        platform(),
-    )
-    .unwrap_err();
-    assert_eq!(refused.code, format!("steps-not-carried-out:{exit}"));
-    assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
-}
-
-#[test]
-fn an_end_s_post_processing_step_taken_away_or_added_is_refused() {
-    let mut settings = three_profiles();
-    // The profile that always post-processes: its ends have the step.
-    let always =
-        if layer(&settings, NEVER).post_process_mode == crate::settings::PostProcessMode::Always {
-            NEVER
-        } else {
-            DEFAULT_PROFILE_ID
-        };
-    let mut found = 0;
-    for (id, holds) in [(always, true), (DEFAULT_PROFILE_ID, false), (WORK, false)] {
-        let Some(exit) = end_exit_with(&settings, id, Action::PostProcess, holds) else {
-            continue;
-        };
-        found += 1;
-        let steps: Vec<Step> = if holds {
-            exit.steps
-                .iter()
-                .filter(|step| step.action != Action::PostProcess)
-                .cloned()
-                .collect()
-        } else {
-            let mut steps = exit.steps.clone();
-            let at = steps
-                .iter()
-                .position(|step| step.action == Action::Insert)
-                .unwrap();
-            steps.insert(at, Step::of(Action::PostProcess));
-            steps
-        };
-        refused_steps(&mut settings, id, &exit.id, steps);
-    }
-    assert!(found >= 2, "{found}");
-}
-
-#[test]
-fn an_end_s_delivery_changed_is_refused() {
-    let mut settings = three_profiles();
-    let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
-    // Kept in History only: nothing inserted, typed or pressed.
-    let without: Vec<Step> = exit
-        .steps
-        .iter()
-        .filter(|step| !delivers(step))
-        .cloned()
-        .collect();
-    refused_steps(&mut settings, WORK, &exit.id, without);
-    // Another key after the text.
-    let mut other_key = exit.steps.clone();
-    other_key.push(Step::with_key(Action::SendKey, "Tab"));
-    refused_steps(&mut settings, WORK, &exit.id, other_key);
-    // A text typed after it.
-    let mut typed = exit.steps.clone();
-    typed.push(Step::type_text("!"));
-    refused_steps(&mut settings, WORK, &exit.id, typed);
-}
-
-#[test]
-fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
-    let mut settings = three_profiles();
-    let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
-    // As a file could hold it: the same workflow with that end inserting
-    // nothing, noting its entries.
-    let values = layer(&settings, WORK);
-    let lists = from_lists(
-        &values,
-        settings.hold_threshold_ms,
-        platform(),
-        settings.keyboard_implementation,
-    );
-    let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
-    for other in changed.exits.iter_mut().filter(|other| other.id == exit.id) {
-        other.steps.retain(|step| !delivers(step));
-    }
-    let sha256 = sha_of(&settings, &values, platform());
-    let profile = settings
-        .profiles
-        .iter_mut()
-        .find(|profile| profile.id == WORK)
-        .unwrap();
-    profile.values.workflow = Some(stored_form(&changed, &sha256, false));
-    assert_eq!(what_runs(&settings, WORK).1, Source::Lists);
-}
-
 // ---- keys only a changed workflow has ------------------------------------------
 
 /// Layer `id`'s values with its start shortcut's combination renamed to
@@ -1883,4 +1955,5 @@ fn a_whole_app_shortcut_on_a_key_the_running_recording_s_workflow_kept_is_refuse
     );
 }
 
+mod carried;
 mod kept;

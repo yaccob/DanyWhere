@@ -2097,8 +2097,7 @@
         "line": "Mislukt: {{step}}",
         "after": "na {{seconds}} s",
         "heading": "Mislukte nabewerking",
-        "cameBack": "Wat terugkwam",
-        "notInserted": "DanyWhere heeft dit antwoord niet ingevoegd.",
+        "answer": "Het antwoord: ‘{{answer}}’",
         "nothingSent": "Er is niets verzonden.",
         "maybeSent": "Er kwam geen antwoord, dus het kan zijn aangekomen.",
         "job": "Als opdracht naar de server gestuurd: de server bouwt het verzoek uit deze waarden."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Eerdere dicteringen",
           "pieces": "Stukjes",
           "rule": "Regel",
-          "ruleOf": "Regel: {{section}}",
           "characters_zero": "{{count}} tekens",
           "characters_one": "{{count}} teken",
           "characters_two": "{{count}} tekens",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
         "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
         "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Dit einde kan deze stappen niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",
+        "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
+        "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
+        "deliveryNotCarriedOut": "Met deze stappen kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek.",
+        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere cirkels, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
       }
     }
   },

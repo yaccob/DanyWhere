@@ -2097,8 +2097,7 @@
         "line": "Neúspěšné: {{step}}",
         "after": "po {{seconds}} s",
         "heading": "Neúspěšné následné zpracování",
-        "cameBack": "Co se vrátilo",
-        "notInserted": "DanyWhere tuto odpověď nevložil.",
+        "answer": "Odpověď: „{{answer}}“",
         "nothingSent": "Nic nebylo odesláno.",
         "maybeSent": "Nepřišla žádná odpověď, takže mohlo dorazit.",
         "job": "Odesláno na server jako úloha: server sestaví požadavek z těchto hodnot."
@@ -2234,7 +2233,6 @@
           "earlierDictations": "Dřívější diktáty",
           "pieces": "Kousky",
           "rule": "Pravidlo",
-          "ruleOf": "Pravidlo: {{section}}",
           "characters_zero": "{{count}} znaků",
           "characters_one": "{{count}} znak",
           "characters_two": "{{count}} znaky",
@@ -2814,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
         "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
         "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Tento konec nemůže provést tyto kroky. Zastavení, rozpoznání a historie zůstávají beze změny a vložení, psaní a klávesy přicházejí po nich.",
+        "postProcessPlace": "Následné zpracování proběhne jednou, hned po rozpoznání textu.",
+        "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
+        "deliveryNotCarriedOut": "Těmito kroky text nemůže dorazit: klávesa potřebuje vložený text a text jde jen na jedno místo.",
+        "endStepsDiffer": "Tento konec vychází i z jiných kruhů a konec nahrávky pro všechny provede stejné kroky. Změňte je stejně."
       }
     }
   },
