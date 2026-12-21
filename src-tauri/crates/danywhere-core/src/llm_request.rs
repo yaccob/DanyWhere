@@ -886,6 +886,10 @@ pub enum Malformed {
     /// The entry at `at`, one per part, is the spoken instruction itself in
     /// that part's place, whose text is lost (`reply_check`, rule 6).
     CommandInPlace { at: usize },
+    /// The text holds the model's talk to itself: a sentence, its thoughts
+    /// in English on what it wrote, the sentence once more
+    /// ([`self_talk::corrects_itself`]).
+    SelfTalk,
 }
 
 /// `content` without the Markdown code fence around all of it, as models
@@ -943,8 +947,37 @@ fn command_in_place(entries: &[&str], parts: &[Part<'_>], instruction: &str) -> 
     })
 }
 
-/// [`read_answer`], and with `instruction` [`read_answer_beside`].
+/// [`read_answer`], and with `instruction` [`read_answer_beside`]: an
+/// answer that holds the model's talk to itself fails ([`not_self_talk`]).
 fn read_entries(
+    content: &str,
+    parts: &[Part<'_>],
+    commanded: bool,
+    instruction: Option<&str>,
+    counts: Counts,
+) -> Result<String, Malformed> {
+    let text = read_entries_as_they_are(content, parts, commanded, instruction, counts)?;
+    not_self_talk(text, parts, instruction)
+}
+
+/// `text`, read from an answer to a request with `parts` and the spoken
+/// `instruction`, unless it holds the model's talk to itself
+/// ([`self_talk::corrects_itself`]): the one check of it, for a list and
+/// an answer without a schema, on every way a request takes.
+fn not_self_talk(
+    text: String,
+    parts: &[Part<'_>],
+    instruction: Option<&str>,
+) -> Result<String, Malformed> {
+    let material = parts.iter().map(|part| part.text).chain(instruction);
+    if self_talk::corrects_itself(&text, material) {
+        return Err(Malformed::SelfTalk);
+    }
+    Ok(text)
+}
+
+/// [`read_entries`] without the check of the entries' text.
+fn read_entries_as_they_are(
     content: &str,
     parts: &[Part<'_>],
     commanded: bool,
@@ -1106,8 +1139,21 @@ pub fn read_text_answer_beside(
     read_text(content, parts, instruction.is_some(), instruction)
 }
 
-/// [`read_text_answer`], and with `instruction` [`read_text_answer_beside`].
+/// [`read_text_answer`], and with `instruction` [`read_text_answer_beside`]:
+/// an answer that holds the model's talk to itself fails
+/// ([`not_self_talk`]).
 fn read_text(
+    content: &str,
+    parts: &[Part<'_>],
+    commanded: bool,
+    instruction: Option<&str>,
+) -> Result<String, Malformed> {
+    let text = read_text_as_it_is(content, parts, commanded, instruction)?;
+    not_self_talk(text, parts, instruction)
+}
+
+/// [`read_text`] without the check of the answer's text.
+fn read_text_as_it_is(
     content: &str,
     parts: &[Part<'_>],
     commanded: bool,
@@ -1255,6 +1301,8 @@ fn text_part(part: &Part<'_>) -> crate::context_collection::TextPart {
         text: part.text.to_string(),
     }
 }
+
+mod self_talk;
 
 #[cfg(test)]
 mod tests;

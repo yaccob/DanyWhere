@@ -685,6 +685,9 @@ mod last_text;
 #[path = "tests/known_terms_cases.rs"]
 mod known_terms_cases;
 
+#[path = "tests/self_talk.rs"]
+mod self_talk;
+
 // DanyWhere: the rule of the section `known_terms` as a measurement chose
 // it (user, 2026-12-16; `known_terms_wordings.json`, the wording
 // `misspelled`, with only the terms near the text, `known_terms_choice`):
