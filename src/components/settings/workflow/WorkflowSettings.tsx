@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -18,7 +24,8 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { workflowColours } from "@/lib/workflowDiagram/appColours";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import type { T, ValueWords } from "@/lib/workflowDiagram/fromView";
+import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
 import { WorkflowPicture } from "./WorkflowPicture";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
@@ -26,6 +33,9 @@ import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 import { Button } from "../../ui/Button";
+import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
+import { DEFAULTS_ROWS, type DefaultsRow } from "./defaultsTable";
+import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
 import {
   commandAsTyped,
@@ -288,6 +298,42 @@ export const WorkflowSettings: React.FC = () => {
     }
   };
 
+  // A step's own values in the picture, named as the field of the
+  // defaults names them (W11).
+  const labels = useValueLabels();
+  const rowText = useRowText();
+  const storedSettings = useSettingsStore((state) => state.settings);
+  const valueWords = useMemo<ValueWords>(() => {
+    const values =
+      (storedSettings &&
+        scopeValues(
+          storedSettings as unknown as LayeredSettings,
+          JSON.parse(scopeKey),
+        )) ??
+      {};
+    const rowOf = (field: string): DefaultsRow =>
+      DEFAULTS_ROWS.find((row) => row.field === field && !row.workflow) ?? {
+        field,
+        tab: "recording",
+        kind: "page",
+      };
+    return {
+      name: (field) => {
+        const row = rowOf(field);
+        return row.ownLabel
+          ? t(`settings.workflow.defaults.labels.${row.ownLabel}`)
+          : labels.fieldLabel(field);
+      },
+      value: (field, json) => {
+        try {
+          return rowText(rowOf(field), JSON.parse(json), values);
+        } catch {
+          return json;
+        }
+      },
+    };
+  }, [storedSettings, scopeKey, labels, rowText, t]);
+
   useEffect(() => {
     if (!view) return;
     let current = true;
@@ -297,7 +343,14 @@ export const WorkflowSettings: React.FC = () => {
       .then((colours) => {
         if (colours.problems.length)
           console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
-        return drawView(view, os, t, dark ? colours.dark : colours.light, true);
+        return drawView(
+          view,
+          os,
+          t,
+          dark ? colours.dark : colours.light,
+          true,
+          valueWords,
+        );
       })
       .then((picture) => {
         if (current) {
@@ -311,7 +364,7 @@ export const WorkflowSettings: React.FC = () => {
     return () => {
       current = false;
     };
-  }, [view, os, t, dark]);
+  }, [view, os, t, dark, valueWords]);
 
   const notes: string[] = [];
   if (view) {
@@ -465,9 +518,20 @@ export const WorkflowSettings: React.FC = () => {
                     picking={picking}
                     onPicking={setPicking}
                     onEdit={onEdit}
+                    scope={scope}
                   />
                 </>
               )}
+            </div>
+          )}
+          {view && editing?.editable && (
+            <div className="border-t border-line pt-3">
+              <WorkflowDefaults
+                scope={scope}
+                editing={editing}
+                os={os}
+                onEdit={onEdit}
+              />
             </div>
           )}
           {view && (

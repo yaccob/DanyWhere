@@ -216,6 +216,7 @@ export function stepLines(
   view: WorkflowView,
   os: OSType,
   t: T,
+  valueWords?: ValueWords,
 ): string[] {
   const lines: string[] = [];
   const add = (line: string) => {
@@ -287,9 +288,26 @@ export function stepLines(
       default:
         add(word("unknown", { name: step.action }));
     }
+    // Where the step differs from the workflow's defaults (W11): each
+    // value of its own on a line of its own.
+    for (const own of step.values ?? [])
+      add(
+        word("ownValue", {
+          name: valueWords?.name(own.name) ?? own.name,
+          value: valueWords?.value(own.name, own.json) ?? own.json,
+        }),
+      );
     phase = PHASE_AFTER[step.action] ?? phase;
   }
   return lines;
+}
+
+/** How a step's own value is named in the picture: the field's name and
+ * its value (given as JSON) as the page names them; without it, as
+ * stored. */
+export interface ValueWords {
+  name: (field: string) => string;
+  value: (field: string, json: string) => string;
 }
 
 /** A transition as the drawer takes it, with its lines. */
@@ -303,6 +321,7 @@ export function graphOf(
   view: WorkflowView,
   os: OSType,
   t: T,
+  valueWords?: ValueWords,
 ): Graph & { trans: LinedTransition[] } {
   const unregistered = new Set(view.unregistered);
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
@@ -326,6 +345,7 @@ export function graphOf(
           view,
           os,
           t,
+          valueWords,
         ),
         ...pieces,
       ];

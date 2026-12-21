@@ -149,6 +149,16 @@ describe("the page Workflow", () => {
       expect(text).not.toContain(step);
   });
 
+  test("a box says where a step differs from the workflow's defaults", async () => {
+    const view = viewOf("users-keys");
+    const insert = view.diagram.transitions
+      .flatMap((transition) => transition.steps)
+      .find((step) => step.action === "insert")!;
+    insert.values = [{ name: "paste_method", json: '"none"' }];
+    await show(view);
+    expect(pictureSvg().textContent ?? "").toContain("Paste Method: None");
+  });
+
   test('a hold time names the keys pressed and "hold", in every language\'s words', async () => {
     await switchTestLanguage("de");
     await show(viewOf("users-keys"));
