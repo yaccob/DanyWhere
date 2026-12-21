@@ -15,7 +15,7 @@
 
 use crate::post_process_signin::session::PlanSession;
 use danywhere_core::post_process_effort::{
-    effort_rejection_key, is_known_rejected, remember_rejection,
+    effort_rejection_key, is_known_rejected, remember_rejection, EffortMemory,
 };
 use danywhere_core::post_process_failure::STATUS_ERROR_PREFIX;
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
@@ -176,7 +176,10 @@ async fn send_responses_with(
     headers.remove(CONTENT_TYPE);
     let effort = reasoning.effort.as_deref();
     let rejection = effort.map(|level| effort_rejection_key(provider, model, level));
-    let skipped = rejection.as_deref().is_some_and(is_known_rejected);
+    let memory = &reasoning.effort_memory;
+    let skipped = rejection
+        .as_deref()
+        .is_some_and(|key| is_known_rejected(memory, key));
     let mut attempt = PlanAttempt {
         request: crate::llm_responses::ResponsesRequest {
             model,
@@ -188,6 +191,7 @@ async fn send_responses_with(
         },
         effort_ignored: skipped,
         rejection,
+        effort_memory: memory,
     };
     debug!(
         "Sending a request through ChatGPT's plan to {}",
@@ -239,6 +243,8 @@ struct PlanAttempt<'a> {
     effort_ignored: bool,
     /// Where a refused effort is remembered (`remember_rejection`).
     rejection: Option<String>,
+    /// What it is remembered in: the request's.
+    effort_memory: &'a EffortMemory,
 }
 
 /// DanyWhere: `attempt` with the access token `bearer`. An effort the model
@@ -269,7 +275,7 @@ async fn send_plan(
                 crate::llm_responses::send(client, base_url, bearer, headers, &attempt.request)
                     .await?;
             if let Some(key) = attempt.rejection.take() {
-                remember_rejection(key);
+                remember_rejection(attempt.effort_memory, key);
             }
             Ok(completion(text, true))
         }
@@ -298,7 +304,8 @@ fn refuses_effort(error: &str) -> bool {
 
 /// Fetch available models from an OpenAI-compatible API
 /// Returns a list of model IDs
-/// DanyWhere: `time_limit` comes from the settings (Handy: a fixed 15 s).
+/// DanyWhere: `time_limit` comes from the settings (Handy: a fixed 15 s);
+/// what a provider's list says about effort goes into `effort_memory`.
 /// DanyWhere: `plan` is the app's ChatGPT session, asked only for ChatGPT's
 /// plan (the format `Responses`); `None`: there is none, and such a request
 /// asks to sign in (`session::NO_SESSION`).
@@ -307,6 +314,7 @@ pub async fn fetch_models(
     provider: &PostProcessProvider,
     api_key: String,
     time_limit: Duration,
+    effort_memory: &EffortMemory,
 ) -> Result<Vec<String>, String> {
     // DanyWhere: ChatGPT's plan lists the account's models with the
     // session's token (`chatgpt::list_models`).
@@ -332,7 +340,7 @@ pub async fn fetch_models(
             .map(|model| model.id.to_string())
             .collect());
     }
-    danywhere_llm::client::fetch_models(provider, api_key, time_limit).await
+    danywhere_llm::client::fetch_models(provider, api_key, time_limit, effort_memory).await
 }
 
 /// DanyWhere: asks `provider` for a one-token answer from `model`, so that a
@@ -669,6 +677,7 @@ mod tests {
             &plan_provider(&base_url),
             String::new(),
             Duration::from_secs(5),
+            &EffortMemory::new(),
         )
         .await;
         assert_eq!(
@@ -893,6 +902,7 @@ mod tests {
             &local_provider(),
             String::new(),
             Duration::from_secs(1),
+            &EffortMemory::new(),
         )
         .await
         .unwrap();

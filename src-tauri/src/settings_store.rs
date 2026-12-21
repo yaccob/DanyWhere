@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager};
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::notices::{self, NoticeSource};
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::profiles::Profile;
 use danywhere_core::settings;
 use danywhere_core::settings::secrets::{self, WindowMarks};
@@ -74,6 +75,10 @@ pub struct SettingsFileSlot {
     settled_at: Mutex<Option<Generation>>,
     /// What the window got in place of the secrets, for this run.
     marks: WindowMarks,
+    /// What the providers refused and their model lists said about effort
+    /// in this run, which every value read carries
+    /// (`SettingsFile::effort_memory`, `post_process_effort`).
+    effort_memory: EffortMemory,
 }
 
 impl SettingsFileSlot {
@@ -84,6 +89,7 @@ impl SettingsFileSlot {
             workflows: OnceLock::new(),
             settled_at: Mutex::new(None),
             marks: WindowMarks::new(),
+            effort_memory: EffortMemory::new(),
         }
     }
 }
@@ -204,6 +210,15 @@ impl SettingsFile for AppSettingsFile<'_> {
     /// post-processing's readiness (the core names no engine; strand W4c).
     fn local_models(&self) -> danywhere_core::post_process_setup::LocalModels {
         crate::app_setup_probe::local_models()
+    }
+
+    /// The one of this run, kept beside the file.
+    fn effort_memory(&self) -> EffortMemory {
+        self.0
+            .state::<SettingsFileSlot>()
+            .inner()
+            .effort_memory
+            .clone()
     }
 
     fn generation(&self) -> Option<Generation> {

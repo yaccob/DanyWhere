@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use danywhere_core::openrouter_way::OpenRouterWay;
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobRequest, UnusableAnswer};
 use danywhere_core::settings::PostProcessProvider;
@@ -74,6 +75,10 @@ pub(crate) struct AskedProvider<'a> {
     /// besides: the free models to fall back on, or the data policy with
     /// credit.
     pub openrouter_way: Option<&'a OpenRouterWay>,
+    /// What the provider refused while the server runs, kept by whoever
+    /// asks it (a forwarder, a model of the server's own), so a level or
+    /// field refused once isn't sent again.
+    pub effort_memory: &'a EffortMemory,
 }
 
 impl AskedProvider<'_> {
@@ -88,6 +93,7 @@ impl AskedProvider<'_> {
                 .map(OpenRouterWay::request_fields)
                 .unwrap_or_default(),
             answer_limit,
+            effort_memory: self.effort_memory.clone(),
         }
     }
 

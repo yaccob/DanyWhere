@@ -33,6 +33,7 @@ use body::{
 // DanyWhere: how the error of an error answer and of an answer cut off at
 // the output limit begin; defined next to their reader,
 // `post_process_failure::classify_llm_error`.
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::debug;
@@ -57,6 +58,12 @@ pub struct ReasoningRequest {
     /// to the endpoint. Set for the model on this computer, whose answer
     /// grows with the dictation (`llm_timeouts::local_answer_limit`).
     pub answer_limit: Option<u64>,
+    /// DanyWhere: what the endpoints refused and their model lists said
+    /// while the program runs (`post_process_effort::EffortMemory`): asked
+    /// before a request and told what it refused. The app hands the one its
+    /// settings carry, `danywhere-server` the one of its forwarder or model;
+    /// a new one remembers nothing.
+    pub effort_memory: EffortMemory,
 }
 
 /// DanyWhere: an answer, and whether it came without the chosen effort.
@@ -93,14 +100,7 @@ pub async fn send_chat_completion(
         return Err(RESPONSES_NEEDS_THE_APP.to_string());
     }
     if provider.api_format == PostProcessApiFormat::Anthropic {
-        return send_anthropic_message(
-            provider,
-            api_key,
-            model,
-            prompt,
-            reasoning.effort.as_deref(),
-        )
-        .await;
+        return send_anthropic_message(provider, api_key, model, prompt, reasoning).await;
     }
 
     send_chat_completion_with_schema(provider, api_key, model, prompt, None, None, reasoning).await
@@ -174,7 +174,14 @@ pub async fn send_chat_completion_with_schema(
             extra: extra.clone(),
         });
 
-    let (response, used) = post_until_accepted(&client, &url, &plan, "Chat completion").await?;
+    let (response, used) = post_until_accepted(
+        &reasoning.effort_memory,
+        &client,
+        &url,
+        &plan,
+        "Chat completion",
+    )
+    .await?;
     let effort_ignored = plan.effort_ignored(used);
     let status = response.status();
 
@@ -230,18 +237,21 @@ async fn send_anthropic_message(
     api_key: String,
     model: &str,
     prompt: String,
-    effort: Option<&str>,
+    reasoning: &ReasoningRequest,
 ) -> Result<Completion, String> {
     let url = format!("{}/messages", provider.base_url.trim_end_matches('/'));
+    let memory = &reasoning.effort_memory;
+    let effort = reasoning.effort.as_deref();
 
     debug!(
         "Sending Anthropic Messages request to: {}",
         sanitized_url_for_log(&url)
     );
 
-    let plan = anthropic_attempts(provider, model, prompt, effort);
+    let plan = anthropic_attempts(memory, provider, model, prompt, effort);
     let client = create_client(provider, &api_key)?;
-    let (response, used) = post_until_accepted(&client, &url, &plan, "Anthropic Messages").await?;
+    let (response, used) =
+        post_until_accepted(memory, &client, &url, &plan, "Anthropic Messages").await?;
     let effort_ignored = plan.effort_ignored(used);
     let max_tokens = plan
         .attempts
@@ -279,11 +289,13 @@ async fn send_anthropic_message(
 
 /// Fetch available models from an OpenAI-compatible API
 /// Returns a list of model IDs
-/// DanyWhere: `time_limit` comes from the settings (Handy: a fixed 15 s).
+/// DanyWhere: `time_limit` comes from the settings (Handy: a fixed 15 s);
+/// what the list says about each model's effort goes into `effort_memory`.
 pub async fn fetch_models(
     provider: &PostProcessProvider,
     api_key: String,
     time_limit: Duration,
+    effort_memory: &EffortMemory,
 ) -> Result<Vec<String>, String> {
     // DanyWhere: ChatGPT's plan is the app's to ask.
     if provider.api_format == PostProcessApiFormat::Responses {
@@ -327,7 +339,7 @@ pub async fn fetch_models(
         .map_err(|e| report_reqwest_error("Failed to parse model list response", &e))?;
 
     // DanyWhere: what the list says about each model's effort.
-    danywhere_core::post_process_effort::remember_listing(provider, &parsed);
+    danywhere_core::post_process_effort::remember_listing(effort_memory, provider, &parsed);
 
     let mut models = Vec::new();
 
@@ -464,7 +476,12 @@ mod tests {
             // Far past the 1 s given, so a busy machine still makes it, and
             // short of Handy's fixed 15 s, which would run past it.
             Duration::from_secs(12),
-            fetch_models(&provider, String::new(), Duration::from_secs(1)),
+            fetch_models(
+                &provider,
+                String::new(),
+                Duration::from_secs(1),
+                &EffortMemory::new(),
+            ),
         )
         .await;
         let elapsed = started.elapsed();
@@ -741,13 +758,14 @@ mod tests {
         ])
         .await;
         let custom = provider("custom", &base_url);
+        let asked = effort("xhigh");
         for _ in 0..2 {
             let reply = send_chat_completion(
                 &custom,
                 "key".to_string(),
                 "model",
                 "raw".to_string(),
-                &effort("xhigh"),
+                &asked,
             )
             .await;
             assert_eq!(
@@ -765,7 +783,7 @@ mod tests {
         assert!(bodies[1].get("reasoning_effort").is_none(), "{}", bodies[1]);
         assert!(bodies[2].get("reasoning_effort").is_none(), "{}", bodies[2]);
         assert_eq!(
-            rejected_efforts(&custom, "model"),
+            rejected_efforts(&asked.effort_memory, &custom, "model"),
             vec!["xhigh".to_string()]
         );
     }
@@ -826,16 +844,17 @@ mod tests {
         ])
         .await;
         let custom = provider("custom", &base_url);
+        let asked = effort("high");
         let reply = send_chat_completion(
             &custom,
             "key".to_string(),
             "model",
             "raw".to_string(),
-            &effort("high"),
+            &asked,
         )
         .await;
         assert!(reply.is_err());
-        assert!(rejected_efforts(&custom, "model").is_empty());
+        assert!(rejected_efforts(&asked.effort_memory, &custom, "model").is_empty());
     }
 
     #[tokio::test]
@@ -1249,7 +1268,13 @@ mod tests {
     #[tokio::test]
     async fn the_plan_s_model_list_is_refused_and_nothing_is_sent() {
         let (plan, seen) = the_plan_at_a_server_that_answers().await;
-        let models = fetch_models(&plan, String::new(), Duration::from_secs(5)).await;
+        let models = fetch_models(
+            &plan,
+            String::new(),
+            Duration::from_secs(5),
+            &EffortMemory::new(),
+        )
+        .await;
         assert_eq!(models, Err(RESPONSES_NEEDS_THE_APP.to_string()));
         assert!(seen.lock().unwrap().is_empty(), "nothing reaches the plan");
     }

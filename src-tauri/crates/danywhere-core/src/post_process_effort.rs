@@ -5,14 +5,14 @@
 //!
 //! Which levels a model takes comes, in this order, from its provider's model
 //! list (Anthropic `capabilities.effort`, OpenRouter `reasoning`, DeepSeek
-//! `effort`; remembered while the app runs), from what the providers document
+//! `effort`; remembered in an [`EffortMemory`] while the program runs), from what the providers document
 //! per model family (as of 2026-11-15), or, when neither says anything, the
 //! common levels low/medium/high. An endpoint that refuses a level gets the
 //! request again without it (`llm_client`), so a wrong guess never costs a
 //! dictation.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -168,16 +168,62 @@ pub fn from_listing(entry: &Value) -> Option<ModelEfforts> {
     })
 }
 
-/// Endpoints (base_url|model) that rejected the reasoning-disable fields with a
-/// 4xx. Remembered for the lifetime of the process so every dictation after the
-/// first skips the doomed attempt and goes straight to a plain request.
-/// DanyWhere: also the efforts an endpoint refused (`effort_rejection_key`).
-/// Kept here, next to the model lists, since 2026-12-01; `llm_client`
-/// remembers and asks.
-fn reasoning_rejections() -> &'static Mutex<HashSet<String>> {
-    static REJECTED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
-    REJECTED.get_or_init(|| Mutex::new(HashSet::new()))
+/// DanyWhere: what the endpoints said while the program runs, kept by
+/// whoever asks them rather than for the whole process: the endpoints
+/// (`base_url|model`, [`endpoint_key`]) that refused the reasoning-disable
+/// fields with a 4xx, so every dictation after the first skips the doomed
+/// attempt and goes straight to a plain request; the efforts an endpoint
+/// refused ([`effort_rejection_key`]); and what the model lists say about
+/// each model's effort. A clone shares what is remembered: the app makes
+/// one at its start and every settings value it loads carries it
+/// (`AppSettings::effort_memory`, `SettingsFile::effort_memory`), a request
+/// carries it to `danywhere_llm`'s client, and `danywhere-server` keeps one
+/// per forwarder and model of its own. A new one remembers nothing, as a
+/// value read from JSON or a test's.
+#[derive(Clone, Default)]
+pub struct EffortMemory(Arc<Mutex<Remembered>>);
+
+#[derive(Default)]
+struct Remembered {
+    rejected: HashSet<String>,
+    /// Model list entries per endpoint and model ([`endpoint_key`]).
+    listed: HashMap<String, ModelEfforts>,
 }
+
+impl EffortMemory {
+    /// One that remembers nothing yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn remembered(&self) -> Option<std::sync::MutexGuard<'_, Remembered>> {
+        self.0.lock().ok()
+    }
+}
+
+/// Counts only: a key holds an endpoint's address.
+impl std::fmt::Debug for EffortMemory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.remembered() {
+            Some(known) => write!(
+                f,
+                "EffortMemory({} refused, {} listed)",
+                known.rejected.len(),
+                known.listed.len()
+            ),
+            None => f.write_str("EffortMemory(poisoned)"),
+        }
+    }
+}
+
+/// The same memory, not the same contents.
+impl PartialEq for EffortMemory {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for EffortMemory {}
 
 pub fn endpoint_key(provider: &PostProcessProvider, model: &str) -> String {
     format!("{}|{}", provider.base_url.trim_end_matches('/'), model)
@@ -188,48 +234,52 @@ pub fn effort_rejection_key(provider: &PostProcessProvider, model: &str, level: 
     format!("{}|effort:{}", endpoint_key(provider, model), level)
 }
 
-/// DanyWhere: remembers that the endpoint refused `level` for `model`; in
-/// the app, `llm_client::post_until_accepted` does this.
+/// DanyWhere: remembers in `memory` that the endpoint refused `level` for
+/// `model`; in the app, `llm_client::post_until_accepted` does this.
 #[cfg(any(test, feature = "test-support"))]
-pub fn remember_effort_rejection(provider: &PostProcessProvider, model: &str, level: &str) {
-    remember_rejection(effort_rejection_key(provider, model, level));
+pub fn remember_effort_rejection(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+    level: &str,
+) {
+    remember_rejection(memory, effort_rejection_key(provider, model, level));
 }
 
-/// DanyWhere: the levels the endpoint refused for `model` while the app runs.
-pub fn rejected_efforts(provider: &PostProcessProvider, model: &str) -> Vec<String> {
+/// DanyWhere: the levels the endpoint refused for `model`, as `memory` has
+/// them.
+pub fn rejected_efforts(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+) -> Vec<String> {
     LEVELS
         .iter()
-        .filter(|level| is_known_rejected(&effort_rejection_key(provider, model, level)))
+        .filter(|level| is_known_rejected(memory, &effort_rejection_key(provider, model, level)))
         .map(|level| level.to_string())
         .collect()
 }
 
-pub fn is_known_rejected(key: &str) -> bool {
-    reasoning_rejections()
-        .lock()
-        .map(|set| set.contains(key))
+pub fn is_known_rejected(memory: &EffortMemory, key: &str) -> bool {
+    memory
+        .remembered()
+        .map(|known| known.rejected.contains(key))
         .unwrap_or(false)
 }
 
-pub fn remember_rejection(key: String) {
-    if let Ok(mut set) = reasoning_rejections().lock() {
-        set.insert(key);
+pub fn remember_rejection(memory: &EffortMemory, key: String) {
+    if let Some(mut known) = memory.remembered() {
+        known.rejected.insert(key);
     }
 }
 
-/// Model list entries per endpoint and model ([`endpoint_key`]).
-fn listed() -> &'static Mutex<HashMap<String, ModelEfforts>> {
-    static LISTED: OnceLock<Mutex<HashMap<String, ModelEfforts>>> = OnceLock::new();
-    LISTED.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// Remembers what a model list (`GET /models`, already parsed) says about
-/// each model's effort, until the app quits.
-pub fn remember_listing(provider: &PostProcessProvider, listing: &Value) {
+/// Remembers in `memory` what a model list (`GET /models`, already parsed)
+/// says about each model's effort.
+pub fn remember_listing(memory: &EffortMemory, provider: &PostProcessProvider, listing: &Value) {
     let Some(entries) = listing.get("data").and_then(Value::as_array) else {
         return;
     };
-    let Ok(mut known) = listed().lock() else {
+    let Some(mut known) = memory.remembered() else {
         return;
     };
     for entry in entries {
@@ -243,19 +293,23 @@ pub fn remember_listing(provider: &PostProcessProvider, listing: &Value) {
         let key = endpoint_key(provider, id);
         match from_listing(entry) {
             Some(found) => {
-                known.insert(key, found);
+                known.listed.insert(key, found);
             }
             None => {
-                known.remove(&key);
+                known.listed.remove(&key);
             }
         }
     }
 }
 
-fn listed_for(provider: &PostProcessProvider, model: &str) -> Option<ModelEfforts> {
-    listed()
-        .lock()
-        .ok()?
+fn listed_for(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+) -> Option<ModelEfforts> {
+    memory
+        .remembered()?
+        .listed
         .get(&endpoint_key(provider, model))
         .cloned()
 }
@@ -361,8 +415,12 @@ pub fn documented(provider: &PostProcessProvider, model: &str) -> Option<ModelEf
 }
 
 /// What is known about the model, and from where; `None` when nothing is.
-pub fn known(provider: &PostProcessProvider, model: &str) -> Option<(ModelEfforts, EffortSource)> {
-    if let Some(found) = listed_for(provider, model) {
+pub fn known(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+) -> Option<(ModelEfforts, EffortSource)> {
+    if let Some(found) = listed_for(memory, provider, model) {
         return Some((found, EffortSource::Listed));
     }
     documented(provider, model).map(|found| (found, EffortSource::Documented))
@@ -370,20 +428,28 @@ pub fn known(provider: &PostProcessProvider, model: &str) -> Option<(ModelEffort
 
 /// Whether an effort for this Anthropic-format model should also ask for
 /// adaptive thinking.
-pub fn wants_adaptive_thinking(provider: &PostProcessProvider, model: &str) -> bool {
-    known(provider, model).is_some_and(|(found, _)| found.adaptive_thinking)
+pub fn wants_adaptive_thinking(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+) -> bool {
+    known(memory, provider, model).is_some_and(|(found, _)| found.adaptive_thinking)
 }
 
 /// The levels the settings page offers for `model` of `provider`.
-pub fn options(provider: &PostProcessProvider, model: &str) -> EffortOptions {
-    let (levels, source) = match known(provider, model) {
+pub fn options(
+    memory: &EffortMemory,
+    provider: &PostProcessProvider,
+    model: &str,
+) -> EffortOptions {
+    let (levels, source) = match known(memory, provider, model) {
         Some((found, source)) => (found.levels, source),
         None => (ordered(COMMON_LEVELS), EffortSource::Common),
     };
     EffortOptions {
         levels,
         source,
-        rejected: rejected_efforts(provider, model),
+        rejected: rejected_efforts(memory, provider, model),
     }
 }
 
@@ -399,13 +465,14 @@ pub fn stored(settings: &AppSettings, provider_id: &str) -> Option<String> {
 /// The effort a request for `model` carries: the stored one, unless the
 /// model is known not to take it (e.g. after a profile import), in which case
 /// the settings page shows the model's default, and so the request is sent.
+/// What is known comes from the memory `settings` carry.
 pub fn for_request(
     settings: &AppSettings,
     provider: &PostProcessProvider,
     model: &str,
 ) -> Option<String> {
     let effort = stored(settings, &provider.id)?;
-    match known(provider, model) {
+    match known(&settings.effort_memory, provider, model) {
         Some((found, _)) if !found.levels.contains(&effort) => {
             log::info!("The model '{model}' doesn't take the effort '{effort}'; sending none");
             None
@@ -440,7 +507,8 @@ pub fn set(
 
 /// After the provider's model changed: drops a stored effort the new model is
 /// known not to take, so the choice shows the model's default again. Returns
-/// whether it dropped one.
+/// whether it dropped one. What is known comes from the memory `settings`
+/// carry.
 pub fn drop_if_unsupported(settings: &mut AppSettings, provider_id: &str) -> bool {
     let Some(effort) = stored(settings, provider_id) else {
         return false;
@@ -454,9 +522,8 @@ pub fn drop_if_unsupported(settings: &mut AppSettings, provider_id: &str) -> boo
         false
     } else {
         match find_provider(settings, provider_id) {
-            Ok(provider) => {
-                known(provider, &model).is_none_or(|(found, _)| found.levels.contains(&effort))
-            }
+            Ok(provider) => known(&settings.effort_memory, provider, &model)
+                .is_none_or(|(found, _)| found.levels.contains(&effort)),
             Err(_) => true,
         }
     };
@@ -479,14 +546,15 @@ fn find_provider<'a>(
         .ok_or_else(|| format!("Provider '{provider_id}' not found"))
 }
 
-/// The effort levels `model` of provider `provider_id` offers.
+/// The effort levels `model` of provider `provider_id` offers, by the
+/// memory `settings` carry.
 pub fn options_for(
     settings: &AppSettings,
     provider_id: &str,
     model: &str,
 ) -> Result<EffortOptions, String> {
     let provider = find_provider(settings, provider_id)?;
-    Ok(options(provider, model.trim()))
+    Ok(options(&settings.effort_memory, provider, model.trim()))
 }
 
 /// [`set`] for a provider that must exist.
@@ -789,7 +857,9 @@ mod tests {
 
     #[test]
     fn unknown_models_get_the_common_levels() {
+        let memory = EffortMemory::new();
         let options = options(
+            &memory,
             &provider("custom", "http://127.0.0.1:9/effort-common"),
             "llama3",
         );
@@ -800,32 +870,87 @@ mod tests {
 
     #[test]
     fn the_model_list_wins_over_the_documentation() {
+        let memory = EffortMemory::new();
         let anthropic = provider("anthropic", "http://127.0.0.1:9/effort-listed");
         let listing = json!({
             "data": [anthropic_entry("claude-sonnet-5-5", &["low", "high"], true)],
             "has_more": false
         });
-        remember_listing(&anthropic, &listing);
-        let options = options(&anthropic, "claude-sonnet-5-5");
+        remember_listing(&memory, &anthropic, &listing);
+        let options = options(&memory, &anthropic, "claude-sonnet-5-5");
         assert_eq!(options.source, EffortSource::Listed);
         assert_eq!(Some(options.levels), names(&["low", "high"]));
-        assert!(wants_adaptive_thinking(&anthropic, "claude-sonnet-5-5"));
+        assert!(wants_adaptive_thinking(
+            &memory,
+            &anthropic,
+            "claude-sonnet-5-5"
+        ));
 
-        let documented = super::options(&anthropic, "claude-sonnet-4-6");
+        let documented = super::options(&memory, &anthropic, "claude-sonnet-4-6");
         assert_eq!(documented.source, EffortSource::Documented);
     }
 
     #[test]
     fn the_options_name_levels_the_endpoint_refused() {
+        let memory = EffortMemory::new();
         let custom = provider("custom", "http://127.0.0.1:9/effort-refused");
-        remember_effort_rejection(&custom, "llama3", "high");
-        assert_eq!(Some(options(&custom, "llama3").rejected), names(&["high"]));
+        remember_effort_rejection(&memory, &custom, "llama3", "high");
+        assert_eq!(
+            Some(options(&memory, &custom, "llama3").rejected),
+            names(&["high"])
+        );
+    }
+
+    #[test]
+    fn what_was_refused_and_listed_holds_per_provider_and_model() {
+        let memory = EffortMemory::new();
+        // A refused level is no longer offered, for that provider's model
+        // only.
+        let custom = provider("custom", "http://127.0.0.1:9/effort-held-a");
+        let other = provider("custom", "http://127.0.0.1:9/effort-held-b");
+        remember_effort_rejection(&memory, &custom, "m1", "xhigh");
+        assert_eq!(
+            rejected_efforts(&memory, &custom, "m1"),
+            names(&["xhigh"]).unwrap()
+        );
+        assert!(rejected_efforts(&memory, &custom, "m2").is_empty());
+        assert!(rejected_efforts(&memory, &other, "m1").is_empty());
+        assert!(!is_known_rejected(
+            &memory,
+            &effort_rejection_key(&custom, "m2", "xhigh")
+        ));
+
+        // A model list's entry wins over the documentation, and a later
+        // entry that says nothing about effort takes it back.
+        let anthropic = provider("anthropic", "http://127.0.0.1:9/effort-held-c");
+        let listed = json!({ "data": [anthropic_entry("claude-sonnet-4-6", &["low"], false)] });
+        remember_listing(&memory, &anthropic, &listed);
+        let (found, source) = known(&memory, &anthropic, "claude-sonnet-4-6").unwrap();
+        assert_eq!(source, EffortSource::Listed);
+        assert_eq!(found.levels, names(&["low"]).unwrap());
+        let elsewhere = provider("anthropic", "http://127.0.0.1:9/effort-held-d");
+        assert_eq!(
+            known(&memory, &elsewhere, "claude-sonnet-4-6").map(|(_, source)| source),
+            Some(EffortSource::Documented)
+        );
+        remember_listing(
+            &memory,
+            &anthropic,
+            &json!({ "data": [{ "id": "claude-sonnet-4-6" }] }),
+        );
+        let (found, source) = known(&memory, &anthropic, "claude-sonnet-4-6").unwrap();
+        assert_eq!(source, EffortSource::Documented);
+        assert_eq!(
+            found.levels,
+            names(&["low", "medium", "high", "max"]).unwrap()
+        );
     }
 
     #[test]
     fn apple_intelligence_offers_no_level() {
+        let memory = EffortMemory::new();
         let apple = provider(APPLE_INTELLIGENCE_PROVIDER_ID, "apple-intelligence://local");
-        let options = options(&apple, "Apple Intelligence");
+        let options = options(&memory, &apple, "Apple Intelligence");
         assert!(options.levels.is_empty());
         assert_ne!(options.source, EffortSource::Common);
     }

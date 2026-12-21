@@ -24,10 +24,13 @@ use super::*;
 /// start among them, read workflows.json and settled every layer).
 ///
 /// The value carries the file's [`SettingsFile::local_models`], so that
-/// whoever asks it whether post-processing is ready asks this computer.
+/// whoever asks it whether post-processing is ready asks this computer,
+/// and its [`SettingsFile::effort_memory`], so that what a provider said
+/// about effort holds for every value read.
 pub fn load(file: &dyn SettingsFile) -> AppSettings {
     let mut settings = load_from(file);
     settings.local_models = file.local_models();
+    settings.effort_memory = file.effort_memory();
     settings
 }
 

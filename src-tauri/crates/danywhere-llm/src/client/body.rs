@@ -179,15 +179,19 @@ pub(super) struct AnthropicMessagesRequest {
 }
 
 /// DanyWhere: the Messages request for `prompt`, with `effort` if one is
-/// chosen.
+/// chosen; whether the model needs adaptive thinking asked for comes from
+/// `memory` too.
 pub(super) fn anthropic_request(
+    memory: &danywhere_core::post_process_effort::EffortMemory,
     provider: &PostProcessProvider,
     model: &str,
     prompt: String,
     effort: Option<&str>,
 ) -> AnthropicMessagesRequest {
     let thinking = effort
-        .filter(|_| danywhere_core::post_process_effort::wants_adaptive_thinking(provider, model))
+        .filter(|_| {
+            danywhere_core::post_process_effort::wants_adaptive_thinking(memory, provider, model)
+        })
         .map(|_| serde_json::json!({ "type": "adaptive" }));
     AnthropicMessagesRequest {
         model: model.to_string(),
@@ -289,6 +293,7 @@ mod tests {
     #[test]
     fn anthropic_request_carries_required_max_tokens() {
         let request = anthropic_request(
+            &danywhere_core::post_process_effort::EffortMemory::new(),
             &anthropic_format_provider("https://example.com/v1"),
             "claude-haiku",
             "hi".to_string(),
@@ -320,6 +325,7 @@ mod tests {
             ..anthropic_format_provider("https://api.anthropic.com/v1")
         };
         let json = serde_json::to_value(anthropic_request(
+            &danywhere_core::post_process_effort::EffortMemory::new(),
             &anthropic,
             "claude-sonnet-5-5",
             "hi".to_string(),
@@ -333,6 +339,7 @@ mod tests {
 
         // Opus 4.5 takes an effort, but no adaptive thinking.
         let json = serde_json::to_value(anthropic_request(
+            &danywhere_core::post_process_effort::EffortMemory::new(),
             &anthropic,
             "claude-opus-4-5",
             "hi".to_string(),
@@ -344,6 +351,7 @@ mod tests {
 
         // Nothing known about a proxy's model: only the effort.
         let json = serde_json::to_value(anthropic_request(
+            &danywhere_core::post_process_effort::EffortMemory::new(),
             &anthropic_format_provider("https://example.com/v1"),
             "my-proxy-model",
             "hi".to_string(),
@@ -357,6 +365,7 @@ mod tests {
     #[test]
     fn the_anthropic_models_default_sends_what_was_sent_before() {
         let json = serde_json::to_value(anthropic_request(
+            &danywhere_core::post_process_effort::EffortMemory::new(),
             &anthropic_format_provider("https://api.anthropic.com/v1"),
             "claude-sonnet-5-5",
             "hi".to_string(),

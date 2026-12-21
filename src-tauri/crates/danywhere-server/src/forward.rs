@@ -37,6 +37,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use danywhere_core::claude_at_openrouter;
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure};
 use danywhere_core::post_process_place::stays_here;
 use danywhere_core::settings::{
@@ -107,6 +108,9 @@ pub struct ProviderForwarder {
     runtime: Handle,
     /// How long a job may take that names no limit.
     longest_job: Duration,
+    /// What the providers refused while the server runs
+    /// (`post_process_effort`).
+    effort_memory: EffortMemory,
 }
 
 impl ProviderForwarder {
@@ -142,6 +146,7 @@ impl ProviderForwarder {
             providers,
             runtime,
             longest_job: LONGEST_JOB,
+            effort_memory: EffortMemory::new(),
         }
     }
 
@@ -203,6 +208,7 @@ impl Forwarder for ProviderForwarder {
             structured,
             disable_reasoning,
             openrouter_way: job.way_at(&provider.id),
+            effort_memory: &self.effort_memory,
         };
         run_blocking(&self.runtime, job, &asked, self.longest_job, cancelled)
     }
