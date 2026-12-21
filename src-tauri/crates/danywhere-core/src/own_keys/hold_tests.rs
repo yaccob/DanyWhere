@@ -100,6 +100,61 @@ struct HandyAside<'a> {
     /// What happens on the shortcuts' thread before anything is taken off,
     /// after the person's keyboard was read for it.
     before: Option<Box<dyn FnOnce() + 'a>>,
+    /// The shortcuts' thread answers only after the caller stopped waiting:
+    /// the taking off runs right before the putting back.
+    answers_late: bool,
+    /// The backend refuses to take this one off, and the taking off breaks
+    /// off there.
+    refuses: Option<&'static str>,
+    /// A taking off the shortcuts' thread is still to run.
+    pending: Option<(Option<OwnKeys>, Modifiers)>,
+}
+
+impl<'a> HandyAside<'a> {
+    fn new(handy: &'a RefCell<HandyKeys>, before: Option<Box<dyn FnOnce() + 'a>>) -> Self {
+        Self {
+            handy,
+            off: Vec::new(),
+            before,
+            answers_late: false,
+            refuses: None,
+            pending: None,
+        }
+    }
+
+    /// The taking off on the shortcuts' thread, as the app's
+    /// (`profile_sync::Following::take_off`): one after the other, in the
+    /// order registered, until the backend refuses one.
+    fn take_off_now(
+        &mut self,
+        own: Option<&OwnKeys>,
+        modifiers: Modifiers,
+    ) -> Result<bool, String> {
+        modifiers_step_aside(own, modifiers, |aside| {
+            let names: Vec<&'static str> = self
+                .handy
+                .borrow()
+                .registered
+                .iter()
+                .map(|(_, name, _)| *name)
+                .filter(|name| aside.takes_off(name))
+                .collect();
+            let mut taken = TakenOff::default();
+            for name in names {
+                if let Some(before) = self.before.take() {
+                    before();
+                }
+                if self.refuses == Some(name) {
+                    taken.refused = Some(format!("{name}: refused"));
+                    break;
+                }
+                self.handy.borrow_mut().unregister(name);
+                self.off.push(name);
+                taken.combinations.push(name.to_string());
+            }
+            taken
+        })
+    }
 }
 
 impl StepAside for HandyAside<'_> {
@@ -107,25 +162,22 @@ impl StepAside for HandyAside<'_> {
         Ok(false)
     }
 
-    fn take_off_modifiers(&mut self, aside: &ModifiersAside) -> Result<bool, String> {
-        if let Some(before) = self.before.take() {
-            before();
+    fn take_off_modifiers(
+        &mut self,
+        own: Option<&OwnKeys>,
+        modifiers: Modifiers,
+    ) -> Result<bool, String> {
+        if self.answers_late {
+            self.pending = Some((own.cloned(), modifiers));
+            return Err("the shortcuts' thread didn't answer in time".to_string());
         }
-        let mut handy = self.handy.borrow_mut();
-        let off: Vec<&'static str> = handy
-            .registered
-            .iter()
-            .map(|(_, name, _)| *name)
-            .filter(|name| aside.takes_off(name))
-            .collect();
-        for name in &off {
-            handy.unregister(name);
-        }
-        self.off.extend(&off);
-        Ok(!off.is_empty())
+        self.take_off_now(own, modifiers)
     }
 
     fn put_back(&mut self) {
+        if let Some((own, modifiers)) = self.pending.take() {
+            let _ = self.take_off_now(own.as_ref(), modifiers);
+        }
         let mut handy = self.handy.borrow_mut();
         for name in self.off.drain(..) {
             handy.register(name);
@@ -691,14 +743,15 @@ impl Desk {
     /// thread after the person's keyboard was read for the step aside and
     /// before anything is taken off.
     fn our_paste_meeting<'a>(&'a self, at: Instant, before: Option<Box<dyn FnOnce() + 'a>>) {
-        let mut aside = HandyAside {
-            handy: &self.handy,
-            off: Vec::new(),
-            before,
-        };
+        self.our_paste_through(at, &mut HandyAside::new(&self.handy, before));
+    }
+
+    /// [`Desk::our_paste`], with the shortcuts stepping aside through
+    /// `aside`.
+    fn our_paste_through(&self, at: Instant, aside: &mut HandyAside<'_>) {
         with_modifiers_aside(
             Some(&self.own),
-            &mut aside,
+            aside,
             CTRL,
             |_| {},
             || {
@@ -770,16 +823,8 @@ fn a_hold_on_ctrl_alone_through_our_paste_ends_where_the_keyboard_cant_be_read()
 fn a_shortcut_on_ctrl_alone_nobody_holds_steps_aside_for_our_paste() {
     let t0 = Instant::now();
     let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
-    let mut aside = HandyAside {
-        handy: &desk.handy,
-        off: Vec::new(),
-        before: None,
-    };
-    let going = ModifiersAside {
-        modifiers: CTRL,
-        held: Some(HeldKeys::default()),
-    };
-    assert_eq!(aside.take_off_modifiers(&going), Ok(true));
+    let mut aside = HandyAside::new(&desk.handy, None);
+    assert_eq!(aside.take_off_modifiers(Some(&desk.own), CTRL), Ok(true));
     aside.put_back();
     drop(aside);
     desk.our_paste(t0);
@@ -859,6 +904,116 @@ fn a_hold_pressed_between_the_read_and_the_step_aside_ends_at_the_persons_releas
     assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
     desk.look(t0 + ms(2000));
     assert_eq!(desk.reached(), [], "once");
+}
+
+/// The shortcuts' thread answers the taking off only after our paste
+/// stopped waiting for it, and the person pressed the hold shortcut on Ctrl
+/// alone in the meantime: the late taking off reads their keyboard then,
+/// leaves the shortcut they hold, and its release ends the hold.
+#[test]
+fn a_hold_pressed_before_a_late_step_aside_ends_at_the_persons_release() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    let mut aside = HandyAside::new(&desk.handy, None);
+    aside.answers_late = true;
+    // The paste's own part, without the putting back.
+    let mut late = aside;
+    let taken = late.take_off_modifiers(Some(&desk.own), CTRL);
+    assert!(taken.is_err(), "not in time");
+    desk.person_meanwhile(CTRL, true, t0 + ms(5));
+    assert_eq!(desk.reached(), [("ctrl", DOWN)]);
+    late.put_back();
+    assert_eq!(late.off, Vec::<&str>::new(), "the shortcut held stays");
+    desk.person_meanwhile(CTRL, false, t0 + ms(1100));
+    desk.look(t0 + ms(1120));
+    assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
+}
+
+/// The same with the press in the moment of the late taking off itself,
+/// after the keyboard was read for it: the shortcut goes and comes back
+/// under a new id, and the release reaches the coordinator from the ledger
+/// once the person lets go.
+#[test]
+fn a_hold_pressed_during_a_late_step_aside_ends_at_the_persons_release() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    let mut aside = HandyAside::new(
+        &desk.handy,
+        Some(Box::new(|| desk.person_meanwhile(CTRL, true, t0 + ms(5)))),
+    );
+    aside.answers_late = true;
+    desk.our_paste_through(t0 + ms(10), &mut aside);
+    assert_eq!(desk.reached(), [("ctrl", DOWN)]);
+    for at in [40, 200, 1000] {
+        desk.look(t0 + ms(at));
+    }
+    assert_eq!(desk.reached(), [], "held all the while");
+    desk.person_meanwhile(CTRL, false, t0 + ms(1100));
+    desk.look(t0 + ms(1120));
+    assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
+    desk.look(t0 + ms(2000));
+    assert_eq!(desk.reached(), [], "once");
+}
+
+/// The taking off breaks off after one shortcut, which the person pressed
+/// in its moment: the one that went gets its release from the ledger, the
+/// one that stayed from handy-keys, each once.
+#[test]
+fn a_hold_pressed_during_a_step_aside_that_breaks_off_ends_at_the_persons_release() {
+    let t0 = Instant::now();
+    let desk = Desk::new(&["ctrl", "ctrl_left"], PersonsKeyboard::readable());
+    let mut aside = HandyAside::new(
+        &desk.handy,
+        Some(Box::new(|| desk.person_meanwhile(CTRL, true, t0 + ms(5)))),
+    );
+    aside.refuses = Some("ctrl_left");
+    desk.our_paste_through(t0 + ms(10), &mut aside);
+    assert_eq!(desk.reached(), [("ctrl", DOWN), ("ctrl_left", DOWN)]);
+    desk.look(t0 + ms(200));
+    assert_eq!(desk.reached(), [], "held all the while");
+    desk.person_meanwhile(CTRL, false, t0 + ms(1100));
+    desk.look(t0 + ms(1120));
+    let mut ups = desk.reached();
+    ups.sort_by_key(|(name, _)| *name);
+    assert_eq!(ups, [("ctrl", UP), ("ctrl_left", UP)], "both end");
+    desk.look(t0 + ms(2000));
+    assert_eq!(desk.reached(), [], "once each");
+}
+
+/// What the taking off for our modifiers says: whether one went, and the
+/// refusal where it broke off, with the ones before it gone all the same.
+#[test]
+fn the_step_aside_for_our_modifiers_says_what_went_and_where_it_broke_off() {
+    let keyboard = PersonsKeyboard::readable();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(keyboard.clone()));
+    let nothing = modifiers_step_aside(Some(&own), CTRL, |_| TakenOff::default());
+    assert_eq!(nothing, Ok(false));
+    let some = modifiers_step_aside(Some(&own), CTRL, |aside| {
+        assert!(aside.takes_off("ctrl"), "nobody holds it");
+        TakenOff {
+            combinations: vec!["ctrl".into()],
+            refused: None,
+        }
+    });
+    assert_eq!(some, Ok(true));
+    keyboard.set(CTRL, true);
+    let broken = modifiers_step_aside(Some(&own), CTRL, |aside| {
+        assert!(!aside.takes_off("ctrl"), "read right before: held");
+        TakenOff {
+            combinations: vec!["shift".into()],
+            refused: Some("ctrl_left: refused".into()),
+        }
+    });
+    assert_eq!(broken, Err("ctrl_left: refused".to_string()));
+    let unread = modifiers_step_aside(None, CTRL, |aside| {
+        assert!(
+            !aside.takes_off("ctrl"),
+            "no keyboard to read: nothing goes"
+        );
+        TakenOff::default()
+    });
+    assert_eq!(unread, Ok(false));
 }
 
 /// A press and release of the person's that came and went before our
