@@ -235,7 +235,11 @@ function run(
       FAKE_APT_LOG: box.log,
       FAKE_APT_MIRRORS: box.mirrors,
       FAKE_APT_SLOW: SLOW,
-      FAKE_APT_FOREIGN: join(box.sources, "sources.list.d", "microsoft.sources"),
+      FAKE_APT_FOREIGN: join(
+        box.sources,
+        "sources.list.d",
+        "microsoft.sources",
+      ),
     },
   });
   let output = "";
@@ -521,7 +525,12 @@ test("a foreign source answers 403: it is turned off and the second attempt inst
   assert.equal(outcome.code, 0, outcome.output);
   assert.equal(existsSync(foreign), false);
   assert.equal(existsSync(`${foreign}.apt-install-off`), true);
-  assert.deepEqual(phases(outcome), ["update", "update", "download", "install"]);
+  assert.deepEqual(phases(outcome), [
+    "update",
+    "update",
+    "download",
+    "install",
+  ]);
   assert.equal(outcome.mirrorsAfter, THREE_MIRRORS);
   assert.match(outcome.output, /turned off .*microsoft\.sources/);
 });
@@ -531,7 +540,10 @@ test("the Ubuntu archive fails: no source file is turned off", async () => {
   const outcome = await run(box, "fetch-fails", ["patchelf"]);
   returned(outcome);
   assert.doesNotMatch(outcome.output, /turned off/);
-  assert.equal(existsSync(join(box.sources, "sources.list.d", "ubuntu.sources")), true);
+  assert.equal(
+    existsSync(join(box.sources, "sources.list.d", "ubuntu.sources")),
+    true,
+  );
 });
 
 let failed = 0;
