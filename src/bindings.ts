@@ -2411,6 +2411,68 @@ async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
 }
 },
 /**
+ * DanyWhere: what a clearing of History would take now, for the question
+ * before it: the entries in its scope, those of them with ★, and the
+ * newest, which the clearing is then held to (`history_clear`).
+ */
+async countHistoryToClear(request: ClearRequest) : Promise<Result<ClearCount, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_to_clear", { request }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: clears History as `request` says: hidden at once everywhere,
+ * back with [`undo_history_clear`] for ten seconds, deleted for good after
+ * them, at the quit or at the next start. `None`: it took nothing.
+ */
+async clearHistory(request: ClearRequest) : Promise<Result<ClearBatch | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("clear_history", { request }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes the clearing `batch` back while it can; how many
+ * entries came back (0 once its ten seconds are over).
+ */
+async undoHistoryClear(batch: number) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_history_clear", { batch }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: what keeping entries for `keep` would delete now, for the
+ * question before it is chosen (entries with ★ stay and are counted apart).
+ */
+async countHistoryBeyond(keep: HistoryKeepFor) : Promise<Result<ClearCount, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_beyond", { keep }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: how long History keeps its entries, stored and applied right
+ * away; how many entries it deleted now.
+ */
+async changeHistoryKeepForSetting(keep: HistoryKeepFor) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_history_keep_for_setting", { keep }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Queues the entry to be transcribed or post-processed again, as `mode`
  * says. DanyWhere: `version` is the version a post-processing starts from
  * (`None`: the top); its result, like a new transcription's, goes on top
@@ -3067,7 +3129,14 @@ dictation_context?: DictationContextSettings; model_unload_timeout?: ModelUnload
 /**
  * Migrated from `recording_retention_period` in `apply_settings_migrations`.
  */
-recording_storage_limit?: RecordingStorageLimit; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; 
+recording_storage_limit?: RecordingStorageLimit; 
+/**
+ * DanyWhere: how long History keeps an entry (`history_keep`); for
+ * ever where the file doesn't say, so no update deletes an entry. A new
+ * installation gets 90 days at its first start
+ * (`history_keep::for_new_installation`).
+ */
+history_keep_for?: HistoryKeepFor; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; 
 /**
  * DanyWhere: when dictations post-process ([`PostProcessMode`]); until
  * 2026-11-26 the switch `post_process_enabled` (`post_process_mode`
@@ -3611,6 +3680,64 @@ export type ChineseScript =
  * Traditional, in Hong Kong's standard forms.
  */
 "traditional_hk"
+/**
+ * A clearing under way: hidden, and deleted once it is finished.
+ */
+export type ClearBatch = { 
+/**
+ * What "Undo" names.
+ */
+batch: number; 
+/**
+ * How many entries it hid (or whose recordings it took).
+ */
+count: number }
+/**
+ * What a clearing would take, for its question: `entries` in its scope
+ * (with a recording, for one of recordings only), `saved` of them with ★.
+ * Without [`ClearRequest::include_saved`] `entries - saved` go.
+ */
+export type ClearCount = { entries: number; saved: number; 
+/**
+ * The newest of them, for [`ClearRequest::counted_up_to`].
+ */
+newest: number | null }
+/**
+ * A clearing as the question before it set it up.
+ */
+export type ClearRequest = { scope: ClearScope; 
+/**
+ * Also the entries with ★, which stay otherwise.
+ */
+include_saved: boolean; 
+/**
+ * Only the recordings: the entries and their texts stay.
+ */
+recordings_only: boolean; 
+/**
+ * The newest entry the question counted ([`ClearCount::newest`]): one
+ * that came in while it was open isn't among them. `None`: whatever is
+ * there when it is carried out.
+ */
+counted_up_to: number | null }
+/**
+ * The entries a clearing takes.
+ */
+export type ClearScope = 
+/**
+ * Every entry.
+ */
+{ kind: "all" } | 
+/**
+ * The entries made before `before` (Unix seconds).
+ */
+{ kind: "older_than"; before: number } | 
+/**
+ * Exactly these entries, as a filter showed them: by their ids, never
+ * by asking the filter again, so an entry that came in meanwhile isn't
+ * among them.
+ */
+{ kind: "entries"; ids: number[] }
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 /**
  * The collection as the settings show it.
@@ -4522,6 +4649,15 @@ recording_servers_unreadable?: boolean;
  * reading a page of entries fills this.
  */
 text_parts?: EntryPart[] }
+/**
+ * How long History keeps an entry. An entry with ★ stays whatever this
+ * says; the recordings have a limit of their own
+ * (`RecordingStorageLimit`), independent of this one.
+ * 
+ * The names are spelled out, as `RecordingStorageLimit`'s are: serde's and
+ * specta's `snake_case` disagree on digits.
+ */
+export type HistoryKeepFor = "forever" | "year_1" | "days_90" | "days_30" | "days_7"
 /**
  * What History is searched for. An empty field asks for nothing.
  */

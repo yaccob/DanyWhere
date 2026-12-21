@@ -1051,6 +1051,7 @@
     "forward_typed_keys": true,
     "history_box_height_newest": null,
     "history_box_height_other": null,
+    "history_keep_for": "forever",
     "history_limit": 5,
     "hold_keys": [
       {

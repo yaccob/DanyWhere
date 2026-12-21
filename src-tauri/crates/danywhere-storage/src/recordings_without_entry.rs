@@ -339,7 +339,7 @@ impl HistoryManager {
     }
 
     /// Every file an entry names: its recording, and the audio of its
-    /// spoken instruction.
+    /// spoken instruction; an entry hidden by a clearing too.
     fn named_files(&self) -> Result<HashSet<String>> {
         let conn = self.get_connection()?;
         let mut statement =
@@ -353,6 +353,9 @@ impl HistoryManager {
             named.insert(recording);
             named.extend(instruction);
         }
+        // DanyWhere: and those of entries a clearing hid and couldn't
+        // finish yet, which never come back (`history_clear`).
+        named.extend(crate::history_clear::files_waiting(&conn)?);
         Ok(named)
     }
 }

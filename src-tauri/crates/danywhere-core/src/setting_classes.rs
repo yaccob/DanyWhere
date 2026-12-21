@@ -98,6 +98,8 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("update_checks", AppPage::Updates),
     ("news_after_update", AppPage::Updates),
     ("recording_storage_limit", AppPage::Storage),
+    // DanyWhere: how long History keeps an entry (`history_keep`).
+    ("history_keep_for", AppPage::Storage),
     ("model_unload_timeout", AppPage::Storage),
     ("accessibility_skipped", AppPage::Accessibility),
     // DanyWhere: what the overlay said of shortcuts that did nothing

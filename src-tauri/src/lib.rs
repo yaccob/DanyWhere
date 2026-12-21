@@ -264,6 +264,30 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         log::warn!("History started as {history_start:?}");
     }
     let history_manager = Arc::new(history_manager);
+    // DanyWhere: how long History keeps its entries: a new installation
+    // gets its limit before anything applies one, every other keeps what it
+    // stored, for ever where it stored nothing
+    // (`danywhere_storage::history_clear::at_start`, `history_keep`); each
+    // application reads the setting anew.
+    danywhere_storage::history_clear::at_start(
+        &history_manager,
+        settings_store::settings_file_new(app_handle),
+        |keep| {
+            settings_store::update_settings(app_handle, |settings| {
+                settings.history_keep_for = keep;
+                Ok(())
+            })
+            .map(|_| ())
+        },
+    );
+    {
+        let file = app_managers::settings_file(app_handle);
+        history_manager.set_age_limit(danywhere_storage::history_clear::AgeLimit {
+            keep: Arc::new(move || danywhere_core::settings::load(&*file).history_keep_for),
+            uptime: Arc::new(danywhere_platform::system_uptime::SystemUptime),
+            clock: danywhere_storage::history_clear::AgeLimit::computer_clock(),
+        });
+    }
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
@@ -343,6 +367,31 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             ),
         ),
     );
+    // DanyWhere: History's clearings of this run, each taken back with
+    // "Undo" or finished after its ten seconds; the space goes back once no
+    // dictation runs, and History's jobs at work on a hidden entry stop
+    // (`danywhere_storage::history_clear::clearings`).
+    let clearings = {
+        let idle_app = app_handle.clone();
+        let jobs_app = app_handle.clone();
+        Arc::new(danywhere_storage::history_clear::clearings::Clearings::new(
+            history_manager.clone(),
+            Arc::new(move || {
+                app_surface::phase_now(&idle_app)
+                    == danywhere_core::transcription_coordinator::DictationPhase::Idle
+            }),
+            Arc::new(move |ids: &[i64]| {
+                if let Some(jobs) = jobs_app
+                    .try_state::<Arc<danywhere_transcription::transcription_jobs::TranscriptionJobManager>>()
+                {
+                    for id in ids {
+                        jobs.cancel(*id);
+                    }
+                }
+            }),
+        ))
+    };
+    app_handle.manage(clearings.clone());
     // DanyWhere: the local model's preparation and earlier warm-up.
     commands::local_llm::start_background(app_handle, recording_manager.clone());
 
@@ -355,6 +404,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     {
         let history_manager = history_manager.clone();
         std::thread::spawn(move || {
+            // DanyWhere: first what a clearing a crash or a locked file left
+            // goes, so no hidden entry's recording is taken for one
+            // without an entry.
+            clearings.at_start();
             if history_opened {
                 if let Err(e) = history_manager.keep_recordings_without_entry() {
                     log::warn!("Looking for recordings without an entry failed: {}", e);
@@ -620,6 +673,13 @@ pub(crate) fn end_of_app(app: &AppHandle) {
         typed.let_out_at_exit();
     }
     local_llm::shutdown();
+    // DanyWhere: a clearing of History still within its ten seconds is
+    // finished now (`history_clear::clearings`).
+    if let Some(clearings) =
+        app.try_state::<Arc<danywhere_storage::history_clear::clearings::Clearings>>()
+    {
+        clearings.finish_all();
+    }
     // DanyWhere: an output a recording muted and a microphone
     // level it raised go back before the process ends.
     if let Some(recorder) = app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
@@ -945,6 +1005,11 @@ pub fn run(cli_args: CliArgs) {
             commands::collected_context::clear_collected_role,
             commands::history::toggle_history_entry_saved,
             commands::history::delete_history_entry,
+            commands::history::count_history_to_clear,
+            commands::history::clear_history,
+            commands::history::undo_history_clear,
+            commands::history::count_history_beyond,
+            commands::history::change_history_keep_for_setting,
             commands::history::reprocess_history_entry,
             commands::history::post_process_history_entry_in_app_profile,
             commands::field_dictation::dictate_into_field,

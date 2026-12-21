@@ -212,6 +212,9 @@ pub struct HistoryManager {
     /// Set once by [`Self::open`] or [`Self::open_or_recover`]; never by a
     /// later try after History was unavailable or its file was set aside.
     pub(crate) opened: std::sync::OnceLock<(bool, i64)>,
+    /// DanyWhere: how long entries stay, set once by the app
+    /// (`history_clear::AgeLimit`); without it none goes by age.
+    pub(crate) age_limit: std::sync::OnceLock<crate::history_clear::AgeLimit>,
     /// DanyWhere: whether a commit waits until the disk holds it (the
     /// app's History always; [`Self::open_without_flushes`] not).
     flushes: bool,
@@ -344,6 +347,7 @@ impl HistoryManager {
             db_path: app_data_dir.join("history.db"),
             availability,
             opened: std::sync::OnceLock::new(),
+            age_limit: std::sync::OnceLock::new(),
             flushes: true,
         }
     }
@@ -375,6 +379,7 @@ impl HistoryManager {
         let mut conn = self.connect()?;
         // DanyWhere: how long to wait for another program's lock.
         conn.busy_timeout(self.availability.busy_timeout())?;
+        conn.pragma_update(None, "secure_delete", true)?;
 
         // Handle migration from tauri-plugin-sql to rusqlite_migration
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
@@ -437,6 +442,16 @@ impl HistoryManager {
                 )?;
                 added.push(*column);
             }
+        }
+        // DanyWhere: when History's own clock noted the entry, a number
+        // (`history_clear::CLOCK_NOTED_COLUMN`).
+        let noted = crate::history_clear::CLOCK_NOTED_COLUMN;
+        if !Self::has_column(&tx, noted)? {
+            tx.execute(
+                &format!("ALTER TABLE transcription_history ADD COLUMN {noted} INTEGER"),
+                [],
+            )?;
+            added.push(noted);
         }
         // DanyWhere: the collected context's pieces, in tables of their own
         // beside the entries (`context_piece_history`).
@@ -534,10 +549,17 @@ impl HistoryManager {
         self.connect()
     }
 
+    /// DanyWhere: where the player's copies of recordings lie.
+    pub(crate) fn playback_dir(&self) -> &Path {
+        &self.playback_dir
+    }
+
     /// DanyWhere: a connection to the database, committing as
-    /// [`Self::flushes`] says.
+    /// [`Self::flushes`] says. What is deleted is overwritten, so no
+    /// deleted text stays readable in the file (`history_clear`).
     fn connect(&self) -> Result<Connection> {
         let conn = Connection::open(&self.db_path)?;
+        conn.pragma_update(None, "secure_delete", true)?;
         if !self.flushes {
             conn.pragma_update(None, "synchronous", "OFF")?;
             conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |row| {
@@ -1073,7 +1095,7 @@ impl HistoryManager {
     /// Hand `change` to the frontend (the app's sink, or a test's); an
     /// entry it carries with the parts of its text, as a page shows them
     /// (`text_piece_history::show_text_parts`).
-    fn announce(&self, mut change: HistoryChange) {
+    pub(crate) fn announce(&self, mut change: HistoryChange) {
         if let HistoryChange::Added { entry } | HistoryChange::Updated { entry } = &mut change {
             match self.get_connection() {
                 Ok(conn) => crate::text_piece_history::show_text_parts(
@@ -1093,6 +1115,11 @@ impl HistoryManager {
     /// neither starred nor transcribed files go first. Their entries and
     /// transcripts stay; the entries say the recording was removed.
     pub fn cleanup_old_entries(&self) -> Result<()> {
+        // DanyWhere: and the entries within the limit by age, which is
+        // independent of this one (`history_clear::apply_age_limit`).
+        if let Err(e) = self.apply_age_limit() {
+            warn!("History's limit by age couldn't be applied now: {e}");
+        }
         let limit = (self.storage_limit)().bytes();
         let conn = self.get_connection()?;
         let recordings = Self::stored_recordings_with_conn(&conn, &self.recordings_dir)?;
@@ -1167,7 +1194,7 @@ impl HistoryManager {
     }
 
     /// Tell the frontend that entry `id` changed.
-    fn emit_updated(&self, conn: &Connection, id: i64) {
+    pub(crate) fn emit_updated(&self, conn: &Connection, id: i64) {
         let entry = conn.query_row(
             &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
             params![id],
@@ -1342,36 +1369,23 @@ impl HistoryManager {
         Ok(entry)
     }
 
+    /// DanyWhere: deletes entry `id` for good, as a clearing of it alone
+    /// that is finished at once (`history_clear`): its row, pieces,
+    /// recording, instruction's audio, note and player's copies, and its
+    /// text from the requests newer entries kept; nothing of it stays
+    /// readable in the file. A file that can't be deleted now keeps it
+    /// hidden until the next start finishes it.
     pub async fn delete_entry(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
-
-        // Get the entry to find the file name
-        if let Some(entry) = self.get_entry_by_id(id).await? {
-            // Delete the audio file first
-            let file_path = self.get_audio_file_path(&entry.file_name);
-            if file_path.exists() {
-                if let Err(e) = fs::remove_file(&file_path) {
-                    error!("Failed to delete audio file {}: {}", entry.file_name, e);
-                    // Continue with database deletion even if file deletion fails
-                }
-            }
-            // DanyWhere: and the audio of its spoken instruction.
-            if let Some(instruction) = &entry.spoken_instruction_file {
-                remove_recording_file(&self.recordings_dir, instruction);
-            }
+        let request = danywhere_core::history_clear::ClearRequest {
+            scope: danywhere_core::history_clear::ClearScope::Entries { ids: vec![id] },
+            include_saved: true,
+            recordings_only: false,
+            counted_up_to: None,
+        };
+        if let Some(batch) = self.hide_for_clearing(&request)? {
+            self.finish_clearing(batch.batch)?;
         }
-
-        // Delete from database
-        conn.execute(
-            "DELETE FROM transcription_history WHERE id = ?1",
-            params![id],
-        )?;
-
         debug!("Deleted history entry with id: {}", id);
-
-        // Emit history updated event
-        self.announce(HistoryChange::Deleted { id });
-
         Ok(())
     }
 
