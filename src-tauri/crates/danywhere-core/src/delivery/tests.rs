@@ -812,6 +812,7 @@ fn app_profile(method: PasteMethod, redone: Option<&str>) -> ForInsert {
             ..Default::default()
         },
         post_process_failure: None,
+        other_profile: true,
     }
 }
 

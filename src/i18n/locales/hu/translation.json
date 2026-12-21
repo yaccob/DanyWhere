@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
         "instruction-as-dictation": "{{keys}} kimondott utasítást indít, de ez a profil soha nem végez utófeldolgozást: szokásos diktálást rögzít.",
         "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Ez a befejezés nem tudja végrehajtani ezeket a lépéseket. A leállítás, a felismerés és az előzmények maradnak, a beillesztés, a gépelés és a billentyűk utánuk jönnek.",
+        "postProcessPlace": "Az utófeldolgozás egyszer jön, közvetlenül a szöveg felismerése után.",
+        "postProcessNever": "Ez a profil soha nem végez utófeldolgozást. Először kapcsold be számára az utófeldolgozást.",
+        "deliveryNotCarriedOut": "Ezekkel a lépésekkel a szöveg nem érkezhet meg: egy billentyűhöz beillesztett szöveg kell, és a szöveg csak egy helyre megy.",
+        "endStepsDiffer": "Ez a befejezés más körökből is indul, és a felvétel vége mindegyiknél ugyanazokat a lépéseket hajtja végre. Módosítsd őket egyformán."
       }
     }
   },

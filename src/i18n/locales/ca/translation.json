@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
         "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Aquest final no pot executar aquests passos. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",
+        "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
+        "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
+        "deliveryNotCarriedOut": "Amb aquests passos el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
+        "endStepsDiffer": "Aquest final també surt d'altres cercles, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
       }
     }
   },

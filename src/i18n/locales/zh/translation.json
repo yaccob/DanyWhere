@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} 会在后处理之前插入文本。",
         "instruction-as-dictation": "{{keys}} 开始一条口述指令，但此配置文件从不进行后处理：它会录制一段普通的听写。",
         "pieces-in-part": "片段规则只设置了一部分；其余由出厂规则补全。"
+      },
+      "refused": {
+        "stepsNotCarriedOut": "此结束无法执行这些步骤。停止、识别和历史记录保持不变，插入、输入和按键在它们之后。",
+        "postProcessPlace": "后处理只进行一次，紧接在文本识别之后。",
+        "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
+        "deliveryNotCarriedOut": "这些步骤无法送达文本：按键需要已插入的文本，而文本只能去一个地方。",
+        "endStepsDiffer": "这个结束也从其他圆圈出发，录音结束时对它们都执行同一组步骤。请把它们改成一样。"
       }
     }
   },

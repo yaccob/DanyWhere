@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
         "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascapemrosesan: ia merekam dikte biasa.",
         "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Akhir ini tidak dapat menjalankan langkah-langkah ini. Berhenti, mengenali, dan riwayat tetap seperti adanya, dan menyisipkan, mengetik, serta tombol datang setelahnya.",
+        "postProcessPlace": "Pascaproses terjadi sekali, tepat setelah teks dikenali.",
+        "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
+        "deliveryNotCarriedOut": "Dengan langkah-langkah ini teks tidak bisa sampai: sebuah tombol memerlukan teks yang disisipkan, dan teks hanya pergi ke satu tempat.",
+        "endStepsDiffer": "Akhir ini juga keluar dari lingkaran lain, dan akhir rekaman menjalankan langkah yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
       }
     }
   },

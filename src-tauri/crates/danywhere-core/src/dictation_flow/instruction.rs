@@ -437,8 +437,11 @@ impl PendingInstruction {
 /// ([`DictationSnapshot::with_spoken_instruction`]); with one started at
 /// rest ([`begin_from_rest`]), the snapshot of an instruction without a
 /// dictation ([`DictationSnapshot::with_instruction_from_rest`]), unless
-/// the profile it ends with never post-processes: then the recording is an
-/// ordinary dictation, and the instruction goes.
+/// the profile it ends with never post-processes or the exit it took, one a
+/// person changed, has no post-processing: then the recording is an
+/// ordinary dictation, which carries out that exit's steps
+/// ([`DictationSnapshot::as_ordinary_at`]) and sends no text to a language
+/// model, and the instruction goes.
 pub fn at_the_end(
     snapshot: DictationSnapshot,
     pending: Option<PendingInstruction>,
@@ -449,12 +452,28 @@ pub fn at_the_end(
             if instruction.post_process {
                 (instruction, Some(pending))
             } else {
-                log::info!(
-                    "The spoken instruction started at rest is an ordinary dictation: \
-                     the profile never post-processes"
-                );
                 pending.text.discard();
-                (snapshot, None)
+                match snapshot.carried_after_instruction.clone() {
+                    // The exit taken, out of the instruction's circle, is
+                    // one a person changed and has no post-processing: the
+                    // ordinary dictation carries out its steps, and no text
+                    // goes to a language model, whatever the entry or the
+                    // profile's mode would say.
+                    Some(steps) => {
+                        log::info!(
+                            "The spoken instruction started at rest is an ordinary dictation: \
+                             its exit doesn't post-process"
+                        );
+                        (snapshot.as_ordinary_at(steps), None)
+                    }
+                    None => {
+                        log::info!(
+                            "The spoken instruction started at rest is an ordinary dictation: \
+                             the profile never post-processes"
+                        );
+                        (snapshot, None)
+                    }
+                }
             }
         }
         Some(pending) => {

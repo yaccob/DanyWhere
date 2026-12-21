@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
         "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
         "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse trin. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",
+        "postProcessPlace": "Efterbehandling sker én gang, lige efter at teksten er genkendt.",
+        "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
+        "deliveryNotCarriedOut": "Med disse trin kan teksten ikke nå frem: en tast kræver indsat tekst, og teksten går kun ét sted hen.",
+        "endStepsDiffer": "Denne afslutning går også ud fra andre cirkler, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
       }
     }
   },

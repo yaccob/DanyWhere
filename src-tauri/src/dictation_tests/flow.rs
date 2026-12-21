@@ -2054,6 +2054,7 @@ fn redo_into_other(
             ..EndKey::default()
         },
         post_process_failure,
+        other_profile: true,
     }
 }
 
@@ -2949,6 +2950,10 @@ mod new_installation_flow;
 
 // DanyWhere: every end of the settings reaches the ports as in 0.11.0.
 mod end_steps_flow;
+
+// DanyWhere: a dictation's end carries out the steps of its exit
+// (`flow/exit_steps_flow.rs`).
+mod exit_steps_flow;
 
 // DanyWhere: each step of the work tells what it may take
 // (`Session::work_step`).

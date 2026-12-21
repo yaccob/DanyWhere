@@ -49,6 +49,11 @@ mod start_sound_time_flow;
 #[path = "instruction_from_rest_flow.rs"]
 mod instruction_from_rest_flow;
 
+// DanyWhere: the pieces and an instruction from rest at an exit a person
+// changed.
+#[path = "exit_steps_pieces_flow.rs"]
+mod exit_steps_pieces_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.

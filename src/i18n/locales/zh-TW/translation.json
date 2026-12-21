@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} 會在後處理之前插入文字。",
         "instruction-as-dictation": "{{keys}} 會開始一則口述指令，但此設定檔從不進行後處理：它會錄製一段一般的聽寫。",
         "pieces-in-part": "片段規則只設定了一部分；其餘由出廠規則補全。"
+      },
+      "refused": {
+        "stepsNotCarriedOut": "此結束無法執行這些步驟。停止、辨識和歷史記錄保持不變，插入、輸入和按鍵在它們之後。",
+        "postProcessPlace": "後處理只進行一次，緊接在文字辨識之後。",
+        "postProcessNever": "此設定檔從不進行後處理。請先為它開啟後處理。",
+        "deliveryNotCarriedOut": "這些步驟無法送達文字：按鍵需要已插入的文字，而文字只能去一個地方。",
+        "endStepsDiffer": "這個結束也從其他圓圈出發，錄音結束時對它們都執行同一組步驟。請把它們改成一樣。"
       }
     }
   },

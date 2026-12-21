@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
         "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
         "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces étapes. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",
+        "postProcessPlace": "Le post-traitement intervient une fois, juste après la reconnaissance du texte.",
+        "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
+        "deliveryNotCarriedOut": "Ces étapes ne peuvent pas livrer le texte : une touche exige que le texte soit inséré, et le texte ne va qu'à un seul endroit.",
+        "endStepsDiffer": "Cette fin part aussi d'autres cercles, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
       }
     }
   },

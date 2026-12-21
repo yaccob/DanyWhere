@@ -1,6 +1,8 @@
 //! DanyWhere: a dictation's text delivered by the steps of the end it took
-//! (`end_steps::delivery_steps`), part after part as `end_run` plans and
-//! runs them, in the deliveries' turn (`end_run::DeliveryTurn`).
+//! (`end_steps::delivery_steps`), or of the exit it ended through where a
+//! person changed them (`DictationSnapshot::carried`), part after part as
+//! `end_run` plans and runs them, in the deliveries' turn
+//! (`end_run::DeliveryTurn`).
 //!
 //! The part with the text goes as it always went ([`deliver_text`]): every
 //! end of the settings is that one part, with the end's "Append" value as
