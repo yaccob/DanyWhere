@@ -43,6 +43,13 @@ pub struct DictationSnapshot {
     /// The end it takes in that profile (`end_keys::resolve`): its "Append"
     /// text and whether it sends context.
     pub end: EndKey,
+    /// How its recording ended, which a redo for another profile reads the
+    /// same end's exit by (`profile_redo`).
+    pub choice: EndChoice,
+    /// Whether its recording went on to a spoken instruction, after a cut
+    /// or from rest, so that its end took an exit out of the instruction's
+    /// circle ([`build_followed_spoken`]).
+    pub spoken: bool,
     /// Whether it post-processes ([`wants_post_processing`]): after an
     /// instruction key, or always, by the mode of the profile it ends with.
     pub post_process: bool,
@@ -140,6 +147,11 @@ impl DictationSnapshot {
             // The flow says whether a pause came before its instruction
             // (`MadeWith::with_pause`).
             pause: false,
+            choice: Some(self.choice.clone()),
+            spoken: self.spoken,
+            // Where the exit it ended through is one a person changed, that
+            // exit decided whether it post-processed.
+            post_processed: self.carried.as_ref().map(|_| self.post_process),
         }
     }
 
@@ -211,7 +223,9 @@ impl DictationSnapshot {
     /// DanyWhere: the snapshot of a dictation whose recording went on to a
     /// spoken instruction (`dictation_flow::instruction`): an instruction key
     /// was pressed, so it post-processes unless its profile never does
-    /// ([`wants_post_processing`]), with context as its end says;
+    /// ([`wants_post_processing`]), with context as its end says (the
+    /// values of the exit out of the instruction's circle where a person
+    /// changed it, read by [`build_followed_spoken`]);
     /// `use_streaming_overlay` is what the overlay showed at the cut, since
     /// the live stream ended there.
     pub fn with_spoken_instruction(self, use_streaming_overlay: bool) -> Self {
@@ -330,7 +344,9 @@ pub struct SnapshotInputs<'a> {
 /// The steps of the exit that stands for `end` in `layer`'s workflow,
 /// where a person changed them (`workflow::stored::end_steps`): a profile
 /// that follows the defaults reads theirs (`workflow::stored::followed`).
-fn changed_exit(
+/// A redo for another profile reads that profile's by it too
+/// (`profile_redo`).
+pub(crate) fn changed_exit(
     stored: &AppSettings,
     layer: &ProfileValues,
     end: &EndChoice,
@@ -359,7 +375,7 @@ pub fn build_with(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
 ) -> DictationSnapshot {
-    build_from(inputs, exit, None)
+    build_from(inputs, exit, None, false)
 }
 
 /// [`build`] for a recording that followed `followed` until its end (the
@@ -371,13 +387,30 @@ pub fn build_followed(
     inputs: SnapshotInputs<'_>,
     followed: Option<&crate::workflow::Followed>,
 ) -> DictationSnapshot {
-    build_from(inputs, None, followed)
+    build_from(inputs, None, followed, false)
+}
+
+/// [`build_followed`] for a recording that went on to a spoken instruction
+/// where `spoken` (after a cut, or one started at rest): its end takes an
+/// exit out of the instruction's circle, so it runs with that exit's own
+/// values, the prompt and what goes along its post-processing step names
+/// and its rule for the pieces, where a person changed it
+/// ([`DictationSnapshot::with_spoken_instruction`],
+/// [`DictationSnapshot::as_ordinary_at`]); else, and for a workflow the
+/// lists make, as [`build_followed`].
+pub fn build_followed_spoken(
+    inputs: SnapshotInputs<'_>,
+    followed: Option<&crate::workflow::Followed>,
+    spoken: bool,
+) -> DictationSnapshot {
+    build_from(inputs, None, followed, spoken)
 }
 
 fn build_from(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
     followed: Option<&crate::workflow::Followed>,
+    spoken: bool,
 ) -> DictationSnapshot {
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     // The end shortcut it ended with, in the profile it ends with: its
@@ -409,16 +442,20 @@ fn build_from(
     // The steps its end carries out where a person changed them, and
     // those of the same entry's exit after a spoken instruction.
     let carried = changed.as_ref().map(|changed| changed.steps.clone());
-    let carried_after_instruction = if given {
+    let changed_after = if given {
         None
     } else {
-        changed_for(&inputs.end.clone().with_instruction_key(), true).map(|changed| changed.steps)
+        changed_for(&inputs.end.clone().with_instruction_key(), true)
     };
+    let carried_after_instruction = changed_after.as_ref().map(|changed| changed.steps.clone());
     // What its end's steps run with: the profile's values, a step's own
-    // over them (`workflow::step_values`).
+    // over them (`workflow::step_values`), those of the exit it took: out
+    // of the instruction's circle where the recording went on to a spoken
+    // instruction.
+    let read = if spoken { changed_after } else { changed };
     let exit = exit.unwrap_or_else(|| {
         let listed = crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode);
-        match changed {
+        match read {
             Some(changed) => changed.over(listed),
             None => listed,
         }
@@ -469,6 +506,8 @@ fn build_from(
         instruction_key,
         post_process,
         end,
+        choice: inputs.end.clone(),
+        spoken,
         // A recognizing step with values of its own (another model, other
         // languages) transcribes the recording again with them, as an end
         // in another profile does.
@@ -553,6 +592,9 @@ pub fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> 
 
 #[cfg(test)]
 mod step_values_tests;
+
+#[cfg(test)]
+mod instruction_exit_tests;
 
 #[cfg(test)]
 mod tests {

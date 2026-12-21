@@ -1556,52 +1556,62 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // with its text.
     let mut server_fell_back = server_fell_back;
     let mut pieces_kept = pieces_kept;
-    let (final_text, dictation_values, end, post_process_failure, effort_refused_by, other_profile) =
-        match redo_for_app_in_front(
-            ports,
-            &snapshot.settings,
-            context,
-            saved_entry_id,
-            &|working| {
-                ports.overlay(Overlay::Working {
-                    working,
-                    streaming: use_streaming_overlay,
-                })
-            },
-        ) {
-            Some(insert) => match insert.text {
-                Some(text) => {
-                    server_fell_back = false;
-                    // DanyWhere: with the entry's text pieces, unless post-processing failed.
-                    pieces_kept = insert.post_process_failure.is_some() && !pieces.taken.is_empty();
-                    ports.work_step(session, self::ports::HOOK_LIMIT);
-                    (
-                        crate::runtime::block_on(ports.apply_hook(text)),
-                        Some(insert.values),
-                        insert.end,
-                        insert.post_process_failure,
-                        None,
-                        insert.other_profile,
-                    )
-                }
-                None => (
-                    final_text,
+    let (
+        final_text,
+        dictation_values,
+        end,
+        post_process_failure,
+        effort_refused_by,
+        other_profile,
+        insert_carried,
+    ) = match redo_for_app_in_front(
+        ports,
+        &snapshot.settings,
+        context,
+        saved_entry_id,
+        &|working| {
+            ports.overlay(Overlay::Working {
+                working,
+                streaming: use_streaming_overlay,
+            })
+        },
+    ) {
+        Some(insert) => match insert.text {
+            Some(text) => {
+                server_fell_back = false;
+                // DanyWhere: with the entry's text pieces, unless post-processing failed.
+                pieces_kept = insert.post_process_failure.is_some() && !pieces.taken.is_empty();
+                ports.work_step(session, self::ports::HOOK_LIMIT);
+                (
+                    crate::runtime::block_on(ports.apply_hook(text)),
                     Some(insert.values),
                     insert.end,
-                    post_process_failure,
-                    effort_refused_by,
+                    insert.post_process_failure,
+                    None,
                     insert.other_profile,
-                ),
-            },
+                    insert.carried,
+                )
+            }
             None => (
                 final_text,
-                dictation_values,
-                snapshot.end.clone(),
+                Some(insert.values),
+                insert.end,
                 post_process_failure,
                 effort_refused_by,
-                false,
+                insert.other_profile,
+                insert.carried,
             ),
-        };
+        },
+        None => (
+            final_text,
+            dictation_values,
+            snapshot.end.clone(),
+            post_process_failure,
+            effort_refused_by,
+            false,
+            None,
+        ),
+    };
     // DanyWhere: the "Insert Last Dictation"
     // service may be waiting for this text.
     let text_for_service = final_text.clone();
@@ -1609,10 +1619,15 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // it ended through where a person changed them, else, for every end of
     // the settings, the text, then the end's "Append" value, as before. A
     // text that goes into an application of another profile goes by that
-    // profile's end; one whose profile is the dictation's own, redone or
-    // not, by the exit it ended through.
+    // profile's exit of the same end where a person changed it, else by
+    // its end; one whose profile is the dictation's own, redone or not, by
+    // the exit it ended through.
     let append_text = end.append_text.clone();
-    let carried = snapshot.carried.as_deref().filter(|_| !other_profile);
+    let carried = if other_profile {
+        insert_carried.as_deref()
+    } else {
+        snapshot.carried.as_deref()
+    };
     let plan = match carried {
         Some(steps) => crate::end_run::plan(steps),
         None => by_steps::plan_of(&end),
