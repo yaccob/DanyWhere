@@ -51,6 +51,8 @@ export interface DrawState {
   /** The circle's number as a larger picture writes it, for an excerpt
    * of that picture; numbered by the layout where not given. */
   number?: number;
+  /** The workflow's circle it shows, for a page that changes it. */
+  circle?: number;
 }
 
 /** One way out of a state. */
@@ -72,6 +74,8 @@ export interface DrawTransition {
   steps?: string[];
   /** Drawn grey and dashed: the system doesn't register its key. */
   muted: boolean;
+  /** The workflow's exit it takes, for a page that changes it. */
+  exit?: string | null;
 }
 
 export interface Graph {
@@ -204,6 +208,8 @@ function cmpTuple(a: Tuple, b: Tuple): number {
 const sortedTuples = (l: Tuple[]) => l.slice().sort(cmpTuple);
 
 interface Box extends DrawTransition {
+  /** The exits of every transition the box stands for. */
+  exits?: string[];
   id?: number;
   event?: string;
   caps?: Cap[];
@@ -352,7 +358,14 @@ function longOf(graph: Graph, names: KeyNames): Map<number, string[]> {
 export interface Merged {
   /** Each state with the combinations down and those of them whose hold
    * time ran out (`long`). */
-  states: { id: number; held: string[]; long: string[]; number?: number }[];
+  states: {
+    id: number;
+    held: string[];
+    long: string[];
+    number?: number;
+    /** The workflow's circles of the states merged into it. */
+    circles: number[];
+  }[];
   boxes: Box[];
 }
 
@@ -370,6 +383,7 @@ export function mergedGraph(
     held: graph.states[s].held.slice(),
     long: longs.get(s) ?? [],
     number: graph.states[s].number,
+    circles: [] as number[],
   }));
   const allBoxes: Box[] = graph.trans
     .filter((t) => ids.has(t.from))
@@ -418,6 +432,30 @@ export function mergedGraph(
       ...b,
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));
+  // What a page changes: the workflow's circles each drawn state shows,
+  // and the exits each box stands for, its merged states' too.
+  for (const s of allStates) {
+    const kept = allStates.find((k) => k.id === rep.get(block.get(s.id)!))!;
+    const circle = graph.states[order[s.id]].circle;
+    if (circle !== undefined && !kept.circles.includes(circle))
+      kept.circles.push(circle);
+  }
+  const blockOf = (to: number | null) => (to === null ? -1 : block.get(to)!);
+  for (const b of allBoxes) {
+    if (!b.exit) continue;
+    const r = rep.get(block.get(b.from)!)!;
+    const into = boxes.find(
+      (k) =>
+        k.from === r &&
+        k.on === b.on &&
+        k.key === b.key &&
+        k.other === b.other &&
+        k.sig === b.sig &&
+        k.muted === b.muted &&
+        blockOf(k.to) === blockOf(b.to),
+    );
+    if (into && !(into.exits ??= []).includes(b.exit)) into.exits.push(b.exit);
+  }
   const held = new Map(keep.map((s) => [s.id, s.held]));
   nameEvents(names, words, boxes, held);
   return { states: keep, boxes };
@@ -709,6 +747,20 @@ export interface DrawnBox {
   /** The circle it leads to; null for rest. */
   to: number | null;
   muted: boolean;
+  /** Its index, as `data-box` names it in a picture drawn with `ids`. */
+  k: number;
+  /** The workflow's exits it stands for. */
+  exits: string[];
+}
+
+/** A circle as a page that changes the workflow reads it. */
+export interface DrawnCircle {
+  /** Its index, as `data-state` names it in a picture drawn with `ids`. */
+  id: number;
+  /** Its number in the picture. */
+  number: number;
+  /** The workflow's circles it shows. */
+  circles: number[];
 }
 
 export interface Drawn {
@@ -719,6 +771,8 @@ export interface Drawn {
   circles: number[];
   /** Every box, by the circle it leaves, in the picture's numbers. */
   boxes: DrawnBox[];
+  /** Every circle, by its number. */
+  states: DrawnCircle[];
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -730,6 +784,7 @@ function render(
   palette: Palette,
   widths: Widths,
   given: Map<number, number>,
+  ids = false,
 ) {
   const T = (
     x: number,
@@ -888,6 +943,10 @@ function render(
   for (const [nid, n] of nodes) {
     const x = n.x! + ox,
       y = n.y! + oy;
+    if (ids)
+      parts.push(
+        `<g data-${nid.startsWith("s") ? "state" : "box"}="${nid.slice(1)}">`,
+      );
     if (nid.startsWith("s")) {
       const r = n.width! / 2;
       parts.push(
@@ -955,6 +1014,7 @@ function render(
         );
       }
     }
+    if (ids) parts.push("</g>");
   }
   const W = L.width! + 2 * M,
     H = L.height! + TOP + M + (words.footer ? FOOT : 0);
@@ -985,6 +1045,10 @@ export interface DrawInput {
   palette?: Palette;
   /** A box's event in words (the approved drawing's) or as keycaps. */
   keys?: KeyLook;
+  /** Marks each box (`data-box`) and circle (`data-state`) in the SVG,
+   * for a page that changes the workflow; the picture is otherwise the
+   * same. */
+  ids?: boolean;
 }
 
 /** The picture of `graph`. */
@@ -1011,6 +1075,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.palette ?? LIGHT,
     input.widths,
     given,
+    input.ids,
   );
   const numbered = (s: number) => r.num.get(s)!;
   return {
@@ -1028,7 +1093,12 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
         muted: b.muted,
+        k: b.k!,
+        exits: b.exits ?? [],
       }))
       .sort((a, b) => a.from - b.from),
+    states: merged.states
+      .map((s) => ({ id: s.id, number: numbered(s.id), circles: s.circles }))
+      .sort((a, b) => a.number - b.number),
   };
 }

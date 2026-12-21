@@ -51,6 +51,10 @@ pub enum TransferErrorCode {
     Malformed,
     /// The file could not be read or written.
     Io,
+    /// One of the profile's own shortcuts (cancel) lies on a key of the
+    /// workflow changed on the page that it would follow here; the detail
+    /// is the refusal's code (`conflict:workflow:<exit>@<profile>`).
+    WorkflowKey,
     Internal,
 }
 
@@ -613,8 +617,10 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
     // The slow part first, so the settings are read and written in one go.
     let (mut profile, key) = read_import(text, password)?;
     let mut result = None;
+    let mut workflow_refused = None;
     // Nothing is written when no profile came in.
     let _ = settings_access::update(app, |settings| {
+        let before = settings.clone();
         prepare_import_values(text, &mut profile.values, settings);
         profile_import_trust::settle(
             &mut profile.values,
@@ -632,12 +638,21 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
         );
         let landed = imported.profile.is_some();
         result = Some(imported);
-        if landed {
-            Ok(())
-        } else {
-            Err("no profile imported".to_string())
+        if !landed {
+            return Err("no profile imported".to_string());
         }
+        // Its own shortcuts beside the changed workflow it comes to run, as
+        // every change of the layers checks them (`profile_layers::commit`).
+        crate::workflow::stored::bindings_beside_workflows(&before, settings).inspect_err(|code| {
+            workflow_refused = Some(code.clone());
+        })
     });
+    if let Some(code) = workflow_refused {
+        return Err(TransferError::with_detail(
+            TransferErrorCode::WorkflowKey,
+            code,
+        ));
+    }
     let result = result.ok_or_else(|| {
         TransferError::with_detail(TransferErrorCode::Internal, "settings change refused")
     })?;

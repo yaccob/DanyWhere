@@ -1056,6 +1056,41 @@ async getWorkflowView(scope: Scope) : Promise<Result<WorkflowView | null, string
 }
 },
 /**
+ * DanyWhere: what the page "Workflow" can change of the defaults' or a
+ * profile's stored workflow (`danywhere_core::workflow::page::editing`);
+ * `None` for a profile that isn't there.
+ */
+async getWorkflowEditing(scope: Scope) : Promise<WorkflowEditing | null> {
+    return await TAURI_INVOKE("get_workflow_editing", { scope });
+},
+/**
+ * DanyWhere: changes the defaults' or a profile's workflow by `edit`, as
+ * the page "Workflow" hands it over (`danywhere_core::workflow::edit::Edit`
+ * in its JSON form), stored at once; refused with the refusal's code,
+ * nothing stored (`danywhere_core::workflow::page::edit`).
+ */
+async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdited, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("edit_workflow", { scope, edit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: the starting picture of the defaults' or a profile's
+ * workflow (`danywhere_core::workflow::page::start_over`): the defaults'
+ * in a profile, the factory's in the defaults.
+ */
+async startWorkflowOver(scope: Scope) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_workflow_over", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -3989,6 +4024,26 @@ id: string; name: string; filename: string; size_mb: number;
  * share it.
  */
 in_models_folder: boolean }
+/**
+ * One exit of the stored workflow as the page offers it to be changed.
+ */
+export type EditableExit = { id: string; from: number; 
+/**
+ * `press`, `release`, `time` or `command`.
+ */
+on: string; 
+/**
+ * Its key, or for a command its command.
+ */
+keys: string | null; 
+/**
+ * A hold time of its own.
+ */
+ms: number | null; to: number; 
+/**
+ * Its steps as the file has them, for an exit added to do the same.
+ */
+steps: JsonValue }
 /**
  * What the settings page offers for a provider's model.
  */
@@ -7840,6 +7895,23 @@ export type Theme = "system" | "light" | "dark"
  */
 export type ThemeChanged = Theme
 /**
+ * What to tell the person after a change.
+ */
+export type Told = 
+/**
+ * The change is in.
+ */
+{ kind: "changed" } | 
+/**
+ * Nothing changed.
+ */
+{ kind: "unchanged" } | 
+/**
+ * The change is in, and these circles went with the exits only they
+ * reached (undo brings them back).
+ */
+{ kind: "removed_with"; circles: number[]; exits: string[] }
+/**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a
  * particular graphics card can no longer be chosen; a store that held
@@ -7925,7 +7997,13 @@ export type TransferErrorCode = "profile_not_found" |
 /**
  * The file could not be read or written.
  */
-"io" | "internal"
+"io" | 
+/**
+ * One of the profile's own shortcuts (cancel) lies on a key of the
+ * workflow changed on the page that it would follow here; the detail
+ * is the refusal's code (`conflict:workflow:<exit>@<profile>`).
+ */
+"workflow_key" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 /**
  * Why a press of the practised keys doesn't reach DanyWhere.
@@ -8400,6 +8478,38 @@ states: WorkflowState[];
  * their circles' exits are listed.
  */
 transitions: WorkflowTransition[] }
+/**
+ * What a change did, for the window: what to tell, and the change that
+ * undoes it (handed back as it is, `Edit::Replace`).
+ */
+export type WorkflowEdited = { told: Told; undo: JsonValue | null }
+/**
+ * The stored workflow of one layer, as the page changes it.
+ */
+export type WorkflowEditing = { 
+/**
+ * Whether the page can change it: a workflow this build reads.
+ */
+editable: boolean; 
+/**
+ * Whether the stored workflow is the one that runs; else the lists'
+ * runs (a changed one with an error, or one of another system).
+ */
+runs: boolean; 
+/**
+ * Whether it says more than the lists can.
+ */
+changed: boolean; hold_ms: number; 
+/**
+ * In a profile, its own and switched-off entries of the four lists,
+ * which its starting picture takes away for good (the page asks
+ * first where there are any); 0 in the defaults.
+ */
+own_entries: number; 
+/**
+ * Its circles, rest (0) first.
+ */
+circles: number[]; exits: EditableExit[] }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */

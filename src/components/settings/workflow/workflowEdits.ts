@@ -1,0 +1,116 @@
+/**
+ * DanyWhere: a change of a workflow as the page hands it to the core
+ * (`danywhere_core::workflow::edit::Edit` in its JSON form), and what the
+ * page says after it: what was done (`Told`) or why it was refused (the
+ * refusal's code, `Refused`).
+ */
+import type { Told } from "@/bindings";
+import type { T } from "@/lib/workflowDiagram/fromView";
+import type { LayerName } from "@/lib/shortcutRefusal";
+import { storeLayerName } from "../end-keys/keyRefLabel";
+
+/** A circle an exit leaves or reaches: one the workflow has, or a new one
+ * (the same `new` number is the same circle within one change). */
+export type WorkflowTarget = { circle: number } | { new: number };
+
+/** One change, as `Edit` reads it. */
+export type WorkflowEdit =
+  | { op: "set_event"; exit: string; on: string; keys: string | null }
+  | { op: "rename_key"; from: string; to: string }
+  | { op: "set_target"; exit: string; to: WorkflowTarget }
+  | {
+      op: "add_exit";
+      from: WorkflowTarget;
+      on: string;
+      keys: string | null;
+      to: WorkflowTarget;
+      steps: unknown;
+      like: string | null;
+    }
+  | { op: "remove_exit"; exit: string }
+  | { op: "set_hold_ms"; ms: number }
+  | { op: "set_exit_ms"; exit: string; ms: number | null }
+  | { op: "several"; edits: WorkflowEdit[] };
+
+/** A command from outside as it is typed (`model.rs`, `TOGGLE`,
+ * `TOGGLE_POST_PROCESS`; `src-tauri/src/cli.rs`). */
+export const commandAsTyped = (command: string): string =>
+  command === "toggle"
+    ? "--toggle-transcription"
+    : `--${command.split("_").join("-")}`;
+
+/** The checks' problems a refusal names its own sentence for. */
+const BREAKS = new Set([
+  "key-twice",
+  "release-without-press",
+  "time-where-none-runs",
+  "no-way-to-rest",
+  "recording-left-running",
+  "step-needs",
+  "phase-conflict",
+  "missing-key",
+  "unreadable-key",
+]);
+
+/** A refusal's kind in the locale files' form: `key-not-taken` →
+ * `keyNotTaken`. */
+const camel = (kind: string) =>
+  kind.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+
+/** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
+ * `settings.workflow.refused`: by its kind, the code's part before `:`;
+ * a profile a code names after `@` by `layerName`. */
+export const refusalSentence = (
+  code: string,
+  t: T,
+  layerName: LayerName = storeLayerName(t),
+): string => {
+  const kind = code.split(":")[0];
+  const rest = code.split(":").slice(1).join(":");
+  const r = (name: string, values?: Record<string, string>) =>
+    t(`settings.workflow.refused.${name}`, values);
+  const other = () => r("other", { code });
+  switch (kind) {
+    case "hold-time-out-of-range":
+      return r("holdTime", { min: "50", max: "3000" });
+    case "breaks": {
+      const problem = rest.split(",").find((p) => BREAKS.has(p));
+      return problem ? r(`breaks.${camel(problem)}`) : other();
+    }
+    case "key-of-shortcut": {
+      // `key-of-shortcut:<binding id>:<exit>[@<profile id>]`: named as the
+      // shortcuts' page names it, with the profile that follows the
+      // workflow where it is that profile's own.
+      const [where, profileId] = rest.split("@");
+      const binding = where.split(":")[0];
+      const name = t(`settings.general.shortcut.bindings.${binding}.name`, {
+        defaultValue: binding,
+      });
+      const profile = profileId ? layerName(profileId) : null;
+      return profile
+        ? r("keyOfProfileShortcut", { name, profile })
+        : r("keyOfShortcut", { name });
+    }
+    case "exit-not-found":
+    case "circle-not-found":
+    case "key-not-found":
+    case "layer-not-found":
+      return r("gone");
+    default:
+      return t(`settings.workflow.refused.${camel(kind)}`, {
+        defaultValue: other(),
+      });
+  }
+};
+
+/** What the page says after a change that went in. */
+export const toldSentence = (told: Told, t: T): string => {
+  switch (told.kind) {
+    case "changed":
+      return t("settings.workflow.edit.told.changed");
+    case "unchanged":
+      return t("settings.workflow.edit.told.unchanged");
+    case "removed_with":
+      return t("settings.workflow.edit.told.removedWith");
+  }
+};

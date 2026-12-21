@@ -46,6 +46,7 @@ const codes = [
   "unsupported_format",
   "malformed",
   "io",
+  "workflow_key",
   "internal",
 ] as const;
 const keys = codes.map(transferErrorKey);
