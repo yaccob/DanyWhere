@@ -69,9 +69,10 @@ impl StepAside for ShortcutsAside {
     /// handy-keys on Linux does, `Reach::modifiers_heard`).
     fn take_off_modifiers(
         &mut self,
-        aside: &danywhere_core::own_keys::ModifiersAside,
+        own: Option<&OwnKeys>,
+        modifiers: danywhere_core::key_combo::Modifiers,
     ) -> Result<bool, String> {
-        crate::shortcut::profile_sync::take_off_modifiers(&self.app, aside)
+        crate::shortcut::profile_sync::take_off_modifiers(&self.app, own, modifiers)
     }
 
     fn put_back(&mut self) {

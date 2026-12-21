@@ -97,10 +97,13 @@
 //! otherwise also keep the modifier from the application (dotool's Ctrl+V
 //! would arrive as "v"). Not one the person holds, nor any where the
 //! keyboard can't be read ([`ModifiersAside::takes_off`]): handy-keys
-//! would never report its release once it came back. A press of the
-//! person's that comes between the keyboard's reading and the taking off
-//! gets its release from the ledger once the keyboard lets go
-//! ([`OwnKeys::stepped_aside`]). And while the way that hears them sends them
+//! would never report its release once it came back. The keyboard is read
+//! and the shortcuts taken off on the shortcuts' own thread, whenever that
+//! comes to it ([`modifiers_step_aside`]), and a press of the person's that
+//! comes between the keyboard's reading and the taking off gets its release
+//! from the ledger once the keyboard lets go ([`OwnKeys::stepped_aside`]),
+//! also where the taking off came after the caller stopped waiting for it,
+//! or broke off after some of the shortcuts. And while the way that hears them sends them
 //! ([`OwnKeys::key_modifiers_going`], [`OwnKeys::modifiers_going`]: never
 //! wtype, xdotool or Enigo, which handy-keys doesn't hear, even where
 //! dotool is further down the list), until [`RETURN_WITHIN`] after it, a
@@ -138,8 +141,8 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside, Pace, ShortcutsOnKey,
-    StayPut, StepAside, Unsent, Why, MODIFIER_POLL,
+    modifiers_step_aside, with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside, Pace,
+    ShortcutsOnKey, StayPut, StepAside, TakenOff, Unsent, Why, MODIFIER_POLL,
 };
 pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};

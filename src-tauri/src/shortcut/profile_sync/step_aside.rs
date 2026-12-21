@@ -3,9 +3,13 @@
 //! shortcuts' thread for the moment of the key, or of DanyWhere's
 //! modifiers alone where the shortcuts hear them, and put back after it.
 
+use std::sync::Mutex;
+use std::time::Duration;
+
 use tauri::AppHandle;
 
-use super::{app_work, asked, lock, pass, FOLLOWING, WAIT_LIMIT};
+use super::{app_work, asked, lock, pass, Following, ShortcutWork, FOLLOWING, WAIT_LIMIT};
+use crate::shortcut::backend::ShortcutBackend;
 
 /// DanyWhere: takes off the shortcuts registered now that would hear `key`,
 /// for the moment of a key of DanyWhere's (`shortcut::step_aside`); waits
@@ -22,20 +26,60 @@ pub fn take_off(
 }
 
 /// DanyWhere: takes off the shortcuts registered now on modifiers alone that
-/// DanyWhere's modifiers set off by themselves and the person doesn't hold
-/// (`own_keys::ModifiersAside::takes_off`), for the moment those go out by
-/// a way the shortcuts hear (dotool or ydotool under handy-keys on Linux);
-/// as [`take_off`] otherwise.
+/// DanyWhere's `modifiers` set off by themselves and the person doesn't
+/// hold (`own_keys::ModifiersAside::takes_off`), for the moment those go
+/// out by a way the shortcuts hear (dotool or ydotool under handy-keys on
+/// Linux); waits for the shortcuts' thread at most [`WAIT_LIMIT`], and
+/// fails after it, while the taking off runs there all the same
+/// ([`take_off_modifiers_on`]).
 pub fn take_off_modifiers(
     app: &AppHandle,
-    aside: &danywhere_core::own_keys::ModifiersAside,
+    own: Option<&danywhere_core::own_keys::OwnKeys>,
+    modifiers: danywhere_core::key_combo::Modifiers,
 ) -> Result<bool, String> {
-    let aside = aside.clone();
-    take_off_those(
-        app,
-        "take shortcuts off for modifiers of DanyWhere's",
-        move |combination| aside.takes_off(combination),
+    let backend_app = app.clone();
+    take_off_modifiers_on(
+        &app_work(app),
+        &FOLLOWING,
+        WAIT_LIMIT,
+        move || crate::shortcut::backend::active(&backend_app),
+        own.cloned(),
+        modifiers,
     )
+}
+
+/// [`take_off_modifiers`] on the thread `work`, with the table `following`
+/// and the backend `backend` gives there, waiting at most `limit`. The
+/// person's keyboard is read there right before the taking off, and the
+/// ledger `own` hears there of each shortcut that went, whenever the job
+/// runs and also where the backend refused one after others went
+/// (`own_keys::modifiers_step_aside`): a hold the person pressed meanwhile
+/// gets its release, which handy-keys never reports once the shortcut is
+/// registered again. The table is locked only while the backend takes the
+/// shortcuts off, not while the keyboard is read or the ledger told.
+pub(crate) fn take_off_modifiers_on(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    limit: Duration,
+    backend: impl FnOnce() -> Box<dyn ShortcutBackend> + Send + 'static,
+    own: Option<danywhere_core::own_keys::OwnKeys>,
+    modifiers: danywhere_core::key_combo::Modifiers,
+) -> Result<bool, String> {
+    asked(
+        work,
+        following,
+        "take shortcuts off for modifiers of DanyWhere's",
+        limit,
+        move |following| {
+            let backend = backend();
+            danywhere_core::own_keys::modifiers_step_aside(own.as_ref(), modifiers, |aside| {
+                lock(following).take_off_noting(backend.as_ref(), |binding| {
+                    aside.takes_off(&binding.current_binding)
+                })
+            })
+        },
+    )
+    .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
 }
 
 /// Takes off the shortcuts registered now whose combination `hears` says,
@@ -45,10 +89,29 @@ fn take_off_those(
     what: &'static str,
     hears: impl Fn(&str) -> bool + Send + 'static,
 ) -> Result<bool, String> {
-    let work = app_work(app);
-    let app = app.clone();
-    asked(&work, &FOLLOWING, what, WAIT_LIMIT, move |following| {
-        let backend = crate::shortcut::backend::active(&app);
+    let backend_app = app.clone();
+    take_off_those_on(
+        &app_work(app),
+        &FOLLOWING,
+        what,
+        WAIT_LIMIT,
+        move || crate::shortcut::backend::active(&backend_app),
+        hears,
+    )
+}
+
+/// [`take_off_those`] on the thread `work`, with the table `following` and
+/// the backend `backend` gives there, waiting at most `limit`.
+pub(crate) fn take_off_those_on(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    what: &'static str,
+    limit: Duration,
+    backend: impl FnOnce() -> Box<dyn ShortcutBackend> + Send + 'static,
+    hears: impl Fn(&str) -> bool + Send + 'static,
+) -> Result<bool, String> {
+    asked(work, following, what, limit, move |following| {
+        let backend = backend();
         lock(following).take_off(backend.as_ref(), |binding| hears(&binding.current_binding))
     })
     .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
@@ -77,17 +140,23 @@ pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
 pub fn put_back(app: &AppHandle, after: impl FnOnce() + Send + 'static) {
     let work = app_work(app);
     let app = app.clone();
-    asked(
-        &work,
-        &FOLLOWING,
-        "put shortcuts back",
-        WAIT_LIMIT,
-        move |following| {
-            lock(following).put_back();
-            once_more_if_failed(|| pass(&app, following));
-            after();
-        },
-    );
+    put_back_on(&work, &FOLLOWING, WAIT_LIMIT, move |following| {
+        lock(following).put_back();
+        once_more_if_failed(|| pass(&app, following));
+        after();
+    });
+}
+
+/// [`put_back`] on the thread `work`, with the table `following`: `back`
+/// lets go of what was taken off and registers what is wanted now. Waits
+/// at most `limit`.
+pub(crate) fn put_back_on(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    limit: Duration,
+    back: impl FnOnce(&'static Mutex<Following>) + Send + 'static,
+) {
+    asked(work, following, "put shortcuts back", limit, back);
 }
 
 /// DanyWhere: runs `sync` once more at once when it left a shortcut
@@ -107,3 +176,6 @@ pub(super) fn once_more_if_failed(
     }
     still
 }
+
+#[cfg(test)]
+mod tests;

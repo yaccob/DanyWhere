@@ -119,9 +119,10 @@ mod tests {
         }
         fn take_off_modifiers(
             &mut self,
-            aside: &danywhere_core::own_keys::ModifiersAside,
+            _own: Option<&danywhere_core::own_keys::OwnKeys>,
+            modifiers: danywhere_core::key_combo::Modifiers,
         ) -> Result<bool, String> {
-            self.0.push(format!("take off {:?}", aside.modifiers));
+            self.0.push(format!("take off {modifiers:?}"));
             Ok(true)
         }
         fn put_back(&mut self) {

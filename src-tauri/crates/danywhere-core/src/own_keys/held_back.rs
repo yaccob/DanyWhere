@@ -124,7 +124,8 @@ impl OwnKeys {
     /// the person's keyboard no longer holds the combination (where it
     /// can't be read, once our modifiers are out). The person's keyboard
     /// was read before, but a press may come between that read and the
-    /// shortcut's taking off.
+    /// shortcut's taking off. Told by the taking off itself, of the
+    /// shortcuts that really went ([`super::modifiers_step_aside`]).
     pub fn stepped_aside(&self, taken_off: impl Fn(&str) -> bool) {
         let watch = {
             let mut ledger = self.ledger();

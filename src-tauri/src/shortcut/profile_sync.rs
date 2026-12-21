@@ -548,28 +548,43 @@ impl Following {
         backend: &dyn ShortcutBackend,
         hears: impl Fn(&ShortcutBinding) -> bool,
     ) -> Result<bool, String> {
+        let taken = self.take_off_noting(backend, hears);
+        match taken.refused {
+            Some(refused) => Err(refused),
+            None => Ok(!taken.combinations.is_empty()),
+        }
+    }
+
+    /// DanyWhere: [`Following::take_off`], saying the combinations of those
+    /// it took off, those before a refusal too, and the refusal.
+    pub fn take_off_noting(
+        &mut self,
+        backend: &dyn ShortcutBackend,
+        hears: impl Fn(&ShortcutBinding) -> bool,
+    ) -> danywhere_core::own_keys::TakenOff {
         let off: Vec<ShortcutBinding> = self
             .registered
             .values()
             .filter(|binding| hears(binding))
             .cloned()
             .collect();
+        let mut taken = danywhere_core::own_keys::TakenOff::default();
         let mut last = None;
-        let taken = off.into_iter().try_for_each(|binding| {
-            backend
-                .unregister(&binding)
-                .map_err(|err| format!("{}: {err}", binding.id))?;
+        for binding in off {
+            if let Err(err) = backend.unregister(&binding) {
+                taken.refused = Some(format!("{}: {err}", binding.id));
+                break;
+            }
             self.registered.remove(&binding.id);
             self.aside.push(binding.id.clone());
+            taken.combinations.push(binding.current_binding.clone());
             last = Some(binding);
-            Ok(())
-        });
+        }
         // Those taken off are off before the key goes, once for them all.
-        let any = last.is_some();
         if let Some(last) = last {
             backend.let_go(&last);
         }
-        taken.map(|()| any)
+        taken
     }
 
     /// DanyWhere: whether a shortcut registered now `hears` a key of
