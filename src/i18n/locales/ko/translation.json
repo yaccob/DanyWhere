@@ -98,7 +98,8 @@
       "history": "히스토리",
       "speechModels": "음성 모델과 단어 목록",
       "wordLists": "단어 목록",
-      "prompts": "프롬프트"
+      "prompts": "프롬프트",
+      "workflow": "워크플로"
     },
     "unavailable": "이 DanyWhere 빌드에는 설명서가 포함되어 있지 않습니다."
   },

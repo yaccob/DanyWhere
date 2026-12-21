@@ -1256,5 +1256,7 @@ fn text_part(part: &Part<'_>) -> crate::context_collection::TextPart {
     }
 }
 
+pub mod self_talk;
+
 #[cfg(test)]
 mod tests;

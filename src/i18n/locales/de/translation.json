@@ -98,7 +98,8 @@
       "history": "Verlauf",
       "speechModels": "Sprachmodelle und Wortlisten",
       "wordLists": "Wortlisten",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "Dieser Build von DanyWhere enthält kein Handbuch."
   },

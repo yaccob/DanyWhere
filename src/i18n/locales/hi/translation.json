@@ -98,7 +98,8 @@
       "history": "इतिहास",
       "speechModels": "वाक् मॉडल और शब्द सूचियाँ",
       "wordLists": "शब्द सूचियाँ",
-      "prompts": "प्रॉम्प्ट"
+      "prompts": "प्रॉम्प्ट",
+      "workflow": "वर्कफ़्लो"
     },
     "unavailable": "DanyWhere के इस बिल्ड में मैनुअल शामिल नहीं है।"
   },

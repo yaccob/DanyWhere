@@ -14,6 +14,7 @@ mod memory;
 mod noted;
 mod parts;
 mod reach;
+mod self_talk;
 mod terms;
 mod unanswered;
 mod unchanged;

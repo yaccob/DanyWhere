@@ -98,7 +98,8 @@
       "history": "Geschiedenis",
       "speechModels": "Spraakmodellen en woordenlijsten",
       "wordLists": "Woordenlijsten",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },

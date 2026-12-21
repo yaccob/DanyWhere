@@ -98,7 +98,8 @@
       "history": "Geçmiş",
       "speechModels": "Konuşma Modelleri ve Kelime Listeleri",
       "wordLists": "Kelime Listeleri",
-      "prompts": "Promptlar"
+      "prompts": "Promptlar",
+      "workflow": "İş Akışı"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },

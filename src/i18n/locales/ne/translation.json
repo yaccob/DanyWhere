@@ -98,7 +98,8 @@
       "history": "हिस्ट्री",
       "speechModels": "वाक् मोडेलहरू र शब्द सूचीहरू",
       "wordLists": "शब्द सूचीहरू",
-      "prompts": "प्रम्प्टहरू"
+      "prompts": "प्रम्प्टहरू",
+      "workflow": "वर्कफ्लो"
     },
     "unavailable": "DanyWhere को यो बिल्डमा पुस्तिका समावेश छैन।"
   },

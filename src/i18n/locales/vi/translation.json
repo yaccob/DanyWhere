@@ -98,7 +98,8 @@
       "history": "Lịch sử",
       "speechModels": "Mô hình giọng nói và danh sách từ",
       "wordLists": "Danh sách từ",
-      "prompts": "Câu lệnh"
+      "prompts": "Câu lệnh",
+      "workflow": "Quy trình"
     },
     "unavailable": "Bản dựng DanyWhere này không có hướng dẫn sử dụng."
   },

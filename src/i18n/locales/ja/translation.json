@@ -98,7 +98,8 @@
       "history": "履歴",
       "speechModels": "音声モデルと単語リスト",
       "wordLists": "単語リスト",
-      "prompts": "プロンプト"
+      "prompts": "プロンプト",
+      "workflow": "ワークフロー"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },

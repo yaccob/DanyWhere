@@ -308,6 +308,18 @@ check("History, Models, Word Lists and Prompts each have their page", () => {
   );
   assert.equal(MANUAL_PAGES.prompts, "how-it-works/prompts/");
 });
+check("Workflow has its page, in every language", () => {
+  const pages: Record<string, string> = MANUAL_PAGES;
+  assert.equal(pages.workflow, "how-it-works/workflow/");
+  for (const language of ["", "de/", "es/", "fr/"]) {
+    const file = new URL(`${language}how-it-works/workflow.mdx`, DOCS);
+    assert.ok(existsSync(file), fileURLToPath(file));
+  }
+  assert.equal(
+    manualUrl("de", pages.workflow),
+    "/manual/de/how-it-works/workflow/",
+  );
+});
 check("Word Lists open their part of the chapter, in every language", () => {
   assert.equal(
     manualUrl("de", MANUAL_PAGES.wordLists),

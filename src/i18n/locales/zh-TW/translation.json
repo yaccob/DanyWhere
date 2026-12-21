@@ -98,7 +98,8 @@
       "history": "歷史紀錄",
       "speechModels": "語音模型與詞彙清單",
       "wordLists": "詞彙清單",
-      "prompts": "提示詞"
+      "prompts": "提示詞",
+      "workflow": "工作流程"
     },
     "unavailable": "此 DanyWhere 版本不含使用手冊。"
   },

@@ -98,7 +98,8 @@
       "history": "Історія",
       "speechModels": "Мовленнєві моделі та списки слів",
       "wordLists": "Списки слів",
-      "prompts": "Промпти"
+      "prompts": "Промпти",
+      "workflow": "Робочий процес"
     },
     "unavailable": "У цій збірці DanyWhere немає посібника."
   },

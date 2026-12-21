@@ -508,6 +508,22 @@ async fn asked<M: Model>(
         );
     }
     let answer_limit = answer_limit(provider_id, transcription, spoken_instruction, context);
+    let chosen = terms_for(request, spoken_instruction, model).await;
+    let answered =
+        asked_in_a_form(request, spoken_instruction, model, answer_limit, &chosen).await?;
+    without_self_talk(model, request, spoken_instruction, &chosen.terms, answered)
+}
+
+/// [`asked`] in the form the request's prompt calls for, with the known
+/// terms `chosen` for it.
+async fn asked_in_a_form<M: Model>(
+    request: &Request<'_>,
+    spoken_instruction: Option<&str>,
+    model: &M,
+    answer_limit: Option<u64>,
+    chosen: &ChosenTerms,
+) -> Result<Answered, FailureReason> {
+    let context = request.context;
     // DanyWhere: a prompt with `${output}` brings its own form along and
     // goes as before; every other request has the fixed form
     // (`llm_request`). A spoken instruction alone has nothing to put in
@@ -517,7 +533,8 @@ async fn asked<M: Model>(
     if prompt_frame::uses_output_placeholder(request.instructions) {
         if !reply_check::stands_alone(request.text, spoken_instruction, context) {
             info!("Post-processing without the fixed form: the prompt has ${{output}}");
-            return asked_in_its_own_form(request, spoken_instruction, model, answer_limit).await;
+            return asked_in_its_own_form(request, spoken_instruction, model, answer_limit, chosen)
+                .await;
         }
         info!("Post-processing an instruction alone in the fixed form, the prompt without ${{output}}");
         let instructions = build_system_prompt(request.instructions);
@@ -531,10 +548,45 @@ async fn asked<M: Model>(
             prompts: &prompts,
             ..*request
         };
-        return asked_in_the_form(&request, spoken_instruction, model, answer_limit).await;
+        return asked_in_the_form(&request, spoken_instruction, model, answer_limit, chosen).await;
     }
     info!("Post-processing in the fixed form");
-    asked_in_the_form(request, spoken_instruction, model, answer_limit).await
+    asked_in_the_form(request, spoken_instruction, model, answer_limit, chosen).await
+}
+
+/// `answered`, unless its text holds the model's talk to itself
+/// (`llm_request::self_talk`), judged by what `request` gave the model to
+/// work on and the known `terms` it carried: the one check of it, for a
+/// list, a text without a schema and a prompt with `${output}`, on every
+/// way a request takes. Such an answer is no text, and is kept for
+/// History as one whose list didn't fit.
+fn without_self_talk<M: Model>(
+    model: &M,
+    request: &Request<'_>,
+    spoken_instruction: Option<&str>,
+    terms: &[String],
+    answered: Answered,
+) -> Result<Answered, FailureReason> {
+    let parts = parts_of(request);
+    let last_text = last_text_of(request);
+    let material = parts
+        .iter()
+        .chain(last_text.iter())
+        .map(|part| part.text)
+        .chain([request.text])
+        .chain(
+            request
+                .context
+                .and_then(|block| block.kept_selection.as_ref())
+                .and_then(|kept| kept.reworked()),
+        )
+        .chain(spoken_instruction);
+    if llm_request::self_talk::corrects_itself(&answered.text, material, terms) {
+        model.answer_unusable(&answered.text);
+        warn!("Post-processing answered with the model's talk to itself in the text; keeping the text as it was");
+        return Err(FailureReason::ImplausibleReply);
+    }
+    Ok(answered)
 }
 
 /// The parts of the text `request` carries: what was spoken and each text
@@ -684,20 +736,21 @@ async fn asked_in_the_form<M: Model>(
     spoken_instruction: Option<&str>,
     model: &M,
     answer_limit: Option<u64>,
+    chosen: &ChosenTerms,
 ) -> Result<Answered, FailureReason> {
     let context = request.context;
     let provider_id = model.provider_id();
     let ChosenTerms {
         terms,
         names_from_context,
-    } = terms_for(request, spoken_instruction, model).await;
+    } = chosen;
     let in_parts = parts_of(request);
     let last_text = last_text_of(request);
     let pieces = pieces_of(request);
     let contents = llm_request::Contents {
         id: request.id,
         prompts: request.prompts,
-        terms: &terms,
+        terms,
         replaced: context.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: context.map_or(&[], |block| block.earlier.as_slice()),
         parts: &in_parts,
@@ -729,7 +782,7 @@ async fn asked_in_the_form<M: Model>(
             llm_request::Answering::Text
         };
         let (system_prompt, user_content) =
-            llm_request::build_naming(&contents, answering, names_from_context);
+            llm_request::build_naming(&contents, answering, *names_from_context);
         let schema =
             llm_request::answer_schema(parts.len(), commanded, llm_request::counts_at(provider_id));
         let sent = sent_request(Some(&system_prompt), &user_content, context);
@@ -807,7 +860,7 @@ async fn asked_in_the_form<M: Model>(
     }
 
     let (system, message) =
-        llm_request::build_naming(&contents, llm_request::Answering::Text, names_from_context);
+        llm_request::build_naming(&contents, llm_request::Answering::Text, *names_from_context);
     let prompt = prompt_for_history(&system);
     let processed_prompt = format!("{system}\n\n{message}");
     debug!("Processed prompt length: {} chars", processed_prompt.len());
@@ -937,6 +990,7 @@ async fn asked_in_its_own_form<M: Model>(
     spoken_instruction: Option<&str>,
     model: &M,
     answer_limit: Option<u64>,
+    chosen: &ChosenTerms,
 ) -> Result<Answered, FailureReason> {
     // DanyWhere: the text pieces worked on last, for a spoken instruction
     // alone, go with the sentences of the fixed form's section `last_text`
@@ -955,12 +1009,12 @@ async fn asked_in_its_own_form<M: Model>(
     let ChosenTerms {
         terms,
         names_from_context,
-    } = terms_for(request, spoken_instruction, model).await;
-    let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
+    } = chosen;
+    let prompt = prompt_frame::append_known_terms(request.instructions, terms);
     // The earlier dictations' sentence on names gives way to the known
     // terms where they hold a name of the collected context.
     let blocks = context.map(|block| {
-        if names_from_context {
+        if *names_from_context {
             (
                 dictation_context::known_terms_first(&block.system),
                 dictation_context::known_terms_first(&block.legacy),
