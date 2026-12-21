@@ -2308,6 +2308,7 @@
         "nothing": "依這些選擇，沒有可刪除的內容。",
         "failed": "沒成功，請再試一次。",
         "honest": "所有內容都會從 DanyWhere 中刪除。這台電腦的備份中可能仍有保存。",
+        "setAside": "同時刪除：無法讀取的較舊歷史檔案（{{files}}）。",
         "done": "已刪除 {{entries}}。",
         "doneRecordings": "已刪除 {{entries}} 的錄音。",
         "undo": "復原",

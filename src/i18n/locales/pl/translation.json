@@ -2308,6 +2308,7 @@
         "nothing": "Przy tych ustawieniach nie ma nic do usunięcia.",
         "failed": "Nie udało się. Spróbuj ponownie.",
         "honest": "Wszystko zostaje usunięte z DanyWhere. Kopie zapasowe tego komputera mogą nadal to zawierać.",
+        "setAside": "Usunięte zostaną też: starsze pliki historii, których nie dało się odczytać ({{files}}).",
         "done": "Usunięto: {{entries}}.",
         "doneRecordings": "Usunięto nagrania: {{entries}}.",
         "undo": "Cofnij",

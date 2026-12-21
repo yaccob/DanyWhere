@@ -2308,6 +2308,7 @@
         "nothing": "Ezekkel a beállításokkal nincs mit törölni.",
         "failed": "Nem sikerült. Próbáld újra.",
         "honest": "Minden törlődik a DanyWhere-ből. A számítógép biztonsági mentései még tartalmazhatják.",
+        "setAside": "Törlődnek továbbá: régebbi, nem olvasható előzményfájlok ({{files}}).",
         "done": "Törölve: {{entries}}.",
         "doneRecordings": "Törölt felvételek: {{entries}}.",
         "undo": "Visszavonás",

@@ -260,6 +260,17 @@ export const ClearHistoryDialog: React.FC<ClearHistoryDialogProps> = ({
         {extent === "all" && !recordingsOnly && (
           <p className="text-ink-2">{t("settings.history.clear.honest")}</p>
         )}
+        {extent === "all" &&
+          !recordingsOnly &&
+          includeSaved &&
+          counted &&
+          counted.count.set_aside > 0 && (
+            <p className="text-ink-2">
+              {t("settings.history.clear.setAside", {
+                files: counted.count.set_aside,
+              })}
+            </p>
+          )}
       </div>
     </Dialog>
   );

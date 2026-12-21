@@ -66,12 +66,14 @@ describe("the request a question makes", () => {
 
 describe("how many go", () => {
   test("the entries with ★ stay unless asked for", () => {
-    const count = { entries: 10, saved: 3, newest: 10 };
+    const count = { entries: 10, saved: 3, newest: 10, set_aside: 0 };
     expect(goingOf(count, false)).toBe(7);
     expect(goingOf(count, true)).toBe(10);
   });
   test("never below zero", () => {
-    expect(goingOf({ entries: 2, saved: 5, newest: 2 }, false)).toBe(0);
+    expect(
+      goingOf({ entries: 2, saved: 5, newest: 2, set_aside: 0 }, false),
+    ).toBe(0);
   });
 });
 

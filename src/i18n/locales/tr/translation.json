@@ -2308,6 +2308,7 @@
         "nothing": "Bu seçimlerle silinecek bir şey yok.",
         "failed": "Olmadı. Lütfen tekrar dene.",
         "honest": "Her şey DanyWhere'den silinir. Bu bilgisayarın yedekleri hâlâ içerebilir.",
+        "setAside": "Ayrıca silinir: okunamayan eski geçmiş dosyaları ({{files}}).",
         "done": "Silindi: {{entries}}.",
         "doneRecordings": "Ses kayıtları silindi: {{entries}}.",
         "undo": "Geri al",

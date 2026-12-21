@@ -109,7 +109,7 @@ afterEach(() => {
 
 describe("the question", () => {
   test("opens with the focus on Cancel, and Enter alone deletes nothing", async () => {
-    counts({ entries: 5, saved: 0, newest: 3 });
+    counts({ entries: 5, saved: 0, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     const cancel = within(dialog()).getByRole("button", { name: "Cancel" });
@@ -120,7 +120,7 @@ describe("the question", () => {
   });
 
   test("Cancel and Escape leave everything as it was", async () => {
-    counts({ entries: 5, saved: 0, newest: 3 });
+    counts({ entries: 5, saved: 0, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     await press(within(dialog()).getByRole("button", { name: "Cancel" }));
@@ -133,7 +133,7 @@ describe("the question", () => {
   });
 
   test("all entries: the number in the button is the number the notice names", async () => {
-    counts({ entries: 1234, saved: 0, newest: 3 });
+    counts({ entries: 1234, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 8, count: 1234 }));
     await show();
     await openQuestion();
@@ -155,7 +155,7 @@ describe("the question", () => {
   });
 
   test("older than: one day to one year, the cut follows the choice", async () => {
-    counts({ entries: 40, saved: 0, newest: 3 });
+    counts({ entries: 40, saved: 0, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     const age = within(dialog()).getByRole("combobox", { name: "Age" });
@@ -171,7 +171,7 @@ describe("the question", () => {
   });
 
   test("entries with ★ stay, and a box takes them along with its own number", async () => {
-    counts({ entries: 10, saved: 3, newest: 3 });
+    counts({ entries: 10, saved: 3, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 1, count: 10 }));
     await show();
     await openQuestion();
@@ -190,7 +190,7 @@ describe("the question", () => {
   });
 
   test("without a ★ entry there is no box for them", async () => {
-    counts({ entries: 4, saved: 0, newest: 3 });
+    counts({ entries: 4, saved: 0, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     expectSame(
@@ -200,7 +200,7 @@ describe("the question", () => {
   });
 
   test("only the recordings: asked, worded and noticed as such", async () => {
-    counts({ entries: 6, saved: 0, newest: 3 });
+    counts({ entries: 6, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 2, count: 6 }));
     await show();
     await openQuestion();
@@ -222,26 +222,26 @@ describe("the question", () => {
   });
 
   test("one entry is singular, none can't be deleted, 20,000 are grouped", async () => {
-    counts({ entries: 1, saved: 0, newest: 3 });
+    counts({ entries: 1, saved: 0, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     await choose("All entries");
     expect(deleteButton().textContent).toBe("Delete 1 entry");
-    counts({ entries: 0, saved: 0, newest: null });
+    counts({ entries: 0, saved: 0, newest: null, set_aside: 0 });
     await choose("Older than");
     await choose("All entries");
     expect(deleteButton().hasAttribute("disabled")).toBe(true);
     expect(visibleText(dialog())).toContain(
       "Nothing to delete with these choices.",
     );
-    counts({ entries: 20000, saved: 0, newest: 3 });
+    counts({ entries: 20000, saved: 0, newest: 3, set_aside: 0 });
     await choose("Older than");
     await choose("All entries");
     expect(deleteButton().textContent).toBe("Delete 20,000 entries");
   });
 
   test("a dictation that comes in while it is open is held out by the newest id counted", async () => {
-    counts({ entries: 3, saved: 0, newest: 3 });
+    counts({ entries: 3, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 4, count: 3 }));
     await show();
     await openQuestion();
@@ -260,7 +260,7 @@ describe("the question", () => {
     mockCommand("searchHistoryEntries", async () =>
       ok({ entries: [entry(3), entry(1)], has_more: false }),
     );
-    counts({ entries: 2, saved: 0, newest: 3 });
+    counts({ entries: 2, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 5, count: 2 }));
     await show();
     await openQuestion();
@@ -295,7 +295,7 @@ describe("the question", () => {
   });
 
   test("a clearing that fails says so and deletes nothing more", async () => {
-    counts({ entries: 5, saved: 0, newest: 3 });
+    counts({ entries: 5, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => err("boom"));
     await show();
     await openQuestion();
@@ -308,7 +308,7 @@ describe("the question", () => {
   });
 
   test("shows no key, placeholder or id", async () => {
-    counts({ entries: 10, saved: 3, newest: 3 });
+    counts({ entries: 10, saved: 3, newest: 3, set_aside: 0 });
     await show();
     await openQuestion();
     expect(rawTextIn()).toEqual([]);
@@ -317,7 +317,7 @@ describe("the question", () => {
 
 describe("the notice with Undo", () => {
   const noticeAfterClearing = async () => {
-    counts({ entries: 9, saved: 0, newest: 3 });
+    counts({ entries: 9, saved: 0, newest: 3, set_aside: 0 });
     mockCommand("clearHistory", async () => ok({ batch: 12, count: 9 }));
     await show();
     await openQuestion();
@@ -407,7 +407,7 @@ describe("the line how long entries stay", () => {
 
   test("a shorter time asks with the number that goes now; Cancel changes nothing", async () => {
     mockCommand("countHistoryBeyond", async () =>
-      ok({ entries: 450, saved: 38, newest: 3 }),
+      ok({ entries: 450, saved: 38, newest: 3, set_aside: 0 }),
     );
     mockCommand("changeHistoryKeepForSetting", async () => ok(412));
     await show("days_90");
@@ -425,7 +425,7 @@ describe("the line how long entries stay", () => {
 
   test("confirming stores the shorter time", async () => {
     mockCommand("countHistoryBeyond", async () =>
-      ok({ entries: 412, saved: 0, newest: 3 }),
+      ok({ entries: 412, saved: 0, newest: 3, set_aside: 0 }),
     );
     mockCommand("changeHistoryKeepForSetting", async () => ok(412));
     await show("days_90");
@@ -452,7 +452,7 @@ describe("the line how long entries stay", () => {
 
   test("a shorter time that deletes nothing is stored without a question", async () => {
     mockCommand("countHistoryBeyond", async () =>
-      ok({ entries: 0, saved: 0, newest: null }),
+      ok({ entries: 0, saved: 0, newest: null, set_aside: 0 }),
     );
     mockCommand("changeHistoryKeepForSetting", async () => ok(0));
     await show("days_90");
@@ -488,7 +488,7 @@ describe("other languages", () => {
   for (const language of ["de", "ar", "ja", "ru"]) {
     test(`${language}: the question and the notice show only real texts`, async () => {
       await switchTestLanguage(language);
-      counts({ entries: 1, saved: 1, newest: 3 });
+      counts({ entries: 1, saved: 1, newest: 3, set_aside: 0 });
       mockCommand("clearHistory", async () => ok({ batch: 1, count: 1 }));
       await show("days_30");
       await press(

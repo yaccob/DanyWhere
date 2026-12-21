@@ -3701,7 +3701,13 @@ export type ClearCount = { entries: number; saved: number;
 /**
  * The newest of them, for [`ClearRequest::counted_up_to`].
  */
-newest: number | null }
+newest: number | null; 
+/**
+ * How many databases an earlier start set aside as unreadable
+ * (`history.unreadable-…`) a clearing of everything with ★ deletes too,
+ * which the question names; the count is the same for every request.
+ */
+set_aside: number }
 /**
  * A clearing as the question before it set it up.
  */

@@ -2308,6 +2308,7 @@
         "nothing": "Det finns inget att ta bort med de här valen.",
         "failed": "Det gick inte. Försök igen.",
         "honest": "Allt tas bort från DanyWhere. Säkerhetskopior av den här datorn kan fortfarande innehålla det.",
+        "setAside": "Tas också bort: äldre historikfiler som inte gick att läsa ({{files}}).",
         "done": "Borttaget: {{entries}}.",
         "doneRecordings": "Inspelningar borttagna för {{entries}}.",
         "undo": "Ångra",

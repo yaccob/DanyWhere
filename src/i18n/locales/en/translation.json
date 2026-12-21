@@ -2309,6 +2309,7 @@
         "nothing": "Nothing to delete with these choices.",
         "failed": "That didn't work. Please try again.",
         "honest": "Everything is deleted from DanyWhere. Backups of this computer may still hold it.",
+        "setAside": "Also deleted: older History files that could not be read ({{files}}).",
         "done": "{{entries}} deleted.",
         "doneRecordings": "Recordings of {{entries}} deleted.",
         "undo": "Undo",

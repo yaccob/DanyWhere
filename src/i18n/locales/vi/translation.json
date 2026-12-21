@@ -2308,6 +2308,7 @@
         "nothing": "Với lựa chọn này không có gì để xóa.",
         "failed": "Không thành công. Vui lòng thử lại.",
         "honest": "Mọi thứ đều bị xóa khỏi DanyWhere. Bản sao lưu của máy tính này có thể vẫn còn.",
+        "setAside": "Cũng sẽ xóa: các tệp lịch sử cũ hơn không đọc được ({{files}}).",
         "done": "Đã xóa {{entries}}.",
         "doneRecordings": "Đã xóa bản ghi âm của {{entries}}.",
         "undo": "Hoàn tác",

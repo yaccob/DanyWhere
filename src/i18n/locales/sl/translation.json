@@ -2308,6 +2308,7 @@
         "nothing": "S to izbiro ni ničesar za izbrisati.",
         "failed": "Ni uspelo. Poskusi znova.",
         "honest": "Vse se izbriše iz DanyWhere. Varnostne kopije tega računalnika ga morda še vsebujejo.",
+        "setAside": "Izbrisane bodo tudi: starejše datoteke zgodovine, ki jih ni bilo mogoče prebrati ({{files}}).",
         "done": "Izbrisano: {{entries}}.",
         "doneRecordings": "Izbrisani posnetki: {{entries}}.",
         "undo": "Razveljavi",
