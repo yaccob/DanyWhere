@@ -19,7 +19,7 @@ use super::openrouter_account::{
     apply_openrouter_refresh, apply_openrouter_sign_in, connection_intent,
     drop_retired_free_models, end_openrouter_sign_in, unix_now,
 };
-use super::session::SessionStore;
+use super::session::{PlanSession, RefreshLock, SessionStore};
 use super::sign_ins::{
     CallbackPage, Endpoints, SignInHost, SignInIntent, SignInStarted, SignIns, SIGN_IN_TIMEOUT,
 };
@@ -93,8 +93,10 @@ pub(crate) fn end_left_behind_chatgpt(app: &AppHandle) {
         return;
     }
     let app = app.clone();
+    let plan = plan_session(&app);
     danywhere_core::runtime::spawn(async move {
-        let _held = super::session::refresh_lock().lock().await;
+        let unshared = RefreshLock::default();
+        let _held = refresh_lock_of(plan.as_ref(), &unshared).lock().await;
         // Unless ChatGPT came back meanwhile (a new sign-in's session).
         let settings = app_ports(&app).settings();
         if !leaves_chatgpt_behind(&settings, vault.load().chatgpt().is_some()) {
@@ -194,20 +196,44 @@ impl SignInHost for TauriHost {
     }
 }
 
-/// The app's ChatGPT session for the requests through the plan
-/// (`session::install`): the sign-in's file, and on a dead refresh token
-/// the settings too.
+/// The app's ChatGPT session for the requests through the plan (a
+/// [`PlanSession`] in Tauri's state, [`plan_session`]): the sign-in's file,
+/// and on a dead refresh token the settings too.
 pub(crate) struct AppSessionStore {
     app: AppHandle,
+    refresh: RefreshLock,
 }
 
 impl AppSessionStore {
     pub(crate) fn new(app: AppHandle) -> Self {
-        AppSessionStore { app }
+        AppSessionStore {
+            app,
+            refresh: RefreshLock::default(),
+        }
     }
 }
 
+/// The app's ChatGPT session store with its token URL, kept in Tauri's
+/// state from the start (`lib.rs`); `None` before that.
+pub(crate) fn plan_session(app: &AppHandle) -> Option<PlanSession> {
+    app.try_state::<PlanSession>()
+        .map(|plan| plan.inner().clone())
+}
+
+/// The refresh lock of `plan`'s store; without one, `unshared`: then no
+/// request through the plan refreshes a session either (`session::current`).
+fn refresh_lock_of<'a>(
+    plan: Option<&'a PlanSession>,
+    unshared: &'a RefreshLock,
+) -> &'a RefreshLock {
+    plan.map_or(unshared, |plan| plan.store().refresh_lock())
+}
+
 impl SessionStore for AppSessionStore {
+    fn refresh_lock(&self) -> &RefreshLock {
+        &self.refresh
+    }
+
     fn load(&self) -> Option<ChatGptSession> {
         vault::for_app(&self.app).ok()?.load().chatgpt()
     }
@@ -313,9 +339,15 @@ pub(crate) async fn disconnect(
     match provider {
         SignInProvider::Chatgpt => {
             let vault = vault::for_app(&app)?;
-            sign_out_chatgpt(vault, chatgpt::DISCOVERY, REVOKE_TIMEOUT, || {
-                host.change_settings(|settings| end_chatgpt_sign_in(vault, settings))
-            })
+            let plan = plan_session(&app);
+            let unshared = RefreshLock::default();
+            sign_out_chatgpt(
+                refresh_lock_of(plan.as_ref(), &unshared),
+                vault,
+                chatgpt::DISCOVERY,
+                REVOKE_TIMEOUT,
+                || host.change_settings(|settings| end_chatgpt_sign_in(vault, settings)),
+            )
             .await
         }
         SignInProvider::Openrouter => {

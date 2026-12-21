@@ -11,7 +11,7 @@ use super::*;
 use danywhere_core::recognition::{RunEngine, RunError, RunRequest};
 use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
 use danywhere_core::speech_server::ServerLink;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 const REFUSED: &str = r#"{"error":{"message":"invalid token","code":"invalid_api_key"}}"#;

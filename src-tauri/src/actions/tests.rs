@@ -1203,6 +1203,7 @@ fn process_in_language(
 ) {
     let asked = std::sync::Mutex::new(Vec::new());
     let processed = danywhere_core::runtime::block_on(super::process_transcription_with_settings(
+        None,
         settings,
         transcription,
         spoken_instruction,

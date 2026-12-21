@@ -74,7 +74,8 @@ pub async fn check_post_process_key(
     api_key: String,
 ) -> Result<KeyCheck, FailureDto> {
     let settings = crate::settings_store::get_settings(&app);
-    check_key(&NetworkProbe, &settings, &provider_id, &api_key).await
+    let probe = NetworkProbe::new(crate::post_process_signin::app_side::plan_session(&app));
+    check_key(&probe, &settings, &provider_id, &api_key).await
 }
 
 /// Post-processes a sample text with the defaults ([`run_sample`]).
@@ -85,7 +86,8 @@ pub async fn run_post_process_sample(
     text: String,
 ) -> Result<SampleResult, FailureDto> {
     let settings = crate::settings_store::get_settings(&app);
-    run_sample(&NetworkProbe, &settings, &text).await
+    let probe = NetworkProbe::new(crate::post_process_signin::app_side::plan_session(&app));
+    run_sample(&probe, &settings, &text).await
 }
 
 /// Starts signing in through the browser: binds the loopback listener and

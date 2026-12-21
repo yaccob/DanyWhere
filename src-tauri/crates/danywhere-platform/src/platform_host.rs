@@ -104,6 +104,16 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// front could pick up the dictation (`clipboard_restore`). None where
     /// the app keeps none: the paste then puts it back right away.
     fn pending_restore(&self) -> Option<&PendingRestore>;
+    /// What DanyWhere wrote on the primary selection last, and the arboard
+    /// `Clipboard` it writes there through, kept by the app for the life of
+    /// the process (`primary_selection`). None where the host keeps none:
+    /// a paste then notes it for itself alone.
+    #[cfg(target_os = "linux")]
+    fn primary_selection(
+        &self,
+    ) -> Option<std::sync::Arc<crate::primary_selection::PrimarySelection>> {
+        None
+    }
 
     /// The app's bundle identifier (`tauri.conf.json`), e.g.
     /// `com.yaccob.danywhere`.

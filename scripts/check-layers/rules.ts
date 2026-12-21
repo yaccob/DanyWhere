@@ -370,17 +370,9 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the paste that holds the clipboard, settled by the next one",
   },
-  "src-tauri/crates/danywhere-platform/src/primary_selection.rs": {
-    max: 1,
-    why: "arboard serves X11 selections only while one Clipboard lives, so one is kept for the process",
-  },
   "src-tauri/crates/danywhere-platform/src/selected_text/uia.rs": {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",
-  },
-  "src-tauri/src/post_process_signin/session.rs": {
-    max: 2,
-    why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",
   },
   "src-tauri/src/shortcut/profile_sync.rs": {
     max: 1,
@@ -415,7 +407,6 @@ export const MAX_FILE_LINES = 2000;
  *  its ceiling. */
 export const FILE_SIZE_CEILINGS: Record<string, number> = {
   "src-tauri/src/actions/tests.rs": 2800,
-  "src-tauri/crates/danywhere-transcription/src/sharplight_client.rs": 2400,
   "src-tauri/crates/danywhere-platform/src/insert_service.rs": 2300,
 };
 

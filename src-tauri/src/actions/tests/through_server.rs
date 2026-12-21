@@ -122,6 +122,7 @@ pub(super) fn process(
     danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(server),
         None,
+        None,
         settings,
         text,
         instruction,
@@ -828,6 +829,7 @@ fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
     let asked = std::sync::Mutex::new(Vec::new());
     let processed = danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(&server as &dyn ServerPostProcess),
+        None,
         None,
         &settings,
         "hello",

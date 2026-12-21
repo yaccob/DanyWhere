@@ -261,6 +261,7 @@ mod tests {
             .insert("openai".to_string(), "sk-test".to_string());
         let processed =
             danywhere_core::runtime::block_on(crate::actions::process_transcription_with_settings(
+                None,
                 &settings,
                 "hallo",
                 Some("translate it into Polish"),

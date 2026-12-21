@@ -564,6 +564,7 @@ async fn the_helper_keeps_its_contract() {
     say("start", started.elapsed(), format!("port {port}"));
     assert!(server.is_running().await);
     let refused = crate::llm_client::send_warmup(
+        None,
         &endpoint,
         "not-the-key",
         MODEL.id,

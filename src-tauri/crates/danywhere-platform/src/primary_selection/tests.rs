@@ -20,31 +20,33 @@ use std::time::{Duration, Instant};
 use danywhere_core::selection_request::primary::READ_LIMIT;
 use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
-use crate::primary_selection::on_request as on_request_with;
+use crate::primary_selection::PrimarySelection;
 use crate::selected_text::OwnWindowSelection;
 
 /// A press of "Add to Context", as the app makes it, with DanyWhere's own
-/// window holding no selection.
-fn press() -> SelectionAnswer {
-    on_request(&[])
+/// window holding no selection and `primary`'s note of what DanyWhere
+/// wrote, as the app's paste keeps it.
+fn press(primary: &PrimarySelection) -> SelectionAnswer {
+    on_request(primary, &[])
 }
 
-fn on_request(excluded: &[String]) -> SelectionAnswer {
-    on_request_with(excluded, &OwnWindowSelection::default())
+fn on_request(primary: &PrimarySelection, excluded: &[String]) -> SelectionAnswer {
+    primary.on_request(excluded, &OwnWindowSelection::default())
 }
 
 /// One dictation with Shift+Insert, as the paste makes it: the selection
 /// saved, the dictation written, the selection put back.
-fn dictation(text: &str) {
-    let saved = crate::primary_selection::save();
-    crate::primary_selection::write(text).unwrap();
-    crate::primary_selection::restore(saved);
+fn dictation(primary: &PrimarySelection, text: &str) {
+    let saved = primary.save();
+    primary.write(text).unwrap();
+    primary.restore(saved);
 }
 
 /// What DanyWhere knows of what it wrote after a new start: nothing. The
-/// selection itself stays as it is.
-fn forget_notes() {
-    *super::wrote() = super::Wrote::default();
+/// selection itself stays as it is, served by the `Clipboard` `primary`
+/// keeps open.
+fn forget_notes(primary: &PrimarySelection) {
+    *primary.wrote() = super::Wrote::default();
 }
 
 /// Waits until `holds` says so, asking every 10 ms, and fails after
@@ -304,10 +306,11 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn another_program_selects_and_danywhere_reads_it_whole() {
+        let primary = PrimarySelection::default();
         fresh();
         let text = "  Zwei Zeilen,\nmit Umlauten: äöü ✓  ";
         xclip_selects(text);
-        let answer = press();
+        let answer = press(&primary);
         assert_eq!(text_of(&answer), Some(text));
         // Without a window manager nothing names xclip's window.
         let SelectionAnswer::Text(piece) = answer else {
@@ -319,10 +322,11 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn a_large_selection_comes_whole() {
+        let primary = PrimarySelection::default();
         fresh();
         let text: String = "Ein langer Absatz. ".repeat(60_000);
         xclip_selects(&text);
-        assert_eq!(text_of(&press()), Some(text.as_str()));
+        assert_eq!(text_of(&press(&primary)), Some(text.as_str()));
     }
 
     // The owner's window is the window in front, as a window manager says
@@ -331,6 +335,7 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn the_application_in_front_is_named_with_its_title() {
+        let primary = PrimarySelection::default();
         fresh();
         xclip_selects("aus dem Terminal");
         let (conn, root) = connect();
@@ -367,7 +372,7 @@ mod x11 {
         .unwrap();
         conn.sync().unwrap();
 
-        let SelectionAnswer::Text(piece) = press() else {
+        let SelectionAnswer::Text(piece) = press(&primary) else {
             panic!("no text")
         };
         assert_eq!(piece.text, "aus dem Terminal");
@@ -376,7 +381,7 @@ mod x11 {
         assert_eq!(piece.window_title.as_deref(), Some("~/notizen – bash"));
 
         // Excluded, the same selection gives nothing.
-        let excluded = on_request(&["XTerm".to_string()]);
+        let excluded = on_request(&primary, &["XTerm".to_string()]);
         assert_eq!(excluded, SelectionAnswer::None(NoSelection::ExcludedApp));
         fresh();
     }
@@ -386,11 +391,15 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn danywheres_own_transcript_is_nothing_selected() {
+        let primary = PrimarySelection::default();
         fresh();
-        crate::primary_selection::write("Das Diktat für Shift+Insert").unwrap();
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        primary.write("Das Diktat für Shift+Insert").unwrap();
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
         xclip_selects("danach markiert");
-        assert_eq!(text_of(&press()), Some("danach markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("danach markiert"));
     }
 
     // Point 2: the person's selection, saved and put back by
@@ -399,16 +408,17 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn the_selection_danywhere_put_back_is_still_the_persons() {
+        let primary = PrimarySelection::default();
         fresh();
         xclip_selects("vorher markiert");
-        let saved = crate::primary_selection::save();
+        let saved = primary.save();
         assert_eq!(saved.as_ref().map(|s| s.text()), Some("vorher markiert"));
-        crate::primary_selection::write("Das Diktat").unwrap();
-        crate::primary_selection::restore(saved);
+        primary.write("Das Diktat").unwrap();
+        primary.restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("vorher markiert"));
-        assert_eq!(text_of(&press()), Some("vorher markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("vorher markiert"));
         xclip_selects("vorher markiert");
-        assert_eq!(text_of(&press()), Some("vorher markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("vorher markiert"));
     }
 
     // Point 2: a text another program owns is the person's, also where it
@@ -416,11 +426,15 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn the_dictations_text_selected_in_another_program_is_taken() {
+        let primary = PrimarySelection::default();
         fresh();
-        crate::primary_selection::write("Das Diktat").unwrap();
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        primary.write("Das Diktat").unwrap();
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
         xclip_selects("Das Diktat");
-        assert_eq!(text_of(&press()), Some("Das Diktat"));
+        assert_eq!(text_of(&press(&primary)), Some("Das Diktat"));
     }
 
     // Point 1: a program of its own owns the selection with KeePassXC's
@@ -429,9 +443,13 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own"]
     fn a_selection_with_a_password_managers_mark_is_never_read() {
+        let primary = PrimarySelection::default();
         fresh();
         let marked = OwnerProgram::start("hunter2", true);
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::MarkedSecret)
+        );
         let asked = marked.asked();
         assert!(asked.contains(&"TARGETS".to_string()), "{asked:?}");
         assert!(
@@ -442,7 +460,7 @@ mod x11 {
 
         fresh();
         let plain = OwnerProgram::start("kein Passwort", false);
-        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        assert_eq!(text_of(&press(&primary)), Some("kein Passwort"));
         drop(plain);
         fresh();
     }
@@ -452,15 +470,19 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own"]
     fn a_password_put_back_after_a_dictation_is_not_taken() {
+        let primary = PrimarySelection::default();
         fresh();
         let marked = OwnerProgram::start("hunter2", true);
-        let saved = crate::primary_selection::save();
+        let saved = primary.save();
         assert_eq!(saved.as_ref().map(|s| s.text()), Some("hunter2"));
         drop(marked);
-        crate::primary_selection::write("Das Diktat").unwrap();
-        crate::primary_selection::restore(saved);
+        primary.write("Das Diktat").unwrap();
+        primary.restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("hunter2"));
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::MarkedSecret)
+        );
         fresh();
     }
 
@@ -494,22 +516,23 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own"]
     fn a_selection_keeps_its_application_over_two_and_three_dictations() {
+        let primary = PrimarySelection::default();
         for rounds in [2, 3] {
             fresh();
             let editor = OwnerProgram::start("im Editor markiert", false);
             name_owner("kate", "Kate");
             for round in 0..rounds {
-                dictation(&format!("Diktat {round}"));
+                dictation(&primary, &format!("Diktat {round}"));
             }
             drop(editor);
             assert_eq!(xclip_reads().as_deref(), Some("im Editor markiert"));
-            let SelectionAnswer::Text(piece) = press() else {
+            let SelectionAnswer::Text(piece) = press(&primary) else {
                 panic!("no text after {rounds} dictations")
             };
             assert_eq!(piece.text, "im Editor markiert");
             assert_eq!(piece.app_name.as_deref(), Some("Kate"), "{rounds}");
             assert_eq!(
-                on_request(&["Kate".to_string()]),
+                on_request(&primary, &["Kate".to_string()]),
                 SelectionAnswer::None(NoSelection::ExcludedApp),
                 "{rounds}"
             );
@@ -523,22 +546,23 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own"]
     fn a_password_stays_marked_over_two_and_three_dictations_and_a_new_start() {
+        let primary = PrimarySelection::default();
         for rounds in [2, 3] {
             fresh();
             let marked = OwnerProgram::start("hunter2", true);
             for round in 0..rounds {
-                dictation(&format!("Diktat {round}"));
+                dictation(&primary, &format!("Diktat {round}"));
             }
             drop(marked);
             assert_eq!(xclip_reads().as_deref(), Some("hunter2"));
             assert_eq!(
-                press(),
+                press(&primary),
                 SelectionAnswer::None(NoSelection::MarkedSecret),
                 "{rounds}"
             );
-            forget_notes();
+            forget_notes(&primary);
             assert_eq!(
-                press(),
+                press(&primary),
                 SelectionAnswer::None(NoSelection::MarkedSecret),
                 "{rounds}, without the notes"
             );
@@ -551,22 +575,23 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn a_selection_made_before_the_put_back_stays() {
+        let primary = PrimarySelection::default();
         fresh();
         xclip_selects("vorher markiert");
-        let saved = crate::primary_selection::save();
-        crate::primary_selection::write("Das Diktat").unwrap();
+        let saved = primary.save();
+        primary.write("Das Diktat").unwrap();
         xclip_selects("neu markiert");
-        crate::primary_selection::restore(saved);
+        primary.restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("neu markiert"));
-        assert_eq!(text_of(&press()), Some("neu markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("neu markiert"));
 
         // Nothing was selected before: the new selection isn't emptied.
         fresh();
-        let saved = crate::primary_selection::save();
+        let saved = primary.save();
         assert_eq!(saved, None);
-        crate::primary_selection::write("Das Diktat").unwrap();
+        primary.write("Das Diktat").unwrap();
         xclip_selects("neu markiert");
-        crate::primary_selection::restore(saved);
+        primary.restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("neu markiert"));
         fresh();
     }
@@ -789,8 +814,12 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn nobody_owning_it_is_nothing_selected() {
+        let primary = PrimarySelection::default();
         fresh();
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
     }
 
     // Acceptance 2: an owner that never hands its text over costs the
@@ -798,6 +827,7 @@ mod x11 {
     #[test]
     #[ignore = "needs an X server of its own"]
     fn an_owner_that_does_not_answer_costs_the_limit_at_most() {
+        let primary = PrimarySelection::default();
         fresh();
         let (conn, root) = connect();
         let window = conn.generate_id().unwrap();
@@ -821,14 +851,14 @@ mod x11 {
         // `conn` owns PRIMARY and never reads its requests.
 
         let started = Instant::now();
-        let answer = press();
+        let answer = press(&primary);
         let took = started.elapsed();
         assert_eq!(answer, SelectionAnswer::None(NoSelection::NotGivenAway));
         assert!(took >= READ_LIMIT / 2, "gave up after {took:?}");
         assert!(took < Duration::from_secs(2), "took {took:?}");
 
         let started = Instant::now();
-        assert!(crate::primary_selection::save().is_none());
+        assert!(primary.save().is_none());
         let took = started.elapsed();
         assert!(took < Duration::from_secs(2), "took {took:?}");
         drop(conn);
@@ -880,9 +910,10 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn another_program_selects_and_danywhere_reads_it_whole() {
+        let primary = PrimarySelection::default();
         let text = "  Wayland,\nzweite Zeile: äöü ✓  ";
         selects(text);
-        let SelectionAnswer::Text(piece) = press() else {
+        let SelectionAnswer::Text(piece) = press(&primary) else {
             panic!("no text")
         };
         assert_eq!(piece.text, text);
@@ -893,13 +924,17 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn danywheres_own_transcript_is_nothing_selected() {
-        crate::primary_selection::write("Das Diktat unter Wayland").unwrap();
+        let primary = PrimarySelection::default();
+        primary.write("Das Diktat unter Wayland").unwrap();
         wait_until("the dictation is offered", || {
             reads().as_deref() == Some("Das Diktat unter Wayland")
         });
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
         selects("danach markiert");
-        assert_eq!(text_of(&press()), Some("danach markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("danach markiert"));
     }
 
     /// Another owner of the primary selection, as KeePassXC is one: its
@@ -938,10 +973,14 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn a_selection_with_a_password_managers_mark_is_never_read() {
+        let primary = PrimarySelection::default();
         let _marked = owns("hunter2", true);
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::MarkedSecret));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::MarkedSecret)
+        );
         let _plain = owns("kein Passwort", false);
-        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        assert_eq!(text_of(&press(&primary)), Some("kein Passwort"));
         empty();
     }
 
@@ -970,23 +1009,24 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn a_password_stays_marked_over_two_and_three_dictations_and_a_new_start() {
+        let primary = PrimarySelection::default();
         for rounds in [2, 3] {
             let _marked = owns("hunter2", true);
             for round in 0..rounds {
-                dictation(&format!("Diktat {round}"));
+                dictation(&primary, &format!("Diktat {round}"));
                 wait_until("the password is back", || {
                     reads().as_deref() == Some("hunter2")
                 });
             }
             assert_eq!(reads().as_deref(), Some("hunter2"));
             assert_eq!(
-                press(),
+                press(&primary),
                 SelectionAnswer::None(NoSelection::MarkedSecret),
                 "{rounds}"
             );
-            forget_notes();
+            forget_notes(&primary);
             assert_eq!(
-                press(),
+                press(&primary),
                 SelectionAnswer::None(NoSelection::MarkedSecret),
                 "{rounds}, without the notes"
             );
@@ -994,12 +1034,12 @@ mod wayland {
         // A text without the mark stays one over the same dictations.
         let _plain = owns("kein Passwort", false);
         for round in 0..3 {
-            dictation(&format!("Diktat {round}"));
+            dictation(&primary, &format!("Diktat {round}"));
             wait_until("the text is back", || {
                 reads().as_deref() == Some("kein Passwort")
             });
         }
-        assert_eq!(text_of(&press()), Some("kein Passwort"));
+        assert_eq!(text_of(&press(&primary)), Some("kein Passwort"));
         empty();
     }
 
@@ -1008,16 +1048,17 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn a_selection_made_before_the_put_back_stays() {
+        let primary = PrimarySelection::default();
         selects("vorher markiert");
-        let saved = crate::primary_selection::save();
-        crate::primary_selection::write("Das Diktat").unwrap();
+        let saved = primary.save();
+        primary.write("Das Diktat").unwrap();
         wait_until("the dictation is offered", || {
             reads().as_deref() == Some("Das Diktat")
         });
         selects("neu markiert");
-        crate::primary_selection::restore(saved);
+        primary.restore(saved);
         assert_eq!(reads().as_deref(), Some("neu markiert"));
-        assert_eq!(text_of(&press()), Some("neu markiert"));
+        assert_eq!(text_of(&press(&primary)), Some("neu markiert"));
         empty();
     }
 
@@ -1027,21 +1068,22 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn the_own_windows_selection_is_forgotten_once_another_one_is_read() {
+        let primary = PrimarySelection::default();
         let own = OwnWindowSelection::default();
         own.note("Ein Satz im Fenster");
         selects("Ein Satz im Fenster");
         assert_eq!(
-            on_request_with(&[], &own),
+            primary.on_request(&[], &own),
             SelectionAnswer::None(NoSelection::OwnApp)
         );
         selects("im Editor markiert");
         assert_eq!(
-            text_of(&on_request_with(&[], &own)),
+            text_of(&primary.on_request(&[], &own)),
             Some("im Editor markiert")
         );
         selects("Ein Satz im Fenster");
         assert_eq!(
-            text_of(&on_request_with(&[], &own)),
+            text_of(&primary.on_request(&[], &own)),
             Some("Ein Satz im Fenster")
         );
         empty();
@@ -1053,19 +1095,20 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn a_press_on_the_dictation_keeps_the_own_windows_selection() {
+        let primary = PrimarySelection::default();
         let own = OwnWindowSelection::default();
         own.note("Ein Satz im Fenster");
-        crate::primary_selection::write("Das Diktat im Fenster").unwrap();
+        primary.write("Das Diktat im Fenster").unwrap();
         wait_until("the dictation is offered", || {
             reads().as_deref() == Some("Das Diktat im Fenster")
         });
         assert_eq!(
-            on_request_with(&[], &own),
+            primary.on_request(&[], &own),
             SelectionAnswer::None(NoSelection::NothingSelected)
         );
         selects("Ein Satz im Fenster");
         assert_eq!(
-            on_request_with(&[], &own),
+            primary.on_request(&[], &own),
             SelectionAnswer::None(NoSelection::OwnApp)
         );
         empty();
@@ -1084,7 +1127,11 @@ mod wayland {
     #[test]
     #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
     fn an_empty_primary_selection_is_nothing_selected() {
+        let primary = PrimarySelection::default();
         wl_copy(&["--primary", "--clear"], "");
-        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        assert_eq!(
+            press(&primary),
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        );
     }
 }

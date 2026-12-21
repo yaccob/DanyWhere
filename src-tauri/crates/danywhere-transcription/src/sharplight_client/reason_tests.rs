@@ -18,8 +18,10 @@ use super::tests::{
     FakeSignIn, KEY, LIMIT, MAP, MAP_PATH, MODELS, MODELS_WITH_KINDS,
 };
 use super::*;
+use danywhere_core::recognition::{RunEngine, RunError, RunRequest};
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(60 * 60);

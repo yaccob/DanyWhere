@@ -204,7 +204,10 @@ pub fn send(warmup: Warmup) {
     );
     danywhere_core::runtime::spawn(async move {
         let started = Instant::now();
+        // ChatGPT's plan, the one provider asked with its session, is never
+        // warmed up: its address isn't on this computer (`warmup_for`).
         match crate::llm_client::send_warmup_with_schema(
+            None,
             &warmup.provider,
             &warmup.api_key,
             &warmup.model,

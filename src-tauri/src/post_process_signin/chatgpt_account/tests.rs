@@ -1,5 +1,5 @@
 use super::*;
-use crate::post_process_signin::session::SessionStore;
+use crate::post_process_signin::session::{RefreshLock, SessionStore};
 use crate::post_process_signin::test_support::*;
 use crate::post_process_signin::token_client::token_client;
 use crate::post_process_signin::vault;
@@ -245,7 +245,8 @@ async fn signing_out_says_whether_openai_confirmed_the_end() {
     *base.lock().unwrap() = url.clone();
     let discovery = format!("{url}/.well-known/openid-configuration");
     let (_dir, vault, mut settings) = signed_in_vault();
-    let outcome = sign_out_chatgpt(&vault, &discovery, Duration::from_secs(5), || {
+    let refresh = RefreshLock::default();
+    let outcome = sign_out_chatgpt(&refresh, &vault, &discovery, Duration::from_secs(5), || {
         end_chatgpt_sign_in(&vault, &mut settings)
     })
     .await
@@ -254,7 +255,7 @@ async fn signing_out_says_whether_openai_confirmed_the_end() {
     assert!(vault.load().chatgpt().is_none());
     assert!(!settings.chatgpt_signed_in);
     // Nothing stored any more: nothing to confirm.
-    let outcome = sign_out_chatgpt(&vault, &discovery, Duration::from_secs(5), || {
+    let outcome = sign_out_chatgpt(&refresh, &vault, &discovery, Duration::from_secs(5), || {
         end_chatgpt_sign_in(&vault, &mut settings)
     })
     .await
@@ -271,6 +272,7 @@ async fn signing_out_says_whether_openai_confirmed_the_end() {
     *refused.lock().unwrap() = url.clone();
     let (_dir, vault, mut settings) = signed_in_vault();
     let outcome = sign_out_chatgpt(
+        &refresh,
         &vault,
         &format!("{url}/.well-known/openid-configuration"),
         Duration::from_secs(5),
@@ -283,9 +285,12 @@ async fn signing_out_says_whether_openai_confirmed_the_end() {
 }
 
 /// The sign-in's file as the requests' session store, as the app's.
-struct VaultStore<'a>(&'a Vault);
+struct VaultStore<'a>(&'a Vault, RefreshLock);
 
 impl SessionStore for VaultStore<'_> {
+    fn refresh_lock(&self) -> &RefreshLock {
+        &self.1
+    }
     fn load(&self) -> Option<ChatGptSession> {
         self.0.load().chatgpt()
     }
@@ -303,9 +308,7 @@ async fn signing_out_waits_for_a_refresh_and_revokes_its_new_token() {
     // The token endpoint says when the refresh's request has reached it,
     // and answers after a moment: from then on the refresh is under way
     // and holds the lock, and the sign-out comes while it runs. No head
-    // start by the clock stands in for that: the lock is one for the
-    // whole program, and while another test holds it the refresh has
-    // not begun, however long it has waited.
+    // start by the clock stands in for that.
     let renewed = json!({
         "access_token": "access-2", "refresh_token": "refresh-2",
         "token_type": "Bearer", "expires_in": 3600, "scope": PLAN_SCOPES,
@@ -329,16 +332,20 @@ async fn signing_out_waits_for_a_refresh_and_revokes_its_new_token() {
     due.expires_at = now() + 60;
     store_chatgpt_sign_in(&vault, &mut settings, &due).unwrap();
 
-    let store = VaultStore(&vault);
+    let store = VaultStore(&vault, RefreshLock::default());
     let client = token_client().unwrap();
     let token_url = format!("{token_base}/api/accounts/oauth/token");
     let discovery = format!("{url}/.well-known/openid-configuration");
     let refresh = super::super::session::fresh_session(&store, &client, &token_url, now());
     let sign_out = async {
         under_way.notified().await;
-        sign_out_chatgpt(&vault, &discovery, Duration::from_secs(5), || {
-            end_chatgpt_sign_in(&vault, &mut settings)
-        })
+        sign_out_chatgpt(
+            store.refresh_lock(),
+            &vault,
+            &discovery,
+            Duration::from_secs(5),
+            || end_chatgpt_sign_in(&vault, &mut settings),
+        )
         .await
     };
     let (renewed, outcome) = tokio::join!(refresh, sign_out);
