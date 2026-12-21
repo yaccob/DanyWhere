@@ -152,21 +152,86 @@ fn a_clock_set_a_year_back_deletes_nothing_and_loses_no_time() {
     };
     let now = NOW - YEAR;
     let back = TrustedClock::advance(Some(start), now, Some(Duration::from_secs(7_200)), None);
-    // It doesn't go back with the clock…
-    assert_eq!(back.trusted, NOW);
+    // It doesn't go back with the clock, nor stand still: it runs on with
+    // the system's time…
+    assert_eq!(back.trusted, NOW + 3_600);
     // …but nothing is old by a clock a year behind.
     assert_eq!(
         back.cutoff(now, HistoryKeepFor::Days7),
         Some(NOW - YEAR - 7 * DAY)
     );
-    // Once the clock is right again, it goes on from where it was.
+    // Once the clock is right again, it has counted the time in between.
     let right = TrustedClock::advance(
         Some(back),
         NOW + 3 * DAY,
         Some(Duration::from_secs((7_200 + 3 * DAY) as u64)),
         None,
     );
-    assert_eq!(right.trusted, NOW + 3 * DAY);
+    assert_eq!(right.trusted, NOW + 3_600 + 3 * DAY);
+    assert_eq!(
+        right.cutoff(NOW + 3 * DAY, HistoryKeepFor::Days7),
+        Some(NOW + 3 * DAY - 7 * DAY)
+    );
+}
+
+/// The review's case: a dictation while the clock is a year behind (an
+/// empty CMOS battery, a virtual machine, a clock set by hand), then the
+/// clock set right. The entry's time by the computer's clock is a year
+/// old; it is noted at History's own clock and stays.
+#[test]
+fn an_entry_made_while_the_clock_was_a_year_behind_stays_once_the_clock_is_right() {
+    for (keep, days_behind) in [
+        (HistoryKeepFor::Days7, 0),
+        (HistoryKeepFor::Days90, 0),
+        // A clock behind for longer than the limit, with dictations all
+        // the while: the one made at its end is still young.
+        (HistoryKeepFor::Days7, 100),
+        (HistoryKeepFor::Days90, 100),
+    ] {
+        let up = |seconds: i64| Some(Duration::from_secs(seconds as u64));
+        let start = TrustedClock::advance(None, NOW, up(100), Some(NOW - 10));
+        // The clock goes a year back; days later somebody dictates.
+        let behind = days_behind * DAY;
+        let made = NOW - YEAR + 200 + behind;
+        let noted = TrustedClock::advance(Some(start), made, up(300 + behind), None);
+        assert!(!aged_beyond(
+            made,
+            Some(noted.trusted),
+            noted.cutoff(made, keep).unwrap()
+        ));
+        // Set right a minute later.
+        let now = NOW + 360 + behind;
+        let right = TrustedClock::advance(Some(noted), now, up(360 + behind), None);
+        let cutoff = right.cutoff(now, keep).unwrap();
+        assert!(
+            !aged_beyond(made, Some(noted.trusted), cutoff),
+            "{keep:?}, {days_behind} days behind: an entry a minute old went"
+        );
+        // It goes once it is old by History's clock.
+        let later = now + keep.seconds().unwrap() + DAY;
+        let old = TrustedClock::advance(
+            Some(right),
+            later,
+            up(360 + behind + keep.seconds().unwrap() + DAY),
+            None,
+        );
+        assert!(aged_beyond(
+            made,
+            Some(noted.trusted),
+            old.cutoff(later, keep).unwrap()
+        ));
+    }
+}
+
+#[test]
+fn an_entry_from_before_the_note_is_judged_by_its_time_alone() {
+    let cutoff = NOW - 90 * DAY;
+    assert!(aged_beyond(cutoff - 1, None, cutoff));
+    assert!(!aged_beyond(cutoff, None, cutoff));
+    // Noted, it goes only where both are before the cutoff.
+    assert!(aged_beyond(cutoff - 10, Some(cutoff - 1), cutoff));
+    assert!(!aged_beyond(cutoff - 10, Some(cutoff), cutoff));
+    assert!(!aged_beyond(cutoff, Some(cutoff - 10), cutoff));
 }
 
 #[test]

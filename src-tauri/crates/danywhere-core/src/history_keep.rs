@@ -13,7 +13,10 @@
 //! estimate of today that runs no faster than the time since the system
 //! started ([`Uptime`]), which nobody sets, and an entry goes only where both
 //! that estimate and the computer's clock find it older than the limit
-//! ([`TrustedClock::cutoff`]).
+//! ([`TrustedClock::cutoff`]). Each entry is also noted at that estimate
+//! shortly after it is made, so one made while the computer's clock was
+//! set back isn't taken for old once the clock is right again
+//! ([`aged_beyond`]).
 
 use std::time::Duration;
 
@@ -115,12 +118,15 @@ pub struct TrustedClock {
 
 impl TrustedClock {
     /// The clock brought forward to now: by the time the system has run
-    /// since the last reading, never by more, and never past the computer's
-    /// clock (`now`). Where the system started again in between, only the
-    /// time since that start counts, which is less than what passed. A
-    /// clock set back leaves it where it was; one set forward moves it no
-    /// faster. Without a note yet it starts at the newest entry, or now
-    /// without one, whichever is earlier.
+    /// since the last reading, never by more. Where the system started
+    /// again in between, only the time since that start counts, which is
+    /// less than what passed. The computer's clock moves it neither way: one
+    /// set forward moves it no faster, and one set back doesn't hold it
+    /// back, so an entry made meanwhile is noted at about its real time
+    /// ([`aged_beyond`]); it never runs ahead of the real time, and what it
+    /// deletes is judged against the computer's clock too
+    /// ([`Self::cutoff`]). Without a note yet it starts at the newest
+    /// entry, or now without one, whichever is earlier.
     pub fn advance(
         before: Option<Self>,
         now: i64,
@@ -144,9 +150,7 @@ impl TrustedClock {
             _ => 0,
         };
         Self {
-            trusted: before
-                .trusted
-                .max(before.trusted.saturating_add(ran).min(now)),
+            trusted: before.trusted.saturating_add(ran),
             uptime,
         }
     }
@@ -158,6 +162,17 @@ impl TrustedClock {
         let seconds = keep.seconds()?;
         Some(self.trusted.min(now).saturating_sub(seconds))
     }
+}
+
+/// Whether the limit by age takes an entry made at `made` by the
+/// computer's clock and noted at `noted` by History's own clock, for a
+/// `cutoff` of [`TrustedClock::cutoff`]: only where both are before it. An
+/// entry made while the computer's clock was behind has an early `made`
+/// and a `noted` of about its real time, so it stays until it is old by
+/// that; an entry from before History noted its clock has no `noted` and
+/// is judged by `made` alone, as it was before.
+pub fn aged_beyond(made: i64, noted: Option<i64>, cutoff: i64) -> bool {
+    made < cutoff && noted.is_none_or(|noted| noted < cutoff)
 }
 
 #[cfg(test)]

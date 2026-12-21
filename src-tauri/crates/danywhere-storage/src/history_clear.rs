@@ -74,9 +74,18 @@ CREATE TABLE IF NOT EXISTS history_clear_recordings (
 CREATE TABLE IF NOT EXISTS history_clock (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     trusted INTEGER NOT NULL,
-    uptime INTEGER
+    uptime INTEGER,
+    stamped_up_to INTEGER
 );
 ";
+
+/// The column of `transcription_history` an entry is noted in at History's
+/// own clock (Unix seconds), shortly after it was made
+/// ([`HistoryManager::note_clock`], `history_keep::aged_beyond`); empty for
+/// an entry from before History kept its clock, and for one an older build
+/// made until the next note. An INTEGER of its own, beside the TEXT columns
+/// of `history::ADDED_COLUMNS`, so that it compares as a number.
+pub(crate) const CLOCK_NOTED_COLUMN: &str = "clock_noted";
 
 /// How many entries a finishing clearing deletes in one transaction.
 const STEP: usize = 250;
@@ -84,11 +93,21 @@ const STEP: usize = 250;
 /// An entry's recording and its spoken instruction's audio, by name.
 type RecordingFiles = (String, Option<String>);
 
-/// What the limit by age asks each time it is applied: the setting, and
-/// the system's uptime for History's own clock.
+/// What the limit by age asks each time it is applied: the setting, the
+/// system's uptime for History's own clock, and the computer's clock (Unix
+/// seconds; [`AgeLimit::computer_clock`] in the app, one a test sets
+/// otherwise).
 pub struct AgeLimit {
     pub keep: Arc<dyn Fn() -> HistoryKeepFor + Send + Sync>,
     pub uptime: Arc<dyn Uptime>,
+    pub clock: Arc<dyn Fn() -> i64 + Send + Sync>,
+}
+
+impl AgeLimit {
+    /// The computer's clock.
+    pub fn computer_clock() -> Arc<dyn Fn() -> i64 + Send + Sync> {
+        Arc::new(|| Utc::now().timestamp())
+    }
 }
 
 /// What finishing a clearing did.
@@ -159,8 +178,13 @@ fn complete_mirrors(conn: &Connection) -> Result<()> {
 }
 
 /// The condition on `transcription_history` that selects `request`'s
-/// entries, with its value.
-fn condition(request: &ClearRequest) -> (String, rusqlite::types::Value) {
+/// entries, with its value. For the limit by age, `noted_up_to` is given:
+/// a scope [`ClearScope::OlderThan`] then takes an entry only where its
+/// noted time is before the cutoff too (`history_keep::aged_beyond`), and
+/// one without a noted time only where it is from before History noted its
+/// clock (an id up to `noted_up_to`); one made since and not noted yet
+/// waits for its note.
+fn condition(request: &ClearRequest, noted_up_to: Option<i64>) -> (String, rusqlite::types::Value) {
     use rusqlite::types::Value;
     let saved = if request.include_saved {
         ""
@@ -174,7 +198,16 @@ fn condition(request: &ClearRequest) -> (String, rusqlite::types::Value) {
     };
     let (scope, value) = match &request.scope {
         ClearScope::All => ("?1 IS NULL".to_string(), Value::Null),
-        ClearScope::OlderThan { before } => ("timestamp < ?1".to_string(), Value::Integer(*before)),
+        ClearScope::OlderThan { before } => (
+            match noted_up_to {
+                None => "timestamp < ?1".to_string(),
+                Some(up_to) => format!(
+                    "timestamp < ?1 AND ({CLOCK_NOTED_COLUMN} < ?1 \
+                     OR ({CLOCK_NOTED_COLUMN} IS NULL AND id <= {up_to}))"
+                ),
+            },
+            Value::Integer(*before),
+        ),
         ClearScope::Entries { ids } => (
             "id IN (SELECT value FROM json_each(?1))".to_string(),
             Value::Text(serde_json::to_string(ids).unwrap_or_else(|_| "[]".into())),
@@ -241,12 +274,21 @@ impl HistoryManager {
 
     /// What `request` would take now, for the question before it.
     pub fn count_to_clear(&self, request: &ClearRequest) -> Result<ClearCount> {
+        self.count_to_clear_by(request, None)
+    }
+
+    /// [`Self::count_to_clear`] by [`condition`].
+    fn count_to_clear_by(
+        &self,
+        request: &ClearRequest,
+        noted_up_to: Option<i64>,
+    ) -> Result<ClearCount> {
         let conn = self.get_connection()?;
         let everything = ClearRequest {
             include_saved: true,
             ..request.clone()
         };
-        let (condition, value) = condition(&everything);
+        let (condition, value) = condition(&everything, noted_up_to);
         let (entries, saved, newest): (i64, i64, Option<i64>) = conn.query_row(
             &format!(
                 "SELECT COUNT(*), COALESCE(SUM(saved <> 0), 0), MAX(id) FROM transcription_history WHERE {condition}"
@@ -270,9 +312,18 @@ impl HistoryManager {
 
     /// [`Self::hide_for_clearing`], with the ids of the entries it took.
     pub fn hide_with_ids(&self, request: &ClearRequest) -> Result<Option<(ClearBatch, Vec<i64>)>> {
+        self.hide_with_ids_by(request, None)
+    }
+
+    /// [`Self::hide_with_ids`] by [`condition`].
+    fn hide_with_ids_by(
+        &self,
+        request: &ClearRequest,
+        noted_up_to: Option<i64>,
+    ) -> Result<Option<(ClearBatch, Vec<i64>)>> {
         let mut conn = self.get_connection()?;
         self.prepare_clearing(&conn)?;
-        let (condition, value) = condition(request);
+        let (condition, value) = condition(request, noted_up_to);
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let batch: i64 = tx.query_row(
             "SELECT COALESCE(MAX(batch), 0) + 1 FROM history_clear_batches",
@@ -639,89 +690,141 @@ impl HistoryManager {
         Ok(took)
     }
 
-    /// History's own clock as it was noted last, and as it stands now.
-    fn clock_now(&self, conn: &Connection, uptime: &dyn Uptime) -> Result<(i64, TrustedClock)> {
-        conn.execute_batch(SCHEMA)?;
-        let now = Utc::now().timestamp();
-        let before: Option<TrustedClock> = conn
+    /// Brings History's own clock forward to now and keeps it, and notes
+    /// every entry made since the last note at it (also one a clearing
+    /// hides now), in one transaction; the computer's clock, the clock, and
+    /// the newest id noted, up to which an entry without a note is from
+    /// before History noted its clock. The first note notes nothing: what
+    /// is there then is judged by its time alone, as it was before.
+    fn note_clock(&self, limit: &AgeLimit) -> Result<(i64, TrustedClock, i64)> {
+        let mut conn = self.get_connection()?;
+        self.prepare_clearing(&conn)?;
+        if !columns(&conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {
+            // A clock an earlier build of this kept, before entries were
+            // noted.
+            conn.execute(
+                "ALTER TABLE history_clock ADD COLUMN stamped_up_to INTEGER",
+                [],
+            )?;
+        }
+        let now = (limit.clock)();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let before: Option<(TrustedClock, Option<i64>)> = tx
             .query_row(
-                "SELECT trusted, uptime FROM history_clock WHERE id = 1",
+                "SELECT trusted, uptime, stamped_up_to FROM history_clock WHERE id = 1",
                 [],
                 |row| {
-                    Ok(TrustedClock {
-                        trusted: row.get(0)?,
-                        uptime: row.get(1)?,
-                    })
+                    Ok((
+                        TrustedClock {
+                            trusted: row.get(0)?,
+                            uptime: row.get(1)?,
+                        },
+                        row.get(2)?,
+                    ))
                 },
             )
             .optional()?;
-        let newest: Option<i64> = conn.query_row(
+        let newest: Option<i64> = tx.query_row(
             "SELECT MAX(timestamp) FROM transcription_history",
             [],
             |row| row.get(0),
         )?;
-        Ok((
+        let clock = TrustedClock::advance(
+            before.map(|(clock, _)| clock),
             now,
-            TrustedClock::advance(before, now, uptime.since_boot(), newest),
-        ))
+            limit.uptime.since_boot(),
+            newest,
+        );
+        // Ids are never used twice (AUTOINCREMENT): the highest one handed
+        // out, the hidden entries' too.
+        let last_id: i64 = tx
+            .query_row(
+                "SELECT seq FROM sqlite_sequence WHERE name = 'transcription_history'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or(0);
+        if let Some((_, Some(noted_up_to))) = before {
+            for table in ["transcription_history", "history_clear_entries"] {
+                tx.execute(
+                    &format!(
+                        "UPDATE {table} SET {CLOCK_NOTED_COLUMN} = ?1
+                         WHERE id > ?2 AND {CLOCK_NOTED_COLUMN} IS NULL"
+                    ),
+                    params![clock.trusted, noted_up_to],
+                )?;
+            }
+        }
+        let noted_up_to = match before {
+            Some((_, Some(noted_up_to))) => noted_up_to.max(last_id),
+            _ => last_id,
+        };
+        tx.execute(
+            "INSERT INTO history_clock (id, trusted, uptime, stamped_up_to) VALUES (1, ?1, ?2, ?3)
+             ON CONFLICT(id) DO UPDATE SET trusted = ?1, uptime = ?2, stamped_up_to = ?3",
+            params![clock.trusted, clock.uptime, noted_up_to],
+        )?;
+        tx.commit()?;
+        Ok((now, clock, noted_up_to))
+    }
+
+    /// The scope the limit `keep` takes now, by the clock as [`Self::
+    /// note_clock`] noted it, with the newest id noted; `None` for none.
+    fn beyond(
+        &self,
+        limit: &AgeLimit,
+        keep: HistoryKeepFor,
+    ) -> Result<Option<(ClearRequest, i64)>> {
+        let (now, clock, noted_up_to) = self.note_clock(limit)?;
+        let Some(before) = clock.cutoff(now, keep) else {
+            return Ok(None);
+        };
+        Ok(Some((
+            ClearRequest {
+                scope: ClearScope::OlderThan { before },
+                include_saved: false,
+                recordings_only: false,
+                counted_up_to: None,
+            },
+            noted_up_to,
+        )))
     }
 
     /// What the limit `keep` would delete now, for the question before it
     /// is chosen: the entries older than it, `saved` of them with ★, which
-    /// stay.
+    /// stay. Nothing without the limit set ([`Self::set_age_limit`]).
     pub fn count_beyond(&self, keep: HistoryKeepFor) -> Result<ClearCount> {
-        let uptime: Arc<dyn Uptime> = match self.age_limit.get() {
-            Some(limit) => limit.uptime.clone(),
-            None => Arc::new(danywhere_core::history_keep::NoUptime),
-        };
-        let conn = self.get_connection()?;
-        let (now, clock) = self.clock_now(&conn, &*uptime)?;
-        let Some(before) = clock.cutoff(now, keep) else {
+        let Some(limit) = self.age_limit.get() else {
             return Ok(ClearCount::default());
         };
-        self.count_to_clear(&ClearRequest {
-            scope: ClearScope::OlderThan { before },
-            include_saved: false,
-            recordings_only: false,
-            counted_up_to: None,
-        })
+        match self.beyond(limit, keep)? {
+            Some((request, noted_up_to)) => self.count_to_clear_by(&request, Some(noted_up_to)),
+            None => Ok(ClearCount::default()),
+        }
     }
 
-    /// Applies the limit by age: brings History's own clock forward and
-    /// deletes, for good and without "Undo", every entry without ★ older
-    /// than the limit by that clock and by the computer's; how many. For
-    /// ever touches nothing.
+    /// Applies the limit by age: brings History's own clock forward, notes
+    /// the entries made since at it, and deletes, for good and without
+    /// "Undo", every entry without ★ older than the limit by that clock and
+    /// by the computer's (`history_keep::aged_beyond`); how many. The clock
+    /// and the notes are kept also where the limit is for ever, so that a
+    /// limit chosen later finds every entry noted.
     pub fn apply_age_limit(&self) -> Result<usize> {
         let Some(limit) = self.age_limit.get() else {
             return Ok(0);
         };
         let keep = (limit.keep)();
-        if keep.days().is_none() {
-            return Ok(0);
-        }
-        let conn = self.get_connection()?;
-        let (now, clock) = self.clock_now(&conn, &*limit.uptime)?;
-        conn.execute(
-            "INSERT INTO history_clock (id, trusted, uptime) VALUES (1, ?1, ?2)
-             ON CONFLICT(id) DO UPDATE SET trusted = ?1, uptime = ?2",
-            params![clock.trusted, clock.uptime],
-        )?;
-        let Some(before) = clock.cutoff(now, keep) else {
+        let Some((request, noted_up_to)) = self.beyond(limit, keep)? else {
             return Ok(0);
         };
-        let request = ClearRequest {
-            scope: ClearScope::OlderThan { before },
-            include_saved: false,
-            recordings_only: false,
-            counted_up_to: None,
-        };
-        let Some(batch) = self.hide_for_clearing(&request)? else {
+        let Some((batch, _)) = self.hide_with_ids_by(&request, Some(noted_up_to))? else {
             return Ok(0);
         };
         let finished = self.finish_clearing(batch.batch)?;
         info!(
-            "History's limit of {keep:?} deleted {} entries older than {before}",
-            finished.deleted
+            "History's limit of {keep:?} deleted {} entries older than {:?}",
+            finished.deleted, request.scope
         );
         Ok(finished.deleted)
     }

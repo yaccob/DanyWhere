@@ -414,6 +414,16 @@ impl HistoryManager {
                 added.push(*column);
             }
         }
+        // DanyWhere: when History's own clock noted the entry, a number
+        // (`history_clear::CLOCK_NOTED_COLUMN`).
+        let noted = crate::history_clear::CLOCK_NOTED_COLUMN;
+        if !Self::has_column(&tx, noted)? {
+            tx.execute(
+                &format!("ALTER TABLE transcription_history ADD COLUMN {noted} INTEGER"),
+                [],
+            )?;
+            added.push(noted);
+        }
         // DanyWhere: the collected context's pieces, in tables of their own
         // beside the entries (`context_piece_history`).
         crate::context_piece_history::create_schema(&tx)?;

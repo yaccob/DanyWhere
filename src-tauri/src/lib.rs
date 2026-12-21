@@ -285,6 +285,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         history_manager.set_age_limit(danywhere_storage::history_clear::AgeLimit {
             keep: Arc::new(move || danywhere_core::settings::load(&*file).history_keep_for),
             uptime: Arc::new(danywhere_platform::system_uptime::SystemUptime),
+            clock: danywhere_storage::history_clear::AgeLimit::computer_clock(),
         });
     }
 

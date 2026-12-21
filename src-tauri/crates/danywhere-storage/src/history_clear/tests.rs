@@ -748,8 +748,139 @@ fn with_age_limit(h: &Open, keep: HistoryKeepFor) -> Arc<Mutex<HistoryKeepFor>> 
     h.history.set_age_limit(AgeLimit {
         keep: Arc::new(move || *read.lock().unwrap()),
         uptime: Arc::new(FakeUptime(Mutex::new(Some(Duration::from_secs(1000))))),
+        clock: AgeLimit::computer_clock(),
     });
     setting
+}
+
+/// The system's uptime and the computer's clock as a test sets them.
+#[derive(Clone)]
+struct Clocks {
+    uptime: Arc<FakeUptime>,
+    now: Arc<std::sync::atomic::AtomicI64>,
+}
+
+impl Clocks {
+    /// Both clocks moved: the system has run `up` seconds, and the
+    /// computer's clock says `now`.
+    fn set(&self, up: i64, now: i64) {
+        *self.uptime.0.lock().unwrap() = Some(Duration::from_secs(up as u64));
+        self.now.store(now, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+fn with_clocks(h: &Open, keep: HistoryKeepFor, up: i64, now: i64) -> Clocks {
+    let clocks = Clocks {
+        uptime: Arc::new(FakeUptime(Mutex::new(None))),
+        now: Arc::new(std::sync::atomic::AtomicI64::new(0)),
+    };
+    clocks.set(up, now);
+    let read = clocks.now.clone();
+    h.history.set_age_limit(AgeLimit {
+        keep: Arc::new(move || keep),
+        uptime: clocks.uptime.clone(),
+        clock: Arc::new(move || read.load(std::sync::atomic::Ordering::SeqCst)),
+    });
+    clocks
+}
+
+/// An entry made while the computer's clock said `timestamp`; its id.
+fn entry_at(h: &Open, timestamp: i64, text: &str) -> i64 {
+    let conn = h.history.get_connection().unwrap();
+    conn.execute(
+        "INSERT INTO transcription_history (file_name, timestamp, saved, title, transcription_text)
+         VALUES (?1, ?2, 0, 't', ?3)",
+        params![
+            format!("handy-{timestamp}-{}.opus", rand_suffix()),
+            timestamp,
+            text
+        ],
+    )
+    .unwrap();
+    conn.last_insert_rowid()
+}
+
+/// The review's case through the database: the clock a year behind (an
+/// empty CMOS battery, a virtual machine, a clock set by hand), a
+/// dictation, then the clock set right. The entry's time is a year old by
+/// the computer's clock; it stays with 7 and with 90 days, and goes once it
+/// is old by History's own clock. (An entry from before the clock was
+/// noted is judged by its time, as before:
+/// `the_age_limit_deletes_old_entries_without_a_star`.)
+#[test]
+fn an_entry_made_while_the_clock_was_a_year_behind_stays_once_the_clock_is_right() {
+    const YEAR: i64 = 365 * DAY;
+    for keep in [HistoryKeepFor::Days7, HistoryKeepFor::Days90] {
+        let h = open();
+        let t0 = Utc::now().timestamp();
+        let clocks = with_clocks(&h, keep, 1_000, t0);
+        // The start: History notes its clock.
+        assert_eq!(h.history.apply_age_limit().unwrap(), 0, "{keep:?}");
+        // The clock a year behind; somebody dictates, the dictation's end
+        // applies the limit.
+        clocks.set(1_200, t0 - YEAR + 200);
+        let made_behind = entry_at(&h, t0 - YEAR + 200, &secret(40));
+        h.history.cleanup_old_entries().unwrap();
+        assert_eq!(h.ids(), vec![made_behind], "{keep:?}");
+        // Days later, still behind, another one.
+        clocks.set(1_200 + 20 * DAY, t0 - YEAR + 20 * DAY);
+        let later_behind = entry_at(&h, t0 - YEAR + 20 * DAY, "later, still behind");
+        h.history.cleanup_old_entries().unwrap();
+        // The clock set right; the next start and dictation.
+        clocks.set(1_260 + 20 * DAY, t0 + 20 * DAY + 60);
+        assert_eq!(
+            h.history.count_beyond(keep).unwrap().entries,
+            u32::from(keep == HistoryKeepFor::Days7),
+            "{keep:?}"
+        );
+        let deleted = h.history.apply_age_limit().unwrap();
+        h.history.cleanup_old_entries().unwrap();
+        if keep == HistoryKeepFor::Days7 {
+            // Twenty days old by History's clock: older than 7 days.
+            assert_eq!(deleted, 1);
+            assert_eq!(h.ids(), vec![later_behind]);
+        } else {
+            assert_eq!(deleted, 0, "{keep:?}: an entry twenty days old went");
+            assert_eq!(h.ids(), vec![made_behind, later_behind]);
+        }
+        // Once both are old by History's clock, they go.
+        let past = keep.seconds().unwrap() + 30 * DAY;
+        clocks.set(1_260 + past, t0 + past);
+        h.history.apply_age_limit().unwrap();
+        assert!(h.ids().is_empty(), "{keep:?}");
+        assert_eq!(h.files_holding(&secret(40)), Vec::<PathBuf>::new());
+    }
+}
+
+/// An entry an older build made, or this build made between two notes, is
+/// noted at the next note and judged by it; and the clock is noted with
+/// the limit for ever, so a limit chosen later finds every entry noted.
+#[test]
+fn the_clock_is_noted_with_the_limit_for_ever_too() {
+    const YEAR: i64 = 365 * DAY;
+    let h = open();
+    let t0 = Utc::now().timestamp();
+    let clocks = with_clocks(&h, HistoryKeepFor::Forever, 1_000, t0);
+    h.history.apply_age_limit().unwrap();
+    clocks.set(1_100, t0 - YEAR);
+    let behind = entry_at(&h, t0 - YEAR, "made while behind");
+    h.history.cleanup_old_entries().unwrap();
+    clocks.set(1_200, t0 + 100);
+    assert_eq!(
+        h.history
+            .count_beyond(HistoryKeepFor::Days7)
+            .unwrap()
+            .entries,
+        0
+    );
+    assert_eq!(
+        h.history
+            .count_beyond(HistoryKeepFor::Days90)
+            .unwrap()
+            .entries,
+        0
+    );
+    assert_eq!(h.ids(), vec![behind]);
 }
 
 #[test]
@@ -807,7 +938,14 @@ fn a_playback_copy_of_another_recording_with_the_same_beginning_stays() {
 }
 
 /// Measures clearing 20,000 entries while a dictation saves its entry at
-/// the same moment: the save waits at most for one step of the clearing.
+/// the same moment. Hiding is one transaction, so that the list and the
+/// search never show a clearing half done: a save that meets it waits for
+/// all of it, and then for a step or two of deleting ([`STEP`] entries)
+/// and SQLite's busy handler, which looks again at most every 100 ms. The
+/// bound is twice the hiding's own time and a quarter of a second, rather
+/// than a fixed time, since a loaded machine stretches both alike (`clearing_twenty_thousand_entries_holds_a_dictation_up_briefly`
+/// failed on a Mac at a load of 16 with a fixed second: hidden after
+/// 1.17 s, the save after 1.21 s).
 #[test]
 fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
     let h = open();
@@ -873,7 +1011,10 @@ fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
         "20,000 entries: hidden after {hidden:?}, deleted after {finished:?}, VACUUM {vacuum:?}; \
          a dictation's entry saved meanwhile in {save_took:?}"
     );
-    assert!(save_took < Duration::from_secs(1), "{save_took:?}");
+    assert!(
+        save_took < hidden * 2 + Duration::from_millis(250),
+        "a dictation's save waited {save_took:?}, the hiding took {hidden:?}"
+    );
     let conn = history.get_connection().unwrap();
     assert!(HistoryManager::entry_with_conn(&conn, entry.id).is_ok());
 }

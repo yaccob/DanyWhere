@@ -85,6 +85,7 @@ fn start(dir: &Path) -> (Arc<SettingsDisk>, HistoryManager) {
     history.set_age_limit(AgeLimit {
         keep: Arc::new(move || settings::load(&*read).history_keep_for),
         uptime: Arc::new(RunningUptime(Mutex::new(1_000))),
+        clock: AgeLimit::computer_clock(),
     });
     history.finish_every_clearing().unwrap();
     history.cleanup_old_entries().unwrap();
