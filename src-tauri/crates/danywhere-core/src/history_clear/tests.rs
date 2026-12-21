@@ -20,10 +20,10 @@ fn a_deleted_entry_s_text_leaves_the_requests_that_sent_it_along() {
         &format!("Rules.\n{}\nMore rules.", earlier(&["Meet Berger at nine", "ok"])),
         &[7, 8],
     )}]}]);
-    let deleted = vec![
+    let deleted: HashMap<i64, Vec<String>> = [
         (7, vec!["Meet Berger at nine".to_string()]),
         (8, vec!["ok".to_string()]),
-    ];
+    ].into_iter().collect();
     let scrubbed = scrub_deleted_context(&stored.to_string(), &deleted).unwrap();
     assert!(!scrubbed.contains("Berger"), "{scrubbed}");
     assert!(!scrubbed.contains("\\nok\\n"), "{scrubbed}");
@@ -35,7 +35,7 @@ fn a_deleted_entry_s_text_leaves_the_requests_that_sent_it_along() {
 #[test]
 fn a_request_that_didn_t_send_the_entry_along_keeps_its_words() {
     let stored = json!([{ "request": request(&earlier(&["Meet Berger at nine"]), &[3]) }]);
-    let deleted = vec![(7, vec!["Meet Berger at nine".to_string()])];
+    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])].into_iter().collect();
     assert_eq!(scrub_deleted_context(&stored.to_string(), &deleted), None);
 }
 
@@ -45,7 +45,7 @@ fn a_short_text_is_replaced_only_where_it_stands_as_an_earlier_dictation() {
         &format!("Say ok to it.\n{}", earlier(&["ok"])),
         &[8],
     )}]);
-    let deleted = vec![(8, vec!["ok".to_string()])];
+    let deleted: HashMap<i64, Vec<String>> = [(8, vec!["ok".to_string()])].into_iter().collect();
     let scrubbed: Value =
         serde_json::from_str(&scrub_deleted_context(&stored.to_string(), &deleted).unwrap())
             .unwrap();
@@ -62,7 +62,7 @@ fn a_defused_text_and_one_in_another_form_go_too() {
         &format!("{}\nAnd once more: {text}", earlier(&[&cleaned])),
         &[4],
     )}]);
-    let deleted = vec![(4, vec![text.to_string()])];
+    let deleted: HashMap<i64, Vec<String>> = [(4, vec![text.to_string()])].into_iter().collect();
     let scrubbed = scrub_deleted_context(&stored.to_string(), &deleted).unwrap();
     assert!(!scrubbed.contains("heading"), "{scrubbed}");
 }
@@ -70,7 +70,7 @@ fn a_defused_text_and_one_in_another_form_go_too() {
 #[test]
 fn a_failed_job_s_earlier_dictations_go_by_their_text() {
     let stored = json!({ "failure": "timeout", "job": { "text": "now", "earlier": ["Meet Berger at nine", "keep me"] } });
-    let deleted = vec![(7, vec!["Meet Berger at nine".to_string()])];
+    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])].into_iter().collect();
     let scrubbed: Value =
         serde_json::from_str(&scrub_deleted_context(&stored.to_string(), &deleted).unwrap())
             .unwrap();
@@ -91,6 +91,6 @@ fn every_text_an_entry_ever_had_counts_longest_first() {
 
 #[test]
 fn a_column_that_isn_t_json_stays_as_it_is() {
-    assert_eq!(scrub_deleted_context("not json", &[(1, vec!["x".into()])]), None);
-    assert_eq!(scrub_deleted_context("[]", &[]), None);
+    assert_eq!(scrub_deleted_context("not json", &[(1, vec!["x".into()])].into_iter().collect()), None);
+    assert_eq!(scrub_deleted_context("[]", &HashMap::new()), None);
 }

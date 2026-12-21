@@ -10,6 +10,8 @@
 //! the latest they are deleted, with nothing of them left readable in the
 //! database.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
@@ -45,6 +47,10 @@ pub struct ClearRequest {
     pub include_saved: bool,
     /// Only the recordings: the entries and their texts stay.
     pub recordings_only: bool,
+    /// The newest entry the question counted ([`ClearCount::newest`]): one
+    /// that came in while it was open isn't among them. `None`: whatever is
+    /// there when it is carried out.
+    pub counted_up_to: Option<i64>,
 }
 
 /// What a clearing would take, for its question: `entries` in its scope
@@ -54,6 +60,8 @@ pub struct ClearRequest {
 pub struct ClearCount {
     pub entries: u32,
     pub saved: u32,
+    /// The newest of them, for [`ClearRequest::counted_up_to`].
+    pub newest: Option<i64>,
 }
 
 /// A clearing under way: hidden, and deleted once it is finished.
@@ -93,7 +101,7 @@ const LOOSE_AT_LEAST: usize = 4;
 /// entries it sent along as context (`context_entry_ids`), and in a job's
 /// earlier dictations (`earlier`), which name no entry. `None` where nothing
 /// changed or the column isn't JSON.
-pub fn scrub_deleted_context(stored: &str, deleted: &[(i64, Vec<String>)]) -> Option<String> {
+pub fn scrub_deleted_context(stored: &str, deleted: &HashMap<i64, Vec<String>>) -> Option<String> {
     if deleted.is_empty() {
         return None;
     }
@@ -101,7 +109,7 @@ pub fn scrub_deleted_context(stored: &str, deleted: &[(i64, Vec<String>)]) -> Op
     scrub(&mut value, deleted).then(|| value.to_string())
 }
 
-fn scrub(value: &mut Value, deleted: &[(i64, Vec<String>)]) -> bool {
+fn scrub(value: &mut Value, deleted: &HashMap<i64, Vec<String>>) -> bool {
     match value {
         Value::Array(items) => items
             .iter_mut()
@@ -109,10 +117,9 @@ fn scrub(value: &mut Value, deleted: &[(i64, Vec<String>)]) -> bool {
         Value::Object(fields) => {
             let mut changed = false;
             let named: Vec<&Vec<String>> = match fields.get("context_entry_ids") {
-                Some(Value::Array(ids)) => deleted
+                Some(Value::Array(ids)) => ids
                     .iter()
-                    .filter(|(id, _)| ids.iter().any(|v| v.as_i64() == Some(*id)))
-                    .map(|(_, texts)| texts)
+                    .filter_map(|id| id.as_i64().and_then(|id| deleted.get(&id)))
                     .collect(),
                 _ => Vec::new(),
             };
@@ -131,8 +138,8 @@ fn scrub(value: &mut Value, deleted: &[(i64, Vec<String>)]) -> bool {
                 for item in earlier.iter_mut() {
                     if let Value::String(text) = item {
                         if deleted
-                            .iter()
-                            .any(|(_, texts)| texts.iter().any(|t| t.trim() == text.trim()))
+                            .values()
+                            .any(|texts| texts.iter().any(|t| t.trim() == text.trim()))
                         {
                             *text = DELETED_MARK.to_string();
                             changed = true;
