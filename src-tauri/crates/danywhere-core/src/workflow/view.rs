@@ -136,7 +136,7 @@ impl PieceRuleView {
 }
 
 impl PiecesView {
-    fn of(pieces: &Pieces) -> Self {
+    pub(super) fn of(pieces: &Pieces) -> Self {
         Self {
             text: PieceRuleView::of(&pieces.text),
             context: PieceRuleView::of(&pieces.context),
