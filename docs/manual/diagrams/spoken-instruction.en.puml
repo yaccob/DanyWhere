@@ -21,7 +21,7 @@
 !$transcribeInstruction = "The speech model transcribes the instruction"
 !$post = "Post-processing: the profile's active\nprompts, then the instruction"
 !$noteEmpty = "Nothing said after the key:\nthe prompts alone. No text\nbefore it: the instruction on\nyour pieces, or alone."
-!$deliver = "The end's “Append”, inserted,\nsaved in “History” with the instruction"
+!$deliver = "Inserted with what the end's steps\nappend, saved in “History”\nwith the instruction"
 !include style.iuml
 !include spoken-instruction.iuml
 @enduml

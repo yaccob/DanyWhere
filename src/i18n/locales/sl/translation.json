@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Bližnjice za držanje",
-      "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki pošljejo zraven kot kontekst. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
       "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne vstavi ničesar in nič od njega ne zapusti tega računalnika.",
       "alsoInstruction": "Tudi bližnjica za navodilo: med snemanjem preklopi na navodilo.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Pritisnite kombinacijo tipk nove bližnjice za držanje",
       "refName": "Bližnjica za držanje {{name}}",
       "errors": {
-        "save": "Bližnjic za držanje ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za držanje potrebuje kombinacijo tipk.",
         "shortcutTwice": "Dve bližnjici za držanje ne moreta imeti iste kombinacije."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Bližnjice za navodila",
       "description": "Med snemanjem bližnjica za navodilo preklopi z besedila na navodilo: kar poveste zatem, se ne vstavi, ampak naknadni obdelavi pove, kaj naj naredi z besedilom, na primer »prevedi to v poljščino«. Če jo pritisnete na kratko, narek odpošlje bližnjica za konec; če jo pridržite, ga ob spustu odpošlje tako, kot je nastavljeno tukaj. Tak narek se vedno naknadno obdela.",
-      "summary": "Med snemanjem preklopi z besedila na izgovorjeno navodilo za naknadno obdelavo.",
       "onlyWhileRecording": "Zasedena samo med snemanjem.",
       "add": "Dodaj bližnjico za navodilo",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za navodilo",
       "refName": "Bližnjica za navodilo {{name}}",
       "errors": {
-        "save": "Bližnjic za navodila ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za navodilo potrebuje kombinacijo tipk.",
         "needsStartOrHold": "V Linuxu bližnjica za navodilo potrebuje kombinacijo tipk bližnjice za začetek ali za držanje.",
         "shortcutTwice": "Dve bližnjici za navodilo ne moreta imeti iste kombinacije tipk."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Bližnjice za konec",
-      "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "name": "Ime",
       "sameAsStart": "Ista kombinacija tipk kot bližnjica za začetek: če jo med snemanjem znova na kratko pritisnete, se snemanje konča na ta način.",
       "sameAsHold": "Ista kombinacija tipk kot bližnjica za držanje: če jo med snemanjem na kratko pritisnete, se snemanje konča na ta način.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
       "errors": {
-        "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za konec potrebuje kombinacijo tipk.",
         "shortcutTwice": "Dve bližnjici za konec ne moreta imeti iste kombinacije tipk.",
         "last": "Zadnje bližnjice za konec ni mogoče odstraniti: snemanje mora biti vedno mogoče končati.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
           "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
           "always": "Strežnik naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Koščki",
-      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Ko se ta narek naknadno obdela, gre košček tudi k ponudniku. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu. Po vstavitvi košček besedila ostane, a je onemogočen: le izgovorjeno navodilo brez nareka znova dela z njim, dokler ga ne omogočite, dodate novega besedila ali ga odstranite.",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega konec vzame koščke konteksta s seboj (»Vzemi koščke konteksta s seboj« v poteku dela, privzeto vklopljeno), ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Ko se ta narek naknadno obdela, gre košček tudi k ponudniku. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu. Po vstavitvi košček besedila ostane, a je onemogočen: le izgovorjeno navodilo brez nareka znova dela z njim, dokler ga ne omogočite, dodate novega besedila ali ga odstranite.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",

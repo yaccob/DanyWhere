@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Nyomva tartott billentyűk",
-      "description": "Nyomva tartva rögzít. Felengedéskor a felvétel az itt beállított módon ér véget: mit fűz hozzá, és elküldi-e a korábbi diktálásokat kontextusként. Bejelölt „Utófeldolgozás” mellett az így végződő diktálás utófeldolgozáson megy át, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
       "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
       "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomás nem szúr be semmit, és semmi sem hagyja el belőle ezt a számítógépet.",
       "alsoInstruction": "Utasításbillentyű is: felvétel közben átvált az utasításra.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Nyomja le az új nyomva tartott billentyű kombinációját",
       "refName": "Nyomva tartott billentyű {{name}}",
       "errors": {
-        "save": "Nem sikerült menteni a nyomva tartott billentyűket: {{error}}",
         "needsShortcut": "Minden nyomva tartott billentyűhöz billentyűkombináció kell.",
         "shortcutTwice": "Két nyomva tartott billentyűnek nem lehet ugyanaz a kombinációja."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Utasításbillentyűk",
       "description": "Felvétel közben egy utasításbillentyű a szövegről utasításra vált: amit ezután mond, nem kerül be a szövegbe, hanem megmondja az utófeldolgozásnak, mit tegyen a szöveggel, például: „fordítsd le lengyelre”. Ha röviden megnyomja, egy záróbillentyű küldi el a diktálást; ha nyomva tartja, a felengedése küldi el, az itt beállított módon. Az ilyen diktálás mindig utófeldolgozáson megy át.",
-      "summary": "Felvétel közben a szövegről kimondott utasításra vált az utófeldolgozáshoz.",
       "onlyWhileRecording": "Csak felvétel közben van lefoglalva.",
       "add": "Utasításbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új utasításbillentyű billentyűkombinációját",
       "refName": "Utasításbillentyű {{name}}",
       "errors": {
-        "save": "Nem sikerült menteni az utasításbillentyűket: {{error}}",
         "needsShortcut": "Minden utasításbillentyűhöz billentyűkombináció kell.",
         "needsStartOrHold": "Linuxon az utasításbillentyűhöz egy indító- vagy nyomva tartott billentyű kombinációja kell.",
         "shortcutTwice": "Két utasításbillentyűnek nem lehet ugyanaz a billentyűkombinációja."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Záróbillentyűk",
-      "description": "Hogyan ér véget egy felvétel, és mi következik utána. Minden záróbillentyűnek saját billentyűkombinációja van, amely csak felvétel közben van lefoglalva, és meghatározza, mi kerül a szöveg végére, és hogy a korábbi diktálások kontextusként vele mennek-e. Egy záróbillentyűnek lehet egy indító- vagy nyomva tartott billentyűvel azonos kombinációja is: ha ezt felvétel közben röviden megnyomja, a felvétel így ér véget. Bejelölt „Utófeldolgozás” mellett az így végződő diktálás utófeldolgozáson megy át, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
       "name": "Név",
       "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra röviden megnyomja, a felvétel így ér véget.",
       "sameAsHold": "Ugyanaz a billentyűkombináció, mint egy nyomva tartott billentyűé: ha felvétel közben röviden megnyomja, a felvétel így ér véget.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
       "errors": {
-        "save": "Nem sikerült menteni a záróbillentyűket: {{error}}",
         "needsShortcut": "Minden záróbillentyűhöz billentyűkombináció kell.",
         "shortcutTwice": "Két záróbillentyűnek nem lehet ugyanaz a billentyűkombinációja.",
         "last": "Az utolsó záróbillentyű nem távolítható el: a felvételt mindig be kell tudni fejezni.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Utófeldolgozás",
-        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
-        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amely olyan záró- vagy nyomva tartott billentyűvel ér véget, amelynél be van jelölve az „Utófeldolgozás”. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
-          "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
+          "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
           "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
         },
         "serverHints": {
           "never": "A szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
-          "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy olyan billentyűvel fejezi be, amelynél be van jelölve az „Utófeldolgozás”.",
+          "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
           "always": "A szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Darabok",
-      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. Ha ez a diktálás utófeldolgozáson megy át, a darab a szolgáltatóhoz is eljut. A darabok nem járnak le, és újraindítás után is megmaradnak. Beillesztés után a szövegdarab megmarad, de ki van kapcsolva: csak egy diktálás nélküli kimondott utasítás dolgozik vele újra, amíg be nem kapcsolod, új szöveget nem adsz hozzá vagy el nem távolítod.",
+      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek a vége viszi a kontextusdarabokat (a munkafolyamatban „Kontextusdarabok vitele”, gyárilag bekapcsolva), ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. Ha ez a diktálás utófeldolgozáson megy át, a darab a szolgáltatóhoz is eljut. A darabok nem járnak le, és újraindítás után is megmaradnak. Beillesztés után a szövegdarab megmarad, de ki van kapcsolva: csak egy diktálás nélküli kimondott utasítás dolgozik vele újra, amíg be nem kapcsolod, új szöveget nem adsz hozzá vagy el nem távolítod.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
       "emptyWithoutKeys": "Még nincs egy darab sem. A Hozzáadás a kontextushoz műveletnek nincs billentyűparancsa; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "notOnThisSystem": "Darabok hozzáadása ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",

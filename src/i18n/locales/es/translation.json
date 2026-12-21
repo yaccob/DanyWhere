@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Atajos de mantener",
-      "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores se envían como contexto. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
       "holdOnly": "Solo atajo de mantener: un toque breve no inserta nada, y nada de él sale de este ordenador.",
       "alsoInstruction": "También atajo de instrucción: durante una grabación cambia a la instrucción.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de mantener",
       "refName": "Atajo de mantener {{name}}",
       "errors": {
-        "save": "No se pudieron guardar los atajos de mantener: {{error}}",
         "needsShortcut": "Cada atajo de mantener necesita una combinación de teclas.",
         "shortcutTwice": "Dos atajos de mantener no pueden compartir una combinación."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Atajos de instrucción",
       "description": "Durante una grabación, un atajo de instrucción cambia del texto a una instrucción: lo que digas después no se inserta, sino que le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». Tócalo, y un atajo de fin envía el dictado; mantenlo pulsado, y al soltarlo se envía el dictado tal como se configura aquí. Un dictado así siempre se posprocesa.",
-      "summary": "Durante una grabación, cambia del texto a una instrucción hablada para el posprocesamiento.",
       "onlyWhileRecording": "Solo se ocupa durante una grabación.",
       "add": "Añadir atajo de instrucción",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de instrucción",
       "refName": "Atajo de instrucción {{name}}",
       "errors": {
-        "save": "No se pudieron guardar los atajos de instrucción: {{error}}",
         "needsShortcut": "Cada atajo de instrucción necesita una combinación de teclas.",
         "needsStartOrHold": "En Linux, un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener.",
         "shortcutTwice": "Dos atajos de instrucción no pueden compartir una combinación."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Atajos de fin",
-      "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
       "name": "Nombre",
       "sameAsStart": "La misma combinación que un atajo de inicio: volver a tocarla durante una grabación la termina de esta manera.",
       "sameAsHold": "La misma combinación que un atajo de mantener: tocarla durante una grabación la termina de esta manera.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "En Linux, las combinaciones de los atajos de fin no se ocupan mientras se graba. Allí una grabación termina al soltar un atajo de mantener, o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin.",
       "errors": {
-        "save": "No se pudieron guardar los atajos de fin: {{error}}",
         "needsShortcut": "Cada atajo de fin necesita una combinación de teclas.",
         "shortcutTwice": "Dos atajos de fin no pueden compartir un atajo.",
         "last": "El último atajo de fin no se puede quitar: siempre debe ser posible terminar una grabación.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Post procesamiento",
-        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
-        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o que termina con un atajo de fin o de mantener que tiene marcado «Posprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "A petición",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
+          "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
           "always": "Cada dictado va al proveedor; un atajo de instrucción añade una instrucción."
         },
         "serverHints": {
           "never": "El servidor no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o lo terminas con un atajo que tiene marcado «Posprocesar».",
+          "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
           "always": "El servidor hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Piezas",
-      "description": "Una pieza es un texto que añades desde cualquier app. Una pieza del contexto va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Una pieza del texto se inserta una vez, con el próximo dictado, lo termine el atajo que lo termine, posprocesado o no. Si ese dictado se posprocesa, también va al proveedor. Las piezas no caducan y se conservan tras reiniciar. Después de insertarse, una pieza de texto se queda pero desactivada: solo una instrucción hablada sin dictado vuelve a trabajar con ella, hasta que la actives, añadas texto nuevo o la quites.",
+      "description": "Una pieza es un texto que añades desde cualquier app. Una pieza del contexto va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo final lleve las piezas de contexto («Llevar piezas de contexto» en el flujo de trabajo, activado de fábrica), al proveedor que use el perfil. Una pieza del texto se inserta una vez, con el próximo dictado, lo termine el atajo que lo termine, posprocesado o no. Si ese dictado se posprocesa, también va al proveedor. Las piezas no caducan y se conservan tras reiniciar. Después de insertarse, una pieza de texto se queda pero desactivada: solo una instrucción hablada sin dictado vuelve a trabajar con ella, hasta que la actives, añadas texto nuevo o la quites.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
       "emptyWithoutKeys": "Aún no hay piezas. Añadir al contexto no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",

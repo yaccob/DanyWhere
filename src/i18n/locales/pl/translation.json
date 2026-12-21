@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Skróty przytrzymywane",
-      "description": "Przytrzymaj, aby nagrywać. Puszczenie kończy nagranie w ten sposób: co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
       "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu przytrzymywanego",
       "refName": "Skrót przytrzymywany {{name}}",
       "errors": {
-        "save": "Nie udało się zapisać skrótów przytrzymywanych: {{error}}",
         "needsShortcut": "Każdy skrót przytrzymywany potrzebuje kombinacji klawiszy.",
         "shortcutTwice": "Dwa skróty przytrzymywane nie mogą mieć tej samej kombinacji."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Skróty instrukcji",
       "description": "Podczas nagrywania skrót instrukcji przełącza z tekstu na instrukcję: to, co powiesz potem, nie zostanie wstawione, tylko powie postprocesowi, co zrobić z tekstem, na przykład „przetłumacz to na angielski”. Dotknij go, a skrót kończący wyśle dyktowanie; przytrzymaj go, a puszczenie wyśle dyktowanie tak, jak ustawiono tutaj. Takie dyktowanie jest zawsze przetwarzane.",
-      "summary": "Podczas nagrywania przełącza z tekstu na wypowiedzianą instrukcję dla postprocesu.",
       "onlyWhileRecording": "Zajęta tylko podczas nagrywania.",
       "add": "Dodaj skrót instrukcji",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu instrukcji",
       "refName": "Skrót instrukcji {{name}}",
       "errors": {
-        "save": "Nie udało się zapisać skrótów instrukcji: {{error}}",
         "needsShortcut": "Każdy skrót instrukcji potrzebuje kombinacji klawiszy.",
         "needsStartOrHold": "W systemie Linux skrót instrukcji potrzebuje kombinacji skrótu rozpoczynającego lub przytrzymywanego.",
         "shortcutTwice": "Dwa skróty instrukcji nie mogą mieć tej samej kombinacji."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Skróty kończące",
-      "description": "Jak kończy się nagranie i co dalej. Każdy skrót kończący ma własną kombinację klawiszy, zajętą tylko podczas nagrywania, i określa, co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Skrót kończący może mieć kombinację klawiszy skrótu rozpoczynającego lub przytrzymywanego: dotknięcie jej podczas nagrywania kończy wtedy nagranie w ten sposób. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
       "name": "Nazwa",
       "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
       "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: dotknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
       "errors": {
-        "save": "Nie udało się zapisać skrótów kończących: {{error}}",
         "needsShortcut": "Każdy skrót kończący potrzebuje kombinacji klawiszy.",
         "shortcutTwice": "Dwa skróty kończące nie mogą mieć tego samego skrótu.",
         "last": "Ostatniego skrótu kończącego nie można usunąć: nagranie zawsze musi dać się zakończyć.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Postprocess",
-        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
-        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
           "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
         },
         "serverHints": {
           "never": "Serwer nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
           "always": "Serwer wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Kawałki",
-      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Gdy to dyktowanie jest przetwarzane, kawałek trafia też do dostawcy. Kawałki nie wygasają i zostają po ponownym uruchomieniu. Po wstawieniu kawałek tekstu zostaje, ale jest wyłączony: tylko mówione polecenie bez dyktowania pracuje na nim ponownie, dopóki go nie włączysz, nie dodasz nowego tekstu albo go nie usuniesz.",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego koniec dołącza kawałki kontekstu („Dołączać kawałki kontekstu” w przepływie pracy, domyślnie włączone), do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Gdy to dyktowanie jest przetwarzane, kawałek trafia też do dostawcy. Kawałki nie wygasają i zostają po ponownym uruchomieniu. Po wstawieniu kawałek tekstu zostaje, ale jest wyłączony: tylko mówione polecenie bez dyktowania pracuje na nim ponownie, dopóki go nie włączysz, nie dodasz nowego tekstu albo go nie usuniesz.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",

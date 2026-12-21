@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Raccourcis de maintien",
-      "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref n'insère rien, et rien de lui ne quitte cet ordinateur.",
       "alsoInstruction": "Aussi raccourci d'instruction : pendant un enregistrement, il passe à l'instruction.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de maintien",
       "refName": "Raccourci de maintien {{name}}",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis de maintien : {{error}}",
         "needsShortcut": "Chaque raccourci de maintien a besoin d'une combinaison de touches.",
         "shortcutTwice": "Deux raccourcis de maintien ne peuvent pas partager une combinaison."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Raccourcis d'instruction",
       "description": "Pendant un enregistrement, un raccourci d'instruction passe du texte à une instruction : ce que vous dites ensuite n'est pas inséré, mais indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». Un appui bref, et un raccourci de fin envoie la dictée ; maintenez-le, et le relâchement envoie la dictée comme réglé ici. Une telle dictée est toujours post-traitée.",
-      "summary": "Pendant un enregistrement, passe du texte à une instruction parlée pour le post-traitement.",
       "onlyWhileRecording": "Prise uniquement pendant un enregistrement.",
       "add": "Ajouter un raccourci d'instruction",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci d'instruction",
       "refName": "Raccourci d'instruction {{name}}",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis d'instruction : {{error}}",
         "needsShortcut": "Chaque raccourci d'instruction a besoin d'une combinaison de touches.",
         "needsStartOrHold": "Sous Linux, un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien.",
         "shortcutTwice": "Deux raccourcis d'instruction ne peuvent pas partager une combinaison."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Raccourcis de fin",
-      "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
       "name": "Nom",
       "sameAsStart": "Même combinaison qu'un raccourci de début : un nouvel appui bref pendant un enregistrement le termine de cette façon.",
       "sameAsHold": "Même combinaison qu'un raccourci de maintien : un appui bref pendant un enregistrement le termine de cette façon.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",
         "needsShortcut": "Chaque raccourci de fin a besoin d'une combinaison de touches.",
         "shortcutTwice": "Deux raccourcis de fin ne peuvent pas partager un raccourci.",
         "last": "Le dernier raccourci de fin ne peut pas être supprimé : un enregistrement doit toujours pouvoir être terminé.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
           "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
           "always": "Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Morceaux",
-      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Si cette dictée est post-traitée, il va aussi au fournisseur. Les morceaux n'expirent jamais et restent après un redémarrage. Une fois inséré, un morceau de texte reste, mais désactivé : seule une instruction parlée sans dictée le reprend, jusqu'à ce que vous l'activiez, ajoutiez un nouveau texte ou le retiriez.",
+      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont la fin emporte les morceaux de contexte (« Emporter les morceaux de contexte » dans le flux de travail, activé par défaut), vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Si cette dictée est post-traitée, il va aussi au fournisseur. Les morceaux n'expirent jamais et restent après un redémarrage. Une fois inséré, un morceau de texte reste, mais désactivé : seule une instruction parlée sans dictée le reprend, jusqu'à ce que vous l'activiez, ajoutiez un nouveau texte ou le retiriez.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
       "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter au contexte n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
