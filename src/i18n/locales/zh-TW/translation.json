@@ -2098,7 +2098,8 @@
         "line": "失敗：{{step}}",
         "after": "{{seconds}} 秒後",
         "heading": "失敗的後處理",
-        "answer": "回覆：「{{answer}}」",
+        "cameBack": "傳回的內容",
+        "notInserted": "DanyWhere 未插入此回覆。",
         "nothingSent": "未傳送任何內容。",
         "maybeSent": "沒有收到回覆，因此可能已送達。",
         "job": "作為工作傳送到伺服器：伺服器根據這些值建立請求。"
@@ -2234,6 +2235,7 @@
           "earlierDictations": "先前聽寫",
           "pieces": "片段",
           "rule": "規則",
+          "ruleOf": "規則：{{section}}",
           "characters_zero": "{{count}} 個字元",
           "characters_one": "{{count}} 個字元",
           "characters_two": "{{count}} 個字元",

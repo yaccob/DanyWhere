@@ -2098,7 +2098,8 @@
         "line": "Başarısız: {{step}}",
         "after": "{{seconds}} sn sonra",
         "heading": "Başarısız son işlem",
-        "answer": "Yanıt: “{{answer}}”",
+        "cameBack": "Geri gelen",
+        "notInserted": "DanyWhere bu yanıtı eklemedi.",
         "nothingSent": "Hiçbir şey gönderilmedi.",
         "maybeSent": "Yanıt gelmedi, bu yüzden ulaşmış olabilir.",
         "job": "Sunucuya iş olarak gönderildi: isteği bu değerlerden sunucu oluşturur."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Önceki dikteler",
           "pieces": "Parçalar",
           "rule": "Kural",
+          "ruleOf": "Kural: {{section}}",
           "characters_zero": "{{count}} karakter",
           "characters_one": "{{count}} karakter",
           "characters_two": "{{count}} karakter",

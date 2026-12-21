@@ -7,7 +7,11 @@
 // values, from which the server builds the request (`FailedStepSection`).
 // The user's decisions (2026-12-16): only the last failure, also after a
 // later success; of the provider's answer the text, cut and without keys,
-// and for 401 and 403 nothing but the status, which the reason names.
+// and for 401 and 403 nothing but the status, which the reason names. The
+// answer is folded, as the request's parts are, with the sentence that it
+// wasn't inserted: an error's text, or what came back and couldn't be used
+// without losing text, from a provider, a Sharplight server's chat model or
+// a DanyWhere server's model alike.
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { CircleX } from "lucide-react";
@@ -177,7 +181,20 @@ export const FailedStepSection: React.FC<{
     <section className="flex flex-col gap-1.5" aria-label={t(`${KEYS}.label`)}>
       <span className="font-medium text-error">{heading}</span>
       {reason !== null && <p>{reason}</p>}
-      {step.answer && <p>{t(`${KEYS}.answer`, { answer: step.answer })}</p>}
+      {step.answer && (
+        <>
+          <ul>
+            <SectionRow
+              name={t(`${KEYS}.cameBack`)}
+              detail={t(`${SECTIONS}.characters`, {
+                count: [...step.answer].length,
+              })}
+              parts={[step.answer]}
+            />
+          </ul>
+          <p>{t(`${KEYS}.notInserted`)}</p>
+        </>
+      )}
       {step.reached === "no" && (
         <p className="italic">{t(`${KEYS}.nothingSent`)}</p>
       )}

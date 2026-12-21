@@ -45,6 +45,8 @@ struct Scripted {
     takes: Duration,
     /// Its requests carry every term (`Model::every_term`).
     every_term: bool,
+    /// What the flow told it couldn't be used (`Model::answer_unusable`).
+    unusable: Mutex<Vec<String>>,
 }
 
 impl Scripted {
@@ -61,6 +63,7 @@ impl Scripted {
             schemas: Mutex::new(Vec::new()),
             takes: Duration::ZERO,
             every_term: false,
+            unusable: Mutex::new(Vec::new()),
         }
     }
 
@@ -79,6 +82,10 @@ impl Scripted {
 
     fn schemas(&self) -> Vec<serde_json::Value> {
         self.schemas.lock().unwrap().clone()
+    }
+
+    fn unusable(&self) -> Vec<String> {
+        self.unusable.lock().unwrap().clone()
     }
 
     async fn answer(&self, asked: Asked) -> Result<Answer, AskError> {
@@ -105,6 +112,10 @@ impl Model for Scripted {
 
     fn every_term(&self) -> bool {
         self.every_term
+    }
+
+    fn answer_unusable(&self, answer: &str) {
+        self.unusable.lock().unwrap().push(answer.to_string());
     }
 
     async fn ask_structured(
@@ -800,13 +811,68 @@ fn an_answer_without_the_list_is_asked_for_again_as_one_message() {
     );
     assert_eq!(model.asked().len(), 1);
 
-    // A list of the wrong length is an answer, only not one that fits.
+    // A list of the wrong length is an answer, only not one that fits:
+    // with an instruction, two entries for one part.
     let model = Scripted::new("openrouter", true, vec![entries(&["Heute.", "Morgen."])]);
+    let commanded = Request {
+        instruction: Some("mach zwei sätze daraus"),
+        ..dictation(SPOKEN)
+    };
     assert_eq!(
-        block_on(run(&dictation(SPOKEN), &model)),
+        block_on(run(&commanded, &model)),
         Outcome::Failed(FailureReason::ImplausibleReply)
     );
     assert_eq!(model.asked().len(), 1);
+    // Without one, one part in several entries is that part's paragraphs,
+    // as OpenRouter's schema can't say how many entries it takes.
+    let model = Scripted::new("openrouter", true, vec![entries(&["Heute.", "Morgen."])]);
+    assert_eq!(
+        done_text(block_on(run(&dictation(SPOKEN), &model))),
+        "Heute.\n\nMorgen."
+    );
+    assert_eq!(model.asked().len(), 1);
+}
+
+/// Only a schema that can't say how many entries the list has
+/// (`llm_request::Counts::LeftOut`) lets one part come back in several
+/// entries; where the schema said one at most (`maxItems`), a list of two
+/// doesn't fit the request, fails the post-processing and is kept for
+/// History, whatever the model.
+#[test]
+fn one_part_in_several_entries_fits_only_a_schema_that_left_the_count_out() {
+    for provider in ["openai", "sharplight", "gemini", LOCAL_MODEL_PROVIDER_ID] {
+        assert_eq!(
+            llm_request::counts_at(provider),
+            llm_request::Counts::InSchema,
+            "{provider}"
+        );
+        let model = Scripted::new(provider, true, vec![entries(&["Heute ist", "ein Tag."])]);
+        assert_eq!(
+            block_on(run(&dictation(SPOKEN), &model)),
+            Outcome::Failed(FailureReason::ImplausibleReply),
+            "{provider}"
+        );
+        assert_eq!(model.asked().len(), 1, "{provider}");
+        assert_eq!(
+            model.unusable(),
+            vec![r#"{"parts":["Heute ist","ein Tag."]}"#.to_string()],
+            "{provider}"
+        );
+    }
+    for provider in ["openrouter", "cerebras", "bedrock_mantle"] {
+        assert_eq!(
+            llm_request::counts_at(provider),
+            llm_request::Counts::LeftOut,
+            "{provider}"
+        );
+        let model = Scripted::new(provider, true, vec![entries(&["Heute ist", "ein Tag."])]);
+        assert_eq!(
+            done_text(block_on(run(&dictation(SPOKEN), &model))),
+            "Heute ist\n\nein Tag.",
+            "{provider}"
+        );
+        assert!(model.unusable().is_empty(), "{provider}");
+    }
 }
 
 #[test]
@@ -1442,4 +1508,27 @@ fn a_prompt_with_the_placeholder_has_nothing_to_read_ahead() {
         ..job()
     };
     assert_eq!(warm_up_system(&job), None);
+}
+
+/// An answer that is no text (`reply_check`) fails the post-processing, as
+/// a list that doesn't fit the request does, and is told as unusable for
+/// History; one that went in, or an empty one, tells nothing.
+#[test]
+fn an_answer_that_is_no_text_is_kept_for_history() {
+    let dictated = "ich schicke dir den vertrag morgen früh";
+    let model = Scripted::new("openai", true, vec![json("…")]);
+    assert_eq!(
+        block_on(run(&dictation(dictated), &model)),
+        Outcome::Failed(FailureReason::ImplausibleReply)
+    );
+    assert_eq!(model.unusable(), vec!["…".to_string()]);
+    let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
+    done_text(block_on(run(&dictation(SPOKEN), &model)));
+    assert_eq!(model.unusable(), Vec::<String>::new());
+    let model = Scripted::new("openai", false, vec![text("   ")]);
+    assert_eq!(
+        block_on(run(&dictation(SPOKEN), &model)),
+        Outcome::Failed(FailureReason::EmptyReply)
+    );
+    assert_eq!(model.unusable(), Vec::<String>::new());
 }

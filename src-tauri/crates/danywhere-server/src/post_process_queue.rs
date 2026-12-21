@@ -209,11 +209,12 @@ type Ran = thread::Result<Result<Option<JobDone>, JobError>>;
 
 /// The last event of what ran, with how long it waited and ran.
 fn last_event(ran: Ran, waited_ms: u64, ms: u64) -> JobEvent {
-    let failed = |code, reason, status| {
+    let failed = |code, reason, status, answer| {
         JobEvent::Failed(JobFailed {
             code,
             reason,
             status,
+            answer,
             waited_ms,
             ms,
         })
@@ -226,8 +227,12 @@ fn last_event(ran: Ran, waited_ms: u64, ms: u64) -> JobEvent {
             ..done
         }),
         Ok(Ok(None)) => JobEvent::Warmed { ms },
-        Ok(Err((reason, status))) => failed(ErrorCode::PostProcessFailed, Some(reason), status),
-        Err(_) => failed(ErrorCode::EngineFailed, None, None),
+        Ok(Err(JobError {
+            failure,
+            status,
+            answer,
+        })) => failed(ErrorCode::PostProcessFailed, Some(failure), status, answer),
+        Err(_) => failed(ErrorCode::EngineFailed, None, None, None),
     }
 }
 
@@ -592,10 +597,10 @@ mod tests {
             self.running.fetch_sub(1, Ordering::SeqCst);
             match reply {
                 Ok(Reply::Done(text)) => Ok(text),
-                Ok(Reply::Fail(reason, status)) => Err((reason, status)),
+                Ok(Reply::Fail(reason, status)) => Err(JobError::new(reason, status)),
                 Ok(Reply::Panic) => panic!("the fake breaks, as its test asked"),
                 // A test that has ended answers nothing more, and lets go.
-                Err(_) => Err((JobFailure::Timeout, None)),
+                Err(_) => Err(JobError::new(JobFailure::Timeout, None)),
             }
         }
 
@@ -817,6 +822,7 @@ mod tests {
             code,
             reason,
             status,
+            answer: None,
             waited_ms: 0,
             ms: 0,
         }))
@@ -1756,6 +1762,7 @@ mod tests {
                     code,
                     reason,
                     status,
+                    answer: _,
                 }) => said.push(format!("{id} failed: {code:?} {reason:?} {status:?}")),
                 Ok(other) => said.push(format!("{other:?}")),
                 Err(_) => thread::sleep(Duration::from_millis(2)),

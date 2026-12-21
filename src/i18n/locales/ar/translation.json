@@ -2098,7 +2098,8 @@
         "line": "فشلت: {{step}}",
         "after": "بعد {{seconds}} ث",
         "heading": "معالجة لاحقة فاشلة",
-        "answer": "الرد: «{{answer}}»",
+        "cameBack": "ما عاد",
+        "notInserted": "لم يُدرج DanyWhere هذا الرد.",
         "nothingSent": "لم يُرسَل شيء.",
         "maybeSent": "لم يصل أي رد، لذا ربما وصل الطلب.",
         "job": "أُرسل إلى الخادم كمهمة: يبني الخادم الطلب من هذه القيم."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "الإملاءات السابقة",
           "pieces": "القطع",
           "rule": "القاعدة",
+          "ruleOf": "القاعدة: {{section}}",
           "characters_zero": "{{count}} حرف",
           "characters_one": "{{count}} حرف",
           "characters_two": "{{count}} حرفان",

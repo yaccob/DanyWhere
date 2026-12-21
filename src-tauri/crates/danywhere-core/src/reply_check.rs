@@ -73,9 +73,11 @@
 //!    where the instruction points to a text that isn't there. It is an
 //!    empty answer (`danywhere_llm::flow::checked`), checked first.
 //!
-//! "The material" a length counts is the dictation, or the selection an
-//! entry of a build before kept when nothing was dictated
-//! ([`Material::kept_selection`]); a spoken instruction alone has none, so
+//! "The material" a length counts is the dictation, or when nothing was
+//! dictated the text parts, else the collected pieces, on which the
+//! instruction works then (the selection an entry of a build before kept
+//! among them, [`Material::kept_selection`]); their words count as given
+//! for rule 2 too. A spoken instruction alone has none, so
 //! only rules 1, 2, 5, 6 and 7 apply to what it asks for, and a rework (an
 //! instruction with a text) is checked by rules 1, 2, 3, 5 and 6.
 
@@ -450,10 +452,11 @@ fn echoes_the_frame(normal: &str, words: usize) -> bool {
 
 /// What the model was given, as the rules compare it.
 struct Given {
-    /// The dictation, the instruction and a kept selection, [`normalized`].
+    /// The dictation, the instruction, the text parts and the collected
+    /// pieces (a kept selection among them), [`normalized`].
     phrases: String,
-    /// The words of the dictation, or of a kept selection when nothing was
-    /// dictated: what an answer is made from.
+    /// The words of the dictation, or when nothing was dictated of the
+    /// text parts, else of the pieces: what an answer is made from.
     source_words: usize,
     /// A spoken instruction came: what it asks for may be a lone word or an
     /// identifier the material doesn't have, so rule 4 stays out.
@@ -462,27 +465,45 @@ struct Given {
 
 impl Given {
     fn of(material: &Material<'_>) -> Self {
-        let phrases = [
-            Some(material.transcript),
-            material.spoken_instruction,
-            material.kept_selection(),
-        ]
-        .into_iter()
-        .flatten()
-        .map(normalized)
-        .collect::<Vec<_>>()
-        .join(" ");
-        let source = if material.transcript.trim().is_empty() {
-            material.kept_selection().unwrap_or_default()
-        } else {
-            material.transcript
+        let block = material.context;
+        // Each text normalized once: a piece may be long.
+        let text_parts: Vec<String> = block
+            .into_iter()
+            .flat_map(|block| block.text_parts.iter().map(|part| normalized(&part.text)))
+            .collect();
+        // The collected pieces, an old entry's kept selection among them.
+        let pieces: Vec<String> = block
+            .into_iter()
+            .flat_map(|block| block.pieces.iter().map(|piece| normalized(&piece.text)))
+            .collect();
+        let transcript = normalized(material.transcript);
+        let instruction = material.spoken_instruction.map(normalized);
+        // What an answer is made from: the dictation; with nothing
+        // dictated, the text parts, and without them the pieces, on which
+        // the instruction works then.
+        let words = |texts: &[String]| -> usize {
+            texts
+                .iter()
+                .map(|text| text.split(' ').filter(|word| !word.is_empty()).count())
+                .sum()
         };
+        let source_words = if !transcript.is_empty() {
+            words(std::slice::from_ref(&transcript))
+        } else if text_parts.iter().any(|part| !part.is_empty()) {
+            words(&text_parts)
+        } else {
+            words(&pieces)
+        };
+        let phrases = [transcript]
+            .into_iter()
+            .chain(instruction)
+            .chain(text_parts)
+            .chain(pieces)
+            .collect::<Vec<_>>()
+            .join(" ");
         Self {
             phrases: format!(" {phrases} "),
-            source_words: normalized(source)
-                .split(' ')
-                .filter(|word| !word.is_empty())
-                .count(),
+            source_words,
             instructed: crate::prompt_frame::spoken_instruction_text(material.spoken_instruction)
                 .is_some(),
         }
@@ -1314,6 +1335,62 @@ mod tests {
                 },
             ),
             Implausible::CommandEcho
+        );
+    }
+
+    /// An instruction with nothing dictated works on the pieces: they are
+    /// what an answer is made from and what its words may come from, as a
+    /// dictation is (rules 2 and 3).
+    #[test]
+    fn an_instruction_on_pieces_alone_is_checked_against_the_pieces() {
+        use crate::collected_context::ContextPiece;
+        use crate::context_collection::{PartKind, TextPart};
+        use crate::dictation_context::ContextBlock;
+        let instruction = "Nimm davon nur das erste Wort.";
+        let text = ContextBlock {
+            text_parts: vec![TextPart {
+                kind: PartKind::Piece {
+                    app: Some("Notes".to_string()),
+                },
+                text: "TODO: die Rechnung von Pichelmeier prüfen.".to_string(),
+            }],
+            ..ContextBlock::default()
+        };
+        let context = ContextBlock {
+            pieces: vec![ContextPiece {
+                text: "TODO: die Rechnung von Pichelmeier prüfen.".to_string(),
+                app: None,
+            }],
+            ..ContextBlock::default()
+        };
+        for block in [&text, &context] {
+            let on = |block| Material {
+                transcript: "",
+                spoken_instruction: Some(instruction),
+                alone: false,
+                context: Some(block),
+            };
+            // A placeholder's word that stands in a piece is its word.
+            passes("TODO", on(block));
+            // An answer without a letter to pieces of many words lost them.
+            assert_eq!(rejected("…", on(block)), Implausible::NoText);
+        }
+        // Short pieces make a short answer plausible, as a short dictation does.
+        let short = ContextBlock {
+            pieces: vec![ContextPiece {
+                text: "Punkt".to_string(),
+                app: None,
+            }],
+            ..ContextBlock::default()
+        };
+        passes(
+            ".",
+            Material {
+                transcript: "",
+                spoken_instruction: Some(instruction),
+                alone: false,
+                context: Some(&short),
+            },
         );
     }
 

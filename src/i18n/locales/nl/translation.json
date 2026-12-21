@@ -2098,7 +2098,8 @@
         "line": "Mislukt: {{step}}",
         "after": "na {{seconds}} s",
         "heading": "Mislukte nabewerking",
-        "answer": "Het antwoord: ‘{{answer}}’",
+        "cameBack": "Wat terugkwam",
+        "notInserted": "DanyWhere heeft dit antwoord niet ingevoegd.",
         "nothingSent": "Er is niets verzonden.",
         "maybeSent": "Er kwam geen antwoord, dus het kan zijn aangekomen.",
         "job": "Als opdracht naar de server gestuurd: de server bouwt het verzoek uit deze waarden."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Eerdere dicteringen",
           "pieces": "Stukjes",
           "rule": "Regel",
+          "ruleOf": "Regel: {{section}}",
           "characters_zero": "{{count}} tekens",
           "characters_one": "{{count}} teken",
           "characters_two": "{{count}} tekens",

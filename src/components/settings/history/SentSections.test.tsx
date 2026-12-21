@@ -551,6 +551,17 @@ describe("a request of the fixed form", () => {
     expect(expanded()).toEqual(["false", "false", "false", "false", "false"]);
     const textRule = rows()[4];
     expect(visibleText(textRule).trim()).toBe("Rule");
+    // Each rule's button names its section, a prompt's by the prompt.
+    expect(
+      rows()
+        .slice(1)
+        .map((row) => row.getAttribute("aria-label")),
+    ).toEqual([
+      "Rule: Your instructions · Grammar",
+      "Rule: Your instructions · Formal",
+      "Rule: Known terms",
+      "Rule: Text",
+    ]);
     await press(textRule);
     expect(textRule.getAttribute("aria-expanded")).toBe("true");
     // The rule with its reminder.

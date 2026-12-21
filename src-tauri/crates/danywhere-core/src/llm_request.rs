@@ -899,10 +899,13 @@ fn without_fence(content: &str) -> &str {
         .map_or(content, |(_language, body)| body.trim())
 }
 
-/// The text of an answer after [`answer_schema`] to a request with
+/// The text of an answer after [`answer_schema`] without the count
+/// ([`Counts::LeftOut`]) to a request with
 /// `parts` and a spoken instruction or not (`commanded`): one entry per
 /// part, or with an instruction one entry for all of them, which stands as
-/// it is; entries per part joined by what the dictation puts between the
+/// it is; one part without an instruction may come back in several entries,
+/// its paragraphs, since the schema couldn't say how many entries it takes,
+/// joined with an empty line; entries per part joined by what the dictation puts between the
 /// parts that went out (`context_collection::join_as`), the tags they had
 /// as they had them ([`restore_tags`]). Invisible characters go before the
 /// check; an empty entry fails it unless its part says nothing
@@ -913,18 +916,23 @@ pub fn read_answer(
     parts: &[Part<'_>],
     commanded: bool,
 ) -> Result<String, Malformed> {
-    read_entries(content, parts, commanded, None)
+    read_entries(content, parts, commanded, None, Counts::LeftOut)
 }
 
-/// [`read_answer`] for a request with the spoken `instruction`, if any:
-/// an entry per part that is the instruction in its part's place fails it
-/// too ([`Malformed::CommandInPlace`]).
+/// [`read_answer`] for a request with the spoken `instruction`, if any,
+/// whose schema said the count or not (`counts`): an entry per part that
+/// is the instruction in its part's place fails it too
+/// ([`Malformed::CommandInPlace`]), and where the schema said how many
+/// entries the list has ([`Counts::InSchema`]), one part in several entries
+/// doesn't fit either ([`Malformed::WrongCount`]): the model went past
+/// `maxItems`, and its paragraphs are no part's.
 pub fn read_answer_beside(
     content: &str,
     parts: &[Part<'_>],
     instruction: Option<&str>,
+    counts: Counts,
 ) -> Result<String, Malformed> {
-    read_entries(content, parts, instruction.is_some(), instruction)
+    read_entries(content, parts, instruction.is_some(), instruction, counts)
 }
 
 /// The first of `entries`, one per part of `parts`, that is `instruction`
@@ -941,6 +949,7 @@ fn read_entries(
     parts: &[Part<'_>],
     commanded: bool,
     instruction: Option<&str>,
+    counts: Counts,
 ) -> Result<String, Malformed> {
     let content = crate::reply_check::strip_think_block(content);
     // Nothing came back: no text, not a list of the wrong form.
@@ -963,6 +972,22 @@ fn read_entries(
         return Err(Malformed::Empty);
     }
     let count = parts.len().max(1);
+    // One part without an instruction that came back in several entries,
+    // as a model does where the schema can't say how many it takes
+    // (`Counts::LeftOut`): its paragraphs, joined with an empty line, an
+    // empty entry standing nowhere. Where the schema said one at most, the
+    // list doesn't fit.
+    if !commanded && count == 1 && entries.len() > 1 && counts == Counts::LeftOut {
+        let paragraphs: Vec<&str> = entries
+            .iter()
+            .map(|entry| entry.trim())
+            .filter(|entry| !entry.is_empty())
+            .collect();
+        return Ok(restore_tags(
+            &paragraphs.join(crate::context_collection::BETWEEN_PARTS),
+            parts,
+        ));
+    }
     // With an instruction one entry or one per part, as the request asks.
     let fits = entries.len() == count || (commanded && entries.len() == 1);
     if !fits {
@@ -1093,7 +1118,8 @@ fn read_text(
     }
     let bare = strip_think(content);
     if is_a_list(without_fence(bare)) {
-        return read_entries(content, parts, commanded, instruction);
+        // Asked without a schema, the model was told no count.
+        return read_entries(content, parts, commanded, instruction, Counts::LeftOut);
     }
     if commanded {
         if let Some(said) = instruction {

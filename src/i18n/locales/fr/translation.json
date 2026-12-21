@@ -2098,7 +2098,8 @@
         "line": "Échec : {{step}}",
         "after": "après {{seconds}} s",
         "heading": "Post-traitement échoué",
-        "answer": "La réponse : « {{answer}} »",
+        "cameBack": "Ce qui est revenu",
+        "notInserted": "DanyWhere n'a pas inséré cette réponse.",
         "nothingSent": "Rien n’a été envoyé.",
         "maybeSent": "Aucune réponse n’est venue, elle a donc pu arriver.",
         "job": "Envoyé au serveur comme tâche : le serveur construit la requête à partir de ces valeurs."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Dictées précédentes",
           "pieces": "Morceaux",
           "rule": "Règle",
+          "ruleOf": "Règle : {{section}}",
           "characters_zero": "{{count}} caractère",
           "characters_one": "{{count}} caractère",
           "characters_two": "{{count}} caractères",

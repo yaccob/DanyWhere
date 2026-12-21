@@ -2098,7 +2098,8 @@
         "line": "Sikertelen: {{step}}",
         "after": "{{seconds}} s után",
         "heading": "Sikertelen utófeldolgozás",
-        "answer": "A válasz: „{{answer}}”",
+        "cameBack": "Ami visszajött",
+        "notInserted": "A DanyWhere nem illesztette be ezt a választ.",
         "nothingSent": "Semmi sem lett elküldve.",
         "maybeSent": "Nem jött válasz, így lehet, hogy megérkezett.",
         "job": "Feladatként elküldve a szervernek: a kérést a szerver állítja össze ezekből az értékekből."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Korábbi diktálások",
           "pieces": "Darabok",
           "rule": "Szabály",
+          "ruleOf": "Szabály: {{section}}",
           "characters_zero": "{{count}} karakter",
           "characters_one": "{{count}} karakter",
           "characters_two": "{{count}} karakter",

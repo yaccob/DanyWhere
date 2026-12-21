@@ -153,12 +153,15 @@ const SectionData: React.FC<{ section: FormSection }> = ({ section }) => {
 };
 
 /** One section of a request of the fixed form: its name and what it holds,
- * its data open below, and its rule (with its reminder) behind a fold. */
+ * its data open below, and its rule (with its reminder) behind a fold,
+ * whose button names its section for a screen reader (`of`: the section's
+ * name, with its prompt's for a prompt's instructions). */
 const FormSectionRow: React.FC<{
   name: string;
+  of: string;
   detail: string;
   section: FormSection;
-}> = ({ name, detail, section }) => {
+}> = ({ name, of, detail, section }) => {
   const { t } = useTranslation();
   const [ruleOpen, setRuleOpen] = useState(false);
   const ruleId = useId();
@@ -178,6 +181,7 @@ const FormSectionRow: React.FC<{
         onClick={() => setRuleOpen(!ruleOpen)}
         aria-expanded={ruleOpen}
         aria-controls={ruleOpen ? ruleId : undefined}
+        aria-label={t(`${SECTIONS}.ruleOf`, { section: of })}
         className="flex items-center gap-1 self-start text-start hover:text-logo-primary cursor-pointer"
       >
         {ruleOpen ? (
@@ -282,12 +286,22 @@ export const SentRequestView: React.FC<SentRequestViewProps> = ({
             />
             {form.sections.map((section, index) => {
               const key = FORM_NAMES[section.name];
+              const name =
+                key === undefined ? section.name : t(`${SECTIONS}.${key}`);
+              const prompt =
+                section.name === "instructions"
+                  ? prompts[
+                      form.sections
+                        .slice(0, index)
+                        .filter((before) => before.name === "instructions")
+                        .length
+                    ]
+                  : undefined;
               return (
                 <FormSectionRow
                   key={index}
-                  name={
-                    key === undefined ? section.name : t(`${SECTIONS}.${key}`)
-                  }
+                  name={name}
+                  of={prompt === undefined ? name : `${name} · ${prompt}`}
                   detail={formDetail(section)}
                   section={section}
                 />

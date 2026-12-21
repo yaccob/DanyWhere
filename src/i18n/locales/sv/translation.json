@@ -2098,7 +2098,8 @@
         "line": "Misslyckades: {{step}}",
         "after": "efter {{seconds}} s",
         "heading": "Misslyckad efterbearbetning",
-        "answer": "Svaret: ”{{answer}}”",
+        "cameBack": "Det som kom tillbaka",
+        "notInserted": "DanyWhere infogade inte det här svaret.",
         "nothingSent": "Inget skickades.",
         "maybeSent": "Inget svar kom, så det kan ha kommit fram.",
         "job": "Skickat till servern som uppdrag: servern bygger begäran av dessa värden."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Tidigare dikteringar",
           "pieces": "Bitar",
           "rule": "Regel",
+          "ruleOf": "Regel: {{section}}",
           "characters_zero": "{{count}} tecken",
           "characters_one": "{{count}} tecken",
           "characters_two": "{{count}} tecken",

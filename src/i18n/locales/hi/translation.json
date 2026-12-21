@@ -2098,7 +2098,8 @@
         "line": "विफल: {{step}}",
         "after": "{{seconds}} से. बाद",
         "heading": "विफल पोस्ट-प्रोसेसिंग",
-        "answer": "जवाब: “{{answer}}”",
+        "cameBack": "जो वापस आया",
+        "notInserted": "DanyWhere ने यह उत्तर नहीं डाला।",
         "nothingSent": "कुछ भी नहीं भेजा गया।",
         "maybeSent": "कोई जवाब नहीं आया, इसलिए यह पहुँच गया हो सकता है।",
         "job": "सर्वर को कार्य के रूप में भेजा गया: सर्वर इन मानों से अनुरोध बनाता है।"
@@ -2234,6 +2235,7 @@
           "earlierDictations": "पहले के डिक्टेशन",
           "pieces": "टुकड़े",
           "rule": "नियम",
+          "ruleOf": "नियम: {{section}}",
           "characters_zero": "{{count}} अक्षर",
           "characters_one": "{{count}} अक्षर",
           "characters_two": "{{count}} अक्षर",

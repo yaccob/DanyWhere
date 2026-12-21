@@ -146,6 +146,23 @@ fn an_answer_that_would_lose_text_shows_what_came_back() {
 }
 
 #[test]
+fn an_answer_that_is_no_text_shows_what_came_back() {
+    // The list fits, but its one entry is no text (`reply_check`): the
+    // failed step shows it, as an answer whose list doesn't fit.
+    let content = r#"{"parts":["…"]}"#;
+    let body = serde_json::json!({ "choices": [{ "message": { "content": content } }] });
+    let url = serve_once_with("200 OK", Box::leak(body.to_string().into_boxed_str()));
+    let processed = process(&super::structured_settings(&url));
+    let step = failed_step(&processed);
+    assert_eq!(reason_of(&step), "implausible-reply");
+    assert_eq!(step.reached, Reached::Yes);
+    assert_eq!(step.answer.as_deref(), Some("…"));
+    // History's failed request keeps it too.
+    let record = processed.failed_request().expect("the failed request");
+    assert_eq!(record.answer.as_deref(), Some("…"));
+}
+
+#[test]
 fn an_error_answer_shows_its_text() {
     let url = serve_once_with(
         "500 Internal Server Error",
