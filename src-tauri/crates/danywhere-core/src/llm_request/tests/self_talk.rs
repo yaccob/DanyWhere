@@ -1,10 +1,10 @@
 //! DanyWhere: a model that corrects itself in the text it gives back (a
-//! sentence, its own thoughts in English, the sentence once more) gives
-//! no answer to insert, in a list's entry and without a schema alike;
-//! what the person said, their own corrections and quotes included, stays
-//! as it came back. Every text here is made up.
+//! sentence, its own thoughts in English, the sentence once more with a
+//! known term) is told apart from what the person said, their own
+//! corrections, quotes and translations of them included
+//! (`self_talk::corrects_itself`). Every text here is made up.
 
-use super::*;
+use crate::llm_request::self_talk::corrects_itself;
 
 /// What a model gave back in the measurement's form, made up: the
 /// sentence with the word as heard, its thoughts, the sentence again.
@@ -13,59 +13,60 @@ const SELF_CORRECTED: &str = "Wir stellen das neue Modul auf Kubernetis um. Hmm,
 /// The dictation [`SELF_CORRECTED`] answered.
 const HEARD: &str = "wir stellen das neue modul auf kubernetis um";
 
-/// `text` as the one entry of a list.
-fn as_list(text: &str) -> String {
-    serde_json::json!({ "parts": [text] }).to_string()
-}
-
-/// Whether an answer was refused as a model's talk to itself.
-fn refused_as_self_talk(read: &Result<String, Malformed>) -> bool {
-    *read == Err(Malformed::SelfTalk)
+/// The known terms the request carried.
+fn terms() -> Vec<String> {
+    vec!["Kubernetes".to_string(), "Velmora Cloud".to_string()]
 }
 
 #[test]
-fn a_model_correcting_itself_in_a_list_s_entry_gives_no_text() {
-    let parts = [spoken(HEARD)];
-    let read = read_answer(&as_list(SELF_CORRECTED), &parts, false);
-    assert!(refused_as_self_talk(&read), "{read:?}");
-    // The same with the thoughts in a paragraph of their own, and with the
-    // request's instruction beside it.
-    let apart = "Wir stellen das neue Modul auf Kubernetis um.\n\nHmm, wait: I wrote the term wrong, the word list has Kubernetes.\n\nWir stellen das neue Modul auf Kubernetes um.";
-    let read = read_answer_beside(&as_list(apart), &parts, None, Counts::InSchema);
-    assert!(refused_as_self_talk(&read), "{read:?}");
-    let read = read_answer_beside(
-        &as_list(SELF_CORRECTED),
-        &parts,
-        Some("mach daraus eine E-Mail"),
-        Counts::InSchema,
-    );
-    assert!(refused_as_self_talk(&read), "{read:?}");
-}
-
-#[test]
-fn a_model_correcting_itself_in_one_of_several_entries_gives_no_text() {
-    let parts = [
-        spoken("wir stellen das neue modul auf kubernetis um"),
-        selected("Termin: Freitag"),
+fn a_model_correcting_itself_after_a_known_term_is_found() {
+    let terms = terms();
+    let found = [
+        SELF_CORRECTED,
+        // Its thoughts in a paragraph of their own.
+        "Wir stellen das neue Modul auf Kubernetis um.\n\nHmm, wait: I wrote the term wrong, the word list has Kubernetes.\n\nWir stellen das neue Modul auf Kubernetes um.",
+        // In English, after a translation.
+        "We are moving the new module to Kubernetis. Actually, wait — the known term is Kubernetes, I should use that spelling. We are moving the new module to Kubernetes.",
+        // A term of two words, the sentence a little changed.
+        "Die Daten liegen in der Felmora Cloud. Hmm, wait: the term is Velmora Cloud. Die Daten liegen jetzt in der Velmora Cloud.",
+        // Inside a longer text, after another sentence.
+        "Guten Morgen. Wir stellen das neue Modul auf Kubernetis um. Oops, the known term is spelled Kubernetes. Wir stellen das neue Modul auf Kubernetes um. Bis morgen.",
     ];
-    let answer = serde_json::json!({ "parts": [SELF_CORRECTED, "Termin: Freitag"] }).to_string();
-    let read = read_answer(&answer, &parts, false);
-    assert!(refused_as_self_talk(&read), "{read:?}");
+    let missed: Vec<&str> = found
+        .iter()
+        .copied()
+        .filter(|answer| {
+            !corrects_itself(
+                answer,
+                [
+                    HEARD,
+                    "die daten liegen in der felmora cloud",
+                    "guten morgen",
+                ],
+                &terms,
+            )
+        })
+        .collect();
+    assert!(missed.is_empty(), "{missed:#?}");
 }
 
 #[test]
-fn a_model_correcting_itself_without_a_schema_gives_no_text() {
-    let one = [spoken(HEARD)];
-    let read = read_text_answer(SELF_CORRECTED, &one, false);
-    assert!(refused_as_self_talk(&read), "{read:?}");
-    let english = "We are moving the new module to Kubernetis. Actually, wait — the known term is Kubernetes, I should use that spelling. We are moving the new module to Kubernetes.";
-    let read = read_text_answer_beside(english, &one, Some("translate into English"));
-    assert!(refused_as_self_talk(&read), "{read:?}");
-    // Several parts, the thoughts inside the first one's paragraph.
-    let two = [spoken(HEARD), selected("Termin: Freitag")];
-    let answer = format!("{SELF_CORRECTED}\n\nTermin: Freitag");
-    let read = read_text_answer(&answer, &two, false);
-    assert!(refused_as_self_talk(&read), "{read:?}");
+fn without_a_known_term_the_model_brings_nothing_is_self_talk() {
+    // No known term went along.
+    assert!(!corrects_itself(SELF_CORRECTED, [HEARD], &[]));
+    // The term stands in what was dictated: the person named it.
+    let named = "wir stellen das neue modul auf kubernetis um nein kubernetes";
+    assert!(!corrects_itself(SELF_CORRECTED, [named], &terms()));
+    // The term stands in the sentence before already.
+    let both = "Wir nutzen Kubernetes auf Kubernetis. Hmm, wait: the known term is Kubernetes. Wir nutzen Kubernetes auf Kubernetes.";
+    assert!(!corrects_itself(both, [HEARD], &terms()));
+    // The repeated sentence changes a word that is no known term.
+    let other = "Wir stellen das neue Modul am Montag um. Hmm, wait: I wrote the day wrong, it should be Dienstag. Wir stellen das neue Modul am Dienstag um.";
+    assert!(!corrects_itself(
+        other,
+        ["wir stellen das neue modul am montag um nein dienstag"],
+        &terms()
+    ));
 }
 
 /// A dictation and what a model gave back for it, which goes in as it is:
@@ -151,23 +152,48 @@ const KEPT: [Kept; 12] = [
     },
 ];
 
+/// The review's cases: a person's correction, translated into English
+/// from German, French and Spanish, with "correct" and "mistake" in it.
+const TRANSLATED: [(&str, &str); 4] = [
+    (
+        "wir treffen uns am montag nein warte das stimmt nicht wir treffen uns am dienstag",
+        "We meet on Monday. No, wait, that's not correct: we meet on Tuesday.",
+    ),
+    (
+        "der bericht kommt am freitag moment das war ein fehler der bericht kommt am donnerstag",
+        "The report comes on Friday. Wait, that was a mistake, it should be Thursday: the report comes on Thursday.",
+    ),
+    (
+        "je viens lundi non attends je me suis trompé je viens mardi",
+        "I'm coming on Monday. No, wait, I made a mistake, let me correct that: I'm coming on Tuesday.",
+    ),
+    (
+        "llego el lunes no espera eso no es correcto llego el martes",
+        "I arrive on Monday. Hmm, wait, that's not correct, I should say: I arrive on Tuesday.",
+    ),
+];
+
 #[test]
-fn what_the_person_said_goes_in_as_it_came_back() {
-    for kept in &KEPT {
-        let parts = [spoken(kept.heard)];
-        for counts in [Counts::InSchema, Counts::LeftOut] {
-            assert_eq!(
-                read_answer_beside(&as_list(kept.answer), &parts, kept.instruction, counts),
-                Ok(kept.answer.to_string()),
-                "list: {}",
-                kept.answer
-            );
-        }
-        assert_eq!(
-            read_text_answer_beside(kept.answer, &parts, kept.instruction),
-            Ok(kept.answer.to_string()),
-            "text: {}",
-            kept.answer
-        );
-    }
+fn what_the_person_said_is_no_self_talk() {
+    let terms = terms();
+    let mut taken: Vec<&str> = KEPT
+        .iter()
+        .filter(|kept| {
+            corrects_itself(
+                kept.answer,
+                [kept.heard].into_iter().chain(kept.instruction),
+                &terms,
+            )
+        })
+        .map(|kept| kept.answer)
+        .collect();
+    taken.extend(
+        TRANSLATED
+            .iter()
+            .filter(|(heard, answer)| {
+                corrects_itself(answer, [*heard, "translate into English"], &terms)
+            })
+            .map(|(_, answer)| *answer),
+    );
+    assert!(taken.is_empty(), "{taken:#?}");
 }
