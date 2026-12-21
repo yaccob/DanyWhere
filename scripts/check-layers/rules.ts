@@ -414,7 +414,6 @@ export const MAX_FILE_LINES = 2000;
  *  time it is worked on (AGENTS.md rule 7); until then it may not grow past
  *  its ceiling. */
 export const FILE_SIZE_CEILINGS: Record<string, number> = {
-  "src-tauri/src/dictation_tests/flow.rs": 3000,
   "src-tauri/src/actions/tests.rs": 2800,
   "src-tauri/crates/danywhere-core/src/profile_layers.rs": 2600,
   "src-tauri/crates/danywhere-transcription/src/sharplight_client.rs": 2400,
