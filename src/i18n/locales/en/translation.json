@@ -1430,7 +1430,9 @@
         "partial": "Partly downloaded: {{done}} of {{total}}",
         "downloading": "Downloading …",
         "deleteAskInUse": "Delete {{name}}? Post-processing on this computer stops until you set it up again."
-      }
+      },
+      "historyLink": "How long entries stay is set on the page History.",
+      "historyLinkButton": "Open History"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} entries",
       "dayCount_many": "{{count}} entries",
       "dayCount_other": "{{count}} entries",
+      "entriesCount_zero": "{{count, number}} entries",
+      "entriesCount_one": "{{count, number}} entry",
+      "entriesCount_two": "{{count, number}} entries",
+      "entriesCount_few": "{{count, number}} entries",
+      "entriesCount_many": "{{count, number}} entries",
+      "entriesCount_other": "{{count, number}} entries",
       "loading": "Loading history...",
       "empty": "No transcriptions yet. Start recording to build your history!",
       "copyToClipboard": "Copy transcription to clipboard",
@@ -1921,10 +1929,10 @@
       "save": "Save transcription",
       "unsave": "Remove from saved",
       "keepRecording": {
-        "label": "Keep recording permanently",
-        "description": "Never deleted, even when the storage for recordings is full.",
-        "keptLabel": "Recording kept permanently",
-        "keptDescription": "A click undoes this: it can then be deleted when the storage for recordings is full."
+        "label": "Keep this entry permanently",
+        "description": "Protects the whole entry, its text and its recording, from clearing, from the time entries stay and from a full recordings storage.",
+        "keptLabel": "Entry kept permanently",
+        "keptDescription": "A click undoes this: the entry can then be deleted again."
       },
       "delete": "Delete entry",
       "deleteError": "Failed to delete entry. Please try again.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Stop dictating",
         "dictateFailed": "The instruction couldn't be dictated. Please try again, or type it."
       },
-      "retranscribeAgain": "Re-transcribe and post-process again, as before"
+      "retranscribeAgain": "Re-transcribe and post-process again, as before",
+      "clear": {
+        "button": "Clear…",
+        "title": "Clear History",
+        "close": "Close",
+        "what": "What should go?",
+        "all": "All entries",
+        "older": "Older than",
+        "age": "Age",
+        "shown": "The entries shown now",
+        "onlyRecordings": "Only the recordings (the texts stay)",
+        "alsoSaved": "Also the {{entries}} with ★",
+        "counting": "Counting…",
+        "confirm": "Delete {{entries}}",
+        "confirmRecordings": "Delete the recordings of {{entries}}",
+        "cancel": "Cancel",
+        "nothing": "Nothing to delete with these choices.",
+        "failed": "That didn't work. Please try again.",
+        "honest": "Everything is deleted from DanyWhere. Backups of this computer may still hold it.",
+        "done": "{{entries}} deleted.",
+        "doneRecordings": "Recordings of {{entries}} deleted.",
+        "undo": "Undo",
+        "undone": "{{entries}} came back.",
+        "tooLate": "Too late: these entries are gone."
+      },
+      "keep": {
+        "forever": "For ever",
+        "day1": "1 day",
+        "days7": "7 days",
+        "days30": "30 days",
+        "days90": "90 days",
+        "months6": "6 months",
+        "year1": "1 year",
+        "line": {
+          "forever": "Entries stay for ever.",
+          "year1": "Entries stay for 1 year.",
+          "days90": "Entries stay for 90 days.",
+          "days30": "Entries stay for 30 days.",
+          "days7": "Entries stay for 7 days."
+        },
+        "change": "Change",
+        "title": "How long entries stay",
+        "legend": "Keep entries for",
+        "apply": "Change",
+        "deletes": "This deletes {{entries}} now.",
+        "starsStay": "Entries with ★ stay.",
+        "confirm": "Delete {{entries}} and change",
+        "failed": "That didn't work. Please try again."
+      }
     },
     "debug": {
       "title": "Debug",

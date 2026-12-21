@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { readFile } from "@tauri-apps/plugin-fs";
-import { FileAudio, FilePlus, FolderOpen } from "lucide-react";
+import { FileAudio, FilePlus, FolderOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
@@ -90,9 +90,15 @@ import { HistoryViewSwitch } from "./HistoryViewSwitch";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
+// DanyWhere: clearing History and its limit by age.
+import { ClearHistoryDialog } from "./ClearHistoryDialog";
+import { HistoryClearNotice } from "./HistoryClearNotice";
+import { HistoryKeepLine } from "./HistoryKeepLine";
 import { MANUAL_PAGES } from "@/lib/manual";
 
 const PAGE_SIZE = 30;
+// DanyWhere: the pages the question "Clear …" reads the shown entries' ids in.
+const CLEAR_PAGE_SIZE = 500;
 
 // A dropped or picked file while its audio is read, before it's an entry.
 // DanyWhere (V5): one line, like a compact row.
@@ -234,6 +240,10 @@ export const HistorySettings: React.FC = () => {
   useEffect(() => {
     windowFilterRef.current = windowFilter;
   }, [windowFilter]);
+  const windowEntriesRef = useRef<HistoryEntry[]>([]);
+  useEffect(() => {
+    windowEntriesRef.current = windowEntries;
+  }, [windowEntries]);
   // DanyWhere: the History of one app, whatever its window (what "the same
   // app" chooses context by; sidecar qa 2026-12-08_1554, part D). It is a
   // search of its own: the backend finds the app's entries page by page, as
@@ -757,6 +767,33 @@ export const HistorySettings: React.FC = () => {
     }
   };
 
+  // DanyWhere: "Clear …". The ones shown are asked for by their ids, once,
+  // as the question opens (a search is read page by page to the end).
+  const [clearOpen, setClearOpen] = useState(false);
+  const loadShownIds = useCallback(async (): Promise<number[]> => {
+    const shownQuery = queryRef.current;
+    if (!shownQuery) {
+      return windowFilterRef.current
+        ? windowEntriesRef.current.map((entry) => entry.id)
+        : [];
+    }
+    const ids: number[] = [];
+    let cursor: number | null = null;
+    for (;;) {
+      const result = await commands.searchHistoryEntries(
+        shownQuery,
+        cursor,
+        CLEAR_PAGE_SIZE,
+      );
+      if (result.status !== "ok") break;
+      const { entries: found, has_more } = result.data;
+      ids.push(...found.map((entry) => entry.id));
+      if (!has_more || found.length === 0) break;
+      cursor = found[found.length - 1].id;
+    }
+    return ids;
+  }, []);
+
   const openRecordingsFolder = async () => {
     try {
       const result = await commands.openRecordingsFolder();
@@ -995,6 +1032,11 @@ export const HistorySettings: React.FC = () => {
               icon={FilePlus}
             />
             <HeaderButton
+              onClick={() => setClearOpen(true)}
+              label={t("settings.history.clear.button")}
+              icon={Trash2}
+            />
+            <HeaderButton
               onClick={openRecordingsFolder}
               label={t("settings.history.openFolder")}
               icon={FolderOpen}
@@ -1034,9 +1076,17 @@ export const HistorySettings: React.FC = () => {
             onClear={clearProfile}
           />
         )}
+        <HistoryClearNotice />
+        <HistoryKeepLine />
         <div className="bg-background border border-line rounded-lg overflow-visible">
           {content}
         </div>
+        <ClearHistoryDialog
+          open={clearOpen}
+          onOpenChange={setClearOpen}
+          filtered={query !== null || windowFilter !== null}
+          loadShownIds={loadShownIds}
+        />
       </div>
     </div>
   );

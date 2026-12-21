@@ -1,6 +1,9 @@
+use danywhere_core::history_clear::{ClearBatch, ClearCount, ClearRequest};
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_keep::HistoryKeepFor;
 use danywhere_core::settings::RecordingStorageLimit;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory, RecordingStorageUsage};
+use danywhere_storage::history_clear::clearings::Clearings;
 use danywhere_transcription::transcription_jobs::{ReprocessMode, TranscriptionJobManager};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -106,6 +109,90 @@ pub async fn delete_history_entry(
         .delete_entry(id)
         .await
         .map_err(|e| e.to_string())
+}
+
+/// DanyWhere: what a clearing of History would take now, for the question
+/// before it: the entries in its scope, those of them with ★, and the
+/// newest, which the clearing is then held to (`history_clear`).
+#[tauri::command]
+#[specta::specta]
+pub async fn count_history_to_clear(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    request: ClearRequest,
+) -> Result<ClearCount, String> {
+    let history_manager = Arc::clone(&history_manager);
+    danywhere_core::runtime::spawn_blocking(move || history_manager.count_to_clear(&request))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// DanyWhere: clears History as `request` says: hidden at once everywhere,
+/// back with [`undo_history_clear`] for ten seconds, deleted for good after
+/// them, at the quit or at the next start. `None`: it took nothing.
+#[tauri::command]
+#[specta::specta]
+pub async fn clear_history(
+    clearings: State<'_, Arc<Clearings>>,
+    request: ClearRequest,
+) -> Result<Option<ClearBatch>, String> {
+    let clearings = Arc::clone(&clearings);
+    danywhere_core::runtime::spawn_blocking(move || clearings.clear(&request))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// DanyWhere: takes the clearing `batch` back while it can; how many
+/// entries came back (0 once its ten seconds are over).
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_history_clear(
+    clearings: State<'_, Arc<Clearings>>,
+    batch: i64,
+) -> Result<u32, String> {
+    let clearings = Arc::clone(&clearings);
+    danywhere_core::runtime::spawn_blocking(move || clearings.undo(batch))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// DanyWhere: what keeping entries for `keep` would delete now, for the
+/// question before it is chosen (entries with ★ stay and are counted apart).
+#[tauri::command]
+#[specta::specta]
+pub async fn count_history_beyond(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    keep: HistoryKeepFor,
+) -> Result<ClearCount, String> {
+    let history_manager = Arc::clone(&history_manager);
+    danywhere_core::runtime::spawn_blocking(move || history_manager.count_beyond(keep))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// DanyWhere: how long History keeps its entries, stored and applied right
+/// away; how many entries it deleted now.
+#[tauri::command]
+#[specta::specta]
+pub async fn change_history_keep_for_setting(
+    app: AppHandle,
+    history_manager: State<'_, Arc<HistoryManager>>,
+    keep: HistoryKeepFor,
+) -> Result<u32, String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.history_keep_for = keep;
+        Ok(())
+    })?;
+    let history_manager = Arc::clone(&history_manager);
+    let deleted =
+        danywhere_core::runtime::spawn_blocking(move || history_manager.apply_age_limit())
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+    Ok(u32::try_from(deleted).unwrap_or(u32::MAX))
 }
 
 /// Queues the entry to be transcribed or post-processed again, as `mode`

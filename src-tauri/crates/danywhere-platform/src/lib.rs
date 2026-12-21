@@ -46,6 +46,7 @@ pub mod selected_text;
 pub mod system_languages;
 pub mod system_memory;
 pub mod system_proxy;
+pub mod system_uptime;
 #[cfg(target_os = "macos")]
 pub mod title_query;
 #[cfg(target_os = "linux")]

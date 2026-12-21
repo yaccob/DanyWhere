@@ -3276,6 +3276,7 @@
     "forward_typed_keys": false,
     "history_box_height_newest": 3,
     "history_box_height_other": 3,
+    "history_keep_for": "days_30",
     "history_limit": 25,
     "hold_keys": [
       {

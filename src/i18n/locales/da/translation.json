@@ -1430,7 +1430,9 @@
         "partial": "Delvist downloadet: {{done}} af {{total}}",
         "downloading": "Downloader …",
         "deleteAskInUse": "Slet {{name}}? Efterbehandlingen på denne computer holder op, indtil du sætter den op igen."
-      }
+      },
+      "historyLink": "Hvor længe poster bliver, indstilles på siden Historik.",
+      "historyLinkButton": "Åbn Historik"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} poster",
       "dayCount_many": "{{count}} poster",
       "dayCount_other": "{{count}} poster",
+      "entriesCount_zero": "{{count, number}} poster",
+      "entriesCount_one": "{{count, number}} post",
+      "entriesCount_two": "{{count, number}} poster",
+      "entriesCount_few": "{{count, number}} poster",
+      "entriesCount_many": "{{count, number}} poster",
+      "entriesCount_other": "{{count, number}} poster",
       "loading": "Indlæser historik...",
       "empty": "Ingen transskriptioner endnu. Start optagelse for at opbygge din historik!",
       "copyToClipboard": "Kopiér transskription til udklipsholder",
@@ -1921,10 +1929,10 @@
       "save": "Gem transskription",
       "unsave": "Fjern fra gemte",
       "keepRecording": {
-        "label": "Behold optagelsen permanent",
-        "description": "Slettes aldrig, heller ikke når lagerpladsen til optagelser er fuld.",
-        "keptLabel": "Optagelsen beholdes permanent",
-        "keptDescription": "Et klik fortryder dette: Så kan den slettes, når lagerpladsen til optagelser er fuld."
+        "label": "Behold denne post permanent",
+        "description": "Beskytter hele posten, tekst og optagelse, mod rydning, mod opbevaringstiden og mod fuld lagerplads til optagelser.",
+        "keptLabel": "Posten beholdes permanent",
+        "keptDescription": "Et klik fortryder dette: Så kan posten slettes igen."
       },
       "delete": "Slet post",
       "deleteError": "Kunne ikke slette posten. Prøv igen.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Stop diktering",
         "dictateFailed": "Instruktionen kunne ikke dikteres. Prøv igen, eller skriv den."
       },
-      "retranscribeAgain": "Transskribér igen og efterbehandl igen som før"
+      "retranscribeAgain": "Transskribér igen og efterbehandl igen som før",
+      "clear": {
+        "button": "Ryd…",
+        "title": "Ryd historik",
+        "close": "Luk",
+        "what": "Hvad skal væk?",
+        "all": "Alle poster",
+        "older": "Ældre end",
+        "age": "Alder",
+        "shown": "De poster, der vises nu",
+        "onlyRecordings": "Kun optagelserne (teksterne bliver)",
+        "alsoSaved": "Også de {{entries}} med ★",
+        "confirm": "Slet {{entries}}",
+        "confirmRecordings": "Slet optagelserne for {{entries}}",
+        "cancel": "Annuller",
+        "nothing": "Der er intet at slette med disse valg.",
+        "failed": "Det lykkedes ikke. Prøv igen.",
+        "honest": "Alt slettes fra DanyWhere. Sikkerhedskopier af denne computer kan stadig indeholde det.",
+        "done": "Slettet: {{entries}}.",
+        "doneRecordings": "Optagelser slettet for {{entries}}.",
+        "undo": "Fortryd",
+        "undone": "Gendannet: {{entries}}.",
+        "tooLate": "For sent: disse poster er væk.",
+        "counting": "Tæller…"
+      },
+      "keep": {
+        "forever": "For altid",
+        "day1": "1 dag",
+        "days7": "7 dage",
+        "days30": "30 dage",
+        "days90": "90 dage",
+        "months6": "6 måneder",
+        "year1": "1 år",
+        "line": {
+          "forever": "Poster bliver for altid.",
+          "year1": "Poster bliver i 1 år.",
+          "days90": "Poster bliver i 90 dage.",
+          "days30": "Poster bliver i 30 dage.",
+          "days7": "Poster bliver i 7 dage."
+        },
+        "change": "Skift",
+        "title": "Hvor længe poster bliver",
+        "legend": "Behold poster i",
+        "apply": "Skift",
+        "deletes": "Det sletter {{entries}} nu.",
+        "starsStay": "Poster med ★ bliver.",
+        "confirm": "Slet {{entries}} og skift",
+        "failed": "Det lykkedes ikke. Prøv igen."
+      }
     },
     "debug": {
       "title": "Fejlfinding",

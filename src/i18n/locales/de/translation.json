@@ -1430,7 +1430,9 @@
         "partial": "Angefangener Download: {{done}} von {{total}}",
         "downloading": "Wird heruntergeladen …",
         "deleteAskInUse": "{{name}} löschen? Die Nachbearbeitung auf diesem Computer geht erst wieder, wenn du sie neu einrichtest."
-      }
+      },
+      "historyLink": "Wie lange Einträge bleiben, stellst du auf der Seite Verlauf ein.",
+      "historyLinkButton": "Verlauf öffnen"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} Einträge",
       "dayCount_many": "{{count}} Einträge",
       "dayCount_other": "{{count}} Einträge",
+      "entriesCount_zero": "{{count, number}} Einträge",
+      "entriesCount_one": "{{count, number}} Eintrag",
+      "entriesCount_two": "{{count, number}} Einträge",
+      "entriesCount_few": "{{count, number}} Einträge",
+      "entriesCount_many": "{{count, number}} Einträge",
+      "entriesCount_other": "{{count, number}} Einträge",
       "loading": "Verlauf wird geladen...",
       "empty": "Noch keine Transkriptionen. Starte eine Aufnahme, um deinen Verlauf aufzubauen!",
       "copyToClipboard": "Transkription in Zwischenablage kopieren",
@@ -1921,10 +1929,10 @@
       "save": "Transkription speichern",
       "unsave": "Aus Gespeicherten entfernen",
       "keepRecording": {
-        "label": "Aufnahme dauerhaft behalten",
-        "description": "Wird nie gelöscht, auch wenn der Speicherplatz für Aufnahmen voll ist.",
-        "keptLabel": "Aufnahme wird dauerhaft behalten",
-        "keptDescription": "Ein Klick hebt das auf: Dann kann sie gelöscht werden, wenn der Speicherplatz für Aufnahmen voll ist."
+        "label": "Eintrag dauerhaft behalten",
+        "description": "Schützt den ganzen Eintrag, Text und Aufnahme, vor dem Leeren, vor der Aufbewahrungszeit und vor vollem Aufnahmenspeicher.",
+        "keptLabel": "Eintrag wird dauerhaft behalten",
+        "keptDescription": "Ein Klick hebt das auf: Dann kann der Eintrag wieder gelöscht werden."
       },
       "delete": "Eintrag löschen",
       "deleteError": "Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Diktat beenden",
         "dictateFailed": "Die Anweisung ließ sich nicht diktieren. Versuch es noch einmal oder tippe sie."
       },
-      "retranscribeAgain": "Erneut transkribieren und wie zuvor nachbearbeiten"
+      "retranscribeAgain": "Erneut transkribieren und wie zuvor nachbearbeiten",
+      "clear": {
+        "button": "Leeren …",
+        "title": "Verlauf leeren",
+        "close": "Schließen",
+        "what": "Was soll gelöscht werden?",
+        "all": "Alle Einträge",
+        "older": "Älter als",
+        "age": "Alter",
+        "shown": "Die jetzt angezeigten Einträge",
+        "onlyRecordings": "Nur die Aufnahmen (die Texte bleiben)",
+        "alsoSaved": "Auch die {{entries}} mit ★",
+        "confirm": "{{entries}} löschen",
+        "confirmRecordings": "Aufnahmen von {{entries}} löschen",
+        "cancel": "Abbrechen",
+        "nothing": "Mit dieser Auswahl gibt es nichts zu löschen.",
+        "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+        "honest": "Alles wird aus DanyWhere gelöscht. Sicherungen dieses Computers können es noch enthalten.",
+        "done": "{{entries}} gelöscht.",
+        "doneRecordings": "Aufnahmen von {{entries}} gelöscht.",
+        "undo": "Rückgängig",
+        "undone": "{{entries}} wiederhergestellt.",
+        "tooLate": "Zu spät: Diese Einträge sind weg.",
+        "counting": "Zähle …"
+      },
+      "keep": {
+        "forever": "Für immer",
+        "day1": "1 Tag",
+        "days7": "7 Tage",
+        "days30": "30 Tage",
+        "days90": "90 Tage",
+        "months6": "6 Monate",
+        "year1": "1 Jahr",
+        "line": {
+          "forever": "Einträge bleiben für immer.",
+          "year1": "Einträge bleiben 1 Jahr.",
+          "days90": "Einträge bleiben 90 Tage.",
+          "days30": "Einträge bleiben 30 Tage.",
+          "days7": "Einträge bleiben 7 Tage."
+        },
+        "change": "Ändern",
+        "title": "Wie lange Einträge bleiben",
+        "legend": "Einträge behalten für",
+        "apply": "Ändern",
+        "deletes": "Dabei werden jetzt {{entries}} gelöscht.",
+        "starsStay": "Einträge mit ★ bleiben.",
+        "confirm": "{{entries}} löschen und ändern",
+        "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+      }
     },
     "debug": {
       "title": "Debug",

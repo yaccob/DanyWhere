@@ -1430,7 +1430,9 @@
         "partial": "Kısmen indirildi: {{total}} içinden {{done}}",
         "downloading": "İndiriliyor …",
         "deleteAskInUse": "{{name}} silinsin mi? Yeniden ayarlayana kadar bu bilgisayarda son işlem çalışmaz."
-      }
+      },
+      "historyLink": "Kayıtların ne kadar kalacağı Geçmiş sayfasında ayarlanır.",
+      "historyLinkButton": "Geçmişi aç"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} kayıt",
       "dayCount_many": "{{count}} kayıt",
       "dayCount_other": "{{count}} kayıt",
+      "entriesCount_zero": "{{count, number}} kayıt",
+      "entriesCount_one": "{{count, number}} kayıt",
+      "entriesCount_two": "{{count, number}} kayıt",
+      "entriesCount_few": "{{count, number}} kayıt",
+      "entriesCount_many": "{{count, number}} kayıt",
+      "entriesCount_other": "{{count, number}} kayıt",
       "loading": "Geçmiş yükleniyor...",
       "empty": "Henüz transkripsiyon yok. Geçmişinizi oluşturmak için kayda başlayın!",
       "copyToClipboard": "Transkripsiyonu panoya kopyala",
@@ -1921,10 +1929,10 @@
       "save": "Transkripsiyonu kaydet",
       "unsave": "Kaydedilenlerden kaldır",
       "keepRecording": {
-        "label": "Kaydı kalıcı olarak sakla",
-        "description": "Kayıtlar için depolama dolduğunda bile asla silinmez.",
+        "label": "Bu kaydı kalıcı olarak sakla",
+        "description": "Kaydın tamamını, metni ve ses kaydını, temizlemeye, saklama süresine ve dolu kayıt depolamasına karşı korur.",
         "keptLabel": "Kayıt kalıcı olarak saklanıyor",
-        "keptDescription": "Bir tıklama bunu geri alır: Kayıt, kayıtlar için depolama dolduğunda silinebilir."
+        "keptDescription": "Bir tıklama bunu geri alır: kayıt yeniden silinebilir."
       },
       "delete": "Kaydı sil",
       "deleteError": "Kayıt silinemedi. Lütfen tekrar deneyin.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Dikteyi durdur",
         "dictateFailed": "Talimat dikte edilemedi. Yeniden deneyin veya yazın."
       },
-      "retranscribeAgain": "Yeniden transkribe et ve önceki gibi yine son işlem uygula"
+      "retranscribeAgain": "Yeniden transkribe et ve önceki gibi yine son işlem uygula",
+      "clear": {
+        "button": "Temizle…",
+        "title": "Geçmişi temizle",
+        "close": "Kapat",
+        "what": "Ne silinsin?",
+        "all": "Tüm kayıtlar",
+        "older": "Şundan eski:",
+        "age": "Yaş",
+        "shown": "Şu an gösterilen kayıtlar",
+        "onlyRecordings": "Yalnızca ses kayıtları (metinler kalır)",
+        "alsoSaved": "★ işaretli {{entries}} de",
+        "confirm": "Sil: {{entries}}",
+        "confirmRecordings": "Ses kayıtlarını sil: {{entries}}",
+        "cancel": "İptal",
+        "nothing": "Bu seçimlerle silinecek bir şey yok.",
+        "failed": "Olmadı. Lütfen tekrar dene.",
+        "honest": "Her şey DanyWhere'den silinir. Bu bilgisayarın yedekleri hâlâ içerebilir.",
+        "done": "Silindi: {{entries}}.",
+        "doneRecordings": "Ses kayıtları silindi: {{entries}}.",
+        "undo": "Geri al",
+        "undone": "Geri geldi: {{entries}}.",
+        "tooLate": "Çok geç: bu kayıtlar gitti.",
+        "counting": "Sayılıyor…"
+      },
+      "keep": {
+        "forever": "Sonsuza kadar",
+        "day1": "1 gün",
+        "days7": "7 gün",
+        "days30": "30 gün",
+        "days90": "90 gün",
+        "months6": "6 ay",
+        "year1": "1 yıl",
+        "line": {
+          "forever": "Kayıtlar sonsuza kadar kalır.",
+          "year1": "Kayıtlar 1 yıl kalır.",
+          "days90": "Kayıtlar 90 gün kalır.",
+          "days30": "Kayıtlar 30 gün kalır.",
+          "days7": "Kayıtlar 7 gün kalır."
+        },
+        "change": "Değiştir",
+        "title": "Kayıtların ne kadar kalacağı",
+        "legend": "Kayıtları şu süre sakla:",
+        "apply": "Değiştir",
+        "deletes": "Bu işlem şimdi şunu siler: {{entries}}.",
+        "starsStay": "★ işaretli kayıtlar kalır.",
+        "confirm": "Sil: {{entries}} ve değiştir",
+        "failed": "Olmadı. Lütfen tekrar dene."
+      }
     },
     "debug": {
       "title": "Hata Ayıklama",

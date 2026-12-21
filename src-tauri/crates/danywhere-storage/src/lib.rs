@@ -17,6 +17,7 @@ pub mod dictation_history;
 pub mod dictation_record_history;
 pub mod failed_step_history;
 pub mod history;
+pub mod history_clear;
 pub mod history_context;
 pub mod history_open;
 pub mod history_query;

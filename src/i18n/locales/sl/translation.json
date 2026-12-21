@@ -1430,7 +1430,9 @@
         "partial": "Delno preneseno: {{done}} od {{total}}",
         "downloading": "Prenašanje …",
         "deleteAskInUse": "Želite izbrisati {{name}}? Naknadna obdelava v tem računalniku ne bo delovala, dokler je znova ne nastavite."
-      }
+      },
+      "historyLink": "Kako dolgo ostanejo vnosi, nastavite na strani Zgodovina.",
+      "historyLinkButton": "Odpri Zgodovino"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} vnosi",
       "dayCount_many": "{{count}} vnosov",
       "dayCount_other": "{{count}} vnosov",
+      "entriesCount_zero": "{{count, number}} vnosov",
+      "entriesCount_one": "{{count, number}} vnos",
+      "entriesCount_two": "{{count, number}} vnosa",
+      "entriesCount_few": "{{count, number}} vnosi",
+      "entriesCount_many": "{{count, number}} vnosov",
+      "entriesCount_other": "{{count, number}} vnosov",
       "loading": "Nalaganje zgodovine...",
       "empty": "Prepisov še ni. Začnite snemati in zgodovina se bo začela polniti!",
       "copyToClipboard": "Kopiraj prepis v odložišče",
@@ -1921,10 +1929,10 @@
       "save": "Shrani prepis",
       "unsave": "Odstrani iz shranjenih",
       "keepRecording": {
-        "label": "Trajno obdrži posnetek",
-        "description": "Nikoli se ne izbriše, tudi ko je prostor za posnetke poln.",
-        "keptLabel": "Posnetek je trajno ohranjen",
-        "keptDescription": "Klik to razveljavi: posnetek se lahko nato izbriše, ko je prostor za posnetke poln."
+        "label": "Trajno obdrži ta vnos",
+        "description": "Ščiti celoten vnos, besedilo in posnetek, pred čiščenjem, pred potekom časa hranjenja in pred polnim prostorom za posnetke.",
+        "keptLabel": "Vnos je trajno ohranjen",
+        "keptDescription": "Klik to razveljavi: vnos se lahko nato znova izbriše."
       },
       "delete": "Izbriši vnos",
       "deleteError": "Vnosa ni bilo mogoče izbrisati. Poskusite znova.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Ustavi narekovanje",
         "dictateFailed": "Navodila ni bilo mogoče narekovati. Poskusite znova ali ga vnesite."
       },
-      "retranscribeAgain": "Znova prepiši in naknadno obdelaj kot prej"
+      "retranscribeAgain": "Znova prepiši in naknadno obdelaj kot prej",
+      "clear": {
+        "button": "Počisti …",
+        "title": "Počisti zgodovino",
+        "close": "Zapri",
+        "what": "Kaj naj se izbriše?",
+        "all": "Vsi vnosi",
+        "older": "Starejši od",
+        "age": "Starost",
+        "shown": "Vnosi, prikazani zdaj",
+        "onlyRecordings": "Samo posnetki (besedila ostanejo)",
+        "alsoSaved": "Tudi {{entries}} z ★",
+        "confirm": "Izbriši: {{entries}}",
+        "confirmRecordings": "Izbriši posnetke: {{entries}}",
+        "cancel": "Prekliči",
+        "nothing": "S to izbiro ni ničesar za izbrisati.",
+        "failed": "Ni uspelo. Poskusi znova.",
+        "honest": "Vse se izbriše iz DanyWhere. Varnostne kopije tega računalnika ga morda še vsebujejo.",
+        "done": "Izbrisano: {{entries}}.",
+        "doneRecordings": "Izbrisani posnetki: {{entries}}.",
+        "undo": "Razveljavi",
+        "undone": "Obnovljeno: {{entries}}.",
+        "tooLate": "Prepozno: teh vnosov ni več.",
+        "counting": "Štetje…"
+      },
+      "keep": {
+        "forever": "Za vedno",
+        "day1": "1 dan",
+        "days7": "7 dni",
+        "days30": "30 dni",
+        "days90": "90 dni",
+        "months6": "6 mesecev",
+        "year1": "1 leto",
+        "line": {
+          "forever": "Vnosi ostanejo za vedno.",
+          "year1": "Vnosi ostanejo 1 leto.",
+          "days90": "Vnosi ostanejo 90 dni.",
+          "days30": "Vnosi ostanejo 30 dni.",
+          "days7": "Vnosi ostanejo 7 dni."
+        },
+        "change": "Spremeni",
+        "title": "Kako dolgo ostanejo vnosi",
+        "legend": "Hrani vnose",
+        "apply": "Spremeni",
+        "deletes": "S tem se zdaj izbriše: {{entries}}.",
+        "starsStay": "Vnosi z ★ ostanejo.",
+        "confirm": "Izbriši: {{entries}} in spremeni",
+        "failed": "Ni uspelo. Poskusi znova."
+      }
     },
     "debug": {
       "title": "Razhroščevanje",

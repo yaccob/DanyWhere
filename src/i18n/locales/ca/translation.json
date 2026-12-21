@@ -1430,7 +1430,9 @@
         "partial": "Baixat en part: {{done}} de {{total}}",
         "downloading": "S'està baixant …",
         "deleteAskInUse": "Voleu suprimir {{name}}? El postprocessament en aquest ordinador s'atura fins que el torneu a configurar."
-      }
+      },
+      "historyLink": "Quant de temps es queden les entrades s'ajusta a la pàgina Historial.",
+      "historyLinkButton": "Obre Historial"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} entrades",
       "dayCount_many": "{{count}} entrades",
       "dayCount_other": "{{count}} entrades",
+      "entriesCount_zero": "{{count, number}} entrades",
+      "entriesCount_one": "{{count, number}} entrada",
+      "entriesCount_two": "{{count, number}} entrades",
+      "entriesCount_few": "{{count, number}} entrades",
+      "entriesCount_many": "{{count, number}} entrades",
+      "entriesCount_other": "{{count, number}} entrades",
       "loading": "S'està carregant l'historial...",
       "empty": "Encara no hi ha transcripcions. Comenceu a enregistrar per crear l'historial!",
       "copyToClipboard": "Copia la transcripció al porta-retalls",
@@ -1921,10 +1929,10 @@
       "save": "Desa la transcripció",
       "unsave": "Treu de les desades",
       "keepRecording": {
-        "label": "Conserva l'enregistrament permanentment",
-        "description": "No s'elimina mai, ni tan sols quan l'espai per als enregistraments és ple.",
-        "keptLabel": "Enregistrament conservat permanentment",
-        "keptDescription": "Un clic ho desfà: llavors es pot eliminar quan l'espai per als enregistraments és ple."
+        "label": "Conserva aquesta entrada permanentment",
+        "description": "Protegeix l'entrada sencera, el text i l'enregistrament, de buidar, del temps de conservació i d'un espai d'enregistraments ple.",
+        "keptLabel": "Entrada conservada permanentment",
+        "keptDescription": "Un clic ho desfà: llavors l'entrada es pot tornar a suprimir."
       },
       "delete": "Suprimeix l'entrada",
       "deleteError": "No s'ha pogut suprimir l'entrada. Torneu-ho a provar.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Atura el dictat",
         "dictateFailed": "No s'ha pogut dictar la instrucció. Torneu-ho a provar o escriviu-la."
       },
-      "retranscribeAgain": "Torneu a transcriure i a postprocessar, com abans"
+      "retranscribeAgain": "Torneu a transcriure i a postprocessar, com abans",
+      "clear": {
+        "button": "Buida…",
+        "title": "Buida l'historial",
+        "close": "Tanca",
+        "what": "Què s'ha de suprimir?",
+        "all": "Totes les entrades",
+        "older": "Més antigues de",
+        "age": "Antiguitat",
+        "shown": "Les entrades que es mostren ara",
+        "onlyRecordings": "Només els enregistraments (els textos es queden)",
+        "alsoSaved": "També les {{entries}} amb ★",
+        "confirm": "Suprimeix {{entries}}",
+        "confirmRecordings": "Suprimeix els enregistraments de {{entries}}",
+        "cancel": "Cancel·la",
+        "nothing": "No hi ha res a suprimir amb aquestes opcions.",
+        "failed": "No ha funcionat. Torna-ho a provar.",
+        "honest": "Tot se suprimeix de DanyWhere. Les còpies de seguretat d'aquest ordinador encara ho poden contenir.",
+        "done": "Suprimides: {{entries}}.",
+        "doneRecordings": "Enregistraments suprimits de {{entries}}.",
+        "undo": "Desfés",
+        "undone": "Recuperades: {{entries}}.",
+        "tooLate": "Massa tard: aquestes entrades ja no hi són.",
+        "counting": "S'està comptant…"
+      },
+      "keep": {
+        "forever": "Per sempre",
+        "day1": "1 dia",
+        "days7": "7 dies",
+        "days30": "30 dies",
+        "days90": "90 dies",
+        "months6": "6 mesos",
+        "year1": "1 any",
+        "line": {
+          "forever": "Les entrades es queden per sempre.",
+          "year1": "Les entrades es queden 1 any.",
+          "days90": "Les entrades es queden 90 dies.",
+          "days30": "Les entrades es queden 30 dies.",
+          "days7": "Les entrades es queden 7 dies."
+        },
+        "change": "Canvia",
+        "title": "Quant de temps es queden les entrades",
+        "legend": "Conserva les entrades durant",
+        "apply": "Canvia",
+        "deletes": "Això suprimeix ara {{entries}}.",
+        "starsStay": "Les entrades amb ★ es queden.",
+        "confirm": "Suprimeix {{entries}} i canvia",
+        "failed": "No ha funcionat. Torna-ho a provar."
+      }
     },
     "debug": {
       "title": "Depuració",

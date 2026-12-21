@@ -1430,7 +1430,9 @@
         "partial": "הורד חלקית: {{done}} מתוך {{total}}",
         "downloading": "מוריד …",
         "deleteAskInUse": "למחוק את {{name}}? העיבוד המשלים במחשב הזה ייפסק עד שיוגדר מחדש."
-      }
+      },
+      "historyLink": "את משך השמירה של הרשומות מגדירים בדף היסטוריה.",
+      "historyLinkButton": "פתח את ההיסטוריה"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} רשומות",
       "dayCount_many": "{{count}} רשומות",
       "dayCount_other": "{{count}} רשומות",
+      "entriesCount_zero": "{{count, number}} רשומות",
+      "entriesCount_one": "{{count, number}} רשומה",
+      "entriesCount_two": "{{count, number}} רשומות",
+      "entriesCount_few": "{{count, number}} רשומות",
+      "entriesCount_many": "{{count, number}} רשומות",
+      "entriesCount_other": "{{count, number}} רשומות",
       "loading": "טוען היסטוריה...",
       "empty": "עדיין אין תמלולים. התחל להקליט כדי לבנות את ההיסטוריה שלך!",
       "copyToClipboard": "העתק תמלול ללוח",
@@ -1921,10 +1929,10 @@
       "save": "שמור תמלול",
       "unsave": "הסר משמורים",
       "keepRecording": {
-        "label": "שמור את ההקלטה לצמיתות",
-        "description": "לעולם לא נמחקת, גם כשנפח האחסון להקלטות מלא.",
-        "keptLabel": "ההקלטה נשמרת לצמיתות",
-        "keptDescription": "לחיצה מבטלת זאת: אז ניתן יהיה למחוק אותה כשנפח האחסון להקלטות מלא."
+        "label": "שמור רשומה זו לצמיתות",
+        "description": "מגן על הרשומה כולה, הטקסט וההקלטה, מניקוי, מחלוף זמן השמירה וממקום מלא להקלטות.",
+        "keptLabel": "הרשומה נשמרת לצמיתות",
+        "keptDescription": "לחיצה מבטלת זאת: אז אפשר יהיה למחוק את הרשומה שוב."
       },
       "delete": "מחק רשומה",
       "deleteError": "מחיקת הרשומה נכשלה. נסה שוב.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "הפסקת ההכתבה",
         "dictateFailed": "לא ניתן היה להכתיב את ההוראה. אפשר לנסות שוב או להקליד אותה."
       },
-      "retranscribeAgain": "תמלל מחדש ועבד שוב, כמו קודם"
+      "retranscribeAgain": "תמלל מחדש ועבד שוב, כמו קודם",
+      "clear": {
+        "button": "נקה…",
+        "title": "ניקוי ההיסטוריה",
+        "close": "סגור",
+        "what": "מה למחוק?",
+        "all": "כל הרשומות",
+        "older": "ישנות מ־",
+        "age": "גיל",
+        "shown": "הרשומות המוצגות כעת",
+        "onlyRecordings": "רק ההקלטות (הטקסטים נשארים)",
+        "alsoSaved": "וגם {{entries}} עם ★",
+        "confirm": "מחק {{entries}}",
+        "confirmRecordings": "מחק את ההקלטות של {{entries}}",
+        "cancel": "ביטול",
+        "nothing": "עם הבחירות האלה אין מה למחוק.",
+        "failed": "זה לא הצליח. נסה שוב.",
+        "honest": "הכול נמחק מ־DanyWhere. גיבויים של המחשב הזה עדיין עשויים להכיל אותו.",
+        "done": "נמחקו {{entries}}.",
+        "doneRecordings": "נמחקו ההקלטות של {{entries}}.",
+        "undo": "בטל",
+        "undone": "שוחזרו {{entries}}.",
+        "tooLate": "מאוחר מדי: הרשומות האלה נעלמו.",
+        "counting": "סופר…"
+      },
+      "keep": {
+        "forever": "לתמיד",
+        "day1": "יום אחד",
+        "days7": "7 ימים",
+        "days30": "30 ימים",
+        "days90": "90 ימים",
+        "months6": "6 חודשים",
+        "year1": "שנה אחת",
+        "line": {
+          "forever": "רשומות נשארות לתמיד.",
+          "year1": "רשומות נשארות שנה אחת.",
+          "days90": "רשומות נשארות 90 ימים.",
+          "days30": "רשומות נשארות 30 ימים.",
+          "days7": "רשומות נשארות 7 ימים."
+        },
+        "change": "שנה",
+        "title": "כמה זמן רשומות נשארות",
+        "legend": "שמור רשומות למשך",
+        "apply": "שנה",
+        "deletes": "כך יימחקו עכשיו {{entries}}.",
+        "starsStay": "רשומות עם ★ נשארות.",
+        "confirm": "מחק {{entries}} ושנה",
+        "failed": "זה לא הצליח. נסה שוב."
+      }
     },
     "debug": {
       "title": "ניפוי שגיאות",

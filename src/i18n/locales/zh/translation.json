@@ -1430,7 +1430,9 @@
         "partial": "已下载部分：{{done}}，共 {{total}}",
         "downloading": "正在下载 …",
         "deleteAskInUse": "删除{{name}}？在重新设置之前，此电脑上的后处理将无法使用。"
-      }
+      },
+      "historyLink": "条目保留多久，请在“历史记录”页面设置。",
+      "historyLinkButton": "打开历史记录"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} 个条目",
       "dayCount_many": "{{count}} 个条目",
       "dayCount_other": "{{count}} 个条目",
+      "entriesCount_zero": "{{count, number}} 个条目",
+      "entriesCount_one": "{{count, number}} 个条目",
+      "entriesCount_two": "{{count, number}} 个条目",
+      "entriesCount_few": "{{count, number}} 个条目",
+      "entriesCount_many": "{{count, number}} 个条目",
+      "entriesCount_other": "{{count, number}} 个条目",
       "loading": "加载历史记录中...",
       "empty": "还没有转录记录。开始录制以建立您的历史记录！",
       "copyToClipboard": "复制转录到剪贴板",
@@ -1921,10 +1929,10 @@
       "save": "保存转录",
       "unsave": "从已保存中移除",
       "keepRecording": {
-        "label": "永久保留录音",
-        "description": "即使录音存储空间已满，也不会被删除。",
-        "keptLabel": "录音已永久保留",
-        "keptDescription": "点击可取消：之后录音存储空间已满时，它可能会被删除。"
+        "label": "永久保留此条目",
+        "description": "保护整个条目（文字和录音），不被清理、不因保留时间到期、也不因录音存储空间已满而被删除。",
+        "keptLabel": "条目已永久保留",
+        "keptDescription": "点击可取消：之后该条目又可以被删除。"
       },
       "delete": "删除条目",
       "deleteError": "删除条目失败，请重试。",
@@ -2282,7 +2290,55 @@
         "stopDictating": "停止口述",
         "dictateFailed": "无法口述指令。请重试或直接输入。"
       },
-      "retranscribeAgain": "重新转录，并像之前一样再次进行后处理"
+      "retranscribeAgain": "重新转录，并像之前一样再次进行后处理",
+      "clear": {
+        "button": "清理…",
+        "title": "清理历史记录",
+        "close": "关闭",
+        "what": "要删除什么？",
+        "all": "所有条目",
+        "older": "早于",
+        "age": "时间",
+        "shown": "当前显示的条目",
+        "onlyRecordings": "仅录音（文字保留）",
+        "alsoSaved": "还有带 ★ 的 {{entries}}",
+        "confirm": "删除 {{entries}}",
+        "confirmRecordings": "删除 {{entries}} 的录音",
+        "cancel": "取消",
+        "nothing": "按这些选择，没有可删除的内容。",
+        "failed": "没成功，请重试。",
+        "honest": "所有内容都会从 DanyWhere 中删除。这台电脑的备份中可能仍有保存。",
+        "done": "已删除 {{entries}}。",
+        "doneRecordings": "已删除 {{entries}} 的录音。",
+        "undo": "撤销",
+        "undone": "已恢复 {{entries}}。",
+        "tooLate": "太晚了：这些条目已经没有了。",
+        "counting": "正在计数…"
+      },
+      "keep": {
+        "forever": "永久",
+        "day1": "1 天",
+        "days7": "7 天",
+        "days30": "30 天",
+        "days90": "90 天",
+        "months6": "6 个月",
+        "year1": "1 年",
+        "line": {
+          "forever": "条目永久保留。",
+          "year1": "条目保留 1 年。",
+          "days90": "条目保留 90 天。",
+          "days30": "条目保留 30 天。",
+          "days7": "条目保留 7 天。"
+        },
+        "change": "更改",
+        "title": "条目保留多久",
+        "legend": "条目保留",
+        "apply": "更改",
+        "deletes": "这会立即删除 {{entries}}。",
+        "starsStay": "带 ★ 的条目会保留。",
+        "confirm": "删除 {{entries}} 并更改",
+        "failed": "没成功，请重试。"
+      }
     },
     "debug": {
       "title": "调试",

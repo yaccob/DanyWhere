@@ -1430,7 +1430,9 @@
         "partial": "Deels gedownload: {{done}} van {{total}}",
         "downloading": "Bezig met downloaden …",
         "deleteAskInUse": "{{name}} verwijderen? De naverwerking op deze computer stopt tot je die opnieuw instelt."
-      }
+      },
+      "historyLink": "Hoe lang items blijven stel je in op de pagina Geschiedenis.",
+      "historyLinkButton": "Geschiedenis openen"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} items",
       "dayCount_many": "{{count}} items",
       "dayCount_other": "{{count}} items",
+      "entriesCount_zero": "{{count, number}} items",
+      "entriesCount_one": "{{count, number}} item",
+      "entriesCount_two": "{{count, number}} items",
+      "entriesCount_few": "{{count, number}} items",
+      "entriesCount_many": "{{count, number}} items",
+      "entriesCount_other": "{{count, number}} items",
       "loading": "Geschiedenis laden...",
       "empty": "Nog geen transcripties. Start met opnemen om je geschiedenis op te bouwen!",
       "copyToClipboard": "Transcriptie naar klembord kopiëren",
@@ -1921,10 +1929,10 @@
       "save": "Transcriptie opslaan",
       "unsave": "Verwijderen uit opgeslagen",
       "keepRecording": {
-        "label": "Opname permanent bewaren",
-        "description": "Wordt nooit verwijderd, ook niet als de opslag voor opnames vol is.",
-        "keptLabel": "Opname wordt permanent bewaard",
-        "keptDescription": "Een klik maakt dit ongedaan: dan kan ze worden verwijderd als de opslag voor opnames vol is."
+        "label": "Dit item permanent bewaren",
+        "description": "Beschermt het hele item, tekst en opname, tegen wissen, tegen de bewaartijd en tegen een volle opslag voor opnames.",
+        "keptLabel": "Item wordt permanent bewaard",
+        "keptDescription": "Een klik maakt dit ongedaan: het item kan dan weer worden verwijderd."
       },
       "delete": "Item verwijderen",
       "deleteError": "Item verwijderen mislukt. Probeer het opnieuw.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Dicteren stoppen",
         "dictateFailed": "De instructie kon niet worden gedicteerd. Probeer het opnieuw of typ hem."
       },
-      "retranscribeAgain": "Opnieuw transcriberen en opnieuw naverwerken, zoals eerder"
+      "retranscribeAgain": "Opnieuw transcriberen en opnieuw naverwerken, zoals eerder",
+      "clear": {
+        "button": "Wissen…",
+        "title": "Geschiedenis wissen",
+        "close": "Sluiten",
+        "what": "Wat moet er weg?",
+        "all": "Alle items",
+        "older": "Ouder dan",
+        "age": "Leeftijd",
+        "shown": "De items die nu getoond worden",
+        "onlyRecordings": "Alleen de opnames (de teksten blijven)",
+        "alsoSaved": "Ook de {{entries}} met ★",
+        "confirm": "{{entries}} verwijderen",
+        "confirmRecordings": "De opnames van {{entries}} verwijderen",
+        "cancel": "Annuleren",
+        "nothing": "Met deze keuzes valt er niets te verwijderen.",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+        "honest": "Alles wordt uit DanyWhere verwijderd. Back-ups van deze computer kunnen het nog bevatten.",
+        "done": "Verwijderd: {{entries}}.",
+        "doneRecordings": "Opnames verwijderd van {{entries}}.",
+        "undo": "Ongedaan maken",
+        "undone": "Teruggezet: {{entries}}.",
+        "tooLate": "Te laat: deze items zijn weg.",
+        "counting": "Tellen…"
+      },
+      "keep": {
+        "forever": "Voor altijd",
+        "day1": "1 dag",
+        "days7": "7 dagen",
+        "days30": "30 dagen",
+        "days90": "90 dagen",
+        "months6": "6 maanden",
+        "year1": "1 jaar",
+        "line": {
+          "forever": "Items blijven voor altijd.",
+          "year1": "Items blijven 1 jaar.",
+          "days90": "Items blijven 90 dagen.",
+          "days30": "Items blijven 30 dagen.",
+          "days7": "Items blijven 7 dagen."
+        },
+        "change": "Wijzigen",
+        "title": "Hoe lang items blijven",
+        "legend": "Items bewaren voor",
+        "apply": "Wijzigen",
+        "deletes": "Hierdoor worden nu {{entries}} verwijderd.",
+        "starsStay": "Items met ★ blijven.",
+        "confirm": "{{entries}} verwijderen en wijzigen",
+        "failed": "Dat is niet gelukt. Probeer het opnieuw."
+      }
     },
     "debug": {
       "title": "Probleemoplossing",
