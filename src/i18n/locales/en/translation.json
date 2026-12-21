@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "serverDidNotPostProcessTitle": "Server Didn't Post-Process",
     "serverDidNotPostProcess": "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "File Transcription Failed",
     "transcriptionFailedTitle": "Transcription Failed",
     "speechFailure": {

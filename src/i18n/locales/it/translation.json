@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
     "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "speechFailure": {

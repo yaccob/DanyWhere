@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "رفض {{model}} مستوى التفكير المختار، لذا وصل النص بالإعداد الافتراضي للنموذج. اختر مستوى آخر، أو «افتراضي النموذج»، بجانب نموذج المعالجة اللاحقة.",
     "serverDidNotPostProcessTitle": "بدون معالجة لاحقة من الخادم",
     "serverDidNotPostProcess": "لم يردّ الخادم أو تعذّر عليه ذلك، لذا تولّى المزود المحدد في الملف الشخصي المعالجة اللاحقة من هذا الكمبيوتر.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "فشل التفريغ النصي للملف",
     "transcriptionFailedTitle": "فشل التفريغ النصي",
     "speechFailure": {

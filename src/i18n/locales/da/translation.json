@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
     "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "speechFailure": {

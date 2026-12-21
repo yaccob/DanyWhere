@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
     "serverDidNotPostProcessTitle": "Tanpa Pascaproses dari Server",
     "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
     "transcriptionFailedTitle": "Transkripsi Gagal",
     "speechFailure": {

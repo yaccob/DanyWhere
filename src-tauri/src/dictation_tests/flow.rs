@@ -968,7 +968,7 @@ fn no_check_without_the_switch_after_a_model_with_vocabulary_or_without_candidat
 }
 
 #[test]
-fn a_failed_check_keeps_the_text_as_heard_and_still_pastes() {
+fn a_failed_check_keeps_the_text_as_heard_pastes_and_says_so_once() {
     let snapshot = snapshot_with(word_list_settings("", true));
     let values = snapshot.values.clone();
     let append_text = snapshot.end.append_text.clone();
@@ -980,14 +980,21 @@ fn a_failed_check_keeps_the_text_as_heard_and_still_pastes() {
     finish(&ports, snapshot);
     let events = ports.take_events();
     assert!(checked(&events));
-    // Delivered without a notice, as heard.
+    // Delivered as heard, with the notice that the check failed (the kind
+    // is the provider's, never a word of the answer).
     assert_eq!(
         after(&events, &Event::SpawnPaste),
-        [
-            vec![Event::RedoLookedAt(1), paste(HEARD, &values, &append_text)],
-            typed_end(Access::With),
+        vec![
+            Event::RedoLookedAt(1),
+            paste(HEARD, &values, &append_text),
+            Event::ClearNotice,
+            Event::SoundAfterDictation(pasted_end()),
+            Event::Raise(
+                notice(NoticeCode::WordListCheckFailed).with_detail("provider".to_string())
+            ),
+            Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
+            Event::Finished,
         ]
-        .concat()
     );
     let entry = &ports.entries()[0];
     assert_eq!(entry.transcription_text, HEARD);

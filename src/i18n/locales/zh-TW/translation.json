@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
     "serverDidNotPostProcessTitle": "伺服器未後處理",
     "serverDidNotPostProcess": "伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
     "speechFailure": {

@@ -310,6 +310,16 @@ impl CheckWordList for AppPorts {
     fn check_server_offer(&self) -> Option<danywhere_core::post_process_place::ServerOffer> {
         crate::app_ports::word_list_check::server_offer(&self.app, &self.settings)
     }
+
+    fn name_check_failure_due(
+        &self,
+        kind: danywhere_core::word_check_failure::FailureKind,
+        now: i64,
+    ) -> bool {
+        self.app
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+            .is_none_or(|state| state.name_check_told().due(kind, now))
+    }
 }
 
 impl History for AppPorts {

@@ -3112,6 +3112,13 @@
     "postProcessEffortRefused": "{{model}} отклонила выбранный уровень размышлений, поэтому текст пришёл с настройкой модели по умолчанию. Выберите другой уровень или «По умолчанию модели» рядом с моделью постобработки.",
     "serverDidNotPostProcessTitle": "Без постобработки на сервере",
     "serverDidNotPostProcess": "Сервер не ответил или не справился, поэтому постобработку выполнил заданный в профиле поставщик с этого компьютера.",
+    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailed": {
+      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
+      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
+      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
+      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+    },
     "fileTranscriptionFailedTitle": "Ошибка транскрипции файла",
     "transcriptionFailedTitle": "Ошибка транскрипции",
     "speechFailure": {
