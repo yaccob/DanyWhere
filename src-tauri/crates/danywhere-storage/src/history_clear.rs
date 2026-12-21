@@ -110,12 +110,52 @@ fn columns(conn: &Connection, table: &str) -> Result<Vec<String>> {
     Ok(names)
 }
 
-fn count_rows(conn: &Connection, table: &str) -> Result<i64> {
-    Ok(
-        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
-            row.get(0)
-        })?,
-    )
+/// See `HistoryManager::prepare_clearing`.
+fn complete_mirrors(conn: &Connection) -> Result<()> {
+    conn.execute_batch(SCHEMA)?;
+    for (mirror, of) in MIRRORS {
+        let have = columns(conn, mirror)?;
+        if have.is_empty() {
+            conn.execute(
+                &format!("CREATE TABLE {mirror} AS SELECT 0 AS clear_batch, * FROM {of} WHERE 0"),
+                [],
+            )?;
+            continue;
+        }
+        let mut statement =
+            conn.prepare("SELECT name, type, dflt_value FROM pragma_table_info(?1)")?;
+        let wanted = statement
+            .query_map([of], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for (name, kind, default) in wanted {
+            if have.contains(&name) {
+                continue;
+            }
+            let default = default.map(|value| format!(" DEFAULT {value}"));
+            let added = conn.execute(
+                &format!(
+                    "ALTER TABLE {mirror} ADD COLUMN {name} {kind}{}",
+                    default.unwrap_or_default()
+                ),
+                [],
+            );
+            if let Err(e) = added {
+                // Another connection may have added it this moment.
+                if !columns(conn, mirror)?.contains(&name) {
+                    return Err(e.into());
+                }
+                continue;
+            }
+            info!("History's {mirror} got the column {name} its entries have now");
+        }
+    }
+    Ok(())
 }
 
 /// The condition on `transcription_history` that selects `request`'s
@@ -155,34 +195,13 @@ impl HistoryManager {
     }
 
     /// Makes the tables beside the entries where they are missing, and
-    /// makes a mirror anew where the table it mirrors has other columns now
-    /// (a migration added one): an empty one at once, one that still holds
-    /// a clearing once that clearing is finished.
+    /// gives a mirror every column the table it mirrors has now, with that
+    /// column's type and default: a clearing an earlier build hid before a
+    /// migration added a column is finished, brought back and joined by new
+    /// ones all the same. A column only the mirror has (a later build's) is
+    /// left alone, since every read and write names its columns.
     fn prepare_clearing(&self, conn: &Connection) -> Result<()> {
-        conn.execute_batch(SCHEMA)?;
-        for (mirror, of) in MIRRORS {
-            let wanted: Vec<String> = std::iter::once("clear_batch".to_string())
-                .chain(columns(conn, of)?)
-                .collect();
-            let have = columns(conn, mirror)?;
-            if have == wanted {
-                continue;
-            }
-            if !have.is_empty() {
-                if count_rows(conn, mirror)? > 0 {
-                    self.finish_every_clearing()?;
-                    if count_rows(conn, mirror)? > 0 {
-                        anyhow::bail!("an earlier clearing isn't finished yet");
-                    }
-                }
-                conn.execute(&format!("DROP TABLE {mirror}"), [])?;
-            }
-            conn.execute(
-                &format!("CREATE TABLE {mirror} AS SELECT 0 AS clear_batch, * FROM {of} WHERE 0"),
-                [],
-            )?;
-        }
-        Ok(())
+        complete_mirrors(conn)
     }
 
     /// What this start found of an earlier DanyWhere beside History, for
@@ -301,9 +320,10 @@ impl HistoryManager {
                 } else {
                     "entry_id"
                 };
+                let names = columns(&tx, of)?.join(", ");
                 tx.execute(
                     &format!(
-                        "INSERT INTO {mirror} SELECT ?1, * FROM {of}
+                        "INSERT INTO {mirror} (clear_batch, {names}) SELECT ?1, {names} FROM {of}
                          WHERE {key} IN (SELECT value FROM json_each(?2))"
                     ),
                     params![batch, chosen],
@@ -437,7 +457,7 @@ impl HistoryManager {
     /// for the next try.
     pub fn finish_clearing(&self, batch: i64) -> Result<Finished> {
         let mut conn = self.get_connection()?;
-        conn.execute_batch(SCHEMA)?;
+        self.prepare_clearing(&conn)?;
         let kind: Option<(bool, bool)> = conn
             .query_row(
                 "SELECT recordings_only, whole FROM history_clear_batches WHERE batch = ?1",

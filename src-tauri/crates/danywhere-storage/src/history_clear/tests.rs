@@ -557,6 +557,78 @@ fn a_file_that_can_t_be_deleted_keeps_its_entry_hidden_until_the_next_start_fini
     assert_eq!(h.files_holding(&secret(3)), Vec::<PathBuf>::new());
 }
 
+/// A clearing an earlier build left unfinished, whose mirror lacks columns
+/// a later build's migrations added to the entries (as `failed_step` and
+/// `post_process_requested` came): its id, and the entry kept beside it.
+fn clearing_left_by_an_older_build(h: &Open) -> (i64, i64, i64) {
+    let keep = h.entry(20, &secret(41), false);
+    let gone = h.entry(10, &secret(42), true);
+    let batch = h
+        .history
+        .hide_for_clearing(&ClearRequest {
+            scope: ClearScope::Entries { ids: vec![gone] },
+            include_saved: true,
+            recordings_only: false,
+            counted_up_to: None,
+        })
+        .unwrap()
+        .unwrap();
+    let conn = h.history.get_connection().unwrap();
+    for column in ["failed_step", "post_process_requested"] {
+        conn.execute(
+            &format!("ALTER TABLE history_clear_entries DROP COLUMN {column}"),
+            [],
+        )
+        .unwrap();
+    }
+    (batch.batch, keep, gone)
+}
+
+#[test]
+fn a_clearing_an_older_build_left_is_finished_at_the_next_start() {
+    let h = open();
+    let (_, keep, _) = clearing_left_by_an_older_build(&h);
+    let dir = h.dir;
+    drop(h.history);
+    let h = open_in(dir);
+    assert_eq!(
+        h.history.finish_every_clearing().unwrap(),
+        Finished {
+            deleted: 1,
+            left: 0
+        }
+    );
+    assert!(h.history.clearings_waiting().unwrap().is_empty());
+    assert_eq!(h.files_holding(&secret(42)), Vec::<PathBuf>::new());
+    // Deleting goes on as before, and so does the next clearing.
+    pollster_block(h.history.delete_entry(keep)).unwrap();
+    assert!(h.ids().is_empty());
+    assert_eq!(h.files_holding(&secret(41)), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn a_later_build_deletes_and_clears_while_an_older_build_s_clearing_waits() {
+    let h = open();
+    let (batch, keep, _) = clearing_left_by_an_older_build(&h);
+    let third = h.entry(5, &secret(43), false);
+    pollster_block(h.history.delete_entry(third)).unwrap();
+    assert_eq!(h.ids(), vec![keep]);
+    assert_eq!(h.files_holding(&secret(43)), Vec::<PathBuf>::new());
+    assert_eq!(h.history.clearings_waiting().unwrap(), vec![batch]);
+}
+
+#[test]
+fn undo_brings_back_a_clearing_an_older_build_hid() {
+    let h = open();
+    let (batch, keep, gone) = clearing_left_by_an_older_build(&h);
+    assert_eq!(h.history.undo_clearing(batch).unwrap(), vec![gone]);
+    assert_eq!(h.ids(), vec![keep, gone]);
+    let conn = h.history.get_connection().unwrap();
+    let back = HistoryManager::entry_with_conn(&conn, gone).unwrap();
+    assert_eq!(back.transcription_text, secret(42));
+    assert!(back.saved);
+}
+
 #[test]
 fn a_database_another_program_reads_leaves_nothing_half_deleted() {
     let h = open();
