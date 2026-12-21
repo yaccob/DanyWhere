@@ -76,19 +76,27 @@ jobs:
         run: dotnet test
 
   speech:
-    name: ${{ matrix.rid }} on ${{ matrix.runner }}
+    name: ${{ matrix.rid }} on ${{ matrix.label || matrix.runner }}
     if: inputs.app-release == ''
     runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          # The runners build.yml builds the packages on: the deb and the AppImage for x64 on Ubuntu 22.04, the rpm
-          # for x64 on 24.04, the deb and the rpm for ARM64 on 24.04. The AppImage for ARM64 is built on
-          # ubuntu-22.04-arm, which has no row here yet.
+          # The systems build.yml builds the packages on: the deb and the AppImage for x64 and the AppImage for ARM64
+          # in a container of Ubuntu 22.04 (on a newer machine, since GitHub retires its 22.04 machines; `label` names
+          # the row as the build does), the rpm for x64 on 24.04, the deb and the rpm for ARM64 on 24.04.
           - rid: linux-x64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
+            container: ubuntu:22.04
+            label: ubuntu-22.04
+            providers: auto,cpu,vulkan
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+            container: ubuntu:22.04
+            label: ubuntu-22.04-arm
             providers: auto,cpu,vulkan
           - rid: linux-x64
             runner: ubuntu-24.04
@@ -106,6 +114,20 @@ jobs:
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     steps:
+      # A bare Ubuntu image has no git, curl or unzip for the actions, nor
+      # python3 for the check; it runs as root and has no sudo.
+      - name: Prepare the container
+        if: matrix.container != ''
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl wget git unzip zstd xz-utils file jq \
+            build-essential pkg-config python3 libicu70 libssl3
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
@@ -120,6 +142,7 @@ jobs:
       - name: Install the Native AOT toolchain and Mesa's Vulkan drivers (Linux)
         if: runner.os == 'Linux'
         run: |
+          if ! command -v sudo >/dev/null 2>&1; then sudo() { "$@"; }; fi
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev libvulkan1 mesa-vulkan-drivers
 
@@ -151,8 +174,8 @@ jobs:
       - name: Speech check
         shell: bash
         env:
-          LABEL: ${{ matrix.rid }} on ${{ matrix.runner }}, built here
-          REPORT: live-host-speech-report/${{ matrix.rid }}-${{ matrix.runner }}.json
+          LABEL: ${{ matrix.rid }} on ${{ matrix.label || matrix.runner }}, built here
+          REPORT: live-host-speech-report/${{ matrix.rid }}-${{ matrix.label || matrix.runner }}.json
           PROVIDERS: ${{ matrix.providers }}
           EXPECT: "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           PYTHONUTF8: "1"
@@ -176,7 +199,7 @@ jobs:
         shell: bash
         env:
           REPORTS: live-host-speech-report
-          NAMED: ${{ matrix.rid }}-${{ matrix.runner }}
+          NAMED: ${{ matrix.rid }}-${{ matrix.label || matrix.runner }}
           PYTHONUTF8: "1"
         run: |
           set -euo pipefail
@@ -197,7 +220,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: live-host-speech-${{ matrix.rid }}-${{ matrix.runner }}
+          name: live-host-speech-${{ matrix.rid }}-${{ matrix.label || matrix.runner }}
           path: live-host-speech-report/
           if-no-files-found: ignore
           retention-days: 14

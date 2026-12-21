@@ -36,6 +36,10 @@
 #   APT_INSTALL_SOURCES_DIR      the folder with apt's sources.list and sources.list.d, default /etc/apt
 set -euo pipefail
 
+# An image that runs as root, as a build container does, has no sudo: then the
+# commands run as they are.
+if ! command -v sudo >/dev/null 2>&1; then sudo() { "$@"; }; fi
+
 if [ $# -lt 1 ]; then
   echo "usage: $0 <package>[=<version>] ..." >&2
   exit 2
