@@ -1089,10 +1089,6 @@
         "history": "Verlauf",
         "experimental": "Experimentell"
       },
-      "experimentalToggle": {
-        "label": "Experimentelle Funktionen",
-        "description": "Experimentelle Funktionen aktivieren, die sich noch in Entwicklung befinden."
-      },
       "lazyStreamClose": {
         "label": "Mikrofon zwischen Transkriptionen offen halten",
         "description": "Hält den Mikrofon-Stream nach dem Aufnahmestopp 30 Sekunden lang offen, um die Latenz bei aufeinanderfolgenden Transkriptionen zu verringern. Kann die Bluetooth-Audioqualität beeinträchtigen."
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "Tastatur-Implementierung",
-        "description": "Wähle das Backend für Tastaturkürzel.",
+        "description": "Wie DanyWhere seine Tastenkombinationen hört. Tastenkombinationen des Systems meldet sie beim System an. Tastatur direkt lesen sieht jede Taste, die du drückst; das braucht auf macOS die Bedienungshilfen und auf Linux die Gruppe input. Keine, nur auf Linux, meldet keine Tasten an: Dein Desktop startet ein Diktat mit danywhere --toggle-transcription. Eine Start- oder Haltekombination braucht Strg, Alt oder ⌘/Win, außer mit Tastatur direkt lesen auf macOS, wo beide auf einer einzelnen Taste liegen dürfen. Beim Wechsel gehen Tastenkombinationen, die die neue Wahl nicht annimmt, auf ihre Werkstasten zurück oder bleiben ohne Tasten.",
         "options": {
           "systemShortcuts": "Tastenkombinationen des Systems",
           "readKeyboard": "Tastatur direkt lesen",

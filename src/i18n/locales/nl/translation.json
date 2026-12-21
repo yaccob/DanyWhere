@@ -1089,10 +1089,6 @@
         "history": "Geschiedenis",
         "experimental": "Experimenteel"
       },
-      "experimentalToggle": {
-        "label": "Experimentele functies",
-        "description": "Schakel experimentele functies in die nog in ontwikkeling zijn."
-      },
       "lazyStreamClose": {
         "label": "Microfoon openhouden tussen transcripties",
         "description": "Houdt de microfoonstream tot 30 seconden open nadat een opname stopt. Dit vermindert de vertraging bij opeenvolgende opnames, maar kan de Bluetooth-audiokwaliteit tijdelijk verminderen."
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "Toetsenbord-implementatie",
-        "description": "Kies de backend voor sneltoetsen.",
+        "description": "Hoe DanyWhere zijn sneltoetsen hoort. Systeemsneltoetsen registreert ze bij het systeem. Toetsenbord direct uitlezen ziet elke toets die je indrukt; dat vraagt Toegankelijkheid op macOS en de groep input op Linux. Geen, alleen op Linux, registreert geen toetsen: je bureaublad start een dictaat met danywhere --toggle-transcription. Een start- of vasthoudsneltoets heeft Ctrl, Alt of ⌘/Win nodig, behalve met Toetsenbord direct uitlezen op macOS, waar beide één enkele toets mogen zijn. Bij het wisselen gaan sneltoetsen die de nieuwe keuze niet aanneemt terug naar hun fabriekstoetsen of blijven ze zonder toetsen.",
         "options": {
           "systemShortcuts": "Systeemsneltoetsen",
           "readKeyboard": "Toetsenbord direct uitlezen",

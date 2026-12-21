@@ -1089,10 +1089,6 @@
         "history": "履歴",
         "experimental": "実験的"
       },
-      "experimentalToggle": {
-        "label": "実験的な機能",
-        "description": "まだ開発中の実験的な機能を有効にします。"
-      },
       "lazyStreamClose": {
         "label": "文字起こし間でマイクを有効にする",
         "description": "録音停止後マイクを30秒間有効なままにし、連続した文字起こしの遅延を軽減します。Bluetooth 音声品質に影響する場合があります。"
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "キーボード実装",
-        "description": "キーボードショートカットのバックエンドを選択してください。",
+        "description": "DanyWhere がショートカットを受け取る方法です。「システムのショートカット」はショートカットをシステムに登録します。「キーボードを直接読み取る」は押されたすべてのキーを見ます。macOS ではアクセシビリティ、Linux ではグループ input が必要です。「なし」(Linux のみ)はキーを登録せず、デスクトップが danywhere --toggle-transcription で音声入力を開始します。開始または長押しのショートカットには Ctrl、Alt、⌘/Win のいずれかが必要です。ただし macOS で「キーボードを直接読み取る」を使う場合、どちらも単一のキーでもかまいません。切り替えると、新しい方法で使えないショートカットは初期設定のキーに戻るか、キーなしになります。",
         "options": {
           "systemShortcuts": "システムのショートカット",
           "readKeyboard": "キーボードを直接読み取る",

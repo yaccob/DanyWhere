@@ -1,7 +1,6 @@
 //! The commands of the app itself: its appearance and the overlay's, debug
 //! mode, starting hidden and at login, update checks and What's New, the
-//! interface's language, the tray icon, the experimental switch, the main
-//! window and the license notices.
+//! interface's language, the tray icon, the main window and the license notices.
 
 use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
@@ -218,16 +217,6 @@ pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<()
     // Apply change immediately
     tray::set_tray_visibility(&app, enabled);
 
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |settings| {
-        settings.experimental_enabled = enabled;
-        Ok(())
-    })?;
     Ok(())
 }
 

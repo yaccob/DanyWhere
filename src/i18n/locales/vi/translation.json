@@ -1089,10 +1089,6 @@
         "history": "Lịch sử",
         "experimental": "Thử nghiệm"
       },
-      "experimentalToggle": {
-        "label": "Tính năng thử nghiệm",
-        "description": "Bật các tính năng thử nghiệm đang trong quá trình phát triển."
-      },
       "lazyStreamClose": {
         "label": "Giữ micro mở giữa các lần phiên âm",
         "description": "Giữ luồng micro mở trong 30 giây sau khi dừng ghi âm, giảm độ trễ khi phiên âm liên tiếp. Có thể làm giảm chất lượng âm thanh Bluetooth khi đang hoạt động."
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "Triển khai bàn phím",
-        "description": "Chọn hệ thống xử lý phím tắt.",
+        "description": "Cách DanyWhere nghe phím tắt của mình. Phím tắt của hệ thống đăng ký chúng với hệ thống. Đọc bàn phím trực tiếp thấy mọi phím bạn nhấn; cần Trợ năng trên macOS và nhóm input trên Linux. Không có, chỉ trên Linux, không đăng ký phím nào: màn hình nền của bạn bắt đầu đọc chính tả bằng danywhere --toggle-transcription. Phím tắt bắt đầu hoặc giữ cần Ctrl, Alt hoặc ⌘/Win, trừ khi dùng Đọc bàn phím trực tiếp trên macOS, nơi cả hai đều có thể là một phím duy nhất. Khi chuyển, các phím tắt mà lựa chọn mới không nhận sẽ trở về phím mặc định hoặc không còn phím.",
         "options": {
           "systemShortcuts": "Phím tắt của hệ thống",
           "readKeyboard": "Đọc bàn phím trực tiếp",

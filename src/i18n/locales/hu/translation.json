@@ -1089,10 +1089,6 @@
         "history": "Előzmények",
         "experimental": "Kísérleti"
       },
-      "experimentalToggle": {
-        "label": "Kísérleti funkciók",
-        "description": "A még fejlesztés alatt álló kísérleti funkciók bekapcsolása."
-      },
       "lazyStreamClose": {
         "label": "Mikrofon nyitva tartása az átírások között",
         "description": "A felvétel leállítása után 30 másodpercig nyitva tartja a mikrofon adatfolyamát, ami csökkenti az egymást követő átírások késleltetését. Amíg aktív, ronthatja a Bluetooth-hang minőségét."
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "Billentyűzetkezelés",
-        "description": "Válassza ki a billentyűparancsokat kezelő háttérrendszert.",
+        "description": "Hogyan hallja a DanyWhere a billentyűparancsait. A rendszer billentyűparancsai a rendszernél jegyzi be őket. A billentyűzet közvetlen olvasása minden lenyomott billentyűt lát; macOS-en a Kisegítő lehetőségekre, Linuxon az input csoportra van szüksége. A Nincs, csak Linuxon, nem jegyez be billentyűt: az asztali környezet a danywhere --toggle-transcription paranccsal indít diktálást. Egy indító vagy nyomva tartó billentyűparancshoz Ctrl, Alt vagy ⌘/Win kell, kivéve a billentyűzet közvetlen olvasásával macOS-en, ahol bármelyik lehet egyetlen billentyű. Váltáskor azok a billentyűparancsok, amelyeket az új választás nem fogad el, visszakapják gyári billentyűiket, vagy billentyű nélkül maradnak.",
         "options": {
           "systemShortcuts": "A rendszer billentyűparancsai",
           "readKeyboard": "A billentyűzet közvetlen olvasása",

@@ -785,7 +785,6 @@ pub fn run(cli_args: CliArgs) {
             commands::text_output::change_auto_submit_setting,
             commands::text_output::change_auto_submit_key_setting,
             commands::post_process_mode::change_post_process_mode_setting,
-            commands::app_settings::change_experimental_enabled_setting,
             commands::post_process_settings::change_post_process_base_url_setting,
             commands::post_process_settings::change_post_process_api_format_setting,
             commands::post_process_settings::change_post_process_api_key_setting,

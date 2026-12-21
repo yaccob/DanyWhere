@@ -103,6 +103,7 @@
     }
   },
   "gone": {
+    "/experimental_enabled": "the switch \"Experimental Features\" went in 0.2.0 and its settings have been on the page Debug since; the value had no effect left and was removed",
     "/transcribe_gpu_device": "\"Hardware Acceleration\" is Auto or CPU since 0.9.10: no card is chosen any more, transcribe_accelerator holds the choice",
     "/vad_backend": "Earshot is the only voice detector since 0.10.0; the choice between detectors went with transcribe.cpp",
     "/default_values/bindings/paste_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",

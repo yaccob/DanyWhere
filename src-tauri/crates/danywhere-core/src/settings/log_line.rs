@@ -58,7 +58,7 @@ pub fn log_line(settings: &AppSettings) -> String {
          accelerator {accelerator:?}; overlay {overlay:?}; sounds {sounds}; \
          context {context_entries} entries, {excluded} apps excluded; history limit {history}; \
          app language {app_language}; log level {log_level:?}, debug mode {debug}, \
-         experimental {experimental}, onboarding done {onboarding}, accessibility skipped \
+         onboarding done {onboarding}, accessibility skipped \
          {accessibility_skipped}",
         schema = s.settings_schema_version,
         model_id = s.selected_model,
@@ -123,7 +123,6 @@ pub fn log_line(settings: &AppSettings) -> String {
         app_language = s.app_language,
         log_level = s.log_level,
         debug = on(s.debug_mode),
-        experimental = on(s.experimental_enabled),
         onboarding = s.onboarding_completed,
         accessibility_skipped = s.accessibility_skipped,
     )

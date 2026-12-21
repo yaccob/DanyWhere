@@ -1044,7 +1044,6 @@
         "shortcut": "ctrl+alt+space"
       }
     ],
-    "experimental_enabled": false,
     "external_script_path": null,
     "extra_recording_buffer_ms": 0,
     "filler_word_removal_enabled": true,
@@ -1263,7 +1262,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "o0cyhq",
+    "post_process_request_id": "6kvthu",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,

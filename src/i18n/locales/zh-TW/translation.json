@@ -1089,10 +1089,6 @@
         "history": "歷史",
         "experimental": "實驗性"
       },
-      "experimentalToggle": {
-        "label": "實驗性功能",
-        "description": "啟用仍在開發中的實驗性功能"
-      },
       "lazyStreamClose": {
         "label": "在轉錄之間保持麥克風開啟",
         "description": "錄音停止後保持麥克風串流開啟30秒，減少連續轉錄時的延遲。啟用時可能會降低藍牙音訊品質。"
@@ -2457,7 +2453,7 @@
       },
       "keyboardImplementation": {
         "title": "鍵盤實作",
-        "description": "選擇鍵盤快捷鍵的後端",
+        "description": "DanyWhere 如何接收它的快捷鍵。「系統快捷鍵」會把快捷鍵註冊到系統。「直接讀取鍵盤」會看到你按下的每個鍵；在 macOS 上需要輔助使用，在 Linux 上需要 input 群組。「無」僅限 Linux，不註冊任何按鍵：由桌面以 danywhere --toggle-transcription 開始聽寫。開始或按住快捷鍵需要 Ctrl、Alt 或 ⌘/Win，但在 macOS 上使用「直接讀取鍵盤」時，兩者都可以是單一按鍵。切換時，新方式不接受的快捷鍵會恢復為出廠按鍵，或不再有按鍵。",
         "options": {
           "systemShortcuts": "系統快捷鍵",
           "readKeyboard": "直接讀取鍵盤",

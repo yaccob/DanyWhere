@@ -236,8 +236,6 @@ pub struct AppSettings {
     #[serde(default = "default_theme")]
     pub theme: Theme,
     #[serde(default)]
-    pub experimental_enabled: bool,
-    #[serde(default)]
     pub lazy_stream_close: bool,
     /// Experimental, macOS only: move a Bluetooth headset (AirPods) to this
     /// Mac while recording, so its microphone does not return silence while
