@@ -244,6 +244,21 @@ impl DictationSnapshot {
             ..self.with_spoken_instruction(false)
         }
     }
+
+    /// DanyWhere: the snapshot of a dictation whose recording was the
+    /// spoken instruction from its first moment and that ended through an
+    /// exit a person changed without post-processing, whose steps are
+    /// `steps` (`dictation_flow::instruction::at_the_end`): an ordinary
+    /// dictation that carries out those steps and sends no text to a
+    /// language model, whatever its entry or its profile's mode says.
+    pub fn as_ordinary_at(self, steps: Vec<crate::workflow::Step>) -> Self {
+        Self {
+            carried: Some(steps),
+            post_process: false,
+            with_context: false,
+            ..self
+        }
+    }
 }
 
 /// DanyWhere: whether a dictation with `values`, those of the profile it
