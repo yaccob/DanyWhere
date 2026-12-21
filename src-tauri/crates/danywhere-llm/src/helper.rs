@@ -50,6 +50,20 @@ pub fn port_of_line(line: &str) -> Option<u16> {
     (port != 0).then_some(port)
 }
 
+/// The text a [`PORT_LINE`] names where it names no port the app can read
+/// (none, 0, not a number, past 65535), cut short for an error and the log;
+/// `None` for any other line and for a readable one.
+pub fn unreadable_port_of_line(line: &str) -> Option<String> {
+    let said = line.strip_prefix(PORT_LINE)?.trim();
+    if port_of_line(line).is_some() {
+        return None;
+    }
+    Some(said.chars().take(UNREADABLE_SHOWN).collect())
+}
+
+/// How many characters of an unreadable port an error shows.
+const UNREADABLE_SHOWN: usize = 40;
+
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
 /// The number lives in the core, which sizes the answer by it
@@ -255,6 +269,8 @@ pub fn hand_over(child: &mut std::process::Child, key: &str) -> io::Result<Named
                     if let Some(said) = port_of_line(line) {
                         // The first port named counts.
                         let _ = port.0.set(said);
+                    } else if let Some(said) = unreadable_port_of_line(line) {
+                        let _ = port.1.set(said);
                     }
                     true
                 });
@@ -266,9 +282,17 @@ pub fn hand_over(child: &mut std::process::Child, key: &str) -> io::Result<Named
 /// The port a helper named on its standard output, once it has
 /// ([`hand_over`]).
 #[derive(Clone, Default)]
-pub struct NamedPort(Arc<std::sync::OnceLock<u16>>);
+pub struct NamedPort(
+    Arc<std::sync::OnceLock<u16>>,
+    Arc<std::sync::OnceLock<String>>,
+);
 
 impl NamedPort {
+    /// What the helper named as its port where the app can't read it.
+    pub fn unreadable(&self) -> Option<String> {
+        self.1.get().cloned()
+    }
+
     pub fn get(&self) -> Option<u16> {
         self.0.get().copied()
     }
@@ -331,6 +355,14 @@ async fn wait_ready(
                 }
             }
         }
+        if process.port().is_none() {
+            if let Some(said) = process.unreadable_port() {
+                log::warn!("The local model's server named an unreadable port: {said:?}");
+                return Err(format!(
+                    "The local model's server named an unreadable port: {said:?}"
+                ));
+            }
+        }
         if started.elapsed() >= timeout {
             return Err(format!(
                 "The local model's server did not answer within {} s",
@@ -350,6 +382,11 @@ pub trait Process: Send {
     /// The port it said it listens on ([`PORT_LINE`]), once it has; only
     /// this process's own word counts.
     fn port(&mut self) -> Option<u16>;
+    /// What it named as its port where that isn't a port ([`PORT_LINE`]),
+    /// cut short; it will never name another that counts.
+    fn unreadable_port(&mut self) -> Option<String> {
+        None
+    }
     /// How it ended, as the system says it (`exit status: 134`, `exit
     /// code: 0xc0000135`), once it has; `None` while it runs or where
     /// nothing is known.
@@ -532,6 +569,10 @@ impl Process for ChildProcess {
 
     fn port(&mut self) -> Option<u16> {
         self.named_port.get()
+    }
+
+    fn unreadable_port(&mut self) -> Option<String> {
+        self.named_port.unreadable()
     }
 
     fn ran_out_of_memory(&mut self) -> bool {
@@ -1254,6 +1295,46 @@ mod tests {
         .err()
         .expect("it ended");
         assert!(error.contains("ended"), "{error}");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_port_the_app_cannot_read_fails_at_once_and_names_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper_then(
+            dir.path(),
+            &format!("echo '{PORT_LINE}seventy-thousand'; cat > /dev/null"),
+        );
+        let started = std::time::Instant::now();
+        let error = start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(180),
+        )
+        .await
+        .err()
+        .expect("an unreadable port is no start");
+        assert!(started.elapsed() < Duration::from_secs(20), "{error}");
+        assert!(error.contains("unreadable port"), "{error}");
+        assert!(error.contains("seventy-thousand"), "{error}");
+    }
+
+    #[test]
+    fn a_port_line_without_a_port_is_unreadable_and_any_other_line_is_not() {
+        let said = |line: &str| unreadable_port_of_line(line);
+        assert_eq!(said(&format!("{PORT_LINE}abc")).as_deref(), Some("abc"));
+        assert_eq!(said(&format!("{PORT_LINE}0")).as_deref(), Some("0"));
+        assert_eq!(said(&format!("{PORT_LINE}70000")).as_deref(), Some("70000"));
+        assert_eq!(said(PORT_LINE).as_deref(), Some(""));
+        assert_eq!(said(&format!("{PORT_LINE}8080")), None);
+        assert_eq!(said("something else"), None);
+        let long = format!("{PORT_LINE}{}", "x".repeat(500));
+        assert_eq!(said(&long).unwrap().chars().count(), UNREADABLE_SHOWN);
     }
 
     /// A stand-in helper that writes its arguments, its variables and the
