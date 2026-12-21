@@ -71,7 +71,6 @@ const SPOKEN: Record<string, string[]> = {
  * or the model, not the person. */
 const THIRD_PERSON: Record<string, string[]> = {
   "onboarding.demo.screenLabel": ["appuie"],
-  "settings.instructionKeys.summary": ["passe"],
   "settings.profiles.apps.movesFrom": ["passe"],
   "settings.debug.onboardingRun.description": ["télécharge"],
   "settings.debug.modelMigration.description": ["change"],

@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Dreceres de pulsació llarga",
-      "description": "Mantén premut per gravar. En deixar anar, la gravació acaba d'aquesta manera: què s'afegeix i si els dictats anteriors s'envien com a context. Amb «Posprocessa» marcat, un dictat que acaba d'aquesta manera es postprocessa mentre el postprocessament està a «A petició».",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
       "holdOnly": "Només drecera de pulsació llarga: un toc breu no insereix res, i res d'ell no surt d'aquest ordinador.",
       "alsoInstruction": "També drecera d'instrucció: durant una gravació canvia a la instrucció.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Prem la combinació per a la nova drecera de pulsació llarga",
       "refName": "Drecera de pulsació llarga {{name}}",
       "errors": {
-        "save": "No s'han pogut desar les dreceres de pulsació llarga: {{error}}",
         "needsShortcut": "Cada drecera de pulsació llarga necessita una combinació de tecles.",
         "shortcutTwice": "Dues dreceres de pulsació llarga no poden compartir una combinació."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Dreceres d'instrucció",
       "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al posprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es posprocessa.",
-      "summary": "Durant una gravació, canvia del text a una instrucció dita en veu alta per al posprocessament.",
       "onlyWhileRecording": "Només s'ocupa durant una gravació.",
       "add": "Afegeix una drecera d'instrucció",
       "addPressKeys": "Prem la combinació per a la nova drecera d'instrucció",
       "refName": "Drecera d'instrucció {{name}}",
       "errors": {
-        "save": "No s'han pogut desar les dreceres d'instrucció: {{error}}",
         "needsShortcut": "Cada drecera d'instrucció necessita una combinació de tecles.",
         "needsStartOrHold": "A Linux, una drecera d'instrucció necessita la combinació d'una drecera d'inici o de pulsació llarga.",
         "shortcutTwice": "Dues dreceres d'instrucció no poden compartir una combinació."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Dreceres de final",
-      "description": "Com acaba una gravació i què ve després. Cada drecera de final té una combinació de tecles pròpia, que només s'ocupa mentre es grava, i diu què s'afegeix i si els dictats anteriors s'envien com a context. Una drecera de final pot tenir la combinació d'una drecera d'inici o de pulsació llarga: llavors, tocar-la durant una gravació acaba d'aquesta manera. Amb «Posprocessa» marcat, un dictat que acaba d'aquesta manera es postprocessa mentre el postprocessament està a «A petició».",
       "name": "Nom",
       "sameAsStart": "La mateixa combinació que una drecera d'inici: tornar-la a tocar durant una gravació l'acaba d'aquesta manera.",
       "sameAsHold": "La mateixa combinació que una drecera de pulsació llarga: tocar-la durant una gravació l'acaba d'aquesta manera.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "A Linux, les combinacions de les dreceres de final no s'ocupen mentre es grava. Allà una gravació acaba quan es deixa anar una drecera de pulsació llarga, o quan es torna a tocar una drecera d'inici la combinació de la qual té una drecera de final.",
       "errors": {
-        "save": "No s'han pogut desar les dreceres de final: {{error}}",
         "needsShortcut": "Cada drecera de final necessita una combinació de tecles.",
         "shortcutTwice": "Dues dreceres de final no poden compartir una drecera.",
         "last": "L'última drecera de final no es pot treure: una gravació sempre s'ha de poder acabar.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Postprocessament",
-        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
           "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
           "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
           "always": "El servidor postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",

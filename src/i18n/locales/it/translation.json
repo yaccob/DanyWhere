@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Scorciatoie da tenere premute",
-      "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non inserisce nulla, e nulla di esso lascia questo computer.",
       "alsoInstruction": "Anche scorciatoia di istruzione: durante una registrazione passa all'istruzione.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia da tenere premuta",
       "refName": "Scorciatoia da tenere premuta {{name}}",
       "errors": {
-        "save": "Impossibile salvare le scorciatoie da tenere premute: {{error}}",
         "needsShortcut": "Ogni scorciatoia da tenere premuta ha bisogno di una combinazione di tasti.",
         "shortcutTwice": "Due scorciatoie da tenere premute non possono condividere una combinazione."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Scorciatoie di istruzione",
       "description": "Durante una registrazione, una scorciatoia di istruzione passa dal testo a un'istruzione: ciò che dici dopo non viene inserito, ma dice alla post-elaborazione cosa fare con il testo, per esempio «traducilo in polacco». Toccala, e una scorciatoia di fine invia la dettatura; tienila premuta, e il rilascio invia la dettatura come impostato qui. Una dettatura così viene sempre post-elaborata.",
-      "summary": "Durante una registrazione, passa dal testo a un'istruzione parlata per la post-elaborazione.",
       "onlyWhileRecording": "Occupata solo durante una registrazione.",
       "add": "Aggiungi scorciatoia di istruzione",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di istruzione",
       "refName": "Scorciatoia di istruzione {{name}}",
       "errors": {
-        "save": "Impossibile salvare le scorciatoie di istruzione: {{error}}",
         "needsShortcut": "Ogni scorciatoia di istruzione ha bisogno di una combinazione di tasti.",
         "needsStartOrHold": "Su Linux una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta.",
         "shortcutTwice": "Due scorciatoie di istruzione non possono condividere una combinazione."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Scorciatoie di fine",
-      "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
       "name": "Nome",
       "sameAsStart": "Stessa combinazione di una scorciatoia di avvio: toccarla di nuovo durante una registrazione la termina in questo modo.",
       "sameAsHold": "Stessa combinazione di una scorciatoia da tenere premuta: toccarla durante una registrazione la termina in questo modo.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Su Linux le combinazioni delle scorciatoie di fine non vengono occupate durante la registrazione. Lì una registrazione termina quando si rilascia una scorciatoia da tenere premuta, o quando si tocca di nuovo una scorciatoia di avvio la cui combinazione appartiene anche a una scorciatoia di fine.",
       "errors": {
-        "save": "Impossibile salvare le scorciatoie di fine: {{error}}",
         "needsShortcut": "Ogni scorciatoia di fine ha bisogno di una combinazione di tasti.",
         "shortcutTwice": "Due scorciatoie di fine non possono condividere una scorciatoia.",
         "last": "L'ultima scorciatoia di fine non può essere rimossa: deve essere sempre possibile terminare una registrazione.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Post-Elaborazione",
-        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
-        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o che termina con una scorciatoia di fine o da tenere premuta che ha «Post-elabora» spuntato. Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
+          "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
           "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
         },
         "serverHints": {
           "never": "Il server non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o la termini con una scorciatoia che ha «Post-elabora» spuntato.",
+          "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
           "always": "Il server post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Pezzi",
-      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al fornitore. I pezzi non scadono e restano dopo un riavvio. Dopo l'inserimento, un pezzo di testo resta ma è disattivato: solo un'istruzione parlata senza dettatura ci lavora di nuovo, finché non lo attivi, aggiungi un nuovo testo o lo rimuovi.",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui fine porta con sé i pezzi di contesto («Porta con te i pezzi di contesto» nel flusso di lavoro, attivo di fabbrica), al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al fornitore. I pezzi non scadono e restano dopo un riavvio. Dopo l'inserimento, un pezzo di testo resta ma è disattivato: solo un'istruzione parlata senza dettatura ci lavora di nuovo, finché non lo attivi, aggiungi un nuovo testo o lo rimuovi.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",

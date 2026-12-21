@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Zkratky pro podržení",
-      "description": "Podržením nahráváte. Uvolnění ukončí nahrávání tímto způsobem: co se připojí a zda se předchozí diktáty pošlou jako kontext. Se zaškrtnutým „Dodatečně zpracovat“ se diktát, který skončí tímto způsobem, následně zpracuje, dokud je následné zpracování nastaveno na „Na požádání“.",
       "alsoStart": "Také spouštěcí zkratka: krátké klepnutí spustí nahrávání, které pokračuje.",
       "holdOnly": "Jen zkratka pro podržení: krátké klepnutí nic nevloží a nic z něj neopustí tento počítač.",
       "alsoInstruction": "Také zkratka pro pokyn: během nahrávání přepne na pokyn.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Stiskněte kombinaci kláves pro novou zkratku pro podržení",
       "refName": "Zkratka pro podržení {{name}}",
       "errors": {
-        "save": "Zkratky pro podržení se nepodařilo uložit: {{error}}",
         "needsShortcut": "Každá zkratka pro podržení potřebuje kombinaci kláves.",
         "shortcutTwice": "Dvě zkratky pro podržení nemohou mít stejnou kombinaci kláves."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Zkratky pro pokyn",
       "description": "Během nahrávání přepne zkratka pro pokyn z textu na pokyn: co řeknete potom, se nevloží, ale řekne následnému zpracování, co má s textem udělat, třeba „přelož to do polštiny“. Klepněte na ni a diktát odešle ukončovací zkratka; podržte ji a diktát odešle její uvolnění, jak je nastaveno zde. Takový diktát se vždy následně zpracuje.",
-      "summary": "Během nahrávání přepne z textu na vyslovený pokyn pro následné zpracování.",
       "onlyWhileRecording": "Obsazena jen během nahrávání.",
       "add": "Přidat zkratku pro pokyn",
       "addPressKeys": "Stiskněte kombinaci kláves pro novou zkratku pro pokyn",
       "refName": "Zkratka pro pokyn {{name}}",
       "errors": {
-        "save": "Zkratky pro pokyn se nepodařilo uložit: {{error}}",
         "needsShortcut": "Každá zkratka pro pokyn potřebuje kombinaci kláves.",
         "needsStartOrHold": "V Linuxu potřebuje zkratka pro pokyn kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení.",
         "shortcutTwice": "Dvě zkratky pro pokyn nemohou mít stejnou kombinaci kláves."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Ukončovací zkratky",
-      "description": "Jak nahrávání skončí a co následuje. Každá ukončovací zkratka má vlastní kombinaci kláves, obsazenou jen během nahrávání, a určuje, co se připojí a zda se předchozí diktáty pošlou jako kontext. Ukončovací zkratka smí mít kombinaci kláves spouštěcí zkratky nebo zkratky pro podržení: klepnutí na ni během nahrávání ho pak ukončí tímto způsobem. Se zaškrtnutým „Dodatečně zpracovat“ se diktát, který skončí tímto způsobem, následně zpracuje, dokud je následné zpracování nastaveno na „Na požádání“.",
       "name": "Název",
       "sameAsStart": "Stejná kombinace kláves jako spouštěcí zkratka: opětovné klepnutí na ni během nahrávání ho ukončí tímto způsobem.",
       "sameAsHold": "Stejná kombinace kláves jako zkratka pro podržení: klepnutí na ni během nahrávání ho ukončí tímto způsobem.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "V Linuxu se kombinace kláves ukončovacích zkratek během nahrávání neobsazují. Nahrávání tam skončí, když uvolníte zkratku pro podržení, nebo když znovu klepnete na spouštěcí zkratku, jejíž kombinaci kláves má některá ukončovací zkratka.",
       "errors": {
-        "save": "Ukončovací zkratky se nepodařilo uložit: {{error}}",
         "needsShortcut": "Každá ukončovací zkratka potřebuje kombinaci kláves.",
         "shortcutTwice": "Dvě ukončovací zkratky nemohou mít stejnou klávesovou zkratku.",
         "last": "Poslední ukončovací zkratku nelze odebrat: nahrávání musí jít vždy ukončit.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Následné zpracování",
-        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
-        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo který končí ukončovací zkratkou či zkratkou pro podržení se zaškrtnutým „Dodatečně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
+          "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
           "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
         },
         "serverHints": {
           "never": "Server následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo ho ukončíte zkratkou se zaškrtnutým „Dodatečně zpracovat“.",
+          "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
           "always": "Server následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Kousky",
-      "description": "Kousek je text, který přidáte z libovolné aplikace. Kousek v kontextu se posílá s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousek v textu se vloží jednou, s příštím diktátem, ať ho ukončí kterákoli zkratka, ať se následně zpracuje, nebo ne. Když se tento diktát následně zpracuje, jde i poskytovateli. Kousky nevyprší a zůstanou i po restartu. Po vložení kousek textu zůstane, ale je vypnutý: jen mluvený pokyn bez diktátu s ním pracuje znovu, dokud ho nezapnete, nepřidáte nový text nebo ho neodeberete.",
+      "description": "Kousek je text, který přidáte z libovolné aplikace. Kousek v kontextu se posílá s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož konec bere s sebou kousky kontextu („Brát s sebou kousky kontextu“ v pracovním postupu, ve výchozím stavu zapnuto), poskytovateli, kterého profil používá. Kousek v textu se vloží jednou, s příštím diktátem, ať ho ukončí kterákoli zkratka, ať se následně zpracuje, nebo ne. Když se tento diktát následně zpracuje, jde i poskytovateli. Kousky nevyprší a zůstanou i po restartu. Po vložení kousek textu zůstane, ale je vypnutý: jen mluvený pokyn bez diktátu s ním pracuje znovu, dokud ho nezapnete, nepřidáte nový text nebo ho neodeberete.",
       "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
       "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat do kontextu není nastavena zkratka; nastavte ji v Nastavení aplikace › Obecné › Zkratky pro celou aplikaci.",
       "notOnThisSystem": "Přidávání kousků v tomto systému zatím nefunguje: DanyWhere zde nedokáže přečíst vybraný text.",

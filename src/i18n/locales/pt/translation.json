@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Atalhos de Segurar",
-      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores são enviados como contexto. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não insere nada, e nada dele sai deste computador.",
       "alsoInstruction": "Também atalho de instrução: durante uma gravação, muda para a instrução.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Pressione a combinação para o novo atalho de segurar",
       "refName": "Atalho de segurar {{name}}",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de segurar: {{error}}",
         "needsShortcut": "Cada atalho de segurar precisa de uma combinação de teclas.",
         "shortcutTwice": "Dois atalhos de segurar não podem compartilhar uma combinação."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Atalhos de Instrução",
       "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduza isto para o polonês”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
-      "summary": "Durante uma gravação, muda do texto para uma instrução falada para o pós-processamento.",
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
       "add": "Adicionar atalho de instrução",
       "addPressKeys": "Pressione a combinação para o novo atalho de instrução",
       "refName": "Atalho de instrução {{name}}",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de instrução: {{error}}",
         "needsShortcut": "Cada atalho de instrução precisa de uma combinação de teclas.",
         "needsStartOrHold": "No Linux, um atalho de instrução precisa da combinação de um atalho de início ou de segurar.",
         "shortcutTwice": "Dois atalhos de instrução não podem compartilhar uma combinação."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Atalhos de fim",
-      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
       "name": "Nome",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",
       "sameAsHold": "A mesma combinação que um atalho de segurar: tocar nela durante uma gravação termina-a desta forma.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de fim: {{error}}",
         "needsShortcut": "Cada atalho de fim precisa de uma combinação de teclas.",
         "shortcutTwice": "Dois atalhos de fim não podem compartilhar um atalho.",
         "last": "O último atalho de fim não pode ser removido: deve ser sempre possível terminar uma gravação.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
-        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
           "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         },
         "serverHints": {
           "never": "O servidor não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
           "always": "O servidor pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar. Depois de entrar, uma peça de texto fica, mas desativada: só uma instrução falada sem ditado trabalha nela de novo, até você ativá-la, adicionar texto novo ou removê-la.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo fim leve as peças de contexto (“Levar peças de contexto” no fluxo de trabalho, ativado de fábrica), ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar. Depois de entrar, uma peça de texto fica, mas desativada: só uma instrução falada sem ditado trabalha nela de novo, até você ativá-la, adicionar texto novo ou removê-la.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
