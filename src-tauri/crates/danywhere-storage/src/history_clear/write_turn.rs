@@ -89,30 +89,30 @@ mod tests {
 
     #[test]
     fn the_clearing_goes_on_once_the_last_write_is_done() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
         let turn = Arc::new(WriteTurn::default());
+        let done = Arc::new(AtomicUsize::new(0));
         let first = turn.wait();
         let second = turn.wait();
         let clearing = {
-            let turn = turn.clone();
+            let (turn, done) = (turn.clone(), done.clone());
             std::thread::spawn(move || {
-                let started = Instant::now();
-                (
-                    turn.let_waiting_go_first_within(Duration::from_secs(30)),
-                    started.elapsed(),
-                )
+                let all_gone = turn.let_waiting_go_first_within(Duration::from_secs(30));
+                (all_gone, done.load(Ordering::SeqCst))
             })
         };
         std::thread::sleep(Duration::from_millis(100));
+        done.store(1, Ordering::SeqCst);
         drop(first);
         std::thread::sleep(Duration::from_millis(100));
-        assert!(
-            !clearing.is_finished(),
+        done.store(2, Ordering::SeqCst);
+        drop(second);
+        let (all_gone, done_when_it_went_on) = clearing.join().unwrap();
+        assert!(all_gone);
+        assert_eq!(
+            done_when_it_went_on, 2,
             "went on beside a write still waiting"
         );
-        drop(second);
-        let (all_gone, took) = clearing.join().unwrap();
-        assert!(all_gone);
-        assert!(took >= Duration::from_millis(200), "{took:?}");
     }
 
     #[test]
