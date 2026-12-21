@@ -415,7 +415,6 @@ export const MAX_FILE_LINES = 2000;
  *  its ceiling. */
 export const FILE_SIZE_CEILINGS: Record<string, number> = {
   "src-tauri/src/dictation_tests/flow.rs": 3000,
-  "src-tauri/crates/danywhere-core/src/transcription_coordinator/tests.rs": 2900,
   "src-tauri/src/actions/tests.rs": 2800,
   "src-tauri/crates/danywhere-core/src/profile_layers.rs": 2600,
   "src-tauri/crates/danywhere-transcription/src/sharplight_client.rs": 2400,
