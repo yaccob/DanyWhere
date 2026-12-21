@@ -2308,6 +2308,7 @@
         "nothing": "Met deze keuzes valt er niets te verwijderen.",
         "failed": "Dat is niet gelukt. Probeer het opnieuw.",
         "honest": "Alles wordt uit DanyWhere verwijderd. Back-ups van deze computer kunnen het nog bevatten.",
+        "setAside": "Ook verwijderd: oudere geschiedenisbestanden die niet te lezen waren ({{files}}).",
         "done": "Verwijderd: {{entries}}.",
         "doneRecordings": "Opnames verwijderd van {{entries}}.",
         "undo": "Ongedaan maken",

@@ -2308,6 +2308,7 @@
         "nothing": "No hay nada que eliminar con estas opciones.",
         "failed": "No ha funcionado. Inténtalo de nuevo.",
         "honest": "Todo se elimina de DanyWhere. Las copias de seguridad de este equipo aún pueden contenerlo.",
+        "setAside": "También se eliminan: archivos de historial más antiguos que no se pudieron leer ({{files}}).",
         "done": "Se eliminó: {{entries}}.",
         "doneRecordings": "Grabaciones eliminadas de {{entries}}.",
         "undo": "Deshacer",

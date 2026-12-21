@@ -2308,6 +2308,7 @@
         "nothing": "Não há nada para excluir com essas escolhas.",
         "failed": "Não funcionou. Tente de novo.",
         "honest": "Tudo é excluído do DanyWhere. Backups deste computador ainda podem conter esses dados.",
+        "setAside": "Também são excluídos: arquivos de histórico mais antigos que não puderam ser lidos ({{files}}).",
         "done": "Excluídas: {{entries}}.",
         "doneRecordings": "Gravações excluídas de {{entries}}.",
         "undo": "Desfazer",

@@ -277,6 +277,7 @@ fn clearing_everything_leaves_nothing_readable_and_removes_the_files_set_aside()
             entries: 30,
             saved: 5,
             newest: Some(30),
+            set_aside: 1,
         }
     );
     let batch = h.history.hide_for_clearing(&all).unwrap().unwrap();

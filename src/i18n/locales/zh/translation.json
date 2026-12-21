@@ -2308,6 +2308,7 @@
         "nothing": "按这些选择，没有可删除的内容。",
         "failed": "没成功，请重试。",
         "honest": "所有内容都会从 DanyWhere 中删除。这台电脑的备份中可能仍有保存。",
+        "setAside": "同时删除:无法读取的较旧历史文件({{files}})。",
         "done": "已删除 {{entries}}。",
         "doneRecordings": "已删除 {{entries}} 的录音。",
         "undo": "撤销",

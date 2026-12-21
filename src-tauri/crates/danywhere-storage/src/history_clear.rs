@@ -23,7 +23,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -89,6 +89,9 @@ pub(crate) const CLOCK_NOTED_COLUMN: &str = "clock_noted";
 
 /// How many entries a finishing clearing deletes in one transaction.
 const STEP: usize = 250;
+
+/// What the names of the databases set aside as unreadable begin with.
+const SET_ASIDE_PREFIX: &str = "history.unreadable-";
 
 /// An entry's recording and its spoken instruction's audio, by name.
 type RecordingFiles = (String, Option<String>);
@@ -300,6 +303,11 @@ impl HistoryManager {
             entries: u32::try_from(entries).unwrap_or(u32::MAX),
             saved: u32::try_from(saved).unwrap_or(u32::MAX),
             newest,
+            set_aside: self
+                .set_aside_databases()
+                .len()
+                .try_into()
+                .unwrap_or(u32::MAX),
         })
     }
 
@@ -658,6 +666,30 @@ impl HistoryManager {
         gone
     }
 
+    /// The databases an earlier start set aside as unreadable
+    /// (`history_open`) beside the live one, without the files that belong
+    /// to one (`-journal`, `-wal`, `-shm`).
+    fn set_aside_databases(&self) -> Vec<PathBuf> {
+        let Some(dir) = self.db_path().parent() else {
+            return Vec::new();
+        };
+        let Ok(files) = fs::read_dir(dir) else {
+            return Vec::new();
+        };
+        files
+            .flatten()
+            .filter(|file| {
+                let name = file.file_name();
+                let name = name.to_string_lossy();
+                name.starts_with(SET_ASIDE_PREFIX)
+                    && !["-journal", "-wal", "-shm"]
+                        .iter()
+                        .any(|suffix| name.ends_with(suffix))
+            })
+            .map(|file| file.path())
+            .collect()
+    }
+
     /// Removes every database an earlier start set aside as unreadable
     /// (`history_open`), with the files beside it.
     fn remove_set_aside_databases(&self) {
@@ -669,7 +701,7 @@ impl HistoryManager {
         };
         for file in files.flatten() {
             let name = file.file_name();
-            if name.to_string_lossy().starts_with("history.unreadable-") {
+            if name.to_string_lossy().starts_with(SET_ASIDE_PREFIX) {
                 match fs::remove_file(file.path()) {
                     Ok(()) => info!("Removed {} with History's clearing", name.to_string_lossy()),
                     Err(e) => warn!("Couldn't remove {}: {e}", name.to_string_lossy()),

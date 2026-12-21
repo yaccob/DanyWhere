@@ -2308,6 +2308,7 @@
         "nothing": "S tímto výběrem není co mazat.",
         "failed": "Nepovedlo se. Zkuste to znovu.",
         "honest": "Všechno se z DanyWhere smaže. Zálohy tohoto počítače to mohou stále obsahovat.",
+        "setAside": "Smažou se také: starší soubory historie, které nešly přečíst ({{files}}).",
         "done": "Smazáno: {{entries}}.",
         "doneRecordings": "Smazané nahrávky: {{entries}}.",
         "undo": "Vrátit zpět",

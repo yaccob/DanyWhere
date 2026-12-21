@@ -2308,6 +2308,7 @@
         "nothing": "Tidak ada yang dihapus dengan pilihan ini.",
         "failed": "Gagal. Silakan coba lagi.",
         "honest": "Semuanya dihapus dari DanyWhere. Cadangan komputer ini mungkin masih menyimpannya.",
+        "setAside": "Juga dihapus: file riwayat lama yang tidak dapat dibaca ({{files}}).",
         "done": "Dihapus: {{entries}}.",
         "doneRecordings": "Rekaman dihapus dari {{entries}}.",
         "undo": "Urungkan",

@@ -2308,6 +2308,7 @@
         "nothing": "Mit dieser Auswahl gibt es nichts zu löschen.",
         "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
         "honest": "Alles wird aus DanyWhere gelöscht. Sicherungen dieses Computers können es noch enthalten.",
+        "setAside": "Dazu gelöscht: ältere, nicht lesbare Verlaufsdateien ({{files}}).",
         "done": "{{entries}} gelöscht.",
         "doneRecordings": "Aufnahmen von {{entries}} gelöscht.",
         "undo": "Rückgängig",

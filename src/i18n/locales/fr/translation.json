@@ -2308,6 +2308,7 @@
         "nothing": "Rien à supprimer avec ces choix.",
         "failed": "Ça n'a pas marché. Réessayez.",
         "honest": "Tout est supprimé de DanyWhere. Les sauvegardes de cet ordinateur peuvent encore le contenir.",
+        "setAside": "Sont aussi supprimés : des fichiers d'historique plus anciens, illisibles ({{files}}).",
         "done": "Supprimé : {{entries}}.",
         "doneRecordings": "Enregistrements supprimés pour {{entries}}.",
         "undo": "Annuler",

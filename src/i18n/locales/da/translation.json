@@ -2308,6 +2308,7 @@
         "nothing": "Der er intet at slette med disse valg.",
         "failed": "Det lykkedes ikke. Prøv igen.",
         "honest": "Alt slettes fra DanyWhere. Sikkerhedskopier af denne computer kan stadig indeholde det.",
+        "setAside": "Slettes også: ældre historikfiler, der ikke kunne læses ({{files}}).",
         "done": "Slettet: {{entries}}.",
         "doneRecordings": "Optagelser slettet for {{entries}}.",
         "undo": "Fortryd",
