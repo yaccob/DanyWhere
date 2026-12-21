@@ -27,7 +27,10 @@
     { "id": "vielen-dank", "said": "Vielen Dank." },
     { "id": "watching", "said": "Thank you for watching!" },
     { "id": "zdf", "said": "Untertitel im Auftrag des ZDF, 2020" },
-    { "id": "amara", "said": "Sous-titres réalisés par la communauté d'Amara.org" },
+    {
+      "id": "amara",
+      "said": "Sous-titres réalisés par la communauté d'Amara.org"
+    },
     { "id": "ja", "said": "Ja." },
     { "id": "hm", "said": "Hm." },
     { "id": "ding", "said": "*Ding*" }
@@ -90,7 +93,10 @@
       "id": "into-german",
       "said": "translate this into German",
       "text": "release-en",
-      "checks": [{ "any": ["freitag"] }, { "none": ["friday", "laptop before"] }]
+      "checks": [
+        { "any": ["freitag"] },
+        { "none": ["friday", "laptop before"] }
+      ]
     },
     {
       "id": "french",
@@ -126,7 +132,10 @@
       "id": "polite-mail",
       "said": "mach daraus eine höfliche E-Mail",
       "text": "dentist-de",
-      "checks": [{ "any": ["dienstag"] }, { "any": ["grüße", "gruß", "grüßen", "liebe", "hallo"] }]
+      "checks": [
+        { "any": ["dienstag"] },
+        { "any": ["grüße", "gruß", "grüßen", "liebe", "hallo"] }
+      ]
     },
     {
       "id": "one-word-yes",
