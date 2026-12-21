@@ -1035,7 +1035,7 @@ pub(crate) async fn process_transcription_through(
         let server_fallback = report.server_fallback;
         let nothing_left = report.nothing_left;
         let nobody_ran_it = report.nobody_ran_it;
-        let request_sent = report.request;
+        let mut request_sent = report.request;
         // DanyWhere: nor is one that is no text at all (`reply_check`),
         // judged by what it was given.
         let material = danywhere_core::reply_check::Material {
@@ -1054,13 +1054,22 @@ pub(crate) async fn process_transcription_through(
                 text,
                 request,
                 prompt,
-            } => match danywhere_llm::flow::checked(text, &material) {
+            } => match danywhere_llm::flow::checked(text.clone(), &material) {
                 Ok(text) => PostProcessOutcome::Done {
                     text,
                     request,
                     prompt,
                 },
-                Err(reason) => failed(settings, reason),
+                Err(reason) => {
+                    // DanyWhere: what came back stays in History, as an
+                    // answer whose list didn't fit does.
+                    if reason == FailureReason::ImplausibleReply {
+                        at_server.answer_turned_down(&text);
+                        request_sent =
+                            Some(at_server.failed_request(crate::server_signin::unix_now()));
+                    }
+                    failed(settings, reason)
+                }
             },
             outcome => outcome,
         };
