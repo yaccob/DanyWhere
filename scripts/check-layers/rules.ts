@@ -405,8 +405,7 @@ export const MAX_FILE_LINES = 2000;
  *  rounded up to the next full 100. Each is split by responsibility the next
  *  time it is worked on (AGENTS.md rule 7); until then it may not grow past
  *  its ceiling. */
-export const FILE_SIZE_CEILINGS: Record<string, number> = {
-};
+export const FILE_SIZE_CEILINGS: Record<string, number> = {};
 
 /** Everything the check reads its lists from; tests hand in their own. */
 export type Rules = {
