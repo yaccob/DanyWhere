@@ -4168,7 +4168,22 @@ ms: number | null; to: number;
 /**
  * Its steps as the file has them, for an exit added to do the same.
  */
-steps: JsonValue }
+steps: JsonValue; 
+/**
+ * Where it differs from the workflow's rule for the pieces, as the
+ * file has it; null: nowhere.
+ */
+pieces: JsonValue; 
+/**
+ * The exits a dictation's end reads alike carry the same name here
+ * (`edit::of_end::end_groups`); none for an exit that ends nothing.
+ */
+end: string | null; 
+/**
+ * The phase of the circle it leaves: `idle`, `secret`, `text` or
+ * `instruction`.
+ */
+phase: string }
 /**
  * What the settings page offers for a provider's model.
  */
@@ -6121,6 +6136,11 @@ own?: string[];
  */
 off?: string[] }
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
+/**
+ * One of the 44 values a step may hold its own of, with the actions whose
+ * steps may (`step_values::Parameter`).
+ */
+export type ParameterView = { name: string; actions: string[] }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
@@ -8607,6 +8627,12 @@ export type WordList = { id: string; name: string; words?: string[] }
  */
 export type WordReplacement = { original: string; replacement: string }
 /**
+ * The workflow's defaults of its own (W11): whether earlier dictations go
+ * along, and what becomes of the pieces; the other 44 are the layer's
+ * values (`step_values::PARAMETERS`).
+ */
+export type WorkflowDefaultsView = { earlier_dictations: boolean; pieces: PiecesView }
+/**
  * The unfolded workflow.
  */
 export type WorkflowDiagram = { 
@@ -8650,7 +8676,16 @@ own_entries: number;
 /**
  * Its circles, rest (0) first.
  */
-circles: number[]; exits: EditableExit[] }
+circles: number[]; exits: EditableExit[]; 
+/**
+ * The workflow's defaults of its own as they are, and as the factory
+ * has them.
+ */
+defaults: WorkflowDefaultsView; factory: WorkflowDefaultsView; 
+/**
+ * The values a step may hold its own of.
+ */
+parameters: ParameterView[] }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */
@@ -8744,7 +8779,17 @@ export type WorkflowStep = {
 /**
  * The action's name in the file (`post_process`, `insert`, …).
  */
-action: string; prompt_id: string | null; earlier_dictations: boolean | null; text: string | null; key: string | null }
+action: string; prompt_id: string | null; earlier_dictations: boolean | null; text: string | null; key: string | null; 
+/**
+ * Its own values of the workflow's defaults (`Step::values`), by name
+ * in their order, each value as JSON text, so the picture says where
+ * a step differs (W11).
+ */
+values: WorkflowStepValue[] }
+/**
+ * One of a step's own values: the field's name and its value as JSON.
+ */
+export type WorkflowStepValue = { name: string; json: string }
 /**
  * One way out of a state.
  */

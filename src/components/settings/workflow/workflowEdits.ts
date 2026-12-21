@@ -13,7 +13,10 @@ import { storeLayerName } from "../end-keys/keyRefLabel";
  * (the same `new` number is the same circle within one change). */
 export type WorkflowTarget = { circle: number } | { new: number };
 
-/** One change, as `Edit` reads it. */
+/** One change, as `Edit` reads it. A box's steps and pieces go for every
+ * exit of its end (`set_steps_of_end`, `set_pieces_of_end`, W11); the
+ * workflow's own defaults are `set_earlier_dictations` and
+ * `set_default_pieces`. */
 export type WorkflowEdit =
   | { op: "set_event"; exit: string; on: string; keys: string | null }
   | { op: "rename_key"; from: string; to: string }
@@ -30,6 +33,16 @@ export type WorkflowEdit =
   | { op: "remove_exit"; exit: string }
   | { op: "set_hold_ms"; ms: number }
   | { op: "set_exit_ms"; exit: string; ms: number | null }
+  | { op: "set_steps_of_end"; exit: string; steps: unknown }
+  | { op: "set_pieces_of_end"; exit: string; pieces: unknown }
+  | { op: "set_earlier_dictations"; value: boolean }
+  | {
+      op: "set_default_pieces";
+      pieces: {
+        text: { along: boolean; after: string };
+        context: { along: boolean; after: string };
+      };
+    }
   | { op: "several"; edits: WorkflowEdit[] };
 
 /** A command from outside as it is typed (`model.rs`, `TOGGLE`,

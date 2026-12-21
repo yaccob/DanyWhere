@@ -5,7 +5,14 @@
 import type { WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import { draw, LIGHT, type Drawn, type Layouter, type Palette } from "./draw";
-import { drawWords, graphOf, keyNames, startOrder, type T } from "./fromView";
+import {
+  drawWords,
+  graphOf,
+  keyNames,
+  startOrder,
+  type T,
+  type ValueWords,
+} from "./fromView";
 import widths from "./widths.json";
 
 let elk: Promise<Layouter> | null = null;
@@ -25,10 +32,11 @@ export async function drawView(
   t: T,
   palette: Palette = LIGHT,
   ids = false,
+  valueWords?: ValueWords,
 ): Promise<Drawn> {
   return draw(
     {
-      graph: graphOf(view, os, t),
+      graph: graphOf(view, os, t, valueWords),
       names: keyNames(os, t),
       words: drawWords(view, os, t),
       widths,

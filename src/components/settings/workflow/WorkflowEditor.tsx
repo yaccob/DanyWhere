@@ -6,7 +6,9 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import type { Scope } from "@/lib/profileScope";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
+import { BoxSteps } from "./BoxSteps";
 import {
   commandAsTyped,
   type WorkflowEdit,
@@ -36,6 +38,9 @@ interface Props {
   onPicking: (picking: boolean) => void;
   /** Makes a change; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+  /** The layer the workflow is of, whose values a step's own values
+   * differ from. */
+  scope: Scope;
 }
 
 /** The circle of the workflow `circle` as the picture numbers it. */
@@ -95,6 +100,7 @@ export const WorkflowEditor: React.FC<Props> = ({
   picking,
   onPicking,
   onEdit,
+  scope,
 }) => {
   const { t } = useTranslation();
   const id = useId();
@@ -167,6 +173,8 @@ export const WorkflowEditor: React.FC<Props> = ({
           onEdit={onEdit}
           several={several}
           drawn={drawn}
+          editing={editing}
+          scope={scope}
         />
       )}
 
@@ -247,6 +255,8 @@ const BoxPanel: React.FC<{
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   several: (edits: WorkflowEdit[]) => WorkflowEdit;
   drawn: Drawn | null;
+  editing: WorkflowEditing;
+  scope: Scope;
 }> = ({
   box,
   exits,
@@ -259,6 +269,8 @@ const BoxPanel: React.FC<{
   onEdit,
   several,
   drawn,
+  editing,
+  scope,
 }) => {
   const { t } = useTranslation();
   const [ms, setMs] = useState(first?.ms == null ? "" : String(first.ms));
@@ -397,6 +409,22 @@ const BoxPanel: React.FC<{
                 rest: circleName(0, drawn, t),
               })}
             </p>
+          )}
+          {first.on !== "command" && (
+            <BoxSteps
+              key={first.id}
+              exit={first}
+              sameEnd={
+                first.end === null
+                  ? 1
+                  : editing.exits.filter((exit) => exit.end === first.end)
+                      .length
+              }
+              parameters={editing.parameters}
+              scope={scope}
+              os={os}
+              onEdit={onEdit}
+            />
           )}
           <Button
             variant="secondary"
@@ -586,6 +614,11 @@ const AddExit: React.FC<{
           onSelect={setLike}
         />
       </div>
+      {to === NEW && !backKeys && (
+        <p className="text-ink-2" role="status">
+          {t("settings.workflow.edit.newCircleWaits")}
+        </p>
+      )}
       {to === NEW && (
         <div className="flex flex-wrap items-center gap-2">
           <span>

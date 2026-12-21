@@ -123,6 +123,17 @@ pub struct WorkflowStep {
     pub earlier_dictations: Option<bool>,
     pub text: Option<String>,
     pub key: Option<String>,
+    /// Its own values of the workflow's defaults (`Step::values`), by name
+    /// in their order, each value as JSON text, so the picture says where
+    /// a step differs (W11).
+    pub values: Vec<WorkflowStepValue>,
+}
+
+/// One of a step's own values: the field's name and its value as JSON.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Type)]
+pub struct WorkflowStepValue {
+    pub name: String,
+    pub json: String,
 }
 
 impl WorkflowStep {
@@ -133,6 +144,14 @@ impl WorkflowStep {
             earlier_dictations: step.earlier_dictations,
             text: step.text.clone(),
             key: step.key.clone(),
+            values: step
+                .values
+                .iter()
+                .map(|(name, value)| WorkflowStepValue {
+                    name: name.clone(),
+                    json: value.to_string(),
+                })
+                .collect(),
         }
     }
 }

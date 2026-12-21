@@ -9,9 +9,11 @@ use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
+use super::checks::Phase;
 use super::edit::{Edit, Told};
-use super::model::{On, Stored};
+use super::model::{On, Stored, Workflow};
 use super::stored::{self, Source};
+use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
@@ -39,6 +41,41 @@ pub struct EditableExit {
     pub to: u32,
     /// Its steps as the file has them, for an exit added to do the same.
     pub steps: Value,
+    /// Where it differs from the workflow's rule for the pieces, as the
+    /// file has it; null: nowhere.
+    pub pieces: Value,
+    /// The exits a dictation's end reads alike carry the same name here
+    /// (`edit::of_end::end_groups`); none for an exit that ends nothing.
+    pub end: Option<String>,
+    /// The phase of the circle it leaves: `idle`, `secret`, `text` or
+    /// `instruction`.
+    pub phase: String,
+}
+
+/// The workflow's defaults of its own (W11): whether earlier dictations go
+/// along, and what becomes of the pieces; the other 44 are the layer's
+/// values (`step_values::PARAMETERS`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct WorkflowDefaultsView {
+    pub earlier_dictations: bool,
+    pub pieces: PiecesView,
+}
+
+impl WorkflowDefaultsView {
+    fn of(workflow: &Workflow) -> Self {
+        Self {
+            earlier_dictations: workflow.defaults.earlier_dictations,
+            pieces: PiecesView::of(&workflow.default_pieces()),
+        }
+    }
+}
+
+/// One of the 44 values a step may hold its own of, with the actions whose
+/// steps may (`step_values::Parameter`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct ParameterView {
+    pub name: String,
+    pub actions: Vec<String>,
 }
 
 /// The stored workflow of one layer, as the page changes it.
@@ -59,6 +96,12 @@ pub struct WorkflowEditing {
     /// Its circles, rest (0) first.
     pub circles: Vec<u32>,
     pub exits: Vec<EditableExit>,
+    /// The workflow's defaults of its own as they are, and as the factory
+    /// has them.
+    pub defaults: WorkflowDefaultsView,
+    pub factory: WorkflowDefaultsView,
+    /// The values a step may hold its own of.
+    pub parameters: Vec<ParameterView>,
 }
 
 /// The layer id of `scope`.
@@ -119,6 +162,18 @@ pub fn editing(
         platform,
         settings.keyboard_implementation,
     );
+    let factory = WorkflowDefaultsView::of(&Workflow::new(settings.hold_threshold_ms));
+    let parameters = super::step_values::PARAMETERS
+        .iter()
+        .map(|parameter| ParameterView {
+            name: parameter.name.to_string(),
+            actions: parameter
+                .actions
+                .iter()
+                .map(|action| action.name().to_string())
+                .collect(),
+        })
+        .collect();
     let Some(Stored::Known(workflow)) = read else {
         return Some(WorkflowEditing {
             editable: false,
@@ -128,9 +183,20 @@ pub fn editing(
             own_entries,
             circles: vec![super::model::REST],
             exits: Vec::new(),
+            defaults: factory.clone(),
+            factory,
+            parameters,
         });
     };
     let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
+    let lists = super::from_lists(
+        &values,
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    let groups = super::edit::of_end::end_groups(&workflow, &lists);
+    let phases = super::checks::phases_of(&workflow);
     Some(WorkflowEditing {
         editable: true,
         runs: source == Source::Stored,
@@ -155,8 +221,24 @@ pub fn editing(
                 ms: exit.ms.map(|ms| u32::try_from(ms).unwrap_or(u32::MAX)),
                 to: exit.to,
                 steps: serde_json::to_value(&exit.steps).unwrap_or(Value::Null),
+                pieces: exit
+                    .pieces
+                    .as_ref()
+                    .map(|pieces| serde_json::to_value(pieces).unwrap_or(Value::Null))
+                    .unwrap_or(Value::Null),
+                end: groups.get(&exit.id).cloned(),
+                phase: match phases.get(&exit.from) {
+                    Some(Phase::Secret) => "secret",
+                    Some(Phase::Text) => "text",
+                    Some(Phase::Instruction) => "instruction",
+                    _ => "idle",
+                }
+                .to_string(),
             })
             .collect(),
+        defaults: WorkflowDefaultsView::of(&workflow),
+        factory,
+        parameters,
     })
 }
 

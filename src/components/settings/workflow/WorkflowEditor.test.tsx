@@ -50,6 +50,13 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       to:
         transition.to === null ? 0 : view.diagram.states[transition.to].circle,
       steps: transition.steps.map((step) => ({ do: step.action })),
+      pieces: null,
+      // Every exit that finishes a recording is an end of its own here.
+      end: transition.steps.some((step) => step.action === "stop_recording")
+        ? `end-${transition.exit}`
+        : null,
+      phase:
+        view.diagram.states[transition.from].circle === 0 ? "idle" : "text",
     });
   }
   const all = [
@@ -62,6 +69,9 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       ms: null,
       to: 1,
       steps: [{ do: "start_recording" }],
+      pieces: null,
+      end: null,
+      phase: "idle",
     },
   ];
   const circles = [0];
@@ -76,7 +86,18 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
     own_entries: 0,
     circles,
     exits: all,
+    defaults: FACTORY_DEFAULTS,
+    factory: FACTORY_DEFAULTS,
+    parameters: [{ name: "paste_method", actions: ["insert", "clipboard"] }],
   };
+};
+
+const FACTORY_DEFAULTS = {
+  earlier_dictations: false,
+  pieces: {
+    text: { along: true, after: "disabled" },
+    context: { along: true, after: "kept" },
+  },
 };
 
 const VIEW = viewOf("factory-macos");
@@ -259,6 +280,37 @@ describe("changing the workflow", () => {
     await press(screen.getByRole("button", { name: "Remove Exit" }));
     expect(JSON.stringify(lastEdit()[1])).toContain('"op":"remove_exit"');
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
+  });
+
+  test("a chosen box shows its steps; a change goes for its whole end", async () => {
+    await show();
+    await chooseEndInList();
+    const steps = screen.getByTestId("box-steps");
+    expect(within(steps).getByText("Steps, in their order")).toBeTruthy();
+    await press(within(steps).getByRole("button", { name: "Remove “insert”" }));
+    const edit = lastEdit()[1] as { op: string; steps: { do: string }[] };
+    expect(edit.op).toBe("set_steps_of_end");
+    expect(edit.steps.some((step) => step.do === "insert")).toBe(false);
+    expect(message()).toBe("Saved.");
+  });
+
+  test("a new circle says it waits for its way back, until it has one", async () => {
+    await show();
+    await press(screen.getByRole("button", { name: "Add an Exit" }));
+    await choose("Where the new exit leads", "a new circle", "keyboard");
+    const form = screen.getByTestId("workflow-add");
+    const waits =
+      "The new circle is saved only together with its way back to rest: choose the key back first.";
+    expect(within(form).getByRole("status").textContent).toBe(waits);
+    await press(within(form).getByRole("button", { name: "Choose Key Back" }));
+    await pressKeys("ControlLeft", "KeyB");
+    expect(within(form).queryAllByRole("status").length).toBe(0);
+  });
+
+  test("the field of the workflow's defaults stands below the picture", async () => {
+    await show();
+    const field = screen.getByTestId("workflow-defaults");
+    expect(within(field).getAllByRole("tab").length).toBe(6);
   });
 
   test("a click on a circle offers an exit from it; it is added with its key, target and what it does", async () => {
