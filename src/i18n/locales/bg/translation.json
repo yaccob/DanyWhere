@@ -98,7 +98,8 @@
       "history": "История",
       "speechModels": "Речеви модели и списъци с думи",
       "wordLists": "Списъци с думи",
-      "prompts": "Подкани"
+      "prompts": "Подкани",
+      "workflow": "Работен процес"
     },
     "unavailable": "Тази версия на DanyWhere няма ръководство."
   },

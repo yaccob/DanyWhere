@@ -19,6 +19,7 @@ import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -621,5 +622,58 @@ describe("every layer of every kept settings file", () => {
   test("waits for the drawing", async () => {
     await show(viewOf("factory-windows"));
     await waitFor(() => expect(pictureSvg()).toBeTruthy());
+  });
+});
+
+// DanyWhere: the "?" next to the title Workflow opens the manual's chapter
+// on the page, on the manual's page of the settings window
+// (`OpenManualProvider`), as the "?" of the page History does.
+describe("the manual's chapter from Workflow", () => {
+  const NAME = "Open the manual: Workflow";
+  const opened: (string | undefined)[] = [];
+
+  const showInSettingsWindow = async () => {
+    opened.length = 0;
+    cleanup();
+    mockCommand("getWorkflowView", async () => ok(viewOf("factory-macos")));
+    await renderPage(
+      <OpenManualProvider value={(page) => opened.push(page)}>
+        <WorkflowSettings />
+      </OpenManualProvider>,
+      { settings },
+    );
+  };
+
+  test("a button next to the title opens the chapter", async () => {
+    await showInSettingsWindow();
+
+    const title = screen.getByRole("heading", { name: "Workflow" });
+    const help = screen.getByRole("button", { name: NAME });
+    expect(title.parentElement?.contains(help)).toBe(true);
+    expect(help.getAttribute("title")).toBe(NAME);
+
+    await press(help);
+
+    expect(opened).toEqual(["how-it-works/workflow/"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the chapter in German", async () => {
+    await switchTestLanguage("de");
+    await showInSettingsWindow();
+
+    await press(
+      screen.getByRole("button", { name: "Handbuch öffnen: Workflow" }),
+    );
+
+    expect(opened).toEqual(["how-it-works/workflow/"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("outside the settings window there is no button that does nothing", async () => {
+    await show(viewOf("factory-macos"));
+
+    expect(screen.getByRole("heading", { name: "Workflow" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
 });

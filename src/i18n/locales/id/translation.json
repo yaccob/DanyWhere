@@ -98,7 +98,8 @@
       "history": "Riwayat",
       "speechModels": "Model Ucapan dan Daftar Kata",
       "wordLists": "Daftar Kata",
-      "prompts": "Prompt"
+      "prompts": "Prompt",
+      "workflow": "Alur Kerja"
     },
     "unavailable": "Build DanyWhere ini tidak menyertakan panduan."
   },

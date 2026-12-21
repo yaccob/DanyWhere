@@ -98,7 +98,8 @@
       "history": "Historik",
       "speechModels": "Talmodeller och ordlistor",
       "wordLists": "Ordlistor",
-      "prompts": "Prompter"
+      "prompts": "Prompter",
+      "workflow": "Arbetsflöde"
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },

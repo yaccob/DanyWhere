@@ -98,7 +98,8 @@
       "history": "Historia",
       "speechModels": "Modele mowy i listy słów",
       "wordLists": "Listy słów",
-      "prompts": "Prompty"
+      "prompts": "Prompty",
+      "workflow": "Przepływ pracy"
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },

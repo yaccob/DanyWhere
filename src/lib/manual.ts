@@ -38,6 +38,9 @@ export const MANUAL_PAGES = {
    * the languages, so the part carries an id of its own, the same in all
    * four (`manual.test.ts` checks it). */
   wordLists: "how-it-works/speech-models-and-word-lists/#wordlists",
+  /** What the keys do as one diagram, and how to change it: the "?" next
+   * to the title of the page Workflow. */
+  workflow: "how-it-works/workflow/",
   /** The library of prompts: the "?" next to the group Prompts on the page
    * Post Process. */
   prompts: "how-it-works/prompts/",
