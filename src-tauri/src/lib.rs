@@ -1530,12 +1530,12 @@ pub fn run(cli_args: CliArgs) {
             app.manage(post_process_signin::app_side::SignInApp(
                 std::sync::Arc::new(app_ports::AppSide::of(&app_handle)),
             ));
-            post_process_signin::session::install(
+            app.manage(post_process_signin::session::PlanSession::new(
                 std::sync::Arc::new(post_process_signin::app_side::AppSessionStore::new(
                     app_handle.clone(),
                 )),
                 post_process_signin::chatgpt::TOKEN.to_string(),
-            );
+            ));
             // DanyWhere: OpenRouter's tier asked again by itself, in a thread
             // of its own, first shortly after the start.
             post_process_signin::openrouter_tier::start(app_handle.clone());

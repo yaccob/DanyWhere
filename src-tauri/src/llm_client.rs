@@ -13,6 +13,7 @@
 //!   which the client's crate doesn't hold. That crate answers such a
 //!   provider with an error, and never gets one from here.
 
+use crate::post_process_signin::session::PlanSession;
 use danywhere_core::post_process_effort::{
     effort_rejection_key, is_known_rejected, remember_rejection,
 };
@@ -33,7 +34,11 @@ pub use danywhere_llm::client::{Completion, ReasoningRequest, DANYWHERE_USER_AGE
 /// or Err on actual errors (HTTP, parsing, etc.)
 /// DanyWhere: the content comes in a [`Completion`], which also says whether
 /// the chosen effort was refused.
+/// DanyWhere: `plan` is the app's ChatGPT session, asked only for ChatGPT's
+/// plan (the format `Responses`); `None`: there is none, and such a request
+/// asks to sign in (`session::NO_SESSION`).
 pub async fn send_chat_completion(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     api_key: String,
     model: &str,
@@ -42,7 +47,7 @@ pub async fn send_chat_completion(
 ) -> Result<Completion, String> {
     // DanyWhere: ChatGPT's plan, the one message as its input.
     if provider.api_format == PostProcessApiFormat::Responses {
-        return send_responses(provider, model, None, &prompt, None, reasoning).await;
+        return send_responses(plan, provider, model, None, &prompt, None, reasoning).await;
     }
     // Anthropic's format goes out to the provider as it stands, as it always
     // did: the local model speaks OpenAI's.
@@ -53,7 +58,10 @@ pub async fn send_chat_completion(
         .await;
     }
 
-    send_chat_completion_with_schema(provider, api_key, model, prompt, None, None, reasoning).await
+    send_chat_completion_with_schema(
+        plan, provider, api_key, model, prompt, None, None, reasoning,
+    )
+    .await
 }
 
 /// Send a chat completion request with structured output support.
@@ -63,7 +71,12 @@ pub async fn send_chat_completion(
 /// DanyWhere: what `reasoning` asks for, which fields carry it and what
 /// happens when an endpoint refuses them is the client's
 /// (`danywhere_llm::client::send_chat_completion_with_schema`).
+/// DanyWhere: `plan` is the app's ChatGPT session, asked only for ChatGPT's
+/// plan (the format `Responses`); `None`: there is none, and such a request
+/// asks to sign in (`session::NO_SESSION`).
+#[allow(clippy::too_many_arguments)]
 pub async fn send_chat_completion_with_schema(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     api_key: String,
     model: &str,
@@ -75,6 +88,7 @@ pub async fn send_chat_completion_with_schema(
     // DanyWhere: ChatGPT's plan, the system prompt as its instructions.
     if provider.api_format == PostProcessApiFormat::Responses {
         return send_responses(
+            plan,
             provider,
             model,
             system_prompt.as_deref(),
@@ -111,6 +125,7 @@ pub async fn send_chat_completion_with_schema(
 /// is dropped, as for the other formats, and not sent again while the app
 /// runs; the answer says it came without it.
 async fn send_responses(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     model: &str,
     instructions: Option<&str>,
@@ -118,12 +133,12 @@ async fn send_responses(
     json_schema: Option<&Value>,
     reasoning: &ReasoningRequest,
 ) -> Result<Completion, String> {
-    let Some((store, token_url)) = crate::post_process_signin::session::installed() else {
+    let Some(plan) = plan else {
         return Err(crate::post_process_signin::session::NO_SESSION.to_string());
     };
     send_responses_with(
-        store.as_ref(),
-        &token_url,
+        plan.store(),
+        plan.token_url(),
         provider,
         model,
         instructions,
@@ -284,7 +299,11 @@ fn refuses_effort(error: &str) -> bool {
 /// Fetch available models from an OpenAI-compatible API
 /// Returns a list of model IDs
 /// DanyWhere: `time_limit` comes from the settings (Handy: a fixed 15 s).
+/// DanyWhere: `plan` is the app's ChatGPT session, asked only for ChatGPT's
+/// plan (the format `Responses`); `None`: there is none, and such a request
+/// asks to sign in (`session::NO_SESSION`).
 pub async fn fetch_models(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     api_key: String,
     time_limit: Duration,
@@ -292,7 +311,7 @@ pub async fn fetch_models(
     // DanyWhere: ChatGPT's plan lists the account's models with the
     // session's token (`chatgpt::list_models`).
     if provider.api_format == PostProcessApiFormat::Responses {
-        let session = crate::post_process_signin::session::current().await?;
+        let session = crate::post_process_signin::session::current(plan).await?;
         let client = crate::http_route::builder_for(&provider.base_url)
             .timeout(time_limit)
             .connect_timeout(Duration::from_secs(10))
@@ -319,20 +338,25 @@ pub async fn fetch_models(
 /// DanyWhere: asks `provider` for a one-token answer from `model`, so that a
 /// server on this computer loads the model (`model_warmup`). The answer
 /// itself is thrown away; only whether the server took the request counts.
+/// DanyWhere: `plan` is the app's ChatGPT session, asked only for ChatGPT's
+/// plan (the format `Responses`); `None`: there is none, and such a request
+/// asks to sign in (`session::NO_SESSION`).
 pub async fn send_warmup(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     api_key: &str,
     model: &str,
     system: Option<&str>,
     time_limit: Duration,
 ) -> Result<(), String> {
-    send_warmup_with_schema(provider, api_key, model, system, None, time_limit).await
+    send_warmup_with_schema(plan, provider, api_key, model, system, None, time_limit).await
 }
 
 /// DanyWhere: [`send_warmup`] that asks for the answer in `json_schema`, as
 /// the structured request after the recording will
 /// (`danywhere_llm::client::send_warmup_with_schema`).
 pub async fn send_warmup_with_schema(
+    plan: Option<&PlanSession>,
     provider: &PostProcessProvider,
     api_key: &str,
     model: &str,
@@ -343,7 +367,7 @@ pub async fn send_warmup_with_schema(
     // DanyWhere: through ChatGPT's plan a request would cost plan usage
     // and load nothing; only the session is made fresh.
     if provider.api_format == PostProcessApiFormat::Responses {
-        return crate::post_process_signin::session::current()
+        return crate::post_process_signin::session::current(plan)
             .await
             .map(|_| ());
     }
@@ -375,11 +399,15 @@ mod tests {
 
     const PLAN_ACCESS: &str = "test-plan-access-token";
 
-    /// The plan session every test here sees: one that is not due, so no
+    /// The plan session the tests here ask with: one that is not due, so no
     /// refresh is asked for.
-    struct TestPlanStore;
+    #[derive(Default)]
+    struct TestPlanStore(crate::post_process_signin::session::RefreshLock);
 
     impl crate::post_process_signin::session::SessionStore for TestPlanStore {
+        fn refresh_lock(&self) -> &crate::post_process_signin::session::RefreshLock {
+            &self.0
+        }
         fn load(&self) -> Option<crate::post_process_signin::chatgpt::ChatGptSession> {
             Some(crate::post_process_signin::chatgpt::ChatGptSession {
                 client_id: "app_client_test".to_string(),
@@ -401,14 +429,12 @@ mod tests {
         fn expire(&self) {}
     }
 
-    fn plan_session() {
-        static INSTALLED: std::sync::Once = std::sync::Once::new();
-        INSTALLED.call_once(|| {
-            crate::post_process_signin::session::install(
-                std::sync::Arc::new(TestPlanStore),
-                "http://127.0.0.1:9/never".to_string(),
-            )
-        });
+    /// The plan session a test asks with, its own.
+    fn plan_session() -> PlanSession {
+        PlanSession::new(
+            std::sync::Arc::new(TestPlanStore::default()),
+            "http://127.0.0.1:9/never".to_string(),
+        )
     }
 
     fn plan_provider(base_url: &str) -> PostProcessProvider {
@@ -467,10 +493,11 @@ mod tests {
 
     #[tokio::test]
     async fn the_plan_gets_the_structured_request_on_responses_with_the_sessions_token() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![("200 OK", SSE, PLAN_OK)]).await;
         let schema = serde_json::json!({"type": "object"});
         let reply = send_chat_completion_with_schema(
+            Some(&plan),
             &plan_provider(&base_url),
             String::new(),
             "gpt-6.2-sol",
@@ -513,9 +540,10 @@ mod tests {
 
     #[tokio::test]
     async fn the_plan_gets_the_single_message_as_its_input() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![("200 OK", SSE, PLAN_OK)]).await;
         let reply = send_chat_completion(
+            Some(&plan),
             &plan_provider(&base_url),
             String::new(),
             "gpt-6.2-sol",
@@ -535,9 +563,10 @@ mod tests {
 
     #[tokio::test]
     async fn an_empty_answer_of_the_plan_has_no_content() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, _seen) = serve_plan(vec![("200 OK", SSE, PLAN_EMPTY)]).await;
         let reply = send_chat_completion(
+            Some(&plan),
             &plan_provider(&base_url),
             String::new(),
             "gpt-6.2-sol",
@@ -556,7 +585,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_effort_the_plan_refuses_is_dropped_reported_and_not_sent_again() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![
             ("400 Bad Request", "application/json", PLAN_REFUSES_EFFORT),
             ("200 OK", SSE, PLAN_OK),
@@ -570,6 +599,7 @@ mod tests {
         };
         let ask = || {
             send_chat_completion(
+                Some(&plan),
                 &provider,
                 String::new(),
                 "gpt-test-refused-effort",
@@ -600,7 +630,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_plan_limit_keeps_the_status_form_and_its_reason() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![(
             "429 Too Many Requests",
             "application/json",
@@ -608,6 +638,7 @@ mod tests {
         )])
         .await;
         let error = send_chat_completion(
+            Some(&plan),
             &plan_provider(&base_url),
             String::new(),
             "gpt-6.2-sol",
@@ -626,7 +657,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_plans_model_list_comes_from_the_account() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![(
             "200 OK",
             "application/json",
@@ -634,6 +665,7 @@ mod tests {
         )])
         .await;
         let models = fetch_models(
+            Some(&plan),
             &plan_provider(&base_url),
             String::new(),
             Duration::from_secs(5),
@@ -653,9 +685,10 @@ mod tests {
 
     #[tokio::test]
     async fn warming_the_plan_up_sends_no_request() {
-        plan_session();
+        let plan = plan_session();
         let (base_url, seen) = serve_plan(vec![("200 OK", SSE, PLAN_OK)]).await;
         let reply = send_warmup(
+            Some(&plan),
             &plan_provider(&base_url),
             "",
             "gpt-6.2-sol",
@@ -671,6 +704,7 @@ mod tests {
 
     /// A plan session of each test's own, and what happened to it.
     struct RefusedPlanStore {
+        refresh: crate::post_process_signin::session::RefreshLock,
         session: Mutex<Option<crate::post_process_signin::chatgpt::ChatGptSession>>,
         saved: std::sync::atomic::AtomicUsize,
         expired: std::sync::atomic::AtomicBool,
@@ -680,6 +714,7 @@ mod tests {
         /// A session whose access token is not due for a refresh.
         fn new() -> Self {
             RefusedPlanStore {
+                refresh: Default::default(),
                 session: Mutex::new(Some(crate::post_process_signin::chatgpt::ChatGptSession {
                     client_id: "app_client_test".to_string(),
                     access_token: "access-old".to_string(),
@@ -701,6 +736,9 @@ mod tests {
     }
 
     impl crate::post_process_signin::session::SessionStore for RefusedPlanStore {
+        fn refresh_lock(&self) -> &crate::post_process_signin::session::RefreshLock {
+            &self.refresh
+        }
         fn load(&self) -> Option<crate::post_process_signin::chatgpt::ChatGptSession> {
             self.session.lock().unwrap().clone()
         }
@@ -850,9 +888,14 @@ mod tests {
     // takes names and sizes from `list_local_models`.
     #[tokio::test]
     async fn the_local_models_are_listed_without_starting_a_server() {
-        let models = fetch_models(&local_provider(), String::new(), Duration::from_secs(1))
-            .await
-            .unwrap();
+        let models = fetch_models(
+            None,
+            &local_provider(),
+            String::new(),
+            Duration::from_secs(1),
+        )
+        .await
+        .unwrap();
         let catalog: Vec<String> = crate::local_llm::catalog::models()
             .iter()
             .map(|model| model.id.to_string())
@@ -866,6 +909,7 @@ mod tests {
     #[tokio::test]
     async fn a_request_to_the_local_model_goes_through_its_server() {
         let error = send_chat_completion_with_schema(
+            None,
             &local_provider(),
             String::new(),
             "gemma-4-12b",
@@ -882,6 +926,7 @@ mod tests {
     #[tokio::test]
     async fn the_warm_up_of_the_local_model_goes_through_its_server() {
         let error = send_warmup(
+            None,
             &local_provider(),
             "",
             "gemma-4-12b",
