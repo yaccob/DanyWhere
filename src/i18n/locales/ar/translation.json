@@ -98,7 +98,8 @@
       "history": "السجل",
       "speechModels": "نماذج الكلام وقوائم الكلمات",
       "wordLists": "قوائم الكلمات",
-      "prompts": "المطالبات"
+      "prompts": "المطالبات",
+      "workflow": "سير العمل"
     },
     "unavailable": "هذا الإصدار من DanyWhere لا يتضمن الدليل."
   },

@@ -10,6 +10,8 @@ import {
   type WorkflowView,
 } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
@@ -327,6 +329,13 @@ export const WorkflowSettings: React.FC = () => {
       <SettingsGroup
         title={t("settings.workflow.title")}
         description={t("settings.workflow.description")}
+        titleAction={
+          // DanyWhere: the manual's chapter on the page Workflow.
+          <ManualHelpButton
+            page={MANUAL_PAGES.workflow}
+            chapter={t("manual.chapters.workflow")}
+          />
+        }
       >
         <div className="px-4 py-3 space-y-3">
           {view === null && (

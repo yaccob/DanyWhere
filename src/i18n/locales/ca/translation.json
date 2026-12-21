@@ -98,7 +98,8 @@
       "history": "Historial",
       "speechModels": "Models de veu i llistes de paraules",
       "wordLists": "Llistes de paraules",
-      "prompts": "Indicacions"
+      "prompts": "Indicacions",
+      "workflow": "Flux de treball"
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },

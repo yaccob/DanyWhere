@@ -98,7 +98,8 @@
       "history": "Előzmények",
       "speechModels": "Beszédmodellek és szólisták",
       "wordLists": "Szólisták",
-      "prompts": "Promptok"
+      "prompts": "Promptok",
+      "workflow": "Munkafolyamat"
     },
     "unavailable": "A DanyWhere ezen kiadása nem tartalmaz kézikönyvet."
   },

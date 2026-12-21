@@ -98,7 +98,8 @@
       "history": "History",
       "speechModels": "Speech Models and Word Lists",
       "wordLists": "Word Lists",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "This build of DanyWhere has no manual."
   },

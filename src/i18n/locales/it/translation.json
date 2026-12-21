@@ -98,7 +98,8 @@
       "history": "Cronologia",
       "speechModels": "Modelli vocali ed elenchi di parole",
       "wordLists": "Elenchi di parole",
-      "prompts": "Prompt"
+      "prompts": "Prompt",
+      "workflow": "Flusso di lavoro"
     },
     "unavailable": "Questa build di DanyWhere non include il manuale."
   },
