@@ -5678,6 +5678,13 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "ServerDidNotPostProcess" | 
 /**
+ * DanyWhere: the word lists' name check was asked and failed
+ * (`word_check_failure`), so the text went in as heard. Detail: the
+ * kind of failure as an id (`FailureKind::id`), never a word of the
+ * provider's or of the text.
+ */
+"WordListCheckFailed" | 
+/**
  * DanyWhere: the dictation's speech model has no files on this
  * computer, and the server in use can't take it, or didn't transcribe
  * it (`server_dictation`). Raised at the start, while the recording
