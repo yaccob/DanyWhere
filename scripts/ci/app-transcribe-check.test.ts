@@ -58,7 +58,7 @@ if "--list-models" in args:
     ], indent=2))
     sys.exit(0)
 
-known = ("--transcribe-file", "--stream-file", "--model", "--repeat", "--json")
+known = ("--transcribe-file", "--stream-file", "--model", "--repeat", "--json", "--language")
 for option in args:
     if option.startswith("--") and option not in known:
         print(f"error: unexpected argument '{option}' found", file=sys.stderr)
@@ -235,6 +235,17 @@ test("it asks the app as a script would: the models' list first, then the record
     MODEL_ID,
     "--json",
   ]);
+});
+
+test("--language tells the app the recording's language, the stream too", () => {
+  const run = check({
+    args: (usual) => [...flat(usual), "--stream", "--language", "de"],
+  });
+  assert.equal(run.code, 0, run.out);
+  const told = [...transcriptions(run), ...streams(run)];
+  assert.equal(told.length, 2, run.out);
+  for (const call of told)
+    assert.deepEqual(call.args.slice(-2), ["--language", "de"]);
 });
 
 test("the model file is in the app's models folder for the runs and gone afterwards", () => {

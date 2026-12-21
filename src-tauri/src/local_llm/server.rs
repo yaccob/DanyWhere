@@ -39,20 +39,33 @@ pub use danywhere_llm::helper::{
     MALLOC_SPACE_EFFICIENT_VAR, READY_PATH, SHARPLIGHT_HOME_VAR, SHARPLIGHT_SLOTS,
 };
 
-/// How long loading may take before the start counts as failed
-/// (`llm_timeouts::LOCAL_START_LIMIT`).
+/// How long a request waits for the helper's start, and for a helper that
+/// answers another request on another model, before it gives up and goes
+/// the way of a failed post-processing (`llm_timeouts::LOCAL_START_LIMIT`).
+/// A load goes on after it by its own limit ([`load_limit_of`]).
 pub const HEALTH_TIMEOUT: Duration = danywhere_core::llm_timeouts::LOCAL_START_LIMIT;
 
+/// How long the helper may load the model file `model` before it is ended
+/// as stuck: by the file's size (`llm_timeouts::local_load_limit`); a file
+/// whose size can't be read counts as small.
+pub fn load_limit_of(model: &Path) -> Duration {
+    let bytes = std::fs::metadata(model).map_or(0, |metadata| metadata.len());
+    danywhere_core::llm_timeouts::local_load_limit(bytes)
+}
+
+/// How long the helper may load a model file ([`load_limit_of`]).
+type LoadLimit = std::sync::Arc<dyn Fn(&Path) -> Duration + Send + Sync>;
+
 /// Starts the helper `binary` with `model` and waits until it answers the
-/// question with its key; stops it when it doesn't within `health_timeout`
+/// question with its key; stops it when it doesn't within `load_limit`
 /// (`danywhere_llm::helper::start`).
 async fn start(
     launcher: &dyn Launcher,
     binary: &Path,
     model: &Path,
-    health_timeout: Duration,
+    load_limit: Duration,
 ) -> Result<Running, String> {
-    let started = danywhere_llm::helper::start(launcher, binary, model, health_timeout).await?;
+    let started = danywhere_llm::helper::start(launcher, binary, model, load_limit).await?;
     Ok(Running {
         process: started.process,
         endpoint: started.endpoint,
@@ -178,7 +191,11 @@ pub enum PrepareRun {
 pub struct LocalServer {
     launcher: std::sync::Arc<dyn Launcher>,
     running: std::sync::Arc<tokio::sync::Mutex<Option<Running>>>,
-    health_timeout: Duration,
+    /// How long a request waits for a start or for another model's answer
+    /// ([`HEALTH_TIMEOUT`]).
+    request_wait: Duration,
+    /// How long a start may load its model ([`load_limit_of`]).
+    load_limit: LoadLimit,
     preparer: Option<std::sync::Arc<dyn Preparer>>,
     preparing: std::sync::Arc<std::sync::Mutex<Option<Preparing>>>,
     read_ahead: Option<std::sync::Arc<dyn ReadAhead>>,
@@ -198,11 +215,15 @@ pub struct LocalServer {
 type LoadedHook = std::sync::Arc<dyn Fn() + Send + Sync>;
 
 impl LocalServer {
-    pub fn new(launcher: Box<dyn Launcher>, health_timeout: Duration) -> Self {
+    /// A server whose requests wait for a start at most `request_wait`;
+    /// the start itself loads for as long as its model's size allows
+    /// ([`load_limit_of`]).
+    pub fn new(launcher: Box<dyn Launcher>, request_wait: Duration) -> Self {
         Self {
             launcher: std::sync::Arc::from(launcher),
             running: std::sync::Arc::new(tokio::sync::Mutex::new(None)),
-            health_timeout,
+            request_wait,
+            load_limit: std::sync::Arc::new(load_limit_of),
             preparer: None,
             preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
             read_ahead: None,
@@ -221,6 +242,14 @@ impl LocalServer {
     /// task that noted the prompt and must return at once.
     pub fn when_loaded(&self, hook: impl Fn() + Send + Sync + 'static) {
         *lock(&self.loaded_hook) = Some(std::sync::Arc::new(hook));
+    }
+
+    /// This server with its starts ended once they have loaded for
+    /// `limit`, whatever the model's size.
+    #[cfg(test)]
+    pub fn with_load_limit(mut self, limit: Duration) -> Self {
+        self.load_limit = std::sync::Arc::new(move |_: &Path| limit);
+        self
     }
 
     /// Follows what the model is doing ([`super::activity::follow`]).
@@ -443,10 +472,18 @@ impl LocalServer {
     /// or runs another model or helper is replaced.
     ///
     /// A start runs as a task of its own: when the request that started it
-    /// gives up (cancelled, or the warm-up's limit), the server goes on
-    /// loading, and the next request finds it. The post-processing time
-    /// limit doesn't count the start (`llm_timeouts::within_limit_once_ready`);
-    /// the start is bounded by `health_timeout`.
+    /// gives up (cancelled, the warm-up's limit, or the request's own wait,
+    /// `request_wait`), the server goes on loading, and the next request
+    /// finds it. The post-processing time limit doesn't count the start
+    /// (`llm_timeouts::within_limit_once_ready`); the request waits for it
+    /// `request_wait` at most, the lock a start holds included, and the
+    /// start loads by its own limit ([`load_limit_of`]).
+    ///
+    /// A helper that runs another model while a request to it waits for its
+    /// answer ([`Self::request_runs`]) is not ended under that request: a
+    /// warm-up gives up at once, a request waits until no answer is awaited
+    /// there any more, within the same `request_wait`, and gives up after
+    /// it.
     ///
     /// `asker` says whether someone waits for the answer
     /// ([`LocalModelActivity`]'s `request_waits`).
@@ -470,27 +507,53 @@ impl LocalServer {
         // Counted from before the lock: a start another request or a
         // warm-up began holds it while the model loads.
         let _waits = (asker == Asker::Request).then(|| Waits::begin(&self.activity));
-        let mut running = self.running.clone().lock_owned().await;
-        // A deletion that began while it waited wins.
-        if !lock(&self.deletions).allows(model, seen) {
-            return Err(deleting::DELETED.to_string());
-        }
-        if let Some(current) = running.as_mut() {
-            if current.binary == binary && current.model == model && current.process.is_running() {
+        let deadline = tokio::time::Instant::now() + self.request_wait;
+        let mut running = loop {
+            // Before the look: an answer that ends after it is told.
+            let mut answers = self.answers_change();
+            let mut running = tokio::time::timeout_at(deadline, self.running.clone().lock_owned())
+                .await
+                .map_err(|_| self.still_loading())?;
+            // A deletion that began while it waited wins.
+            if !lock(&self.deletions).allows(model, seen) {
+                return Err(deleting::DELETED.to_string());
+            }
+            let Some(current) = running.as_mut() else {
+                break running;
+            };
+            if !current.process.is_running() {
+                break running;
+            }
+            if current.binary == binary && current.model == model {
                 current.last_used = Instant::now();
                 apply(&self.activity, Change::Used);
                 return Ok(current.endpoint.clone());
             }
-            // A warm-up for another model (a profile on it came to the
-            // front) doesn't end the server under a request that waits for
-            // its answer there; the request for that model, when it comes,
-            // loads it itself.
-            if asker == Asker::WarmUp && current.process.is_running() && self.answer_awaited() {
+            if !self.answer_awaited_on(&current.model) {
+                break running;
+            }
+            // Another model answers a request (a profile on this one came
+            // to the front, or a dictation in it ended meanwhile): its
+            // server isn't ended under that request. A warm-up leaves it
+            // at once; the request for this model, when it comes, loads it.
+            if asker == Asker::WarmUp {
                 return Err(
                     "Another local model answers a request now; no warm-up replaces it".to_string(),
                 );
             }
-        }
+            // A request waits, without the lock, until no answer is
+            // awaited there any more.
+            drop(running);
+            if tokio::time::timeout_at(deadline, answers.changed())
+                .await
+                .is_err()
+            {
+                return Err(format!(
+                    "Another local model still answers a request after {} s; it isn't ended for this one",
+                    self.request_wait.as_secs()
+                ));
+            }
+        };
         if let Some(mut old) = running.take() {
             old.process.stop();
         }
@@ -522,14 +585,14 @@ impl LocalServer {
         // starts (user, 2026-12-01).
         self.end_preparation().await;
         let launcher = self.launcher.clone();
-        let health_timeout = self.health_timeout;
+        let load_limit = (self.load_limit)(model);
         let read_ahead = self.read_ahead.clone();
         let activity = self.activity.clone();
         let (binary, model) = (binary.to_path_buf(), model.to_path_buf());
-        tokio::spawn(async move {
+        let start = tokio::spawn(async move {
             // Read alongside the load; dropped, it stops, ready or not.
             let reading = read_ahead.map(|reader| super::read_ahead::begin(reader, model.clone()));
-            let started = start(launcher.as_ref(), &binary, &model, health_timeout).await;
+            let started = start(launcher.as_ref(), &binary, &model, load_limit).await;
             drop(reading);
             let started = match started {
                 Ok(started) => started,
@@ -542,13 +605,26 @@ impl LocalServer {
             *running = Some(started);
             apply(&activity, Change::Loaded);
             Ok(endpoint)
-        })
-        .await
-        .map_err(|error| {
-            let error = format!("The local model's server did not start: {error}");
-            apply(&self.activity, Change::LoadFailed(error.clone()));
-            error
-        })?
+        });
+        // Given up on, the start goes on as its own task.
+        tokio::time::timeout_at(deadline, start)
+            .await
+            .map_err(|_| self.still_loading())?
+            .map_err(|error| {
+                let error = format!("The local model's server did not start: {error}");
+                apply(&self.activity, Change::LoadFailed(error.clone()));
+                error
+            })?
+    }
+
+    /// Why a request gave up waiting for a start: it loads on.
+    fn still_loading(&self) -> String {
+        let error = format!(
+            "The local model is still loading after {} s; it goes on loading for the next request",
+            self.request_wait.as_secs()
+        );
+        log::warn!("{error}");
+        error
     }
 
     /// Stops the server, if one runs, and ends a preparation, whatever model
@@ -612,6 +688,10 @@ pub use deleting::Seen;
 /// A stand-in for a server (`server/testing.rs`).
 #[cfg(test)]
 pub(crate) mod testing;
+
+/// A load longer than a request waits, and a request for another model.
+#[cfg(test)]
+mod error_paths_tests;
 
 #[cfg(test)]
 mod tests {
@@ -757,7 +837,8 @@ mod tests {
     async fn a_server_that_never_answers_times_out_and_is_stopped() {
         let launcher = FakeLauncher::new(Behaviour::Hangs);
         let alive = launcher.alive.clone();
-        let server = server(launcher, Duration::from_millis(600));
+        let server =
+            server(launcher, Duration::from_secs(10)).with_load_limit(Duration::from_millis(600));
         let error = server
             .ensure(Path::new(HOST), Path::new("/m/a.gguf"), Asker::Request)
             .await
@@ -819,7 +900,7 @@ mod tests {
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
         let (a, b) = (Path::new("/m/a.gguf"), Path::new("/m/b.gguf"));
-        let answering = server.request_runs();
+        let answering = server.request_runs(a);
         server
             .ensure(Path::new(HOST), a, Asker::Request)
             .await

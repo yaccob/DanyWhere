@@ -29,6 +29,8 @@ const SPOKEN = "Ask what you can do for your country.";
  * quarter of its words. */
 const ORDINARY_GAP = "We found a few small faults in it. ";
 const ORDINARY = `The new version is ready since Monday. ${ORDINARY_GAP}All of them are mended by now. Please try it on your own computer before Friday. Then we will decide together when everyone gets it.`;
+/** What the recording in German says. */
+const GERMAN = "Die neue Fassung ist fertig. Bitte probiere sie aus.";
 
 /** One second of a 16 kHz mono 16 bit WAV. */
 function wavOfOneSecond(): Buffer {
@@ -76,6 +78,8 @@ settings = os.path.join(os.environ["FAKE_MODELS_DIR"], "..", "settings_store.jso
 words = json.load(open(settings))["settings"].get("custom_words", []) if os.path.exists(settings) else []
 with open(os.environ["FAKE_CALLS"] + ".words", "a") as file:
     file.write(json.dumps([os.path.basename(args[1]), words]) + "\\n")
+if os.path.basename(args[1]).startswith("de-"):
+    text = "${GERMAN}"
 if args[1].endswith("ordinary.wav"):
     text = "${ORDINARY}"
     if os.environ.get("FAKE_FAULT") == "gap":
@@ -103,10 +107,10 @@ const scratch = mkdtempSync(join(tmpdir(), "app-models-check-"));
 let runs = 0;
 
 const REVISION = "0123456789abcdef0123456789abcdef01234567";
-const MODELS = [
-  { id: "whole", streaming: false },
-  { id: "streaming", streaming: true },
-  // One the catalog lists and DanyWhere doesn't offer.
+const MODELS: { id: string; streaming: boolean; languages?: string[] }[] = [
+  { id: "whole", streaming: false, languages: ["en", "de"] },
+  { id: "streaming", streaming: true, languages: ["en", "fr"] },
+  // One the catalog lists and DanyWhere doesn't offer, without languages.
   { id: "own", streaming: false },
 ];
 
@@ -115,6 +119,8 @@ function check(
     fault?: string;
     /** With an ordinary long recording, and what the settings hold before. */
     ordinary?: { settings?: object };
+    /** With the recording in German, by --language-recording. */
+    german?: boolean;
     /** The mirror's file of this model isn't the one the catalog names. */
     wrongFile?: string;
     args?: Record<string, string>;
@@ -129,7 +135,7 @@ function check(
   const wav = join(dir, "spoken.wav");
   writeFileSync(wav, wavOfOneSecond());
   const catalog = join(dir, "catalog.json");
-  const models = MODELS.map(({ id, streaming }) => {
+  const models = MODELS.map(({ id, streaming, languages }) => {
     const content = `the model ${id}`;
     const rounded = `the model ${id}, rounded`;
     const release = join(dir, "mirror", `${id}-${REVISION.slice(0, 12)}`);
@@ -150,6 +156,7 @@ function check(
       repository: `org/${id}-gguf`,
       revision: REVISION,
       capabilities: { streaming },
+      ...(languages ? { languages } : {}),
       quant: "Q8_0",
       files: {
         Q8_0: {
@@ -188,7 +195,7 @@ function check(
     "--selection": selection,
     ...setup.args,
   };
-  if (setup.ordinary) {
+  if (setup.ordinary || setup.german) {
     const clips = join(dir, "clips");
     mkdirSync(clips);
     const spoken = wavOfOneSecond();
@@ -214,10 +221,24 @@ function check(
             })),
             text: ORDINARY,
           },
+          {
+            id: "de-sentences",
+            language: "de",
+            models: [],
+            pause_s: 0.5,
+            utterances: [1, 2].map(() => ({
+              config: "aa_aa",
+              member: "test/1.wav",
+              sha256: createHash("sha256")
+                .update(spoken.subarray(44))
+                .digest("hex"),
+            })),
+            text: GERMAN,
+          },
         ],
       }),
     );
-    if (setup.ordinary.settings)
+    if (setup.ordinary?.settings)
       writeFileSync(
         join(dir, "data", "settings_store.json"),
         JSON.stringify(setup.ordinary.settings),
@@ -225,7 +246,8 @@ function check(
     Object.assign(
       args,
       {
-        "--ordinary": "ordinary",
+        ...(setup.ordinary ? { "--ordinary": "ordinary" } : {}),
+        ...(setup.german ? { "--language-recording": "de-sentences" } : {}),
         "--ordinary-list": join(dir, "list.json"),
         "--ordinary-clips": clips,
       },
@@ -414,6 +436,63 @@ test("an ordinary recording the list doesn't have is bad input", () => {
   assert.deepEqual(run.calls, []);
 });
 
+test("the recording in German goes, told its language, to each model whose languages have German, and no other", () => {
+  const run = check({
+    german: true,
+    args: { "--models": "whole streaming own@Q4_K_M", "--long-copies": "0" },
+  });
+  assert.equal(run.code, 0, run.out);
+  const german = run.calls.filter((call) =>
+    call.args[1]?.split("/").pop()?.startsWith("de-"),
+  );
+  assert.deepEqual(
+    german.map((call) => [
+      call.args[0],
+      call.args[3],
+      call.args.includes("--language")
+        ? call.args[call.args.indexOf("--language") + 1]
+        : null,
+    ]),
+    [
+      ["--transcribe-file", "org/whole-gguf/whole.gguf", "de"],
+      // A model the catalog names no languages for is asked as well.
+      ["--transcribe-file", "own-Q4_K_M", "de"],
+    ],
+  );
+  // The short recording is told no language, as before.
+  for (const call of run.calls)
+    if (call.args[1]?.endsWith("spoken.wav"))
+      assert.ok(!call.args.includes("--language"), call.args.join(" "));
+  // No word lists for a recording that names none.
+  assert.deepEqual(
+    heardWith(run).filter(([wav]) => wav.startsWith("de-")),
+    [
+      ["de-sentences.wav", []],
+      ["de-sentences.wav", []],
+    ],
+  );
+  assert.match(run.summary, /\| whole \| de-sentences \| ok/);
+  assert.match(
+    run.summary,
+    /\| streaming \| de-sentences \| skipped: the catalog lists no de for it \|/,
+  );
+  assert.ok(
+    run.reports.includes("whole-de-sentences.json"),
+    run.reports.join(),
+  );
+  assert.ok(!run.reports.includes("streaming-de-sentences.json"));
+  assert.match(run.out, /3 of 3 models recognized/);
+});
+
+test("a recording in a language the list doesn't have is bad input", () => {
+  const run = check({
+    german: true,
+    args: { "--language-recording": "no-such" },
+  });
+  assert.equal(run.code, 2, run.out);
+  assert.deepEqual(run.calls, []);
+});
+
 test("a model that fails fails the check, and the next model still runs", () => {
   const run = check({ fault: "whole.gguf" });
   assert.equal(run.code, 1, run.out);
@@ -471,6 +550,74 @@ test("the models the workflow checks are offered, and the mirror is named", () =
     assert.match(model.files[model.quant].sha256, /^[0-9a-f]{64}$/);
   }
   assert.match(selection, /^mirror = "https:\/\/[^"]+"$/m);
+});
+
+// The pinned list and the workflow: German from FLEURS, heard only by the
+// workflow's models whose languages in the catalog have German.
+test("the list has a recording in German from FLEURS, and the workflow gives it to the models that hear German alone", () => {
+  const list = JSON.parse(
+    readFileSync(join(import.meta.dir, "live-host-whisper-clips.json"), "utf8"),
+  );
+  const german = list.clips.filter((clip: any) => clip.language === "de");
+  assert.equal(german.length, 1, "one recording with language de");
+  const [clip] = german;
+  assert.match(list.recordings, /FLEURS/);
+  assert.match(list.recordings, /CC BY 4\.0/);
+  assert.match(list.source, /google\/fleurs\/resolve\/[0-9a-f]{40}\//);
+  assert.ok(clip.utterances.length > 0);
+  for (const utterance of clip.utterances) {
+    assert.equal(utterance.config, "de_de");
+    assert.match(utterance.member, /^test\/\d+\.wav$/);
+    assert.match(utterance.sha256, /^[0-9a-f]{64}$/);
+  }
+  assert.ok(clip.text.length > 0);
+  assert.doesNotMatch(clip.text, /[0-9"„“()]/, "no numbers, no quotes");
+  // The Whisper check doesn't send it: nothing in it lost text there.
+  assert.deepEqual(clip.models, []);
+  // Nothing of it lies in the repository.
+  const tracked = spawnSync("git", ["ls-files"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  })
+    .stdout.split("\n")
+    .filter((file) => /\.(wav|tar\.gz|flac|opus)$/.test(file));
+  for (const utterance of clip.utterances)
+    assert.ok(
+      !tracked.some((file) => file.endsWith(utterance.member.split("/")[1])),
+      utterance.member,
+    );
+
+  const workflow = readFileSync(
+    join(ROOT, ".github/workflows/live-host-speech-check.yml"),
+    "utf8",
+  );
+  assert.match(
+    workflow,
+    new RegExp(`--language-recording ${clip.id}(\\s|$)`, "m"),
+    "the workflow checks it",
+  );
+  const catalog = JSON.parse(
+    readFileSync(
+      join(ROOT, "src-tauri/crates/danywhere-core/src/catalog/catalog.json"),
+      "utf8",
+    ),
+  ).models as any[];
+  const ids = /app-models:[\s\S]*?default: "([^"]+)"/
+    .exec(workflow)![1]
+    .split(" ");
+  const heard = ids.filter((id) =>
+    catalog.find((model) => model.id === id).languages.includes("de"),
+  );
+  // Whisper hears German, the English Parakeet and Nemotron 3.5 don't.
+  assert.ok(heard.length > 0);
+  assert.ok(ids.some((id) => !heard.includes(id)));
+  for (const id of [
+    "parakeet-unified-en-0.6b",
+    "nemotron-3.5-asr-streaming-0.6b",
+  ])
+    assert.ok(!catalog.find((m) => m.id === id).languages.includes("de"), id);
+  for (const id of ["whisper-large-v3-turbo", "parakeet-ultra", "canary-1b-v2"])
+    assert.ok(catalog.find((m) => m.id === id).languages.includes("de"), id);
 });
 
 let failed = 0;

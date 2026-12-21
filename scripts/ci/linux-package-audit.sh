@@ -24,6 +24,10 @@
 # Exit code: 0 every package passed, 1 one failed or there was none, 2 a value is missing.
 set -euo pipefail
 
+# An image that runs as root, as a build container does, has no sudo: then the
+# commands run as they are.
+if ! command -v sudo >/dev/null 2>&1; then sudo() { "$@"; }; fi
+
 workspace=$(cd "$(dirname "$0")/../.." && pwd)
 # The packages that passed, for the last line, which is the verdict: the release's gate for the packages a build
 # machine outside GitHub builds reads it, as a person does.

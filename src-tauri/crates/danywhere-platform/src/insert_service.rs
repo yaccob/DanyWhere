@@ -228,6 +228,7 @@ enum WaitState {
 
 /// Hands a finished dictation's text to the service call waiting for it.
 /// The dictation's pipeline delivers; the call takes the text or gives up.
+/// The app keeps one: one call may wait for a dictation at a time.
 #[derive(Debug)]
 pub struct WaitSlot {
     state: std::sync::Mutex<WaitState>,
@@ -337,33 +338,34 @@ pub fn next_wait_step(
     }
 }
 
-/// The one call that may wait for a dictation at a time.
-static WAITING_CALL: WaitSlot = WaitSlot::new();
-
-/// Hands a finished dictation's text to a service call waiting for it.
-/// `true` when the call takes it: the dictation is then inserted, and the
-/// waiting sound and the "Ready" notice are not needed (the done sound still
-/// plays, see `delivery::sound_after_dictation`).
-pub fn deliver_to_waiting_call(text: &str) -> bool {
-    WAITING_CALL.deliver(text)
+/// Hands a finished dictation's text to a service call waiting for it in
+/// `slot`, the app's one. `true` when the call takes it: the dictation is
+/// then inserted, and the waiting sound and the "Ready" notice are not
+/// needed (the done sound still plays, see `delivery::sound_after_dictation`).
+pub fn deliver_to_waiting_call(slot: &WaitSlot, text: &str) -> bool {
+    slot.deliver(text)
 }
 
-/// Whether a service call waits for the dictation being finished: its text
-/// goes into the application that called (`profile_redo`).
-pub fn call_waiting() -> bool {
-    WAITING_CALL.is_waiting()
+/// Whether a service call waits in `slot` for the dictation being
+/// finished: its text goes into the application that called (`profile_redo`).
+pub fn call_waiting(slot: &WaitSlot) -> bool {
+    slot.is_waiting()
 }
 
-/// A service call starts waiting for the dictation it ended or found
-/// running. `false` when another call already waits.
-pub fn begin_waiting_call() -> bool {
-    WAITING_CALL.begin()
+/// A service call starts waiting in `slot` for the dictation it ended or
+/// found running. `false` when another call already waits.
+pub fn begin_waiting_call(slot: &WaitSlot) -> bool {
+    slot.begin()
 }
 
-/// One round of the call waiting for its dictation ([`next_wait_step`] of
-/// the one call that may wait).
-pub fn next_waiting_call_step(dictation_in_progress: bool, deadline_passed: bool) -> WaitStep {
-    next_wait_step(&WAITING_CALL, dictation_in_progress, deadline_passed)
+/// One round of the call waiting in `slot` for its dictation
+/// ([`next_wait_step`]).
+pub fn next_waiting_call_step(
+    slot: &WaitSlot,
+    dictation_in_progress: bool,
+    deadline_passed: bool,
+) -> WaitStep {
+    next_wait_step(slot, dictation_in_progress, deadline_passed)
 }
 
 /// When the "end dictation" services last got a shortcut, as DanyWhere keeps
@@ -1163,6 +1165,8 @@ mod macos {
     }
 }
 
+#[cfg(test)]
+mod wait_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

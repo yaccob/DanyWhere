@@ -481,3 +481,11 @@ fn the_pages_after_the_callback_have_the_apps_language_and_direction() {
         let _ = waiting.join().unwrap();
     }
 }
+
+#[test]
+fn a_try_replaced_before_it_finished_sends_its_tab_on_whatever_its_result() {
+    for outcome in [TryEnded::SignedIn, TryEnded::Ended, TryEnded::Replaced] {
+        assert_eq!(TryEnded::once_finished(true, outcome), outcome);
+        assert_eq!(TryEnded::once_finished(false, outcome), TryEnded::Replaced);
+    }
+}

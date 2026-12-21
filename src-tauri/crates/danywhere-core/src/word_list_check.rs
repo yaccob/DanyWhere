@@ -1282,7 +1282,7 @@ mod tests {
         settings
             .post_process_models
             .insert(LOCAL_MODEL_PROVIDER_ID.to_string(), " ".to_string());
-        crate::post_process_setup::pretend_local_model_on_disk(true);
+        settings.local_models = crate::post_process_setup::LocalModels::fixed(true);
         assert!(wanted(&settings, false));
 
         let found = vec![pair("Deniware", "DanyWhere")];

@@ -10,7 +10,7 @@ Runs the program the way a script runs it, without a window and without a microp
 
   app-transcribe-check.py --app <program> --wav <16 kHz mono 16 bit> --model-file <gguf> --models-dir <dir>
                           [--model-id <id>] [--expect "<the words spoken>"]
-                          [--passage <n>] [--max-word-error 0.25] [--stream] [--repeat <n>]
+                          [--passage <n>] [--max-word-error 0.25] [--stream] [--repeat <n>] [--language <code>]
                           [--run-with "<words before the program>"] [--label <text>] [--report <json>] [--timeout 900]
 
 The app downloads nothing in such a run: the model must be in its models folder. So the check puts --model-file into
@@ -27,6 +27,8 @@ name, says nothing about the package: here that fails. The end of the app's log 
 recording's pace, and that run counts only when the model's stream wrote the text itself (the app runs the recording
 as a whole, in silence, where no stream gave one). It runs whatever the first run did. --repeat has the app
 transcribe the file that often and report the fastest run, for times that are to be compared; a stream runs once.
+--language tells the app the recording's language (its own `--language`, over the stored one); without it the app
+takes the stored one.
 
 Exit code 0 when every run counted; 1 otherwise; 2 on bad input. The report is a few kilobytes of JSON: `run`, and
 `stream` with --stream.
@@ -175,6 +177,8 @@ def check_run(args, command, streamed):
     arguments = [way, args.wav, "--model", args.model_id, "--json"]
     if args.repeat > 1 and not streamed:
         arguments += ["--repeat", str(args.repeat)]
+    if args.language:
+        arguments += ["--language", args.language]
     run = run_app(command + arguments, args.timeout)
     checked = {"ok": False, "exit_code": run["code"], "seconds": run["seconds"]}
     problems = []
@@ -279,6 +283,7 @@ def main():
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--expect", default="")
     parser.add_argument("--passage", type=int, default=0)
+    parser.add_argument("--language", default="")
     parser.add_argument("--max-word-error", type=float, default=MAX_WORD_ERROR)
     parser.add_argument("--run-with", default="")
     parser.add_argument("--label", default="danywhere")

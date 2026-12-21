@@ -448,7 +448,8 @@ fn import_with_own_end_and_cancel_on(
 }
 
 #[test]
-fn an_imported_profile_with_its_own_end_keys_is_not_refused_for_a_key_of_a_workflow_it_would_not_follow() {
+fn an_imported_profile_with_its_own_end_keys_is_not_refused_for_a_key_of_a_workflow_it_would_not_follow(
+) {
     let app = crate::fake_app::FakeApp::default();
     let _ = crate::settings::load(&app.file);
     let end = press_end(&page_of(&app.file, &Scope::Defaults));

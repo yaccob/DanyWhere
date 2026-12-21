@@ -169,7 +169,11 @@ fn answer_waiting_call(
 ) -> Option<String> {
     use tauri::Manager;
 
-    if !insert_service::begin_waiting_call() {
+    let Some(slot) = app.try_state::<insert_service::WaitSlot>() else {
+        log::warn!("Insert Last Dictation: the app keeps no slot for a waiting call.");
+        return None;
+    };
+    if !insert_service::begin_waiting_call(&slot) {
         log::info!("Insert Last Dictation: another call already waits for this dictation.");
         return None;
     }
@@ -188,6 +192,7 @@ fn answer_waiting_call(
     let started = std::time::Instant::now();
     loop {
         let step = insert_service::next_waiting_call_step(
+            &slot,
             danywhere_core::surface::Surface::dictation_in_progress(&AppSide::of(app)),
             started.elapsed() >= WAIT_FOR_DICTATION,
         );

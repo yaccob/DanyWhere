@@ -271,6 +271,7 @@ fn redo_in_the_same_profile(snapshot: &DictationSnapshot) -> ForInsert {
         end: snapshot.end.clone(),
         post_process_failure: None,
         other_profile: false,
+        carried: None,
     }
 }
 
@@ -423,4 +424,39 @@ fn no_text_goes_to_the_local_model() {
         .iter()
         .any(|event| matches!(event, Event::Raise(_) | Event::RaiseWithoutOverlay(_))));
     assert_eq!(requests.try_iter().count(), 0);
+}
+
+#[test]
+fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says() {
+    // The dictation's own exit is the lists'; the application in front
+    // has another profile, whose exit of the same end a person changed to
+    // press Enter after the text, which its entry doesn't append.
+    let (url, _requests) = llm_server(vec![]);
+    let snapshot = snapshot_of(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        None,
+        EndChoice::Key(PLAIN.to_string()),
+    );
+    assert!(snapshot.carried.is_none());
+    let mut steps = danywhere_core::end_steps::ExitSteps::of_end(
+        &snapshot.end,
+        snapshot.values.post_process_mode,
+    )
+    .steps;
+    enter_after_the_text(&mut steps);
+    let ports = FakePorts::new(Script {
+        redo: Some(ForInsert {
+            text: None,
+            values: snapshot.values.clone(),
+            end: snapshot.end.clone(),
+            post_process_failure: None,
+            other_profile: true,
+            carried: Some(steps),
+        }),
+        ..Script::default()
+    });
+    finish(&ports, snapshot);
+    let pasted = pastes(&ports.take_events());
+    assert_eq!(pasted.len(), 1, "{pasted:?}");
+    assert_eq!(pasted[0].1, "{Enter}");
 }

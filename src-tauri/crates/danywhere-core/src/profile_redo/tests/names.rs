@@ -47,6 +47,9 @@ fn made_before(
         misheard,
         session: None,
         pause: false,
+        choice: None,
+        spoken: false,
+        post_processed: None,
     }
 }
 

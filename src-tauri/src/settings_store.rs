@@ -200,6 +200,12 @@ impl SettingsFile for AppSettingsFile<'_> {
         workflows_file(self.0).write(&value);
     }
 
+    /// Whether a model of DanyWhere's own is on this computer, for the
+    /// post-processing's readiness (the core names no engine; strand W4c).
+    fn local_models(&self) -> danywhere_core::post_process_setup::LocalModels {
+        crate::app_setup_probe::local_models()
+    }
+
     fn generation(&self) -> Option<Generation> {
         Some((
             disk(self.0).generation(),
