@@ -18,6 +18,9 @@
 #        mirror would crawl again. The list stays that way for the job's later steps.
 #      - apt-get failed by itself, such as a package its archive answers with 404: with the mirror list untouched. That
 #        is no slow mirror, and leaving one out would only take a working mirror away.
+#      - A source of the runner image that is no Ubuntu archive failed to be read (packages.microsoft.com answered 403
+#        and apt-get update gave up): that source's file in sources.list.d is turned off, since none of our packages
+#        comes from it, and the attempt is made again.
 #   3. Installs from apt's cache (apt-get install), without a time limit: it needs no network, and stopping dpkg half
 #      way would leave packages half installed. Its exit code is the script's.
 # When the second attempt fails too, the step fails and says which of the two it was: after a time limit a job started
@@ -38,6 +41,8 @@ if [ $# -lt 1 ]; then
   exit 2
 fi
 
+fetch_log=$(mktemp)
+trap 'rm -f "$fetch_log"' EXIT
 limit=${APT_INSTALL_ATTEMPT_SECONDS:-180}
 mirror_list=${APT_INSTALL_MIRROR_LIST:-/etc/apt/apt-mirrors.txt}
 sources_dir=${APT_INSTALL_SOURCES_DIR:-/etc/apt}
@@ -45,7 +50,30 @@ sources_dir=${APT_INSTALL_SOURCES_DIR:-/etc/apt}
 # The package lists and the packages, both under the one time limit. timeout ends the whole group it started, apt-get
 # included, and exits with 124 when the time was up (137 when it had to kill what did not end).
 fetch() {
-  sudo timeout -k 10 "$limit" sh -c 'apt-get update && apt-get install -y --download-only "$@"' apt-install "$@"
+  : > "$fetch_log"
+  sudo timeout -k 10 "$limit" sh -c 'apt-get update && apt-get install -y --download-only "$@"' apt-install "$@" 2>&1 | tee -a "$fetch_log"
+}
+
+# Turns off the sources of apt's sources.list.d that the last fetch failed to read ("Failed to fetch <url>" or "The
+# repository '<url> ...' is no longer signed") and that no package of ours comes from, such as packages.microsoft.com,
+# which GitHub's runner image lists and which answered 403 on 2026-12-21. A file is turned off by a name apt ignores.
+# Prints the files; prints nothing, and changes nothing, when no source of that folder is to blame (the Ubuntu archive
+# among them: its failures are never a reason to go without it).
+turn_off_failing_sources() {
+  local host file turned=0
+  for host in $(grep -E "^(E|W): (Failed to fetch|The repository) " "$fetch_log" \
+    | grep -oE "https?://[^/ ']+" | sed -E 's#^https?://##' | sort -u); do
+    case "$host" in *ubuntu.com | *ubuntu.com:*) continue ;; esac
+    for file in "$sources_dir"/sources.list.d/*.list "$sources_dir"/sources.list.d/*.sources; do
+      [ -f "$file" ] || continue
+      if grep -q -F "$host" "$file" && ! grep -q -F "mirror+file:" "$file"; then
+        sudo mv "$file" "$file.apt-install-off"
+        echo "apt-install: turned off $file: its source $host failed and no package of ours comes from it"
+        turned=1
+      fi
+    done
+  done
+  return $((1 - turned))
 }
 
 # Whether an exit code of fetch means that the time was up.
@@ -119,7 +147,11 @@ if [ "$status" -ne 0 ]; then
     fi
   else
     echo "apt-install: attempt 1 failed with exit code $status: apt-get gave up by itself, its messages are above"
-    echo "apt-install: attempt 2 of 2, with the mirror list untouched"
+    if turn_off_failing_sources; then
+      echo "apt-install: attempt 2 of 2, without the sources turned off above"
+    else
+      echo "apt-install: attempt 2 of 2, with the mirror list untouched"
+    fi
   fi
   status=0
   fetch "$@" || status=$?
