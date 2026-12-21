@@ -1088,10 +1088,6 @@
         "history": "Zgodovina",
         "experimental": "Poskusno"
       },
-      "experimentalToggle": {
-        "label": "Poskusne funkcije",
-        "description": "Omogočite poskusne funkcije, ki so še v razvoju."
-      },
       "lazyStreamClose": {
         "label": "Pusti mikrofon odprt med prepisi",
         "description": "Po koncu snemanja pusti tok mikrofona odprt še 30 sekund, kar zmanjša zakasnitev pri zaporednih prepisih. Medtem lahko poslabša kakovost zvoka prek Bluetootha."
