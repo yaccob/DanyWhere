@@ -354,7 +354,7 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
     ] {
         assert!(
             matches!(
-                read_answer_beside(answer, &parts, Some(SAID)),
+                read_answer_beside(answer, &parts, Some(SAID), Counts::InSchema),
                 Err(Malformed::CommandInPlace { .. })
             ),
             "{answer}"
@@ -373,7 +373,8 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
         read_answer_beside(
             r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá"]}"#,
             &parts,
-            Some(SAID)
+            Some(SAID),
+            Counts::InSchema
         ),
         Err(Malformed::CommandInPlace { at: 1 })
     );
@@ -388,14 +389,20 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
     );
     // One entry for all with an instruction is the whole answer, which
     // `reply_check` judges.
-    assert!(read_answer_beside(r#"{"parts":["Chaude Contemporá"]}"#, &parts, Some(SAID)).is_ok());
+    assert!(read_answer_beside(
+        r#"{"parts":["Chaude Contemporá"]}"#,
+        &parts,
+        Some(SAID),
+        Counts::InSchema
+    )
+    .is_ok());
     // More than the instruction, or other words.
     for answer in [
         r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá hat zu."]}"#,
         r#"{"parts":["Hier ist die Nachricht:","Chaude contemporaine"]}"#,
     ] {
         assert!(
-            read_answer_beside(answer, &parts, Some(SAID)).is_ok(),
+            read_answer_beside(answer, &parts, Some(SAID), Counts::InSchema).is_ok(),
             "{answer}"
         );
     }
@@ -407,14 +414,16 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
     assert!(read_answer_beside(
         r#"{"parts":["Hier ist der Name:","Chaude Contemporá"]}"#,
         &holds,
-        Some(SAID)
+        Some(SAID),
+        Counts::InSchema
     )
     .is_ok());
     // Without an instruction nothing is compared.
     assert!(read_answer_beside(
         r#"{"parts":["Hier ist die Nachricht:","Chaude Contemporá"]}"#,
         &parts,
-        None
+        None,
+        Counts::InSchema
     )
     .is_ok());
 }
@@ -423,6 +432,7 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
 /// Bedrock, OpenRouter: `Counts::LeftOut`), a long dictation of one part
 /// may come back as one entry per paragraph: they are that part's text,
 /// joined with an empty line, rather than the whole answer thrown away.
+/// Where it said one at most, a list of several doesn't fit.
 #[test]
 fn one_part_that_comes_back_in_several_entries_is_its_text_in_paragraphs() {
     let one = [spoken("erster absatz zweiter absatz dritter absatz")];
@@ -458,5 +468,24 @@ fn one_part_that_comes_back_in_several_entries_is_its_text_in_paragraphs() {
     assert_eq!(
         read_answer(r#"{"parts":["A","B"]}"#, &one_sentence(), false),
         Err(Malformed::WrongCount { got: 2, parts: 3 })
+    );
+    // Nor where the schema said one entry at most: the model went past it.
+    assert_eq!(
+        read_answer_beside(
+            r#"{"parts":["Erster Absatz.","Zweiter Absatz."]}"#,
+            &one,
+            None,
+            Counts::InSchema
+        ),
+        Err(Malformed::WrongCount { got: 2, parts: 1 })
+    );
+    assert_eq!(
+        read_answer_beside(
+            r#"{"parts":["Erster Absatz.","Zweiter Absatz."]}"#,
+            &one,
+            None,
+            Counts::LeftOut
+        ),
+        Ok("Erster Absatz.\n\nZweiter Absatz.".to_string())
     );
 }

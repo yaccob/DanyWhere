@@ -171,9 +171,10 @@ impl StepAside for Aside {
     }
     fn take_off_modifiers(
         &mut self,
-        aside: &crate::own_keys::ModifiersAside,
+        _own: Option<&OwnKeys>,
+        modifiers: crate::key_combo::Modifiers,
     ) -> Result<bool, String> {
-        self.0.note(TakeOffModifiers(aside.modifiers));
+        self.0.note(TakeOffModifiers(modifiers));
         if self.0.take_off_fails {
             Err("busy".into())
         } else {
@@ -1453,9 +1454,10 @@ fn a_key_whose_modifiers_shortcuts_cant_step_aside_is_not_sent() {
         }
         fn take_off_modifiers(
             &mut self,
-            aside: &crate::own_keys::ModifiersAside,
+            _own: Option<&OwnKeys>,
+            modifiers: crate::key_combo::Modifiers,
         ) -> Result<bool, String> {
-            self.0.note(TakeOffModifiers(aside.modifiers));
+            self.0.note(TakeOffModifiers(modifiers));
             Err("busy".into())
         }
         fn put_back(&mut self) {
