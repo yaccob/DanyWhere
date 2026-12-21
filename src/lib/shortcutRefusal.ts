@@ -78,6 +78,14 @@ export const shortcutRefusalText = (
     );
   if (conflict) {
     const layer = conflict[3];
+    // A key of a workflow changed on the page (`conflict:workflow:<exit>`),
+    // which has no name of its own: the workflow, and whose.
+    if (conflict[1] === "workflow") {
+      const profile = layer ? layerName?.(layer) : null;
+      return profile
+        ? t("settings.workflow.keyOfWorkflowIn", { profile })
+        : t("settings.workflow.keyOfWorkflow");
+    }
     const ref = conflict[2]
       ? parseKeyRef(`${conflict[1]}:${conflict[2]}`)
       : null;

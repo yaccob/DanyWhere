@@ -169,6 +169,104 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
     }
 }
 
+/// A start a person added at rest, which stands for no entry of the lists
+/// and runs under a binding of its own, is registered with its keys at
+/// rest and during a recording, as a start shortcut of the lists is.
+#[test]
+fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
+    use danywhere_core::workflow::edit::{apply, nameable, Edit, EditContext, Target};
+    use danywhere_core::workflow::{Action, CheckContext, On, Step, REST};
+    let s = get_default_settings();
+    for (platform, added) in [
+        (KeyPlatform::Macos, "f9"),
+        (KeyPlatform::Windows, "ctrl+f9"),
+        (KeyPlatform::Linux, "ctrl+f9"),
+    ] {
+        let implementation = KeyboardImplementation::HandyKeys;
+        let mut kept = danywhere_core::workflow::make(
+            &danywhere_core::profiles::ProfileValues::from_settings(&s),
+            s.hold_threshold_ms,
+            platform,
+            implementation,
+        );
+        let lists = kept.made.clone();
+        let press_end = lists
+            .workflow
+            .exits
+            .iter()
+            .find(|exit| {
+                exit.on == On::Press
+                    && exit.from != REST
+                    && exit.to == REST
+                    && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+            })
+            .unwrap()
+            .clone();
+        let edited = apply(
+            &lists.workflow,
+            &Edit::Several {
+                edits: vec![
+                    Edit::AddExit {
+                        from: Target::Circle(REST),
+                        on: On::Press,
+                        keys: Some(added.to_string()),
+                        ms: None,
+                        to: Target::New(1),
+                        steps: vec![Step::of(Action::StartRecording)],
+                        like: None,
+                    },
+                    Edit::AddExit {
+                        from: Target::New(1),
+                        on: On::Press,
+                        keys: Some(added.to_string()),
+                        ms: None,
+                        to: Target::Circle(REST),
+                        steps: press_end.steps.clone(),
+                        like: Some(press_end.id.clone()),
+                    },
+                ],
+            },
+            &EditContext {
+                checks: CheckContext::new(platform, implementation),
+                lists: &lists,
+            },
+        )
+        .unwrap();
+        kept.made = nameable(&edited.workflow, &lists).unwrap();
+        let start = kept
+            .made
+            .workflow
+            .exits_from(REST)
+            .find(|exit| exit.keys.as_deref() == Some(added))
+            .unwrap()
+            .id
+            .clone();
+        let binding = danywhere_core::workflow::decide::binding_of_exit(&start);
+        for recording in [false, true] {
+            let wanted = desired_with(&s, recording, true, platform, implementation, &kept);
+            assert_eq!(
+                keys(&wanted, &binding).as_deref(),
+                Some(added),
+                "{platform:?}, recording {recording}"
+            );
+        }
+        // The workflow of the lists registers no such binding.
+        let lists_kept = danywhere_core::workflow::make(
+            &danywhere_core::profiles::ProfileValues::from_settings(&s),
+            s.hold_threshold_ms,
+            platform,
+            implementation,
+        );
+        let wanted = desired_with(&s, false, true, platform, implementation, &lists_kept);
+        assert!(
+            wanted
+                .keys()
+                .all(|id| !danywhere_core::workflow::decide::is_exit_binding(id)),
+            "{platform:?}"
+        );
+    }
+}
+
 /// A new installation's settings with the two built-in ends these tests
 /// are written against (`end_keys::with_builtin_ends`): macOS has other
 /// factory ends since 2026-11-24.

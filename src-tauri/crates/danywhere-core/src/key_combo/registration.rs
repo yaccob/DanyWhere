@@ -82,15 +82,18 @@ pub fn fn_not_reported(combination: &str, platform: KeyPlatform) -> bool {
 /// How the start or hold shortcut registered as `binding_id`
 /// (`start_keys::bindings_to_register`: `hold_key:` only when no start
 /// shortcut has the combination) with `combination` is registered on
-/// `platform` with `implementation`. Other bindings register as they
-/// always did.
+/// `platform` with `implementation`, and so a start added at rest under a
+/// binding of its own. Other bindings register as they always did.
 pub fn key_registration(
     binding_id: &str,
     combination: &str,
     platform: KeyPlatform,
     implementation: KeyboardImplementation,
 ) -> KeyRegistration {
-    let is_start = crate::start_keys::start_id_of(binding_id).is_some();
+    // A start a person added at rest (`workflow::decide::binding_of_exit`)
+    // is registered as a start shortcut of the lists is.
+    let is_start = crate::start_keys::start_id_of(binding_id).is_some()
+        || crate::workflow::decide::is_exit_binding(binding_id);
     let is_hold = crate::start_keys::hold_id_of(binding_id).is_some();
     if !is_start && !is_hold {
         return KeyRegistration::Plain;

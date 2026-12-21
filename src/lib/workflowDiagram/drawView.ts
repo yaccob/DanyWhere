@@ -24,6 +24,7 @@ export async function drawView(
   os: OSType,
   t: T,
   palette: Palette = LIGHT,
+  ids = false,
 ): Promise<Drawn> {
   return draw(
     {
@@ -33,6 +34,7 @@ export async function drawView(
       widths,
       startOrder: startOrder(view),
       palette,
+      ids,
     },
     await layouter(),
   );

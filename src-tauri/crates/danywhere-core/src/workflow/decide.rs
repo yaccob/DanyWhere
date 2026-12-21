@@ -52,7 +52,19 @@ pub enum Decision {
 /// The binding a recording runs under that an exit at rest starts without
 /// standing for an entry of the lists: named after the exit.
 pub fn binding_of_exit(exit_id: &str) -> String {
-    format!("workflow:{exit_id}")
+    format!("{EXIT_BINDING}{exit_id}")
+}
+
+/// What [`binding_of_exit`] puts before an exit's id.
+const EXIT_BINDING: &str = "workflow:";
+
+/// Whether `binding_id` is a binding of an exit at rest's own
+/// ([`binding_of_exit`]), which goes to the coordinator as a start
+/// shortcut's does.
+pub fn is_exit_binding(binding_id: &str) -> bool {
+    binding_id
+        .strip_prefix(EXIT_BINDING)
+        .is_some_and(|exit| !exit.is_empty())
 }
 
 /// What becomes of the pieces for a spoken instruction from rest that
