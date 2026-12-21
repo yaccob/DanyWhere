@@ -732,9 +732,6 @@ pub fn run(cli_args: CliArgs) {
     // settings before `setup`.
     #[cfg(not(target_os = "linux"))]
     danywhere_core::settings::set_system_facts(settings_store::system_facts_here(false));
-    // Whether a model of DanyWhere's own is on this computer, for the
-    // post-processing's readiness (the core names no engine; strand W4c).
-    danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
     // The hosts the system's proxy settings exempt are the platform's to
     // read, for the HTTP client's crate, which names no platform
     // (`danywhere_llm::http_route`); handed over before any request goes out.
@@ -1260,6 +1257,12 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the clipboard a paste puts back once the app in front
         // could pick up the dictation (`clipboard_restore`).
         .manage(danywhere_platform::platform_host::PendingRestore::default())
+        // DanyWhere: the window a recording was dictated into, from the
+        // capture's thread to the recording's end (`window_capture`), and the
+        // "Insert Last Dictation" service's call waiting for a dictation's
+        // text (`insert_service`): one each for the app, never a global.
+        .manage(Arc::new(danywhere_platform::window_capture::CaptureSlot::new()))
+        .manage(danywhere_platform::insert_service::WaitSlot::new())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())

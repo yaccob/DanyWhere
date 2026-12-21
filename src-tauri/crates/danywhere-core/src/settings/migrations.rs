@@ -22,7 +22,17 @@ use super::*;
 /// kept workflows and settles nothing, since every write settles what it
 /// writes (review of W9, 2026-12-20: every `get_settings`, a dictation's
 /// start among them, read workflows.json and settled every layer).
+///
+/// The value carries the file's [`SettingsFile::local_models`], so that
+/// whoever asks it whether post-processing is ready asks this computer.
 pub fn load(file: &dyn SettingsFile) -> AppSettings {
+    let mut settings = load_from(file);
+    settings.local_models = file.local_models();
+    settings
+}
+
+/// [`load`] without what the value carries of this computer.
+fn load_from(file: &dyn SettingsFile) -> AppSettings {
     let generation = file.generation();
     if let Some(at) = generation.filter(|at| file.settled_at() == Some(*at)) {
         let (settings, changed) = loaded_completed(system_facts(), file.read());

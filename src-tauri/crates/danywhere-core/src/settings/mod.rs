@@ -513,6 +513,13 @@ pub struct AppSettings {
     #[serde(default)]
     #[specta(skip)]
     pub workflow: Option<serde_json::Value>,
+    /// DanyWhere: whether a model of DanyWhere's own is on this computer,
+    /// asked through the port the settings' file hands every value it loads
+    /// ([`SettingsFile::local_models`], [`load`]). Never stored and never
+    /// shown to the window: a fact of this computer, not a setting.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub local_models: crate::post_process_setup::LocalModels,
 }
 
 impl Default for AppSettings {
@@ -578,6 +585,12 @@ pub trait SettingsFile {
     /// only [`load`] and [`update`] call it, under the lock, after the
     /// settings they belong to were written.
     fn keep_workflows(&self, _value: serde_json::Value) {}
+    /// Whether a model of DanyWhere's own is on this computer, as every
+    /// value [`load`] reads carries it (`AppSettings::local_models`).
+    /// `LocalModels::default()`, no model, where nothing asks this computer.
+    fn local_models(&self) -> crate::post_process_setup::LocalModels {
+        crate::post_process_setup::LocalModels::default()
+    }
     /// A mark of what [`read`](Self::read) and
     /// [`kept_workflows`](Self::kept_workflows) give now, which every
     /// write of either changes: the generation of the settings and that of
