@@ -25,9 +25,12 @@
 //! What it can cost: a short word said quietly into the sound, 20 dB and
 //! more below it, may count as a pause (9 of 372 pieces of real words laid
 //! over the real sound beside an instruction's key, 7 in an ordinary
-//! dictation; the first rule: 7), and a loud room or a quiet loudspeaker,
-//! whose noise lies above the limit, lets the sound alone count as said,
-//! as before the first rule.
+//! dictation; the first rule: 7). A room's steady noise above the limit
+//! (a loud room or a quiet loudspeaker) counts only where a frame rises
+//! above the section's own floor there ([`OVER_FLOOR`]); a room whose
+//! noise wavers that much, or a loud sound that leaves more than
+//! [`HIGHEST_LIMIT_DBFS`] outside its bands, still lets the sound alone
+//! count as said.
 
 use std::path::Path;
 use std::sync::{mpsc, Arc};
@@ -164,13 +167,21 @@ pub(crate) enum Judge {
 /// the frames above a limit `below_sound_db` under the sound's loudest
 /// frame where it was found (16 ms, all frequencies), never above
 /// [`HIGHEST_LIMIT_DBFS`], [`LEAST_FRAMES`] of them over the section,
-/// not necessarily in a row. Nothing is taken out of the section first.
-/// The sound and its echo leave almost nothing there (more than 30 dB
-/// below the sound in real starts, 2026-12-17), a voice's harmonics and
-/// consonants reach far beyond them.
+/// not necessarily in a row, and each also `over_floor` times the
+/// section's own floor there ([`section_floor`]). Nothing is taken out of
+/// the section first. The sound and its echo leave almost nothing there
+/// (more than 30 dB below the sound in real starts, 2026-12-17), a
+/// voice's harmonics and consonants reach far beyond them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Limits {
     pub below_sound_db: f32,
+    /// How many times the section's own floor outside the bands a frame
+    /// must reach besides the limit, in power: 0 for any. Where the
+    /// sound is quiet, its limit lies near a room's noise, and the noise
+    /// alone, wavering a little, filled the frames a voice needs (a
+    /// quiet sound in a room's noise of −60 dBFS, measured with made-up
+    /// rooms, 2026-12-21: most of the starts still counted as said).
+    pub over_floor: f32,
 }
 
 /// The frames above the limit a voice holds: 136 ms of them. A key's
@@ -186,7 +197,23 @@ const LEAST_FRAMES: usize = 17;
 /// released: 99 and 7).
 pub(crate) const BESIDE_INSTRUCTION: Limits = Limits {
     below_sound_db: 39.0,
+    over_floor: OVER_FLOOR,
 };
+
+/// A frame counts only where it reaches twice (3 dB above) the section's
+/// own floor outside the sound's bands. Measured with made-up rooms of
+/// −70 to −55 dBFS of noise (`own_sound/floor_measure.rs`, 2026-12-21):
+/// of 544 starts with the sound alone, 108 instead of 136 count as said
+/// beside an instruction's key and 170 instead of 223 in a dictation, the
+/// quiet sounds (−27 to −21 dBFS) 36 instead of 70 and 70 instead of 116;
+/// of 5808 short words beside the sound none more is lost than without
+/// it. A higher factor, or a floor over longer stretches, loses words in
+/// a loud room.
+const OVER_FLOOR: f32 = 2.0;
+
+/// The section's floor is the quietest stretch of this many frames in a
+/// row, on average: 64 ms.
+const FLOOR_FRAMES: usize = 5;
 
 /// The limit never lies above this, in dBFS of a frame: a loud
 /// loudspeaker beside a quiet voice would otherwise put the voice below
@@ -217,6 +244,7 @@ const LEAST_FREE_SHARE: f32 = 0.25;
 /// beside the instruction's key.
 pub(crate) const IN_A_DICTATION: Limits = Limits {
     below_sound_db: 42.0,
+    over_floor: OVER_FLOOR,
 };
 
 /// Where a section is judged beside the app's own sound: the core's
@@ -279,10 +307,7 @@ pub(crate) fn voice_by(samples: &[f32], sound: &[f32], rule: Rule) -> Option<usi
             }
             let limit = (sound_db(samples, sound, taken.place) - limits.below_sound_db)
                 .min(HIGHEST_LIMIT_DBFS);
-            let above = free_levels(samples, &bands)
-                .into_iter()
-                .filter(|level| *level > limit)
-                .count();
+            let above = above_limit(&free_levels(samples, &bands), limit, limits);
             if above >= LEAST_FRAMES {
                 return None;
             }
@@ -292,6 +317,38 @@ pub(crate) fn voice_by(samples: &[f32], sound: &[f32], rule: Rule) -> Option<usi
             Some(voice_in(samples)?.min(most))
         }
     }
+}
+
+/// How many of `levels` (dBFS) lie above `limit` and reach
+/// `limits.over_floor` times the section's floor.
+fn above_limit(levels: &[f32], limit: f32, limits: Limits) -> usize {
+    let floor = section_floor(levels);
+    levels
+        .iter()
+        .map(|level| power(*level))
+        .filter(|p| *p > power(limit) && *p >= limits.over_floor * floor)
+        .count()
+}
+
+fn power(db: f32) -> f32 {
+    10f32.powf(db / 10.0)
+}
+
+/// The section's floor outside the sound's bands, in power: its quietest
+/// [`FLOOR_FRAMES`] frames in a row, on average; the whole section's
+/// where it is shorter. A voice lies above it, a room's steady noise on
+/// it; a section with nothing but a voice in it has it at the voice's
+/// quietest moment, which a voice's frames still reach, and the limit
+/// at the sound decides as before.
+pub(crate) fn section_floor(levels: &[f32]) -> f32 {
+    if levels.is_empty() {
+        return 0.0;
+    }
+    let powers: Vec<f32> = levels.iter().map(|db| power(*db)).collect();
+    powers
+        .windows(FLOOR_FRAMES.min(powers.len()))
+        .map(|w| w.iter().sum::<f32>() / w.len() as f32)
+        .fold(f32::INFINITY, f32::min)
 }
 
 /// The bins of a [`WINDOW`]-long spectrum `sound` fills
@@ -566,6 +623,8 @@ fn voice_in(samples: &[f32]) -> Option<usize> {
 #[cfg(test)]
 mod candidates;
 #[cfg(test)]
+mod floor_measure;
+#[cfg(test)]
 mod instruction_measure;
 #[cfg(test)]
 mod measure;
@@ -655,26 +714,31 @@ mod tests {
     }
 
     /// The sound's levels in the room of [`room`], whose noise lies about
-    /// 35 dB below a sound at −30 dBFS outside its bands: quieter, the
-    /// room counts as a voice ([`a_room_near_the_sound_counts_as_said`]).
+    /// 35 dB below a sound at −30 dBFS outside its bands.
     const LEVELS: [f32; 5] = [-30.0, -25.0, -20.0, -15.0, -10.0];
 
     /// DanyWhere: where a room's noise outside the sound's bands lies
-    /// above the limit (39 dB below a sound at −35 dBFS), nothing tells a
-    /// voice from it, and in doubt it counts as said: a loud room or a
-    /// quiet loudspeaker costs a made-up word at worst, never a real one.
+    /// above the limit (39 dB below a sound at −35 dBFS), its steady noise
+    /// is no voice: a frame counts only above the section's own floor
+    /// ([`OVER_FLOOR`]). A word said into that room beside the sound still
+    /// counts.
     #[test]
-    fn a_room_near_the_sound_counts_as_said() {
+    fn a_rooms_steady_noise_near_the_sound_is_no_voice() {
         let (recording, sound) = the_sound_alone("marimba_e4.wav", -35.0);
         assert_eq!(recording.heard_before_instruction(), HeardBefore::Speech);
-        assert_eq!(
+        let beside = |recording: &Recording| {
             recording.heard_beside_own_sound(voice_of(
                 &recording.samples,
                 &sound,
-                OwnSoundPlace::Instruction
-            )),
-            HeardBefore::Speech
-        );
+                OwnSoundPlace::Instruction,
+            ))
+        };
+        assert!(matches!(beside(&recording), HeardBefore::Pause { .. }));
+        let mut heard = room(81 * FRAME);
+        mix(&mut heard, &sound, 3_680, -35.0);
+        mix(&mut heard, &sung(300), 3_680 + 4_000, -40.0);
+        let with_word = recorded(&heard);
+        assert_eq!(beside(&with_word), HeardBefore::Speech);
     }
 
     /// DanyWhere: nothing said before an instruction's key, only the start
@@ -774,6 +838,111 @@ mod tests {
     /// to its level lies far below a voice beside it, and the voice counts:
     /// a word in the middle of the sound may mislead the search, and that
     /// errs on the side of speech.
+    /// `rule(beside)` without the section's own floor: as the rule was before it.
+    fn without_floor(beside: OwnSoundPlace) -> Rule {
+        let Judge::Free(limits) = rule(beside).judge else {
+            unreachable!("the rule judges by the free bands")
+        };
+        Rule {
+            judge: Judge::Free(Limits {
+                over_floor: 0.0,
+                ..limits
+            }),
+            ..rule(beside)
+        }
+    }
+
+    /// A quiet start sound in a room's noise: its limit lies near the
+    /// noise, which filled the frames a voice needs.
+    #[test]
+    fn a_quiet_start_sound_in_a_rooms_noise_is_no_dictation() {
+        for beside in [OwnSoundPlace::Instruction, OwnSoundPlace::Dictation] {
+            let (mut cases, mut said_before, mut said) = (0, 0, 0);
+            for (file, semitones) in [
+                ("marimba_e4.wav", -5.0),
+                ("marimba_e4.wav", 0.0),
+                ("marimba_e4.wav", 5.0),
+                ("marimba_b4.wav", 0.0),
+            ] {
+                let sound = at_pitch(&scenes::bundled(file), semitones);
+                for room in [
+                    scenes::Room::Measured,
+                    scenes::Room::Fundamental { echo_ms: 100 },
+                ] {
+                    for level in [-27.0, -24.0, -21.0] {
+                        for noise in [-65.0, -60.0, -55.0] {
+                            let mut heard = scenes::heard_in(&sound, room, level, scenes::KEY_AT);
+                            scenes::add(&mut heard, &scenes::room(scenes::KEY_AT, noise), 0);
+                            let recording = scenes::recorded(&heard, scenes::KEY_AT);
+                            cases += 1;
+                            said_before += usize::from(scenes::said(
+                                &recording,
+                                &sound,
+                                without_floor(beside),
+                            ));
+                            let now = scenes::said(&recording, &sound, rule(beside));
+                            said += usize::from(now);
+                        }
+                    }
+                }
+            }
+            eprintln!("{beside:?}: {said} of {cases} said (without the floor: {said_before})");
+            assert!(
+                said_before * 3 >= cases,
+                "{beside:?}: the scenes no longer show the fault: {said_before} of {cases}"
+            );
+            assert!(
+                said * 2 <= said_before,
+                "{beside:?}: the sound alone taken for speech in {said} of {cases} \
+                 (without the floor: {said_before})"
+            );
+        }
+    }
+
+    /// The other side: a quiet word in a loud room beside the sound is
+    /// lost nowhere the rule without the floor keeps it.
+    #[test]
+    fn a_quiet_word_in_a_rooms_noise_stays_said_as_without_the_floor() {
+        let sound = scenes::bundled("marimba_e4.wav");
+        let mut lost = Vec::new();
+        for (name, word) in scenes::made_up_words() {
+            let word = scenes::at_level(&word, -35.0);
+            for onset_ms in [0isize, 150] {
+                let at = (scenes::SOUND_AT as isize + onset_ms * RATE as isize / 1000) as usize;
+                let mut alone = scenes::room(scenes::KEY_AT, -70.0);
+                scenes::add(&mut alone, &scenes::room(scenes::KEY_AT, -55.0), 0);
+                scenes::add(&mut alone, &word, at);
+                if scenes::recorded(&alone, scenes::KEY_AT).heard_before_instruction()
+                    != HeardBefore::Speech
+                {
+                    continue;
+                }
+                for sound_level in [-27.0, -21.0, -15.0] {
+                    let mut heard = alone.clone();
+                    scenes::add(
+                        &mut heard,
+                        &scenes::heard_in(
+                            &sound,
+                            scenes::Room::Measured,
+                            sound_level,
+                            scenes::KEY_AT,
+                        ),
+                        0,
+                    );
+                    let recording = scenes::recorded(&heard, scenes::KEY_AT);
+                    for beside in [OwnSoundPlace::Instruction, OwnSoundPlace::Dictation] {
+                        if !scenes::said(&recording, &sound, rule(beside))
+                            && scenes::said(&recording, &sound, without_floor(beside))
+                        {
+                            lost.push(format!("{beside:?} {name} {onset_ms} {sound_level}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(lost.is_empty(), "lost by the floor: {lost:?}");
+    }
+
     #[test]
     fn a_sound_found_at_a_quiet_place_leaves_a_voice_said() {
         let sound = scenes::bundled("marimba_e4.wav");
