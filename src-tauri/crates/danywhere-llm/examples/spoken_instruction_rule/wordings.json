@@ -1,0 +1,28 @@
+{
+  "comment": "Each wording replaces texts of the request the app builds (llm_request) with others; every text to replace must be in each request with a spoken instruction beside a text, or the run stops. today changes nothing.",
+  "wordings": [
+    { "id": "today", "replace": [] },
+    {
+      "id": "unclear-in-rule",
+      "replace": [
+        [
+          "Carry out this command on the text: \"this\", \"that\" or \"it\" means the text.",
+          "Carry out this command on the text: \"this\", \"that\" or \"it\" means the text. A speech recognizer wrote it down, and from noise or silence it sometimes writes words nobody said: a thanks, a greeting, subtitle credits, a syllable, words that fit nothing. If it is no instruction that can be carried out on the text, ignore it and work on the text exactly as without a command: never output it, translate it, answer it or write about it."
+        ]
+      ]
+    },
+    {
+      "id": "unclear-in-both",
+      "replace": [
+        [
+          "Carry out this command on the text: \"this\", \"that\" or \"it\" means the text.",
+          "Carry out this command on the text: \"this\", \"that\" or \"it\" means the text. A speech recognizer wrote it down, and from noise or silence it sometimes writes words nobody said: a thanks, a greeting, subtitle credits, a syllable, words that fit nothing. If it is no instruction that can be carried out on the text, ignore it and work on the text exactly as without a command: never output it, translate it, answer it or write about it."
+        ],
+        [
+          "The same command once more, for the text above. It is not part of the text; leave it out of your answer.",
+          "The same command once more, for the text above. It is not part of the text; leave it out of your answer. If it is no instruction for the text, ignore it."
+        ]
+      ]
+    }
+  ]
+}
