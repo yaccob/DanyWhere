@@ -984,6 +984,28 @@ pub fn end_steps(
     changed_steps(&made, values, choice, spoken, hold_ms, platform, library)
 }
 
+/// The workflow `values` hold where a person changed it (the lists can't
+/// say it) and it runs; `None` where the lists' workflow runs, which says
+/// what the lists say.
+pub fn changed_that_runs(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Option<Workflow> {
+    let stored = values.workflow.as_ref()?;
+    if from_lists_of(stored).is_none_or(|note| note.lossless) {
+        return None;
+    }
+    if runs(values, hold_ms, platform, library).1 != Source::Stored {
+        return None;
+    }
+    match Stored::read(stored) {
+        Stored::Known(workflow) => Some(workflow),
+        _ => None,
+    }
+}
+
 /// [`end_steps`] in the workflow `kept` that a recording followed until
 /// its end ([`super::Followed`]), as it was made then: the dictation's end
 /// reads the steps of the workflow the run ended in, not one the settings
@@ -1862,6 +1884,9 @@ pub fn profile_for_window(profile: &mut Profile) {
     profile.values.workflow = None;
     profile.own.remove(FIELD);
 }
+
+mod template;
+pub use template::{apply_template, undo_template, TemplateUndo};
 
 #[cfg(test)]
 mod tests;

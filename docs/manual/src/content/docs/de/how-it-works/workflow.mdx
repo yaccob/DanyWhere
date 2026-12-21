@@ -1,13 +1,13 @@
 ---
 title: "Workflow"
-description: "In einem Diagramm sehen, was jede deiner Tasten während eines Diktats tut, und eine Taste, ein Ereignis oder ein Ziel ändern."
+description: "In einem Diagramm sehen, was jede deiner Tasten während eines Diktats tut, mit einer Vorlage beginnen und eine Taste, ihre Schritte oder ihr Ziel ändern."
 sidebar:
   order: 10
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Die Tastenlisten unter **Allgemein** sagen, was jede Taste für sich tut. Die Seite **Workflow** zeigt sie zusammen, als ein Diagramm: welche Taste eine Aufnahme startet, was Antippen oder Halten danach bewirkt, wo eine gesprochene Anweisung beginnt und welche Taste alles beendet. Schau hinein, wenn eine Taste etwas tut, das du nicht erwartet hast, oder wenn eine Taste anders wirken soll, als die Listen es erlauben. Dieses Kapitel zeigt, wie du das Diagramm liest und wie du es änderst.
+Auf der Seite **Workflow** legst du fest, was deine Tasten während eines Diktats tun. Sie zeigt sie als ein Diagramm: welche Taste eine Aufnahme startet, was Antippen oder Halten danach bewirkt, wo eine gesprochene Anweisung beginnt und welche Taste alles beendet. Schau hinein, wenn eine Taste etwas tut, das du nicht erwartet hast, oder wenn eine Taste anders wirken soll. Dieses Kapitel zeigt, wie du das Diagramm liest, mit einer Vorlage beginnst und es änderst.
 
 ## Wo du sie findest
 
@@ -50,7 +50,27 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 Ein Profil ohne eigene Tasten folgt dem Workflow der Grundeinstellungen. Seine Seite sagt dann **Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.** Eine Änderung auf der Seite der Grundeinstellungen erreicht es mit.
 
-Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow. Das gilt ebenso, wenn es unter **Allgemein** eigene Tasten hat oder unter **Nachbearbeitung › Wann** eine eigene Wahl.
+Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow. Das gilt ebenso, wenn es eigene Tasten hat oder neben dem Diagramm eine eigene Wahl unter **Nachbearbeitung**.
+
+## Mit einer Vorlage beginnen
+
+Du musst einen Workflow nicht Kasten für Kasten bauen. Unter **Mit einer Vorlage beginnen** bietet die Seite drei ganze Workflows an, jeden mit den Tasten dieses Computers:
+
+- **Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+- **Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)**, der Workflow einer neuen Installation
+- **Eine Taste zum Antippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+
+Jeder startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> (<kbd>Strg+Umschalt+I</kbd> unter Windows und Linux) eine [gesprochene Anweisung](../spoken-instruction/): tipp sie an und sprich, und tipp sie wieder an, um sie zu schicken; oder halt sie, während du sprichst.
+
+<Steps>
+
+1. Klick auf die Vorlage, die du willst. Die Seite fragt, ob sie den Workflow daraus machen soll, denn seine Tasten und deine Änderungen hier werden ersetzt.
+2. Klick auf **Vorlage verwenden**. **Nachbearbeitung** steht dann auf **Auf Wunsch**.
+3. Nicht, was du wolltest? **Rückgängig** bringt den Workflow zurück, den du hattest.
+
+</Steps>
+
+Die **Vorgaben des Workflows** unter dem Diagramm bleiben, wie sie sind.
 
 ## Den Workflow ändern
 
@@ -68,7 +88,7 @@ Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder auf **Ausga
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Unter **Befehle von außen** wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn.
 
-Welche Schritte ein Kasten ausführt, lässt sich auf dieser Seite noch nicht ändern. Die Seite lehnt auch eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte.
+Unter **Schritte, in ihrer Reihenfolge** im Feld änderst du, was ein Kasten tut: **Einen Schritt hinzufügen**, einen Schritt verschieben oder wegnehmen. Die Schritte, die jedes Ende ausmachen, bleiben grau. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat über seinen Schritten einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
 **Rückgängig** nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild** geht zum Anfang zurück:
 
@@ -80,6 +100,12 @@ Welche Schritte ein Kasten ausführt, lässt sich auf dieser Seite noch nicht ä
 :::note
 Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Läuft ein geänderter Workflow hier nicht, weil er einen Fehler hat oder mit anderen Einstellungen gemacht wurde, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
 :::
+
+## Die Vorgaben des Workflows
+
+Unter dem Diagramm stehen in **Vorgaben des Workflows** die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Unter **Abweichen bei** in seinem Feld gibst du dem Schritt einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
+
+Neben dem Diagramm wählst du **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht.
 
 ## Unter Linux, unter Wayland und ohne Tasten
 
@@ -94,4 +120,4 @@ Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Halte
 
 ## Weiter
 
-Was jede der vier Tastenlisten bedeutet und was eine neue Installation mitbringt, steht in [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/).
+Was Start-, Halte-, Anweisungs- und Endtasten sind und was eine neue Installation mitbringt, steht in [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/).

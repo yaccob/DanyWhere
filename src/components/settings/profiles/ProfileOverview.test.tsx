@@ -103,10 +103,10 @@ describe("the page Profile", () => {
     const text = visibleText();
     for (const expected of [
       "Post Process Active Prompts: Diktat (DE/EN)",
-      "General Start Shortcuts: ⌥⌃E",
-      "General Hold Shortcuts: Polieren",
-      "General Microphone: MacBook Pro Microphone",
-      "General End Shortcuts: PEnde",
+      "Workflow Start Shortcuts: ⌥⌃E",
+      "Workflow Hold Shortcuts: Polieren",
+      "Workflow Microphone: MacBook Pro Microphone",
+      "Workflow End Shortcuts: PEnde",
       "Advanced Additional Lists: PListe",
       "Advanced Additional Lists: GListe (off)",
     ]) {
@@ -122,14 +122,14 @@ describe("the page Profile", () => {
   test("a row opens the value's page and jumps to its setting", async () => {
     await renderOverview();
 
-    await press(row("General End Shortcuts: PEnde"));
+    await press(row("Workflow End Shortcuts: PEnde"));
     await press(row("Advanced Additional Lists: GListe (off)"));
     await press(row("Post Process Active Prompts: Diktat (DE/EN)"));
 
     expect(opened).toEqual([
       [
         WORK,
-        "general",
+        "workflow",
         { profileId: WORK, field: "end_keys", entry: PENDE.id },
       ],
       [

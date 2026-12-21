@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Öppna handboken: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start- och avslutningskortkommandon",
       "defaultsAndProfiles": "Grundinställningar och profiler",
       "postProcessingSetup": "Ställa in efterbearbetning",
       "danywhereServer": "En DanyWhere-server",
@@ -409,7 +408,7 @@
       "howNoSetup": "Tryck kort på <keys/> i valfri app, tala och tryck igen, eller håll in medan du talar, för att infoga orden som de är. Ställ in efterbearbetning i Inställningar för att få texten förbättrad.",
       "howTap": "Tryck kort på <keys/> i valfri app, tala och tryck igen för att infoga orden som de är.",
       "howOld": "Håll in eller tryck kort på <keys/> i valfri app för att tala.",
-      "hint": "Du kan ändra detta senare i Inställningar",
+      "hint": "Du kan ändra detta senare i Inställningar, vad dina tangenter gör under {{workflow}}",
       "highFiveLabel": "Femman",
       "atLogin": "Starta DanyWhere när jag loggar in",
       "finish": "Klar",
@@ -613,9 +612,6 @@
     "right": "höger {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}}-inställningar"
-    },
     "general": {
       "title": "Allmänt",
       "startShortcuts": "Startkortkommandon",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Sök språk...",
         "noResults": "Inga språk hittades",
         "auto": "Automatiskt",
-        "autoUnavailable": {
-          "title": "Automatiskt är avstängt",
-          "oneLanguage": "Bara ett av dina språk fungerar med den här modellen",
-          "undetectable": "Inte tillgängligt med {{languages}}",
-          "noMatch": "Inget av dina språk fungerar med den här modellen",
-          "serverTellsLanguage": "Servern talar om ditt språk för den här modellen: på egen hand blandar den ihop språk"
-        },
         "detectorMissingTitle": "Automatiskt kräver en separat nedladdning",
         "detectorMissing": "Den här modellen kan inte avgöra vilket språk du talar. Automatiskt behöver en liten språkidentifiering som tar reda på det",
         "stopDetectorDownload": "Stoppa nedladdningen av språkidentifieringen"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Även ett instruktionskortkommando",
       "add": "Lägg till startkortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya startkortkommandot",
-      "delete": "Ta bort startkortkommando {{shortcut}}",
       "lastOne": "Ett start- eller hållkortkommando måste finnas kvar, så att en inspelning alltid kan startas.",
       "notTaken": {
         "systemShortcuts": "Inte upptagen här: utan Ctrl, Alt eller ⌘/Win skulle systemkortkommandona som DanyWhere lyssnar genom här ta tangenten från skrivandet. Lägg till en av dem.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Hållkortkommandon",
       "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar skickas med som kontext. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
-      "summary": "Håll nere för att spela in; när du släpper avslutas inspelningen.",
-      "shortcutHint": "Så länge du håller den här tangentkombinationen nere spelas det in; när du släpper den avslutas inspelningen på det här sättet.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck infogar ingenting, och inget av det lämnar den här datorn.",
-      "holdOnlyTapThrough": "Bara hållkortkommando: mikrofonen slås på så fort du trycker. Trycker du bara kort på tangenten går den till appen i förgrunden, och det som spelades in kastas direkt och varken sparas eller skickas. Håller du den under hålltiden börjar dikteringen.",
       "alsoInstruction": "Även ett instruktionskortkommando: under en inspelning växlar det till instruktionen.",
       "add": "Lägg till hållkortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya hållkortkommandot",
@@ -772,13 +757,7 @@
       "title": "Instruktionskortkommandon",
       "description": "Under en inspelning växlar ett instruktionskortkommando från texten till en instruktion: det du säger sedan infogas inte utan talar om för efterbearbetningen vad den ska göra med texten, till exempel ”översätt det här till polska”. Tryck kort på det, så skickar ett avslutningskortkommando iväg dikteringen; håll det nere, så skickar släppet iväg dikteringen som det är inställt här. En sådan diktering efterbearbetas alltid.",
       "summary": "Växlar under en inspelning från texten till en talad instruktion för efterbearbetningen.",
-      "shortcutHint": "Under en inspelning växlar ett tryck på den här tangentkombinationen från texten till instruktionen. Den är bara upptagen under en inspelning.",
       "onlyWhileRecording": "Bara upptagen under en inspelning.",
-      "sameAsStartOrHold": "Samma tangentkombination som ett start- eller hållkortkommando: utan inspelning startar den en, under en inspelning växlar den till instruktionen.",
-      "linuxNotTaken": "Tas inte upp på Linux: inget start- eller hållkortkommando har den här tangentkombinationen.",
-      "notTakenNever": "Efterbearbetning är inställd på ”{{mode}}”: instruktionskortkommandon är inte upptagna. Välj en annan inställning under ”När” på sidan Efterbearbetning.",
-      "notSetUp": "Efterbearbetningen är inte inställd än: efter ett instruktionskortkommando infogas texten som den hördes, utan instruktionen, och ett meddelande erbjuder att ställa in den.",
-      "linuxNote": "På Linux kan DanyWhere inte ta upp en tangentkombination bara under en inspelning, så ett instruktionskortkommando behöver där tangentkombinationen från ett start- eller hållkortkommando: tryckt under en inspelning växlar det till instruktionen.",
       "add": "Lägg till instruktionskortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya instruktionskortkommandot",
       "refName": "Instruktionskortkommando {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Avslutningskortkommandon",
       "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
-      "summary": "Hur en inspelning slutar och vad som följer.",
       "name": "Namn",
-      "shortcutHint": "Ett tryck på den här tangentkombinationen under en inspelning avslutar den på det här sättet. Den är bara upptagen under en inspelning.",
       "sameAsStart": "Samma tangentkombination som ett startkortkommando: ett nytt kort tryck under en inspelning avslutar på det här sättet.",
       "sameAsHold": "Samma tangentkombination som ett hållkortkommando: ett kort tryck under en inspelning avslutar på det här sättet.",
       "insertsThroughService": "Infogar via macOS-tjänsten: appen infogar texten själv, ersätter en markering och skickar ingen tangenttryckning efteråt.",
       "insertsThroughInputSource": "Infogar via inmatningskällan DanyWhere.",
       "waitsForInsertLast": "Texten väntar på ”{{pasteLast}}”.",
-      "append": "Lägg till",
       "appendDescription": "Läggs till i en diktering som slutar på det här sättet: texten och sedan den tangenttryckning du väljer. I texten är \\s ett mellanslag, \\n en ny rad, \\t en tabb och \\\\ ett omvänt snedstreck; allt annat läggs till som det står. Tangenttryckningen skickas bara när texten klistras in.",
       "postProcess": "Efterbearbeta",
-      "postProcessHint": "En diktering som slutar på det här sättet efterbearbetas, som efter ett instruktionskortkommando. Det gäller så länge efterbearbetningen står på ”På begäran”.",
       "postProcessNever": "Efterbearbetningen står här på ”Aldrig”, så inget skickas till en leverantör.",
       "postProcessAlways": "Efterbearbetningen står här på ”Alltid”, så varje diktering efterbearbetas.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Infoga",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Bara profilens prompter",
-        "missing": "Prompt saknas",
-        "hint": "Läggs till profilens prompter, i stället för en talad instruktion; där de säger emot varandra vinner den. Väljer du en kryssas ”Efterbearbeta” i."
-      },
       "sendContext": "Skicka kontext",
-      "contextShort": "Kontext",
-      "sendCollectedContext": "Skicka bitar",
-      "sendCollectedContextHint": "Dina bitar i kontexten skickas med. Det gäller bara när dikteringen efterbearbetas. Bitar i texten infogas med nästa diktering, markerat eller inte.",
-      "contextAfterInstruction": "Båda gäller bara efter ett instruktionskortkommando, som ber om efterbearbetning.",
-      "contextOnlyWithPostProcessing": "Kontext skickas bara med när dikteringen efterbearbetas. Markera Efterbearbeta för att skicka den.",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
-      "add": "Lägg till avslutningskortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya avslutningskortkommandot",
-      "delete": "Ta bort {{name}}",
       "lastOne": "Ett avslutningskortkommando måste finnas kvar, så att en inspelning alltid kan avslutas.",
       "held": "{{shortcut}} nedhållet",
       "refName": "Avslutningskortkommando {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Skicka Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux tas avslutningskortkommandonas tangentkombinationer inte upp under en inspelning. Där slutar en inspelning när ett hållkortkommando släpps, eller när man åter trycker kort på ett startkortkommando vars tangentkombination ett avslutningskortkommando har.",
-      "notSetUp": "Efterbearbetning är inte inställd än: ett slutkortkommando med ”Efterbearbeta” markerat infogar texten som den hördes, och ett meddelande erbjuder att ställa in den. För slutkortkommandot som följer med en ny installation visas meddelandet bara första gången.",
-      "linuxNotTaken": "Fungerar inte på Linux: den här kombinationen tas inte upp under en inspelning, och inget start- eller hållkortkommando har den.",
       "errors": {
         "save": "Avslutningskortkommandona kunde inte sparas: {{error}}",
         "needsShortcut": "Varje avslutningskortkommando behöver en tangentkombination.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Språk"
+      "title": "Språk",
+      "detector": {
+        "title": "Språkdetektor",
+        "description": "Auto behöver den för att avgöra vilket av dina språk du talar, med en modell som inte själv känner igen språket och där Auto är begränsat till dina språk. Nedladdningen av en modell tar med den.",
+        "download": "Ladda ner",
+        "downloadLabel": "Ladda ner språkdetektorn"
+      }
     },
     "sound": {
       "title": "Ljud",
@@ -2936,7 +2902,8 @@
           "unchanged": "Inget ändrades.",
           "removedWith": "Sparat. Det som bara kunde nås på det sättet försvann med den; Ångra tar tillbaka det.",
           "undone": "Ångrat.",
-          "startedOver": "Startbilden är tillbaka."
+          "startedOver": "Startbilden är tillbaka.",
+          "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion."
         },
         "newCircleWaits": "Den nya cirkeln sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten tillbaka."
       },
@@ -3094,6 +3061,8 @@
         "text": "Text",
         "keyOf": "Tangent: {{key}}",
         "changeStepKey": "Ändra tangenten",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt saknas",
         "allWays_zero": "Det gäller för det här slutet på alla {{count}} vägar det nås.",
         "allWays_one": "Det gäller för det här slutet var det än nås.",
         "allWays_two": "Det gäller för det här slutet på alla {{count}} vägar det nås.",
@@ -3139,6 +3108,18 @@
           "type_text": "En tillagd text.",
           "send_key": "Ett tangenttryck till appen längst fram."
         }
+      },
+      "templates": {
+        "heading": "Börja från en mall",
+        "intro": "Varje mall är ett helt arbetsflöde med det här systemets tangenter; efterbearbetningen blir då ”{{onRequest}}”. Arbetsflödets standardvärden förblir som de är.",
+        "names": {
+          "one_key_as_spoken": "En tangent att trycka eller hålla, infogas som sagt; en instruktion efterbearbetar",
+          "one_key_tap_post_processes": "En tangent: tryckt efterbearbetar den, hållen infogar den som sagt (fabriksinställning)",
+          "separate_keys": "En tangent att trycka och en annan att hålla, infogas som sagt; en instruktion efterbearbetar"
+        },
+        "ask": "Göra arbetsflödet av ”{{name}}”? Dess tangenter och ändringarna här ersätts; ”Ångra” tar tillbaka dem.",
+        "yes": "Använd mall",
+        "failed": "Mallen kunde inte användas."
       }
     }
   },

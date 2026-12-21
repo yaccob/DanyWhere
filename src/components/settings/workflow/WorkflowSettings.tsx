@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import {
   commands,
   type JsonValue,
+  type Template,
   type WorkflowEditing,
   type PieceRuleView,
   type WorkflowHint,
@@ -27,6 +28,7 @@ import { workflowColours } from "@/lib/workflowDiagram/appColours";
 import type { T, ValueWords } from "@/lib/workflowDiagram/fromView";
 import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
 import { WorkflowPicture } from "./WorkflowPicture";
+import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
 import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
@@ -37,12 +39,21 @@ import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
 import { DEFAULTS_ROWS, type DefaultsRow } from "./defaultsTable";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
+import { WorkflowTemplates } from "./WorkflowTemplates";
 import {
   commandAsTyped,
   refusalSentence,
   toldSentence,
   type WorkflowEdit,
 } from "./workflowEdits";
+
+/** One entry of the page's undo: a change of the workflow handed back by
+ * `edit_workflow`, or what takes a template back. */
+type Undo = { edit: JsonValue } | { template: JsonValue };
+
+/** The key that starts a spoken instruction from rest in every template
+ * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
+const INSTRUCTION_FROM_REST = "ctrl+shift+i";
 
 const keysOf = (keys: string, os: OSType, t: T) =>
   formatKeyCombination(keys, os, t);
@@ -133,8 +144,8 @@ export const WorkflowSettings: React.FC = () => {
   } | null>(null);
   const [asking, setAsking] = useState(false);
   // Undo for the page's session, per layer: each entry the change that
-  // undoes one (`Done.undo`), newest last.
-  const [undos, setUndos] = useState<JsonValue[]>([]);
+  // undoes one (`Done.undo`), or what takes a template back, newest last.
+  const [undos, setUndos] = useState<Undo[]>([]);
   const [round, setRound] = useState(0);
   const busy = useRef(false);
   useEffect(() => {
@@ -215,7 +226,8 @@ export const WorkflowSettings: React.FC = () => {
           return false;
         }
         const { told, undo } = answer.data;
-        if (!undoing && undo != null) setUndos((before) => [...before, undo]);
+        if (!undoing && undo != null)
+          setUndos((before) => [...before, { edit: undo }]);
         setMessage({
           text: undoing
             ? t("settings.workflow.edit.told.undone")
@@ -240,7 +252,71 @@ export const WorkflowSettings: React.FC = () => {
   const undo = async () => {
     const last = undos[undos.length - 1];
     if (last === undefined) return;
-    if (await send(last, true)) setUndos((before) => before.slice(0, -1));
+    if ("template" in last) {
+      if (await takeTemplateBack(last.template))
+        setUndos((before) => before.slice(0, -1));
+      return;
+    }
+    if (await send(last.edit, true)) setUndos((before) => before.slice(0, -1));
+  };
+  /** Makes the layer's workflow from `template`, once the page asked. */
+  const applyTemplate = async (template: Template) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const answer = await commands.applyWorkflowTemplate(
+        JSON.parse(scopeKey),
+        template,
+      );
+      if (answer.status === "error") {
+        setMessage({
+          text: t("settings.workflow.templates.failed"),
+          refused: true,
+        });
+        return;
+      }
+      const undone = answer.data;
+      setUndos((before) => [...before, { template: undone }]);
+      setChosen(null);
+      setMessage({
+        text: t("settings.workflow.edit.told.templateApplied", {
+          keys: keysOf(INSTRUCTION_FROM_REST, os, t),
+        }),
+        refused: false,
+      });
+      setRound((r) => r + 1);
+    } catch {
+      setMessage({
+        text: t("settings.workflow.templates.failed"),
+        refused: true,
+      });
+    } finally {
+      busy.current = false;
+    }
+  };
+  /** Takes a template back; true where it went. */
+  const takeTemplateBack = async (undone: JsonValue): Promise<boolean> => {
+    if (busy.current) return false;
+    busy.current = true;
+    try {
+      const answer = await commands.undoWorkflowTemplate(undone);
+      if (answer.status === "error") {
+        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+        return false;
+      }
+      setChosen(null);
+      setMessage({
+        text: t("settings.workflow.edit.told.undone"),
+        refused: false,
+      });
+      setRound((r) => r + 1);
+      return true;
+    } catch {
+      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+      return false;
+    } finally {
+      busy.current = false;
+    }
   };
   const startOver = async () => {
     setAsking(false);
@@ -481,6 +557,9 @@ export const WorkflowSettings: React.FC = () => {
                   </Button>
                 </div>
               )}
+              {editing.editable && (
+                <WorkflowTemplates onApply={(tp) => void applyTemplate(tp)} />
+              )}
               {message && (
                 <p
                   role="status"
@@ -570,6 +649,10 @@ export const WorkflowSettings: React.FC = () => {
           )}
         </div>
       </SettingsGroup>
+      {/* When a dictation is post-processed (on request, always, never):
+          the workflow's ends read it as the lists do, and the page Post
+          Process no longer has it. */}
+      <PostProcessWhen />
     </div>
   );
 };

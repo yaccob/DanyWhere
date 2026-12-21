@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "開始與結束快捷鍵",
       "defaultsAndProfiles": "基本設定與設定檔",
       "postProcessingSetup": "設定後處理",
       "danywhereServer": "DanyWhere 伺服器",
@@ -409,7 +408,7 @@
       "howNoSetup": "在任何應用程式中，輕按 <keys/>、說話、再輕按一次，或在說話時按住它，文字會依原樣插入。若要改進文字，請在設定中設定後處理。",
       "howTap": "在任何應用程式中，輕按 <keys/>、說話、再輕按一次，文字會依原樣插入。",
       "howOld": "在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
-      "hint": "之後可以隨時在「設定」中變更",
+      "hint": "之後可以隨時在「設定」中變更，按鍵的作用則在「{{workflow}}」中變更",
       "highFiveLabel": "擊掌",
       "atLogin": "登入時啟動 DanyWhere",
       "finish": "完成",
@@ -613,9 +612,6 @@
     "right": "右 {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}} 設定"
-    },
     "general": {
       "title": "一般",
       "startShortcuts": "開始快捷鍵",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "搜尋語言...",
         "noResults": "未找到語言",
         "auto": "自動",
-        "autoUnavailable": {
-          "title": "自動已停用",
-          "oneLanguage": "你的語言中只有一種適用於此模型",
-          "undetectable": "不支援{{languages}}",
-          "noMatch": "你的語言都不適用於此模型",
-          "serverTellsLanguage": "伺服器會告訴此模型你的語言：它自己會把語言弄混"
-        },
         "detectorMissingTitle": "自動模式需要另外下載",
         "detectorMissing": "此模型無法分辨你說的是哪種語言。自動模式需要一個小型語言偵測器來判斷",
         "stopDetectorDownload": "停止下載語言偵測器"
@@ -730,7 +719,6 @@
       "alsoInstruction": "也是指令快捷鍵",
       "add": "新增開始快捷鍵",
       "addPressKeys": "按下新開始快捷鍵的按鍵組合",
-      "delete": "刪除開始快捷鍵 {{shortcut}}",
       "lastOne": "必須保留一個開始快捷鍵或按住快捷鍵，才能隨時開始錄音。",
       "notTaken": {
         "systemShortcuts": "此處未佔用：沒有 Ctrl、Alt 或 ⌘/Win 時，DanyWhere 在此使用的系統快捷鍵會讓這個鍵無法用於輸入。請加入其中一個。",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "按住快捷鍵",
       "description": "按住時錄音。放開會以這種方式結束錄音：附加什麼，以及是否將先前的聽寫作為上下文一併傳送。 勾選「後處理」後，只要後處理設為「依需求」，以這種方式結束的聽寫就會進行後處理。",
-      "summary": "按住時錄音，放開即結束錄音。",
-      "shortcutHint": "按住此按鍵組合時錄音；放開會以這種方式結束錄音。",
       "alsoStart": "也是開始快捷鍵：短暫輕按會開始錄音，錄音會持續進行。",
       "holdOnly": "僅為按住快捷鍵：短暫輕按不會插入任何內容，其中任何內容也不會離開這台電腦。",
-      "holdOnlyTapThrough": "僅為按住快捷鍵：一按下，麥克風就會開啟。如果只是輕按該鍵，按鍵會傳給前景應用程式，錄下的內容會立即捨棄，絕不儲存或傳送。按住達到按住時間，就開始聽寫。",
       "alsoInstruction": "也是指令快捷鍵：錄音時會切換到指令。",
       "add": "新增按住快捷鍵",
       "addPressKeys": "按下新按住快捷鍵的按鍵組合",
@@ -772,13 +757,7 @@
       "title": "指令快捷鍵",
       "description": "錄音時，指令快捷鍵會從文字切換到指令：之後說的話不會插入，而是告訴後處理該如何處理文字，例如「把這段翻譯成波蘭語」。輕按它，由結束快捷鍵傳送聽寫；按住它，放開時依這裡的設定傳送聽寫。這樣的聽寫一律會進行後處理。",
       "summary": "錄音時從文字切換到給後處理的口述指令。",
-      "shortcutHint": "錄音時按下此按鍵組合會從文字切換到指令。只在錄音時佔用。",
       "onlyWhileRecording": "只在錄音時佔用。",
-      "sameAsStartOrHold": "與某個開始快捷鍵或按住快捷鍵的按鍵組合相同：未錄音時會開始錄音，錄音時會切換到指令。",
-      "linuxNotTaken": "在 Linux 上不會被占用：沒有任何開始快捷鍵或按住快捷鍵使用此按鍵組合。",
-      "notTakenNever": "後處理設為「{{mode}}」：指令快捷鍵不佔用。請在「後處理」頁面的「何時」中選擇其他設定。",
-      "notSetUp": "尚未設定後處理：按下指令快捷鍵後，文字會依聽到的原樣插入，不含指令，並有通知提示你進行設定。",
-      "linuxNote": "在 Linux 上，DanyWhere 無法只在錄音期間占用按鍵組合，因此指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合：錄音時按下它，會切換到指令。",
       "add": "新增指令快捷鍵",
       "addPressKeys": "按下新指令快捷鍵的按鍵組合",
       "refName": "指令快捷鍵 {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "結束快捷鍵",
       "description": "錄音如何結束以及之後發生什麼。每個結束快捷鍵都有自己的按鍵組合，只在錄音時佔用，並決定附加什麼，以及是否將先前的聽寫作為上下文一併傳送。結束快捷鍵可以使用某個開始快捷鍵或按住快捷鍵的按鍵組合：這時在錄音中輕按它就會以這種方式結束。 勾選「後處理」後，只要後處理設為「依需求」，以這種方式結束的聽寫就會進行後處理。",
-      "summary": "錄音如何結束以及之後發生什麼。",
       "name": "名稱",
-      "shortcutHint": "錄音時按下此按鍵組合會以這種方式結束錄音。只在錄音時佔用。",
       "sameAsStart": "與某個開始快捷鍵的按鍵組合相同：錄音時再次輕按會以這種方式結束。",
       "sameAsHold": "與某個按住快捷鍵的按鍵組合相同：錄音時輕按會以這種方式結束。",
       "insertsThroughService": "透過 macOS 服務插入：App 會自行插入文字，取代選取的內容，之後不會送出按鍵。",
       "insertsThroughInputSource": "透過輸入方式「DanyWhere」插入。",
       "waitsForInsertLast": "文字等待「{{pasteLast}}」。",
-      "append": "結尾附加",
       "appendDescription": "附加到以這種方式結束的聽寫：先是文字，然後是你選擇的按鍵。文字中 \\s 代表空格，\\n 代表換行，\\t 代表定位字元，\\\\ 代表反斜線；其他內容依原樣附加。只有在貼上文字時才會送出按鍵。",
       "postProcess": "後處理",
-      "postProcessHint": "以這種方式結束的聽寫會像按過指令快捷鍵後一樣進行後處理。僅在後處理設為「依需求」時有效。",
       "postProcessNever": "此處後處理設為「從不」，因此不會向任何供應商傳送內容。",
       "postProcessAlways": "此處後處理設為「一律」，因此每次聽寫都會進行後處理。",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "插入",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "提示詞",
-        "profileOnly": "僅設定檔的提示詞",
-        "missing": "提示詞遺失",
-        "hint": "在設定檔的提示詞之外使用，取代口述指令的位置；兩者衝突時以它為準。選擇一個提示詞會勾選「後處理」。"
-      },
       "sendContext": "傳送上下文",
-      "contextShort": "上下文",
-      "sendCollectedContext": "一併傳送片段",
-      "sendCollectedContextHint": "你的上下文片段會一併傳送。僅在聽寫進行後處理時才有作用。文字片段隨下一次聽寫插入，無論是否勾選。",
-      "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
-      "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
-      "add": "新增結束快捷鍵",
       "addPressKeys": "按下新結束快捷鍵的按鍵組合",
-      "delete": "刪除 {{name}}",
       "lastOne": "必須保留一個結束快捷鍵，才能隨時結束錄音。",
       "held": "按住 {{shortcut}}",
       "refName": "結束快捷鍵 {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "傳送 Shift+Enter"
       },
       "linuxNoShortcuts": "在 Linux 上，錄音時不會佔用結束快捷鍵的按鍵組合。在那裡，放開按住快捷鍵，或再次輕按某個與結束快捷鍵按鍵組合相同的開始快捷鍵時，錄音才會結束。",
-      "notSetUp": "尚未設定後處理：勾選了「後處理」的結束快捷鍵會依聽到的原樣插入文字，並有通知提示你進行設定。新安裝附帶的結束快捷鍵只會在第一次顯示通知。",
-      "linuxNotTaken": "在 Linux 上無法運作：錄音期間不會占用此組合，也沒有任何開始快捷鍵或按住快捷鍵使用它。",
       "errors": {
         "save": "無法儲存結束快捷鍵：{{error}}",
         "needsShortcut": "每個結束快捷鍵都需要按鍵組合。",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "語言"
+      "title": "語言",
+      "detector": {
+        "title": "語言偵測器",
+        "description": "當模型無法自行辨識語言，或 Auto 僅限於你的語言時，Auto 需要它來判斷你說的是哪種語言。下載模型時也會一併下載它。",
+        "download": "下載",
+        "downloadLabel": "下載語言偵測器"
+      }
     },
     "sound": {
       "title": "聲音",
@@ -2936,7 +2902,8 @@
           "unchanged": "沒有任何更改。",
           "removedWith": "已儲存。只能經由此途徑到達的部分也一併移除；「復原」可以還原。",
           "undone": "已復原。",
-          "startedOver": "起始圖已恢復。"
+          "startedOver": "起始圖已恢復。",
+          "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。"
         },
         "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。"
       },
@@ -3094,6 +3061,8 @@
         "text": "文字",
         "keyOf": "按鍵：{{key}}",
         "changeStepKey": "變更按鍵",
+        "prompt": "提示詞",
+        "promptMissing": "提示詞遺失",
         "allWays_zero": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
         "allWays_one": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
         "allWays_two": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
@@ -3139,6 +3108,18 @@
           "type_text": "附加的一段文字。",
           "send_key": "向最前面的應用程式傳送一次按鍵。"
         }
+      },
+      "templates": {
+        "heading": "從範本開始",
+        "intro": "每個範本都是使用本系統按鍵的完整工作流程；後處理隨之設為「{{onRequest}}」。工作流程的預設值維持不變。",
+        "names": {
+          "one_key_as_spoken": "一個鍵，輕點或按住，依原話插入；指令進行後處理",
+          "one_key_tap_post_processes": "一個鍵：輕點則後處理，按住則依原話插入（出廠設定）",
+          "separate_keys": "一個鍵輕點，另一個鍵按住，依原話插入；指令進行後處理"
+        },
+        "ask": "要用「{{name}}」建立工作流程嗎？它的按鍵和在此所做的變更將被取代；「復原」可以還原。",
+        "yes": "使用範本",
+        "failed": "無法使用該範本。"
       }
     }
   },

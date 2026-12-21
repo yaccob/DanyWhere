@@ -1,6 +1,6 @@
 // DanyWhere: the user manual as a page of the settings window, like History
 // and About (not a window of its own, which on macOS opened on another
-// Space). The sidebar's Manual and the "?" next to End Shortcuts, Profile
+// Space). The sidebar's Manual and the "?" next to Workflow, Profile
 // Settings and a profile's page Profile show it;
 // a frame fills the content area with the manual in the interface's
 // language. Inside it, links to other pages of the manual stay there, links
@@ -116,33 +116,31 @@ describe("the manual's page in the settings window", () => {
     expect(frame()?.getAttribute("title")).toBe("Manual");
   });
 
-  test("the ? next to End Shortcuts opens the manual at its chapter", async () => {
-    await renderWindow({ kind: "defaults", page: "general" });
+  test("the ? next to Workflow opens the manual at its chapter", async () => {
+    await renderWindow({ kind: "defaults", page: "workflow" });
 
     await press(
       screen.getByRole("button", {
-        name: "Open the manual: Start and End Shortcuts",
+        name: "Open the manual: Workflow",
       }),
     );
 
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/how-it-works/start-and-end-shortcuts/",
-    );
+    expect(frame()?.getAttribute("src")).toBe("/manual/how-it-works/workflow/");
     expect(isCurrent("Manual")).toBe(true);
   });
 
   test("in German the ? opens the German chapter", async () => {
     await switchTestLanguage("de");
-    await renderWindow({ kind: "defaults", page: "general" });
+    await renderWindow({ kind: "defaults", page: "workflow" });
 
     await press(
       screen.getByRole("button", {
-        name: "Handbuch öffnen: Start- und Endtasten",
+        name: "Handbuch öffnen: Workflow",
       }),
     );
 
     expect(frame()?.getAttribute("src")).toBe(
-      "/manual/de/how-it-works/start-and-end-shortcuts/",
+      "/manual/de/how-it-works/workflow/",
     );
   });
 

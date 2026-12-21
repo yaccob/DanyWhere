@@ -25,50 +25,6 @@ interface WordListsProps {
   grouped?: boolean;
 }
 
-/** Which additional word list is switched on, if any. */
-export const ActiveWordList: React.FC<WordListsProps> = React.memo(
-  ({ descriptionMode = "tooltip", grouped = false }) => {
-    const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
-    const lists = getSetting("word_lists") || [];
-    if (lists.length === 0) return null;
-
-    return (
-      <SettingContainer
-        title={t("settings.advanced.wordLists.activeTitle")}
-        description={t("settings.advanced.wordLists.activeDescription")}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
-      >
-        <Dropdown
-          ariaLabel={t("settings.advanced.wordLists.activeTitle")}
-          selectedValue={activeListOption(
-            lists,
-            getSetting("active_word_list_id"),
-          )}
-          options={[
-            {
-              value: NO_WORD_LIST,
-              label: t("settings.advanced.wordLists.onlyGlobal"),
-            },
-            ...lists.map((list) => ({ value: list.id, label: list.name })),
-          ]}
-          onSelect={(value) =>
-            updateSetting(
-              "active_word_list_id",
-              value === NO_WORD_LIST ? null : value,
-            )
-          }
-          disabled={isUpdating("active_word_list_id")}
-        />
-      </SettingContainer>
-    );
-  },
-);
-ActiveWordList.displayName = "ActiveWordList";
-
-/** Create, rename, delete and fill the additional word lists, the way the
- * post-processing prompts are managed. */
 export const WordLists: React.FC<WordListsProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();

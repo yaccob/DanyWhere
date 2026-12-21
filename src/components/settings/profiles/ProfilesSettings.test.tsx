@@ -54,7 +54,7 @@ describe("the manual's chapter from Profile Settings", () => {
   test("shows a question mark icon and a tooltip", async () => {
     await renderProfiles();
 
-    // Lucide's CircleHelp, the same "?" as next to End Shortcuts.
+    // Lucide's CircleHelp, the same "?" as next to Workflow.
     const icon = helpButton().querySelector("svg");
     expect(icon?.getAttribute("class")).toContain(
       "lucide-circle-question-mark",

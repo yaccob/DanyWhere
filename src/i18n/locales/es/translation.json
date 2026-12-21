@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Abrir el manual: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Atajos de inicio y de fin",
       "defaultsAndProfiles": "Configuración básica y perfiles",
       "postProcessingSetup": "Configurar el posprocesamiento",
       "danywhereServer": "Un servidor DanyWhere",
@@ -409,7 +408,7 @@
       "howNoSetup": "En cualquier app, toca <keys/>, habla y vuelve a tocar, o mantenlo pulsado mientras hablas, para insertar tus palabras tal cual. Para que tu texto se mejore, configura el posproceso en Ajustes.",
       "howTap": "En cualquier app, toca <keys/>, habla y vuelve a tocar para insertar tus palabras tal cual.",
       "howOld": "Mantén pulsado o toca <keys/> en cualquier app para hablar.",
-      "hint": "Puedes cambiar esto más tarde en Configuración",
+      "hint": "Puedes cambiar esto más tarde en Configuración, y lo que hacen tus teclas en {{workflow}}",
       "highFiveLabel": "Choca esos cinco",
       "atLogin": "Iniciar DanyWhere al iniciar sesión",
       "finish": "Listo",
@@ -613,9 +612,6 @@
     "right": "{{key}} derecha"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Configuración de {{model}}"
-    },
     "general": {
       "title": "General",
       "startShortcuts": "Atajos de inicio",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Buscar idiomas...",
         "noResults": "No se encontraron idiomas",
         "auto": "Automático",
-        "autoUnavailable": {
-          "title": "Automático está desactivado",
-          "oneLanguage": "Solo uno de tus idiomas funciona con este modelo",
-          "undetectable": "No disponible con {{languages}}",
-          "noMatch": "Ninguno de tus idiomas funciona con este modelo",
-          "serverTellsLanguage": "El servidor le indica a este modelo tu idioma: por sí solo confunde los idiomas"
-        },
         "detectorMissingTitle": "Automático necesita una descarga aparte",
         "detectorMissing": "Este modelo no puede saber qué idioma hablas. Automático necesita un pequeño detector de idioma para averiguarlo",
         "stopDetectorDownload": "Detener la descarga del detector de idioma"
@@ -730,7 +719,6 @@
       "alsoInstruction": "También atajo de instrucción",
       "add": "Añadir atajo de inicio",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de inicio",
-      "delete": "Eliminar el atajo de inicio {{shortcut}}",
       "lastOne": "Debe quedar un atajo de inicio o de mantener, para que una grabación siempre se pueda iniciar.",
       "notTaken": {
         "systemShortcuts": "No se ocupa aquí: sin Ctrl, Alt o ⌘/Win, los atajos del sistema con los que DanyWhere escucha aquí le quitarían esta tecla a la escritura. Añade una de ellas.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Atajos de mantener",
       "description": "Mantén pulsado para grabar. Al soltar, la grabación termina de esta manera: qué se añade y si los dictados anteriores se envían como contexto. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
-      "summary": "Mantén pulsado para grabar; al soltar, la grabación termina.",
-      "shortcutHint": "Mantener pulsada esta combinación graba; soltarla termina la grabación de esta manera.",
       "alsoStart": "También atajo de inicio: un toque breve inicia una grabación que sigue en marcha.",
       "holdOnly": "Solo atajo de mantener: un toque breve no inserta nada, y nada de él sale de este ordenador.",
-      "holdOnlyTapThrough": "Solo atajo de mantener: el micrófono se enciende en cuanto lo pulsas. Si solo tocas la tecla, llega a la app en primer plano, y lo grabado se descarta al instante, sin guardarse ni enviarse nunca. Si la mantienes durante el tiempo de mantener, empieza el dictado.",
       "alsoInstruction": "También atajo de instrucción: durante una grabación cambia a la instrucción.",
       "add": "Añadir atajo de mantener",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de mantener",
@@ -772,13 +757,7 @@
       "title": "Atajos de instrucción",
       "description": "Durante una grabación, un atajo de instrucción cambia del texto a una instrucción: lo que digas después no se inserta, sino que le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». Tócalo, y un atajo de fin envía el dictado; mantenlo pulsado, y al soltarlo se envía el dictado tal como se configura aquí. Un dictado así siempre se posprocesa.",
       "summary": "Durante una grabación, cambia del texto a una instrucción hablada para el posprocesamiento.",
-      "shortcutHint": "Durante una grabación, pulsar esta combinación cambia del texto a la instrucción. Solo se ocupa mientras se graba.",
       "onlyWhileRecording": "Solo se ocupa durante una grabación.",
-      "sameAsStartOrHold": "La misma combinación que un atajo de inicio o de mantener: sin grabación inicia una, durante una grabación cambia a la instrucción.",
-      "linuxNotTaken": "No se ocupa en Linux: ningún atajo de inicio o de mantener tiene esta combinación.",
-      "notTakenNever": "El posprocesamiento está en «{{mode}}»: los atajos de instrucción no se ocupan. Elige otra opción en «Cuándo», en la página Post proceso.",
-      "notSetUp": "El posprocesamiento aún no está configurado: tras un atajo de instrucción, el texto se inserta tal como se oyó, sin la instrucción, y un aviso ofrece configurarlo.",
-      "linuxNote": "En Linux, DanyWhere no puede ocupar una combinación solo durante una grabación, así que un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener: pulsado durante una grabación, ese atajo cambia a la instrucción.",
       "add": "Añadir atajo de instrucción",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de instrucción",
       "refName": "Atajo de instrucción {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Atajos de fin",
       "description": "Cómo termina una grabación y qué sigue. Cada atajo de fin tiene su propia combinación de teclas, que solo se ocupa mientras se graba, e indica qué se añade y si los dictados anteriores se envían como contexto. Un atajo de fin puede tener la combinación de un atajo de inicio o de mantener: tocarla durante una grabación termina entonces de esta manera. Con «Posprocesar» marcado, un dictado que termina de esta manera se posprocesa mientras el posprocesamiento esté en «A petición».",
-      "summary": "Cómo termina una grabación y qué sigue.",
       "name": "Nombre",
-      "shortcutHint": "Pulsar esta combinación durante una grabación la termina de esta manera. Solo se ocupa mientras se graba.",
       "sameAsStart": "La misma combinación que un atajo de inicio: volver a tocarla durante una grabación la termina de esta manera.",
       "sameAsHold": "La misma combinación que un atajo de mantener: tocarla durante una grabación la termina de esta manera.",
       "insertsThroughService": "Inserta a través del servicio de macOS: la app inserta el texto ella misma, sustituye una selección y después no envía ninguna pulsación de tecla.",
       "insertsThroughInputSource": "Inserta a través de la fuente de entrada DanyWhere.",
       "waitsForInsertLast": "El texto espera a «{{pasteLast}}».",
-      "append": "Añadir al final",
       "appendDescription": "Se añade a un dictado que termina de esta manera: el texto y luego la pulsación de tecla que elijas. En el texto, \\s es un espacio, \\n un salto de línea, \\t una tabulación y \\\\ una barra invertida; todo lo demás se añade tal como está escrito. La pulsación de tecla solo se envía cuando se pega el texto.",
       "postProcess": "Posprocesar",
-      "postProcessHint": "Un dictado que termina de esta manera se posprocesa, como después de un atajo de instrucción. Cuenta mientras el posprocesamiento esté en «A petición».",
       "postProcessNever": "Aquí el posprocesamiento está en «Nunca», así que no se envía nada a ningún proveedor.",
       "postProcessAlways": "Aquí el posprocesamiento está en «Siempre», así que cada dictado se posprocesa.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Insertar",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Solo los prompts del perfil",
-        "missing": "Falta el prompt",
-        "hint": "Se suma a los prompts del perfil, en lugar de una instrucción hablada; donde se contradicen, gana este. Elegir uno marca «Posprocesar»."
-      },
       "sendContext": "Enviar contexto",
-      "contextShort": "Contexto",
-      "sendCollectedContext": "Enviar piezas",
-      "sendCollectedContextHint": "Tus piezas del contexto se envían también. Solo cuenta cuando el dictado se posprocesa. Las piezas del texto se insertan con el próximo dictado, marcado o no.",
-      "contextAfterInstruction": "Ambas solo cuentan tras un atajo de instrucción, que pide el posprocesamiento.",
-      "contextOnlyWithPostProcessing": "El contexto solo se envía cuando el dictado se posprocesa. Marca Posprocesar para enviarlo.",
       "sendContextHint": "Los dictados anteriores de la misma ventana o de la misma app se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
-      "add": "Añadir atajo de fin",
       "addPressKeys": "Pulsa la combinación para el nuevo atajo de fin",
-      "delete": "Eliminar {{name}}",
       "lastOne": "Debe quedar un atajo de fin, para que una grabación siempre se pueda terminar.",
       "held": "{{shortcut}} mantenido",
       "refName": "Atajo de fin {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Enviar Mayús+Enter"
       },
       "linuxNoShortcuts": "En Linux, las combinaciones de los atajos de fin no se ocupan mientras se graba. Allí una grabación termina al soltar un atajo de mantener, o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin.",
-      "notSetUp": "El posprocesado aún no está configurado: un atajo de fin con «Posprocesar» marcado inserta el texto tal como se oyó, y un aviso ofrece configurarlo. Con el atajo de fin que trae una instalación nueva, el aviso solo aparece la primera vez.",
-      "linuxNotTaken": "No funciona en Linux: esta combinación no se ocupa durante una grabación y ningún atajo de inicio o de mantener la tiene.",
       "errors": {
         "save": "No se pudieron guardar los atajos de fin: {{error}}",
         "needsShortcut": "Cada atajo de fin necesita una combinación de teclas.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Idiomas"
+      "title": "Idiomas",
+      "detector": {
+        "title": "Detector de idioma",
+        "description": "Auto lo necesita para saber cuál de tus idiomas hablas, con un modelo que no reconoce el idioma por sí mismo y cuando Auto se limita a tus idiomas. La descarga de un modelo lo trae consigo.",
+        "download": "Descargar",
+        "downloadLabel": "Descargar el detector de idioma"
+      }
     },
     "sound": {
       "title": "Sonido",
@@ -2936,7 +2902,8 @@
           "unchanged": "Nada cambió.",
           "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
           "undone": "Deshecho.",
-          "startedOver": "La imagen inicial ha vuelto."
+          "startedOver": "La imagen inicial ha vuelto.",
+          "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada."
         },
         "newCircleWaits": "El círculo nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla de vuelta."
       },
@@ -3094,6 +3061,8 @@
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
         "changeStepKey": "Cambiar la tecla",
+        "prompt": "Prompt",
+        "promptMissing": "Falta el prompt",
         "allWays_zero": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
         "allWays_one": "Esto vale para este final dondequiera que se llegue a él.",
         "allWays_two": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
@@ -3139,6 +3108,18 @@
           "type_text": "Un texto añadido.",
           "send_key": "Una pulsación de tecla a la aplicación de delante."
         }
+      },
+      "templates": {
+        "heading": "Empezar con una plantilla",
+        "intro": "Cada plantilla es un flujo de trabajo completo con las teclas de este sistema; el posprocesado queda en «{{onRequest}}». Los valores predeterminados del flujo de trabajo se quedan como están.",
+        "names": {
+          "one_key_as_spoken": "Una tecla para pulsar o mantener, insertado tal como se dictó; una instrucción posprocesa",
+          "one_key_tap_post_processes": "Una tecla: pulsada, posprocesa; mantenida, inserta tal como se dictó (de fábrica)",
+          "separate_keys": "Una tecla para pulsar y otra para mantener, insertado tal como se dictó; una instrucción posprocesa"
+        },
+        "ask": "¿Crear el flujo de trabajo a partir de «{{name}}»? Sus teclas y los cambios hechos aquí se sustituyen; «Deshacer» los recupera.",
+        "yes": "Usar plantilla",
+        "failed": "No se pudo usar la plantilla."
       }
     }
   },

@@ -56,8 +56,9 @@ const renderWith = async (
     acceptWrites: true,
   });
 
-describe("the page in six sections", () => {
-  test("When, With What, Prompts, Context, Collected Context, Limits", async () => {
+// When (the mode) and Limits (the time limit) are the page Workflow's.
+describe("the page in four sections", () => {
+  test("With What, Prompts, Context, Collected Context", async () => {
     answerStatus(notReady());
     await renderWith();
     expect(
@@ -65,12 +66,10 @@ describe("the page in six sections", () => {
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      "When",
       "With What",
       "Prompts",
       "Context from Earlier Dictations",
       "Pieces",
-      "Limits",
     ]);
     expect(rawTextIn()).toEqual([]);
   });

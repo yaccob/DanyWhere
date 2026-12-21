@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Kézikönyv megnyitása: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Indító- és záróbillentyűk",
       "defaultsAndProfiles": "Alapbeállítások és profilok",
       "postProcessingSetup": "Az utófeldolgozás beállítása",
       "danywhereServer": "DanyWhere szerver",
@@ -409,7 +408,7 @@
       "howNoSetup": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta. Ha javítani szeretné a szöveget, állítsa be az utófeldolgozást a Beállításokban.",
       "howTap": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, és a szavai úgy kerülnek be, ahogy mondta.",
       "howOld": "Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
-      "hint": "Ezeket később a Beállításokban módosíthatja",
+      "hint": "Ezeket később a Beállításokban módosíthatja, hogy mit tesznek a billentyűi, a(z) {{workflow}} alatt",
       "highFiveLabel": "Pacsi",
       "atLogin": "A DanyWhere indítása bejelentkezéskor",
       "finish": "Kész",
@@ -613,9 +612,6 @@
     "right": "Jobb {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}} beállításai"
-    },
     "general": {
       "title": "Általános",
       "startShortcuts": "Indítóbillentyűk",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Nyelvek keresése...",
         "noResults": "Nem található nyelv",
         "auto": "Automatikus",
-        "autoUnavailable": {
-          "title": "Automatikus: kikapcsolva",
-          "oneLanguage": "A nyelvei közül csak egy működik ezzel a modellel",
-          "undetectable": "Nem érhető el ezekkel: {{languages}}",
-          "noMatch": "A nyelvei közül egyik sem működik ezzel a modellel",
-          "serverTellsLanguage": "A szerver megmondja ennek a modellnek a nyelvét: magától összekeveri a nyelveket"
-        },
         "detectorMissingTitle": "Az Automatikus módhoz külön letöltés kell",
         "detectorMissing": "Ez a modell nem ismeri fel, milyen nyelven beszél. Az Automatikus módhoz egy kis nyelvfelismerő kell, amely ezt megállapítja",
         "stopDetectorDownload": "A nyelvfelismerő letöltésének leállítása"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Utasításbillentyű is",
       "add": "Indítóbillentyű hozzáadása",
       "addPressKeys": "Nyomja le az új indítóbillentyű kombinációját",
-      "delete": "Indítóbillentyű törlése: {{shortcut}}",
       "lastOne": "Legalább egy indítóbillentyűnek vagy nyomva tartott billentyűnek meg kell maradnia, hogy mindig lehessen felvételt indítani.",
       "notTaken": {
         "systemShortcuts": "Itt nincs lefoglalva: Ctrl, Alt vagy ⌘/Win nélkül a rendszer-billentyűparancsok, amelyeken át a DanyWhere itt figyel, elvennék ezt a billentyűt a gépeléstől. Adjon hozzá egyet közülük.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Nyomva tartott billentyűk",
       "description": "Nyomva tartva rögzít. Felengedéskor a felvétel az itt beállított módon ér véget: mit fűz hozzá, és elküldi-e a korábbi diktálásokat kontextusként. Bejelölt „Utófeldolgozás” mellett az így végződő diktálás utófeldolgozáson megy át, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
-      "summary": "Nyomva tartva rögzít, felengedéskor a felvétel véget ér.",
-      "shortcutHint": "Amíg nyomva tartja ezt a billentyűkombinációt, rögzít; felengedéskor a felvétel az itt beállított módon ér véget.",
       "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
       "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomás nem szúr be semmit, és semmi sem hagyja el belőle ezt a számítógépet.",
-      "holdOnlyTapThrough": "Csak nyomva tartott billentyű: a mikrofon már a lenyomáskor bekapcsol. Ha csak röviden megnyomod a billentyűt, az előtérben lévő alkalmazás kapja meg, a felvett hang pedig azonnal törlődik, és soha nem kerül mentésre vagy elküldésre. Ha a nyomva tartási ideig tartod, elindul a diktálás.",
       "alsoInstruction": "Utasításbillentyű is: felvétel közben átvált az utasításra.",
       "add": "Nyomva tartott billentyű hozzáadása",
       "addPressKeys": "Nyomja le az új nyomva tartott billentyű kombinációját",
@@ -772,13 +757,7 @@
       "title": "Utasításbillentyűk",
       "description": "Felvétel közben egy utasításbillentyű a szövegről utasításra vált: amit ezután mond, nem kerül be a szövegbe, hanem megmondja az utófeldolgozásnak, mit tegyen a szöveggel, például: „fordítsd le lengyelre”. Ha röviden megnyomja, egy záróbillentyű küldi el a diktálást; ha nyomva tartja, a felengedése küldi el, az itt beállított módon. Az ilyen diktálás mindig utófeldolgozáson megy át.",
       "summary": "Felvétel közben a szövegről kimondott utasításra vált az utófeldolgozáshoz.",
-      "shortcutHint": "Felvétel közben ez a billentyűkombináció a szövegről az utasításra vált. Csak felvétel közben van lefoglalva.",
       "onlyWhileRecording": "Csak felvétel közben van lefoglalva.",
-      "sameAsStartOrHold": "Ugyanaz a billentyűkombináció, mint egy indító- vagy nyomva tartott billentyűé: felvétel nélkül elindít egyet, felvétel közben az utasításra vált.",
-      "linuxNotTaken": "Linuxon nincs lefoglalva: egyik indító- vagy nyomva tartott billentyűnek sincs ez a billentyűkombinációja.",
-      "notTakenNever": "Az utófeldolgozás beállítása: „{{mode}}”, ezért az utasításbillentyűk nincsenek lefoglalva. Az Utófeldolgozás oldalon a „Mikor” résznél válasszon másik értéket.",
-      "notSetUp": "Az utófeldolgozás még nincs beállítva: utasításbillentyű után a szöveg az utasítás nélkül, úgy kerül be, ahogy elhangzott, és egy értesítés felajánlja az utófeldolgozás beállítását.",
-      "linuxNote": "Linuxon a DanyWhere nem tud egy billentyűkombinációt csak a felvétel idejére lefoglalni, ezért ott az utasításbillentyűhöz egy indító- vagy nyomva tartott billentyű kombinációja kell: ha felvétel közben megnyomja, az utasításra vált.",
       "add": "Utasításbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új utasításbillentyű billentyűkombinációját",
       "refName": "Utasításbillentyű {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Záróbillentyűk",
       "description": "Hogyan ér véget egy felvétel, és mi következik utána. Minden záróbillentyűnek saját billentyűkombinációja van, amely csak felvétel közben van lefoglalva, és meghatározza, mi kerül a szöveg végére, és hogy a korábbi diktálások kontextusként vele mennek-e. Egy záróbillentyűnek lehet egy indító- vagy nyomva tartott billentyűvel azonos kombinációja is: ha ezt felvétel közben röviden megnyomja, a felvétel így ér véget. Bejelölt „Utófeldolgozás” mellett az így végződő diktálás utófeldolgozáson megy át, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
-      "summary": "Hogyan ér véget egy felvétel, és mi következik utána.",
       "name": "Név",
-      "shortcutHint": "Ha felvétel közben megnyomja ezt a billentyűkombinációt, a felvétel így ér véget. Csak felvétel közben van lefoglalva.",
       "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra röviden megnyomja, a felvétel így ér véget.",
       "sameAsHold": "Ugyanaz a billentyűkombináció, mint egy nyomva tartott billentyűé: ha felvétel közben röviden megnyomja, a felvétel így ér véget.",
       "insertsThroughService": "A macOS-szolgáltatáson keresztül szúr be: az app maga szúrja be a szöveget, lecseréli a kijelölést, és utána nem küld billentyűleütést.",
       "insertsThroughInputSource": "A DanyWhere beviteli forráson keresztül szúr be.",
       "waitsForInsertLast": "A szöveg a(z) „{{pasteLast}}” parancsra vár.",
-      "append": "Hozzáfűzés",
       "appendDescription": "Az így véget érő diktálás végére kerül: előbb a szöveg, aztán a kiválasztott billentyűleütés. A szövegben a \\s szóköz, a \\n új sor, a \\t tabulátor, a \\\\ pedig fordított perjel; minden más úgy kerül a végére, ahogy írva van. A billentyűleütés csak a szöveg beillesztésekor megy el.",
       "postProcess": "Utófeldolgozás",
-      "postProcessHint": "Az így végződő diktálás utófeldolgozáson megy át, mint egy utasításbillentyű után. Ez addig érvényes, amíg az utófeldolgozás „Kérésre” értékre van állítva.",
       "postProcessNever": "Az utófeldolgozás itt „Soha” értékre van állítva, ezért semmi sem kerül szolgáltatóhoz.",
       "postProcessAlways": "Az utófeldolgozás itt „Mindig” értékre van állítva, ezért minden diktálás utófeldolgozáson megy át.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Beillesztés",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Csak a profil promptjai",
-        "missing": "Hiányzó prompt",
-        "hint": "A profil promptjai mellé kerül, egy kimondott utasítás helyére; ahol ellentmondanak egymásnak, ez győz. Ha választasz egyet, bejelölődik az „Utófeldolgozás”."
-      },
       "sendContext": "Kontextus küldése",
-      "contextShort": "Kontextus",
-      "sendCollectedContext": "Darabok küldése",
-      "sendCollectedContextHint": "A kontextus darabjai is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át. A szöveg darabjai a következő diktálással kerülnek be, bejelölve vagy sem.",
-      "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
-      "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
-      "add": "Záróbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új záróbillentyű billentyűkombinációját",
-      "delete": "Törlés: {{name}}",
       "lastOne": "Egy záróbillentyűnek maradnia kell, hogy a felvételt mindig be lehessen fejezni.",
       "held": "{{shortcut}} nyomva tartva",
       "refName": "Záróbillentyű {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Shift-Enter küldése"
       },
       "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
-      "notSetUp": "Az utófeldolgozás még nincs beállítva: a bejelölt „Utófeldolgozás” beállítású befejező billentyűparancs úgy illeszti be a szöveget, ahogy elhangzott, és egy értesítés felajánlja a beállítását. Az új telepítéssel érkező befejező billentyűparancsnál az értesítés csak az első alkalommal jelenik meg.",
-      "linuxNotTaken": "Linuxon nem működik: ez a kombináció felvétel közben nincs lefoglalva, és egyik indító- vagy nyomva tartott billentyűnek sincs meg.",
       "errors": {
         "save": "Nem sikerült menteni a záróbillentyűket: {{error}}",
         "needsShortcut": "Minden záróbillentyűhöz billentyűkombináció kell.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Nyelvek"
+      "title": "Nyelvek",
+      "detector": {
+        "title": "Nyelvfelismerő",
+        "description": "Az Autónak szüksége van rá, hogy felismerje, melyik nyelvén beszél, olyan modellnél, amely maga nem ismeri fel a nyelvet, és ahol az Auto az Ön nyelveire korlátozódik. Egy modell letöltése is magával hozza.",
+        "download": "Letöltés",
+        "downloadLabel": "A nyelvfelismerő letöltése"
+      }
     },
     "sound": {
       "title": "Hang",
@@ -2936,7 +2902,8 @@
           "unchanged": "Nem változott semmi.",
           "removedWith": "Mentve. Ami csak így volt elérhető, az vele ment; a Visszavonás visszahozza.",
           "undone": "Visszavonva.",
-          "startedOver": "A kiindulási ábra visszatért."
+          "startedOver": "A kiindulási ábra visszatért.",
+          "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít."
         },
         "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt."
       },
@@ -3094,6 +3061,8 @@
         "text": "Szöveg",
         "keyOf": "Billentyű: {{key}}",
         "changeStepKey": "Billentyű módosítása",
+        "prompt": "Prompt",
+        "promptMissing": "Hiányzó prompt",
         "allWays_zero": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
         "allWays_one": "Ez erre a befejezésre érvényes, bárhol is érik el.",
         "allWays_two": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
@@ -3139,6 +3108,18 @@
           "type_text": "Egy hozzáfűzött szöveg.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak."
         }
+      },
+      "templates": {
+        "heading": "Kezdés sablonból",
+        "intro": "Minden sablon egy teljes munkafolyamat a rendszer billentyűivel; az utófeldolgozás ekkor „{{onRequest}}”. A munkafolyamat alapértékei változatlanok maradnak.",
+        "names": {
+          "one_key_as_spoken": "Egy billentyű koppintásra vagy nyomva tartásra, ahogy elhangzott, úgy kerül be; egy utasítás utófeldolgoz",
+          "one_key_tap_post_processes": "Egy billentyű: koppintva utófeldolgoz, nyomva tartva úgy illeszti be, ahogy elhangzott (gyári)",
+          "separate_keys": "Egy billentyű koppintásra és egy másik nyomva tartásra, ahogy elhangzott, úgy kerül be; egy utasítás utófeldolgoz"
+        },
+        "ask": "Elkészüljön a munkafolyamat ebből: „{{name}}”? A billentyűi és az itt tett módosítások lecserélődnek; a „Visszavonás” visszahozza őket.",
+        "yes": "Sablon használata",
+        "failed": "A sablont nem sikerült használni."
       }
     }
   },

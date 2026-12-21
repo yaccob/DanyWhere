@@ -1004,7 +1004,8 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
 /**
  * Changes the keys the onboarding practises with ("Demo", "Try It") to
  * `shortcut`: the first start shortcut, the hold and the end shortcut on
- * its keys, in one change (`start_keys::practice_change`).
+ * its keys, in one change, and the workflow a person changed with them
+ * (`start_keys::practice_change`).
  */
 async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
     try {
@@ -1077,6 +1078,31 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 async startWorkflowOver(scope: Scope) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("start_workflow_over", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: makes the defaults' or a profile's workflow from a template
+ * (`danywhere_core::workflow::page::apply_template`), after the page asked;
+ * gives back what takes it back (`undo_workflow_template`).
+ */
+async applyWorkflowTemplate(scope: Scope, template: Template) : Promise<Result<JsonValue, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("apply_workflow_template", { scope, template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes a template back as `apply_workflow_template` handed it
+ * out (`danywhere_core::workflow::page::undo_template`).
+ */
+async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_workflow_template", { undo }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4183,7 +4209,14 @@ end: string | null;
  * The phase of the circle it leaves: `idle`, `secret`, `text` or
  * `instruction`.
  */
-phase: string }
+phase: string; 
+/**
+ * The entry of the lists whose name the dictation keeps for this end
+ * (History, a refusal naming the key): an end, hold or instruction
+ * shortcut, by the end it stands for; none for an exit that starts,
+ * cuts or ends otherwise.
+ */
+entry: ExitEntry | null }
 /**
  * What the settings page offers for a provider's model.
  */
@@ -4423,6 +4456,14 @@ word_replacements: WordReplacement[];
  * post-processed since. Left out when `None`.
  */
 context_outcome?: EntryContextOutcome | null }
+/**
+ * An entry of the four lists, by list and id.
+ */
+export type ExitEntry = { 
+/**
+ * `end_keys`, `hold_keys` or `instruction_keys`.
+ */
+list: string; id: string }
 /**
  * An exit whose pieces differ from the workflow's.
  */
@@ -7957,6 +7998,10 @@ export type StreamWorkKind = "transcribing" | "polishing"
  * Question 2: the subscription the user already has.
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
+/**
+ * One template, named after what it does.
+ */
+export type Template = "one_key_as_spoken" | "one_key_tap_post_processes" | "separate_keys"
 /**
  * What helps a term of the word list in a dictation as it would go now.
  */
