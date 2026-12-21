@@ -49,9 +49,11 @@ pub(super) struct Watch {
     needed_by_recording: AtomicBool,
     /// How many requests and warm-ups run now ([`RequestRuns`]).
     requests: Arc<AtomicUsize>,
-    /// How many of them are requests whose answer somebody waits for
-    /// ([`LocalServer::request_runs`], not [`LocalServer::warm_up_runs`]).
-    answers: Arc<AtomicUsize>,
+    /// The model files of the requests whose answer somebody waits for
+    /// ([`LocalServer::request_runs`], not [`LocalServer::warm_up_runs`]),
+    /// one entry per request; told to whoever waits for one to end
+    /// ([`LocalServer::answers_change`]).
+    answers: Arc<tokio::sync::watch::Sender<Vec<PathBuf>>>,
 }
 
 impl Watch {
@@ -63,7 +65,7 @@ impl Watch {
             recording: std::sync::Mutex::new(None),
             needed_by_recording: AtomicBool::new(false),
             requests: Arc::new(AtomicUsize::new(0)),
-            answers: Arc::new(AtomicUsize::new(0)),
+            answers: Arc::new(tokio::sync::watch::channel(Vec::new()).0),
         }
     }
 
@@ -77,14 +79,19 @@ impl Watch {
 /// dropped, and a request also an answer awaited.
 pub struct RequestRuns {
     uses: Arc<AtomicUsize>,
-    answers: Option<Arc<AtomicUsize>>,
+    /// For a request, where its answer is noted and for which model file.
+    answer: Option<(Arc<tokio::sync::watch::Sender<Vec<PathBuf>>>, PathBuf)>,
 }
 
 impl Drop for RequestRuns {
     fn drop(&mut self) {
         self.uses.fetch_sub(1, Ordering::SeqCst);
-        if let Some(answers) = &self.answers {
-            answers.fetch_sub(1, Ordering::SeqCst);
+        if let Some((answers, model)) = &self.answer {
+            answers.send_modify(|answers| {
+                if let Some(at) = answers.iter().position(|awaited| awaited == model) {
+                    answers.swap_remove(at);
+                }
+            });
         }
     }
 }
@@ -189,12 +196,16 @@ impl LocalServer {
         self.idle.needed_by_recording.store(needs, Ordering::SeqCst);
     }
 
-    /// A request that runs now: the model counts as used until the
-    /// returned value is dropped.
-    pub fn request_runs(&self) -> RequestRuns {
-        self.idle.answers.fetch_add(1, Ordering::SeqCst);
+    /// A request to the model file `model` that runs now: the model counts
+    /// as used, and its answer as awaited there, until the returned value
+    /// is dropped. While it is, no request for another model ends the
+    /// helper that runs `model` ([`Self::ensure_seen`]).
+    pub fn request_runs(&self, model: &Path) -> RequestRuns {
+        self.idle
+            .answers
+            .send_modify(|answers| answers.push(model.to_path_buf()));
         let mut runs = self.warm_up_runs();
-        runs.answers = Some(self.idle.answers.clone());
+        runs.answer = Some((self.idle.answers.clone(), model.to_path_buf()));
         runs
     }
 
@@ -206,13 +217,24 @@ impl LocalServer {
         self.idle.requests.fetch_add(1, Ordering::SeqCst);
         RequestRuns {
             uses: self.idle.requests.clone(),
-            answers: None,
+            answer: None,
         }
     }
 
-    /// Whether a request runs now whose answer somebody waits for.
-    pub(super) fn answer_awaited(&self) -> bool {
-        self.idle.answers.load(Ordering::SeqCst) > 0
+    /// Whether a request to `model` runs now whose answer somebody waits
+    /// for.
+    pub(super) fn answer_awaited_on(&self, model: &Path) -> bool {
+        self.idle
+            .answers
+            .borrow()
+            .iter()
+            .any(|awaited| awaited == model)
+    }
+
+    /// Tells of each request whose answer was awaited and that ended (and
+    /// each that began) from now on.
+    pub(super) fn answers_change(&self) -> tokio::sync::watch::Receiver<Vec<PathBuf>> {
+        self.idle.answers.subscribe()
     }
 
     /// This server with the idle time `unload_after`, looked at every

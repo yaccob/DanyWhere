@@ -583,14 +583,19 @@ pub fn server() -> Option<&'static server::LocalServer> {
     SERVER.get()
 }
 
-/// A request to `provider` that runs from now until the value is dropped:
-/// for the local model a use, which no idle time ends (`server/idle.rs`),
-/// and whose answer somebody waits for; `None` for any other provider.
-pub fn request_runs(provider: &PostProcessProvider) -> Option<server::RequestRuns> {
-    (provider.id == PROVIDER_ID)
-        .then(|| SERVER.get())
-        .flatten()
-        .map(server::LocalServer::request_runs)
+/// A request to `provider` with the model `model_id` that runs from now
+/// until the value is dropped: for the local model a use, which no idle
+/// time ends (`server/idle.rs`), and whose answer somebody waits for there,
+/// so that no request for another local model ends its helper meanwhile;
+/// `None` for any other provider.
+pub fn request_runs(provider: &PostProcessProvider, model_id: &str) -> Option<server::RequestRuns> {
+    if provider.id != PROVIDER_ID {
+        return None;
+    }
+    let server = SERVER.get()?;
+    let paths = PATHS.get()?;
+    let model = catalog::chosen(catalog::models(), Some(model_id));
+    Some(server.request_runs(&model_path(&paths.models_dir, model)))
 }
 
 /// A warm-up of `provider` that runs from now until the value is dropped:
@@ -1531,7 +1536,8 @@ mod tests {
         for (behaviour, error) in [
             (
                 Behaviour::Hangs,
-                "The local model's server did not answer within 1 s",
+                // The request waits its second; the helper may load on.
+                "The local model is still loading after 1 s; it goes on loading for the next request",
             ),
             (
                 Behaviour::Exits,
