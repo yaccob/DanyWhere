@@ -103,7 +103,10 @@
 //! comes between the keyboard's reading and the taking off gets its release
 //! from the ledger once the keyboard lets go ([`OwnKeys::stepped_aside`]),
 //! also where the taking off came after the caller stopped waiting for it,
-//! or broke off after some of the shortcuts. And while the way that hears them sends them
+//! or broke off after some of the shortcuts. Our modifiers count as ours
+//! until handy-keys' thread handed on what it heard until [`RETURN_WITHIN`]
+//! after they went out ([`OwnKeys::all_heard_until`]), so a thread that
+//! hung reports them as ours however late. And while the way that hears them sends them
 //! ([`OwnKeys::key_modifiers_going`], [`OwnKeys::modifiers_going`]: never
 //! wtype, xdotool or Enigo, which handy-keys doesn't hear, even where
 //! dotool is further down the list), until [`RETURN_WITHIN`] after it, a
@@ -255,6 +258,11 @@ struct Ledger {
     watching: bool,
     /// Tests hand on the releases held back themselves.
     by_hand: bool,
+    /// Up to when the shortcuts' backend has handed every edge it heard
+    /// to the shortcut handler, where it reports them from a queue that a
+    /// busy thread works through (handy-keys,
+    /// [`OwnKeys::all_heard_until`]); `None` where nothing says so.
+    heard_until: Option<Instant>,
 }
 
 /// Where the notice of a key that wasn't sent shows now.
@@ -292,8 +300,13 @@ impl Ledger {
         let gone = |since: Instant| at.saturating_duration_since(since) > RETURN_WITHIN;
         self.waiting
             .retain(|waiting| !waiting.went_out.is_some_and(gone));
+        // Our modifiers go only once the backend handed on what it heard
+        // until RETURN_WITHIN after them: a thread that reports late
+        // reports them as they were sent, whatever the clock says then.
+        let heard = self.heard_until.map_or(at, |until| until.min(at));
+        let heard_back = |since: Instant| heard.saturating_duration_since(since) > RETURN_WITHIN;
         self.modifiers_out
-            .retain(|out| !out.went_out.is_some_and(gone));
+            .retain(|out| !out.went_out.is_some_and(heard_back));
         // A press dropped for our modifiers is ours until they are all out,
         // however long a tool takes: its release is ours too.
         if self.modifiers_out.is_empty() {
@@ -305,8 +318,11 @@ impl Ledger {
 
 impl Ledger {
     /// What [`OwnKeys::heard_with`] decides, under the ledger's lock: what
-    /// `edge` is, and whether a thread has to look after a release held
-    /// back now. Releases due before it go into `due`.
+    /// `edge` is, whether a thread has to look after a release held back
+    /// now, and whether the edge is a press of the person's that handy-keys
+    /// matched again ([`Ledger::press_after_held_back`]), which goes
+    /// nowhere but whose release is the person's. Releases due before it
+    /// go into `due`.
     fn hear(
         &mut self,
         bound: Hotkey,
@@ -315,7 +331,7 @@ impl Ledger {
         release: Option<Release>,
         held: Option<&HeldKeys>,
         due: &mut Vec<Release>,
-    ) -> (Heard, bool) {
+    ) -> (Heard, bool, bool) {
         self.forget_before(at);
         let ours = self
             .modifiers_out
@@ -344,26 +360,26 @@ impl Ledger {
                     if edge == Edge::Down {
                         self.down.push((bound, at));
                     }
-                    return (Heard::Own, false);
+                    return (Heard::Own, false, false);
                 }
                 Edge::Up if !bound.modifiers.is_empty() => {
                     if let Some(index) = self.down.iter().position(|(down, _)| *down == bound) {
                         self.down.remove(index);
-                        return (Heard::Own, false);
+                        return (Heard::Own, false, false);
                     }
                     // Let go of already: it goes on at once, at its own
                     // time.
                     if held.is_some_and(|held| !held.hold(&bound)) {
-                        return (Heard::Persons, false);
+                        return (Heard::Persons, false, false);
                     }
                     let watch = self.hold_back(bound, release);
-                    return (Heard::Own, watch);
+                    return (Heard::Own, watch, false);
                 }
                 _ => {}
             }
         }
         if edge == Edge::Down && self.press_after_held_back(&bound, held, due) {
-            return (Heard::Own, false);
+            return (Heard::Own, false, true);
         }
         let heard = match edge {
             Edge::Down => {
@@ -372,7 +388,7 @@ impl Ledger {
                     .iter()
                     .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
                 else {
-                    return (Heard::Persons, false);
+                    return (Heard::Persons, false, false);
                 };
                 let waiting = self.waiting.remove(index);
                 self.down.push((bound, at));
@@ -388,7 +404,7 @@ impl Ledger {
                 None => Heard::Persons,
             },
         };
-        (heard, false)
+        (heard, false, false)
     }
 }
 
@@ -530,9 +546,10 @@ impl OwnKeys {
     /// as DanyWhere's. A press of the same
     /// shortcut meanwhile hands it on first, unless the keyboard still
     /// holds the combination: then handy-keys matched the person's hold
-    /// again, and the press goes nowhere. A press of the person's keeps
-    /// `release` until its own release comes, for the moment its shortcut
-    /// steps aside before that ([`OwnKeys::stepped_aside`]).
+    /// again, and the press goes nowhere. A press of the person's, and one
+    /// matched again so, keeps `release` until its own release comes, for
+    /// the moment its shortcut steps aside before that
+    /// ([`OwnKeys::stepped_aside`]).
     pub fn heard_then(
         &self,
         combination: &str,
@@ -580,8 +597,13 @@ impl OwnKeys {
             if edge == Edge::Up {
                 ledger.persons_down.retain(|(_, down, _)| *down != bound);
             }
-            let (heard, watch) = ledger.hear(bound, edge, at, release, held.as_ref(), &mut due);
-            if let (Edge::Down, Heard::Persons, Some(kept)) = (edge, heard, kept) {
+            let (heard, watch, matched_again) =
+                ledger.hear(bound, edge, at, release, held.as_ref(), &mut due);
+            // A press matched again keeps its release too: the shortcut
+            // may step aside once more before the person lets go.
+            if let (Edge::Down, true, Some(kept)) =
+                (edge, heard == Heard::Persons || matched_again, kept)
+            {
                 ledger.persons_down.retain(|(_, down, _)| *down != bound);
                 ledger
                     .persons_down
@@ -599,6 +621,29 @@ impl OwnKeys {
             release();
         }
         heard
+    }
+
+    /// The shortcuts' backend handed every edge it heard before `at` to the
+    /// shortcut handler: handy-keys' thread found its queue of reports
+    /// empty then. It reports from that queue in order, but only when it
+    /// comes to it, and while it runs a shortcut's action that waits, what
+    /// comes meanwhile waits behind it; the handler hears it later than it
+    /// happened. Our modifiers out by a way it hears
+    /// ([`OwnKeys::modifiers_going`], [`OwnKeys::key_modifiers_going`])
+    /// count as ours until it handed on what it heard until
+    /// [`RETURN_WITHIN`] after they went out, not until the clock is past
+    /// that: a press or a release of a shortcut that they set off and that
+    /// handy-keys reports after it hung is still recognized as ours.
+    pub fn all_heard_until(&self, at: Instant) {
+        let mut ledger = self.ledger();
+        ledger.heard_until = Some(ledger.heard_until.map_or(at, |until| until.max(at)));
+    }
+
+    /// The thread that told [`OwnKeys::all_heard_until`] ended (handy-keys
+    /// gave way to another backend): our modifiers count as ours by the
+    /// clock again.
+    pub fn heard_without_queue(&self) {
+        self.ledger().heard_until = None;
     }
 
     /// A key wasn't sent, or a shortcut took it: where its notice shows

@@ -1117,3 +1117,100 @@ fn a_taking_off_on_its_way_tells_the_ledger_once_it_is_done() {
     }
     assert_eq!(reached.try_recv(), Err(mpsc::TryRecvError::Empty), "once");
 }
+
+/// handy-keys' thread hung past our paste and reports our Ctrl only a
+/// second after it went out: as long as that thread hasn't handed on what
+/// it heard until [`RETURN_WITHIN`] after it, it is ours, whatever the
+/// clock says, and sets nothing off; once it has, the person's press is
+/// theirs.
+#[test]
+fn our_ctrl_a_hung_thread_reports_late_stays_ours() {
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.own.all_heard_until(t0);
+    let outgoing = desk.own.modifiers_going(CTRL);
+    outgoing.went_out(t0 + ms(10));
+    desk.ours(CTRL, true, t0 + ms(1000));
+    desk.ours(CTRL, false, t0 + ms(1000));
+    assert_eq!(desk.reached(), [], "nobody pressed anything");
+    desk.own.all_heard_until(t0 + ms(1001));
+    desk.person(CTRL, true, t0 + ms(1100));
+    assert_eq!(desk.reached(), [("ctrl", DOWN)], "the person's press");
+}
+
+/// The same while the person holds the hold shortcut on Ctrl alone: the
+/// release our late Ctrl makes handy-keys report waits for the person's.
+#[test]
+fn a_hold_through_our_ctrl_a_hung_thread_reports_late_ends_at_the_persons_release() {
+    let t0 = Instant::now();
+    let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+    desk.own.all_heard_until(t0);
+    desk.person(CTRL, true, t0);
+    let outgoing = desk.own.modifiers_going(CTRL);
+    outgoing.went_out(t0 + ms(10));
+    desk.ours(CTRL, true, t0 + ms(1000));
+    desk.ours(CTRL, false, t0 + ms(1000));
+    desk.own.all_heard_until(t0 + ms(1001));
+    desk.look(t0 + ms(1010));
+    assert_eq!(desk.reached(), [("ctrl", DOWN)], "the person still holds");
+    desk.person(CTRL, false, t0 + ms(1200));
+    desk.look(t0 + ms(1220));
+    assert_eq!(desk.reached(), [("ctrl", UP)], "the hold ends");
+}
+
+/// Where no thread says how far it heard (Tauri's shortcuts, or once
+/// handy-keys' thread ended), our modifiers count as ours by the clock, as
+/// before: a press reported a second after them is the person's.
+#[test]
+fn without_a_thread_that_says_how_far_it_heard_our_modifiers_go_by_the_clock() {
+    for ended in [false, true] {
+        let t0 = Instant::now();
+        let mut desk = Desk::new(&["ctrl"], PersonsKeyboard::readable());
+        if ended {
+            desk.own.all_heard_until(t0);
+            desk.own.heard_without_queue();
+        }
+        let outgoing = desk.own.modifiers_going(CTRL);
+        outgoing.went_out(t0 + ms(10));
+        desk.ours(CTRL, true, t0 + ms(1000));
+        desk.ours(CTRL, false, t0 + ms(1000));
+        assert_eq!(
+            desk.reached(),
+            [("ctrl", DOWN), ("ctrl", UP)],
+            "ended: {ended}"
+        );
+    }
+}
+
+/// The person holds a shortcut whose release the ledger holds back since it
+/// stepped aside; handy-keys registers it again and matches the person's
+/// hold once more, and the shortcut steps aside again before the person
+/// lets go: the release reaches the coordinator once they do.
+#[test]
+fn a_hold_matched_again_keeps_its_release_through_another_stepping_aside() {
+    let keyboard = PersonsKeyboard::readable();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(keyboard.clone()));
+    let (reach, reached) = mpsc::channel();
+    let release = |reach: &mpsc::Sender<&'static str>| -> Release {
+        let reach = reach.clone();
+        Box::new(move || reach.send("released").unwrap())
+    };
+    keyboard.set(CTRL, true);
+    let down = own.heard_then("ctrl", Edge::Down, Instant::now(), release(&reach));
+    assert_eq!(down, Heard::Persons);
+    own.stepped_aside(|combination| combination == "ctrl");
+    let again = own.heard_then("ctrl", Edge::Down, Instant::now(), release(&reach));
+    assert_eq!(again, Heard::Own, "matched again: goes nowhere");
+    own.stepped_aside(|combination| combination == "ctrl");
+    for due in own.releases_due(Instant::now()) {
+        due();
+    }
+    assert_eq!(reached.try_recv(), Err(mpsc::TryRecvError::Empty), "held");
+    keyboard.set(CTRL, false);
+    for due in own.releases_due(Instant::now()) {
+        due();
+    }
+    assert_eq!(reached.try_recv(), Ok("released"));
+    assert_eq!(reached.try_recv(), Err(mpsc::TryRecvError::Empty), "once");
+}
