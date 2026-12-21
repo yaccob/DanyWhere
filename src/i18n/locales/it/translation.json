@@ -2308,6 +2308,7 @@
         "nothing": "Con queste scelte non c'è nulla da eliminare.",
         "failed": "Non ha funzionato. Riprova.",
         "honest": "Tutto viene eliminato da DanyWhere. I backup di questo computer potrebbero ancora contenerlo.",
+        "setAside": "Vengono eliminati anche: file della cronologia più vecchi che non si potevano leggere ({{files}}).",
         "done": "Eliminati: {{entries}}.",
         "doneRecordings": "Registrazioni eliminate di {{entries}}.",
         "undo": "Annulla",

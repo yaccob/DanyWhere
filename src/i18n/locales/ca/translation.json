@@ -2308,6 +2308,7 @@
         "nothing": "No hi ha res a suprimir amb aquestes opcions.",
         "failed": "No ha funcionat. Torna-ho a provar.",
         "honest": "Tot se suprimeix de DanyWhere. Les còpies de seguretat d'aquest ordinador encara ho poden contenir.",
+        "setAside": "També se suprimeixen: fitxers d'historial més antics que no s'han pogut llegir ({{files}}).",
         "done": "Suprimides: {{entries}}.",
         "doneRecordings": "Enregistraments suprimits de {{entries}}.",
         "undo": "Desfés",

@@ -62,6 +62,10 @@ pub struct ClearCount {
     pub saved: u32,
     /// The newest of them, for [`ClearRequest::counted_up_to`].
     pub newest: Option<i64>,
+    /// How many databases an earlier start set aside as unreadable
+    /// (`history.unreadable-…`) a clearing of everything with ★ deletes too,
+    /// which the question names; the count is the same for every request.
+    pub set_aside: u32,
 }
 
 /// A clearing under way: hidden, and deleted once it is finished.

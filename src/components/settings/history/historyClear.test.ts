@@ -70,10 +70,13 @@ assert.deepEqual(requestFor(choices(), NOW, 77), {
 
 // How many go: the entries with ★ stay unless asked for, never below zero.
 {
-  const count = { entries: 10, saved: 3, newest: 10 };
+  const count = { entries: 10, saved: 3, newest: 10, set_aside: 0 };
   assert.equal(goingOf(count, false), 7);
   assert.equal(goingOf(count, true), 10);
-  assert.equal(goingOf({ entries: 2, saved: 5, newest: 2 }, false), 0);
+  assert.equal(
+    goingOf({ entries: 2, saved: 5, newest: 2, set_aside: 0 }, false),
+    0,
+  );
 }
 
 // The limits run from the longest to the shortest.
