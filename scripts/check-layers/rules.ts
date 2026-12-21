@@ -406,7 +406,6 @@ export const MAX_FILE_LINES = 2000;
  *  time it is worked on (AGENTS.md rule 7); until then it may not grow past
  *  its ceiling. */
 export const FILE_SIZE_CEILINGS: Record<string, number> = {
-  "src-tauri/src/actions/tests.rs": 2800,
   "src-tauri/crates/danywhere-platform/src/insert_service.rs": 2300,
 };
 
