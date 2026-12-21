@@ -51,7 +51,7 @@ use crate::platform_host::Host;
 /// clipboard where the application gives nothing and another program put
 /// the text there since the last piece
 /// ([`RequestedSelection::watching_clipboard`]); Linux takes the primary
-/// selection ([`crate::primary_selection::on_request`]).
+/// selection ([`crate::primary_selection::PrimarySelection::on_request`]).
 pub struct RequestedSelection {
     state: std::sync::Arc<on_request::RequestState>,
     /// What DanyWhere's own window said it has selected last.
@@ -67,6 +67,10 @@ pub struct RequestedSelection {
     /// The reading threads, and how many hang (Windows).
     #[cfg_attr(not(windows), allow(dead_code))]
     readers: within::Readers,
+    /// What DanyWhere wrote on the primary selection, the paste's note
+    /// once the host shares it (Linux).
+    #[cfg(target_os = "linux")]
+    primary: std::sync::Arc<crate::primary_selection::PrimarySelection>,
 }
 
 /// The program that holds the clipboard now: the process of its owner
@@ -136,12 +140,17 @@ impl RequestedSelection {
             asked: Default::default(),
             clipboard: None,
             readers: Default::default(),
+            #[cfg(target_os = "linux")]
+            primary: Default::default(),
         }
     }
 
     /// Takes the clipboard as the way out where the system's reader does
     /// (Windows), watched through `host` from now on; elsewhere nothing
-    /// changes, and DanyWhere's writes to the clipboard aren't counted.
+    /// changes, and DanyWhere's writes to the clipboard aren't counted. On
+    /// Linux it reads the primary selection with the note of what the
+    /// paste wrote there that `host` keeps
+    /// (`PlatformHost::primary_selection`).
     pub fn watching_clipboard(self, host: Host) -> Self {
         #[cfg(windows)]
         {
@@ -151,7 +160,14 @@ impl RequestedSelection {
                 ..self
             }
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        {
+            match host.primary_selection() {
+                Some(primary) => Self { primary, ..self },
+                None => self,
+            }
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
         {
             let _ = host;
             self
@@ -226,7 +242,7 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
             use danywhere_core::selection_request::{reads_on_request, NoSelectionReading};
             let _ = (accessibility_granted, &self.state);
             if reads_on_request(danywhere_core::append_text::KeyPlatform::Linux) {
-                crate::primary_selection::on_request(excluded, &self.own_window)
+                self.primary.on_request(excluded, &self.own_window)
             } else {
                 NoSelectionReading.read_now(&[], false, waiting)
             }

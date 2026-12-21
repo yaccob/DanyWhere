@@ -5,8 +5,9 @@
 //! Shift+Insert paste it everywhere.
 //!
 //! DanyWhere: one reader for every use ([`read_now`]): the paste's saving
-//! of the selection before it writes the transcript ([`read`]) and "Add
-//! Selected Text" ([`on_request`], the core's
+//! of the selection before it writes the transcript
+//! ([`PrimarySelection::save`]) and "Add Selected Text"
+//! ([`PrimarySelection::on_request`], the core's
 //! `selection_request::primary`). It reads on X11 with a link of its own
 //! and, on Wayland, through the data-control protocol (`clipboard_snapshot`),
 //! on a thread of its own that is given up after
@@ -18,18 +19,20 @@
 //!
 //! Writing goes through wl-clipboard where it is installed under Wayland
 //! (the same tool Handy uses for the clipboard there), else through arboard.
-//! What DanyWhere wrote last is noted ([`written`]): the dictation, which a
-//! request never takes for the person's selection, or the person's own
-//! selection put back after it ([`restore`]), which stays theirs, from the
-//! application it came from and with a password manager's mark if it had
-//! one, also over the dictations after it, whose saving finds DanyWhere
-//! holding it ([`save`]). A password goes back with its mark, so it stays
-//! one where the note is gone (a new start; on Wayland it is offered from
-//! DanyWhere's process then, and goes with it). The note of a dictation is
-//! set before it is written and taken off only once what follows it is
-//! there, so a press in between never finds the dictation unnoted; and
-//! the selection is not put back where PRIMARY is known to hold another
-//! text than the dictation, so a text selected in that moment stays.
+//! What DanyWhere wrote last is noted in the [`PrimarySelection`] the app
+//! keeps ([`PrimarySelection::written`]): the dictation, which a request
+//! never takes for the person's selection, or the person's own selection
+//! put back after it ([`PrimarySelection::restore`]), which stays theirs,
+//! from the application it came from and with a password manager's mark if
+//! it had one, also over the dictations after it, whose saving finds
+//! DanyWhere holding it ([`PrimarySelection::save`]). A password goes back
+//! with its mark, so it stays one where the note is gone (a new start; on
+//! Wayland it is offered from DanyWhere's process then, and goes with it).
+//! The note of a dictation is set before it is written and taken off only
+//! once what follows it is there, so a press in between never finds the
+//! dictation unnoted; and the selection is not put back where PRIMARY is
+//! known to hold another text than the dictation, so a text selected in
+//! that moment stays.
 
 use log::{debug, warn};
 use std::hash::{Hash, Hasher};
@@ -54,36 +57,47 @@ use arboard::{ClearExtLinux, Clipboard, GetExtLinux, LinuxClipboardKind, SetExtL
 /// A frozen selection owner must not hang the paste: wl-paste waits for it.
 const READ_TIMEOUT: Duration = READ_LIMIT;
 
-/// arboard serves X11 selections from a background context that lives as
-/// long as a `Clipboard` does, so keep one for the life of the process.
-/// DanyWhere: with it, what DanyWhere wrote there last ([`Wrote`]), so
-/// that the one lock guards both.
-static HELD: Mutex<Held> = Mutex::new(Held {
-    arboard: None,
-    wrote: Wrote {
-        dictation: None,
-        put_back: None,
-    },
-});
+/// What DanyWhere keeps of the primary selection: what it wrote there last
+/// ([`Wrote`]) and the arboard `Clipboard` it writes through, under one
+/// lock. arboard serves X11 selections from a background context that
+/// lives as long as a `Clipboard` does, so the one opened here lives as
+/// long as this value: the app makes one at its start and keeps it in its
+/// state for the life of the process, the paste gets it through
+/// `PlatformHost::primary_selection` and a request through
+/// `RequestedSelection::watching_clipboard`, so both see the same note.
+#[derive(Default)]
+pub struct PrimarySelection {
+    held: Mutex<Held>,
+}
 
+#[derive(Default)]
 struct Held {
     arboard: Option<Clipboard>,
     wrote: Wrote,
 }
 
-fn held() -> std::sync::MutexGuard<'static, Held> {
-    HELD.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn with_arboard<T>(
-    f: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>,
-) -> Result<T, String> {
-    let mut guard = held();
-    if guard.arboard.is_none() {
-        guard.arboard =
-            Some(Clipboard::new().map_err(|e| format!("Failed to open clipboard: {e}"))?);
+impl PrimarySelection {
+    fn held(&self) -> std::sync::MutexGuard<'_, Held> {
+        self.held.lock().unwrap_or_else(|e| e.into_inner())
     }
-    f(guard.arboard.as_mut().expect("initialized above")).map_err(|e| e.to_string())
+
+    fn with_arboard<T>(
+        &self,
+        f: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>,
+    ) -> Result<T, String> {
+        let mut guard = self.held();
+        if guard.arboard.is_none() {
+            guard.arboard =
+                Some(Clipboard::new().map_err(|e| format!("Failed to open clipboard: {e}"))?);
+        }
+        f(guard.arboard.as_mut().expect("initialized above")).map_err(|e| e.to_string())
+    }
+
+    /// The note of what DanyWhere wrote, under the value's lock, which a
+    /// caller holds only for the note, never while it writes.
+    fn wrote(&self) -> WroteGuard<'_> {
+        WroteGuard(self.held())
+    }
 }
 
 fn use_wl_clipboard() -> bool {
@@ -121,7 +135,7 @@ fn read_within(marked: Marked) -> PrimaryFound {
 }
 
 /// The person's primary selection as the paste saves it before it writes
-/// the dictation, to put it back after ([`restore`]).
+/// the dictation, to put it back after ([`PrimarySelection::restore`]).
 #[derive(Clone, PartialEq, Eq)]
 pub struct SavedPrimary {
     text: String,
@@ -147,33 +161,35 @@ impl SavedPrimary {
     }
 }
 
-/// The current PRIMARY, or `None` when it is empty, not text, unreadable,
-/// or the dictation DanyWhere wrote there: a read that takes a text with a
-/// password manager's mark too, and notes it, and where the compositor
-/// offers it no other way, `wl-paste --primary` or arboard, as before.
-/// What DanyWhere put back after an earlier dictation keeps what was noted
-/// of it ([`settled`]).
-pub fn save() -> Option<SavedPrimary> {
-    let found = read_within(Marked::Read);
-    let (text, owner) = match found.read {
-        PrimaryRead::Text { text, owner } => (Some(text), owner),
-        PrimaryRead::NotOffered => (read_without_data_control(), Owner::default()),
-        _ => (None, Owner::default()),
-    };
-    let text = text.filter(|t| !t.is_empty())?;
-    settled(text, owner, found.marked, &wrote())
-}
-
-/// The text where the compositor offers the primary selection to no
-/// program without a window of its own (GNOME's Wayland): `wl-paste
-/// --primary` where it is used, else arboard.
-fn read_without_data_control() -> Option<String> {
-    if use_wl_clipboard() {
-        return read_via_wl_paste();
+impl PrimarySelection {
+    /// The current PRIMARY, or `None` when it is empty, not text,
+    /// unreadable, or the dictation DanyWhere wrote there: a read that
+    /// takes a text with a password manager's mark too, and notes it, and
+    /// where the compositor offers it no other way, `wl-paste --primary` or
+    /// arboard, as before. What DanyWhere put back after an earlier
+    /// dictation keeps what was noted of it ([`settled`]).
+    pub fn save(&self) -> Option<SavedPrimary> {
+        let found = read_within(Marked::Read);
+        let (text, owner) = match found.read {
+            PrimaryRead::Text { text, owner } => (Some(text), owner),
+            PrimaryRead::NotOffered => (self.read_without_data_control(), Owner::default()),
+            _ => (None, Owner::default()),
+        };
+        let text = text.filter(|t| !t.is_empty())?;
+        settled(text, owner, found.marked, &self.wrote())
     }
-    with_arboard(|c| c.get().clipboard(LinuxClipboardKind::Primary).text())
-        .map_err(|e| debug!("No primary selection to read: {e}"))
-        .ok()
+
+    /// The text where the compositor offers the primary selection to no
+    /// program without a window of its own (GNOME's Wayland): `wl-paste
+    /// --primary` where it is used, else arboard.
+    fn read_without_data_control(&self) -> Option<String> {
+        if use_wl_clipboard() {
+            return read_via_wl_paste();
+        }
+        self.with_arboard(|c| c.get().clipboard(LinuxClipboardKind::Primary).text())
+            .map_err(|e| debug!("No primary selection to read: {e}"))
+            .ok()
+    }
 }
 
 /// The selection to save, from what was read and what DanyWhere `wrote`:
@@ -215,25 +231,20 @@ struct Wrote {
     put_back: Option<(u64, Owner, bool)>,
 }
 
-/// The note of what DanyWhere wrote, under [`HELD`]'s lock, which a
-/// caller holds only for the note, never while it writes.
-struct WroteGuard(std::sync::MutexGuard<'static, Held>);
+/// The note of what DanyWhere wrote, under [`PrimarySelection`]'s lock.
+struct WroteGuard<'a>(std::sync::MutexGuard<'a, Held>);
 
-impl std::ops::Deref for WroteGuard {
+impl std::ops::Deref for WroteGuard<'_> {
     type Target = Wrote;
     fn deref(&self) -> &Wrote {
         &self.0.wrote
     }
 }
 
-impl std::ops::DerefMut for WroteGuard {
+impl std::ops::DerefMut for WroteGuard<'_> {
     fn deref_mut(&mut self) -> &mut Wrote {
         &mut self.0.wrote
     }
-}
-
-fn wrote() -> WroteGuard {
-    WroteGuard(held())
 }
 
 fn hash_of(text: &str) -> u64 {
@@ -242,31 +253,45 @@ fn hash_of(text: &str) -> u64 {
     hasher.finish()
 }
 
-/// What `text` is of what DanyWhere put on PRIMARY last.
-pub fn written(text: &str) -> Written {
-    let hash = hash_of(text);
-    let wrote = wrote();
-    if wrote.dictation == Some(hash) {
-        return Written::Dictation;
+impl PrimarySelection {
+    /// What `text` is of what DanyWhere put on PRIMARY last.
+    pub fn written(&self, text: &str) -> Written {
+        let hash = hash_of(text);
+        let wrote = self.wrote();
+        if wrote.dictation == Some(hash) {
+            return Written::Dictation;
+        }
+        match &wrote.put_back {
+            Some((put, _, true)) if *put == hash => Written::PutBackMarked,
+            Some((put, owner, false)) if *put == hash => Written::PutBack(owner.clone()),
+            _ => Written::Not,
+        }
     }
-    match &wrote.put_back {
-        Some((put, _, true)) if *put == hash => Written::PutBackMarked,
-        Some((put, owner, false)) if *put == hash => Written::PutBack(owner.clone()),
-        _ => Written::Not,
-    }
-}
 
-/// The answer to "Add to Context" and "Add to Text" on Linux: the primary
-/// selection, not from an application in `excluded`, nor what DanyWhere's
-/// own window has selected (`own_window`).
-pub fn on_request(excluded: &[String], own_window: &OwnWindowSelection) -> SelectionAnswer {
-    danywhere_core::selection_request::primary::answer(&PrimaryOnRequest { own_window }, excluded)
+    /// The answer to "Add to Context" and "Add to Text" on Linux: the
+    /// primary selection, not from an application in `excluded`, nor what
+    /// DanyWhere's own window has selected (`own_window`).
+    pub fn on_request(
+        &self,
+        excluded: &[String],
+        own_window: &OwnWindowSelection,
+    ) -> SelectionAnswer {
+        danywhere_core::selection_request::primary::answer(
+            &PrimaryOnRequest {
+                own_window,
+                primary: self,
+            },
+            excluded,
+        )
+    }
 }
 
 /// "Add to Context" and "Add to Text" on Linux: the core's port over [`read_now`].
 pub struct PrimaryOnRequest<'a> {
     /// What DanyWhere's own window said it has selected.
     pub own_window: &'a OwnWindowSelection,
+    /// What DanyWhere wrote on PRIMARY.
+    pub primary: &'a PrimarySelection,
 }
 
 impl PrimaryPort for PrimaryOnRequest<'_> {
@@ -276,13 +301,14 @@ impl PrimaryPort for PrimaryOnRequest<'_> {
     fn read(&self) -> PrimaryRead {
         let read = read_now();
         if let PrimaryRead::Text { text, owner } = &read {
-            forget_own_window_after(self.own_window, text, owner);
+            self.primary
+                .forget_own_window_after(self.own_window, text, owner);
         }
         read
     }
 
     fn written(&self, text: &str) -> Written {
-        written(text)
+        self.primary.written(text)
     }
 
     fn own_window_selected(&self, text: &str) -> bool {
@@ -300,11 +326,13 @@ impl PrimaryPort for PrimaryOnRequest<'_> {
     }
 }
 
-/// Forgets what DanyWhere's own window said it has selected where a read
-/// brought another `text` that isn't the dictation DanyWhere wrote.
-fn forget_own_window_after(own_window: &OwnWindowSelection, text: &str, owner: &Owner) {
-    if owner.process == OwnerProcess::Other || written(text) != Written::Dictation {
-        own_window.seen(text);
+impl PrimarySelection {
+    /// Forgets what DanyWhere's own window said it has selected where a
+    /// read brought another `text` that isn't the dictation DanyWhere wrote.
+    fn forget_own_window_after(&self, own_window: &OwnWindowSelection, text: &str, owner: &Owner) {
+        if owner.process == OwnerProcess::Other || self.written(text) != Written::Dictation {
+            own_window.seen(text);
+        }
     }
 }
 
@@ -356,94 +384,6 @@ fn read_via_wl_paste() -> Option<String> {
     }
 }
 
-/// Puts the dictation `text` on PRIMARY: with wl-copy where it is used,
-/// the text on its standard input (`crate::wl_copy`), else, or where
-/// wl-copy fails, through arboard. It is noted as DanyWhere's before it is
-/// written; a write that fails leaves the note as it was.
-pub fn write(text: &str) -> Result<(), String> {
-    write_with(text, write_text)
-}
-
-fn write_with(text: &str, write: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
-    let before = {
-        let mut wrote = wrote();
-        let before = wrote.dictation;
-        wrote.dictation = Some(hash_of(text));
-        before
-    };
-    let written = write(text);
-    let mut wrote = wrote();
-    match written {
-        Ok(()) => wrote.put_back = None,
-        Err(_) => wrote.dictation = before,
-    }
-    written
-}
-
-fn write_text(text: &str) -> Result<(), String> {
-    if use_wl_clipboard() {
-        let Err(tool) = crate::wl_copy::write(&["--primary"], text) else {
-            return Ok(());
-        };
-        return with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
-            .map_err(|plugin| {
-                format!(
-                    "{tool} (does the compositor support the primary selection?); arboard: {plugin}"
-                )
-            });
-    }
-    with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
-}
-
-/// Puts back what [`save`] saved, as the person's selection, or empties
-/// PRIMARY if there was nothing; a password with its mark. Not where
-/// PRIMARY is known to hold something else than the dictation: a
-/// selection made since stays; where that can't be told, it is put back
-/// as it always was. A password that can't go back with its mark empties
-/// PRIMARY only where it still holds the dictation then. The dictation
-/// stays noted until what follows it is there.
-pub fn restore(saved: Option<SavedPrimary>) {
-    restore_with(saved, holds_dictation, write_put_back, clear_selection);
-}
-
-fn restore_with(
-    saved: Option<SavedPrimary>,
-    holds: impl Fn() -> Holds,
-    write: impl FnOnce(&str, bool) -> Result<(), String>,
-    empty: impl FnOnce() -> Result<(), String>,
-) {
-    match holds() {
-        Holds::Dictation => {}
-        Holds::Unknown => {
-            debug!("Can't tell whether the primary selection still holds the dictation; putting it back as always");
-        }
-        Holds::Other => {
-            debug!("The primary selection changed since the dictation; leaving it as it is");
-            *wrote() = Wrote::default();
-            return;
-        }
-    }
-    let result = match saved {
-        Some(saved) if saved.marked => put_back(saved, |text| write(text, true)).or_else(|e| {
-            // Never put back without its mark: emptied instead, where
-            // PRIMARY still holds the dictation.
-            if holds() != Holds::Dictation {
-                warn!("Could not put back a password with its mark ({e}); the primary selection doesn't hold the dictation now, leaving it");
-                return Ok(());
-            }
-            warn!(
-                "Could not put back a password with its mark ({e}); emptying the primary selection"
-            );
-            clear(empty)
-        }),
-        Some(saved) => put_back(saved, |text| write(text, false)),
-        None => clear(empty),
-    };
-    if let Err(e) = result {
-        warn!("Failed to restore the primary selection: {e}");
-    }
-}
-
 /// What PRIMARY holds now, of what the paste needs to know before it puts
 /// the person's selection back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -454,13 +394,6 @@ enum Holds {
     Other,
     /// Can't be told.
     Unknown,
-}
-
-fn holds_dictation() -> Holds {
-    let Some(dictation) = wrote().dictation else {
-        return Holds::Unknown;
-    };
-    holds_of(read_within(Marked::Read).read, dictation)
 }
 
 /// What PRIMARY holds by what a read brought, against the hash of the
@@ -476,66 +409,174 @@ fn holds_of(read: PrimaryRead, dictation: u64) -> Holds {
     }
 }
 
-/// Writes a put-back: as the dictation is written, or, `marked`, with a
-/// password manager's mark beside it (X11 through arboard, which offers
-/// it as KDE's `x-kde-passwordManagerHint`, Wayland through data-control,
-/// `clipboard_snapshot::serve_marked_primary`).
-fn write_put_back(text: &str, marked: bool) -> Result<(), String> {
-    if !marked {
-        return write_text(text);
+impl PrimarySelection {
+    /// Puts the dictation `text` on PRIMARY: with wl-copy where it is used,
+    /// the text on its standard input (`crate::wl_copy`), else, or where
+    /// wl-copy fails, through arboard. It is noted as DanyWhere's before it is
+    /// written; a write that fails leaves the note as it was.
+    pub fn write(&self, text: &str) -> Result<(), String> {
+        self.write_with(text, |text| self.write_text(text))
     }
-    if is_wayland() {
-        return crate::clipboard_snapshot::serve_marked_primary(text);
-    }
-    with_arboard(|c| {
-        c.set()
-            .clipboard(LinuxClipboardKind::Primary)
-            .exclude_from_history()
-            .text(text)
-    })
-}
 
-fn put_back(
-    saved: SavedPrimary,
-    write: impl FnOnce(&str) -> Result<(), String>,
-) -> Result<(), String> {
-    let before = {
-        let mut wrote = wrote();
-        let before = wrote.put_back.take();
-        wrote.put_back = Some((hash_of(&saved.text), saved.owner, saved.marked));
-        before
-    };
-    let written = write(&saved.text);
-    let mut wrote = wrote();
-    match written {
-        Ok(()) => wrote.dictation = None,
-        Err(_) => wrote.put_back = before,
-    }
-    written
-}
-
-fn clear(empty: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
-    empty()?;
-    *wrote() = Wrote::default();
-    Ok(())
-}
-
-fn clear_selection() -> Result<(), String> {
-    if use_wl_clipboard() {
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--clear"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err("wl-copy --primary --clear failed".into())
+    fn write_with(
+        &self,
+        text: &str,
+        write: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let before = {
+            let mut wrote = self.wrote();
+            let before = wrote.dictation;
+            wrote.dictation = Some(hash_of(text));
+            before
         };
+        let written = write(text);
+        let mut wrote = self.wrote();
+        match written {
+            Ok(()) => wrote.put_back = None,
+            Err(_) => wrote.dictation = before,
+        }
+        written
     }
-    with_arboard(|c| c.clear_with().clipboard(LinuxClipboardKind::Primary))
+
+    fn write_text(&self, text: &str) -> Result<(), String> {
+        if use_wl_clipboard() {
+            let Err(tool) = crate::wl_copy::write(&["--primary"], text) else {
+                return Ok(());
+            };
+            return self.with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
+                .map_err(|plugin| {
+                    format!(
+                        "{tool} (does the compositor support the primary selection?); arboard: {plugin}"
+                    )
+                });
+        }
+        self.with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
+    }
+
+    /// Puts back what [`Self::save`] saved, as the person's selection, or empties
+    /// PRIMARY if there was nothing; a password with its mark. Not where
+    /// PRIMARY is known to hold something else than the dictation: a
+    /// selection made since stays; where that can't be told, it is put back
+    /// as it always was. A password that can't go back with its mark empties
+    /// PRIMARY only where it still holds the dictation then. The dictation
+    /// stays noted until what follows it is there.
+    pub fn restore(&self, saved: Option<SavedPrimary>) {
+        self.restore_with(
+            saved,
+            || self.holds_dictation(),
+            |text, marked| self.write_put_back(text, marked),
+            || self.clear_selection(),
+        );
+    }
+
+    fn restore_with(
+        &self,
+        saved: Option<SavedPrimary>,
+        holds: impl Fn() -> Holds,
+        write: impl FnOnce(&str, bool) -> Result<(), String>,
+        empty: impl FnOnce() -> Result<(), String>,
+    ) {
+        match holds() {
+            Holds::Dictation => {}
+            Holds::Unknown => {
+                debug!("Can't tell whether the primary selection still holds the dictation; putting it back as always");
+            }
+            Holds::Other => {
+                debug!("The primary selection changed since the dictation; leaving it as it is");
+                *self.wrote() = Wrote::default();
+                return;
+            }
+        }
+        let result = match saved {
+            Some(saved) if saved.marked => self.put_back(saved, |text| write(text, true)).or_else(|e| {
+                // Never put back without its mark: emptied instead, where
+                // PRIMARY still holds the dictation.
+                if holds() != Holds::Dictation {
+                    warn!("Could not put back a password with its mark ({e}); the primary selection doesn't hold the dictation now, leaving it");
+                    return Ok(());
+                }
+                warn!(
+                    "Could not put back a password with its mark ({e}); emptying the primary selection"
+                );
+                self.clear(empty)
+            }),
+            Some(saved) => self.put_back(saved, |text| write(text, false)),
+            None => self.clear(empty),
+        };
+        if let Err(e) = result {
+            warn!("Failed to restore the primary selection: {e}");
+        }
+    }
+
+    fn holds_dictation(&self) -> Holds {
+        let Some(dictation) = self.wrote().dictation else {
+            return Holds::Unknown;
+        };
+        holds_of(read_within(Marked::Read).read, dictation)
+    }
+
+    /// Writes a put-back: as the dictation is written, or, `marked`, with a
+    /// password manager's mark beside it (X11 through arboard, which offers
+    /// it as KDE's `x-kde-passwordManagerHint`, Wayland through data-control,
+    /// `clipboard_snapshot::serve_marked_primary`).
+    fn write_put_back(&self, text: &str, marked: bool) -> Result<(), String> {
+        if !marked {
+            return self.write_text(text);
+        }
+        if is_wayland() {
+            return crate::clipboard_snapshot::serve_marked_primary(text);
+        }
+        self.with_arboard(|c| {
+            c.set()
+                .clipboard(LinuxClipboardKind::Primary)
+                .exclude_from_history()
+                .text(text)
+        })
+    }
+
+    fn put_back(
+        &self,
+        saved: SavedPrimary,
+        write: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let before = {
+            let mut wrote = self.wrote();
+            let before = wrote.put_back.take();
+            wrote.put_back = Some((hash_of(&saved.text), saved.owner, saved.marked));
+            before
+        };
+        let written = write(&saved.text);
+        let mut wrote = self.wrote();
+        match written {
+            Ok(()) => wrote.dictation = None,
+            Err(_) => wrote.put_back = before,
+        }
+        written
+    }
+
+    fn clear(&self, empty: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+        empty()?;
+        *self.wrote() = Wrote::default();
+        Ok(())
+    }
+
+    fn clear_selection(&self) -> Result<(), String> {
+        if use_wl_clipboard() {
+            let status = Command::new("wl-copy")
+                .args(["--primary", "--clear"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
+            return if status.success() {
+                Ok(())
+            } else {
+                Err("wl-copy --primary --clear failed".into())
+            };
+        }
+        self.with_arboard(|c| c.clear_with().clipboard(LinuxClipboardKind::Primary))
+    }
 }
 
 #[cfg(test)]
