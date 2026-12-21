@@ -13,11 +13,11 @@ Not every app wants your words the same way. In a terminal you want exactly what
 
 ## The Defaults hold everything, a profile only what differs
 
-Under **Defaults** in the sidebar you find the settings that shape a dictation, on the pages **General**, **Models**, **Post Process** and **Advanced**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
+Under **Defaults** in the sidebar you find the settings that shape a dictation, on the pages **General**, **Workflow**, **Models**, **Post Process** and **Advanced**. A new installation dictates with the Defaults alone; you need a profile only once something should be different.
 
 A profile lies on top of the Defaults. Its pages look exactly like theirs, but it holds only its own values, and everywhere else the default shows through. Change a default, and every profile without its own value there follows at once. Change a value inside a profile, and only that profile changes.
 
-A profile can differ in almost every setting on these pages. In short: on **General** the shortcuts, the languages you speak, the microphone and the sounds; on **Models** the [speech model](../speech-models-and-word-lists/); on **Post Process** when a dictation is post-processed, the provider with its model and key, which prompts run, the context from earlier dictations and the time limit; on **Advanced**, among others, the overlay, how the text gets into the app, and the word lists.
+A profile can differ in almost every setting on these pages. In short: on **General** the languages you speak; on **Workflow** the keys, when a dictation is post-processed and, in the **Defaults of the Workflow**, among others the microphone, the sounds, the overlay, the time limit and how the text gets into the app; on **Models** the [speech model](../speech-models-and-word-lists/); on **Post Process** the provider with its model and key, which prompts run and the context from earlier dictations; on **Advanced** the word lists.
 
 <Diagram
   name="defaults-and-profiles"
@@ -27,7 +27,7 @@ A profile can differ in almost every setting on these pages. In short: on **Gene
 
 ## A profile's own values
 
-Open a profile under **Profile Settings** in the sidebar, for example **Profile Settings › Terminal › Post Process**. Only the profile's own values are marked:
+Open a profile under **Profile Settings** in the sidebar, for example **Profile Settings › Terminal › Workflow**. Only the profile's own values are marked:
 
 - A setting that follows the Defaults looks as it does under **Defaults**. Point at it, and a whole chain appears on its left edge.
 - A setting with a value of its own has a petrol edge, with a broken chain on it while you point at it. Under its title, **Own value** in petrol says that the profile keeps this value, whatever happens to the default; its round arrow lets the setting follow the Defaults again. **Default: …** names the value of the Defaults, or **same as the default** says that the two happen to agree.
@@ -36,7 +36,7 @@ The info button next to **Page to Defaults** at the top of the page sums this up
 
 <Screenshot
   name="profile-own-values"
-  alt="The section When on the page Post Process of the profile Terminal, with a petrol edge on its left. Of the three buttons Never, On Request and Always, Never is chosen, and under them: Nothing goes to a provider, and instruction shortcuts aren't taken. Below that, Own value with a round arrow in petrol, and Default: On Request."
+  alt="The choice Post Processing on the page Workflow of the profile Terminal, with a petrol edge on its left. Of the three buttons Never, On Request and Always, Never is chosen, and under them: Nothing goes to a provider, and instruction shortcuts aren't taken. Below that, Own value with a round arrow in petrol, and Default: On Request."
   caption="Inside a profile, a value of its own is marked; everything else follows the Defaults."
 />
 
@@ -54,7 +54,7 @@ You can also work the other way round, one setting at a time. On the pages under
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="The section When on the page Post Process of the Defaults: of the three buttons Never, On Request and Always, On Request is chosen, and under them: A dictation goes to the provider when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked. Below, the profile Terminal with a broken chain and its own three buttons, Never chosen, and a round arrow to reset it."
+  alt="The choice Post Processing on the page Workflow of the Defaults: of the three buttons Never, On Request and Always, On Request is chosen, and under them: A dictation goes to the provider when you press an instruction shortcut in it, or end it with a shortcut whose steps post-process. Below, the profile Terminal with a broken chain and its own three buttons, Never chosen, and a round arrow to reset it."
   caption="Under the Defaults, each setting shows the profiles that differ."
 />
 
@@ -62,7 +62,9 @@ The pages under **Defaults** always show and change the Defaults, whichever prof
 
 ## Lists, entry by entry
 
-Some settings are lists: the start, hold, instruction and end shortcuts, Cancel, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
+Some settings are lists: Cancel, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later.
+
+The workflow is no list: a profile follows the Defaults' [workflow](../workflow/) as a whole, or has a whole one of its own. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd>: on its page **Workflow**, give the box **release ⌃ Space** the step **press a key** with <kbd>↩</kbd>. From then on the profile has a workflow of its own, and changes to the Defaults' workflow no longer reach it.
 
 Words and prompts work a little differently. The **Word List** of the Defaults applies in every profile; a profile can replace it as a whole, but usually it adds **Additional Words** in front of it, which only it uses. The prompts belong to all profiles, and which of them are **Active**, in what order, belongs to the profile.
 
@@ -143,9 +145,9 @@ If the profile may post-process, so **Post Processing** isn't **Never**, and its
 
 3. Check that **Choose Profile by Application** is on.
 
-4. Open **Profile Settings › Terminal › Post Process** and, under **When**, click **Never**. Nothing you dictate into the terminal then goes to a provider, and <kbd>⇥</kbd> stays Tab there, even during a recording. **Own value** now appears under the buttons.
+4. Open **Profile Settings › Terminal › Workflow** and, under **Post Processing**, click **Never**. Nothing you dictate into the terminal then goes to a provider, and <kbd>⇥</kbd> stays Tab there, even during a recording. **Own value** now appears under the buttons.
 
-5. If you have an end shortcut that presses Enter, such as **Send Enter** on a Mac that used DanyWhere before its simpler shortcuts, open **Profile Settings › Terminal › General**, scroll to **End Shortcuts**, click its row to open it and choose **No key press** next to **Append**. It then ends a dictation in the terminal without pressing Enter.
+5. If you have an end shortcut that presses Enter, such as **Send Enter** on a Mac that used DanyWhere before its simpler shortcuts, open **Profile Settings › Terminal › Workflow**, click the box of that end and, under **Steps, in their order**, remove the step **press a key**. It then ends a dictation in the terminal without pressing Enter.
 
 6. Try it: in the terminal, start a dictation, say a command and end it. The overlay names **Terminal**, and the command appears as you said it, waiting for you to run it.
 
@@ -153,4 +155,4 @@ If the profile may post-process, so **Post Processing** isn't **Never**, and its
 
 ## Next
 
-The end shortcuts are what profiles change most often. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows what each one is made of and how to add your own.
+The ends of a dictation are what profiles change most often. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows what an end does and how to add your own.

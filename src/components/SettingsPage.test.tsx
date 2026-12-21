@@ -34,12 +34,18 @@ const PHALTEN = holdKey("hold_1795307930036", "ctrl+alt+h", {
   name: "PHalten",
 });
 
+const KUNDEN = {
+  id: "list_1795307930037",
+  name: "Kunden",
+  words: ["Sharplight"],
+};
+
 const spec: SettingsSpec = {
   profiles: [
     {
       id: WORK,
       name: "Work",
-      own: ["selected_channel"],
+      own: ["selected_channel", "word_lists"],
       ownEntries: {
         hold_keys: { own: [PHALTEN.id] },
         end_keys: { own: [PENDE.id] },
@@ -48,6 +54,7 @@ const spec: SettingsSpec = {
         hold_keys: [...(defaultValues().hold_keys as unknown[]), PHALTEN],
         end_keys: [...(defaultValues().end_keys as unknown[]), PENDE],
         selected_channel: 1,
+        word_lists: [KUNDEN],
       },
     },
     { id: "profile_1795300000002", name: "Private" },
@@ -107,44 +114,33 @@ const litSetting = async (): Promise<Element> => {
 
 describe("Open in … under a default", () => {
   test("is offered for each deviating profile of a large setting, by name", async () => {
-    await openWindow({ kind: "defaults", page: "general" });
+    await openWindow({ kind: "defaults", page: "advanced" });
 
     const buttons = screen
       .getAllByRole("button", { name: "Open in Work" })
       .filter(isVisible);
-    // Hold Shortcuts and End Shortcuts; the channel isn't shown on this
-    // device, and Private follows everywhere.
+    // The word lists; Private follows everywhere.
     expect(buttons.map((button) => visibleText(button.parentElement!))).toEqual(
-      ["Work own: PHalten Open in Work", "Work own: PEnde Open in Work"],
+      ["Work own: Open in Work"],
     );
     expectSame(screen.queryByRole("button", { name: "Open in Private" }), null);
   });
 
-  test("opens the profile's page and lights up the end shortcuts there", async () => {
-    await openWindow({ kind: "defaults", page: "general" });
+  test("opens the profile's page and lights up the word lists there", async () => {
+    await openWindow({ kind: "defaults", page: "advanced" });
 
-    await press(openInWorkBeside("own: PEnde"));
+    await press(
+      screen
+        .getAllByRole("button", { name: "Open in Work" })
+        .filter(isVisible)[0],
+    );
 
     expect(navigated).toEqual([
-      { kind: "profile", profileId: WORK, page: "general" },
+      { kind: "profile", profileId: WORK, page: "advanced" },
     ]);
     const setting = await litSetting();
-    expect(setting.textContent).toContain("Add End Shortcut");
-    expect(setting.textContent).not.toContain("Add Hold Shortcut");
+    expect(setting.textContent).toContain("Kunden");
     expectSameList(scrolledTo, [setting]);
-    // The page is the profile's: its own end shortcut is there.
-    expect(visibleText()).toContain("PEnde own");
-  });
-
-  test("lights up the hold shortcuts when that is the setting", async () => {
-    await openWindow({ kind: "defaults", page: "general" });
-
-    await press(openInWorkBeside("own: PHalten"));
-
-    const setting = await litSetting();
-    expect(setting.textContent).toContain("Add Hold Shortcut");
-    expect(setting.textContent).not.toContain("Add End Shortcut");
-    expect(visibleText()).toContain("PHalten own");
   });
 });
 
@@ -153,14 +149,16 @@ describe("a row of the page Profile", () => {
     await openWindow({ kind: "profile", profileId: WORK, page: "profile" });
 
     await press(
-      screen.getByRole("button", { name: "General End Shortcuts: PEnde" }),
+      screen.getByRole("button", {
+        name: "Advanced Additional Lists: entries: 1",
+      }),
     );
 
     expect(navigated).toEqual([
-      { kind: "profile", profileId: WORK, page: "general" },
+      { kind: "profile", profileId: WORK, page: "advanced" },
     ]);
     const setting = await litSetting();
-    expect(setting.textContent).toContain("Add End Shortcut");
+    expect(setting.textContent).toContain("Kunden");
     expectSameList(scrolledTo, [setting]);
   });
 
@@ -200,7 +198,7 @@ describe("the hint on a defaults page", () => {
     expect(visibleText().split(PAGE_HINT).length - 1).toBe(1);
     // Above the page's settings.
     const hint = screen.getByText(PAGE_HINT);
-    const setting = screen.getByRole("heading", { name: "Sound When Done" });
+    const setting = screen.getByRole("heading", { name: "Languages" });
     expect(
       hint.compareDocumentPosition(setting) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

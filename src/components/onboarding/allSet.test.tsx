@@ -73,4 +73,14 @@ describe("You're all set", () => {
     expect(visibleText()).not.toContain(IMPROVED);
     expect(visibleText()).toContain(OLD);
   });
+
+  test("it names the page where the keys change: Workflow", async () => {
+    await renderDone(
+      { post_process_setup: { answers: null, finished: true, skipped: false } },
+      ONE_COMBINATION,
+    );
+    expect(visibleText()).toContain(
+      "You can change these later in Settings, what your keys do under Workflow",
+    );
+  });
 });

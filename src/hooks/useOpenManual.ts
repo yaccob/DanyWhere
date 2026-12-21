@@ -12,7 +12,7 @@ const OpenManualContext = createContext<OpenManual | null>(null);
 /**
  * DanyWhere: the settings window shows the user manual on a page of its own
  * (`ManualPage`); this lets a control deep inside a settings page, such as
- * the "?" next to End Shortcuts (`ManualHelpButton`), go there.
+ * the "?" next to Workflow (`ManualHelpButton`), go there.
  * `SettingsPage` provides it, and `App` for the Secure Input bar above it.
  */
 export const OpenManualProvider = OpenManualContext.Provider;

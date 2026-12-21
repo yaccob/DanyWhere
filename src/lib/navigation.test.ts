@@ -641,10 +641,12 @@ check("a profile counts its own values, entries included", () => {
   assert.equal(counted.profiles[1].ownCount, 0);
 });
 check("a profile counts its own values per page", () =>
+  // The paste method is a default of the workflow, set on its page.
   assert.deepEqual(counted.profiles[0].pageCounts, {
     general: 1,
+    workflow: 1,
     models: 1,
-    advanced: 2,
+    advanced: 1,
   }),
 );
 check("settings from before the defaults count nothing", () =>
@@ -660,7 +662,8 @@ check("the tree shows a profile's count and its pages' counts", () => {
   assert.equal(count("profile/work"), 4);
   assert.equal(count("profile/work/models"), 1);
   assert.equal(count("profile/work/general"), 1);
-  assert.equal(count("profile/work/advanced"), 2);
+  assert.equal(count("profile/work/workflow"), 1);
+  assert.equal(count("profile/work/advanced"), 1);
   assert.equal(count("profile/work/postprocessing"), undefined);
   assert.equal(count("profile/work/profile"), undefined);
   assert.equal(count("profile/private"), undefined);

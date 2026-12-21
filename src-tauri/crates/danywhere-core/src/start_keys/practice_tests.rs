@@ -419,3 +419,126 @@ fn the_system_is_asked_before_the_lock_only_where_the_rule_asks_it() {
     let _ = practice_keys_asked(&settings, CHOSEN, Linux, &system);
     assert!(system.0.borrow().is_empty());
 }
+
+/// The workflow the defaults run, with where it comes from.
+fn defaults_running(
+    settings: &AppSettings,
+) -> (crate::workflow::Workflow, crate::workflow::stored::Source) {
+    let values = crate::workflow::stored::followed(
+        settings,
+        settings.default_values.clone().expect("defaults"),
+    );
+    let (made, source) = crate::workflow::stored::runs(
+        &values,
+        settings.hold_threshold_ms,
+        crate::settings::system_platform(),
+        settings.keyboard_implementation,
+    );
+    let workflow = match source {
+        crate::workflow::stored::Source::Stored => {
+            match crate::workflow::Stored::read(values.workflow.as_ref().unwrap()) {
+                crate::workflow::Stored::Known(workflow) => workflow,
+                other => panic!("{other:?}"),
+            }
+        }
+        crate::workflow::stored::Source::Lists => made.workflow,
+    };
+    (workflow, source)
+}
+
+/// The keys of the exits of `workflow` that leave rest on a press.
+fn pressed_at_rest(workflow: &crate::workflow::Workflow) -> Vec<String> {
+    let mut keys: Vec<String> = workflow
+        .exits
+        .iter()
+        .filter(|exit| exit.from == crate::workflow::REST && exit.on == crate::workflow::On::Press)
+        .filter_map(|exit| exit.keys.clone())
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys
+}
+
+/// A workflow a person changed (here a template, with ⌃⇧I besides) runs on
+/// after the onboarding changed the practised keys, with the chosen keys
+/// in place of the old ones in every exit, and ⌃⇧I still there.
+#[test]
+fn a_changed_workflow_follows_the_practised_keys() {
+    use crate::workflow::templates::{Template, INSTRUCTION_FROM_REST};
+    let platform = crate::settings::system_platform();
+    let (first, _) = factory_combinations_on(platform);
+    let file = crate::settings::testing::MemoryFile::holding(serde_json::json!({}));
+    crate::settings::update(&file, |settings| {
+        crate::workflow::stored::apply_template(
+            settings,
+            crate::profiles::DEFAULT_PROFILE_ID,
+            Template::OneKeyAsSpoken,
+            platform,
+        )
+        .map(|_| ())
+        .map_err(|refused| refused.code)
+    })
+    .unwrap();
+    let (_, before) = crate::settings::update(&file, |_| Ok(())).unwrap();
+    let (workflow, source) = defaults_running(&before);
+    assert_eq!(source, crate::workflow::stored::Source::Stored);
+    assert!(pressed_at_rest(&workflow).contains(&first.to_string()));
+
+    let (_, after) = crate::settings::update(&file, |settings| {
+        practice_change(settings, CHOSEN, platform)
+    })
+    .unwrap();
+    let (workflow, source) = defaults_running(&after);
+    assert_eq!(
+        source,
+        crate::workflow::stored::Source::Stored,
+        "the template still runs"
+    );
+    let at_rest = pressed_at_rest(&workflow);
+    assert!(at_rest.contains(&CHOSEN.to_string()), "{at_rest:?}");
+    assert!(
+        at_rest.contains(&INSTRUCTION_FROM_REST.to_string()),
+        "{at_rest:?}"
+    );
+    assert!(
+        workflow
+            .exits
+            .iter()
+            .all(|exit| exit.keys.as_deref() != Some(first)),
+        "no exit keeps {first}"
+    );
+    assert_eq!(
+        practised(&crate::profiles::ProfileValues::from_settings(&after)),
+        Some(CHOSEN)
+    );
+}
+
+/// Keys an exit of the changed workflow has besides (⌃⇧I of a template)
+/// are refused as the page refuses them, and nothing changes.
+#[test]
+fn keys_the_changed_workflow_has_besides_are_refused() {
+    use crate::workflow::templates::{Template, INSTRUCTION_FROM_REST};
+    let platform = crate::settings::system_platform();
+    let file = crate::settings::testing::MemoryFile::holding(serde_json::json!({}));
+    crate::settings::update(&file, |settings| {
+        crate::workflow::stored::apply_template(
+            settings,
+            crate::profiles::DEFAULT_PROFILE_ID,
+            Template::SeparateKeys,
+            platform,
+        )
+        .map(|_| ())
+        .map_err(|refused| refused.code)
+    })
+    .unwrap();
+    let (before, _) = crate::settings::update(&file, |_| Ok(())).unwrap();
+    let refused = crate::settings::update(&file, |settings| {
+        practice_change(settings, INSTRUCTION_FROM_REST, platform)
+    });
+    assert!(refused.is_err(), "{refused:?}");
+    let (now, _) = crate::settings::update(&file, |_| Ok(())).unwrap();
+    assert_eq!(
+        serde_json::to_value(&now).unwrap(),
+        serde_json::to_value(&before).unwrap()
+    );
+}

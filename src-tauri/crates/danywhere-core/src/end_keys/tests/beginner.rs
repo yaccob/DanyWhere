@@ -361,3 +361,120 @@ fn an_installation_from_before_taps_and_toggles_as_it_did() {
         );
     }
 }
+
+/// Where a person changed the workflow, the overlay's expected end after a
+/// tap, the start's plan, the tray's and the footer's lines and `text_goes`
+/// read one source, the lists' expected end (`end_keys::expected_end`):
+/// the tapped end's post-processing taken out on the page "Workflow", a
+/// tapped recording shows what the tray says.
+#[test]
+fn a_tapped_recording_shows_what_the_tray_says_after_the_workflow_changed() {
+    use crate::workflow::edit::Edit;
+    use crate::workflow::{Action, On, REST};
+    let platform = crate::settings::system_platform();
+    // A provider whose address isn't this computer, so `text_goes` names it.
+    let mut settings = set_up(new_installation(platform));
+    for provider in settings.post_process_providers.iter_mut() {
+        if provider.id == "custom" {
+            provider.base_url = "https://llm.example.org/v1".to_string();
+        }
+    }
+    let file =
+        crate::settings::testing::MemoryFile::holding(serde_json::to_value(settings).unwrap());
+    let (_, settings) = crate::settings::update(&file, |_| Ok(())).unwrap();
+    let [(_, start), _] = press_and_hold(&settings, platform);
+
+    // The exit of the second tap: rest, press, release, press.
+    let combo = combination(platform);
+    let workflow = crate::workflow::stored::runs(
+        &ProfileValues::from_settings(&settings),
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    )
+    .0
+    .workflow;
+    let from = |circle: u32, on: On| {
+        workflow
+            .exits
+            .iter()
+            .find(|exit| {
+                exit.from == circle && exit.on == on && exit.keys.as_deref() == Some(combo)
+            })
+            .unwrap_or_else(|| panic!("an exit of {combo} from {circle}"))
+            .clone()
+    };
+    let pressed = from(REST, On::Press);
+    let tapped = from(pressed.to, On::Release);
+    let end = from(tapped.to, On::Press);
+    let without_post_processing: Vec<_> = end
+        .steps
+        .iter()
+        .filter(|step| {
+            !matches!(
+                step.action,
+                Action::PostProcess | Action::PostProcessWithInstruction
+            )
+        })
+        .cloned()
+        .collect();
+    crate::settings::update(&file, |settings| {
+        crate::workflow::stored::edit_layer(
+            settings,
+            crate::profiles::DEFAULT_PROFILE_ID,
+            &Edit::SetStepsOfEnd {
+                exit: end.id.clone(),
+                steps: without_post_processing,
+            },
+            platform,
+        )
+        .map(|_| ())
+        .map_err(|refused| refused.code)
+    })
+    .unwrap();
+    let (settings, _) = crate::settings::update(&file, |_| Ok(())).unwrap();
+    let values = ProfileValues::from_settings(&settings);
+    assert!(
+        crate::workflow::stored::changed_that_runs(
+            &crate::workflow::stored::followed(&settings, values.clone()),
+            settings.hold_threshold_ms,
+            platform,
+            settings.keyboard_implementation,
+        )
+        .is_some(),
+        "the changed workflow runs"
+    );
+
+    // What the tray, the footer and `text_goes` read.
+    let expected = crate::end_keys::expected_end(&values, &start);
+    let taken =
+        crate::end_steps::ExitSteps::of_end(&expected, values.post_process_mode).values_in(&values);
+    let tray_post_processes =
+        crate::dictation_snapshot::wants_post_processing(&values, false, expected.post_processes)
+            && !crate::not_set_up_notice::stays_quiet(&settings, false, &expected.id);
+    let tray_goes = crate::words_go::text_goes(
+        &settings,
+        &crate::words_go::ServerSide::default(),
+        crate::words_go::Asked::Now {
+            takes_vocabulary: false,
+        },
+    );
+
+    let plan = crate::dictation_start::plan_tapped(&settings, &values, &start);
+    assert_eq!(
+        (plan.post_process, plan.sends_collected, plan.sends_context),
+        (
+            tray_post_processes,
+            tray_post_processes && taken.collected_context,
+            tray_post_processes && taken.earlier_dictations,
+        ),
+        "{plan:?}"
+    );
+    // The tray's and the footer's line: the text goes for post-processing,
+    // and not "on request", only where the ordinary end post-processes.
+    assert_eq!(
+        plan.post_process,
+        tray_goes.post_processing.is_some() && !tray_goes.post_processing_on_request,
+        "{tray_goes:?}"
+    );
+}

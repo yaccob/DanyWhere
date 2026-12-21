@@ -23,16 +23,16 @@ Un enregistrement avec instruction a deux parties : d'abord l'**enregistrement d
 
 3. Dites ce qui doit arriver au texte, par exemple « traduis ceci en polonais ».
 
-4. Achevez l'enregistrement de l'instruction comme vous achevez tout enregistrement, par exemple par un nouvel appui bref sur <kbd>⌃ Espace</kbd>, ou avec un raccourci de fin à vous. Le texte est post-traité avec votre instruction et arrive avec le **Ajouter à la fin** de ce raccourci de fin.
+4. Achevez l'enregistrement de l'instruction comme vous achevez tout enregistrement, par exemple par un nouvel appui bref sur <kbd>⌃ Espace</kbd>, ou avec un raccourci de fin à vous. Le texte est post-traité avec votre instruction et arrive avec ce qu'ajoutent les étapes de cette fin.
 
 </Steps>
 
-Ou maintenez le raccourci d'instruction pendant que vous dites l'instruction, puis relâchez-le. Il passe à l'instruction dès que vous appuyez dessus, avec le même son. Le relâchement achève l'enregistrement de l'instruction et envoie la dictée, avec **Ajouter à la fin** et **Envoyer le contexte** du raccourci d'instruction lui-même : sur un Mac, **⇥** ajoute une espace.
+Ou maintenez le raccourci d'instruction pendant que vous dites l'instruction, puis relâchez-le. Il passe à l'instruction dès que vous appuyez dessus, avec le même son. Le relâchement achève l'enregistrement de l'instruction et envoie la dictée, avec les étapes du relâchement du raccourci d'instruction lui-même : sur un Mac, **⇥** ajoute une espace.
 
 <Diagram
   name="spoken-instruction"
   caption="Une dictée avec instruction orale"
-  alt="Le chemin d'une dictée avec instruction orale. Vous appuyez sur un raccourci de début ou de maintien, l'enregistrement tourne, et vous dites le texte. Vous appuyez sur un raccourci d'instruction, et l'overlay affiche Instruction. Dès lors, deux choses se font côte à côte : le modèle vocal transcrit le texte, et vous dites l'instruction. Après un appui bref sur le raccourci d'instruction, vous appuyez ensuite brièvement sur un raccourci de fin, qui envoie la dictée ; s'il est maintenu, le relâcher l'envoie. Esc annule tout. Le modèle vocal transcrit l'instruction, et le post-traitement reçoit les prompts actifs du profil et l'instruction. Si rien n'est dit après le raccourci, les prompts travaillent seuls ; sans texte avant lui, l'instruction travaille sur vos morceaux ou seule. Puis vient le Ajouter à la fin de la fin, et le texte est inséré."
+  alt="Le chemin d'une dictée avec instruction orale. Vous appuyez sur un raccourci de début ou de maintien, l'enregistrement tourne, et vous dites le texte. Vous appuyez sur un raccourci d'instruction, et l'overlay affiche Instruction. Dès lors, deux choses se font côte à côte : le modèle vocal transcrit le texte, et vous dites l'instruction. Après un appui bref sur le raccourci d'instruction, vous appuyez ensuite brièvement sur un raccourci de fin, qui envoie la dictée ; s'il est maintenu, le relâcher l'envoie. Esc annule tout. Le modèle vocal transcrit l'instruction, et le post-traitement reçoit les prompts actifs du profil et l'instruction. Si rien n'est dit après le raccourci, les prompts travaillent seuls ; sans texte avant lui, l'instruction travaille sur vos morceaux ou seule. Puis vient ce qu'ajoutent les étapes de la fin, et le texte est inséré."
 />
 
 DanyWhere n'attend pas l'instruction pour transcrire le texte. Il commence dès que l'enregistrement du texte est achevé, si bien que le texte est souvent prêt quand vous avez fini de dire quoi faire. <kbd>Esc</kbd>, sur Mac et sous Windows, annule toute la dictée à tout moment, enregistrement du texte et enregistrement de l'instruction. Si vous pressez à nouveau un raccourci d'instruction pendant que vous dites l'instruction, rien ne se passe et aucun son ne retentit.
@@ -54,7 +54,7 @@ Une instruction fonctionne aussi sans aucun texte. Appuyez brièvement sur le ra
 
 Sélectionnez le texte et appuyez sur **Ajouter au texte** (<kbd>⌃⇧T</kbd>) : il devient un morceau du texte. Démarrez un enregistrement et appuyez brièvement sur le raccourci d'instruction tout de suite, sans rien dicter. Dites ensuite ce qu'il faut en faire, par exemple « traduis-le en anglais » ou « sous forme de liste ». Vos morceaux du texte sont ce sur quoi l'instruction travaille, et le résultat va là où se trouve le curseur, comme un texte saisi : sélectionnez l'original avant de terminer, et le résultat le remplace ; cliquez en dessous, et une traduction va sous l'original. Une fois le résultat inséré, les morceaux restent, **Désactivé** : une dictée les laisse de côté, mais la même instruction seule les reprend tous, pour un deuxième essai si le premier est arrivé au mauvais endroit ; si aucun ne vient, ils restent actifs pour le prochain essai. [Configurer le post-traitement](../post-processing/#morceaux-du-texte) en dit plus sur les morceaux du texte.
 
-Les morceaux du texte partent quel que soit le raccourci qui termine la dictée, **Envoyer les morceaux** coché ou non ; cette case concerne les morceaux du contexte. Une dictée ne lit jamais ce que vous avez sélectionné ; seuls **Ajouter au texte** et **Ajouter au contexte** le font. Sous Windows, DanyWhere ne peut pas encore ajouter de morceaux, ni sous GNOME avec Wayland, qui ne laisse aucune app lire le texte surligné.
+Les morceaux du texte partent quel que soit le raccourci qui termine la dictée, comme le dit **Emporter les morceaux de texte**, activé d'usine. Une dictée ne lit jamais ce que vous avez sélectionné ; seuls **Ajouter au texte** et **Ajouter au contexte** le font. Sous Windows, DanyWhere ne peut pas encore ajouter de morceaux, ni sous GNOME avec Wayland, qui ne laisse aucune app lire le texte surligné.
 
 :::caution
 Si aucun texte ne revient, la notification **Instruction sans résultat** le dit : que vos morceaux sont partis et que la réponse est revenue vide, ou qu'il n'y avait rien sur quoi travailler, avec le raccourci qui ajoute un morceau.
@@ -78,29 +78,23 @@ Pendant que vous dites l'instruction, l'overlay affiche **Instruction** en orang
 
 ## Jamais, avec raccourci d'instruction, ou toujours
 
-C'est **Quand**, en haut de **Paramètres de base › Post-traitement** ou dans un profil, qui décide si une dictée est post-traitée :
+C'est **Post-traitement**, à côté du schéma de la page **Flux de travail** des paramètres de base ou d'un profil, qui décide si une dictée est post-traitée :
 
 - **Jamais** : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. <kbd>⇥</kbd> reste une simple tabulation, même pendant un enregistrement.
-- **Sur demande**, le réglage d'usine : une dictée pendant laquelle vous avez pressé un raccourci d'instruction, ou qui se termine par un raccourci de maintien ou de fin dont **Post-traiter** est coché.
+- **Sur demande**, le réglage d'usine : une dictée pendant laquelle vous avez pressé un raccourci d'instruction, ou qui se termine par un raccourci de maintien ou de fin dont les étapes post-traitent.
 - **Toujours** : chaque dictée. Un raccourci d'instruction ajoute une instruction.
 
-Les raccourcis d'instruction sont pris même avant qu'un fournisseur soit configuré sur la page **Post-traitement**. D'ici là, la transcription est insérée telle qu'elle a été entendue, sans l'instruction, et la notification **Post-traitement non configuré** propose **Configurer** ; la carte **Raccourcis d'instruction** le signale aussi. [Configurer le post-traitement](../post-processing/) montre comment y arriver.
+Les raccourcis d'instruction sont pris même avant qu'un fournisseur soit configuré sur la page **Post-traitement**. D'ici là, la transcription est insérée telle qu'elle a été entendue, sans l'instruction, et la notification **Post-traitement non configuré** propose **Configurer**. [Configurer le post-traitement](../post-processing/) montre comment y arriver.
 
 Un profil pour votre terminal réglé sur **Jamais** garde chaque dictée sur votre ordinateur, et un profil pour vos e-mails réglé sur **Toujours** les nettoie toutes. [Paramètres de base et profils](../defaults-and-profiles/) montre comment un profil reçoit une valeur propre.
 
 ## Vos propres raccourcis d'instruction
 
-Vous trouverez les raccourcis d'instruction sous **Paramètres de base › Général**, entre les raccourcis de maintien et ceux de fin.
+Les touches d'instruction sont des boîtes de la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil : dans une nouvelle installation, la boîte **appuyer sur ⇥** pendant un enregistrement. Chaque modèle de cette page démarre en outre au repos une instruction orale avec <kbd>⌃⇧I</kbd>. [Flux de travail](../workflow/) montre comment en ajouter ou en modifier une.
 
-<Screenshot
-  name="instruction-shortcuts"
-  alt="La carte Raccourcis d'instruction sous Paramètres de base › Général, avec la phrase Pendant un enregistrement, passe du texte à une instruction parlée pour le post-traitement. et un bouton d'information à côté de son titre. Sa seule entrée est une ligne fermée : le nom ⇥ avec Espace en dessous, la combinaison ⇥, Contexte avec une coche, une icône d'information et une flèche pour l'ouvrir. En dessous, le bouton Ajouter un raccourci d'instruction."
-  caption="Le raccourci d'instruction d'une nouvelle installation sur un Mac."
-/>
+Cliquez sur une boîte d'un raccourci d'instruction pour changer sa touche, ou sur la boîte qui envoie l'instruction pour changer ses étapes. Les étapes du relâchement comptent quand vous maintenez le raccourci puis le relâchez. Un raccourci d'instruction peut ainsi ajouter une espace au relâchement, et un autre appuyer sur Entrée, prêt pour un chat.
 
-Ils forment une liste comme les raccourcis de fin : **Ajouter un raccourci d'instruction** en ajoute un, et un clic sur la ligne d'une entrée l'ouvre, avec un nom, une combinaison de touches, **Ajouter à la fin** et **Envoyer le contexte**. Son icône d'information dit quand la combinaison est prise, par exemple **Prise uniquement pendant un enregistrement.** Ces valeurs comptent quand vous maintenez le raccourci puis le relâchez. Un raccourci d'instruction peut ainsi ajouter une espace au relâchement, et un autre appuyer sur Entrée, prêt pour un chat.
-
-Un raccourci d'instruction ne peut pas avoir la combinaison d'un raccourci de fin. Il peut avoir celle d'un raccourci de début ou de maintien : la touche démarre alors un enregistrement et, pendant un enregistrement, passe à l'instruction. [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) montre comment les quatre listes s'articulent.
+Un raccourci d'instruction ne peut pas avoir la combinaison d'un raccourci de fin. Il peut avoir celle d'un raccourci de début ou de maintien : la touche démarre alors un enregistrement et, pendant un enregistrement, passe à l'instruction. [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) montre comment les quatre sortes de raccourcis s'articulent.
 
 ## Dans l'historique
 

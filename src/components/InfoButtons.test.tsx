@@ -150,7 +150,7 @@ describe("every info button of the settings", () => {
       (location) => found.get(nameOf(location)) ?? [],
     );
     if (process.env.LIST_INFO_BUTTONS) console.log(all.join("\n"));
-    expect(all).toContain("defaults › postprocessing: More information When");
+    expect(all).toContain("defaults › workflow: More information When");
     expect(all.length).toBeGreaterThan(20);
   });
 });

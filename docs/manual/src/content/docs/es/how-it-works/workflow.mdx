@@ -1,13 +1,13 @@
 ---
 title: "Flujo de trabajo"
-description: "Ver en un solo diagrama qué hace cada una de tus teclas durante un dictado, y cambiar una tecla, un evento o adónde lleva."
+description: "Ver en un solo diagrama qué hace cada una de tus teclas durante un dictado, empezar con una plantilla y cambiar una tecla, sus pasos o adónde lleva."
 sidebar:
   order: 10
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Las listas de atajos de **General** dicen qué hace cada tecla por sí sola. La página **Flujo de trabajo** las muestra juntas, en un solo diagrama: qué tecla inicia una grabación, qué hace después tocarla o mantenerla, dónde empieza una instrucción hablada y qué tecla lo termina todo. Mírala cuando una tecla haga algo que no esperabas, o cuando quieras que una tecla funcione de otra forma de lo que permiten las listas. Este capítulo muestra cómo leer el diagrama y cómo cambiarlo.
+En la página **Flujo de trabajo** decides qué hacen tus teclas durante un dictado. Las muestra en un solo diagrama: qué tecla inicia una grabación, qué hace después tocarla o mantenerla, dónde empieza una instrucción hablada y qué tecla lo termina todo. Mírala cuando una tecla haga algo que no esperabas, o cuando quieras que una tecla funcione de otra forma. Este capítulo muestra cómo leer el diagrama, cómo empezar con una plantilla y cómo cambiarlo.
 
 ## Dónde la encuentras
 
@@ -50,7 +50,27 @@ Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama
 
 Un perfil sin atajos propios sigue el flujo de trabajo de la configuración básica. Su página dice entonces **Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.** Un cambio en la página de la configuración básica también le llega.
 
-En cuanto cambias el flujo de trabajo en la página de un perfil, el perfil tiene un flujo de trabajo propio. Lo mismo ocurre si tiene atajos propios en **General**, o una elección propia en **Post proceso › Cuándo**.
+En cuanto cambias el flujo de trabajo en la página de un perfil, el perfil tiene un flujo de trabajo propio. Lo mismo ocurre si tiene teclas propias, o una elección propia de **Post procesamiento** junto al diagrama.
+
+## Empezar con una plantilla
+
+No tienes que construir un flujo de trabajo recuadro a recuadro. En **Empezar con una plantilla** la página ofrece tres flujos de trabajo completos, cada uno con las teclas de este ordenador:
+
+- **Una tecla para pulsar o mantener, insertado tal como se dictó; una instrucción posprocesa**
+- **Una tecla: pulsada, posprocesa; mantenida, inserta tal como se dictó (de fábrica)**, el flujo de trabajo de una instalación nueva
+- **Una tecla para pulsar y otra para mantener, insertado tal como se dictó; una instrucción posprocesa**
+
+Cada uno inicia además desde el reposo una [instrucción hablada](../spoken-instruction/) con <kbd>⌃⇧I</kbd> (<kbd>Ctrl+Mayús+I</kbd> en Windows y Linux): tócala y habla, y vuelve a tocarla para enviarla; o mantenla mientras hablas.
+
+<Steps>
+
+1. Haz clic en la plantilla que quieras. La página pregunta si debe crear el flujo de trabajo a partir de ella, porque sus teclas y los cambios que hiciste aquí se sustituyen.
+2. Haz clic en **Usar plantilla**. **Post procesamiento** queda entonces en **A petición**.
+3. ¿No era lo que querías? **Deshacer** recupera el flujo de trabajo que tenías.
+
+</Steps>
+
+Los **Valores predeterminados del flujo de trabajo** bajo el diagrama se quedan como están.
 
 ## Cambiar el flujo de trabajo
 
@@ -68,7 +88,7 @@ Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadi
 
 **Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. En **Comandos desde fuera** eliges qué comando sale de un círculo, o lo quitas.
 
-Qué pasos hace un recuadro todavía no se puede cambiar en esta página. La página también rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo.
+En **Pasos, en su orden**, en el panel, cambias lo que hace un recuadro: **Añadir un paso**, mover un paso o quitarlo. Los pasos que hacen de cada final lo que es se quedan en gris. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** encima de sus pasos; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
 **Deshacer** revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial** vuelve al principio:
 
@@ -80,6 +100,12 @@ Deshacer no puede revertir **Imagen inicial**.
 :::note
 Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.
 :::
+
+## Los valores predeterminados del flujo de trabajo
+
+Bajo el diagrama, **Valores predeterminados del flujo de trabajo** reúne aquello con lo que trabaja cada paso cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: en **Diferir en**, en su panel, das al paso un valor propio, y **Predeterminado** lo retira.
+
+Junto al diagrama eliges **Post procesamiento**: si un dictado va a un modelo de lenguaje nunca, a petición o siempre.
 
 ## En Linux, en Wayland y sin teclas
 
@@ -94,4 +120,4 @@ En Linux, DanyWhere no registra durante una grabación teclas propias aparte de 
 
 ## Siguiente
 
-Qué significa cada una de las cuatro listas de atajos, y qué trae una instalación nueva, se explica en [Atajos de inicio, de mantener, de instrucción y de fin](../start-and-end-shortcuts/).
+Qué son las teclas de inicio, de mantener, de instrucción y de fin, y qué trae una instalación nueva, se explica en [Atajos de inicio, de mantener, de instrucción y de fin](../start-and-end-shortcuts/).

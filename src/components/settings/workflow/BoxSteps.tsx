@@ -8,7 +8,11 @@
  * the workflow's defaults ("Deviate in", "Default"), and the exit may
  * differ in what becomes of the pieces. A dictation's end reads every exit
  * of the same end alike, so each change goes for the whole end
- * (`set_steps_of_end`, `set_pieces_of_end`).
+ * (`set_steps_of_end`, `set_pieces_of_end`). A post-processing step may
+ * hold a prompt of the library of its own (`prompt_id`), else it runs with
+ * the defaults' prompts. An exit that ends as an end, hold or instruction
+ * shortcut carries that entry's name (History and a refusal show it),
+ * kept in its entry of the lists (`exit.entry`, `set_profile_entry`).
  */
 import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,9 +25,16 @@ import {
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { nameToStore } from "@/lib/endKeys";
+import { holdKeyDefaultName } from "@/lib/startKeys";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import { Input } from "../../ui/Input";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
+import {
+  describeShortcutRefusal,
+  writeEntry,
+} from "../profiles/scope/profileWriter";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { DEFAULTS_ROWS, PIECE_AFTER, type DefaultsRow } from "./defaultsTable";
 import {
@@ -45,6 +56,10 @@ const DELIVERING = new Set(["insert", "clipboard", "type_text", "send_key"]);
 /** Removed and added, but only right after the recognition. */
 const POST_PROCESS = "post_process";
 const ADDABLE = [POST_PROCESS, "insert", "clipboard", "type_text", "send_key"];
+/** The steps that post-process, and so may hold a prompt of their own. */
+const WITH_PROMPT = new Set([POST_PROCESS, "post_process_with_instruction"]);
+/** The choice "as the defaults' prompts". */
+const DEFAULT_PROMPT = "";
 
 /** A step new on the page, as the file writes it. */
 const newStep = (action: string): Step =>
@@ -111,6 +126,34 @@ export const BoxSteps: React.FC<Props> = ({
       : labels.fieldLabel(field);
   };
 
+  const library = (settings?.post_process_prompts ?? []) as {
+    id: string;
+    name: string;
+  }[];
+  const promptName = (id: string) =>
+    library.find((prompt) => prompt.id === id)?.name ?? t(`${B}.promptMissing`);
+  const defaultPrompts = t(`${B}.defaultIs`, {
+    value: labels.valueLabel(
+      "post_process_prompt_order",
+      values.post_process_prompt_order,
+      values,
+    ),
+  });
+  const promptOptions = (chosen: string) => [
+    { value: DEFAULT_PROMPT, label: defaultPrompts },
+    ...library.map((prompt) => ({ value: prompt.id, label: prompt.name })),
+    ...(chosen !== DEFAULT_PROMPT &&
+    !library.some((prompt) => prompt.id === chosen)
+      ? [{ value: chosen, label: t(`${B}.promptMissing`) }]
+      : []),
+  ];
+  const withPrompt = (at: number, prompt: string) =>
+    steps.map((step, i) => {
+      if (i !== at) return step;
+      const { prompt_id: _old, ...rest } = step;
+      return prompt === DEFAULT_PROMPT ? rest : { ...rest, prompt_id: prompt };
+    }) as Step[];
+
   const withValues = (at: number, own: Record<string, unknown> | null) =>
     steps.map((step, i) => {
       if (i !== at) return step;
@@ -172,6 +215,9 @@ export const BoxSteps: React.FC<Props> = ({
       aria-labelledby={`${id}-steps`}
       data-testid="box-steps"
     >
+      {exit.entry && (
+        <EntryName entry={exit.entry} scope={scope} values={values} os={os} />
+      )}
       <p id={`${id}-steps`} className="font-semibold">
         {t(`${B}.stepsTitle`)}
       </p>
@@ -287,6 +333,38 @@ export const BoxSteps: React.FC<Props> = ({
                       />
                     </div>
                   )}
+                  {WITH_PROMPT.has(step.do) &&
+                    (() => {
+                      const chosen =
+                        typeof step.prompt_id === "string"
+                          ? step.prompt_id
+                          : DEFAULT_PROMPT;
+                      return (
+                        <div className="flex flex-wrap items-center gap-2 pl-3">
+                          {chosen !== DEFAULT_PROMPT && (
+                            <span>
+                              {t(`${B}.ownValue`, {
+                                name: t(`${B}.prompt`),
+                                value: promptName(chosen),
+                              })}
+                            </span>
+                          )}
+                          <span id={`${id}-prompt-${at}`}>
+                            {t(`${B}.prompt`)}
+                          </span>
+                          <Dropdown
+                            ariaLabelledBy={`${id}-prompt-${at}`}
+                            compact
+                            options={promptOptions(chosen)}
+                            selectedValue={chosen}
+                            onSelect={(prompt) => {
+                              if (prompt !== chosen)
+                                setSteps(withPrompt(at, prompt));
+                            }}
+                          />
+                        </div>
+                      );
+                    })()}
                   {Object.entries(own).map(([field, value]) => {
                     const row = rowOf(field);
                     const label = fieldName(field);
@@ -425,5 +503,65 @@ export const BoxSteps: React.FC<Props> = ({
         </div>
       )}
     </section>
+  );
+};
+
+type ListEntry = { id: string; name: string; shortcut: string };
+
+/** The name of the end, hold or instruction shortcut an exit ends as, in
+ * its entry of the lists: empty, it is shown by its keys (a hold shortcut
+ * as its keys held), and a name typed that is those keys stores none. */
+const EntryName: React.FC<{
+  entry: NonNullable<EditableExit["entry"]>;
+  scope: Scope;
+  values: Values;
+  os: OSType;
+}> = ({ entry, scope, values, os }) => {
+  const { t } = useTranslation();
+  const fieldId = useId();
+  const list = Array.isArray(values[entry.list])
+    ? (values[entry.list] as ListEntry[])
+    : [];
+  const held = list.find((item) => item.id === entry.id);
+  const stored = held?.name ?? "";
+  const [name, setName] = React.useState(stored);
+  React.useEffect(() => setName(stored), [stored]);
+  if (!held) return null;
+  const format = (keys: string) => formatKeyCombination(keys, os, t);
+  const followed =
+    entry.list === "hold_keys"
+      ? holdKeyDefaultName(held as never, format, (shortcut) =>
+          t("settings.endKeys.held", { shortcut }),
+        )
+      : format(held.shortcut);
+  const store = () => {
+    const next = nameToStore(name, followed);
+    setName(next);
+    if (next !== stored)
+      void writeEntry(
+        scope,
+        entry.list,
+        entry.id,
+        { ...held, name: next },
+        describeShortcutRefusal,
+      );
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={fieldId} className="text-xs text-ink-3">
+        {t("settings.endKeys.name")}
+      </label>
+      <Input
+        id={fieldId}
+        variant="compact"
+        value={name}
+        placeholder={followed}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={store}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+      />
+    </div>
   );
 };

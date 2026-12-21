@@ -4,7 +4,6 @@
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { AccessibilitySettings } from "@/components/settings/application/AccessibilitySettings";
-import { AppendTextInput } from "@/components/settings/AppendText";
 import {
   askMacosForAccessibility,
   macosGrantsAccessibility,
@@ -25,8 +24,6 @@ const CHECK = "plugin:macos-permissions|check_accessibility_permission";
 const REQUEST = "plugin:macos-permissions|request_accessibility_permission";
 
 const SECOND_PRESS = "Dictation Shortcut Also Inserts";
-const NO_KEYS =
-  "Without Accessibility, key presses aren't sent; the text is still appended.";
 
 /** The settings with the user's choice `skipped`. */
 const withChoice = (skipped: boolean) =>
@@ -47,18 +44,6 @@ describe("Application settings › Accessibility", () => {
         settings: withChoice(skipped),
       });
       expect(visibleText().includes(SECOND_PRESS)).toBe(mode);
-    });
-  }
-});
-
-describe("the Append field", () => {
-  for (const { os, skipped, mode } of CASES) {
-    test(`${os}, skipped ${skipped}: the hint on key presses ${mode ? "shows" : "is hidden"}`, async () => {
-      setOsType(os);
-      await renderPage(<AppendTextInput value="" onChange={() => {}} />, {
-        settings: withChoice(skipped),
-      });
-      expect(screen.queryByText(NO_KEYS) !== null).toBe(mode);
     });
   }
 });

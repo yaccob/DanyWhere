@@ -1,26 +1,21 @@
-// DanyWhere: the order of the page General (user, 2026-11-24; sidecar qa
-// 2026-11-24_0141, and since 2026-11-26 qa 2026-11-26_1713, decision):
-// four lists, start, hold, instruction and end shortcuts, each a card of its
-// own (the instruction shortcuts since qa 2026-11-26_1841, decision), the
-// end shortcuts closing with Cancel; the shortcuts of the whole app are in
-// Application settings › General (ApplicationGeneralSettings.test.tsx). "Shortcut
-// Behavior", "Second Start Shortcut", "When Held" and "When Tapped" are
-// gone: what a combination does follows from the lists it stands in.
+// DanyWhere: the page General since the page Workflow took the keys of a
+// dictation and its defaults over (its picture, the field of its defaults
+// and of a box's steps): Cancel, which ends every recording and is no exit
+// of the workflow, the spoken languages, and the microphone's channel where
+// it has more than one, which the field of the defaults changes here. The
+// shortcuts of the whole app are in Application settings › General
+// (ApplicationGeneralSettings.test.tsx); what left the page is held in
+// oldPagesGone.test.tsx.
 import { describe, expect, test } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { GeneralSettings } from "./GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import {
-  rawTextIn,
-  readableTexts,
-  rowToggles,
-  visibleText,
-  visibleTexts,
-} from "@/test/visible";
+import { rawTextIn, readableTexts, visibleText } from "@/test/visible";
 
 const renderGeneral = (spec: SettingsSpec = {}) =>
   renderPage(<GeneralSettings />, {
@@ -35,190 +30,75 @@ const cardTitles = (): string[] =>
     (heading) => heading.textContent?.trim() ?? "",
   );
 
-/** The card under the heading `title`: its heading and its rows. */
-const card = (title: string): HTMLElement => {
-  const heading = screen.getByRole("heading", { level: 2, name: title });
-  const group = heading.closest(".space-y-2");
-  if (!(group instanceof HTMLElement)) throw new Error(`no card ${title}`);
-  return group;
-};
-
-/** Which of `names` the card `title` shows, in the order it shows them. */
-const shownIn = (title: string, names: string[]): string[] => {
-  const texts = visibleTexts(card(title));
-  return names
-    .filter((name) => texts.includes(name))
-    .sort((a, b) => texts.indexOf(a) - texts.indexOf(b));
-};
-
-/** The names of the compact rows in the card `title`, top to bottom (V2 of
- * sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
-const rowNamesIn = (title: string) =>
-  rowToggles(card(title)).map(
-    (button) =>
-      document.getElementById(button.getAttribute("aria-labelledby") ?? "")
-        ?.textContent,
-  );
-
-/** Opens the row called `name` in the card `title`. */
-const openRow = (title: string, name: string) =>
-  press(within(card(title)).getByRole("button", { name, expanded: false }));
-
-/** Opens the info button next to the title `title`: the whole description. */
-const openDescription = (title: string, label = `More information ${title}`) =>
-  press(
-    within(card(title)).getByRole("button", { name: label, expanded: false }),
-  );
-
-/** The values of the name fields in the card `title`. */
-const namesIn = (title: string): string[] =>
-  (within(card(title)).queryAllByLabelText("Name") as HTMLInputElement[]).map(
-    (field) => field.value,
-  );
-
-/** The rows to look for in a card; the start shortcuts' combinations are
- * looked for only there, since the hold and end shortcuts show theirs too. */
-const START_ROWS = ["⌃ Space", "Also a hold shortcut", "Add Start Shortcut"];
-const ROWS = [
-  "Also a hold shortcut",
-  "Add Start Shortcut",
-  "Add Hold Shortcut",
-  "Add End Shortcut",
-  "Cancel Shortcut",
-];
-
-const ALSO_START =
-  "Also a start shortcut: a short tap starts a recording that keeps running.";
-const HOLD_ONLY =
-  "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.";
-
-describe("General: start, hold and end shortcuts", () => {
-  test("the cards: start, hold, instruction and end shortcuts, then the rest", async () => {
+describe("General", () => {
+  test("Cancel, then the languages", async () => {
+    setOsType("macos");
     await renderGeneral();
-
-    expect(cardTitles().slice(0, 5)).toEqual([
-      "Start Shortcuts",
-      "Hold Shortcuts",
-      "Instruction Shortcuts",
-      "End Shortcuts",
-      "Languages",
-    ]);
+    expect(cardTitles()).toEqual(["DanyWhere Shortcuts", "Languages"]);
+    expect(readableTexts().includes("Cancel Shortcut")).toBe(true);
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("nothing of the old model is left: no behavior, second start shortcut, When Held or When Tapped", async () => {
-    await renderGeneral({ defaults: { post_process_mode: "always" } });
-
-    const readable = readableTexts().join(" ");
-    for (const gone of [
-      "Shortcut Behavior",
-      "Second Start Shortcut",
-      "When Held",
-      "When Tapped",
-      // (A hold or end shortcut's row says "Post-process" again: with
-      // Always, as here, every one; EndKeysSettings.test.tsx.)
-      "Taken only while post-processing is on",
-    ]) {
-      expect(readable).not.toContain(gone);
-    }
-  });
-
-  test("Start Shortcuts: each combination with its hint, then Add Start Shortcut", async () => {
-    await renderGeneral();
-
-    const start = card("Start Shortcuts");
-    expect(visibleText(start)).toContain(
-      "Tap to start a recording. It runs until an end shortcut ends it.",
-    );
-    expect(shownIn("Start Shortcuts", START_ROWS)).toEqual([
-      "⌃ Space",
-      "Also a hold shortcut",
-      "Add Start Shortcut",
-    ]);
-    // A start shortcut has no name of its own.
-    expect(namesIn("Start Shortcuts")).toEqual([]);
-  });
-
-  test("Hold Shortcuts: each named after its keys, with whether it is a start shortcut too", async () => {
-    await renderGeneral();
-
-    expect(rowNamesIn("Hold Shortcuts")).toEqual([
-      "⌃ Space held",
-      "⌃⇧ Space held",
-    ]);
-    await openDescription("Hold Shortcuts");
-    expect(visibleText(card("Hold Shortcuts"))).toContain(
-      "Hold to record. Releasing ends the recording this way",
-    );
-    // Each hint in its open editor (and behind its row's info icon).
-    await openRow("Hold Shortcuts", "⌃ Space held");
-    expect(namesIn("Hold Shortcuts")).toEqual(["⌃ Space held"]);
-    let text = visibleText(card("Hold Shortcuts"));
-    expect(text.split(ALSO_START).length - 1).toBe(1);
-    expect(text).not.toContain(HOLD_ONLY);
-    await openRow("Hold Shortcuts", "⌃⇧ Space held");
-    text = visibleText(card("Hold Shortcuts"));
-    expect(text.split(HOLD_ONLY).length - 1).toBe(1);
-    expect(text).not.toContain(ALSO_START);
-    expect(shownIn("Hold Shortcuts", ROWS)).toEqual(["Add Hold Shortcut"]);
-  });
-
-  test("End Shortcuts: the ends, then Cancel last", async () => {
-    await renderGeneral();
-
-    expect(shownIn("End Shortcuts", ROWS)).toEqual([
-      "Add End Shortcut",
-      "Cancel Shortcut",
-    ]);
-  });
-
-  test("on Linux: no Cancel, the instruction shortcuts, and the Linux hint opens End Shortcuts", async () => {
+  test("on Linux: no Cancel, as before", async () => {
     setOsType("linux");
     await renderGeneral();
+    expect(cardTitles()).toEqual(["Languages"]);
+    expect(readableTexts().includes("Cancel Shortcut")).toBe(false);
+  });
 
-    // Instruction shortcuts on a start or hold shortcut's combination
-    // (user, 2026-11-28).
-    expect(cardTitles().slice(0, 4)).toEqual([
+  test("the channel's card only for a microphone with more than one", async () => {
+    setOsType("macos");
+    mockCommand("getMicrophoneChannels", async () => ok(2));
+    await renderGeneral();
+    expect(cardTitles()).toEqual(["DanyWhere Shortcuts", "Languages", "Sound"]);
+    expect(
+      screen.getByRole("combobox", { name: "Input Channel" }),
+    ).toBeTruthy();
+  });
+
+  test("none of the four lists of keys", async () => {
+    setOsType("macos");
+    await renderGeneral();
+    const readable = readableTexts().join(" ");
+    for (const gone of [
       "Start Shortcuts",
       "Hold Shortcuts",
       "Instruction Shortcuts",
       "End Shortcuts",
-    ]);
-    const texts = visibleTexts(card("End Shortcuts"));
-    expect(texts.indexOf("End Shortcuts")).toBe(0);
-    const hint = texts.findIndex((text) => text.startsWith("On Linux,"));
-    expect(hint).toBeGreaterThan(-1);
-    expect(hint).toBeLessThan(texts.indexOf("Add End Shortcut"));
-    expect(visibleText()).not.toContain("Cancel Shortcut");
+    ])
+      expect(readable.includes(gone)).toBe(false);
   });
 
-  test("in German: Starttasten, Haltetasten, Endtasten, with their hints, no raw keys", async () => {
+  test("the language detector, while it is missing, is downloaded beside the languages", async () => {
+    setOsType("macos");
+    mockCommand("isLanguageDetectorDownloaded", async () => false);
+    mockCommand("getLanguageDetectorSizeBytes", async () => 85_240_633);
+    await renderGeneral();
+    expect(readableTexts().includes("Language Detector")).toBe(true);
+    expect(visibleText()).toContain("81.3 MB");
+    await press(
+      screen.getByRole("button", { name: "Download the language detector" }),
+    );
+    expect(callsOf("downloadLanguageDetector").length).toBe(1);
+  });
+
+  test("a language detector that is here takes no row", async () => {
+    setOsType("macos");
+    mockCommand("isLanguageDetectorDownloaded", async () => true);
+    await renderGeneral();
+    expect(readableTexts().includes("Language Detector")).toBe(false);
+    expect(
+      screen.queryAllByRole("button", {
+        name: "Download the language detector",
+      }).length,
+    ).toBe(0);
+  });
+
+  test("in German, no raw keys", async () => {
+    setOsType("macos");
     await switchTestLanguage("de");
     await renderGeneral();
-
-    expect(cardTitles().slice(0, 4)).toEqual([
-      "Starttasten",
-      "Haltetasten",
-      "Anweisungstasten",
-      "Endtasten",
-    ]);
-    expect(visibleText(card("Starttasten"))).toContain("Auch Haltetaste");
-    expect(rowNamesIn("Haltetasten")).toEqual([
-      "⌃ Leertaste gehalten",
-      "⌃⇧ Leertaste gehalten",
-    ]);
-    await openRow("Haltetasten", "⌃ Leertaste gehalten");
-    expect(visibleText(card("Haltetasten"))).toContain(
-      "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
-    );
-    await openRow("Haltetasten", "⌃⇧ Leertaste gehalten");
-    expect(visibleText(card("Haltetasten"))).toContain(
-      "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
-    );
-    const readable = readableTexts().join(" ");
-    expect(readable).not.toContain("Verhalten der Tastenkombination");
-    expect(readable).not.toContain("Zweite Starttaste");
-    expect(readable).not.toContain("Beim Halten");
+    expect(cardTitles()[1]).toBe("Sprachen");
     expect(rawTextIn()).toEqual([]);
   });
 });

@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Otwórz instrukcję: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Skróty rozpoczynające i kończące",
       "defaultsAndProfiles": "Ustawienia podstawowe i profile",
       "postProcessingSetup": "Konfiguracja postprocesu",
       "danywhereServer": "Serwer DanyWhere",
@@ -409,7 +408,7 @@
       "howNoSetup": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz. Aby tekst był poprawiany, skonfiguruj postproces w Ustawieniach.",
       "howTap": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
       "howOld": "Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
-      "hint": "Możesz to później zmienić w Ustawieniach",
+      "hint": "Możesz to później zmienić w Ustawieniach, a to, co robią klawisze, w sekcji {{workflow}}",
       "highFiveLabel": "Piątka",
       "atLogin": "Uruchamiaj DanyWhere po zalogowaniu",
       "finish": "Gotowe",
@@ -613,9 +612,6 @@
     "right": "prawy {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Ustawienia {{model}}"
-    },
     "general": {
       "title": "Ogólne",
       "startShortcuts": "Skróty rozpoczynające",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Szukaj języka...",
         "noResults": "Nie znaleziono języków",
         "auto": "Automatycznie",
-        "autoUnavailable": {
-          "title": "Automatycznie jest wyłączone",
-          "oneLanguage": "Z tym modelem działa tylko jeden z twoich języków",
-          "undetectable": "Niedostępne dla {{languages}}",
-          "noMatch": "Żaden z twoich języków nie działa z tym modelem",
-          "serverTellsLanguage": "Serwer podaje temu modelowi twój język: sam myli języki"
-        },
         "detectorMissingTitle": "Tryb automatyczny wymaga osobnego pobrania",
         "detectorMissing": "Ten model nie rozpozna, w jakim języku mówisz. Tryb automatyczny potrzebuje małego detektora języka, żeby to ustalić",
         "stopDetectorDownload": "Zatrzymaj pobieranie detektora języka"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Także skrót instrukcji",
       "add": "Dodaj skrót rozpoczynający",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu rozpoczynającego",
-      "delete": "Usuń skrót rozpoczynający {{shortcut}}",
       "lastOne": "Jeden skrót rozpoczynający lub przytrzymywany musi zostać, aby nagranie zawsze dało się rozpocząć.",
       "notTaken": {
         "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Skróty przytrzymywane",
       "description": "Przytrzymaj, aby nagrywać. Puszczenie kończy nagranie w ten sposób: co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
-      "summary": "Przytrzymaj, aby nagrywać; puszczenie kończy nagranie.",
-      "shortcutHint": "Przytrzymanie tej kombinacji nagrywa; jej puszczenie kończy nagranie w ten sposób.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
       "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
-      "holdOnlyTapThrough": "Tylko skrót przytrzymywany: mikrofon włącza się, gdy tylko go naciśniesz. Jeśli tylko dotkniesz klawisza, trafi on do aplikacji na pierwszym planie, a nagranie zostanie od razu odrzucone, nigdy nie zapisane ani nie wysłane. Jeśli przytrzymasz go przez czas przytrzymania, zacznie się dyktowanie.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
       "add": "Dodaj skrót przytrzymywany",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu przytrzymywanego",
@@ -772,13 +757,7 @@
       "title": "Skróty instrukcji",
       "description": "Podczas nagrywania skrót instrukcji przełącza z tekstu na instrukcję: to, co powiesz potem, nie zostanie wstawione, tylko powie postprocesowi, co zrobić z tekstem, na przykład „przetłumacz to na angielski”. Dotknij go, a skrót kończący wyśle dyktowanie; przytrzymaj go, a puszczenie wyśle dyktowanie tak, jak ustawiono tutaj. Takie dyktowanie jest zawsze przetwarzane.",
       "summary": "Podczas nagrywania przełącza z tekstu na wypowiedzianą instrukcję dla postprocesu.",
-      "shortcutHint": "Podczas nagrywania naciśnięcie tej kombinacji przełącza z tekstu na instrukcję. Jest zajęta tylko podczas nagrywania.",
       "onlyWhileRecording": "Zajęta tylko podczas nagrywania.",
-      "sameAsStartOrHold": "Ta sama kombinacja co skrót rozpoczynający lub przytrzymywany: bez nagrania rozpoczyna nagranie, podczas nagrywania przełącza na instrukcję.",
-      "linuxNotTaken": "Niezajęty w systemie Linux: żaden skrót rozpoczynający ani przytrzymywany nie ma tej kombinacji.",
-      "notTakenNever": "Postprocess jest ustawiony na „{{mode}}”: skróty instrukcji nie są zajęte. Wybierz inne ustawienie w sekcji „Kiedy” na stronie Postproces.",
-      "notSetUp": "Postproces nie jest jeszcze skonfigurowany: po skrócie instrukcji tekst zostaje wstawiony tak, jak go usłyszano, bez instrukcji, a powiadomienie proponuje konfigurację.",
-      "linuxNote": "W systemie Linux DanyWhere nie może zajmować kombinacji tylko na czas nagrania, dlatego skrót instrukcji potrzebuje tam kombinacji skrótu rozpoczynającego lub przytrzymywanego: naciśnięty podczas nagrania przełącza na instrukcję.",
       "add": "Dodaj skrót instrukcji",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu instrukcji",
       "refName": "Skrót instrukcji {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Skróty kończące",
       "description": "Jak kończy się nagranie i co dalej. Każdy skrót kończący ma własną kombinację klawiszy, zajętą tylko podczas nagrywania, i określa, co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Skrót kończący może mieć kombinację klawiszy skrótu rozpoczynającego lub przytrzymywanego: dotknięcie jej podczas nagrywania kończy wtedy nagranie w ten sposób. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
-      "summary": "Jak kończy się nagranie i co dalej.",
       "name": "Nazwa",
-      "shortcutHint": "Naciśnięcie tej kombinacji podczas nagrywania kończy nagranie w ten sposób. Jest zajęta tylko podczas nagrywania.",
       "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
       "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: dotknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
       "insertsThroughService": "Wstawia przez usługę macOS: aplikacja sama wstawia tekst, zastępuje zaznaczenie i potem nie wysyła żadnego naciśnięcia klawisza.",
       "insertsThroughInputSource": "Wstawia przez źródło wprowadzania DanyWhere.",
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
-      "append": "Dołącz",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "postProcess": "Przetwórz",
-      "postProcessHint": "Dyktowanie, które kończy się w ten sposób, przechodzi postproces, jak po skrócie instrukcji. Obowiązuje, dopóki postprocess jest ustawiony na „Na żądanie”.",
       "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
       "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Wstaw",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Tylko prompty profilu",
-        "missing": "Brak promptu",
-        "hint": "Dochodzi do promptów profilu, w miejscu wypowiedzianej instrukcji; gdzie się sprzeczają, wygrywa ten. Wybranie promptu zaznacza „Przetwórz”."
-      },
       "sendContext": "Wysyłaj kontekst",
-      "contextShort": "Kontekst",
-      "sendCollectedContext": "Wysyłaj kawałki",
-      "sendCollectedContextHint": "Twoje kawałki w kontekście są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane. Kawałki w tekście są wstawiane z następnym dyktowaniem, zaznaczone czy nie.",
-      "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
-      "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
-      "add": "Dodaj skrót kończący",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu kończącego",
-      "delete": "Usuń {{name}}",
       "lastOne": "Jeden skrót kończący musi zostać, aby nagranie zawsze dało się zakończyć.",
       "held": "{{shortcut}} przytrzymany",
       "refName": "Skrót kończący {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Wyślij Shift+Enter"
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
-      "notSetUp": "Przetwarzanie końcowe nie jest jeszcze skonfigurowane: skrót kończący z zaznaczonym „Przetwórz” wstawia tekst tak, jak został usłyszany, a powiadomienie proponuje konfigurację. Przy skrócie kończącym z nowej instalacji powiadomienie pojawia się tylko za pierwszym razem.",
-      "linuxNotTaken": "Nie działa w systemie Linux: ta kombinacja nie jest zajęta podczas nagrywania i nie ma jej żaden skrót rozpoczynający ani przytrzymywany.",
       "errors": {
         "save": "Nie udało się zapisać skrótów kończących: {{error}}",
         "needsShortcut": "Każdy skrót kończący potrzebuje kombinacji klawiszy.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Języki"
+      "title": "Języki",
+      "detector": {
+        "title": "Wykrywacz języka",
+        "description": "Auto potrzebuje go, aby rozpoznać, którym z Twoich języków mówisz, przy modelu, który sam nie rozpoznaje języka, i gdy Auto jest ograniczone do Twoich języków. Pobranie modelu przynosi go razem z nim.",
+        "download": "Pobierz",
+        "downloadLabel": "Pobierz wykrywacz języka"
+      }
     },
     "sound": {
       "title": "Dźwięk",
@@ -2936,7 +2902,8 @@
           "unchanged": "Nic się nie zmieniło.",
           "removedWith": "Zapisano. To, do czego dało się dojść tylko tą drogą, zniknęło razem z nią; Cofnij to przywraca.",
           "undone": "Cofnięto.",
-          "startedOver": "Diagram początkowy wrócił."
+          "startedOver": "Diagram początkowy wrócił.",
+          "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję."
         },
         "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu."
       },
@@ -3094,6 +3061,8 @@
         "text": "Tekst",
         "keyOf": "Klawisz: {{key}}",
         "changeStepKey": "Zmień klawisz",
+        "prompt": "Prompt",
+        "promptMissing": "Brak promptu",
         "allWays_zero": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
         "allWays_one": "Dotyczy to tego zakończenia, gdziekolwiek się do niego dojdzie.",
         "allWays_two": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
@@ -3139,6 +3108,18 @@
           "type_text": "Dołączony tekst.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu."
         }
+      },
+      "templates": {
+        "heading": "Zacznij od szablonu",
+        "intro": "Każdy szablon to cały przepływ pracy z klawiszami tego systemu; przetwarzanie końcowe ustawia się wtedy na „{{onRequest}}”. Wartości domyślne przepływu pracy pozostają bez zmian.",
+        "names": {
+          "one_key_as_spoken": "Jeden klawisz do stuknięcia lub przytrzymania, wstawia tak, jak powiedziano; instrukcja przetwarza końcowo",
+          "one_key_tap_post_processes": "Jeden klawisz: stuknięty przetwarza końcowo, przytrzymany wstawia tak, jak powiedziano (fabrycznie)",
+          "separate_keys": "Jeden klawisz do stuknięcia i drugi do przytrzymania, wstawia tak, jak powiedziano; instrukcja przetwarza końcowo"
+        },
+        "ask": "Utworzyć przepływ pracy z „{{name}}”? Jego klawisze i zmiany wprowadzone tutaj zostaną zastąpione; „Cofnij” je przywraca.",
+        "yes": "Użyj szablonu",
+        "failed": "Nie udało się użyć szablonu."
       }
     }
   },

@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Handleiding openen: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
       "postProcessingSetup": "Naverwerking instellen",
       "danywhereServer": "Een DanyWhere-server",
@@ -409,7 +408,7 @@
       "howNoSetup": "Tik in elke app op <keys/>, praat en tik nog eens, of houd ze ingedrukt terwijl je praat, om je woorden in te voegen zoals ze zijn. Stel naverwerking in bij Instellingen om je tekst te laten verbeteren.",
       "howTap": "Tik in elke app op <keys/>, praat en tik nog eens om je woorden in te voegen zoals ze zijn.",
       "howOld": "Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
-      "hint": "Je kunt dit later wijzigen in de instellingen",
+      "hint": "Je kunt dit later wijzigen in de instellingen, wat je toetsen doen onder {{workflow}}",
       "highFiveLabel": "High five",
       "atLogin": "DanyWhere starten als ik inlog",
       "finish": "Klaar",
@@ -613,9 +612,6 @@
     "right": "rechter {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Instellingen voor {{model}}"
-    },
     "general": {
       "title": "Algemeen",
       "startShortcuts": "Startsneltoetsen",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Talen zoeken...",
         "noResults": "Geen talen gevonden",
         "auto": "Automatisch",
-        "autoUnavailable": {
-          "title": "Automatisch is uitgeschakeld",
-          "oneLanguage": "Maar één van je talen werkt met dit model",
-          "undetectable": "Niet beschikbaar met {{languages}}",
-          "noMatch": "Geen van je talen werkt met dit model",
-          "serverTellsLanguage": "De server geeft dit model je taal door: op zichzelf verwart het talen"
-        },
         "detectorMissingTitle": "Automatisch heeft een aparte download nodig",
         "detectorMissing": "Dit model kan niet bepalen welke taal je spreekt. Automatisch heeft een kleine taaldetector nodig om dat uit te zoeken",
         "stopDetectorDownload": "Downloaden van de taaldetector stoppen"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Ook instructiesneltoets",
       "add": "Startsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe startsneltoets",
-      "delete": "Startsneltoets {{shortcut}} verwijderen",
       "lastOne": "Er moet één start- of vasthoudsneltoets blijven, zodat een opname altijd te starten is.",
       "notTaken": {
         "systemShortcuts": "Hier niet bezet: zonder Ctrl, Alt of ⌘/Win zouden de systeemsneltoetsen waarmee DanyWhere hier luistert deze toets van het typen afnemen. Voeg er een toe.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
       "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
-      "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
-      "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
       "holdOnly": "Alleen vasthoudsneltoets: kort tikken voegt niets in, en niets ervan verlaat deze computer.",
-      "holdOnlyTapThrough": "Alleen vasthoudsneltoets: de microfoon gaat aan zodra je hem indrukt. Tik je de toets alleen aan, dan gaat die naar de app op de voorgrond en wordt wat er is opgenomen meteen weggegooid, nooit bewaard of verstuurd. Houd je hem vast tot de vasthoudtijd, dan begint het dicteren.",
       "alsoInstruction": "Ook instructiesneltoets: tijdens een opname schakelt die naar de instructie.",
       "add": "Vasthoudsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe vasthoudsneltoets",
@@ -772,13 +757,7 @@
       "title": "Instructiesneltoetsen",
       "description": "Tijdens een opname schakelt een instructiesneltoets van de tekst naar een instructie: wat je daarna zegt, wordt niet ingevoegd, maar vertelt de naverwerking wat ze met de tekst moet doen, bijvoorbeeld „vertaal dit naar het Pools”. Tik erop, en een eindsneltoets verstuurt het dictaat; houd hem ingedrukt, en loslaten verstuurt het dictaat zoals hier ingesteld. Zo'n dictaat wordt altijd nabewerkt.",
       "summary": "Schakelt tijdens een opname van de tekst naar een gesproken instructie voor de naverwerking.",
-      "shortcutHint": "Tijdens een opname schakelt deze toetsencombinatie van de tekst naar de instructie. Ze is alleen bezet tijdens een opname.",
       "onlyWhileRecording": "Alleen bezet tijdens een opname.",
-      "sameAsStartOrHold": "Dezelfde toetsencombinatie als een start- of vasthoudsneltoets: zonder opname start ze er een, tijdens een opname schakelt ze naar de instructie.",
-      "linuxNotTaken": "Niet bezet op Linux: geen start- of vasthoudsneltoets heeft deze combinatie.",
-      "notTakenNever": "Naverwerking staat op „{{mode}}”: instructiesneltoetsen zijn niet bezet. Kies op de pagina Naverwerking onder „Wanneer” een andere instelling.",
-      "notSetUp": "De naverwerking is nog niet ingesteld: na een instructiesneltoets wordt de tekst ingevoegd zoals hij gehoord is, zonder de instructie, en een melding biedt aan om haar in te stellen.",
-      "linuxNote": "Op Linux kan DanyWhere een combinatie niet alleen tijdens een opname bezetten, dus heeft een instructiesneltoets daar de combinatie van een start- of vasthoudsneltoets nodig: tijdens een opname ingedrukt, schakelt die naar de instructie.",
       "add": "Instructiesneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe instructiesneltoets",
       "refName": "Instructiesneltoets {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Eindsneltoetsen",
       "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
-      "summary": "Hoe een opname eindigt en wat er volgt.",
       "name": "Naam",
-      "shortcutHint": "Op deze toetsencombinatie drukken tijdens een opname beëindigt die op deze manier. Ze is alleen bezet tijdens een opname.",
       "sameAsStart": "Dezelfde toetsencombinatie als een startsneltoets: opnieuw tikken tijdens een opname beëindigt die op deze manier.",
       "sameAsHold": "Dezelfde toetsencombinatie als een vasthoudsneltoets: tikken tijdens een opname beëindigt die op deze manier.",
       "insertsThroughService": "Voegt in via de macOS-dienst: de app voegt de tekst zelf in, vervangt een selectie en stuurt daarna geen toetsaanslag.",
       "insertsThroughInputSource": "Voegt in via de invoerbron DanyWhere.",
       "waitsForInsertLast": "De tekst wacht op „{{pasteLast}}”.",
-      "append": "Toevoegen",
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
       "postProcess": "Naverwerken",
-      "postProcessHint": "Een dictaat dat zo eindigt, wordt naverwerkt, zoals na een instructiesneltoets. Dit telt zolang naverwerking op ‘Op verzoek’ staat.",
       "postProcessNever": "Naverwerking staat hier op ‘Nooit’, dus er gaat niets naar een aanbieder.",
       "postProcessAlways": "Naverwerking staat hier op ‘Altijd’, dus elk dictaat wordt naverwerkt.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Invoegen",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Alleen de prompts van het profiel",
-        "missing": "Prompt ontbreekt",
-        "hint": "Komt bij de prompts van het profiel, op de plaats van een gesproken instructie; waar ze elkaar tegenspreken, wint deze. Wie er een kiest, vinkt ‘Naverwerken’ aan."
-      },
       "sendContext": "Context meesturen",
-      "contextShort": "Context",
-      "sendCollectedContext": "Stukjes meesturen",
-      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in het volgende dictaat, aangevinkt of niet.",
-      "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
-      "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
-      "add": "Eindsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe eindsneltoets",
-      "delete": "{{name}} verwijderen",
       "lastOne": "Er moet één eindsneltoets blijven, zodat een opname altijd te beëindigen is.",
       "held": "{{shortcut}} vastgehouden",
       "refName": "Eindsneltoets {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
-      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen. Bij de eindsneltoets van een nieuwe installatie komt de melding alleen de eerste keer.",
-      "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
         "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke eindsneltoets heeft een toetsencombinatie nodig.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Talen"
+      "title": "Talen",
+      "detector": {
+        "title": "Taaldetector",
+        "description": "Auto heeft hem nodig om te herkennen welke van je talen je spreekt, bij een model dat de taal niet zelf herkent en waar Auto beperkt is tot je talen. De download van een model brengt hem mee.",
+        "download": "Downloaden",
+        "downloadLabel": "De taaldetector downloaden"
+      }
     },
     "sound": {
       "title": "Geluid",
@@ -2936,7 +2902,8 @@
           "unchanged": "Niets gewijzigd.",
           "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
           "undone": "Ongedaan gemaakt.",
-          "startedOver": "Het beginplaatje is terug."
+          "startedOver": "Het beginplaatje is terug.",
+          "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie."
         },
         "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug."
       },
@@ -3094,6 +3061,8 @@
         "text": "Tekst",
         "keyOf": "Toets: {{key}}",
         "changeStepKey": "De toets wijzigen",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt ontbreekt",
         "allWays_zero": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
         "allWays_one": "Dit geldt voor dit einde, waar het ook wordt bereikt.",
         "allWays_two": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
@@ -3139,6 +3108,18 @@
           "type_text": "Een toegevoegde tekst.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond."
         }
+      },
+      "templates": {
+        "heading": "Beginnen met een sjabloon",
+        "intro": "Elk sjabloon is een hele workflow met de toetsen van dit systeem; naverwerken staat dan op ‘{{onRequest}}’. De standaardwaarden van de workflow blijven zoals ze zijn.",
+        "names": {
+          "one_key_as_spoken": "Eén toets om te tikken of vast te houden, ingevoegd zoals gesproken; een instructie verwerkt na",
+          "one_key_tap_post_processes": "Eén toets: getikt verwerkt hij na, vastgehouden voegt hij in zoals gesproken (fabrieksinstelling)",
+          "separate_keys": "Eén toets om te tikken en een andere om vast te houden, ingevoegd zoals gesproken; een instructie verwerkt na"
+        },
+        "ask": "De workflow maken van ‘{{name}}’? Zijn toetsen en de wijzigingen hier worden vervangen; ‘Ongedaan maken’ brengt ze terug.",
+        "yes": "Sjabloon gebruiken",
+        "failed": "Het sjabloon kon niet worden gebruikt."
       }
     }
   },

@@ -10,7 +10,7 @@ import { screen, within } from "@testing-library/react";
 import type { KeyChoiceProblem } from "@/bindings";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { useOnboardingStore } from "@/components/onboarding/onboardingStore";
-import { GeneralSettings } from "@/components/settings/general/GeneralSettings";
+import { AddKeyButton } from "@/components/settings/end-keys/AddKeyButton";
 import { ShortcutInput } from "@/components/settings/ShortcutInput";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
@@ -151,72 +151,43 @@ describe("in the setup", () => {
 });
 
 describe("in the settings", () => {
-  const renderGeneral = (
-    os: string,
-    holds = [holdKey("hold_post", "ctrl+shift+space")],
-  ) => {
+  // The keys of a dictation are changed on the page Workflow, whose key
+  // field ("Change key", "Add exit", the way back) is this one.
+  const renderKeyField = async (os: string) => {
     setOsType(os as "macos");
-    return renderPage(<GeneralSettings />, {
-      settings: settingsWith({
-        defaults: {
-          start_keys: [startKey("start", "ctrl+space")],
-          hold_keys: holds,
-        },
-      }),
-      scope: DEFAULTS_SCOPE,
-      acceptWrites: true,
-    });
+    const added: string[] = [];
+    await renderPage(
+      <AddKeyButton
+        captureId={(now) => `workflow:new:${now}`}
+        label="Change key"
+        pressKeys="Press the keys"
+        onAdd={(keys) => {
+          added.push(keys);
+        }}
+      />,
+      { settings: settingsWith({}), scope: DEFAULTS_SCOPE },
+    );
+    return added;
   };
-
-  const startCard = (): HTMLElement => {
-    const heading = screen.getByRole("heading", {
-      level: 2,
-      name: "Start Shortcuts",
-    });
-    const group = heading.closest(".space-y-2");
-    if (!(group instanceof HTMLElement)) throw new Error("no card");
-    return group;
-  };
-
-  const storedStartKeys = () =>
-    callsOf("setProfileValue").filter(([, field]) => field === "start_keys");
 
   for (const rule of RULES) {
-    test(`${rule.problem} on ${rule.os}: a start shortcut's field says it and keeps the old keys`, async () => {
-      await renderGeneral(rule.os);
+    test(`${rule.problem} on ${rule.os}: the workflow's key field says it and keeps nothing`, async () => {
+      const added = await renderKeyField(rule.os);
       refusing(rule.problem);
 
-      await press(
-        within(startCard()).getByRole("button", {
-          name: /^(⌃ ?Space|Ctrl ?\+ ?Space)$/,
-        }),
-      );
+      await press(screen.getByRole("button", { name: "Change key" }));
       await pressKeys("ControlLeft", "AltLeft", "KeyK");
 
       expect(refusal()).toContain(rule.text);
-      expect(storedStartKeys()).toEqual([]);
-      expect(lastAsked()).toEqual(["start_key:start", true]);
+      expect(added).toEqual([]);
+      const [binding, refused] = lastAsked();
+      expect(binding).toMatch(/^workflow:new:\d+$/);
+      expect(refused).toBe(true);
 
       await pressKeys("ControlLeft", "AltLeft", "KeyJ");
-      expect(storedStartKeys()).toHaveLength(1);
+      expect(added).toHaveLength(1);
     });
   }
-
-  test("Add Hold Shortcut asks the same rule and adds nothing it refuses", async () => {
-    await renderGeneral("windows");
-    refusing("fn_not_reported");
-
-    await press(screen.getByRole("button", { name: "Add Hold Shortcut" }));
-    await pressKeys("ControlLeft", "AltLeft", "KeyK");
-
-    expect(refusal()).toContain("The keyboard doesn't report Fn to Windows.");
-    expect(
-      callsOf("setProfileValue").filter(([, field]) => field === "hold_keys"),
-    ).toEqual([]);
-    const [binding, refused] = lastAsked();
-    expect(binding).toMatch(/^hold_key:hold_\d+$/);
-    expect(refused).toBe(true);
-  });
 
   test("another shortcut's field asks the same rule", async () => {
     setOsType("linux");
@@ -235,33 +206,5 @@ describe("in the settings", () => {
     expect(callsOf("changeBinding")).toEqual([]);
     expect(callsOf("checkKeyChoice")).toHaveLength(1);
     expect(lastAsked()).toEqual(["paste_last_transcript", true]);
-  });
-
-  test("a row says that another program has its keys where the system's shortcuts listen", async () => {
-    mockCommand("checkKeyChoice", async (binding) =>
-      binding === "start_key:start" ? "taken_elsewhere" : null,
-    );
-    await renderGeneral("linux");
-
-    expect(visibleText(startCard())).toContain(
-      "Another program already uses these keys.",
-    );
-  });
-
-  test("on Windows, where DanyWhere reads the keyboard first, no row asks", async () => {
-    await renderGeneral("windows");
-    expect(callsOf("checkKeyChoice")).toEqual([]);
-  });
-
-  test("a hold shortcut with Fn says on Windows that the keyboard doesn't report it", async () => {
-    await renderGeneral("windows", [holdKey("hold_fn", "ctrl+fn+space")]);
-    expect(visibleText(document.body)).toContain(
-      "The keyboard doesn't report Fn to Windows.",
-    );
-  });
-
-  test("the same hold shortcut says nothing of Fn on macOS", async () => {
-    await renderGeneral("macos", [holdKey("hold_fn", "ctrl+fn+space")]);
-    expect(visibleText(document.body)).not.toContain("report Fn");
   });
 });

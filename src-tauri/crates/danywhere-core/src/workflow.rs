@@ -131,6 +131,7 @@ pub mod roles;
 pub mod run;
 pub mod step_values;
 pub mod stored;
+pub mod templates;
 pub mod view;
 mod walk;
 

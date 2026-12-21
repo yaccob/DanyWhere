@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Åbn brugervejledningen: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start- og afslutningsgenveje",
       "defaultsAndProfiles": "Grundindstillinger og profiler",
       "postProcessingSetup": "Opsætning af efterbehandling",
       "danywhereServer": "En DanyWhere-server",
@@ -409,7 +408,7 @@
       "howNoSetup": "Tryk kort på <keys/> i en vilkårlig app, tal og tryk igen, eller hold den nede, mens du taler, for at indsætte dine ord, som de er. Konfigurer efterbehandling i Indstillinger for at få din tekst forbedret.",
       "howTap": "Tryk kort på <keys/> i en vilkårlig app, tal og tryk igen for at indsætte dine ord, som de er.",
       "howOld": "Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
-      "hint": "Du kan ændre disse senere i Indstillinger",
+      "hint": "Du kan ændre disse senere i Indstillinger, hvad dine taster gør, under {{workflow}}",
       "highFiveLabel": "Highfive",
       "atLogin": "Start DanyWhere, når jeg logger ind",
       "finish": "Færdig",
@@ -613,9 +612,6 @@
     "right": "højre {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}}-indstillinger"
-    },
     "general": {
       "title": "Generelt",
       "startShortcuts": "Startgenveje",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Søg efter sprog...",
         "noResults": "Ingen sprog fundet",
         "auto": "Automatisk",
-        "autoUnavailable": {
-          "title": "Automatisk er slået fra",
-          "oneLanguage": "Kun ét af dine sprog virker med denne model",
-          "undetectable": "Ikke tilgængelig med {{languages}}",
-          "noMatch": "Ingen af dine sprog virker med denne model",
-          "serverTellsLanguage": "Serveren fortæller denne model dit sprog: på egen hånd forveksler den sprog"
-        },
         "detectorMissingTitle": "Automatisk kræver en separat download",
         "detectorMissing": "Denne model kan ikke afgøre, hvilket sprog du taler. Automatisk har brug for en lille sprogregistrering til at finde ud af det",
         "stopDetectorDownload": "Stop download af sprogregistreringen"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Også en instruktionsgenvej",
       "add": "Tilføj startgenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye startgenvej",
-      "delete": "Slet startgenvej {{shortcut}}",
       "lastOne": "Én start- eller holdegenvej skal blive, så en optagelse altid kan startes.",
       "notTaken": {
         "systemShortcuts": "Ikke optaget her: uden Ctrl, Alt eller ⌘/Win ville systemgenvejene, som DanyWhere lytter gennem her, tage tasten fra skrivningen. Tilføj en af dem.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Holdegenveje",
       "description": "Hold nede for at optage. Når du slipper, afsluttes optagelsen på denne måde: hvad der tilføjes, og om tidligere dikteringer sendes med som kontekst. Med »Efterbehandl« markeret efterbehandles en diktering, der slutter på denne måde, så længe efterbehandling står på »På anmodning«.",
-      "summary": "Hold nede for at optage; når du slipper, afsluttes optagelsen.",
-      "shortcutHint": "Når du holder denne tastekombination nede, optages der; når du slipper den, afsluttes optagelsen på denne måde.",
       "alsoStart": "Også en startgenvej: et kort tryk starter en optagelse, der kører videre.",
       "holdOnly": "Kun holdegenvej: et kort tryk indsætter intet, og intet af det forlader denne computer.",
-      "holdOnlyTapThrough": "Kun holdegenvej: mikrofonen tænder, så snart du trykker. Trykker du kun kort på tasten, går den til appen i forgrunden, og det optagne kasseres med det samme og bliver hverken gemt eller sendt. Holder du den i holdetiden, begynder dikteringen.",
       "alsoInstruction": "Også en instruktionsgenvej: under en optagelse skifter den til instruktionen.",
       "add": "Tilføj holdegenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye holdegenvej",
@@ -772,13 +757,7 @@
       "title": "Instruktionsgenveje",
       "description": "Under en optagelse skifter en instruktionsgenvej fra teksten til en instruktion: det, du siger derefter, indsættes ikke, men fortæller efterbehandlingen, hvad den skal gøre med teksten, fx »oversæt det til polsk«. Tryk kort på den, så sender en afslutningsgenvej dikteringen af; hold den nede, så sender det at slippe den dikteringen af som indstillet her. En sådan diktering efterbehandles altid.",
       "summary": "Under en optagelse skifter den fra teksten til en talt instruktion til efterbehandlingen.",
-      "shortcutHint": "Under en optagelse skifter et tryk på denne tastekombination fra teksten til instruktionen. Den er kun optaget under en optagelse.",
       "onlyWhileRecording": "Kun optaget under en optagelse.",
-      "sameAsStartOrHold": "Samme tastekombination som en start- eller holdegenvej: uden optagelse starter den en, under en optagelse skifter den til instruktionen.",
-      "linuxNotTaken": "Optages ikke på Linux: ingen start- eller holdegenvej har denne tastekombination.",
-      "notTakenNever": "Efterbehandling er sat til »{{mode}}«: instruktionsgenveje er ikke optaget. Vælg en anden indstilling under »Hvornår« på siden Efterbehandling.",
-      "notSetUp": "Efterbehandlingen er ikke sat op endnu: efter en instruktionsgenvej indsættes teksten, som den blev hørt, uden instruktionen, og en meddelelse tilbyder at sætte den op.",
-      "linuxNote": "På Linux kan DanyWhere ikke optage en tastekombination kun under en optagelse, så en instruktionsgenvej skal dér have tastekombinationen fra en start- eller holdegenvej: trykket under en optagelse skifter den til instruktionen.",
       "add": "Tilføj instruktionsgenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye instruktionsgenvej",
       "refName": "Instruktionsgenvej {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Afslutningsgenveje",
       "description": "Hvordan en optagelse slutter, og hvad der følger. Hver afslutningsgenvej har sin egen tastekombination, som kun er optaget under en optagelse, og bestemmer, hvad der tilføjes, og om tidligere dikteringer sendes med som kontekst. En afslutningsgenvej må have en start- eller holdegenvejs tastekombination: et kort tryk på den under en optagelse afslutter så på denne måde. Med »Efterbehandl« markeret efterbehandles en diktering, der slutter på denne måde, så længe efterbehandling står på »På anmodning«.",
-      "summary": "Hvordan en optagelse slutter, og hvad der følger.",
       "name": "Navn",
-      "shortcutHint": "Et tryk på denne tastekombination under en optagelse afslutter den på denne måde. Den er kun optaget under en optagelse.",
       "sameAsStart": "Samme tastekombination som en startgenvej: et nyt kort tryk under en optagelse afslutter på denne måde.",
       "sameAsHold": "Samme tastekombination som en holdegenvej: et kort tryk under en optagelse afslutter på denne måde.",
       "insertsThroughService": "Indsætter via macOS-tjenesten: appen indsætter selv teksten, erstatter en markering og sender intet tastetryk bagefter.",
       "insertsThroughInputSource": "Indsætter via indtastningsenheden DanyWhere.",
       "waitsForInsertLast": "Teksten venter på »{{pasteLast}}«.",
-      "append": "Tilføj",
       "appendDescription": "Tilføjes til en diktering, der slutter på denne måde: teksten og derefter det tastetryk, du vælger. I teksten er \\s et mellemrum, \\n en ny linje, \\t en tabulator og \\\\ en omvendt skråstreg; alt andet tilføjes, som det står. Tastetrykket sendes kun, når teksten indsættes.",
       "postProcess": "Efterbehandl",
-      "postProcessHint": "En diktering, der slutter på denne måde, efterbehandles som efter en instruktionsgenvej. Det gælder, så længe efterbehandling står på »På anmodning«.",
       "postProcessNever": "Efterbehandling står her på »Aldrig«, så intet sendes til en udbyder.",
       "postProcessAlways": "Efterbehandling står her på »Altid«, så hver diktering efterbehandles.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Indsæt",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Kun profilens prompts",
-        "missing": "Prompt mangler",
-        "hint": "Kommer oven i profilens prompts, i stedet for en talt instruktion; hvor de strider mod hinanden, vinder den. Vælger du en, sættes flueben ved »Efterbehandl«."
-      },
       "sendContext": "Send kontekst",
-      "contextShort": "Kontekst",
-      "sendCollectedContext": "Send brikker",
-      "sendCollectedContextHint": "Dine brikker i konteksten sendes med. Det gælder kun, når dikteringen efterbehandles. Brikker i teksten indsættes med næste diktering, markeret eller ej.",
-      "contextAfterInstruction": "Begge gælder kun efter en instruktionsgenvej, som beder om efterbehandling.",
-      "contextOnlyWithPostProcessing": "Kontekst sendes kun med, når dikteringen efterbehandles. Sæt flueben ved Efterbehandl for at sende den.",
       "sendContextHint": "Tidligere dikteringer fra samme vindue eller samme app sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
-      "add": "Tilføj afslutningsgenvej",
       "addPressKeys": "Tryk på tastekombinationen til den nye afslutningsgenvej",
-      "delete": "Slet {{name}}",
       "lastOne": "Én afslutningsgenvej skal blive, så en optagelse altid kan afsluttes.",
       "held": "{{shortcut}} holdt nede",
       "refName": "Afslutningsgenvej {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux optages afslutningsgenvejenes tastekombinationer ikke under en optagelse. Der slutter en optagelse, når en holdegenvej slippes, eller når der igen trykkes kort på en startgenvej, hvis tastekombination en afslutningsgenvej har.",
-      "notSetUp": "Efterbehandling er ikke sat op endnu: en slutgenvej med „Efterbehandl“ markeret indsætter teksten, som den blev hørt, og en meddelelse tilbyder at sætte det op. Ved den slutgenvej, en ny installation har med, kommer meddelelsen kun første gang.",
-      "linuxNotTaken": "Virker ikke på Linux: denne kombination optages ikke under en optagelse, og ingen start- eller holdegenvej har den.",
       "errors": {
         "save": "Afslutningsgenvejene kunne ikke gemmes: {{error}}",
         "needsShortcut": "Hver afslutningsgenvej skal have en tastekombination.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Sprog"
+      "title": "Sprog",
+      "detector": {
+        "title": "Sprogdetektor",
+        "description": "Auto har brug for den til at afgøre, hvilket af dine sprog du taler, med en model, der ikke selv kan genkende sproget, og hvor Auto er begrænset til dine sprog. Download af en model henter den med.",
+        "download": "Download",
+        "downloadLabel": "Download sprogdetektoren"
+      }
     },
     "sound": {
       "title": "Lyd",
@@ -2936,7 +2902,8 @@
           "unchanged": "Intet ændret.",
           "removedWith": "Gemt. Det, der kun kunne nås denne vej, forsvandt med den; Fortryd henter det tilbage.",
           "undone": "Fortrudt.",
-          "startedOver": "Startbilledet er tilbage."
+          "startedOver": "Startbilledet er tilbage.",
+          "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion."
         },
         "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage."
       },
@@ -3094,6 +3061,8 @@
         "text": "Tekst",
         "keyOf": "Tast: {{key}}",
         "changeStepKey": "Skift tasten",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt mangler",
         "allWays_zero": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
         "allWays_one": "Det gælder for denne afslutning, uanset hvordan den nås.",
         "allWays_two": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
@@ -3139,6 +3108,18 @@
           "type_text": "En tilføjet tekst.",
           "send_key": "Et tastetryk til appen forrest."
         }
+      },
+      "templates": {
+        "heading": "Start fra en skabelon",
+        "intro": "Hver skabelon er en hel arbejdsgang med dette systems taster; efterbehandling er så „{{onRequest}}“. Arbejdsgangens standardværdier forbliver, som de er.",
+        "names": {
+          "one_key_as_spoken": "Én tast til at trykke eller holde, indsættes som sagt; en instruktion efterbehandler",
+          "one_key_tap_post_processes": "Én tast: trykket efterbehandler den, holdt indsætter den som sagt (fra fabrikken)",
+          "separate_keys": "Én tast til at trykke og en anden til at holde, indsættes som sagt; en instruktion efterbehandler"
+        },
+        "ask": "Lav arbejdsgangen ud fra „{{name}}“? Dens taster og ændringerne her erstattes; „Fortryd“ bringer dem tilbage.",
+        "yes": "Brug skabelon",
+        "failed": "Skabelonen kunne ikke bruges."
       }
     }
   },

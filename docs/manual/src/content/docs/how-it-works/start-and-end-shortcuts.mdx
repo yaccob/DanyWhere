@@ -1,6 +1,6 @@
 ---
 title: Start, hold, instruction and end shortcuts
-description: Four lists of key combinations decide how a dictation starts and ends and what follows the text, from a space after it to a translated message that is sent right away.
+description: Start, hold, instruction and end shortcuts decide how a dictation starts and ends and what follows the text, from a space after it to a translated message that is sent right away.
 sidebar:
   order: 2
 ---
@@ -9,38 +9,36 @@ import Diagram from '@components/Diagram.astro';
 import Screenshot from '@components/Screenshot.astro';
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-With DanyWhere you don't have to decide before you speak what should happen to your words. You start every dictation the same way and choose at the end: the keys you press to stop also say whether a space or a new paragraph follows, and whether a chat message goes out right away. One more key, pressed before the end, lets you tell a language model what to do with the text. This chapter shows the four lists of key combinations behind all this, what a new installation brings, and how to set up your own.
+With DanyWhere you don't have to decide before you speak what should happen to your words. You start every dictation the same way and choose at the end: the keys you press to stop also say whether a space or a new paragraph follows, and whether a chat message goes out right away. One more key, pressed before the end, lets you tell a language model what to do with the text. This chapter shows the four kinds of keys behind all this, what a new installation brings, and how to set up your o## Four kinds of shortcuts
 
-## Four lists of the same kind
+On the page **Workflow**, under **Defaults** and in each profile, the diagram shows what each key does ([Workflow](../workflow/)). The keys of a dictation are of four kinds:
 
-Under **Defaults › General**, four lists follow each other:
+- **Start shortcuts** start a recording with a tap. It runs until an end shortcut ends it.
+- **Hold shortcuts** record while you hold them. Letting go ends the recording with the steps of its box.
+- **Instruction shortcuts** switch a running recording from the text to an instruction: what you say next tells post-processing what to do with the text, such as “translate this into Polish”. [The spoken instruction](../spoken-instruction/) explains them.
+- **End shortcuts** end a running recording with the steps of their box.
 
-- **Start Shortcuts** start a recording with a tap. It runs until an end shortcut ends it.
-- **Hold Shortcuts** record while you hold them. Letting go ends the recording the way the entry says.
-- **Instruction Shortcuts** switch a running recording from the text to an instruction: what you say next tells post-processing what to do with the text, such as “translate this into Polish”. [The spoken instruction](../spoken-instruction/) explains them.
-- **End Shortcuts** end a running recording the way the entry says.
-
-A start shortcut is only a key combination. Hold, instruction and end shortcuts have the same parts, described further down: a name, a key combination, **Append** and **Send Context**; hold and end shortcuts also have **Post-process**. Each card says in one sentence what its list does; the info button next to its title shows the whole description.
+Each of them is a box in the diagram, and what it does are the box's steps, such as **finish**, **recognize**, **post-process**, **insert**, **append a text** and **press a key**.
 
 DanyWhere takes the start and hold shortcuts all the time. The instruction and end shortcuts it takes only while a recording runs, as it does with <kbd>Esc</kbd>, and the instruction shortcuts only while **Post Processing** isn't set to **Never**. That's why <kbd>↩</kbd> can end a dictation and <kbd>⇥</kbd> can switch to the instruction without getting in your way: the rest of the time, the keys do what they always do.
 
 ## What a combination does
 
-What a key combination does follows from the lists it stands in. The same combination may stand in several lists; within one list, no two entries can share one.
+What a key combination does follows from the boxes it has in the diagram. The same combination may start a recording at rest and end it during one; within one circle, no two boxes can have the same key and event.
 
 | The combination is … | Without a recording | During a recording |
 |---|---|---|
 | a start shortcut | A tap starts a recording that keeps running. | It ends the recording like the end shortcut with the same combination, and does nothing if there is none. |
-| a hold shortcut | Holding records; letting go ends the recording with this entry's values. A short tap does what the key does without DanyWhere on a Mac with Accessibility, and nothing elsewhere. | As for a start shortcut. |
+| a hold shortcut | Holding records; letting go ends the recording with the steps of its box. A short tap does what the key does without DanyWhere on a Mac with Accessibility, and nothing elsewhere. | As for a start shortcut. |
 | a start and a hold shortcut | A short tap starts a recording that keeps running; holding records until you let go. | As for a start shortcut. |
 | an instruction shortcut | Nothing: the key goes to the app. | It switches to the instruction, unless **Post Processing** is set to **Never**. |
-| an end shortcut | Nothing: the key goes to the app. | It ends the recording with this entry's values. |
+| an end shortcut | Nothing: the key goes to the app. | It ends the recording with the steps of its box. |
 
 An instruction shortcut may have a start or hold shortcut's combination: without a recording, the key starts one; during a recording, it switches to the instruction. It can't have an end shortcut's combination, since both are taken only during a recording.
 
-DanyWhere tells a tap from a hold by how long you press the keys: shorter than the **Hold Threshold** is a tap. On a Mac with Accessibility, a hold shortcut that isn't also a start shortcut works as if DanyWhere weren't there until the hold threshold has passed. Tap it, and the app in front gets the key, as many times as it would have repeated it; press another key meanwhile, and both arrive in the order you typed them. So even <kbd>Space</kbd> alone can be a hold shortcut without losing a space while you type. DanyWhere already listens from the moment you press the keys, without a sound or anything on screen, so nothing you say is lost; let go before the hold threshold, and that recording is dropped without a trace. Only once it has passed do the start sound, the overlay and the rest of a start follow. A Bluetooth headset as the microphone opens only then, unless **Always-On Microphone** is on, so the headset doesn't switch to its call mode at every tap. The info icon in such an entry's row says: **Hold shortcut only: the microphone turns on as soon as you press it. If you only tap the key, it goes to the app in front, and what was recorded is discarded at once, never saved or sent. If you hold it for the hold time, dictation starts.** While a recording runs, the key ends it as before and reaches no app.
+DanyWhere tells a tap from a hold by how long you press the keys: shorter than the **Hold time (ms)** on the page **Workflow** is a tap. On a Mac with Accessibility, a hold shortcut that isn't also a start shortcut works as if DanyWhere weren't there until the hold time has passed. Tap it, and the app in front gets the key, as many times as it would have repeated it; press another key meanwhile, and both arrive in the order you typed them. So even <kbd>Space</kbd> alone can be a hold shortcut without losing a space while you type. DanyWhere already listens from the moment you press the keys, without a sound or anything on screen, so nothing you say is lost; let go before the hold time, and that recording is dropped without a trace, never saved or sent. Only once it has passed do the start sound, the overlay and the rest of a start follow. A Bluetooth headset as the microphone opens only then, unless **Always-On Microphone** is on, so the headset doesn't switch to its call mode at every tap. While a recording runs, the key ends it as before and reaches no app.
 
-Elsewhere, a short tap on such a hold shortcut discards the recording, so a key pressed by mistake has no effect: **Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.** A start or hold shortcut without ⌃, ⌥ or ⌘ (Ctrl, Alt or Win) isn't taken where the key would be lost to typing: on Linux with **System shortcuts**, on a Mac without Accessibility or while Secure Input lasts, and for now on Windows and on Linux with **Read the keyboard directly**, until passing a tap on to the app has been checked there. Its entry stays, since profiles move between computers, and its row says why and what helps.
+Elsewhere, a short tap on such a hold shortcut discards the recording, so a key pressed by mistake has no effect: nothing is inserted, and nothing of it leaves this computer. A start or hold shortcut without ⌃, ⌥ or ⌘ (Ctrl, Alt or Win) isn't taken where the key would be lost to typing: on Linux with **System shortcuts**, on a Mac without Accessibility or while Secure Input lasts, and on Windows and on Linux with **Read the keyboard directly**, where passing a tap on to the app hasn't been checked yet. Its box stays, since profiles move between computers; the diagram draws it grey and dashed, and the page says why and what helps.
 
 Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the dictation off; hold it while you speak the instruction, and letting go sends it off.
 
@@ -49,24 +47,27 @@ A held combination counts as released as soon as you release its main key, the k
 <Diagram
   name="how-a-recording-ends"
   caption="How a recording ends"
-  alt="The ways a recording ends. While it runs, you speak. You tap an end shortcut: the recording ends with that end shortcut's values. You tap a start or hold shortcut: it ends like the end shortcut with the same combination, if there is one. You let go of a hold shortcut: it ends with that hold shortcut's values. You press an instruction shortcut, unless Post Processing is set to Never, and speak the instruction: if you tapped it, you then tap an end shortcut, which ends the recording; if you hold it, you let go of it, and the recording ends with the instruction shortcut's values. You press the Cancel Shortcut (Esc), or click the ✕ on the overlay or Cancel in the tray: the recording is cancelled. Then the text is post-processed if an instruction shortcut was pressed or the end has Post-process ticked, or if Post Processing is set to Always, with earlier dictations as context if the end asks for them, and what Append says follows. On Linux, an end shortcut's own combination isn't taken, an instruction shortcut needs a start or hold shortcut's combination, and Esc doesn't cancel."
+  alt="The ways a recording ends. While it runs, you speak. You tap an end shortcut: the recording ends with the steps of its box. You tap a start or hold shortcut: it ends like the end shortcut with the same combination, if there is one. You let go of a hold shortcut: it ends with the steps of its box. You press an instruction shortcut, unless Post Processing is set to Never, and speak the instruction: if you tapped it, you then tap an end shortcut, which ends the recording; if you hold it, you let go of it, and the recording ends with the steps of the instruction shortcut's box. You press the Cancel Shortcut (Esc), or click the ✕ on the overlay or Cancel in the tray: the recording is cancelled. Then the text is post-processed if an instruction shortcut was pressed or the end's steps post-process, or if Post Processing is set to Always, with earlier dictations as context if the end's steps take them, and what the steps append follows. On Linux, an end shortcut's own combination isn't taken, an instruction shortcut needs a start or hold shortcut's combination, and Esc doesn't cancel."
 />
 
-## What hold, instruction and end shortcuts are made of
+## What an end does
 
-In its list, each entry is one row: its name, below it what follows the end step by step, then its key combination, its mark, an info icon where a hint waits, and at the right end a trash icon that deletes the entry. The steps of a hold or end shortcut come in the order they run, such as **Post-process: Translate ▸ Insert ▸ The ↩ key**: **Post-process** first if a dictation that ends this way is post-processed without an instruction shortcut, with the name of its own prompt if it has one; then **Insert**; then what is appended. With **Post Processing** set to **Always**, every hold and end shortcut's steps start with **Post-process**; with **Never**, none do. The mark **Context** says that the entry sends context without an instruction shortcut; where context goes along only after one, or not at all, the row shows none. An instruction shortcut's row says in words what is appended and shows only **Context**: it always asks for post-processing. A click on the row opens the entry below it; a second click or <kbd>Esc</kbd> closes it, and only one entry is open at a time. A problem, such as an entry without a combination or one combination used twice, shows in red under the row, even while it's closed.
+What follows the end of a recording are the steps of the box that ended it, in their order, such as **finish, recognize, post-process, with earlier dictations, into History, insert, space**. Click a box on the page **Workflow** to see them under **Steps, in their order**:
 
-Opened, an entry has these parts:
+- **finish**, **recognize** and **into History** are part of every end; they stay grey.
+- **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the step is **post-process with the instruction**. A dictation is post-processed by this step only while **Post Processing**, beside the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.
+- **insert** puts the text where your cursor is, or **to the clipboard** instead.
+- **append a text:** what comes after the text, such as a space, a new line or any text you like. It is appended however the dictation arrives.
+- **press a key:** a key press such as Enter, sent after the text has gone in, and after it another one if you add a second step.
 
-- **Name:** how the list shows it. An end or instruction shortcut without a name of its own shows its key combination, such as **⇥**. A hold shortcut shows its combination with “held”, such as **⌃ Space held**, since its values say what happens when you let go.
-- **The key combination.** Every entry needs one.
-- **Append:** what comes after the text. In the text field, `\s` is a space, `\n` a line break and `\t` a tab; anything else is appended as written. Next to it, you can choose a key press such as Enter, which is sent after the text has gone in, and after it another one, such as Tab, then Enter: each key press has its own selection, the empty one after them (**Then a key press…**) adds one, and **No key press** takes one out. A line underneath says in words what will be appended.
-- **Post-process** (hold and end shortcuts): a dictation that ends with this entry is post-processed, as after an instruction shortcut, with no instruction to speak. It counts while **Post Processing** is set to **On Request**; with **Never** or **Always** the box is greyed out, and a line under it says why. Out of the box, only the end shortcut on the start shortcut's combination has it ticked.
-- **Prompt** (hold and end shortcuts), next to **Post-process**: **Only the profile's prompts**, or a prompt from the library under **Defaults › Post Process**. That prompt goes along with the profile's prompts, in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins, as a spoken instruction does. If you also speak an instruction, it follows the prompt. Choosing a prompt ticks **Post-process**; unticking the box takes the prompt off. A prompt deleted since shows as **Prompt missing**, and the dictation is post-processed with the profile's prompts alone.
-- **Send Context:** earlier dictations from the same window or the same app go along, so the model knows what you've been writing about. **Earlier Dictations From**, under **Defaults › Post Process › Context from Earlier Dictations**, says which of the two; out of the box it's **the Same Window**. This only counts when the dictation is post-processed. What you have selected never goes along with it; a text from another app goes along as a piece (**Send Pieces**).
-- **Send Pieces:** your pieces of the context, listed under **Defaults › Post Process › Pieces**, go along. It's ticked out of the box and doesn't depend on **Send Context**. This only counts when the dictation is post-processed. Pieces of the text go in with the next dictation, ticked or not. So both boxes show only where they can have an effect: with **Never** they're gone, and with **On Request** on an entry without **Post-process** they show only while the level has an instruction shortcut with a key combination, with a line under them saying they count only after it; without one, a line says that context goes along only with post-processing. A box that isn't shown keeps its value and has it again when it shows again.
+**Add a step** adds a step that inserts, appends or presses a key; the arrows move it, and **Remove** takes it away. A step can work with a value of its own: under **Deviate in** you choose, for example, another prompt for **post-process**, which goes along with the profile's prompts in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins. **Default** takes the value back. The steps of an end hold for all the ways it is reached.
 
-Whether a dictation is post-processed is up to **Post Processing**, under **When** at the top of **Defaults › Post Process**, set to **On Request** out of the box: then a dictation is post-processed when you press an instruction shortcut during it, or when it ends with a hold or end shortcut that has **Post-process** ticked. **Never** and **Always** decide on their own. [The spoken instruction](../spoken-instruction/) shows all three choices.
+What a step works with where it doesn't say otherwise is under **Defaults of the Workflow**, below the diagram:
+
+- **Send Context**, on the tab **Post-Process**: earlier dictations from the same window or the same app go along, so the model knows what you've been writing about. **Earlier Dictations From**, under **Defaults › Post Process › Context from Earlier Dictations**, says which of the two; out of the box it's **the Same Window**. A step **with earlier dictations** or **without earlier dictations** decides for its end. This only counts when the dictation is post-processed. What you have selected never goes along with it; a text from another app goes along as a piece.
+- **Take context pieces along**, on the tab **Pieces**: your pieces of the context, listed under **Defaults › Post Process › Pieces**, go along when the dictation is post-processed. **Take text pieces along** says the same of your pieces of the text. Under **Pieces at this exit**, a box can do it differently.
+
+Whether a dictation is post-processed is up to **Post Processing**, beside the diagram on the page **Workflow**, set to **On Request** out of the box: then a dictation is post-processed when you press an instruction shortcut during it, or when the steps of its end post-process. **Never** and **Always** decide on their own. [The spoken instruction](../spoken-instruction/) shows all three choices.
 
 ## The shortcuts of a new installation
 
@@ -75,106 +76,91 @@ A new installation has one combination for everything. Tap it to start and tap i
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-| List | Combination | What follows the text |
+| Key | What it does | What follows the text |
 |---|---|---|
-| **Start Shortcuts** | <kbd>⌃ Space</kbd> | |
-| **Hold Shortcuts** | <kbd>⌃ Space</kbd> | a space |
-| **Instruction Shortcuts** | <kbd>⇥</kbd> (Tab) | a space |
-| **End Shortcuts** | <kbd>⌃ Space</kbd>, with **Post-process** ticked | a space |
+| <kbd>⌃ Space</kbd> tapped | starts a recording; tapped again, ends it and post-processes | a space |
+| <kbd>⌃ Space</kbd> held | records until you let go, then inserts as you said it | a space |
+| <kbd>⇥</kbd> (Tab) during a recording | switches to the instruction | a space |
 
-The space keeps two dictations from running together. The end shortcut and the instruction shortcut have **Send Context** ticked, so a post-processed dictation sees what you wrote before in the same window.
+The space keeps two dictations from running together. The tapped end and the instruction have the step **with earlier dictations**, so a post-processed dictation sees what you wrote before in the same window.
 
 </TabItem>
 <TabItem label="Windows">
 
-| List | Combination | What follows the text |
+| Key | What it does | What follows the text |
 |---|---|---|
-| **Start Shortcuts** | <kbd>Ctrl+Space</kbd> | |
-| **Hold Shortcuts** | <kbd>Ctrl+Space</kbd> | nothing |
-| **Instruction Shortcuts** | <kbd>Tab</kbd> | nothing |
-| **End Shortcuts** | <kbd>Ctrl+Space</kbd>, with **Post-process** ticked | nothing |
+| <kbd>Ctrl+Space</kbd> tapped | starts a recording; tapped again, ends it and post-processes | nothing |
+| <kbd>Ctrl+Space</kbd> held | records until you let go, then inserts as you said it | nothing |
+| <kbd>Tab</kbd> during a recording | switches to the instruction | nothing |
 
-Only the instruction shortcut has **Send Context** ticked.
+Only the instruction has the step **with earlier dictations**.
 
 </TabItem>
 <TabItem label="Linux">
 
-| List | Combination | What follows the text |
+| Key | What it does | What follows the text |
 |---|---|---|
-| **Start Shortcuts** | <kbd>Ctrl+Alt+Space</kbd> | |
-| **Hold Shortcuts** | <kbd>Ctrl+Alt+Space</kbd> | nothing |
-| | <kbd>Ctrl+Alt+Shift+Space</kbd> | nothing |
-| **Instruction Shortcuts** | <kbd>Ctrl+Alt+Shift+Space</kbd> | nothing |
-| **End Shortcuts** | <kbd>Ctrl+Alt+Space</kbd>, with **Post-process** ticked | nothing |
+| <kbd>Ctrl+Alt+Space</kbd> tapped | starts a recording; tapped again, ends it and post-processes | nothing |
+| <kbd>Ctrl+Alt+Space</kbd> held | records until you let go, then inserts as you said it | nothing |
+| <kbd>Ctrl+Alt+Shift+Space</kbd> held | records until you let go, then inserts as you said it | nothing |
+| <kbd>Ctrl+Alt+Shift+Space</kbd> during a recording | switches to the instruction | nothing |
 
 Linux takes no combination only during a recording, so <kbd>⇥</kbd> can't switch to the instruction there: <kbd>Ctrl+Alt+Shift+Space</kbd> does, which is also a hold shortcut. During a recording, hold it while you speak the instruction and let go, or tap it and end with <kbd>Ctrl+Alt+Space</kbd>. On Wayland, DanyWhere hears only the shortcut you give it in the desktop's settings (`danywhere --toggle-transcription` and `danywhere --toggle-post-process`): each press starts or ends a recording; with the first the text goes in as you said it, as when you let go of the hold shortcut, with the second it is post-processed. Holding doesn't work.
 
-None of them has **Send Context** ticked, and on Linux ticking it changes nothing: DanyWhere doesn't know there which window a dictation went to. See also the limits at the end of this chapter.
+On Linux, DanyWhere doesn't know which window a dictation went to, so no earlier dictations go along as context there. See also the limits at the end of this chapter.
 
 </TabItem>
 </Tabs>
 
 **Without post-processing set up**, a tapped dictation goes in as you said it. The first time, a notice says that post-processing isn't set up and offers to set it up; after that, only a dictation with an instruction says so again. While you try DanyWhere out in its first setup, nothing is said.
 
-Every other end shortcut, such as <kbd>↩</kbd> to send a chat message or <kbd>⌥↩</kbd> for a new paragraph, you add yourself when you want it, as the recipes below show.
+Every other end, such as <kbd>↩</kbd> to send a chat message or <kbd>⌥↩</kbd> for a new paragraph, you add yourself when you want it, as the recipes below show. The templates on the page **Workflow** give you a whole workflow at once ([Workflow](../workflow/#start-from-a-template)).
 
 :::note
-These are the factory settings of a new installation. If you used DanyWhere before, this update leaves your shortcuts as they are; an update from an older version still makes only the changes to untouched factory shortcuts that the versions in between made. The factory ones of before were, on a Mac, six end shortcuts (<kbd>⌃ Space</kbd> with a space, <kbd>⌃⇧ Space</kbd> without, <kbd>⌥↩</kbd> a paragraph, <kbd>⌥⇧↩</kbd> a line, <kbd>↩</kbd> and <kbd>⇧↩</kbd> pressing Enter) and a second hold shortcut <kbd>⌃⇧ Space</kbd>, none of them post-processing.
+These are the factory settings of a new installation. If you used DanyWhere before, an update leaves your shortcuts and what they do as they are.
 :::
 
-## Add or change a shortcut
+## Add or change a key
 
-You'll find all four lists under **Defaults › General**.
+You change the keys on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place. [Workflow](../workflow/) shows the diagram and its panel in full; here is the short way.
 
-<Screenshot
-  name="end-shortcuts"
-  alt="The End Shortcuts group under Defaults › General, with the sentence How a recording ends and what follows. and an info button next to its title. Its one end shortcut is a closed row: the name ⌃ Space with Post-process ▸ Insert ▸ Space below it, cut off at the end, the start shortcut's combination ⌃ Space, Context with a check mark, an info icon, an arrow to open it and a greyed-out trash icon, since the last end shortcut can't be deleted. Below it, the button Add End Shortcut, and the row Cancel Shortcut with esc and a button that resets it."
-  caption="The end shortcut of a new installation on a Mac, under Defaults › General."
-/>
+To change a key, click its box, click **Change Key** and press the new combination. To add a key, click the circle it should leave, such as the one of a running recording, and **Add an Exit**: choose the event and the key, under **Leads to** the circle it should go to, and under **Does** which existing exit's steps it takes. Then click the new box and change its steps under **Steps, in their order**. **Remove Exit** takes a box away. The page won't let you leave a recording without a way to end.
 
-Each list has its button: **Add Start Shortcut**, **Add Hold Shortcut**, **Add Instruction Shortcut** and **Add End Shortcut**. Click it and press the combination you want: the new entry opens, with the cursor in its name field, and you set what it does. To change an entry, click its row. In the opened entry, click the combination and press the new one. The trash icon at the right end of every row deletes the entry, without opening it. One start or hold shortcut always stays, so a recording can always be started, and one end shortcut, so it can always be ended. The instruction shortcuts may be none at all.
+The **Cancel Shortcut**, <kbd>Esc</kbd> out of the box, stands in the corner of the diagram: during a recording, it cancels it, and nothing is inserted or kept. You change it under **Defaults › General**. Linux has none.
 
-The last row of **End Shortcuts** is the **Cancel Shortcut**, <kbd>Esc</kbd> out of the box: during a recording, it cancels it, and nothing is inserted or kept. Linux has none.
-
-A profile can differ from the defaults. On the profile's own page **General**, change, add or delete an entry of any of the four lists, and only that entry becomes the profile's own; all others keep following the defaults. [Defaults and profiles](../defaults-and-profiles/) shows how this works for every setting.
+A profile can differ from the defaults: change its workflow on its own page **Workflow**, and it has a workflow of its own. [Defaults and profiles](../defaults-and-profiles/) shows how this works for every setting.
 
 ## Recipe: send a chat message right away
 
-In a chat, you usually want to say your message and have it sent, without reaching for the mouse. An end shortcut that presses Enter after the text does exactly that.
+In a chat, you usually want to say your message and have it sent, without reaching for the mouse. An end that presses Enter after the text does exactly that.
 
 <Steps>
 
-1. Open **Defaults › General** and scroll to **End Shortcuts**.
+1. Open **Defaults › Workflow** and click the circle of a tapped recording, the one the box **release** of your start key leads to.
 
-2. Click **Add End Shortcut** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. The new entry opens.
+2. Click **Add an Exit**, choose the event **press** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. Under **Leads to** choose rest (0), and under **Does** the exit that ends the recording as you like, then **Add**.
 
-3. Give it a name you'll recognize, such as `Send`: the cursor is already in its name field.
+3. Click the new box. Under **Steps, in their order**, click **Add a step**, choose **press a key** and press <kbd>↩</kbd> (Enter).
 
-4. Under **Append**, leave the text field empty and choose **Enter** as the key press (<kbd>↩</kbd> on a Mac).
-
-5. Tick **Send Context** if a polished message should see what was said before.
-
-6. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent. To have it polished first, tap the instruction shortcut before you end.
+4. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent. To have it polished first, tap the instruction key before you end.
 
 </Steps>
 
 ## Recipe: polish with the key that ends
 
-If you often want a dictation polished by your prompts without saying anything about it, give that its own end shortcut, or hold shortcut, with **Post-process** ticked.
+If you often want a dictation polished by your prompts without saying anything about it, give that a key of its own whose steps post-process.
 
 <Steps>
 
-1. Under **End Shortcuts** (or **Hold Shortcuts**), click **Add End Shortcut** (or **Add Hold Shortcut**) and press a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac.
+1. As in the recipe above, add an exit out of the circle of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac.
 
-2. Name it, for example `Polish`, and choose under **Append** what follows the text.
+2. Click the new box and, under **Steps, in their order**, add **post-process** right after **recognize**. To have this key do something of its own, such as translating into English, give the step another prompt under **Deviate in**.
 
-3. Tick **Post-process**, and **Send Context** if it should see what you wrote before. To have this key do something of its own, such as translating into English, choose that prompt under **Prompt**; the row then says **Post-process: ** with the prompt's name.
-
-4. Try it: dictate and end with the new combination, or hold the new hold shortcut while you speak and let go. The text is post-processed with the prompts of the profile, as after an instruction shortcut, but without an instruction to speak.
+3. Try it: dictate and end with the new combination. The text is post-processed with the prompts of the profile, as after an instruction key, but without an instruction to speak.
 
 </Steps>
 
-A hold shortcut with **Post-process** ticked says so from the moment you press it: the pill shows the speech bubble, and a local post-processing model starts warming up. A start shortcut leaves it to the end you choose.
+A hold shortcut whose release post-processes says so from the moment you press it: the pill shows the speech bubble, and a local post-processing model starts warming up. A start shortcut leaves it to the end you choose.
 
 :::tip
 A new installation already has this on its one combination: tap <kbd>⌃ Space</kbd> (<kbd>Ctrl+Space</kbd> on Windows, <kbd>Ctrl+Alt+Space</kbd> on Linux) again, and the text is post-processed before it goes in.
@@ -183,10 +169,10 @@ A new installation already has this on its one combination: tap <kbd>⌃ Space</
 ## Limits
 
 :::caution[Linux]
-On Linux, DanyWhere can't take a combination only while a recording runs. So it takes no end shortcut's own combination, and an instruction shortcut needs the combination of a start or hold shortcut. An end shortcut whose combination no start or hold shortcut has says so in amber under its row. A recording ends there when you let go of a hold shortcut, or tap a start shortcut again whose combination an end shortcut has; the settings won't let you remove the last such end shortcut. For the recipe above, give the Enter key press to an end shortcut with a start shortcut's combination, or to a hold shortcut. For a dictation polished with one key, tick **Post-process** on a hold shortcut: hold it while you speak and let go.
+On Linux, DanyWhere can't take a combination only while a recording runs. So it takes no end shortcut's own combination, and an instruction shortcut needs the combination of a start or hold shortcut. The page **Workflow** says so below the diagram. A recording ends there when you let go of a hold shortcut, or tap a start shortcut again. For the recipe above, give the step **press a key** to the end on a start shortcut's combination, or to the release of a hold shortcut. For a dictation polished with one key, add **post-process** to the release of a hold shortcut: hold it while you speak and let go.
 :::
 
-**On a Mac without Accessibility**, DanyWhere can't press keys, so a key press chosen under **Append** isn't sent. A new installation's shortcuts press no key, so nothing changes for them. If your end shortcuts are still the six a Mac started with before, and you continue without the permission, the two that send Enter or Shift+Enter go, so <kbd>↩</kbd> ends nothing there; <kbd>⌥↩</kbd> and <kbd>⌥⇧↩</kbd> still end with a paragraph or a line.
+**On a Mac without Accessibility**, DanyWhere can't press keys, so a step **press a key** sends nothing. A new installation's shortcuts press no key, so nothing changes for them.
 
 **macOS uses <kbd>⌃ Space</kbd> itself** to switch input sources once you have more than one. If you switch keyboard layouts that way, turn the shortcut off in System Settings, under Keyboard › Keyboard Shortcuts › Input Sources, or give DanyWhere other combinations.
 

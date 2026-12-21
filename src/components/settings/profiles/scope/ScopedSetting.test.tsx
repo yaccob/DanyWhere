@@ -11,9 +11,8 @@ import { describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { ChannelSelector } from "@/components/settings/ChannelSelector";
-import { DoneSound } from "@/components/settings/DoneSound";
+import { DoneSound } from "@/test/doneSoundSwitch";
 import { ShortcutInput } from "@/components/settings/ShortcutInput";
-import { TypingToolSetting } from "@/components/settings/TypingTool";
 import { ScopedSetting } from "./ScopedSetting";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import {
@@ -189,9 +188,6 @@ describe("a setting this device doesn't show", () => {
     <>
       <ScopedSetting field="selected_channel">
         <ChannelSelector />
-      </ScopedSetting>
-      <ScopedSetting field="typing_tool">
-        <TypingToolSetting />
       </ScopedSetting>
     </>
   );

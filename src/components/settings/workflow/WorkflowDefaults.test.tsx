@@ -440,6 +440,85 @@ describe("the field of the workflow's defaults", () => {
     ]);
   });
 
+  test("the own filler words are typed in the field, comma by comma", async () => {
+    await show({ defaults: { filler_word_removal_enabled: true } });
+    await press(
+      within(field()).getByRole("radio", { name: "everything at once" }),
+    );
+    await press(tab(/^Recognize/));
+    await press(
+      within(panel()).getByRole("button", { name: "Change Own Filler Words" }),
+    );
+    const input = within(panel()).getByRole("textbox", {
+      name: /Filler Words/,
+    });
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "uh,  um , ,hmm" } });
+      fireEvent.blur(input);
+    });
+    const writes = callsOf("setProfileValue");
+    expect(writes[writes.length - 1]).toEqual([
+      DEFAULTS_SCOPE,
+      "custom_filler_words",
+      ["uh", "um", "hmm"],
+    ]);
+  });
+
+  test("own filler words emptied are none, and the factory's are the built-in ones", async () => {
+    await show({
+      defaults: {
+        filler_word_removal_enabled: true,
+        custom_filler_words: ["uh", "um"],
+      },
+    });
+    await press(tab(/^Recognize/));
+    const row = within(panel()).getByTestId("defaults-row-custom_filler_words");
+    await press(
+      within(row).getByRole("button", { name: "Change Own Filler Words" }),
+    );
+    const input = within(row).getByRole("textbox", { name: /Filler Words/ });
+    expect((input as HTMLInputElement).value).toBe("uh, um");
+    await act(async () => {
+      fireEvent.focus(input);
+      fireEvent.blur(input);
+    });
+    expect(callsOf("setProfileValue").length).toBe(0);
+    await act(async () => {
+      fireEvent.change(input, { target: { value: " " } });
+      fireEvent.blur(input);
+    });
+    let writes = callsOf("setProfileValue");
+    expect(writes[writes.length - 1]).toEqual([
+      DEFAULTS_SCOPE,
+      "custom_filler_words",
+      [],
+    ]);
+    await press(
+      within(row).getByRole("button", {
+        name: /Filler Words: from the factory/,
+      }),
+    );
+    writes = callsOf("setProfileValue");
+    expect(writes[writes.length - 1]).toEqual([
+      DEFAULTS_SCOPE,
+      "custom_filler_words",
+      null,
+    ]);
+  });
+
+  test("the language detector's audio is set under Recognize", async () => {
+    await show({ defaults: { selected_language: "auto" } });
+    await press(
+      within(field()).getByRole("radio", { name: "everything at once" }),
+    );
+    await press(tab(/^Recognize/));
+    expect(
+      within(panel()).getByTestId(
+        "defaults-row-language_detection_window_secs",
+      ),
+    ).toBeTruthy();
+  });
+
   test("an AirPods value only on macOS, the typing tool only on Linux", async () => {
     await show({ os: "linux" });
     await press(

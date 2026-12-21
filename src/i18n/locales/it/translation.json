@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Apri il manuale: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Scorciatoie di avvio e di fine",
       "defaultsAndProfiles": "Impostazioni di base e profili",
       "postProcessingSetup": "Configurare la post-elaborazione",
       "danywhereServer": "Un server DanyWhere",
@@ -409,7 +408,7 @@
       "howNoSetup": "In qualsiasi app, tocca <keys/>, parla e tocca di nuovo, oppure tienilo premuto mentre parli, per inserire le parole così come sono. Per migliorare il testo, configura la post-elaborazione nelle Impostazioni.",
       "howTap": "In qualsiasi app, tocca <keys/>, parla e tocca di nuovo per inserire le parole così come sono.",
       "howOld": "Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
-      "hint": "Puoi cambiare queste scelte più tardi nelle Impostazioni",
+      "hint": "Puoi cambiare queste scelte più tardi nelle Impostazioni, e cosa fanno i tuoi tasti in {{workflow}}",
       "highFiveLabel": "Batti il cinque",
       "atLogin": "Avvia DanyWhere quando accedo",
       "finish": "Fatto",
@@ -613,9 +612,6 @@
     "right": "{{key}} destro"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Impostazioni di {{model}}"
-    },
     "general": {
       "title": "Generale",
       "startShortcuts": "Scorciatoie di avvio",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Cerca lingue...",
         "noResults": "Nessuna lingua trovata",
         "auto": "Automatico",
-        "autoUnavailable": {
-          "title": "Automatico è disattivato",
-          "oneLanguage": "Solo una delle tue lingue funziona con questo modello",
-          "undetectable": "Non disponibile con {{languages}}",
-          "noMatch": "Nessuna delle tue lingue funziona con questo modello",
-          "serverTellsLanguage": "Il server comunica a questo modello la tua lingua: da solo confonde le lingue"
-        },
         "detectorMissingTitle": "Automatico richiede un download separato",
         "detectorMissing": "Questo modello non riesce a capire quale lingua stai parlando. Automatico ha bisogno di un piccolo rilevatore di lingua per capirlo",
         "stopDetectorDownload": "Interrompi il download del rilevatore di lingua"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Anche scorciatoia di istruzione",
       "add": "Aggiungi scorciatoia di avvio",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di avvio",
-      "delete": "Elimina la scorciatoia di avvio {{shortcut}}",
       "lastOne": "Deve restare una scorciatoia di avvio o da tenere premuta, così una registrazione si può sempre avviare.",
       "notTaken": {
         "systemShortcuts": "Non occupata qui: senza Ctrl, Alt o ⌘/Win, le scorciatoie di sistema con cui DanyWhere ascolta qui toglierebbero questo tasto alla scrittura. Aggiungine uno.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Scorciatoie da tenere premute",
       "description": "Tieni premuto per registrare. Il rilascio termina la registrazione in questo modo: cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
-      "summary": "Tieni premuto per registrare; il rilascio termina la registrazione.",
-      "shortcutHint": "Tenere premuta questa combinazione registra; rilasciarla termina la registrazione in questo modo.",
       "alsoStart": "Anche scorciatoia di avvio: un tocco breve avvia una registrazione che continua.",
       "holdOnly": "Solo scorciatoia da tenere premuta: un tocco breve non inserisce nulla, e nulla di esso lascia questo computer.",
-      "holdOnlyTapThrough": "Solo scorciatoia da tenere premuta: il microfono si accende appena la premi. Se tocchi soltanto il tasto, arriva all'app in primo piano e ciò che è stato registrato viene scartato subito, mai salvato né inviato. Se lo tieni premuto per il tempo di pressione, inizia la dettatura.",
       "alsoInstruction": "Anche scorciatoia di istruzione: durante una registrazione passa all'istruzione.",
       "add": "Aggiungi scorciatoia da tenere premuta",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia da tenere premuta",
@@ -772,13 +757,7 @@
       "title": "Scorciatoie di istruzione",
       "description": "Durante una registrazione, una scorciatoia di istruzione passa dal testo a un'istruzione: ciò che dici dopo non viene inserito, ma dice alla post-elaborazione cosa fare con il testo, per esempio «traducilo in polacco». Toccala, e una scorciatoia di fine invia la dettatura; tienila premuta, e il rilascio invia la dettatura come impostato qui. Una dettatura così viene sempre post-elaborata.",
       "summary": "Durante una registrazione, passa dal testo a un'istruzione parlata per la post-elaborazione.",
-      "shortcutHint": "Durante una registrazione, premere questa combinazione passa dal testo all'istruzione. È occupata solo durante la registrazione.",
       "onlyWhileRecording": "Occupata solo durante una registrazione.",
-      "sameAsStartOrHold": "Stessa combinazione di una scorciatoia di avvio o da tenere premuta: senza registrazione ne avvia una, durante una registrazione passa all'istruzione.",
-      "linuxNotTaken": "Non occupata su Linux: nessuna scorciatoia di avvio o da tenere premuta ha questa combinazione.",
-      "notTakenNever": "La post-elaborazione è impostata su «{{mode}}»: le scorciatoie di istruzione non sono occupate. Scegli un'altra impostazione in «Quando» nella pagina Post-Elaborazione.",
-      "notSetUp": "La post-elaborazione non è ancora configurata: dopo una scorciatoia di istruzione il testo viene inserito così come è stato sentito, senza l'istruzione, e un avviso propone di configurarla.",
-      "linuxNote": "Su Linux DanyWhere non può occupare una combinazione solo durante una registrazione, quindi una scorciatoia di istruzione ha bisogno della combinazione di una scorciatoia di avvio o da tenere premuta: premuta durante una registrazione, quella passa all'istruzione.",
       "add": "Aggiungi scorciatoia di istruzione",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di istruzione",
       "refName": "Scorciatoia di istruzione {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Scorciatoie di fine",
       "description": "Come termina una registrazione e cosa segue. Ogni scorciatoia di fine ha una propria combinazione di tasti, occupata solo durante la registrazione, e stabilisce cosa viene aggiunto e se le dettature precedenti vengono inviate come contesto. Una scorciatoia di fine può avere la combinazione di una scorciatoia di avvio o da tenere premuta: toccarla durante una registrazione termina allora in questo modo. Con «Post-elabora» spuntato, una dettatura che termina in questo modo viene post-elaborata finché la post-elaborazione è impostata su «Su richiesta».",
-      "summary": "Come termina una registrazione e cosa segue.",
       "name": "Nome",
-      "shortcutHint": "Premere questa combinazione durante una registrazione la termina in questo modo. È occupata solo durante la registrazione.",
       "sameAsStart": "Stessa combinazione di una scorciatoia di avvio: toccarla di nuovo durante una registrazione la termina in questo modo.",
       "sameAsHold": "Stessa combinazione di una scorciatoia da tenere premuta: toccarla durante una registrazione la termina in questo modo.",
       "insertsThroughService": "Inserisce tramite il servizio di macOS: l'app inserisce il testo da sé, sostituisce una selezione e poi non invia alcun tasto.",
       "insertsThroughInputSource": "Inserisce tramite la sorgente di input DanyWhere.",
       "waitsForInsertLast": "Il testo attende «{{pasteLast}}».",
-      "append": "Aggiungi alla fine",
       "appendDescription": "Aggiunto a una dettatura che termina in questo modo: il testo, poi il tasto che scegli. Nel testo \\s è uno spazio, \\n un a capo, \\t una tabulazione e \\\\ una barra rovesciata; tutto il resto viene aggiunto così com'è scritto. Il tasto viene inviato solo quando il testo viene incollato.",
       "postProcess": "Post-elabora",
-      "postProcessHint": "Una dettatura che termina in questo modo viene post-elaborata, come dopo una scorciatoia di istruzione. Vale finché la post-elaborazione è impostata su «Su richiesta».",
       "postProcessNever": "Qui la post-elaborazione è impostata su «Mai», quindi nulla va a un provider.",
       "postProcessAlways": "Qui la post-elaborazione è impostata su «Sempre», quindi ogni dettatura viene post-elaborata.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Inserisci",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Solo i prompt del profilo",
-        "missing": "Prompt mancante",
-        "hint": "Si aggiunge ai prompt del profilo, al posto di un'istruzione detta a voce; dove si contraddicono, vince questo. Sceglierne uno spunta «Post-elabora»."
-      },
       "sendContext": "Invia contesto",
-      "contextShort": "Contesto",
-      "sendCollectedContext": "Invia i pezzi",
-      "sendCollectedContextHint": "I tuoi pezzi del contesto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata. I pezzi del testo vengono inseriti con la prossima dettatura, spuntato o no.",
-      "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
-      "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
-      "add": "Aggiungi scorciatoia di fine",
       "addPressKeys": "Premi la combinazione per la nuova scorciatoia di fine",
-      "delete": "Elimina {{name}}",
       "lastOne": "Deve restare una scorciatoia di fine, così una registrazione si può sempre terminare.",
       "held": "{{shortcut}} tenuta premuta",
       "refName": "Scorciatoia di fine {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Invia Maiusc+Invio"
       },
       "linuxNoShortcuts": "Su Linux le combinazioni delle scorciatoie di fine non vengono occupate durante la registrazione. Lì una registrazione termina quando si rilascia una scorciatoia da tenere premuta, o quando si tocca di nuovo una scorciatoia di avvio la cui combinazione appartiene anche a una scorciatoia di fine.",
-      "notSetUp": "La post-elaborazione non è ancora configurata: una scorciatoia di fine con «Post-elabora» selezionato inserisce il testo così come è stato sentito, e un avviso propone di configurarla. Con la scorciatoia di fine di una nuova installazione, l'avviso compare solo la prima volta.",
-      "linuxNotTaken": "Non funziona su Linux: questa combinazione non è occupata durante una registrazione e nessuna scorciatoia di avvio o da tenere premuta ce l'ha.",
       "errors": {
         "save": "Impossibile salvare le scorciatoie di fine: {{error}}",
         "needsShortcut": "Ogni scorciatoia di fine ha bisogno di una combinazione di tasti.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Lingue"
+      "title": "Lingue",
+      "detector": {
+        "title": "Rilevatore di lingua",
+        "description": "Auto ne ha bisogno per capire quale delle tue lingue stai parlando, con un modello che non riconosce la lingua da solo e quando Auto è limitato alle tue lingue. Il download di un modello lo porta con sé.",
+        "download": "Scarica",
+        "downloadLabel": "Scarica il rilevatore di lingua"
+      }
     },
     "sound": {
       "title": "Suono",
@@ -2936,7 +2902,8 @@
           "unchanged": "Nessuna modifica.",
           "removedWith": "Salvato. Ciò che si raggiungeva solo così è sparito con esso; Annulla lo ripristina.",
           "undone": "Annullato.",
-          "startedOver": "Il diagramma iniziale è tornato."
+          "startedOver": "Il diagramma iniziale è tornato.",
+          "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata."
         },
         "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno."
       },
@@ -3094,6 +3061,8 @@
         "text": "Testo",
         "keyOf": "Tasto: {{key}}",
         "changeStepKey": "Cambia il tasto",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt mancante",
         "allWays_zero": "Questo vale per questa conclusione su tutte e {{count}} le vie con cui si arriva.",
         "allWays_one": "Questo vale per questa conclusione ovunque si arrivi.",
         "allWays_two": "Questo vale per questa conclusione su tutte e {{count}} le vie con cui si arriva.",
@@ -3139,6 +3108,18 @@
           "type_text": "Un testo aggiunto.",
           "send_key": "Una pressione di tasto verso l'app in primo piano."
         }
+      },
+      "templates": {
+        "heading": "Inizia da un modello",
+        "intro": "Ogni modello è un flusso di lavoro completo con i tasti di questo sistema; la post-elaborazione diventa «{{onRequest}}». I valori predefiniti del flusso di lavoro restano come sono.",
+        "names": {
+          "one_key_as_spoken": "Un tasto da premere o tenere premuto, inserito come dettato; un'istruzione post-elabora",
+          "one_key_tap_post_processes": "Un tasto: premuto, post-elabora; tenuto premuto, inserisce come dettato (di fabbrica)",
+          "separate_keys": "Un tasto da premere e un altro da tenere premuto, inserito come dettato; un'istruzione post-elabora"
+        },
+        "ask": "Creare il flusso di lavoro da «{{name}}»? I suoi tasti e le modifiche fatte qui vengono sostituiti; «Annulla modifica» li riporta.",
+        "yes": "Usa il modello",
+        "failed": "Non è stato possibile usare il modello."
       }
     }
   },

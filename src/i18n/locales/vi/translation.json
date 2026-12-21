@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Mở hướng dẫn sử dụng: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Phím tắt bắt đầu và kết thúc",
       "defaultsAndProfiles": "Cài đặt cơ bản và hồ sơ",
       "postProcessingSetup": "Thiết lập xử lý sau",
       "danywhereServer": "Máy chủ DanyWhere",
@@ -409,7 +408,7 @@
       "howNoSetup": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại, hoặc giữ trong khi nói, để chèn lời của bạn đúng như đã nói. Để văn bản được cải thiện, hãy thiết lập xử lý sau trong Cài đặt.",
       "howTap": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại để chèn lời của bạn đúng như đã nói.",
       "howOld": "Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
-      "hint": "Bạn có thể thay đổi những mục này sau trong Cài đặt",
+      "hint": "Bạn có thể thay đổi những mục này sau trong Cài đặt, còn việc các phím làm gì thì ở {{workflow}}",
       "highFiveLabel": "Đập tay",
       "atLogin": "Khởi động DanyWhere khi tôi đăng nhập",
       "finish": "Xong",
@@ -613,9 +612,6 @@
     "right": "{{key}} phải"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Cài đặt {{model}}"
-    },
     "general": {
       "title": "Chung",
       "startShortcuts": "Phím tắt bắt đầu",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Tìm kiếm ngôn ngữ...",
         "noResults": "Không tìm thấy ngôn ngữ",
         "auto": "Tự động",
-        "autoUnavailable": {
-          "title": "Tự động đã tắt",
-          "oneLanguage": "Chỉ một trong các ngôn ngữ của bạn hoạt động với mô hình này",
-          "undetectable": "Không khả dụng với {{languages}}",
-          "noMatch": "Không ngôn ngữ nào của bạn hoạt động với mô hình này",
-          "serverTellsLanguage": "Máy chủ cho mô hình này biết ngôn ngữ của bạn: tự nó hay nhầm ngôn ngữ"
-        },
         "detectorMissingTitle": "Tự động cần tải xuống riêng",
         "detectorMissing": "Mô hình này không nhận biết được bạn đang nói ngôn ngữ nào. Tự động cần một trình nhận diện ngôn ngữ nhỏ để xác định",
         "stopDetectorDownload": "Dừng tải xuống trình nhận diện ngôn ngữ"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Cũng là phím tắt hướng dẫn",
       "add": "Thêm phím tắt bắt đầu",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt bắt đầu mới",
-      "delete": "Xóa phím tắt bắt đầu {{shortcut}}",
       "lastOne": "Phải còn lại một phím tắt bắt đầu hoặc phím tắt giữ để luôn có thể bắt đầu ghi âm.",
       "notTaken": {
         "systemShortcuts": "Không được gán ở đây: thiếu Ctrl, Alt hoặc ⌘/Win, các phím tắt hệ thống mà DanyWhere dùng để nghe ở đây sẽ lấy mất phím này khỏi việc gõ. Hãy thêm một trong số chúng.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Phím tắt giữ",
       "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước làm ngữ cảnh không. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
-      "summary": "Giữ để ghi âm; thả ra thì bản ghi kết thúc.",
-      "shortcutHint": "Giữ tổ hợp phím này sẽ ghi âm; thả ra sẽ kết thúc bản ghi theo cách này.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không chèn gì cả, và không gì từ đó rời khỏi máy tính này.",
-      "holdOnlyTapThrough": "Chỉ là phím tắt giữ: micrô bật ngay khi bạn nhấn. Nếu bạn chỉ nhấn nhanh phím, phím sẽ đến ứng dụng phía trước, còn những gì đã ghi bị bỏ ngay, không bao giờ được lưu hay gửi đi. Nếu bạn giữ đủ thời gian giữ, việc đọc chính tả bắt đầu.",
       "alsoInstruction": "Cũng là phím tắt hướng dẫn: trong khi ghi, phím này chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt giữ",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt giữ mới",
@@ -772,13 +757,7 @@
       "title": "Phím tắt hướng dẫn",
       "description": "Trong khi ghi, phím tắt hướng dẫn chuyển từ văn bản sang hướng dẫn: những gì bạn nói sau đó không được chèn vào mà cho bước xử lý sau biết cần làm gì với văn bản, ví dụ “dịch đoạn này sang tiếng Ba Lan”. Nhấn nhanh, rồi một phím tắt kết thúc sẽ gửi bản đọc chính tả đi; giữ phím, rồi khi thả ra bản đọc chính tả được gửi đi theo cài đặt ở đây. Bản đọc chính tả như vậy luôn được xử lý sau.",
       "summary": "Trong khi ghi, chuyển từ văn bản sang hướng dẫn bằng lời cho bước xử lý sau.",
-      "shortcutHint": "Trong khi ghi, nhấn tổ hợp phím này sẽ chuyển từ văn bản sang hướng dẫn. Tổ hợp chỉ được chiếm trong khi ghi.",
       "onlyWhileRecording": "Chỉ được chiếm trong khi ghi.",
-      "sameAsStartOrHold": "Cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi không ghi, tổ hợp này bắt đầu ghi; trong khi ghi, nó chuyển sang hướng dẫn.",
-      "linuxNotTaken": "Không được chiếm trên Linux: không có phím tắt bắt đầu hoặc phím tắt giữ nào có tổ hợp phím này.",
-      "notTakenNever": "Xử lý sau đang đặt là “{{mode}}”: các phím tắt hướng dẫn không được chiếm. Hãy chọn cài đặt khác trong mục “Khi nào” ở trang Xử lý sau.",
-      "notSetUp": "Xử lý sau chưa được thiết lập: sau phím tắt hướng dẫn, văn bản được chèn đúng như đã nghe, không kèm hướng dẫn, và một thông báo đề nghị thiết lập.",
-      "linuxNote": "Trên Linux, DanyWhere không thể chiếm một tổ hợp phím chỉ trong lúc ghi, nên phím tắt hướng dẫn ở đó cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ: khi được nhấn trong lúc ghi, phím đó chuyển sang hướng dẫn.",
       "add": "Thêm phím tắt hướng dẫn",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt hướng dẫn mới",
       "refName": "Phím tắt hướng dẫn {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Phím tắt kết thúc",
       "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
-      "summary": "Cách một bản ghi kết thúc và điều gì tiếp theo.",
       "name": "Tên",
-      "shortcutHint": "Nhấn tổ hợp phím này trong khi ghi sẽ kết thúc bản ghi theo cách này. Tổ hợp chỉ được chiếm trong khi ghi.",
       "sameAsStart": "Cùng tổ hợp phím với một phím tắt bắt đầu: nhấn nhanh lại trong khi ghi sẽ kết thúc theo cách này.",
       "sameAsHold": "Cùng tổ hợp phím với một phím tắt giữ: nhấn nhanh trong khi ghi sẽ kết thúc theo cách này.",
       "insertsThroughService": "Chèn qua dịch vụ macOS: ứng dụng tự chèn văn bản, thay thế phần đã chọn và sau đó không gửi lần nhấn phím nào.",
       "insertsThroughInputSource": "Chèn qua nguồn đầu vào DanyWhere.",
       "waitsForInsertLast": "Văn bản chờ “{{pasteLast}}”.",
-      "append": "Thêm vào cuối",
       "appendDescription": "Được thêm vào lần đọc chính tả kết thúc theo cách này: văn bản, rồi đến phím bạn chọn. Trong văn bản, \\s là dấu cách, \\n là xuống dòng, \\t là tab và \\\\ là dấu gạch chéo ngược; mọi thứ khác được thêm đúng như đã viết. Phím chỉ được gửi khi văn bản được dán.",
       "postProcess": "Xử lý sau",
-      "postProcessHint": "Bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, như sau một phím tắt hướng dẫn. Điều này áp dụng khi xử lý sau được đặt là “Khi yêu cầu”.",
       "postProcessNever": "Ở đây xử lý sau được đặt là “Không bao giờ”, nên không có gì được gửi đến nhà cung cấp.",
       "postProcessAlways": "Ở đây xử lý sau được đặt là “Luôn luôn”, nên mọi bản đọc chính tả đều được xử lý sau.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Chèn",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Câu lệnh",
-        "profileOnly": "Chỉ các câu lệnh của hồ sơ",
-        "missing": "Thiếu câu lệnh",
-        "hint": "Được thêm vào các câu lệnh của hồ sơ, ở chỗ của một hướng dẫn nói; khi mâu thuẫn, câu lệnh này thắng. Chọn một câu lệnh sẽ đánh dấu “Xử lý sau”."
-      },
       "sendContext": "Gửi ngữ cảnh",
-      "contextShort": "Ngữ cảnh",
-      "sendCollectedContext": "Gửi kèm các mẩu",
-      "sendCollectedContextHint": "Các mẩu ngữ cảnh của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau. Các mẩu văn bản được chèn cùng lần đọc tiếp theo, dù có đánh dấu hay không.",
-      "contextAfterInstruction": "Cả hai chỉ có tác dụng sau một phím tắt hướng dẫn, vốn yêu cầu xử lý sau.",
-      "contextOnlyWithPostProcessing": "Ngữ cảnh chỉ được gửi kèm khi bản đọc chính tả được xử lý sau. Chọn Xử lý sau để gửi.",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
-      "add": "Thêm phím tắt kết thúc",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt kết thúc mới",
-      "delete": "Xóa {{name}}",
       "lastOne": "Phải còn lại một phím tắt kết thúc để bản ghi luôn có thể kết thúc.",
       "held": "{{shortcut}} khi giữ",
       "refName": "Phím tắt kết thúc {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Gửi Shift+Enter"
       },
       "linuxNoShortcuts": "Trên Linux, tổ hợp phím của các phím tắt kết thúc không được chiếm trong khi ghi. Ở đó bản ghi kết thúc khi thả một phím tắt giữ, hoặc khi nhấn nhanh lại một phím tắt bắt đầu có cùng tổ hợp phím với một phím tắt kết thúc.",
-      "notSetUp": "Xử lý sau chưa được thiết lập: phím tắt kết thúc có đánh dấu “Xử lý sau” sẽ chèn văn bản như đã nghe, và một thông báo đề nghị thiết lập. Với phím tắt kết thúc đi kèm bản cài đặt mới, thông báo chỉ xuất hiện lần đầu.",
-      "linuxNotTaken": "Không hoạt động trên Linux: tổ hợp này không được chiếm trong khi ghi âm, và không có phím tắt bắt đầu hoặc phím tắt giữ nào có nó.",
       "errors": {
         "save": "Không thể lưu các phím tắt kết thúc: {{error}}",
         "needsShortcut": "Mỗi phím tắt kết thúc cần có tổ hợp phím.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Ngôn ngữ"
+      "title": "Ngôn ngữ",
+      "detector": {
+        "title": "Bộ nhận diện ngôn ngữ",
+        "description": "Auto cần nó để biết bạn đang nói ngôn ngữ nào trong các ngôn ngữ của bạn, với mô hình không tự nhận ra ngôn ngữ và khi Auto bị giới hạn ở các ngôn ngữ của bạn. Việc tải một mô hình cũng mang nó theo.",
+        "download": "Tải xuống",
+        "downloadLabel": "Tải xuống bộ nhận diện ngôn ngữ"
+      }
     },
     "sound": {
       "title": "Âm thanh",
@@ -2936,7 +2902,8 @@
           "unchanged": "Không có gì thay đổi.",
           "removedWith": "Đã lưu. Những gì chỉ đến được bằng lối này đã mất theo; Hoàn tác sẽ đưa chúng trở lại.",
           "undone": "Đã hoàn tác.",
-          "startedOver": "Sơ đồ ban đầu đã trở lại."
+          "startedOver": "Sơ đồ ban đầu đã trở lại.",
+          "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói."
         },
         "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước."
       },
@@ -3094,6 +3061,8 @@
         "text": "Văn bản",
         "keyOf": "Phím: {{key}}",
         "changeStepKey": "Đổi phím",
+        "prompt": "Câu lệnh",
+        "promptMissing": "Thiếu câu lệnh",
         "allWays_zero": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
         "allWays_one": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
         "allWays_two": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
@@ -3139,6 +3108,18 @@
           "type_text": "Một văn bản được nối thêm.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước."
         }
+      },
+      "templates": {
+        "heading": "Bắt đầu từ mẫu",
+        "intro": "Mỗi mẫu là một quy trình đầy đủ với các phím của hệ thống này; xử lý sau khi đó là “{{onRequest}}”. Các giá trị mặc định của quy trình giữ nguyên.",
+        "names": {
+          "one_key_as_spoken": "Một phím để chạm hoặc giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau",
+          "one_key_tap_post_processes": "Một phím: chạm thì xử lý sau, giữ thì chèn như đã nói (mặc định gốc)",
+          "separate_keys": "Một phím để chạm và một phím khác để giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau"
+        },
+        "ask": "Tạo quy trình từ “{{name}}”? Các phím của nó và những thay đổi ở đây sẽ được thay thế; “Hoàn tác” sẽ đưa chúng trở lại.",
+        "yes": "Dùng mẫu",
+        "failed": "Không thể dùng mẫu."
       }
     }
   },

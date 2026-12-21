@@ -10,37 +10,43 @@ interface ChannelSelectorProps {
   grouped?: boolean;
 }
 
+/** How many channels the microphone `selectedMicrophone` has (1 until
+ * known). */
+export const useChannelCount = (selectedMicrophone: string): number => {
+  const [channelCount, setChannelCount] = useState(1);
+  useEffect(() => {
+    let cancelled = false;
+    setChannelCount(1);
+
+    const fetchChannels = async () => {
+      try {
+        const deviceName =
+          selectedMicrophone === "Default" ? "default" : selectedMicrophone;
+        const result = await commands.getMicrophoneChannels(deviceName);
+        if (!cancelled && result.status === "ok") {
+          setChannelCount(result.data);
+        }
+      } catch (error) {
+        console.error("Failed to get microphone channel count:", error);
+      }
+    };
+
+    void fetchChannels();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMicrophone]);
+  return channelCount;
+};
+
 export const ChannelSelector: React.FC<ChannelSelectorProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating, isLoading } = useSettings();
-    const [channelCount, setChannelCount] = useState(1);
 
     const selectedMicrophone = getSetting("selected_microphone") || "default";
     const selectedChannel = getSetting("selected_channel");
-
-    useEffect(() => {
-      let cancelled = false;
-      setChannelCount(1);
-
-      const fetchChannels = async () => {
-        try {
-          const deviceName =
-            selectedMicrophone === "Default" ? "default" : selectedMicrophone;
-          const result = await commands.getMicrophoneChannels(deviceName);
-          if (!cancelled && result.status === "ok") {
-            setChannelCount(result.data);
-          }
-        } catch (error) {
-          console.error("Failed to get microphone channel count:", error);
-        }
-      };
-
-      void fetchChannels();
-      return () => {
-        cancelled = true;
-      };
-    }, [selectedMicrophone]);
+    const channelCount = useChannelCount(selectedMicrophone);
 
     // Don't render if the device only has one channel.
     if (channelCount <= 1) {

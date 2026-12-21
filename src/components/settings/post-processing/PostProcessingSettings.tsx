@@ -41,8 +41,6 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { providerName } from "@/lib/displayNames";
 // DanyWhere (sidecar qa 2026-12-02_2350, V4): the mode at the top of the
 // page and the time limit at its end, both on Advanced before.
-import { PostProcessModeSetting } from "../PostProcessMode";
-import { PostProcessTimeout } from "../PostProcessTimeouts";
 import {
   LocalModelStateLine,
   useLocalModelShortState,
@@ -395,33 +393,6 @@ const ProfileServer: React.FC = () => {
   );
 };
 
-/** DanyWhere (sidecar qa 2026-12-02_2350, V4): the post-processing time
- * limit, folded at the end of the page with its value beside the title. */
-const Limits: React.FC = () => {
-  const { t } = useTranslation();
-  const { getSetting } = useSettings();
-  const [open, toggle] = useOpenByItself(
-    useOwnHere(["post_process_timeout_secs"]),
-  );
-  const seconds = getSetting("post_process_timeout_secs");
-  return (
-    <CollapsibleGroup
-      title={t("settings.postProcessing.sections.limits")}
-      summary={
-        seconds != null
-          ? `${seconds} ${t("settings.advanced.llmTimeouts.unit")}`
-          : undefined
-      }
-      open={open}
-      onToggle={toggle}
-    >
-      <ScopedSetting field="post_process_timeout_secs">
-        <PostProcessTimeout descriptionMode="tooltip" grouped={true} />
-      </ScopedSetting>
-    </CollapsibleGroup>
-  );
-};
-
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   // DanyWhere (strand E2): a deviating profile's prompts under the
@@ -450,31 +421,14 @@ export const PostProcessingSettings: React.FC = () => {
   const [providersOpen, setProvidersOpen] = useState(false);
 
   // DanyWhere (sidecar qa 2026-12-02_2350, V4): the page in the order
-  // When, With What, Prompts, Context, Limits. With "Never" it stays, and
-  // what follows "When" is dimmed but can still be changed.
+  // With What, Prompts, Context. With "Never", which the page Workflow
+  // sets, it stays dimmed but can still be changed.
   const never = getSetting("post_process_mode") === "never";
-
-  // DanyWhere (user, 2026-12-08, "108: a"): while a model of a DanyWhere
-  // server's own post-processes (`serverModelInUse`), the info behind
-  // "When" names the server that post-processes where it named the provider
-  // a dictation goes to, as the sentence under the buttons does
-  // (`PostProcessModeSetting`).
-  const whenInfo =
-    serverModelInUse(settings) === null
-      ? t("settings.postProcessing.mode.description")
-      : t("settings.postProcessing.mode.serverDescription");
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      <SettingsGroup
-        title={t("settings.postProcessing.sections.when")}
-        titleAction={<InfoTooltip text={whenInfo} />}
-      >
-        <ScopedSetting field="post_process_mode">
-          <PostProcessModeSetting />
-        </ScopedSetting>
-      </SettingsGroup>
-
+      {/* DanyWhere: when a dictation is post-processed (the mode) and its
+          time limit are the workflow's: the page Workflow sets them. */}
       <div
         data-dimmed={never ? "true" : "false"}
         className={`space-y-6 motion-safe:transition-opacity ${
@@ -548,8 +502,6 @@ export const PostProcessingSettings: React.FC = () => {
 
         {/* DanyWhere: the collected context, the app's and no profile's. */}
         <CollectedContextSettings />
-
-        <Limits />
       </div>
     </div>
   );

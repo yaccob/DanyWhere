@@ -57,6 +57,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
         : null,
       phase:
         view.diagram.states[transition.from].circle === 0 ? "idle" : "text",
+      entry: null,
     });
   }
   const all = [
@@ -72,6 +73,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       pieces: null,
       end: null,
       phase: "idle",
+      entry: null,
     },
   ];
   const circles = [0];
@@ -121,7 +123,11 @@ const show = async ({
   );
   await renderPage(<WorkflowSettings />, { settings, scope });
   await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
-  await screen.findByText("Change the Workflow", {}, { timeout: 10_000 });
+  await screen.findByText(
+    i18n.t("settings.workflow.edit.heading"),
+    {},
+    { timeout: 10_000 },
+  );
 };
 
 const svg = () => screen.getByTestId("workflow-picture").querySelector("svg")!;
@@ -292,6 +298,29 @@ describe("changing the workflow", () => {
     expect(edit.op).toBe("set_steps_of_end");
     expect(edit.steps.some((step) => step.do === "insert")).toBe(false);
     expect(message()).toBe("Saved.");
+  });
+
+  test("a stored workflow with a step's prompt is only read: opening it and its box writes nothing", async () => {
+    const editing = structuredClone(EDITING);
+    for (const exit of editing.exits) {
+      const steps = exit.steps as { do: string }[];
+      const at = steps.findIndex((step) => step.do === "recognize");
+      if (at >= 0 && steps.some((step) => step.do === "stop_recording"))
+        steps.splice(at + 1, 0, {
+          do: "post_process",
+          prompt_id: "prompt_mail",
+        } as never);
+    }
+    await show({ editing });
+    await chooseEndInList();
+    const steps = screen.getByTestId("box-steps");
+    expect(
+      within(steps).getByRole("combobox", { name: "Prompt" }).textContent,
+    ).toContain("Prompt missing");
+    await act(async () => {});
+    expect(editCalls().length).toBe(0);
+    expect(callsOf("setProfileValue").length).toBe(0);
+    expect(callsOf("setProfileEntry").length).toBe(0);
   });
 
   test("a new circle says it waits for its way back, until it has one", async () => {
@@ -559,6 +588,112 @@ describe("the sentences", () => {
       "3000",
     );
     expect(refusalSentence("breaks:key-twice", t)).not.toContain("circle");
+    await switchTestLanguage("en");
+  });
+});
+
+// The templates (the three simple proposals for beginners): each makes the
+// layer's whole workflow, named after what it does; the page asks first,
+// and Undo takes it back as any change.
+const TEMPLATE_UNDO = { layer: "default", lists: {}, workflow: null };
+const TEMPLATE_NAMES = [
+  "One key to tap or hold, inserted as spoken; an instruction post-processes",
+  "One key: tapped, it post-processes; held, it inserts as spoken (as it comes)",
+  "One key to tap and another to hold, inserted as spoken; an instruction post-processes",
+];
+
+describe("the templates", () => {
+  const showWithTemplates = async (
+    scope:
+      | typeof DEFAULTS_SCOPE
+      | { kind: "profile"; id: string } = DEFAULTS_SCOPE,
+  ) => {
+    await show({ scope });
+    mockCommand("applyWorkflowTemplate", async () => ok(TEMPLATE_UNDO));
+    mockCommand("undoWorkflowTemplate", async () => ok(null));
+  };
+
+  test("are offered by what they do, each a button of its own", async () => {
+    await showWithTemplates();
+    const group = screen.getByRole("group", { name: "Start From a Template" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(TEMPLATE_NAMES);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("ask before one replaces the workflow, and Cancel changes nothing", async () => {
+    await showWithTemplates();
+    await press(screen.getByRole("button", { name: TEMPLATE_NAMES[2] }));
+    expect(callsOf("applyWorkflowTemplate")).toEqual([]);
+    const ask = screen.getByRole("alertdialog");
+    expect(ask.textContent ?? "").toContain(TEMPLATE_NAMES[2]);
+    expect(ask.textContent ?? "").toContain("Undo brings");
+    await press(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(callsOf("applyWorkflowTemplate")).toEqual([]);
+    expect(screen.queryByRole("alertdialog") === null).toBe(true);
+  });
+
+  test("one confirmed makes the layer's workflow from it, and Undo takes it back", async () => {
+    const profile = { kind: "profile" as const, id: WORK };
+    await showWithTemplates(profile);
+    await press(screen.getByRole("button", { name: TEMPLATE_NAMES[2] }));
+    await press(screen.getByRole("button", { name: "Use Template" }));
+    expect(callsOf("applyWorkflowTemplate")).toEqual([
+      [profile, "separate_keys"],
+    ]);
+    expect(message()).toBe(
+      "The workflow is made from the template. ⌃⇧I starts a spoken instruction.",
+    );
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(undo.hasAttribute("disabled")).toBe(false);
+    await press(undo);
+    expect(callsOf("undoWorkflowTemplate")).toEqual([[TEMPLATE_UNDO]]);
+    expect(callsOf("editWorkflow")).toEqual([]);
+    expect(message()).toBe("Undone.");
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  test("a refusal is said, and nothing is to undo", async () => {
+    await showWithTemplates();
+    mockCommand("applyWorkflowTemplate", async () =>
+      err("template:conflict:start_key:start"),
+    );
+    await press(screen.getByRole("button", { name: TEMPLATE_NAMES[0] }));
+    await press(screen.getByRole("button", { name: "Use Template" }));
+    expect(message()).toBe("The template couldn't be used.");
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  test("name the instruction's key as Windows writes it", async () => {
+    setOsType("windows");
+    await showWithTemplates();
+    await press(screen.getByRole("button", { name: TEMPLATE_NAMES[1] }));
+    await press(screen.getByRole("button", { name: "Use Template" }));
+    expect(callsOf("applyWorkflowTemplate")).toEqual([
+      [DEFAULTS_SCOPE, "one_key_tap_post_processes"],
+    ]);
+    expect(message()).toContain("Ctrl+Shift+I");
+  });
+
+  test("in German, with no raw keys", async () => {
+    await switchTestLanguage("de");
+    await showWithTemplates();
+    await press(
+      screen.getByRole("button", {
+        name: i18n.t("settings.workflow.templates.names.separate_keys"),
+      }),
+    );
+    expect(screen.getByRole("alertdialog").textContent ?? "").toContain(
+      "Rückgängig",
+    );
+    expect(rawTextIn()).toEqual([]);
     await switchTestLanguage("en");
   });
 });

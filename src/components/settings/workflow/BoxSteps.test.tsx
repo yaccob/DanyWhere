@@ -15,6 +15,7 @@ import {
 import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
+import { callsOf } from "@/test/bindings-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
@@ -40,6 +41,7 @@ const END: EditableExit = {
   pieces: null,
   end: "Ends(plain)",
   phase: "text",
+  entry: { list: "end_keys", id: "plain" },
 };
 
 const PARAMETERS = [
@@ -50,7 +52,13 @@ const PARAMETERS = [
 
 const edits: WorkflowEdit[] = [];
 
-const show = async (exit: EditableExit = END, sameEnd = 1) => {
+const SETTINGS = settingsWith({ defaults: { paste_method: "ctrl_v" } });
+
+const show = async (
+  exit: EditableExit = END,
+  sameEnd = 1,
+  settings = SETTINGS,
+) => {
   cleanup();
   edits.length = 0;
   await renderPage(
@@ -65,12 +73,13 @@ const show = async (exit: EditableExit = END, sameEnd = 1) => {
         return true;
       }}
     />,
-    { settings: settingsWith({ defaults: { paste_method: "ctrl_v" } }) },
+    { settings },
   );
 };
 
 const field = () => screen.getByTestId("box-steps");
-const steps = () => within(field()).getAllByRole("listitem", { name: /^Step/ });
+const stepItems = () =>
+  within(field()).getAllByRole("listitem", { name: /^Step/ });
 const stepsOf = (edit: WorkflowEdit) =>
   edit.op === "set_steps_of_end"
     ? (edit.steps as { do: string }[]).map((s) => s.do)
@@ -79,20 +88,21 @@ const stepsOf = (edit: WorkflowEdit) =>
 describe("the steps of a box", () => {
   test("in their order, with what each does; the fixed ones grey without a removal", async () => {
     await show();
-    expect(steps().map((s) => s.getAttribute("aria-label"))).toEqual([
+    expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
       "Step 1: finish",
       "Step 2: recognize",
       "Step 3: into History",
       "Step 4: insert",
       "Step 5: press a key",
     ]);
-    expect(visibleText(steps()[0])).toContain("Microphone off.");
-    expect(visibleText(steps()[1])).toContain("always part of it");
+    expect(visibleText(stepItems()[0])).toContain("Microphone off.");
+    expect(visibleText(stepItems()[1])).toContain("always part of it");
     expect(
-      within(steps()[1]).queryAllByRole("button", { name: /Remove/ }).length,
+      within(stepItems()[1]).queryAllByRole("button", { name: /Remove/ })
+        .length,
     ).toBe(0);
     expect(
-      within(steps()[3]).getAllByRole("button", { name: "Remove “insert”" })
+      within(stepItems()[3]).getAllByRole("button", { name: "Remove “insert”" })
         .length,
     ).toBe(1);
     expect(rawTextIn(field())).toEqual([]);
@@ -147,7 +157,7 @@ describe("the steps of a box", () => {
 
   test("a value that differs here is added from the defaults' and taken back", async () => {
     await show();
-    const insert = steps()[3];
+    const insert = stepItems()[3];
     await press(within(insert).getByRole("combobox", { name: "Deviate in" }));
     await press(screen.getByRole("option", { name: "Paste Method" }));
     expect(edits[0]).toEqual({
@@ -185,7 +195,7 @@ describe("the steps of a box", () => {
   });
 
   test("an exit without steps only leads on", async () => {
-    await show({ ...END, steps: [], end: null, phase: "idle" });
+    await show({ ...END, steps: [], end: null, phase: "idle", entry: null });
     expect(visibleText(field())).toContain(
       "This exit only leads on; it has no steps.",
     );
@@ -240,5 +250,146 @@ describe("the steps of a box", () => {
     expect(visibleText(field())).toContain("Schritte, in ihrer Reihenfolge");
     expect(visibleText(field())).toContain("immer dabei");
     expect(rawTextIn(field())).toEqual([]);
+  });
+});
+
+describe("the prompt of a post-processing step", () => {
+  const MAIL = { id: "prompt_mail", name: "Mail", prompt: "Write a mail." };
+  const SHORT = { id: "prompt_short", name: "Shorter", prompt: "Shorten." };
+  const WITH_LIBRARY = settingsWith({
+    defaults: {
+      post_process_prompt_order: [{ id: "prompt_short", active: true }],
+    },
+    app: { post_process_prompts: [MAIL, SHORT] },
+  });
+  const POST_PROCESSING: EditableExit = {
+    ...END,
+    steps: [
+      { do: "stop_recording" },
+      { do: "recognize" },
+      { do: "post_process" },
+      { do: "history" },
+      { do: "insert" },
+    ],
+  };
+  const promptBox = () =>
+    within(field()).getByRole("combobox", { name: "Prompt" });
+
+  test("without a prompt of its own it says the defaults' prompts", async () => {
+    await show(POST_PROCESSING, 1, WITH_LIBRARY);
+    expect(promptBox().textContent ?? "").toContain("Default: Shorter");
+    expect(rawTextIn(field())).toEqual([]);
+  });
+
+  test("a prompt chosen from the library goes as the step's prompt_id, for the whole end", async () => {
+    await show(POST_PROCESSING, 1, WITH_LIBRARY);
+    await press(promptBox());
+    await press(screen.getByRole("option", { name: "Mail" }));
+    expect(edits).toEqual([
+      {
+        op: "set_steps_of_end",
+        exit: "x30",
+        steps: [
+          { do: "stop_recording" },
+          { do: "recognize" },
+          { do: "post_process", prompt_id: "prompt_mail" },
+          { do: "history" },
+          { do: "insert" },
+        ],
+      },
+    ]);
+  });
+
+  test("a step with a prompt says it, and the default takes it off again", async () => {
+    const steps = [...(POST_PROCESSING.steps as { do: string }[])];
+    steps[2] = { do: "post_process", prompt_id: "prompt_mail" } as never;
+    await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
+    expect(visibleText(stepItems()[2])).toContain("Prompt: Mail");
+    await press(promptBox());
+    await press(screen.getByRole("option", { name: "Default: Shorter" }));
+    expect(edits.length).toBe(1);
+    const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
+    expect(sent[2]).toEqual({ do: "post_process" });
+  });
+
+  test("a prompt deleted since says so", async () => {
+    const steps = [...(POST_PROCESSING.steps as { do: string }[])];
+    steps[2] = { do: "post_process", prompt_id: "prompt_gone" } as never;
+    await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
+    expect(promptBox().textContent ?? "").toContain("Prompt missing");
+  });
+
+  test("the instruction's post-processing has the choice too", async () => {
+    await show(
+      {
+        ...POST_PROCESSING,
+        steps: [
+          { do: "stop_recording" },
+          { do: "recognize" },
+          { do: "post_process_with_instruction" },
+          { do: "history" },
+          { do: "insert" },
+        ],
+        phase: "instruction",
+      },
+      1,
+      WITH_LIBRARY,
+    );
+    await press(promptBox());
+    await press(screen.getByRole("option", { name: "Mail" }));
+    const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
+    expect(sent[2]).toEqual({
+      do: "post_process_with_instruction",
+      prompt_id: "prompt_mail",
+    });
+  });
+
+  test("a post-processing step added takes the defaults' prompts", async () => {
+    await show(END, 1, WITH_LIBRARY);
+    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(screen.getByRole("option", { name: "post-process" }));
+    const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
+    expect(sent[2]).toEqual({ do: "post_process" });
+  });
+});
+
+describe("the name of the key an end stands for", () => {
+  test("it shows the entry's name, else its keys, and a name typed goes into that entry", async () => {
+    await show();
+    const name = within(field()).getByRole("textbox", { name: "Name" });
+    expect((name as HTMLInputElement).value).toBe("");
+    expect(name.getAttribute("placeholder")).toBe("⌃ Space");
+    await act(async () => {
+      fireEvent.change(name, { target: { value: "Send" } });
+    });
+    await act(async () => {
+      fireEvent.blur(name);
+    });
+    const calls = callsOf("setProfileEntry");
+    expect(calls.length).toBe(1);
+    const [scope, list, id, entry] = calls[0] as [
+      unknown,
+      string,
+      string,
+      { name: string; shortcut: string },
+    ];
+    expect(scope).toEqual(DEFAULTS_SCOPE);
+    expect([list, id]).toEqual(["end_keys", "plain"]);
+    expect(entry.name).toBe("Send");
+    expect(entry.shortcut).toBe("ctrl+space");
+    expect(edits.length).toBe(0);
+  });
+
+  test("a hold shortcut's name follows its held keys", async () => {
+    await show({ ...END, entry: { list: "hold_keys", id: "hold_direct" } });
+    const name = within(field()).getByRole("textbox", { name: "Name" });
+    expect(name.getAttribute("placeholder")).toBe("⌃ Space held");
+  });
+
+  test("an exit that stands for no entry has no name", async () => {
+    await show({ ...END, entry: null });
+    expect(
+      within(field()).queryAllByRole("textbox", { name: "Name" }).length,
+    ).toBe(0);
   });
 });

@@ -1,7 +1,7 @@
 // DanyWhere: the settings window on a small screen. On 1024 × 768 with a
 // taskbar of 48, the main window gets 736 × 639 outside and 720 × 600 inside
 // (`src-tauri/crates/danywhere-core/src/window_fit.rs`); its smallest size.
-// Every entry of the sidebar and every setting of the longest page must be
+// Every entry of the sidebar and every setting of a long page must be
 // reachable there.
 //
 // happy-dom lays nothing out, so "reachable" is read from the markup the way
@@ -108,22 +108,26 @@ describe("the settings window at 720 × 600", () => {
     expect(reachability(last)).toBe("reachable");
   });
 
-  test("the last setting of the longest page can be reached", async () => {
+  test("the last setting of a long page can be reached", async () => {
     await start();
-    // Defaults › General, 1798 pixels high in Chromium at this size.
-    const defaults = within(screen.getByRole("navigation"))
-      .getAllByRole("button")
-      .find((row) => row.getAttribute("title") === "Defaults");
-    expect(defaults === undefined).toBe(false);
-    await press(defaults as HTMLElement);
-    const volume = screen.getByText("Volume");
-    // The page's own box that scrolls, not the sidebar's; and Volume is the
-    // last setting in it.
-    const page = volume.closest(".overflow-y-auto");
+    // Defaults › Post Process, one of the longest pages since the page
+    // Workflow took the keys over from Defaults › General.
+    const row = (title: string) =>
+      within(screen.getByRole("navigation"))
+        .getAllByRole("button")
+        .find((button) => button.getAttribute("title") === title);
+    expect(row("Defaults") === undefined).toBe(false);
+    await press(row("Defaults") as HTMLElement);
+    expect(row("Post Process") === undefined).toBe(false);
+    await press(row("Post Process") as HTMLElement);
+    const characters = screen.getByText("Characters");
+    // The page's own box that scrolls, not the sidebar's; and Characters is
+    // the last setting in it.
+    const page = characters.closest(".overflow-y-auto");
     expect(page?.tagName).toBe("DIV");
     const labels = Array.from(page?.querySelectorAll("h3, label") ?? []);
-    expect(labels[labels.length - 1]?.textContent?.trim()).toBe("Volume");
-    expect(reachability(volume)).toBe("reachable");
+    expect(labels[labels.length - 1]?.textContent?.trim()).toBe("Characters");
+    expect(reachability(characters)).toBe("reachable");
   });
 
   test("a box that grows with its content is caught", async () => {

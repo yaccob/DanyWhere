@@ -798,7 +798,7 @@ export const TryIt: React.FC<TryItProps> = ({
     os === "linux" ? (
       <LinuxGuide i18nKey="onboarding.linux.done" />
     ) : (
-      t("onboarding.done.hint")
+      t("onboarding.done.hint", { workflow: t("sidebar.workflow") })
     )
   ) : !anyDone && os === "linux" ? (
     <LinuxGuide i18nKey="onboarding.linux.tryIt" />

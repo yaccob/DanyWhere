@@ -1,107 +1,57 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { type } from "@tauri-apps/plugin-os";
-import { MicrophoneSelector } from "../MicrophoneSelector";
-import { ChannelSelector } from "../ChannelSelector";
-import { ShortcutInput } from "../ShortcutInput";
-import { EndKeysSettings } from "../end-keys/EndKeysSettings";
-import { StartKeysSettings } from "../start-keys/StartKeysSettings";
-import { HoldKeysSettings } from "../start-keys/HoldKeysSettings";
-import { InstructionKeysSettings } from "../instruction-keys/InstructionKeysSettings";
-import { SettingsGroup } from "../../ui/SettingsGroup";
-import { OutputDeviceSelector } from "../OutputDeviceSelector";
-import { AudioFeedback } from "../AudioFeedback";
-import { DoneSound } from "../DoneSound";
+import { ChannelSelector, useChannelCount } from "../ChannelSelector";
 import { useSettings } from "../../../hooks/useSettings";
-import { VolumeSlider } from "../VolumeSlider";
-import { MuteWhileRecording } from "../MuteWhileRecording";
-import { RaiseMicrophoneLevel } from "../RaiseMicrophoneLevel";
-import { ModelSettingsCard } from "./ModelSettingsCard";
+import { ShortcutInput } from "../ShortcutInput";
+import { SettingsGroup } from "../../ui/SettingsGroup";
 import { PreferredLanguages } from "../PreferredLanguages";
-import { ChineseScriptSetting } from "../ChineseScript";
-import { isChinese } from "@/lib/utils/languageSuggestions";
+import { LanguageDetector } from "../LanguageDetector";
 // DanyWhere (strand E2): each profile value with its chain and the
 // profiles that deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
-  const { audioFeedbackEnabled, getSetting } = useSettings();
   const isLinux = type() === "linux";
-  // Only for Chinese speakers, or anyone who already picked a script.
-  const speaksChinese =
-    (getSetting("spoken_languages") ?? []).some(isChinese) ||
-    (getSetting("chinese_script") ?? "as_transcribed") !== "as_transcribed";
+  const { getSetting } = useSettings();
+  // The channel's group only where the microphone has more than one.
+  const channels = useChannelCount(
+    getSetting("selected_microphone") || "default",
+  );
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      {/* DanyWhere: four lists, start, hold, instruction and end shortcuts,
-          follow each other (user, 2026-11-24; qa 2026-11-26_1713 and
-          2026-11-26_1841, decisions). The shortcuts of the whole app are no
-          profile value: Application settings › General shows them.
-          What a combination does follows from the lists it stands in. Linux
-          takes instruction shortcuts only on a start or hold shortcut's
-          combination (user, 2026-11-28); the card says so there. */}
-      <StartKeysSettings />
-      <HoldKeysSettings />
-      <InstructionKeysSettings />
-      {/* DanyWhere: how a recording ends and what follows (end_keys.rs);
-          Cancel, which ends without a text, closes the end shortcuts. */}
-      <EndKeysSettings
-        after={
-          // Cancel shortcut remains hidden on Linux because of dynamic shortcut instability.
-          !isLinux && (
+      {/* DanyWhere: the keys of a dictation, what follows them and the
+          values a dictation runs with are the page Workflow's (its picture,
+          its defaults and a box's steps). Here stays what lies outside the
+          workflow: Cancel, which ends every recording, and what the field
+          of the defaults changes on this page (the languages, the channel),
+          and the language detector's download while it is missing.
+          The shortcuts of the whole app are in Application settings ›
+          General. */}
+      {
+        // Cancel shortcut remains hidden on Linux because of dynamic shortcut instability.
+        !isLinux && (
+          <SettingsGroup title={t("settings.general.shortcut.title")}>
             <ScopedSetting field="bindings" entry="cancel">
               <ShortcutInput shortcutId="cancel" grouped={true} />
             </ScopedSetting>
-          )
-        }
-      />
+          </SettingsGroup>
+        )
+      }
       <SettingsGroup title={t("settings.languages.title")}>
         <ScopedSetting field="spoken_languages">
           <PreferredLanguages descriptionMode="tooltip" grouped={true} />
         </ScopedSetting>
-        {speaksChinese && (
-          <ScopedSetting field="chinese_script">
-            <ChineseScriptSetting descriptionMode="tooltip" grouped={true} />
+        <LanguageDetector descriptionMode="tooltip" grouped={true} />
+      </SettingsGroup>
+      {channels > 1 && (
+        <SettingsGroup title={t("settings.sound.title")}>
+          <ScopedSetting field="selected_channel">
+            <ChannelSelector descriptionMode="tooltip" grouped={true} />
           </ScopedSetting>
-        )}
-      </SettingsGroup>
-      <ModelSettingsCard />
-      <SettingsGroup title={t("settings.sound.title")}>
-        <ScopedSetting field="selected_microphone">
-          <MicrophoneSelector descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="selected_channel">
-          <ChannelSelector descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="mute_while_recording">
-          <MuteWhileRecording descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="raise_microphone_level">
-          <RaiseMicrophoneLevel descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="audio_feedback">
-          <AudioFeedback descriptionMode="tooltip" grouped={true} />
-        </ScopedSetting>
-        {/* DanyWhere: a sound once a dictation is completely done. */}
-        <ScopedSetting field="done_sound">
-          <DoneSound
-            descriptionMode="tooltip"
-            grouped={true}
-            disabled={!audioFeedbackEnabled}
-          />
-        </ScopedSetting>
-        <ScopedSetting field="selected_output_device">
-          <OutputDeviceSelector
-            descriptionMode="tooltip"
-            grouped={true}
-            disabled={!audioFeedbackEnabled}
-          />
-        </ScopedSetting>
-        <ScopedSetting field="audio_feedback_volume">
-          <VolumeSlider disabled={!audioFeedbackEnabled} />
-        </ScopedSetting>
-      </SettingsGroup>
+        </SettingsGroup>
+      )}
     </div>
   );
 };

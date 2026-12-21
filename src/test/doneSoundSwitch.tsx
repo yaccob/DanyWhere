@@ -1,7 +1,11 @@
+// DanyWhere: a profile value's switch as the settings pages drew one
+// before the page Workflow took it over ("Done Sound"), kept for the tests
+// of what lies around such a setting (its scope, its chain, the test
+// environment): the switch itself is no page's any more.
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ToggleSwitch } from "../ui/ToggleSwitch";
-import { useSettings } from "../../hooks/useSettings";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
+import { useSettings } from "@/hooks/useSettings";
 
 interface DoneSoundProps {
   descriptionMode?: "inline" | "tooltip";

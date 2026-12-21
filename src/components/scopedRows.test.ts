@@ -29,7 +29,6 @@ const check = (name: string, body: () => void) => {
 };
 
 const advanced = read("./settings/advanced/AdvancedSettings.tsx");
-const overlay = read("./settings/ShowOverlay.tsx");
 const postProcessing = read(
   "./settings/post-processing/PostProcessingSettings.tsx",
 );
@@ -38,30 +37,7 @@ const context = read(
 );
 
 check("every file is found", () => {
-  assert.ok(advanced && overlay && postProcessing && context);
-});
-
-// --- The overlay: style and position are two rows -----------------------
-check("the overlay's style has a wrapper of its own", () =>
-  assert.match(
-    advanced,
-    /<ScopedSetting field="overlay_style">\s*<OverlayStyleSetting\b/,
-  ),
-);
-check("the overlay's position has a wrapper of its own", () =>
-  assert.match(
-    advanced,
-    /<ScopedSetting field="overlay_position">\s*<OverlayPositionSetting\b/,
-  ),
-);
-check("each overlay row is a component of its own", () => {
-  assert.match(overlay, /export const OverlayStyleSetting\b/);
-  assert.match(overlay, /export const OverlayPositionSetting\b/);
-});
-check("Handy's ShowOverlay still draws both rows", () => {
-  const body = overlay.slice(overlay.search(/export const ShowOverlay\b/));
-  assert.match(body, /<OverlayStyleSetting\b/);
-  assert.match(body, /<OverlayPositionSetting\b/);
+  assert.ok(advanced && postProcessing && context);
 });
 
 // --- The context from earlier dictations: five rows ---------------------
@@ -116,12 +92,9 @@ const multiFieldWrappers = sources(new URL("./", import.meta.url))
   )
   .sort();
 check("only wrappers of one row hold several fields", () =>
-  assert.deepEqual(multiFieldWrappers, [
-    // One toggle; the own filler words have no control of their own.
-    "filler_word_removal_enabled+custom_filler_words",
-    // One row: the script's path is a field inside the paste method's row.
-    "paste_method+external_script_path",
-  ]),
+  // The rows that held several (the filler words' toggle, the paste
+  // method with its script) went to the field of the workflow's defaults.
+  assert.deepEqual(multiFieldWrappers, []),
 );
 
 // --- The jump from the page "Profile" (B5) -------------------------------

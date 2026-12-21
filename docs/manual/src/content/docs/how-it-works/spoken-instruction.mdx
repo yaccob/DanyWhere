@@ -23,16 +23,16 @@ A recording with an instruction has two parts: first the **text recording**, the
 
 3. Say what should happen to the text, such as “translate this into Polish”.
 
-4. Finish the instruction recording as you'd finish any recording, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with that end shortcut's **Append**.
+4. Finish the instruction recording as you'd finish any recording, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with what the steps of that end append.
 
 </Steps>
 
-Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go finishes the instruction recording and sends the dictation off, with the instruction shortcut's own **Append** and **Send Context**: on a Mac, **⇥** appends a space.
+Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go finishes the instruction recording and sends the dictation off, with the steps of the instruction shortcut's release: on a Mac, **⇥** appends a space.
 
 <Diagram
   name="spoken-instruction"
   caption="A dictation with a spoken instruction"
-  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then the end's Append follows, and the text is inserted."
+  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then what the end's steps append follows, and the text is inserted."
 />
 
 DanyWhere doesn't wait for the instruction to transcribe the text. It starts the moment the text recording is finished, so the text is often ready by the time you've said what to do. <kbd>Esc</kbd>, on a Mac and on Windows, cancels the whole dictation at any point, text recording and instruction recording alike. Pressing an instruction shortcut again while you speak the instruction does nothing and plays no sound.
@@ -54,7 +54,7 @@ You can also give an instruction without any text. Tap the instruction shortcut 
 
 Select the text and press **Add to Text** (<kbd>⌃⇧T</kbd>): it becomes a piece of the text. Start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to it, such as “translate this into English” or “as a list”. Your pieces of the text are what the instruction works on, and the result goes in where the cursor is, as typed text does: select the original before you end, and the result replaces it; click below it, and a translation goes under the original. Once the result is in, the pieces stay, **Disabled**: a dictation leaves them out, but the same instruction alone works on all of them again, for a second try where the first went in the wrong place; where no result comes, they stay enabled for the next try. [Setting up post-processing](../post-processing/#pieces-of-the-text) says more about pieces of the text.
 
-Pieces of the text go along whichever shortcut ends the dictation, whether **Send Pieces** is ticked or not; that box is for the pieces of the context. A dictation never reads what you have selected; only **Add to Text** and **Add to Context** do. On Windows DanyWhere can't add pieces yet, nor under GNOME with Wayland, which lets no app read the highlighted text.
+Pieces of the text go along whichever shortcut ends the dictation, as **Take text pieces along** says, which is on out of the box. A dictation never reads what you have selected; only **Add to Text** and **Add to Context** do. On Windows DanyWhere can't add pieces yet, nor under GNOME with Wayland, which lets no app read the highlighted text.
 
 :::caution
 If no text comes back, the notice **Instruction Gave No Text** says so: that your pieces went along and the answer was empty, or that there was nothing to work on, with the key that adds a piece.
@@ -78,29 +78,23 @@ While you speak the instruction, the overlay shows **Instruction** in orange in 
 
 ## Never, with an instruction shortcut, or always
 
-Whether a dictation is post-processed is set under **When**, at the top of **Defaults › Post Process**, or in a profile:
+Whether a dictation is post-processed is set under **Post Processing**, beside the diagram on the page **Workflow** of the Defaults, or in a profile:
 
 - **Never:** nothing goes to a provider, and the instruction shortcuts aren't taken. <kbd>⇥</kbd> stays a plain Tab, even during a recording.
-- **On Request**, the factory setting: a dictation in which you pressed an instruction shortcut, or that ends with a hold or end shortcut that has **Post-process** ticked.
+- **On Request**, the factory setting: a dictation in which you pressed an instruction shortcut, or that ends with a hold or end shortcut whose steps post-process.
 - **Always:** every dictation. An instruction shortcut adds an instruction.
 
-The instruction shortcuts are taken even before a provider is set up on the page **Post Process**. Until then, the transcription is inserted as it was heard, without the instruction, and the notice **Post-Processing Not Set Up** offers **Set up**; the card **Instruction Shortcuts** says so too. [Setting up post-processing](../post-processing/) shows the way there.
+The instruction shortcuts are taken even before a provider is set up on the page **Post Process**. Until then, the transcription is inserted as it was heard, without the instruction, and the notice **Post-Processing Not Set Up** offers **Set up**; [Setting up post-processing](../post-processing/) shows the way there.
 
 A profile for your terminal set to **Never** keeps every dictation on your computer, and a profile for your email set to **Always** tidies up every one. [Defaults and profiles](../defaults-and-profiles/) shows how a profile gets a value of its own.
 
 ## Instruction shortcuts of your own
 
-You'll find the instruction shortcuts under **Defaults › General**, between the hold and the end shortcuts.
+The instruction keys are boxes on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place: in a new installation the box **press ⇥** during a recording. Each template there also starts a spoken instruction from rest with <kbd>⌃⇧I</kbd>. [Workflow](../workflow/) shows how to add or change one.
 
-<Screenshot
-  name="instruction-shortcuts"
-  alt="The card Instruction Shortcuts under Defaults › General, with the sentence During a recording, switches from the text to a spoken instruction for post-processing. and an info button next to its title. Its one entry is a closed row: the name ⇥ with Space below it, the key combination ⇥, Context with a check mark, an info icon and an arrow to open it. Below it, the button Add Instruction Shortcut."
-  caption="The instruction shortcut of a new installation on a Mac."
-/>
+Click a box of an instruction shortcut to change its key, or the box that sends the instruction to change its steps. The steps of the release count when you hold the shortcut and let go. So one instruction shortcut can append a space when released and another press Enter, ready for a chat.
 
-They're a list like the end shortcuts: **Add Instruction Shortcut** adds one, and a click on an entry's row opens it, with a name, a key combination, **Append** and **Send Context**. Its info icon says when the combination is taken, such as **Taken only during a recording.** These values count when you hold the shortcut and let go. So one instruction shortcut can append a space when released and another press Enter, ready for a chat.
-
-An instruction shortcut can't have an end shortcut's combination. It can have a start or hold shortcut's: that key then starts a recording, and during one it switches to the instruction. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows how the four lists work together.
+An instruction shortcut can't have an end shortcut's combination. It can have a start or hold shortcut's: that key then starts a recording, and during one it switches to the instruction. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows how the four kinds of shortcuts work together.
 
 ## In the History
 

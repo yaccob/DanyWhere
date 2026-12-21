@@ -13,11 +13,11 @@ Toutes les apps ne veulent pas vos mots de la même façon. Dans un terminal, vo
 
 ## Les paramètres de base contiennent tout, un profil seulement ce qui change
 
-Sous **Paramètres de base**, dans la barre latérale, vous trouvez les réglages qui façonnent une dictée, sur les pages **Général**, **Modèles**, **Post-traitement** et **Avancé**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
+Sous **Paramètres de base**, dans la barre latérale, vous trouvez les réglages qui façonnent une dictée, sur les pages **Général**, **Flux de travail**, **Modèles**, **Post-traitement** et **Avancé**. Une nouvelle installation dicte avec les seuls paramètres de base ; un profil ne devient utile que lorsque quelque chose doit être différent.
 
 Un profil se pose par-dessus les paramètres de base. Ses pages ressemblent exactement aux leurs, mais il ne retient que ses valeurs propres, et partout ailleurs la valeur de base transparaît. Modifiez une valeur de base, et chaque profil qui n'a pas de valeur propre à cet endroit la suit aussitôt. Modifiez une valeur dans un profil, et seul ce profil change.
 
-Un profil peut différer pour presque chaque réglage de ces pages. En bref : sur **Général**, les raccourcis, les langues que vous parlez, le microphone et les sons ; sur **Modèles**, le [modèle vocal](../speech-models-and-word-lists/) ; sur **Post-traitement**, quand une dictée est post-traitée, le fournisseur avec son modèle et sa clé, les prompts qui s'exécutent, le contexte des dictées précédentes et le délai ; sur **Avancé**, entre autres, l'overlay, la façon dont le texte arrive dans l'app et les listes de mots.
+Un profil peut différer pour presque chaque réglage de ces pages. En bref : sur **Général**, les langues que vous parlez ; sur **Flux de travail**, les touches, quand une dictée est post-traitée et, dans les **Valeurs par défaut du workflow**, entre autres le microphone, les sons, l'overlay, le délai et la façon dont le texte arrive dans l'app ; sur **Modèles**, le [modèle vocal](../speech-models-and-word-lists/) ; sur **Post-traitement**, le fournisseur avec son modèle et sa clé, les prompts qui s'exécutent et le contexte des dictées précédentes ; sur **Avancé**, les listes de mots.
 
 <Diagram
   name="defaults-and-profiles"
@@ -27,7 +27,7 @@ Un profil peut différer pour presque chaque réglage de ces pages. En bref : s
 
 ## Les valeurs propres d'un profil
 
-Ouvrez un profil sous **Paramètres des profils**, dans la barre latérale, par exemple **Paramètres des profils › Terminal › Post-traitement**. Seules les valeurs propres du profil sont marquées :
+Ouvrez un profil sous **Paramètres des profils**, dans la barre latérale, par exemple **Paramètres des profils › Terminal › Flux de travail**. Seules les valeurs propres du profil sont marquées :
 
 - Un réglage qui suit les paramètres de base a le même aspect que sous **Paramètres de base**. Pointez-le, et une chaîne entière apparaît sur son bord gauche.
 - Un réglage qui a une valeur propre porte un bord bleu pétrole, avec une chaîne brisée dessus quand vous le pointez. Sous son titre, **Valeur propre**, en bleu pétrole, indique que le profil garde cette valeur, quoi qu'il arrive à la valeur de base ; sa flèche circulaire fait de nouveau suivre les paramètres de base au réglage. **Valeur de base : …** indique la valeur des paramètres de base, ou **identique à la valeur de base** signale que les deux coïncident pour l'instant.
@@ -36,7 +36,7 @@ Le bouton d'information à côté de **Page aux réglages de base**, en haut de 
 
 <Screenshot
   name="profile-own-values"
-  alt="La section Quand de la page Post-traitement du profil Terminal, avec un bord bleu pétrole à gauche. Des trois boutons Jamais, Sur demande et Toujours, Jamais est choisi, et en dessous : Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Plus bas, Valeur propre avec une flèche circulaire en bleu pétrole, et Valeur de base : Sur demande."
+  alt="Le choix Post-traitement de la page Flux de travail du profil Terminal, avec un bord bleu pétrole à gauche. Des trois boutons Jamais, Sur demande et Toujours, Jamais est choisi, et en dessous : Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Plus bas, Valeur propre avec une flèche circulaire en bleu pétrole, et Valeur de base : Sur demande."
   caption="Dans un profil, une valeur propre est marquée ; tout le reste suit les paramètres de base."
 />
 
@@ -54,7 +54,7 @@ Vous pouvez aussi travailler dans l'autre sens, un réglage à la fois. Sur les 
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="La section Quand de la page Post-traitement des paramètres de base : des trois boutons Jamais, Sur demande et Toujours, Sur demande est choisi, et en dessous : Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché. Plus bas, le profil Terminal avec une chaîne brisée et ses propres trois boutons, Jamais choisi, et une flèche circulaire pour le réinitialiser."
+  alt="Le choix Post-traitement de la page Flux de travail des paramètres de base : des trois boutons Jamais, Sur demande et Toujours, Sur demande est choisi, et en dessous : Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont les étapes post-traitent. Plus bas, le profil Terminal avec une chaîne brisée et ses propres trois boutons, Jamais choisi, et une flèche circulaire pour le réinitialiser."
   caption="Dans les paramètres de base, chaque réglage montre les profils qui diffèrent."
 />
 
@@ -62,7 +62,9 @@ Les pages des **Paramètres de base** montrent et modifient toujours les paramè
 
 ## Les listes, entrée par entrée
 
-Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin, Annuler, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. Une ligne sous la liste marque chacune **propre** ou **désactivée**, avec sa propre flèche circulaire. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
+Certains réglages sont des listes : Annuler, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. Une ligne sous la liste marque chacune **propre** ou **désactivée**, avec sa propre flèche circulaire. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard.
+
+Le flux de travail n'est pas une liste : un profil suit tout entier le [flux de travail](../workflow/) des paramètres de base, ou en a un entier à lui. Sur un Mac, un profil pour vos chats peut envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : sur sa page **Flux de travail**, donnez à la boîte **relâchement ⌃ Espace** l'étape **appuyer sur une touche** avec <kbd>↩</kbd>. Dès lors, le profil a un flux de travail à lui, et les changements de celui des paramètres de base ne l'atteignent plus.
 
 Les mots et les prompts fonctionnent un peu différemment. La **Liste de mots** des paramètres de base s'applique dans chaque profil. Un profil peut la remplacer entièrement, mais le plus souvent il place devant elle des **Mots supplémentaires**, qu'il est seul à utiliser. Les prompts appartiennent à tous les profils ; lesquels ont la case **Actif** cochée, et dans quel ordre, relève du profil.
 
@@ -143,9 +145,9 @@ Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas s
 
 3. Vérifiez que **Choisir le profil selon l'application** est activé.
 
-4. Ouvrez **Paramètres des profils › Terminal › Post-traitement** et, sous **Quand**, cliquez sur **Jamais**. Rien de ce que vous dictez dans le terminal ne part alors chez un fournisseur, et <kbd>⇥</kbd> y reste une tabulation, même pendant un enregistrement. **Valeur propre** apparaît maintenant sous les boutons.
+4. Ouvrez **Paramètres des profils › Terminal › Flux de travail** et, sous **Post-traitement**, cliquez sur **Jamais**. Rien de ce que vous dictez dans le terminal ne part alors chez un fournisseur, et <kbd>⇥</kbd> y reste une tabulation, même pendant un enregistrement. **Valeur propre** apparaît maintenant sous les boutons.
 
-5. Si vous avez un raccourci de fin qui appuie sur Entrée, comme **Envoyer Entrée** sur un Mac qui utilisait DanyWhere avant ses raccourcis plus simples, ouvrez **Paramètres des profils › Terminal › Général**, descendez jusqu'aux **Raccourcis de fin**, cliquez sur sa ligne pour l'ouvrir et choisissez **Aucune touche** à côté de **Ajouter à la fin**. Il termine alors une dictée dans le terminal sans appuyer sur Entrée.
+5. Si vous avez un raccourci de fin qui appuie sur Entrée, comme **Envoyer Entrée** sur un Mac qui utilisait DanyWhere avant ses raccourcis plus simples, ouvrez **Paramètres des profils › Terminal › Flux de travail**, cliquez sur la boîte de cette fin et, sous **Étapes, dans leur ordre**, retirez l'étape **appuyer sur une touche**. Il termine alors une dictée dans le terminal sans appuyer sur Entrée.
 
 6. Essayez : dans le terminal, commencez une dictée, dites une commande et terminez-la. L'overlay nomme **Terminal**, et la commande apparaît telle que vous l'avez dite, prête à être lancée.
 
@@ -153,4 +155,4 @@ Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas s
 
 ## Ensuite
 
-Ce que les profils modifient le plus souvent, ce sont les raccourcis de fin. [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) montre de quoi se compose chacun et comment créer les vôtres.
+Ce que les profils modifient le plus souvent, ce sont les fins d'une dictée. [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) montre ce que fait une fin et comment créer les vôtres.

@@ -4,6 +4,8 @@ import type { PostProcessMode } from "@/bindings";
 import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
 import { useSettings } from "../../hooks/useSettings";
 import { useSettingRowOverride } from "./profiles/scope/SettingsScope";
+import { ScopedSetting } from "./profiles/scope/ScopedSetting";
+import { InfoTooltip, SettingsGroup } from "@/components/ui";
 
 /** The choices in their order, by the key of their label and sentence. */
 const MODES: ReadonlyArray<[PostProcessMode, string]> = [
@@ -92,3 +94,30 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
     </div>
   );
 });
+
+/**
+ * DanyWhere: the section "When" with the mode, on the page Workflow since
+ * the page Post Process gave the workflow's settings up: the workflow's
+ * ends read it as the lists do (an end or an instruction with
+ * "post-process", every dictation, or none). Its title's info names what
+ * each choice does, the server where a model of a server's own
+ * post-processes.
+ */
+export const PostProcessWhen: React.FC = () => {
+  const { t } = useTranslation();
+  const { settings } = useSettings();
+  const info =
+    serverModelInUse(settings) === null
+      ? t("settings.postProcessing.mode.description")
+      : t("settings.postProcessing.mode.serverDescription");
+  return (
+    <SettingsGroup
+      title={t("settings.postProcessing.sections.when")}
+      titleAction={<InfoTooltip text={info} />}
+    >
+      <ScopedSetting field="post_process_mode">
+        <PostProcessModeSetting />
+      </ScopedSetting>
+    </SettingsGroup>
+  );
+};

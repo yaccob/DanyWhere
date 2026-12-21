@@ -1,13 +1,13 @@
 ---
 title: Workflow
-description: See in one diagram what each of your keys does during a dictation, and change a key, an event or where it leads.
+description: See in one diagram what each of your keys does during a dictation, start from a template, and change a key, its steps or where it leads.
 sidebar:
   order: 10
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-The shortcut lists on **General** say what each key does by itself. The page **Workflow** shows them together, as one diagram: which key starts a recording, what a tap or a hold does next, where a spoken instruction begins and which key ends it all. Look at it when a key does something you didn't expect, or when you want a key to behave differently than the lists allow. This chapter shows how to read the diagram and how to change it.
+The page **Workflow** is where you set what your keys do during a dictation. It shows them as one diagram: which key starts a recording, what a tap or a hold does next, where a spoken instruction begins and which key ends it all. Look at it when a key does something you didn't expect, or when you want a key to behave differently. This chapter shows how to read the diagram, how to start from a template, and how to change it.
 
 ## Where you find it
 
@@ -50,7 +50,27 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 A profile without its own shortcuts follows the workflow of the Defaults. Its page then says **This profile follows the workflow of the defaults; the diagram shows theirs.** A change on the Defaults' page reaches it too.
 
-Once you change the workflow on a profile's page, the profile has a workflow of its own. The same is true when it has shortcuts of its own on **General**, or its own choice under **Post Process › When**.
+Once you change the workflow on a profile's page, the profile has a workflow of its own. The same is true when it has keys of its own, or its own choice of **Post Processing** beside the diagram.
+
+## Start from a template
+
+You don't have to build a workflow box by box. Under **Start From a Template** the page offers three whole workflows, each with this computer's keys:
+
+- **One key to tap or hold, inserted as spoken; an instruction post-processes**
+- **One key: tapped, it post-processes; held, it inserts as spoken (as it comes)**, the workflow of a new installation
+- **One key to tap and another to hold, inserted as spoken; an instruction post-processes**
+
+Each of them also starts a [spoken instruction](../spoken-instruction/) from rest with <kbd>⌃⇧I</kbd> (<kbd>Ctrl+Shift+I</kbd> on Windows and Linux): tap it and talk, and tap it again to send it; or hold it while you talk.
+
+<Steps>
+
+1. Click the template you want. The page asks whether to make the workflow from it, since its keys and the changes you made here are replaced.
+2. Click **Use Template**. **Post Processing** is then **On Request**.
+3. Not what you wanted? **Undo** brings back the workflow you had.
+
+</Steps>
+
+The **Defaults of the Workflow** below the diagram stay as they are.
 
 ## Change the workflow
 
@@ -68,7 +88,7 @@ To add a way out of a circle, click the circle, or click **Add an Exit** and cho
 
 **Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. Under **Commands from outside** you choose which command leaves a circle, or remove it.
 
-Which steps a box does can't be changed on this page yet. The page also refuses a change that would leave a recording without a way to end, or have a key do two things in one circle.
+Under **Steps, in their order** in the panel you change what a box does: **Add a step**, move a step or take it away. The steps that make every end what it is stay grey. The page refuses a change that would leave a recording without a way to end, or have a key do two things in one circle. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** above its steps; History shows it, and without one the box is named by its key.
 
 **Undo** takes your changes back one by one, as long as you stay on the page. **Starting Picture** goes back to the beginning:
 
@@ -80,6 +100,12 @@ Undo can't take **Starting Picture** back.
 :::note
 A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If a changed workflow doesn't run here, because it has an error or was made with other settings, the page says so in red, and the shortcuts of the lists run until it does.
 :::
+
+## The defaults of the workflow
+
+Below the diagram, **Defaults of the Workflow** holds what every step works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: under **Deviate in** in its panel you give the step a value of its own, and **Default** takes it back.
+
+Beside the diagram you choose **Post Processing**: whether a dictation goes to a language model never, on request or always.
 
 ## On Linux, on Wayland, and without keys
 
@@ -94,4 +120,4 @@ On Linux, DanyWhere registers no keys of its own during a recording beyond the s
 
 ## Next
 
-What each of the four shortcut lists means, and what a new installation brings, is in [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/).
+What start, hold, instruction and end keys are, and what a new installation brings, is in [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/).

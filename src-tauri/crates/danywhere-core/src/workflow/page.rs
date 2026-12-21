@@ -11,10 +11,12 @@ use specta::Type;
 
 use super::checks::Phase;
 use super::edit::{Edit, Told};
+use super::from_lists::Origin;
 use super::model::{On, Stored, Workflow};
 use super::stored::{self, Source};
 use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
+use crate::end_keys::EndChoice;
 use crate::profile_layers::Scope;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
@@ -50,6 +52,39 @@ pub struct EditableExit {
     /// The phase of the circle it leaves: `idle`, `secret`, `text` or
     /// `instruction`.
     pub phase: String,
+    /// The entry of the lists whose name the dictation keeps for this end
+    /// (History, a refusal naming the key): an end, hold or instruction
+    /// shortcut, by the end it stands for; none for an exit that starts,
+    /// cuts or ends otherwise.
+    pub entry: Option<ExitEntry>,
+}
+
+/// An entry of the four lists, by list and id.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct ExitEntry {
+    /// `end_keys`, `hold_keys` or `instruction_keys`.
+    pub list: String,
+    pub id: String,
+}
+
+impl ExitEntry {
+    /// The entry an exit that stands for `origin` keeps its name in: the
+    /// end, hold or instruction shortcut it ends a recording as.
+    fn of(origin: &Origin) -> Option<Self> {
+        let Origin::Ends(choice) = origin else {
+            return None;
+        };
+        let (list, id) = match choice {
+            EndChoice::Key(id) => ("end_keys", id),
+            EndChoice::Held(id) => ("hold_keys", id),
+            EndChoice::Instruction(id) => ("instruction_keys", id),
+            _ => return None,
+        };
+        Some(Self {
+            list: list.to_string(),
+            id: id.clone(),
+        })
+    }
 }
 
 /// The workflow's defaults of its own (W11): whether earlier dictations go
@@ -196,6 +231,7 @@ pub fn editing(
         settings.keyboard_implementation,
     );
     let groups = super::edit::of_end::end_groups(&workflow, &lists);
+    let origins = super::edit::origins_of(&workflow, &lists);
     let phases = super::checks::phases_of(&workflow);
     Some(WorkflowEditing {
         editable: true,
@@ -234,6 +270,7 @@ pub fn editing(
                     _ => "idle",
                 }
                 .to_string(),
+                entry: origins.get(&exit.id).and_then(ExitEntry::of),
             })
             .collect(),
         defaults: WorkflowDefaultsView::of(&workflow),
@@ -283,6 +320,29 @@ pub fn start_over(
     platform: KeyPlatform,
 ) -> Result<(), String> {
     stored::start_over(settings, layer_id(scope), factory, platform).map_err(|refused| refused.code)
+}
+
+/// Makes `scope`'s workflow from `template` (`stored::apply_template`):
+/// the page asks first. Gives back what takes it back, as the window
+/// hands it to [`undo_template`]; refused with its code, nothing changed.
+/// Called under `update_settings`' lock.
+pub fn apply_template(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    template: super::templates::Template,
+    platform: KeyPlatform,
+) -> Result<Value, String> {
+    let undo = stored::apply_template(settings, layer_id(scope), template, platform)
+        .map_err(|refused| refused.code)?;
+    serde_json::to_value(undo).map_err(|error| error.to_string())
+}
+
+/// Takes a template back as [`apply_template`] handed it out
+/// (`stored::undo_template`). Called under `update_settings`' lock.
+pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
+    let undo: stored::TemplateUndo =
+        serde_json::from_value(undo.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    stored::undo_template(settings, &undo).map_err(|refused| refused.code)
 }
 
 #[cfg(test)]

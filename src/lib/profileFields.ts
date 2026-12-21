@@ -59,35 +59,39 @@ export const PROFILE_FIELDS = {
   // Lists entry by entry (qa 2026-11-26_1810): under the defaults a
   // deviating profile names its own and switched-off entries.
   start_keys: {
-    page: "general",
+    page: "workflow",
     label: "settings.general.startShortcuts",
     large: true,
   },
-  hold_keys: { page: "general", label: "settings.holdKeys.title", large: true },
+  hold_keys: {
+    page: "workflow",
+    label: "settings.holdKeys.title",
+    large: true,
+  },
   instruction_keys: {
-    page: "general",
+    page: "workflow",
     label: "settings.instructionKeys.title",
     large: true,
   },
-  end_keys: { page: "general", label: "settings.endKeys.title", large: true },
+  end_keys: { page: "workflow", label: "settings.endKeys.title", large: true },
   spoken_languages: {
     page: "general",
     label: "settings.general.preferredLanguages.title",
   },
   chinese_script: {
-    page: "general",
+    page: "workflow",
     label: "settings.advanced.chineseScript.title",
   },
   selected_language: {
-    page: "general",
+    page: "workflow",
     label: "settings.general.language.title",
   },
   translate_to_english: {
-    page: "general",
+    page: "workflow",
     label: "settings.advanced.translateToEnglish.label",
   },
   selected_microphone: {
-    page: "general",
+    page: "workflow",
     label: "settings.sound.microphone.title",
   },
   selected_channel: {
@@ -96,24 +100,24 @@ export const PROFILE_FIELDS = {
     options: { prefix: "settings.sound.channel", empty: "average" },
   },
   mute_while_recording: {
-    page: "general",
+    page: "workflow",
     label: "settings.debug.muteWhileRecording.label",
   },
   raise_microphone_level: {
-    page: "general",
+    page: "workflow",
     label: "settings.sound.raiseMicrophoneLevel.label",
   },
   audio_feedback: {
-    page: "general",
+    page: "workflow",
     label: "settings.sound.audioFeedback.label",
   },
-  done_sound: { page: "general", label: "settings.sound.doneSound.label" },
+  done_sound: { page: "workflow", label: "settings.sound.doneSound.label" },
   selected_output_device: {
-    page: "general",
+    page: "workflow",
     label: "settings.sound.outputDevice.title",
   },
   audio_feedback_volume: {
-    page: "general",
+    page: "workflow",
     label: "settings.sound.volume.title",
   },
 
@@ -130,7 +134,7 @@ export const PROFILE_FIELDS = {
   // "Post Processing" (qa 2026-11-26_1841, variant b); its labels follow
   // the generic rule ("settings.postProcessing.mode.options.withInstructionKey").
   post_process_mode: {
-    page: "postprocessing",
+    page: "workflow",
     label: "settings.postProcessing.mode.title",
   },
   post_process_provider_id: {
@@ -185,25 +189,25 @@ export const PROFILE_FIELDS = {
     label: "settings.postProcessing.context.excludedApps",
   },
   post_process_timeout_secs: {
-    page: "postprocessing",
+    page: "workflow",
     label: "settings.advanced.llmTimeouts.postProcessTitle",
   },
 
   // Advanced: output, transcription, word lists, experimental.
   overlay_style: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.overlay.style.title",
   },
   overlay_position: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.overlay.position.title",
   },
   live_preview_beside_model: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.overlay.livePreview.title",
   },
   paste_method: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.pasteMethod.title",
     options: {
       prefix: "settings.advanced.pasteMethod.options",
@@ -215,41 +219,41 @@ export const PROFILE_FIELDS = {
     },
   },
   external_script_path: {
-    page: "advanced",
+    page: "workflow",
     label: `${FIELDS}.externalScript`,
   },
   typing_tool: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.typingTool.title",
   },
   clipboard_handling: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.clipboardHandling.title",
   },
   clipboard_notice_ms: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.clipboardNotice.title",
   },
   vad_enabled: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.voiceActivityDetection.title",
   },
   long_form_chunking: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.longFormChunking.title",
   },
   filler_word_removal_enabled: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.fillerWordRemoval.title",
   },
   custom_filler_words: {
-    page: "advanced",
+    page: "workflow",
     label: `${FIELDS}.customFillerWords`,
   },
   custom_words: { page: "advanced", label: `${FIELDS}.customWords` },
   profile_words: { page: "advanced", label: `${FIELDS}.profileWords` },
   active_word_list_id: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.wordLists.activeTitle",
   },
   word_lists: { page: "advanced", label: `${FIELDS}.wordLists`, large: true },
@@ -258,17 +262,17 @@ export const PROFILE_FIELDS = {
     label: "settings.advanced.wordLists.llmCheckTitle",
   },
   language_detection: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.languageDetection.title",
     // LanguageDetection.tsx: on is "always", off "when_needed".
     switchOn: "always",
   },
   language_detection_window_secs: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.debug.languageDetectionWindow.title",
   },
   sound_theme: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.debug.soundTheme.label",
     names: soundThemeName,
   },
@@ -277,11 +281,11 @@ export const PROFILE_FIELDS = {
     label: "settings.debug.alwaysOnMicrophone.label",
   },
   clamshell_microphone: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.debug.clamshellMicrophone.title",
   },
   airpods_mode: {
-    page: "advanced",
+    page: "workflow",
     label: "settings.advanced.airpodsMode.label",
   },
 } as const satisfies Record<ProfileFieldName, ProfileFieldInfo>;

@@ -31,6 +31,7 @@ const check = (name: string, body: () => void) => {
 /** Every page of the settings window, by the file that draws it. */
 const PAGES = {
   defaultsGeneral: "./settings/general/GeneralSettings.tsx",
+  defaultsWorkflow: "./settings/workflow/WorkflowSettings.tsx",
   defaultsModels: "./settings/models/ModelsSettings.tsx",
   defaultsPostProcessing:
     "./settings/post-processing/PostProcessingSettings.tsx",
@@ -74,7 +75,6 @@ const PLACES: [component: string, page: Page][] = [
   ["LogLevelSelector", "appDebug"],
   ["PasteDelay", "appDebug"],
   ["ReliablePasteToggle", "appDebug"],
-  ["HoldThreshold", "appDebug"],
   ["RecordingBuffer", "appDebug"],
   ["AccelerationSelector", "appDebug"],
   ["LazyStreamClose", "appDebug"],
@@ -83,23 +83,31 @@ const PLACES: [component: string, page: Page][] = [
   // 2026-11-19_1910; qa 2026-11-22_1603), the post-processing's a profile
   // value.
   ["ModelListTimeout", "appDebug"],
-  // The mode and the time limit are on Post Process (sidecar qa
-  // 2026-12-02_2350, V4), not on Advanced any more.
-  ["PostProcessTimeout", "defaultsPostProcessing"],
-  ["PostProcessModeSetting", "defaultsPostProcessing"],
-  // Defaults: what concerns a dictation, also when it was on Debug
-  // The overlay's two rows, each with its own wrapper (qa 2026-11-22_1603).
-  ["OverlayStyleSetting", "defaultsAdvanced"],
-  ["OverlayPositionSetting", "defaultsAdvanced"],
-  ["LanguageDetection", "defaultsAdvanced"],
-  ["LanguageDetectionWindow", "defaultsAdvanced"],
-  ["SoundPicker", "defaultsAdvanced"],
+  // When a dictation is post-processed belongs to its workflow, and is set
+  // beside its picture.
+  ["PostProcessWhen", "defaultsWorkflow"],
+  // Defaults: what concerns a dictation and lies outside its workflow.
   ["AlwaysOnMicrophone", "defaultsAdvanced"],
-  ["ClamshellMicrophoneSelector", "defaultsAdvanced"],
-  ["AirPodsMode", "defaultsAdvanced"],
-  ["PasteMethodSetting", "defaultsAdvanced"],
-  ["MicrophoneSelector", "defaultsGeneral"],
   ["PreferredLanguages", "defaultsGeneral"],
+  // The language detector's download, beside the languages while missing.
+  ["LanguageDetector", "defaultsGeneral"],
+];
+
+/** The settings the field of the workflow's defaults took over: no page
+ * draws them any more, nor the hold time, which the workflow has. */
+const GONE = [
+  "HoldThreshold",
+  "PostProcessTimeout",
+  "PostProcessModeSetting",
+  "OverlayStyleSetting",
+  "OverlayPositionSetting",
+  "LanguageDetection",
+  "LanguageDetectionWindow",
+  "SoundPicker",
+  "ClamshellMicrophoneSelector",
+  "AirPodsMode",
+  "PasteMethodSetting",
+  "MicrophoneSelector",
 ];
 
 /** How often a page draws `component` (`<Name` followed by a blank, `/` or a line end). */
@@ -122,28 +130,22 @@ for (const [component, page] of PLACES) {
   });
 }
 
-// The language detection window sits right under the language detection.
-check("the detection window follows the language detection", () => {
-  const advanced = source.defaultsAdvanced;
-  const detection = advanced.search(/<LanguageDetection(?=[\s/>])/);
-  const window = advanced.search(/<LanguageDetectionWindow(?=[\s/>])/);
-  assert.ok(detection >= 0 && window > detection, `${detection} ${window}`);
-});
+for (const component of GONE) {
+  check(`${component} is drawn on no page`, () => {
+    const where = (Object.keys(PAGES) as Page[]).filter(
+      (p) => draws(source[p], component) > 0,
+    );
+    assert.deepEqual(where, []);
+  });
+}
 
-// The two time limits are two settings now: no page draws them together, and
-// the post-processing's profile wrapper holds its own row only.
+// The two time limits are two settings now: no page draws them together.
 check("no page draws both time limits as one", () => {
   const where = (Object.keys(PAGES) as Page[]).filter(
     (p) => draws(source[p], "PostProcessTimeouts") > 0,
   );
   assert.deepEqual(where, []);
 });
-check("the post-processing's time limit is alone in its wrapper", () =>
-  assert.match(
-    source.defaultsPostProcessing,
-    /<ScopedSetting field="post_process_timeout_secs">\s*<PostProcessTimeout(?=[\s/>])[^<]*<\/ScopedSetting>/,
-  ),
-);
 check("the model list's time limit is no profile value", () => {
   assert.equal(fieldInfo("model_list_timeout_secs"), null);
   assert.notEqual(fieldInfo("post_process_timeout_secs"), null);

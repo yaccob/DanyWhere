@@ -550,7 +550,11 @@ export const ValueControl: React.FC<{
   const shownOf = (v: unknown) =>
     typeof v === "number" ? String(+(v * scale).toFixed(3)) : "";
   const shownAtStart =
-    row.kind === "number" ? shownOf(value) : String(value ?? "");
+    row.kind === "number"
+      ? shownOf(value)
+      : row.kind === "words"
+        ? (Array.isArray(value) ? value : []).join(", ")
+        : String(value ?? "");
   const [typed, setTyped] = useState(shownAtStart);
   // A field only entered and left writes nothing: only a text changed
   // against the one shown is written, never the value rounded or held to
@@ -623,6 +627,26 @@ export const ValueControl: React.FC<{
           if (untouched) return;
           const next = typed.trim() === "" ? null : typed;
           if (next !== value) onWrite(next);
+        }}
+      />
+    );
+  if (row.kind === "words")
+    return (
+      <input
+        type="text"
+        aria-label={label}
+        className="w-full px-2 py-1 rounded border border-line bg-transparent"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => {
+          if (untouched) return;
+          // Emptied, it is a list without words: none is removed.
+          onWrite(
+            typed
+              .split(",")
+              .map((word) => word.trim())
+              .filter((word) => word !== ""),
+          );
         }}
       />
     );
