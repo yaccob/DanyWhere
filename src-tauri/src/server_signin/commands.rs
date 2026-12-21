@@ -518,12 +518,13 @@ impl ServerSignIns {
                     Completed::Ended(error) => error,
                 };
                 // A person the server doesn't let in yet stays signed in.
-                let ended = match error {
+                let outcome = match error {
                     None | Some(ServerSignInFailure::NotUnlocked) => TryEnded::SignedIn,
                     Some(_) => TryEnded::Ended,
                 };
                 let event = ServerSignInFinished { provider, error };
-                if inner.finish(id) {
+                let current = inner.finish(id);
+                if current {
                     if came_back {
                         host.bring_to_front();
                     }
@@ -531,6 +532,7 @@ impl ServerSignIns {
                 } else {
                     log::info!("A replaced sign-in to the server ended: {:?}", event.error);
                 }
+                let ended = TryEnded::once_finished(current, outcome);
                 inner.kept.keep(leftover, ended, &old_tabs);
             });
         if let Err(error) = spawned {
@@ -765,6 +767,8 @@ mod tests {
     struct Gate {
         reached: Mutex<Option<std::sync::mpsc::Sender<()>>>,
         release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+        /// The held redemption is refused once released.
+        refuse: bool,
     }
 
     async fn server_gated(revocable: bool, gate: Option<Arc<Gate>>) -> Server {
@@ -813,6 +817,12 @@ mod tests {
                                 tokio::task::block_in_place(|| {
                                     let _ = release.recv_timeout(Duration::from_secs(20));
                                 });
+                            }
+                            if gate.refuse {
+                                return (
+                                    "400 Bad Request".to_string(),
+                                    json!({"error": "invalid_grant"}).to_string(),
+                                );
                             }
                         }
                         let now = super::super::unix_now();
@@ -1226,6 +1236,7 @@ mod tests {
         let gate = Arc::new(Gate {
             reached: Mutex::new(Some(reached)),
             release: Mutex::new(Some(release_rx)),
+            refuse: false,
         });
         let server = server_gated(false, Some(gate)).await;
         let (sign_ins, store) = sign_ins();
@@ -1256,6 +1267,44 @@ mod tests {
         assert_eq!(next_event(&mut events).await.error, None);
         assert!(store.load().is_some());
         assert_eq!(server.fake.seen_at("/dex/token").len(), 2);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_try_whose_code_is_refused_after_a_newer_try_began_sends_its_tab_to_the_newer_one() {
+        let (reached, reached_rx) = std::sync::mpsc::channel();
+        let (release, release_rx) = std::sync::mpsc::channel();
+        let gate = Arc::new(Gate {
+            reached: Mutex::new(Some(reached)),
+            release: Mutex::new(Some(release_rx)),
+            refuse: true,
+        });
+        let server = server_gated(false, Some(gate)).await;
+        let (sign_ins, store) = sign_ins();
+        let (host, mut events) = fake_host();
+        let first = sign_ins
+            .start(&server.address(), "github", page(), host.clone(), WAIT)
+            .await
+            .unwrap();
+        play_browser(&first, &[("code", "dex-code-1")]).await;
+        tokio::task::spawn_blocking(move || reached_rx.recv_timeout(Duration::from_secs(20)))
+            .await
+            .unwrap()
+            .expect("the first try redeems its code");
+        let second = sign_ins
+            .start(&server.address(), "github", page(), host.clone(), WAIT)
+            .await
+            .unwrap();
+        release.send(()).unwrap();
+
+        let body = old_tab(&first).await;
+        assert!(body.contains("Go on in the newer tab."), "{body}");
+        assert_eq!(store.load(), None);
+        let quiet = tokio::time::timeout(Duration::from_millis(400), events.recv()).await;
+        assert!(quiet.is_err(), "unexpected event: {quiet:?}");
+
+        play_browser(&second, &[("code", "dex-code-2")]).await;
+        assert_eq!(next_event(&mut events).await.error, None);
+        assert!(store.load().is_some());
     }
 
     #[tokio::test]
