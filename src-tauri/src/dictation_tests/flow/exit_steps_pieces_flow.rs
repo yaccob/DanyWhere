@@ -97,6 +97,28 @@ fn neither_text_pieces_nor_context_go_to_a_model_at_an_exit_without_post_process
 
 #[test]
 fn an_instruction_started_at_rest_goes_nowhere_at_an_exit_without_post_processing() {
+    instruction_at_rest_ends_at_an_exit_without_post_processing(false, false);
+}
+
+/// The entry has the box "Post-process": the ordinary dictation the
+/// recording becomes still goes nowhere, since the exit taken says nothing.
+#[test]
+fn an_instruction_started_at_rest_goes_nowhere_though_the_entry_has_the_box() {
+    instruction_at_rest_ends_at_an_exit_without_post_processing(true, false);
+}
+
+/// The profile post-processes "Always": the exit taken says nothing all
+/// the same.
+#[test]
+fn an_instruction_started_at_rest_goes_nowhere_though_the_profile_always_post_processes() {
+    instruction_at_rest_ends_at_an_exit_without_post_processing(false, true);
+}
+
+/// A spoken instruction started at rest that ends through the
+/// instruction's exit without post-processing, the entry with the box
+/// "Post-process" where `entry_box`, the profile's mode "Always" where
+/// `always`: no request goes out.
+fn instruction_at_rest_ends_at_an_exit_without_post_processing(entry_box: bool, always: bool) {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
@@ -108,15 +130,14 @@ fn an_instruction_started_at_rest_goes_nowhere_at_an_exit_without_post_processin
         ..Script::default()
     })
     .with_collection(collection.clone());
-    let snapshot = ended_without_post_processing(
-        at(&url, post_process_settings(&url)),
-        true,
-        false,
-        collection.as_ref(),
-    );
-    // Without the box, the text recording's exit (the lists') doesn't
-    // post-process; only the instruction would ask for it.
-    assert!(!snapshot.end.post_processes);
+    let mut settings = at(&url, post_process_settings(&url));
+    if always {
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
+    }
+    let snapshot = ended_without_post_processing(settings, true, entry_box, collection.as_ref());
+    // The text recording's exit (the lists') post-processes by the box or
+    // the mode only; the instruction's exit taken never does.
+    assert_eq!(snapshot.post_process, entry_box || always);
     let slot = slot();
     assert!(begin_from_rest(
         &ports,
@@ -146,5 +167,6 @@ fn an_instruction_started_at_rest_goes_nowhere_at_an_exit_without_post_processin
         },
         ports.clone(),
     ));
-    assert!(requests.recv_timeout(Duration::from_millis(500)).is_err());
+    let sent = requests.recv_timeout(Duration::from_millis(500)).is_ok();
+    assert!(!sent, "a request went out");
 }
