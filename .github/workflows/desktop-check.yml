@@ -46,7 +46,7 @@ on:
       asset-prefix:
         description: "What that run's package artifacts begin with"
         required: false
-        default: "handy-test"
+        default: "danywhere-test"
         type: string
 
 # The token only reads: this repository's code, and the run's kept packages.
