@@ -386,10 +386,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the shortcuts that follow the profile in front",
   },
-  "src-tauri/src/shortcut/mod.rs": {
-    max: 1,
-    why: "whether the cancel shortcut is registered; it also serializes the passes",
-  },
   "src-tauri/src/app_dictation_keys.rs": {
     max: 2,
     why: "the dictation shortcuts released while a recording runs, and the lock that orders their release",
