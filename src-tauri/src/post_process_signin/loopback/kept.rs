@@ -63,6 +63,20 @@ pub enum TryEnded {
     Ended,
 }
 
+impl TryEnded {
+    /// What the tab of a try hears once its result is in: `outcome` where
+    /// the try was still the one in progress when it finished (`current`),
+    /// else [`TryEnded::Replaced`], whatever its result: a newer try began
+    /// meanwhile, and its tab is where the person goes on.
+    pub fn once_finished(current: bool, outcome: TryEnded) -> TryEnded {
+        if current {
+            outcome
+        } else {
+            TryEnded::Replaced
+        }
+    }
+}
+
 /// What a tab of a try that is over is told, in the app's language.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OldTabTexts {
