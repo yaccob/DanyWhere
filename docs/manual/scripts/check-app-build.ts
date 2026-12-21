@@ -9,8 +9,9 @@
 // - no figure is missing its file, and each theme shows its own variant;
 // - a click on a figure opens it full size, Escape closes it;
 // - Pagefind's search finds a page by a word only it contains.
-// The figure and search checks use the chapter on start and end shortcuts,
-// which has a diagram, a screenshot and such a word.
+// The figure and search checks use the chapter on defaults and profiles,
+// which has diagrams, screenshots and such a word; they look at the first
+// of each kind.
 //
 // Run after `bun run build:manual`:
 //   bun docs/manual/scripts/check-app-build.ts [screenshot folder]
@@ -23,10 +24,10 @@ import { chromium, type Page } from "@playwright/test";
 const repoDir = join(import.meta.dir, "..", "..", "..");
 const buildDir = join(repoDir, "public", "manual");
 const BASE = "/manual";
-const TEST_PAGE = `${BASE}/how-it-works/start-and-end-shortcuts/`;
-const TEST_PAGE_TITLE = "Start, hold, instruction and end shortcuts";
-const TEST_PAGE_DIAGRAM = "how-a-recording-ends";
-const SEARCH_WORD = "layouts";
+const TEST_PAGE = `${BASE}/how-it-works/defaults-and-profiles/`;
+const TEST_PAGE_TITLE = "Defaults and profiles";
+const TEST_PAGE_DIAGRAM = "defaults-and-profiles";
+const SEARCH_WORD = "padlock";
 const screenshotDir = process.argv[2];
 
 if (!existsSync(join(buildDir, TEST_PAGE.slice(BASE.length), "index.html"))) {
@@ -200,8 +201,9 @@ for (const scheme of ["light", "dark"] as const) {
   );
   if (theme !== scheme) fail(`${scheme}: data-theme is ${theme}`);
   for (const figure of ["diagrams", "screenshots"]) {
-    const visible = page.locator(`figure.dw-figure--${figure} img:visible`);
-    const count = await visible.count();
+    const all = page.locator(`figure.dw-figure--${figure} img:visible`);
+    const count = Math.min(await all.count(), 1);
+    const visible = all.first();
     const src = count === 1 ? await visible.getAttribute("src") : null;
     // A figure further down loads lazily: bring it into view and let it
     // finish loading (or fail) before asking whether it loaded.
@@ -229,7 +231,7 @@ for (const scheme of ["light", "dark"] as const) {
       fullPage: true,
     });
   }
-  await page.locator("figure.dw-figure--diagrams a:visible").click();
+  await page.locator("figure.dw-figure--diagrams a:visible").first().click();
   const dialog = page.locator("dialog.dw-zoom");
   const open = await dialog.evaluate((d: HTMLDialogElement) => d.open);
   const zoomSrc = await dialog.locator("img").getAttribute("src");

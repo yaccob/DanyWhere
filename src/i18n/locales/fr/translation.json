@@ -91,7 +91,6 @@
   "manual": {
     "openChapter": "Ouvrir le manuel : {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Raccourcis de début et de fin",
       "defaultsAndProfiles": "Paramètres de base et profils",
       "postProcessingSetup": "Configurer le post-traitement",
       "danywhereServer": "Un serveur DanyWhere",
@@ -409,7 +408,7 @@
       "howNoSetup": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau, ou maintenez-le pendant que vous parlez, pour insérer vos mots tels quels. Pour que votre texte soit amélioré, configurez le post-traitement dans les Réglages.",
       "howTap": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour insérer vos mots tels quels.",
       "howOld": "Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
-      "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres",
+      "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres, et ce que font vos touches sous {{workflow}}",
       "highFiveLabel": "Topez là",
       "atLogin": "Lancer DanyWhere à l'ouverture de ma session",
       "finish": "Terminé",
@@ -613,9 +612,6 @@
     "right": "{{key}} droite"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Paramètres de {{model}}"
-    },
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
@@ -688,13 +684,6 @@
         "searchPlaceholder": "Rechercher des langues...",
         "noResults": "Aucune langue trouvée",
         "auto": "Automatique",
-        "autoUnavailable": {
-          "title": "Automatique est désactivé",
-          "oneLanguage": "Une seule de vos langues fonctionne avec ce modèle",
-          "undetectable": "Indisponible avec {{languages}}",
-          "noMatch": "Aucune de vos langues ne fonctionne avec ce modèle",
-          "serverTellsLanguage": "Le serveur indique votre langue à ce modèle : seul, il confond les langues"
-        },
         "detectorMissingTitle": "Automatique nécessite un téléchargement séparé",
         "detectorMissing": "Ce modèle ne peut pas savoir quelle langue vous parlez. Automatique a besoin d'un petit détecteur de langue pour le déterminer",
         "stopDetectorDownload": "Arrêter le téléchargement du détecteur de langue"
@@ -730,7 +719,6 @@
       "alsoInstruction": "Aussi raccourci d'instruction",
       "add": "Ajouter un raccourci de début",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de début",
-      "delete": "Supprimer le raccourci de début {{shortcut}}",
       "lastOne": "Un raccourci de début ou de maintien doit rester, pour qu'un enregistrement puisse toujours être démarré.",
       "notTaken": {
         "systemShortcuts": "Non pris ici : sans Ctrl, Alt ou ⌘/Win, les raccourcis système par lesquels DanyWhere écoute ici retireraient cette touche à la saisie. Ajoutez-en une.",
@@ -753,11 +741,8 @@
     "holdKeys": {
       "title": "Raccourcis de maintien",
       "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
-      "summary": "Maintenez pour enregistrer ; le relâchement termine l'enregistrement.",
-      "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref n'insère rien, et rien de lui ne quitte cet ordinateur.",
-      "holdOnlyTapThrough": "Raccourci de maintien uniquement : le microphone s'allume dès que vous appuyez. Si vous appuyez seulement brièvement, la touche va à l'app au premier plan, et ce qui a été capté est aussitôt supprimé, jamais conservé ni envoyé. Si vous la maintenez pendant le délai de maintien, la dictée commence.",
       "alsoInstruction": "Aussi raccourci d'instruction : pendant un enregistrement, il passe à l'instruction.",
       "add": "Ajouter un raccourci de maintien",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de maintien",
@@ -772,13 +757,7 @@
       "title": "Raccourcis d'instruction",
       "description": "Pendant un enregistrement, un raccourci d'instruction passe du texte à une instruction : ce que vous dites ensuite n'est pas inséré, mais indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». Un appui bref, et un raccourci de fin envoie la dictée ; maintenez-le, et le relâchement envoie la dictée comme réglé ici. Une telle dictée est toujours post-traitée.",
       "summary": "Pendant un enregistrement, passe du texte à une instruction parlée pour le post-traitement.",
-      "shortcutHint": "Pendant un enregistrement, appuyer sur cette combinaison passe du texte à l'instruction. Elle n'est prise que pendant l'enregistrement.",
       "onlyWhileRecording": "Prise uniquement pendant un enregistrement.",
-      "sameAsStartOrHold": "Même combinaison qu'un raccourci de début ou de maintien : sans enregistrement, elle en démarre un ; pendant un enregistrement, elle passe à l'instruction.",
-      "linuxNotTaken": "Non pris sous Linux : aucun raccourci de début ou de maintien n'a cette combinaison.",
-      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage sous « Quand » sur la page Post-traitement.",
-      "notSetUp": "Le post-traitement n'est pas encore configuré : après un raccourci d'instruction, le texte est inséré tel qu'il a été entendu, sans l'instruction, et une notification propose de le configurer.",
-      "linuxNote": "Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement : un raccourci d'instruction y a donc besoin de la combinaison d'un raccourci de début ou de maintien. Pressé pendant un enregistrement, celui-ci passe à l'instruction.",
       "add": "Ajouter un raccourci d'instruction",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci d'instruction",
       "refName": "Raccourci d'instruction {{name}}",
@@ -792,18 +771,14 @@
     "endKeys": {
       "title": "Raccourcis de fin",
       "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
-      "summary": "Comment un enregistrement se termine et ce qui suit.",
       "name": "Nom",
-      "shortcutHint": "Appuyer sur cette combinaison pendant un enregistrement le termine de cette façon. Elle n'est prise que pendant l'enregistrement.",
       "sameAsStart": "Même combinaison qu'un raccourci de début : un nouvel appui bref pendant un enregistrement le termine de cette façon.",
       "sameAsHold": "Même combinaison qu'un raccourci de maintien : un appui bref pendant un enregistrement le termine de cette façon.",
       "insertsThroughService": "Insère via le service macOS : l'app insère elle-même le texte, remplace une sélection et n'envoie ensuite aucune touche.",
       "insertsThroughInputSource": "Insère via la méthode de saisie DanyWhere.",
       "waitsForInsertLast": "Le texte attend « {{pasteLast}} ».",
-      "append": "Ajouter à la fin",
       "appendDescription": "Ajouté à une dictée qui se termine de cette façon: le texte, puis la touche que vous choisissez. Dans le texte, \\s est une espace, \\n un saut de ligne, \\t une tabulation et \\\\ une barre oblique inverse ; tout le reste est ajouté tel qu'écrit. La touche n'est envoyée que lorsque le texte est collé.",
       "postProcess": "Post-traiter",
-      "postProcessHint": "Une dictée qui se termine de cette façon est post-traitée, comme après un raccourci d'instruction. Cela compte tant que le post-traitement est réglé sur « Sur demande ».",
       "postProcessNever": "Le post-traitement est réglé ici sur « Jamais » : rien n'est envoyé à un fournisseur.",
       "postProcessAlways": "Le post-traitement est réglé ici sur « Toujours » : chaque dictée est post-traitée.",
       "steps": {
@@ -814,22 +789,9 @@
         "insert": "Insérer",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Seulement les prompts du profil",
-        "missing": "Prompt manquant",
-        "hint": "S'ajoute aux prompts du profil, à la place d'une instruction dite ; là où ils se contredisent, il l'emporte. En choisir un coche « Post-traiter »."
-      },
       "sendContext": "Envoyer le contexte",
-      "contextShort": "Contexte",
-      "sendCollectedContext": "Envoyer les morceaux",
-      "sendCollectedContextHint": "Vos morceaux du contexte sont envoyés aussi. Cela ne compte que si la dictée est post-traitée. Les morceaux du texte sont insérés avec la prochaine dictée, coché ou non.",
-      "contextAfterInstruction": "Les deux ne comptent qu'après un raccourci d'instruction, qui demande le post-traitement.",
-      "contextOnlyWithPostProcessing": "Le contexte n'est envoyé que si la dictée est post-traitée. Cochez Post-traiter pour l'envoyer.",
       "sendContextHint": "Les dictées précédentes de la même fenêtre ou de la même app sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
-      "add": "Ajouter un raccourci de fin",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de fin",
-      "delete": "Supprimer {{name}}",
       "lastOne": "Un raccourci de fin doit rester, pour qu'un enregistrement puisse toujours être terminé.",
       "held": "{{shortcut}} maintenu",
       "refName": "Raccourci de fin {{name}}",
@@ -842,8 +804,6 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
-      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer. Pour le raccourci de fin d'une nouvelle installation, la notification n'apparaît que la première fois.",
-      "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",
         "needsShortcut": "Chaque raccourci de fin a besoin d'une combinaison de touches.",
@@ -1041,7 +1001,13 @@
       }
     },
     "languages": {
-      "title": "Langues"
+      "title": "Langues",
+      "detector": {
+        "title": "Détecteur de langue",
+        "description": "Auto en a besoin pour savoir laquelle de vos langues vous parlez, avec un modèle qui ne reconnaît pas la langue lui-même et lorsque Auto est limité à vos langues. Le téléchargement d’un modèle l’apporte aussi.",
+        "download": "Télécharger",
+        "downloadLabel": "Télécharger le détecteur de langue"
+      }
     },
     "sound": {
       "title": "Son",
@@ -2936,7 +2902,8 @@
           "unchanged": "Rien n'a changé.",
           "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
           "undone": "Annulé.",
-          "startedOver": "Le schéma de départ est de retour."
+          "startedOver": "Le schéma de départ est de retour.",
+          "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée."
         },
         "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour."
       },
@@ -3094,6 +3061,8 @@
         "text": "Texte",
         "keyOf": "Touche : {{key}}",
         "changeStepKey": "Changer la touche",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt manquant",
         "allWays_zero": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
         "allWays_one": "Cela vaut pour cette fin, où qu'on y arrive.",
         "allWays_two": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
@@ -3139,6 +3108,18 @@
           "type_text": "Un texte ajouté.",
           "send_key": "Un appui de touche vers l'application au premier plan."
         }
+      },
+      "templates": {
+        "heading": "Partir d'un modèle",
+        "intro": "Chaque modèle est un flux de travail complet avec les touches de ce système ; le post-traitement est alors « {{onRequest}} ». Les valeurs par défaut du flux de travail restent telles quelles.",
+        "names": {
+          "one_key_as_spoken": "Une touche à toucher ou à maintenir, inséré tel que dicté ; une instruction post-traite",
+          "one_key_tap_post_processes": "Une touche : touchée, elle post-traite ; maintenue, elle insère tel que dicté (réglage d'usine)",
+          "separate_keys": "Une touche à toucher et une autre à maintenir, inséré tel que dicté ; une instruction post-traite"
+        },
+        "ask": "Créer le flux de travail à partir de « {{name}} » ? Ses touches et les modifications faites ici sont remplacées ; « Annuler » vous les rend.",
+        "yes": "Utiliser le modèle",
+        "failed": "Le modèle n'a pas pu être utilisé."
       }
     }
   },

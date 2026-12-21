@@ -28,9 +28,10 @@ export const DEFAULTS_TABS: readonly DefaultsTab[] = [
 ];
 
 /** How a value is changed on the page: a switch, a choice, a number, a
- * text, or on the page it is changed on today (a list, a value per
- * provider, the prompts). */
-export type RowKind = "bool" | "select" | "number" | "text" | "page";
+ * text, words separated by commas (a list of words of its own, the
+ * factory's `null` back by "From the Factory"), or on the page it is
+ * changed on today (a list, a value per provider, the prompts). */
+export type RowKind = "bool" | "select" | "number" | "text" | "words" | "page";
 
 /** A value of the workflow's own (not one of the layer's 44). */
 export type WorkflowValue =
@@ -194,7 +195,7 @@ export const DEFAULTS_ROWS: readonly DefaultsRow[] = [
   {
     field: "custom_filler_words",
     tab: "recognize",
-    kind: "page",
+    kind: "words",
     when: [
       {
         field: "filler_word_removal_enabled",

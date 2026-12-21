@@ -428,3 +428,126 @@ fn the_defaults_starting_picture_comes_back_whatever_keys_the_lists_hold_now() {
 
 mod beside;
 mod defaults;
+
+/// The entry of the lists an exit of `page` stands for, by list and id.
+fn entries_of(page: &WorkflowEditing) -> Vec<(String, String, String)> {
+    page.exits
+        .iter()
+        .filter_map(|exit| {
+            let entry = exit.entry.as_ref()?;
+            Some((exit.id.clone(), entry.list.clone(), entry.id.clone()))
+        })
+        .collect()
+}
+
+/// A fresh file whose layers post-process "On Request", so that the
+/// instruction shortcuts and the ends' post-processing are in the workflow.
+fn on_request() -> MemoryFile {
+    let memory = fresh();
+    crate::settings::update(&memory, |settings| {
+        let on_request = crate::settings::PostProcessMode::WithInstructionKey;
+        settings.post_process_mode = on_request;
+        if let Some(defaults) = settings.default_values.as_mut() {
+            defaults.post_process_mode = on_request;
+        }
+        Ok(())
+    })
+    .unwrap();
+    memory
+}
+
+#[test]
+fn an_end_names_the_entry_of_the_lists_its_name_is_kept_in() {
+    let memory = on_request();
+    let settings = crate::settings::load(&memory);
+    let values = ProfileValues::from_settings(&settings);
+    let page = page_of(&memory, &Scope::Defaults);
+    let entries = entries_of(&page);
+    // Every end, hold and instruction shortcut is named by an ending exit.
+    for (list, keys) in [
+        ("end_keys", &values.end_keys),
+        ("hold_keys", &values.hold_keys),
+        ("instruction_keys", &values.instruction_keys),
+    ] {
+        for key in keys.iter().filter(|key| !key.shortcut.trim().is_empty()) {
+            assert!(
+                entries.iter().any(|(_, l, id)| l == list && id == &key.id),
+                "{list} {} named by no exit: {entries:?}",
+                key.id
+            );
+        }
+    }
+    // Only exits that end a recording name one; a start or a cut doesn't.
+    for exit in &page.exits {
+        let ends = exit.to == 0 && exit.steps[0]["do"] == json!("stop_recording");
+        if exit.entry.is_some() {
+            assert!(ends, "exit {} names an entry but ends nothing", exit.id);
+        }
+    }
+    // The ends a dictation reads alike name the same entry.
+    for a in &page.exits {
+        for b in &page.exits {
+            if a.end.is_some() && a.end == b.end {
+                assert_eq!(a.entry, b.entry, "{} and {}", a.id, b.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_prompt_chosen_for_an_end_s_post_processing_is_stored_and_runs() {
+    let memory = on_request();
+    let page = page_of(&memory, &Scope::Defaults);
+    let end = press_end(&page);
+    // Its post-processing with a prompt of its own, right after the
+    // recognition, whether it post-processed before or not.
+    let mut with_prompt: Vec<Value> = Vec::new();
+    for step in end.steps.as_array().unwrap() {
+        if step["do"] == json!("post_process") {
+            continue;
+        }
+        with_prompt.push(step.clone());
+        if step["do"] == json!("recognize") {
+            with_prompt.push(json!({ "do": "post_process", "prompt_id": "prompt_mail" }));
+        }
+    }
+    let done = change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_steps_of_end", "exit": end.id, "steps": with_prompt }),
+    )
+    .unwrap();
+    assert_eq!(done.told, Told::Changed);
+    let page = page_of(&memory, &Scope::Defaults);
+    assert!(page.runs);
+    let now = page.exits.iter().find(|exit| exit.id == end.id).unwrap();
+    assert!(now.steps.as_array().unwrap().iter().any(|step| {
+        step["do"] == json!("post_process") && step["prompt_id"] == json!("prompt_mail")
+    }));
+    // Back to the default: no prompt stays stored.
+    let without: Vec<Value> = now
+        .steps
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| {
+            let mut step = step.clone();
+            step.as_object_mut().unwrap().remove("prompt_id");
+            step
+        })
+        .collect();
+    change(
+        &memory,
+        &Scope::Defaults,
+        json!({ "op": "set_steps_of_end", "exit": end.id, "steps": without }),
+    )
+    .unwrap();
+    let page = page_of(&memory, &Scope::Defaults);
+    let now = page.exits.iter().find(|exit| exit.id == end.id).unwrap();
+    assert!(now
+        .steps
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|step| step.get("prompt_id").is_none()));
+}

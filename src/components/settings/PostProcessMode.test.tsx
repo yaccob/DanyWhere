@@ -7,8 +7,11 @@
 // and Always (every dictation; an
 // instruction shortcut adds an instruction). Since sidecar qa
 // 2026-12-02_2350 (V4) it is the section "When" at the top of the Post
-// Process page, three buttons with a sentence on the chosen one, and the
-// time limit is the section "Limits" at its end; Advanced has neither.
+// Process page, three buttons with a sentence on the chosen one. Since the
+// page Workflow took the workflow's settings over, the section is there
+// (`PostProcessWhen`) and the time limit is one of the workflow's defaults;
+// here the section is drawn above the page Post Process, whose sections it
+// dims and whose server card it must not contradict. Advanced has neither.
 import { describe, expect, test } from "bun:test";
 import {
   act,
@@ -19,6 +22,7 @@ import {
 } from "@testing-library/react";
 import { AdvancedSettings } from "./advanced/AdvancedSettings";
 import { PostProcessingSettings } from "./post-processing/PostProcessingSettings";
+import { PostProcessWhen } from "./PostProcessMode";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf } from "@/test/bindings-mock";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
@@ -45,11 +49,17 @@ const renderPostProcess = (
   spec: SettingsSpec = {},
   scope: Scope = DEFAULTS_SCOPE,
 ) =>
-  renderPage(<PostProcessingSettings />, {
-    settings: settingsWith(spec),
-    scope,
-    acceptWrites: true,
-  });
+  renderPage(
+    <>
+      <PostProcessWhen />
+      <PostProcessingSettings />
+    </>,
+    {
+      settings: settingsWith(spec),
+      scope,
+      acceptWrites: true,
+    },
+  );
 
 /** The writes of `post_process_mode`, as (scope, value). */
 const modeWrites = () =>
@@ -82,7 +92,7 @@ const infoBehind = async (
   return tip?.textContent ?? "";
 };
 
-describe("When: three buttons at the top of Post Process", () => {
+describe("When: three buttons, the section of the page Workflow", () => {
   test("out of the box: On Request, with its sentence", async () => {
     await renderPostProcess();
 
@@ -207,54 +217,6 @@ describe("the sections below When while post-processing is Never", () => {
       { kind: "profile", id: WORK },
     );
     expect(dimmed()).toBe("true");
-  });
-});
-
-// The time limit only counted while something could be post-processed; on
-// Post Process it is the last section, folded away with its value shown.
-describe("Limits: the post-processing time limit", () => {
-  const limits = () => screen.getByRole("button", { name: "Limits" });
-
-  test("the last section, folded, with the limit beside its title", async () => {
-    await renderPostProcess();
-
-    const titles = screen
-      .getAllByRole("heading", { level: 2 })
-      .map((heading) => heading.textContent);
-    expect(titles[titles.length - 1]).toBe("Limits");
-    expect(limits().getAttribute("aria-expanded")).toBe("false");
-    expect(visibleText()).not.toContain("Post-Processing Time Limit");
-    expect(visibleText()).toContain("30 s");
-
-    await press(limits());
-    expect(limits().getAttribute("aria-expanded")).toBe("true");
-    expect(visibleText()).toContain("Post-Processing Time Limit");
-    expect(screen.getByDisplayValue("30")).toBeTruthy();
-  });
-
-  test("shown with Never too, since the page stays", async () => {
-    await renderPostProcess({ defaults: { post_process_mode: "never" } });
-    await press(limits());
-    expect(visibleText()).toContain("Post-Processing Time Limit");
-  });
-
-  test("a profile's own time limit opens the section by itself", async () => {
-    await renderPostProcess(
-      {
-        profiles: [
-          {
-            id: WORK,
-            name: "Work",
-            own: ["post_process_timeout_secs"],
-            values: { post_process_timeout_secs: 90 },
-          },
-        ],
-      },
-      { kind: "profile", id: WORK },
-    );
-    expect(limits().getAttribute("aria-expanded")).toBe("true");
-    const field = screen.getByDisplayValue("90");
-    expect(isVisible(field)).toBe(true);
   });
 });
 
@@ -517,7 +479,6 @@ describe("When in German", () => {
       .map((heading) => heading.textContent);
     expect(titles[0]).toBe("Wann");
     expect(titles).toContain("Womit");
-    expect(titles[titles.length - 1]).toBe("Grenzen");
     const group = screen.getByRole("group", { name: "Nachbearbeitung" });
     expect(
       within(group)

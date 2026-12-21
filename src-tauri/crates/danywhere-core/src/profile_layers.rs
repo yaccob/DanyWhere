@@ -1189,7 +1189,7 @@ pub fn reset_entry(
 }
 
 mod together;
-pub use together::set_default_values;
+pub use together::{set_default_values, set_profile_values};
 
 #[cfg(test)]
 mod tests;

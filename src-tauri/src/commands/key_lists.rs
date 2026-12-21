@@ -43,7 +43,8 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 
 /// Changes the keys the onboarding practises with ("Demo", "Try It") to
 /// `shortcut`: the first start shortcut, the hold and the end shortcut on
-/// its keys, in one change (`start_keys::practice_change`).
+/// its keys, in one change, and the workflow a person changed with them
+/// (`start_keys::practice_change`).
 #[tauri::command]
 #[specta::specta]
 pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<(), String> {
@@ -58,7 +59,7 @@ pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<
     update_settings(&app, |settings| {
         danywhere_core::start_keys::practice_choice(settings, &shortcut, system_platform(), &system)
     })?;
-    for setting in ["start_keys", "hold_keys", "end_keys"] {
+    for setting in ["start_keys", "hold_keys", "end_keys", "workflow"] {
         app.send(CoreEvent::SettingsChanged { setting });
     }
     crate::shortcut::profile_sync::sync_now(&app);
@@ -186,6 +187,42 @@ pub fn start_workflow_over(
     let factory = danywhere_core::workflow::page::factory_values();
     let (before, after) = update_settings(&app, |settings| {
         danywhere_core::workflow::page::start_over(settings, &scope, &factory, system_platform())
+    })?;
+    workflow_changed(&app, &before, &after);
+    Ok(())
+}
+
+/// DanyWhere: makes the defaults' or a profile's workflow from a template
+/// (`danywhere_core::workflow::page::apply_template`), after the page asked;
+/// gives back what takes it back (`undo_workflow_template`).
+#[tauri::command]
+#[specta::specta]
+pub fn apply_workflow_template(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    template: danywhere_core::workflow::templates::Template,
+) -> Result<serde_json::Value, String> {
+    let mut undo = None;
+    let (before, after) = update_settings(&app, |settings| {
+        undo = Some(danywhere_core::workflow::page::apply_template(
+            settings,
+            &scope,
+            template,
+            system_platform(),
+        )?);
+        Ok(())
+    })?;
+    workflow_changed(&app, &before, &after);
+    undo.ok_or_else(|| "the template wasn't applied".to_string())
+}
+
+/// DanyWhere: takes a template back as `apply_workflow_template` handed it
+/// out (`danywhere_core::workflow::page::undo_template`).
+#[tauri::command]
+#[specta::specta]
+pub fn undo_workflow_template(app: AppHandle, undo: serde_json::Value) -> Result<(), String> {
+    let (before, after) = update_settings(&app, |settings| {
+        danywhere_core::workflow::page::undo_template(settings, &undo)
     })?;
     workflow_changed(&app, &before, &after);
     Ok(())

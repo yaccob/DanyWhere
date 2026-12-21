@@ -21,6 +21,7 @@
 
 mod model;
 mod older_app;
+mod removed_pages;
 mod skipped;
 
 use std::collections::{BTreeMap, BTreeSet};
