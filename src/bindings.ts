@@ -362,14 +362,6 @@ async changePostProcessModeSetting(mode: PostProcessMode) : Promise<Result<null,
     else return { status: "error", error: e  as any };
 }
 },
-async changeExperimentalEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_experimental_enabled_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changePostProcessBaseUrlSetting(providerId: string, baseUrl: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_post_process_base_url_setting", { providerId, baseUrl }) };
@@ -3175,7 +3167,7 @@ model_list_timeout_secs?: number; mute_while_recording?: boolean;
  * (`danywhere_audio::recorder::input_level`); off out of the box, since
  * every program shares that level.
  */
-raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while

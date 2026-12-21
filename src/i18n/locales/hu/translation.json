@@ -1089,10 +1089,6 @@
         "history": "Előzmények",
         "experimental": "Kísérleti"
       },
-      "experimentalToggle": {
-        "label": "Kísérleti funkciók",
-        "description": "A még fejlesztés alatt álló kísérleti funkciók bekapcsolása."
-      },
       "lazyStreamClose": {
         "label": "Mikrofon nyitva tartása az átírások között",
         "description": "A felvétel leállítása után 30 másodpercig nyitva tartja a mikrofon adatfolyamát, ami csökkenti az egymást követő átírások késleltetését. Amíg aktív, ronthatja a Bluetooth-hang minőségét."
