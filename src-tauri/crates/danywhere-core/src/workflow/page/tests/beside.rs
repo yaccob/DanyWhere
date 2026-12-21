@@ -400,3 +400,65 @@ fn an_imported_profile_with_its_cancel_on_a_key_of_the_workflow_it_would_follow_
         .iter()
         .any(|exit| exit.keys.as_deref() == Some("ctrl+f10")));
 }
+
+/// A profile's file with an end key of its own (so it runs its own
+/// workflow, made from its lists) and its cancel on `keys`, imported
+/// through the way of the window's command.
+fn import_with_own_end_and_cancel_on(
+    app: &crate::fake_app::FakeApp,
+    keys: &str,
+) -> Result<crate::profile_transfer::ImportResult, crate::profile_transfer::TransferError> {
+    let mut from = crate::settings::load(&app.file);
+    let defaults = from.default_values.clone().unwrap();
+    let mut end = defaults.end_keys[0].clone();
+    end.id = "end_1795300000099".to_string();
+    end.shortcut = "ctrl+f12".to_string();
+    let mut cancel = defaults.bindings["cancel"].clone();
+    cancel.current_binding = keys.to_string();
+    from.profiles.push(crate::profiles::Profile::new(
+        PROFILE,
+        "Own ends",
+        defaults.clone(),
+    ));
+    crate::profile_layers::set_entry(
+        &mut from,
+        &profile_scope(),
+        "end_keys",
+        &end.id,
+        serde_json::to_value(&end).unwrap(),
+    )
+    .unwrap();
+    crate::profile_layers::set_entry(
+        &mut from,
+        &profile_scope(),
+        "bindings",
+        "cancel",
+        serde_json::to_value(cancel).unwrap(),
+    )
+    .unwrap();
+    let text = crate::profile_transfer::export_text(&from, PROFILE, None).unwrap();
+    crate::profile_transfer::import_stored(
+        app,
+        &text,
+        None,
+        crate::profile_transfer::KeyConflictChoice::Keep,
+        &crate::profile_import_trust::ImportConsent::default(),
+        1_795_300_000_002,
+    )
+}
+
+#[test]
+fn an_imported_profile_with_its_own_end_keys_is_not_refused_for_a_key_of_a_workflow_it_would_not_follow() {
+    let app = crate::fake_app::FakeApp::default();
+    let _ = crate::settings::load(&app.file);
+    let end = press_end(&page_of(&app.file, &Scope::Defaults));
+    change(&app.file, &Scope::Defaults, end_on(&end, "ctrl+f10")).unwrap();
+    let imported = import_with_own_end_and_cancel_on(&app, "ctrl+f10")
+        .expect("it runs its own workflow, which has no exit on ctrl+f10")
+        .profile
+        .unwrap();
+    assert_eq!(
+        imported.values.bindings["cancel"].current_binding,
+        "ctrl+f10"
+    );
+}
