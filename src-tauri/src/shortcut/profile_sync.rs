@@ -40,7 +40,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
-use super::backend::{register_all, unregister_all, ShortcutBackend};
+use super::backend::{register_all, unregister_all, ShortcutBackend, Unregistered};
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::registration::key_registration;
@@ -551,12 +551,14 @@ impl Following {
         let taken = self.take_off_noting(backend, hears);
         match taken.refused {
             Some(refused) => Err(refused),
-            None => Ok(!taken.combinations.is_empty()),
+            None => Ok(!taken.combinations.is_empty() || !taken.on_their_way.is_empty()),
         }
     }
 
     /// DanyWhere: [`Following::take_off`], saying the combinations of those
-    /// it took off, those before a refusal too, and the refusal.
+    /// it took off, those before a refusal too, which of them are only on
+    /// their way (the backend gave up waiting for it,
+    /// [`ShortcutBackend::unregister_noting`]), and the refusal.
     pub fn take_off_noting(
         &mut self,
         backend: &dyn ShortcutBackend,
@@ -571,13 +573,21 @@ impl Following {
         let mut taken = danywhere_core::own_keys::TakenOff::default();
         let mut last = None;
         for binding in off {
-            if let Err(err) = backend.unregister(&binding) {
-                taken.refused = Some(format!("{}: {err}", binding.id));
-                break;
+            match backend.unregister_noting(&binding) {
+                Ok(Unregistered::Off) => taken.combinations.push(binding.current_binding.clone()),
+                Ok(Unregistered::OnItsWay(when_off)) => {
+                    taken.on_their_way.push(danywhere_core::own_keys::OnItsWay {
+                        combination: binding.current_binding.clone(),
+                        when_off,
+                    })
+                }
+                Err(err) => {
+                    taken.refused = Some(format!("{}: {err}", binding.id));
+                    break;
+                }
             }
             self.registered.remove(&binding.id);
             self.aside.push(binding.id.clone());
-            taken.combinations.push(binding.current_binding.clone());
             last = Some(binding);
         }
         // Those taken off are off before the key goes, once for them all.

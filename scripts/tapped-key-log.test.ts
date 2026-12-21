@@ -93,7 +93,7 @@ for (const [file, names] of Object.entries(WAY)) {
     "manager_thread",
   );
   const events = loop.slice(
-    loop.indexOf("while let Some(event) = manager.try_recv()"),
+    loop.indexOf("report_waiting("),
     loop.indexOf("cmd_rx.recv_timeout"),
   );
   assert.ok(events.length > 0, "handy-keys' event loop is found");

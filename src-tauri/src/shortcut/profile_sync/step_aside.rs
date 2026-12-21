@@ -52,8 +52,10 @@ pub fn take_off_modifiers(
 /// and the backend `backend` gives there, waiting at most `limit`. The
 /// person's keyboard is read there right before the taking off, and the
 /// ledger `own` hears there of each shortcut that went, whenever the job
-/// runs and also where the backend refused one after others went
-/// (`own_keys::modifiers_step_aside`): a hold the person pressed meanwhile
+/// runs and also where the backend refused one after others went, and of
+/// one whose taking off the backend gave up waiting for once the backend
+/// carried it out (`own_keys::modifiers_step_aside`,
+/// `backend::Unregistered`): a hold the person pressed meanwhile
 /// gets its release, which handy-keys never reports once the shortcut is
 /// registered again. The table is locked only while the backend takes the
 /// shortcuts off, not while the keyboard is read or the ledger told.

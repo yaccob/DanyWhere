@@ -31,7 +31,8 @@ fn settings_of(case: &serde_json::Value) -> AppSettings {
     }
     settings.post_process_provider_id = provider;
     settings.chatgpt_signed_in = case["chatgpt_signed_in"].as_bool().expect("signed in");
-    pretend_local_model_on_disk(case["local_model_on_disk"].as_bool().expect("on disk"));
+    settings.local_models =
+        LocalModels::fixed(case["local_model_on_disk"].as_bool().expect("on disk"));
     settings
 }
 

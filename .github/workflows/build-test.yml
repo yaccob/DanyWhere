@@ -39,12 +39,18 @@ jobs:
           - platform: "ubuntu-22.04" # Build .deb and AppImage on 22.04
             args: "--bundles deb,appimage"
             target: "x86_64-unknown-linux-gnu"
+            # Built in Ubuntu 22.04 for its glibc, on a newer machine.
+            runner: "ubuntu-24.04"
+            container: "ubuntu:22.04"
           - platform: "ubuntu-24.04" # Build RPM on 24.04
             args: "--bundles rpm"
             target: "x86_64-unknown-linux-gnu"
           - platform: "ubuntu-22.04-arm" # Build AppImage for ARM64 on 22.04
             args: "--bundles appimage"
             target: "aarch64-unknown-linux-gnu"
+            # Built in Ubuntu 22.04 for its glibc, on a newer machine.
+            runner: "ubuntu-24.04-arm"
+            container: "ubuntu:22.04"
           - platform: "ubuntu-24.04-arm" # Build .deb and RPM for ARM64 on 24.04
             args: "--bundles deb,rpm"
             target: "aarch64-unknown-linux-gnu"
@@ -58,6 +64,8 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       platform: ${{ matrix.platform }}
+      runner: ${{ matrix.runner }}
+      container: ${{ matrix.container }}
       target: ${{ matrix.target }}
       build-args: ${{ matrix.args }}
       # Signs and notarizes only on main and release/*, the branches the

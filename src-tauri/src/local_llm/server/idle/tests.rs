@@ -338,7 +338,7 @@ async fn a_recording_that_does_not_need_the_model_lets_it_go() {
 async fn a_request_that_runs_is_use_until_it_ends() {
     let test = test();
     let ends = test.loaded().await;
-    let runs = test.server.request_runs();
+    let runs = test.server.request_runs(Path::new(MODEL));
     test.server.unload_if_idle(ends, false).await;
     test.server.unload_if_idle(ends + IDLE_UNLOAD, false).await;
     assert!(test.helper_runs(0), "the request still runs");

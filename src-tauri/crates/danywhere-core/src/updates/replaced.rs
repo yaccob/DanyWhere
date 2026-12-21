@@ -806,7 +806,11 @@ impl Replaced {
             // Another version lies there now, one tried: the word that a
             // refused one doesn't restart is over.
             watch.told = None;
+            // Told without the lock: a listener may ask the main thread,
+            // which reads what the last look found.
+            drop(watch);
             self.host.waiting(None);
+            watch = self.watch();
         }
         let since = match &watch.candidate {
             Some((seen, seen_files, since)) if *seen == version && *seen_files == files => *since,
@@ -941,13 +945,14 @@ impl Replaced {
     /// Shows the settings window again where the restart took it off the
     /// screen, with the focus only where it had it and no dictation runs
     /// (one that began while the window was asked has its application in
-    /// front, which keeps the keys; a History job or other work beside a
-    /// dictation takes no application's place): never a window that wasn't
+    /// front, which keeps the keys, and so has one that "Paste Last
+    /// Transcript" inserts into; a History job takes no application's
+    /// place): never a window that wasn't
     /// on the screen.
     fn give_window_back(&self, shut: WindowShut) {
         if shut.was_shown {
             self.host
-                .reopen_window(shut.had_focus && !self.gate.dictation_runs());
+                .reopen_window(shut.had_focus && !self.gate.text_goes_in());
         }
     }
 

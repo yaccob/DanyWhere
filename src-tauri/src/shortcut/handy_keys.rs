@@ -36,18 +36,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 use crate::settings_store::get_settings;
 use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::dictation_state::DictationState;
 use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
 use danywhere_core::notices::{ShortcutsFailure, ShortcutsFailureKind};
+use danywhere_core::own_keys::OwnKeys;
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::TapThroughPhase;
 
-use super::backend::ShortcutBackend;
+use super::backend::{ShortcutBackend, Unregistered};
 use super::handler::{handle_shortcut_event, handle_tap_through_event};
 
 /// DanyWhere: a hotkey registered with the manager, under the binding it
@@ -60,7 +62,7 @@ struct Registered {
 }
 
 /// Commands that can be sent to the hotkey manager thread
-enum ManagerCommand {
+pub(crate) enum ManagerCommand {
     Register {
         binding_id: String,
         hotkey_string: String,
@@ -80,8 +82,148 @@ enum ManagerCommand {
     Unregister {
         binding_id: String,
         response: Sender<Result<(), String>>,
+        /// DanyWhere: told once the shortcut is off, on the manager's
+        /// thread ([`answer_unregister`]).
+        done: WhenDone,
     },
     Shutdown,
+}
+
+/// DanyWhere: what runs once handy-keys' thread carried out an
+/// unregistration whose caller gave up waiting for it
+/// ([`unregister_through`]): on that thread right after it, so after
+/// everything that thread reported of the shortcut before; or at once on
+/// the caller's thread, where it is done already. Nothing waits for it.
+#[derive(Clone, Default)]
+pub(crate) struct WhenDone(Arc<Mutex<Carried>>);
+
+/// Where an unregistration of [`WhenDone`] is.
+#[derive(Default)]
+enum Carried {
+    /// Not carried out yet, and nothing to run.
+    #[default]
+    Pending,
+    /// Not carried out yet; runs once it is.
+    Then(Box<dyn FnOnce() + Send>),
+    /// Carried out.
+    Done,
+}
+
+impl WhenDone {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Carried> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The unregistration is carried out: runs what waits for it, outside
+    /// the lock.
+    fn done(&self) {
+        let then = match std::mem::replace(&mut *self.lock(), Carried::Done) {
+            Carried::Then(then) => Some(then),
+            Carried::Pending | Carried::Done => None,
+        };
+        if let Some(then) = then {
+            then();
+        }
+    }
+
+    /// Runs `then` once the unregistration is carried out: at once where it
+    /// is, outside the lock.
+    fn then(&self, then: Box<dyn FnOnce() + Send>) {
+        let now = {
+            let mut done = self.lock();
+            match &*done {
+                Carried::Done => Some(then),
+                Carried::Pending | Carried::Then(_) => {
+                    *done = Carried::Then(then);
+                    None
+                }
+            }
+        };
+        if let Some(then) = now {
+            then();
+        }
+    }
+}
+
+/// DanyWhere: the ledger of DanyWhere's own keys, where the app has one.
+fn own_keys_of(app: &AppHandle) -> Option<OwnKeys> {
+    app.try_state::<DictationState>()
+        .map(|state| state.own_keys().clone())
+}
+
+/// DanyWhere: hands each report waiting in handy-keys' queue (`next`) to
+/// `handle`, in their order, and then tells the ledger `own` that
+/// everything handy-keys heard before the look that found the queue empty
+/// was handed on (`OwnKeys::all_heard_until`): while a report's action
+/// waits, the reports behind it wait too, and our own modifiers among them
+/// still count as ours when they come.
+pub(crate) fn report_waiting<E>(
+    mut next: impl FnMut() -> Option<E>,
+    mut handle: impl FnMut(E),
+    own: Option<&OwnKeys>,
+) {
+    loop {
+        let looked = Instant::now();
+        match next() {
+            Some(event) => handle(event),
+            None => {
+                if let Some(own) = own {
+                    own.all_heard_until(looked);
+                }
+                return;
+            }
+        }
+    }
+}
+
+/// DanyWhere: while handy-keys' thread runs; at its end, however it ends,
+/// the ledger hears that no queue says how far it heard any more
+/// (`OwnKeys::heard_without_queue`).
+struct HeardThroughQueue(AppHandle);
+
+impl Drop for HeardThroughQueue {
+    fn drop(&mut self) {
+        if let Some(own) = own_keys_of(&self.0) {
+            own.heard_without_queue();
+        }
+    }
+}
+
+/// DanyWhere: what runs once handy-keys' thread carried out the release
+/// [`register_through`] sends after a registration given up on, which may
+/// come after that thread matched the person's press of the shortcut
+/// again: the ledger `own` hears that the shortcut on `combination`
+/// stepped aside (`OwnKeys::stepped_aside`), so the release of such a
+/// press reaches the coordinator, and `follow` has the shortcuts' thread
+/// register again what is wanted (`profile_sync::sync_now`), so the
+/// shortcut doesn't stay off until the next pass.
+pub(crate) fn after_late_release(
+    own: Option<OwnKeys>,
+    combination: String,
+    follow: impl FnOnce() + Send + 'static,
+) -> Box<dyn FnOnce() + Send> {
+    Box::new(move || {
+        if let Some(own) = own {
+            own.stepped_aside(|stepped| stepped == combination);
+        }
+        follow();
+    })
+}
+
+/// DanyWhere: handy-keys' thread answers an unregistration with `result`:
+/// what waits for it being carried out runs first, where it was.
+pub(crate) fn answer_unregister(
+    result: Result<(), String>,
+    response: Sender<Result<(), String>>,
+    done: WhenDone,
+) {
+    match &result {
+        Ok(()) => done.done(),
+        Err(error) => debug!("handy-keys: an unregistration failed, nothing told: {error}"),
+    }
+    let _ = response.send(result);
 }
 
 /// DanyWhere: what "Forward typed keys" asks of handy-keys' sluice
@@ -171,6 +313,9 @@ impl HandyKeysState {
     /// The main manager thread - owns the HotkeyManager and processes commands
     fn manager_thread(cmd_rx: Receiver<ManagerCommand>, app: AppHandle, manager: HotkeyManager) {
         info!("handy-keys manager thread started");
+        // DanyWhere: the ledger hears how far this thread handed on what
+        // handy-keys reported, until it ends (`report_waiting`).
+        let _heard = HeardThroughQueue(app.clone());
 
         // Maps binding IDs to HotkeyIds and hotkey strings
         let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
@@ -178,43 +323,48 @@ impl HandyKeysState {
 
         loop {
             // Check for hotkey events (non-blocking)
-            while let Some(event) = manager.try_recv() {
-                if let Some(registered) = hotkey_to_binding.get(&event.id) {
-                    // DanyWhere: a tap-through key's press and tap are a key
-                    // typed as such until its hold; they leave no line
-                    // (`tapped_key_log`).
-                    if danywhere_core::tapped_key_log::key_event_logged(
-                        registered
-                            .tap_through
-                            .then(|| tap_through_phase(event.state)),
-                    ) {
-                        debug!(
-                            "handy-keys event: binding={}, hotkey={}, state={:?}",
-                            registered.binding_id, registered.hotkey_string, event.state
-                        );
+            let own = own_keys_of(&app);
+            report_waiting(
+                || manager.try_recv(),
+                |event| {
+                    if let Some(registered) = hotkey_to_binding.get(&event.id) {
+                        // DanyWhere: a tap-through key's press and tap are a key
+                        // typed as such until its hold; they leave no line
+                        // (`tapped_key_log`).
+                        if danywhere_core::tapped_key_log::key_event_logged(
+                            registered
+                                .tap_through
+                                .then(|| tap_through_phase(event.state)),
+                        ) {
+                            debug!(
+                                "handy-keys event: binding={}, hotkey={}, state={:?}",
+                                registered.binding_id, registered.hotkey_string, event.state
+                            );
+                        }
+                        if registered.tap_through {
+                            handle_tap_through_event(
+                                &app,
+                                &registered.binding_id,
+                                &registered.hotkey_string,
+                                tap_through_phase(event.state),
+                            );
+                        } else {
+                            let is_pressed = event.state == HotkeyState::Pressed;
+                            handle_shortcut_event(
+                                &app,
+                                &registered.binding_id,
+                                &registered.hotkey_string,
+                                is_pressed,
+                                std::time::Instant::now(),
+                                // The library reports a release only when the
+                                // combination's main key goes up.
+                                None,
+                            );
+                        }
                     }
-                    if registered.tap_through {
-                        handle_tap_through_event(
-                            &app,
-                            &registered.binding_id,
-                            &registered.hotkey_string,
-                            tap_through_phase(event.state),
-                        );
-                    } else {
-                        let is_pressed = event.state == HotkeyState::Pressed;
-                        handle_shortcut_event(
-                            &app,
-                            &registered.binding_id,
-                            &registered.hotkey_string,
-                            is_pressed,
-                            std::time::Instant::now(),
-                            // The library reports a release only when the
-                            // combination's main key goes up.
-                            None,
-                        );
-                    }
-                }
-            }
+                },
+                own.as_ref(),
+            );
 
             // Check for commands (non-blocking with timeout)
             match cmd_rx.recv_timeout(std::time::Duration::from_millis(10)) {
@@ -251,6 +401,7 @@ impl HandyKeysState {
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
+                        done,
                     } => {
                         let result = Self::do_unregister(
                             &manager,
@@ -258,7 +409,7 @@ impl HandyKeysState {
                             &mut hotkey_to_binding,
                             &binding_id,
                         );
-                        let _ = response.send(result);
+                        answer_unregister(result, response, done);
                     }
                     ManagerCommand::Shutdown => {
                         info!("handy-keys manager thread shutting down");
@@ -578,16 +729,31 @@ impl ShortcutBackend for HandyKeysState {
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
         let tap_through = tap_through_of(&self.app, binding)?;
+        let app = self.app.clone();
         register_through(
             &self.command_sender,
             &binding.id,
             &binding.current_binding,
             tap_through,
             MANAGER_ANSWERS_WITHIN,
+            after_late_release(
+                own_keys_of(&self.app),
+                binding.current_binding.clone(),
+                move || {
+                    // Not before the shortcuts' thread is there.
+                    if app.try_state::<super::work::ShortcutWork>().is_some() {
+                        super::profile_sync::sync_now(&app);
+                    }
+                },
+            ),
         )
     }
 
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        self.unregister_noting(binding).map(|_| ())
+    }
+
+    fn unregister_noting(&self, binding: &ShortcutBinding) -> Result<Unregistered, String> {
         unregister_through(&self.command_sender, &binding.id, MANAGER_ANSWERS_WITHIN)
     }
 }
@@ -648,13 +814,16 @@ pub(crate) fn gave_up(error: &str) -> bool {
 /// given up on is still in that thread's queue and would be carried out
 /// later behind the caller's back, who counts it as failed (an Escape kept
 /// registered that way would swallow every Escape); a release of the same
-/// id goes right after it, so in the end it isn't registered either.
-fn register_through(
+/// id goes right after it, so in the end it isn't registered either, and
+/// `after_release` runs once that thread carried it out
+/// ([`after_late_release`]).
+pub(crate) fn register_through(
     sender: &Mutex<Sender<ManagerCommand>>,
     binding_id: &str,
     hotkey_string: &str,
     tap_through: Option<Duration>,
     limit: Duration,
+    after_release: Box<dyn FnOnce() + Send>,
 ) -> Result<(), String> {
     // A clone: nobody who tells that thread something waits for its answer
     // here (`tell_through`).
@@ -674,10 +843,13 @@ fn register_through(
     let answer = manager_answer(&rx, limit, &format!("register {binding_id}"));
     if matches!(&answer, Err(e) if gave_up(e)) {
         let (tx, _not_waited_for) = mpsc::channel();
+        let done = WhenDone::default();
+        done.then(after_release);
         if sender
             .send(ManagerCommand::Unregister {
                 binding_id: binding_id.to_string(),
                 response: tx,
+                done,
             })
             .is_ok()
         {
@@ -690,31 +862,38 @@ fn register_through(
 }
 
 /// DanyWhere: has handy-keys' thread let go of `binding_id`, waiting at
-/// most `limit` for its answer. A release given up on counts as done: it is
-/// on its way, and the queue keeps the order, so a registration asked for
-/// after it comes after it.
-fn unregister_through(
+/// most `limit` for its answer. A release given up on is on its way
+/// ([`Unregistered::OnItsWay`]): the queue keeps the order, so a
+/// registration asked for after it comes after it, and until that thread
+/// comes to it, it still reports what the person did with the shortcut
+/// before, which whoever needs to know when it is off hears of through
+/// [`WhenDone`].
+pub(crate) fn unregister_through(
     sender: &Mutex<Sender<ManagerCommand>>,
     binding_id: &str,
     limit: Duration,
-) -> Result<(), String> {
+) -> Result<Unregistered, String> {
     let sender = sender
         .lock()
         .map_err(|_| "Failed to lock command_sender")?
         .clone();
     let (tx, rx) = mpsc::channel();
+    let done = WhenDone::default();
     sender
         .send(ManagerCommand::Unregister {
             binding_id: binding_id.to_string(),
             response: tx,
+            done: done.clone(),
         })
         .map_err(|_| "Failed to send unregister command")?;
     match manager_answer(&rx, limit, &format!("unregister {binding_id}")) {
         Err(e) if gave_up(&e) => {
             warn!("handy-keys: {binding_id} counts as let go of, its release is on its way");
-            Ok(())
+            Ok(Unregistered::OnItsWay(Box::new(move |then| {
+                done.then(then)
+            })))
         }
-        answer => answer,
+        answer => answer.map(|()| Unregistered::Off),
     }
 }
 
@@ -750,6 +929,14 @@ impl ShortcutBackend for HandyKeysBackend {
             .try_state::<HandyKeysState>()
             .ok_or("HandyKeysState not initialized")?;
         state.unregister(binding)
+    }
+
+    fn unregister_noting(&self, binding: &ShortcutBinding) -> Result<Unregistered, String> {
+        let state = self
+            .app
+            .try_state::<HandyKeysState>()
+            .ok_or("HandyKeysState not initialized")?;
+        state.unregister_noting(binding)
     }
 }
 
@@ -1096,13 +1283,15 @@ mod tests {
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
+                        done,
                     } => {
                         let known = kept.lock().unwrap().remove(&binding_id);
-                        let _ = response.send(if known {
+                        let result = if known {
                             Ok(())
                         } else {
                             Err(format!("'{binding_id}' isn't registered"))
-                        });
+                        };
+                        answer_unregister(result, response, done);
                     }
                     _ => {}
                 }
@@ -1119,9 +1308,24 @@ mod tests {
     #[test]
     fn a_registration_given_up_on_doesnt_stay_registered() {
         let (sender, registered, thread) = late_manager(Duration::from_millis(300));
-        let given_up =
-            register_through(&sender, "cancel", "escape", None, Duration::from_millis(50));
+        let (told, is_told) = mpsc::channel();
+        let kept = registered.clone();
+        let given_up = register_through(
+            &sender,
+            "cancel",
+            "escape",
+            None,
+            Duration::from_millis(50),
+            Box::new(move || {
+                let _ = told.send(kept.lock().unwrap().contains("cancel"));
+            }),
+        );
         assert!(given_up.is_err(), "the caller gave up: {given_up:?}");
+        assert_eq!(
+            is_told.recv_timeout(Duration::from_secs(3)),
+            Ok(false),
+            "what follows the release runs once it is done"
+        );
         drop(sender);
         thread.join().unwrap();
         assert!(
@@ -1132,17 +1336,59 @@ mod tests {
     }
 
     /// DanyWhere: a release handy-keys' thread answers only after the
-    /// caller gave up on it counts as done, since it is on its way, and is
-    /// done in the end.
+    /// caller gave up on it is on its way, and is done in the end: what
+    /// waits for it runs then, on that thread, and not before.
     #[test]
-    fn a_release_given_up_on_counts_as_done() {
+    fn a_release_given_up_on_is_on_its_way_until_it_is_done() {
         let (sender, registered, thread) = late_manager(Duration::from_millis(300));
         registered.lock().unwrap().insert("cancel".to_string());
         let released = unregister_through(&sender, "cancel", Duration::from_millis(50));
-        assert_eq!(released, Ok(()));
+        let Ok(Unregistered::OnItsWay(when_off)) = released else {
+            panic!("on its way");
+        };
+        let (told, is_told) = mpsc::channel();
+        let kept = registered.clone();
+        when_off(Box::new(move || {
+            let _ = told.send(kept.lock().unwrap().contains("cancel"));
+        }));
+        assert_eq!(
+            is_told.recv_timeout(Duration::from_secs(3)),
+            Ok(false),
+            "told once it is off"
+        );
         drop(sender);
         thread.join().unwrap();
         assert!(registered.lock().unwrap().is_empty());
+    }
+
+    /// DanyWhere: what waits for an unregistration runs once it is done,
+    /// and at once where it was done before it was handed over; once.
+    #[test]
+    fn what_waits_for_an_unregistration_runs_once_it_is_done() {
+        let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = |count: &Arc<std::sync::atomic::AtomicUsize>| -> Box<dyn FnOnce() + Send> {
+            let count = count.clone();
+            Box::new(move || {
+                count.fetch_add(1, Ordering::SeqCst);
+            })
+        };
+        let before = WhenDone::default();
+        before.then(counted(&count));
+        assert_eq!(count.load(Ordering::SeqCst), 0, "not before it is done");
+        before.done();
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+        before.done();
+        assert_eq!(count.load(Ordering::SeqCst), 1, "once");
+        let after = WhenDone::default();
+        after.done();
+        after.then(counted(&count));
+        assert_eq!(count.load(Ordering::SeqCst), 2, "at once where done");
+        let (response, answered) = mpsc::channel();
+        let failed = WhenDone::default();
+        failed.then(counted(&count));
+        answer_unregister(Err("refused".into()), response, failed);
+        assert_eq!(answered.recv(), Ok(Err("refused".to_string())));
+        assert_eq!(count.load(Ordering::SeqCst), 2, "not where it failed");
     }
 
     /// DanyWhere: telling handy-keys' thread something (tap-through paused
@@ -1155,7 +1401,14 @@ mod tests {
         let registering = {
             let sender = sender.clone();
             thread::spawn(move || {
-                register_through(&sender, "cancel", "escape", None, Duration::from_secs(5))
+                register_through(
+                    &sender,
+                    "cancel",
+                    "escape",
+                    None,
+                    Duration::from_secs(5),
+                    Box::new(|| {}),
+                )
             })
         };
         // The registration is sent and waits for its answer.

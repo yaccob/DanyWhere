@@ -1,5 +1,5 @@
 {
-  "about": "Recordings scripts/ci/live-host-whisper-check.py sends through danywhere-live-host with Whisper. Each one lost or gained text with Sharplight 0.6.0-alpha.1721 as it comes, and only one thing the helper does of its own keeps it whole; which one, 'setting' says: one of the Whisper settings in src-live-host/WhisperDecoding.cs, or that the word lists go with a recording's start alone (src-live-host/PromptedStart.cs). The texts of the short ones are what transcribe.cpp writes from the same recordings with whisper-large-v3-turbo Q8_0, mishearings included; those of the long ones are what was read out.",
+  "about": "Recordings scripts/ci/live-host-whisper-check.py sends through danywhere-live-host with Whisper. Each one lost or gained text with Sharplight 0.6.0-alpha.1721 as it comes, and only one thing the helper does of its own keeps it whole; which one, 'setting' says: one of the Whisper settings in src-live-host/WhisperDecoding.cs, or that the word lists go with a recording's start alone (src-live-host/PromptedStart.cs). The texts of the short ones are what transcribe.cpp writes from the same recordings with whisper-large-v3-turbo Q8_0, mishearings included; those of the long ones are what was read out. A recording whose 'models' is empty lost nothing there: the Whisper check doesn't send it, and scripts/ci/app-models-check.py takes it with --language-recording, for the models whose languages in the catalog have its language.",
   "recordings": "Utterances of FLEURS (https://huggingface.co/datasets/google/fleurs) by Google, licensed under CC BY 4.0, fetched when the check runs: none of them is in this repository. 'sha256' is that of the samples as 16-bit PCM.",
   "source": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/{config}/audio/test.tar.gz",
   "clips": [
@@ -179,6 +179,37 @@
         }
       ],
       "text": "Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table. Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table."
+    },
+    {
+      "id": "de-four-sentences",
+      "language": "de",
+      "models": [],
+      "about": "German, which no other recording here has: 28 s of four sentences read out, for the speech models of the app that hear German, on Windows on ARM64 and x64 too (live-host-speech-check.yml)",
+      "passage": 6,
+      "pause_s": 0.6,
+      "utterances": [
+        {
+          "config": "de_de",
+          "member": "test/13733246753245083133.wav",
+          "sha256": "19f2c8edf6b1ea473e02b1be255502fcbbe6a1eeb7191d529dad4261214ef02f"
+        },
+        {
+          "config": "de_de",
+          "member": "test/2942910724580632864.wav",
+          "sha256": "87510a651b9fa924baa9c7882413ca7bd274515c5ef1799a8da949eb8e930d6e"
+        },
+        {
+          "config": "de_de",
+          "member": "test/4611076793596451125.wav",
+          "sha256": "983c1ea7b078f4326272c47c101c6285228020b6aa0ebd448ae1d9bafac664b4"
+        },
+        {
+          "config": "de_de",
+          "member": "test/3829034906131924055.wav",
+          "sha256": "9be153afd7fef3d3658c5f30f04cd6ec8fbe5db3af39794c72ad8d4172b3c2be"
+        }
+      ],
+      "text": "Löwen sind die sozialsten Katzen. Sie leben in großen Gruppen, die Rudel genannt werden. Die Oberfläche des Mondes besteht aus Gestein und Staub. Die äußere Schicht des Mondes wird als Kruste bezeichnet. Das Universum besteht in seiner Gesamtheit aus Materie. Sämtliche Materie besteht aus winzigen Teilchen, die Atome genannt werden. Die Krankheit wird von Schweinen übertragen und wandert dann durch Mücken zum Menschen."
     }
   ]
 }

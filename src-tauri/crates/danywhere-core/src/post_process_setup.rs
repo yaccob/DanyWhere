@@ -44,6 +44,9 @@ pub use crate::post_process_stored::{
 
 // ---- Whether post-processing can run ----------------------------------------
 
+mod local_models;
+pub use local_models::{LocalModelProbe, LocalModels};
+
 /// Whether post-processing can run, or what it lacks.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -118,47 +121,12 @@ pub fn needs_key(provider_id: &str) -> bool {
     )
 }
 
-/// Whether a model of DanyWhere's own is on this computer: the app hands its
-/// check over once at its start ([`set_local_model_check`]), so that the
-/// core asks no file system and names no engine (`local_llm::model_on_disk`;
-/// strand W4c). Without it, as in tests, none is.
-static LOCAL_MODEL_CHECK: std::sync::OnceLock<fn(&str) -> bool> = std::sync::OnceLock::new();
-
-/// Hands over the check whether a model of DanyWhere's own is on this
-/// computer, once, at the app's start.
-pub fn set_local_model_check(check: fn(&str) -> bool) {
-    if LOCAL_MODEL_CHECK.set(check).is_err() {
-        log::warn!("The local model's check was handed over twice; keeping the first");
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-thread_local! {
-    static LOCAL_MODEL_ON_DISK_IN_TEST: std::cell::Cell<Option<bool>> =
-        const { std::cell::Cell::new(None) };
-}
-
-/// Makes this test thread's local model be on disk, or not.
-#[cfg(any(test, feature = "test-support"))]
-pub fn pretend_local_model_on_disk(on_disk: bool) {
-    LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.set(Some(on_disk)));
-}
-
-/// Whether the local model `model` is on this computer.
-fn local_model_on_disk(model: &str) -> bool {
-    #[cfg(any(test, feature = "test-support"))]
-    if let Some(on_disk) = LOCAL_MODEL_ON_DISK_IN_TEST.with(|cell| cell.get()) {
-        return on_disk;
-    }
-    LOCAL_MODEL_CHECK.get().is_some_and(|check| check(model))
-}
-
 /// Whether provider `provider_id`'s stored `model` names no model: a blank
 /// one, except for DanyWhere's own model on this computer, where a blank id
 /// (or none) stands for the suggested model, as an id the catalog doesn't
 /// know does (`local_llm::catalog::chosen` in the app; review of
 /// feat/more-local-models, finding 1). Whether that model's file is there
-/// is the app's check ([`set_local_model_check`]).
+/// is asked of the probe the settings carry ([`LocalModels`]).
 pub fn lacks_model(provider_id: &str, model: &str) -> bool {
     provider_id != settings::LOCAL_MODEL_PROVIDER_ID && model.trim().is_empty()
 }
@@ -180,7 +148,7 @@ pub fn post_process_ready(settings: &AppSettings) -> Readiness {
     // DanyWhere: the local model needs its file, no key; a blank id is the
     // suggested model's ([`lacks_model`]).
     if provider.id == settings::LOCAL_MODEL_PROVIDER_ID {
-        return if local_model_on_disk(model) {
+        return if settings.local_models.on_disk(model) {
             Readiness::Ready
         } else {
             Readiness::Model
@@ -949,14 +917,14 @@ mod tests {
 
     #[test]
     fn the_local_model_needs_its_file_not_a_key() {
-        let settings = with_local_model();
-        pretend_local_model_on_disk(false);
+        let mut settings = with_local_model();
+        settings.local_models = LocalModels::fixed(false);
         assert_eq!(post_process_ready(&settings), Readiness::Model);
         assert_eq!(
             missing_reason(&settings),
             Some(FailureReason::LocalModelMissing)
         );
-        pretend_local_model_on_disk(true);
+        settings.local_models = LocalModels::fixed(true);
         assert_eq!(post_process_ready(&settings), Readiness::Ready);
         assert_eq!(missing_reason(&settings), None);
         assert!(!needs_key(settings::LOCAL_MODEL_PROVIDER_ID));
@@ -973,7 +941,7 @@ mod tests {
         settings
             .post_process_models
             .insert(local.to_string(), "  ".to_string());
-        pretend_local_model_on_disk(true);
+        settings.local_models = LocalModels::fixed(true);
         assert_eq!(post_process_ready(&settings), Readiness::Ready, "blank");
         assert_eq!(missing_reason(&settings), None);
         settings.post_process_models.remove(local);
@@ -982,7 +950,7 @@ mod tests {
             Readiness::Ready,
             "nothing stored"
         );
-        pretend_local_model_on_disk(false);
+        settings.local_models = LocalModels::fixed(false);
         assert_eq!(post_process_ready(&settings), Readiness::Model);
         assert_eq!(
             missing_reason(&settings),
@@ -996,8 +964,8 @@ mod tests {
 
     #[test]
     fn the_local_model_is_its_own_way() {
-        let settings = with_local_model();
-        pretend_local_model_on_disk(true);
+        let mut settings = with_local_model();
+        settings.local_models = LocalModels::fixed(true);
         assert_eq!(
             current_way(&settings, None),
             Some(SetupWay::LocalModel {

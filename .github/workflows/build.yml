@@ -80,6 +80,20 @@ on:
         required: false
         type: boolean
         default: false
+      # The machine the job runs on, where it isn't the one `platform` names,
+      # and an image to run the steps in. `platform` stays the name of the
+      # build (artifact names, cache key, which steps apply). The Linux
+      # packages that must start on older systems are built in a container of
+      # Ubuntu 22.04 (glibc 2.35, WebKitGTK 4.1) on a newer machine, since
+      # GitHub retires the machines ubuntu-22.04 and ubuntu-22.04-arm.
+      runner:
+        required: false
+        type: string
+        default: ""
+      container:
+        required: false
+        type: string
+        default: ""
 
 # The token only reads, unless a job says what it writes.
 permissions:
@@ -100,8 +114,32 @@ jobs:
     environment:
       name: ${{ inputs.sign-binaries && 'release' || '' }}
       deployment: false
-    runs-on: ${{ inputs.platform }}
+    runs-on: ${{ inputs.runner || inputs.platform }}
+    # Empty on every machine that builds as before.
+    container: ${{ inputs.container }}
     steps:
+      # A bare Ubuntu image has none of what a GitHub machine brings: git for
+      # the checkout, curl and unzip for the actions that fetch tools, zstd for
+      # the cache, a compiler and the tools Rust, .NET and the packaging call.
+      # Before the checkout, so plain apt-get: scripts/ci/apt-install.sh is not
+      # there yet. This step has no sudo, as the image runs as root.
+      - name: Prepare the container
+        if: inputs.container != ''
+        shell: bash
+        timeout-minutes: 15
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl wget git unzip zip zstd xz-utils file jq binutils \
+            build-essential pkg-config cmake perl python3 libfuse2 \
+            libicu70 libssl3 desktop-file-utils squashfs-tools
+          # The workspace belongs to another user than the container's root: without this every
+          # later `git` (the package audit's `rev-parse`) stops at "dubious ownership".
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+
       # For git checkout and the native builds' deep paths.
       - name: Enable long paths (Windows)
         if: runner.os == 'Windows'
@@ -158,7 +196,7 @@ jobs:
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
-          key: ${{ inputs.platform }}-${{ inputs.target }}-no-bin-v2
+          key: ${{ inputs.platform }}${{ inputs.container != '' && '-in-container' || '' }}-${{ inputs.target }}-no-bin-v2
           cache-bin: false
 
       # The three steps below install through scripts/ci/apt-install.sh: it stops
@@ -330,6 +368,8 @@ jobs:
       - name: Install the Native AOT toolchain (Linux)
         if: runner.os == 'Linux' && ((steps.llm-host.outputs.rid != '' && steps.llm-host.outputs.publish == 'aot') || steps.live-host.outputs.rid != '')
         run: |
+          # An image that runs as root has no sudo.
+          if ! command -v sudo >/dev/null 2>&1; then sudo() { "$@"; }; fi
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
 
@@ -713,6 +753,7 @@ jobs:
           echo "GSTREAMER_PLUGINS_DIR=$filtered" >> "$GITHUB_ENV"
           schema=/usr/share/glib-2.0/schemas/com.gexperts.Tilix.gschema.xml
           if [ -e "$schema" ]; then
+            if ! command -v sudo >/dev/null 2>&1; then sudo() { "$@"; }; fi
             sudo rm -f "$schema"
             sudo glib-compile-schemas /usr/share/glib-2.0/schemas
           fi
@@ -931,6 +972,13 @@ jobs:
             src-tauri/target/${{ steps.build-profile.outputs.profile }}/bundle/rpm/*.rpm
           retention-days: 30
 
+      # Not in a job that runs in a container: the script starts containers of
+      # its own with docker and mounts paths of the machine, which this job
+      # sees under other names, and the container has no docker.
+      - name: Note that the install check does not run in a container
+        if: inputs.linux-install-check && contains(inputs.platform, 'ubuntu') && inputs.container != ''
+        run: echo "::warning::The install check in fresh distributions does not run for ${{ inputs.platform }}, which is built in a container"
+
       # After the packages are kept: a package that fails here is the one to
       # look at.
       # On request (the input linux-install-check): the audit above unpacks
@@ -946,7 +994,7 @@ jobs:
       # which is the rpm's only such check. The script takes its values from
       # the environment and holds no expression (see the Windows audit).
       - name: Install the Linux packages in fresh distributions
-        if: inputs.linux-install-check && contains(inputs.platform, 'ubuntu')
+        if: inputs.linux-install-check && contains(inputs.platform, 'ubuntu') && inputs.container == ''
         shell: bash
         env:
           BIN: ${{ inputs.binary-name }}

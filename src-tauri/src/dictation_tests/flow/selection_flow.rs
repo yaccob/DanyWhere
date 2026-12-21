@@ -509,3 +509,59 @@ fn a_dictated_text_whose_answer_is_empty_says_nothing_of_an_instruction() {
         "{events:#?}"
     );
 }
+
+/// A selection taken in a terminal goes along only as a piece, and with
+/// Accessibility the dictation that sends it is pasted as any other: no
+/// selection read at the start is spared any more, so nothing keeps the
+/// text on the clipboard for it, in a terminal or elsewhere.
+#[test]
+fn a_dictation_with_context_from_a_terminal_is_pasted_not_left_on_the_clipboard() {
+    let dir = tempfile::tempdir().unwrap();
+    let (collection, _) = danywhere_storage::context_file::open(dir.path());
+    collection
+        .add(
+            danywhere_core::context_collection::NewPiece {
+                text: "cargo test -p danywhere-core".to_string(),
+                app_name: Some("Terminal".to_string()),
+                app_id: Some("com.apple.Terminal".to_string()),
+                window_title: Some("zsh".to_string()),
+            },
+            1_795_300_000_000,
+        )
+        .expect("added");
+    let (url, requests) = llm_server(vec![("200 OK", ANSWERED)]);
+    let ports = FakePorts::new(Access::With.script(Script {
+        transcription: Ok(DICTATED.to_string()),
+        ..Script::default()
+    }));
+    let snapshot = taking(
+        Access::With.settings(with_boxes(settings_at(&url, true), true, true)),
+        post_processing(),
+        &collection,
+    );
+    assert!(snapshot.post_process);
+    assert_eq!(
+        snapshot.pieces_to_send().len(),
+        1,
+        "the terminal's piece goes"
+    );
+    finish(&ports, snapshot);
+    let request = requests.recv_timeout(LONG).expect("a request").to_string();
+    assert!(
+        request.contains("cargo test -p danywhere-core"),
+        "{request}"
+    );
+    let delivered = delivered(&ports.take_events());
+    assert!(
+        delivered
+            .iter()
+            .any(|event| matches!(event, Event::Paste { text, .. } if text == ANSWER)),
+        "{delivered:#?}"
+    );
+    assert!(
+        !delivered
+            .iter()
+            .any(|event| matches!(event, Event::LeftOnClipboard(_) | Event::PutOnClipboard(_))),
+        "{delivered:#?}"
+    );
+}

@@ -12,9 +12,11 @@
 // ones that build the release's AppImage.
 //
 // GitHub retires its Ubuntu 22.04 runners on 2027-04-17
-// (actions/runner-images issue 14254). Whoever moves the AppImage then needs
-// another way to the same C library, such as a build in a container of
-// Ubuntu 22.04, and changes this check with it.
+// (actions/runner-images issue 14254). So the rows named `ubuntu-22.04` and
+// `ubuntu-22.04-arm` are no machines any more: each runs on a newer machine
+// (`runner`) in a container of Ubuntu 22.04 (`container`), and `platform`
+// stays the name of the build. A row that names Ubuntu 22.04 without such a
+// container fails here too.
 import assert from "node:assert/strict";
 import { YAML } from "bun";
 import { readdirSync, readFileSync } from "fs";
@@ -31,6 +33,8 @@ type LinuxRow = {
   job: string;
   platform: string;
   target: string;
+  runner: string;
+  container: string;
   /** The packages the row asks Tauri for; "all" without `--bundles`. */
   bundles: string[] | "all";
 };
@@ -61,6 +65,8 @@ function linuxRows(text: string): LinuxRow[] {
         job,
         platform,
         target: typeof row["target"] === "string" ? row["target"] : "",
+        runner: typeof row["runner"] === "string" ? row["runner"] : "",
+        container: typeof row["container"] === "string" ? row["container"] : "",
         bundles: named ? named[1].split(",") : "all",
       });
     }
@@ -80,6 +86,23 @@ function misplaced(text: string): string[] {
     .map(
       (row) =>
         `job \`${row.job}\` builds the AppImage for ${row.target} on \`${row.platform}\`, not on Ubuntu 22.04`,
+    );
+}
+
+/** The rows named for Ubuntu 22.04 that don't build there: in a container of
+ * `ubuntu:22.04`, on the newer machine of the same architecture. */
+function notInContainer(text: string): string[] {
+  return linuxRows(text)
+    .filter((row) => APPIMAGE_RUNNERS.includes(row.platform))
+    .filter((row) => {
+      const machine = row.platform.endsWith("-arm")
+        ? "ubuntu-24.04-arm"
+        : "ubuntu-24.04";
+      return row.container !== "ubuntu:22.04" || row.runner !== machine;
+    })
+    .map(
+      (row) =>
+        `job \`${row.job}\` names \`${row.platform}\` but runs on \`${row.runner}\` in \`${row.container}\``,
     );
 }
 
@@ -176,6 +199,32 @@ const workflowWith = (...rows: [platform: string, args: string][]): string =>
       misplaced(text).map((line) => `.github/workflows/${name}: ${line}`),
     ),
     [],
+  );
+  // release.yml is Handy's, switched off in the settings and left alone.
+  assert.deepEqual(
+    files
+      .filter(({ name }) => name !== "release.yml")
+      .flatMap(({ name, text }) =>
+        notInContainer(text).map(
+          (line) => `.github/workflows/${name}: ${line}`,
+        ),
+      ),
+    [],
+  );
+  assert.deepEqual(
+    notInContainer(
+      [
+        "jobs:",
+        "  b:",
+        "    strategy:",
+        "      matrix:",
+        "        include:",
+        '          - platform: "ubuntu-22.04"',
+        '            runner: "ubuntu-22.04"',
+        "    uses: ./x.yml",
+      ].join("\n"),
+    ),
+    ["job `b` names `ubuntu-22.04` but runs on `ubuntu-22.04` in ``"],
   );
 
   // The workflows that build DanyWhere's packages each still build an

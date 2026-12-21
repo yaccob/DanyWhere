@@ -926,7 +926,7 @@ fn a_blank_local_model_is_tried_as_the_suggested_one() {
         settings.post_process_providers.push(local);
     }
     settings.post_process_provider_id = PROVIDER_ID.to_string();
-    danywhere_core::post_process_setup::pretend_local_model_on_disk(true);
+    settings.local_models = danywhere_core::post_process_setup::LocalModels::fixed(true);
     for stored in ["", "  "] {
         settings
             .post_process_models
@@ -1239,7 +1239,7 @@ fn local_model_settings(model: &str) -> AppSettings {
             "default_improve_transcriptions",
             true,
         )];
-    danywhere_core::post_process_setup::pretend_local_model_on_disk(true);
+    settings.local_models = danywhere_core::post_process_setup::LocalModels::fixed(true);
     settings
 }
 
