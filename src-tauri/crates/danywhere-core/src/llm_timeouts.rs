@@ -168,6 +168,29 @@ pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) ->
 /// ([`within_limit_once_ready`]).
 pub const LOCAL_START_LIMIT: Duration = Duration::from_secs(180);
 
+/// What a helper's start takes beside reading its model: the program's own
+/// start and, at a first load, compiling for the GPU.
+const LOCAL_LOAD_BASE: Duration = Duration::from_secs(120);
+
+/// The slowest disk a model is read from at its first load, in bytes a
+/// second (an old hard disk or a USB stick): 25 MB/s.
+const LOCAL_LOAD_SLOWEST_READ: u64 = 25_000_000;
+
+/// The longest any helper may load before it counts as stuck.
+pub const LOCAL_LOAD_LIMIT_AT_MOST: Duration = Duration::from_secs(20 * 60);
+
+/// How long the local model's helper may load a model file of
+/// `model_bytes` before it is ended as stuck: its start, and the file read
+/// from the slowest disk, never less than [`LOCAL_START_LIMIT`] nor more
+/// than [`LOCAL_LOAD_LIMIT_AT_MOST`] (a file of 7 GB gets about 6 min, one
+/// of 16 GB about 13 min). A request waits for the load
+/// [`LOCAL_START_LIMIT`] at most and goes the way of a failed
+/// post-processing then; the helper loads on for the next one.
+pub fn local_load_limit(model_bytes: u64) -> Duration {
+    let read = Duration::from_secs(model_bytes.div_ceil(LOCAL_LOAD_SLOWEST_READ));
+    (LOCAL_LOAD_BASE + read).clamp(LOCAL_START_LIMIT, LOCAL_LOAD_LIMIT_AT_MOST)
+}
+
 /// The longest one dictation's post-processing may take by its limits, as
 /// a step of its own ("Forward typed keys", `typed_keys::Keeper::on_step`):
 /// [`post_process_timeout_for`] with what its request may carry at most,
@@ -368,6 +391,20 @@ pub fn set_model_list_timeout(settings: &mut AppSettings, secs: u64) -> Result<(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_helper_s_load_limit_grows_with_its_model_within_bounds() {
+        use super::{local_load_limit, LOCAL_LOAD_LIMIT_AT_MOST, LOCAL_START_LIMIT};
+        use std::time::Duration;
+        assert_eq!(local_load_limit(0), LOCAL_START_LIMIT);
+        assert_eq!(local_load_limit(1_000_000_000), LOCAL_START_LIMIT);
+        let gemma_12b = local_load_limit(7_300_000_000);
+        assert_eq!(gemma_12b, Duration::from_secs(120 + 292));
+        let gemma_26b = local_load_limit(16_000_000_000);
+        assert!(gemma_26b > gemma_12b && gemma_26b < LOCAL_LOAD_LIMIT_AT_MOST);
+        assert_eq!(local_load_limit(100_000_000_000), LOCAL_LOAD_LIMIT_AT_MOST);
+        assert_eq!(local_load_limit(u64::MAX), LOCAL_LOAD_LIMIT_AT_MOST);
+    }
+
     use super::*;
     use crate::settings::get_default_settings;
 
