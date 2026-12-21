@@ -202,6 +202,12 @@ pub trait StartsGate: Send + Sync + 'static {
     fn dictation_runs(&self) -> bool {
         !self.idle()
     }
+    /// A text goes into the application in front, or may any moment: a
+    /// dictation runs, or work beside it that inserts ("Paste Last
+    /// Transcript"). The focus then belongs to that application.
+    fn text_goes_in(&self) -> bool {
+        self.dictation_runs()
+    }
     /// Holds every new start off, where nothing is at work: checked and
     /// held in one step against a start; whether it holds now.
     fn hold_if_idle(&self) -> bool;
@@ -256,6 +262,10 @@ impl<J: Fn() -> bool + Send + Sync + 'static> StartsGate for DictationGate<J> {
 
     fn dictation_runs(&self) -> bool {
         self.board.now() != crate::transcription_coordinator::DictationPhase::Idle
+    }
+
+    fn text_goes_in(&self) -> bool {
+        self.dictation_runs() || self.work.at_work()
     }
 
     fn hold_if_idle(&self) -> bool {

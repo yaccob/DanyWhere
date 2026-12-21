@@ -360,13 +360,20 @@ impl RestartWindow for tauri::WebviewWindow {
 /// application's frontmost window (`orderWindow:relativeTo:` with
 /// `NSWindowBelow`), never key, so it stays in front of the windows that
 /// were behind; at the back of its level (`orderBack:`) where no other
-/// application shows a window in front. tao's `show` would be
+/// application shows a window in front. The same where the
+/// window found is gone by the time it runs (checked with `isVisible`
+/// afterwards). With a full-screen application in front its window lies on
+/// its own Space: DanyWhere's window is ordered in on the Space the person
+/// left, and shows once they leave full screen. tao's `show` would be
 /// `makeKeyAndOrderFront:`, which brings it in front of that application.
 /// Linux: shown with GTK's focus on map off (X11's `_NET_WM_USER_TIME` 0),
 /// which a window manager of the EWMH takes as a window that is not to
 /// take the focus; whether it comes in front is the window manager's
-/// choice, and on Wayland, where a window gets the focus only with an
-/// activation token, it takes none anyway. Windows never restarts for a
+/// choice. Wayland has no such hint: a compositor decides by its own rules
+/// whether a new window gets the focus (GNOME's Mutter usually gives it to
+/// a window shown without an activation token), so there the window may
+/// take the focus from the application in front; nothing here can keep it
+/// away. Windows never restarts for a
 /// replaced package.
 fn show_without_focus(window: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
@@ -388,6 +395,13 @@ fn show_without_focus(window: &tauri::WebviewWindow) {
                 ),
                 None => ns_window.orderBack(None),
             }
+            // The number came from a list read before this ran: the window
+            // may be gone by now (closed, or its app switched to another
+            // Space), and ordering relative to nothing shows nothing.
+            // Then the window goes to the back of its level instead.
+            if behind.is_some() && !ns_window.isVisible() {
+                ns_window.orderBack(None);
+            }
         });
         if let Err(error) = ordered {
             warn!("Package: the window doesn't come back ({error})");
@@ -405,6 +419,7 @@ fn show_without_focus(window: &tauri::WebviewWindow) {
                 // again.
                 gtk_window.show_all();
                 gtk_window.set_focus_on_map(true);
+                restore_user_time(&gtk_window);
             }
             Err(error) => {
                 warn!("Package: no GTK window to show without the focus ({error})");
@@ -420,6 +435,23 @@ fn show_without_focus(window: &tauri::WebviewWindow) {
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     if let Err(error) = window.show() {
         warn!("Package: the window doesn't come back ({error})");
+    }
+}
+
+/// X11: `set_focus_on_map(false)` sets the window's `_NET_WM_USER_TIME` to
+/// 0, and turning it on again doesn't undo that, so a later show (from the
+/// tray) would come without the focus until the next key or click in the
+/// window. The window is mapped by now: its user time is set to the
+/// server's time, which changes nothing about the map that happened. Not
+/// on Wayland, which has no user time.
+#[cfg(target_os = "linux")]
+fn restore_user_time(gtk_window: &gtk::ApplicationWindow) {
+    use gtk::prelude::{Cast as _, WidgetExt as _};
+    if let Some(x11) = gtk_window
+        .window()
+        .and_then(|window| window.downcast::<gdkx11::X11Window>().ok())
+    {
+        x11.set_user_time(gdkx11::functions::x11_get_server_time(&x11));
     }
 }
 

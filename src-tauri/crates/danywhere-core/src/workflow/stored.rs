@@ -1301,6 +1301,10 @@ fn settled_of_layer<'a>(
     let profile = next.profiles.iter().find(|profile| profile.id == id)?;
     let own = match &profile.values.workflow {
         Some(own) if profile.own.contains(FIELD) => own,
+        // Lists of its own and no workflow noted yet (an import): it runs
+        // the one made from them, which has no exit but its lists' own and
+        // is settled afterwards, never the defaults' changed one.
+        _ if lists_own(profile) => return None,
         _ => return defaults(),
     };
     let then = before
