@@ -24,6 +24,8 @@ use super::{put_back_on, take_off_modifiers_on};
 use crate::shortcut::backend::ShortcutBackend;
 use crate::shortcut::work::ShortcutWork;
 
+mod late_manager;
+
 /// How long the tests' shortcuts' thread is waited for: short, so a test
 /// that plays a thread answering late is quick.
 const LIMIT: Duration = Duration::from_millis(200);
@@ -79,6 +81,47 @@ impl Default for Handy {
     }
 }
 
+impl Handy {
+    /// Registers `keys` as `id`, under a new id of its own.
+    fn register(&mut self, id: &str, keys: &str) {
+        let own_id = self.next_id;
+        self.next_id += 1;
+        self.registered
+            .push((own_id, id.to_string(), keys.to_string()));
+    }
+
+    /// Takes the shortcut `id` off; its ids pressed stay pressed.
+    fn unregister(&mut self, id: &str) {
+        self.registered
+            .retain(|(_, registered, _)| registered != id);
+    }
+
+    /// The person pressed or let go of `modifier`: what it reports, each
+    /// shortcut's combination with its edge.
+    fn edge(&mut self, modifier: Modifiers, down: bool) -> Vec<(String, Edge)> {
+        if down {
+            self.modifiers |= modifier;
+        } else {
+            self.modifiers &= !modifier;
+        }
+        let now = self.modifiers;
+        let mut reported = Vec::new();
+        for (id, _, keys) in self.registered.clone() {
+            let hotkey: Hotkey = keys.parse().unwrap();
+            let matches = hotkey.key.is_none() && hotkey.modifiers.matches(now);
+            let is_pressed = self.pressed.contains(&id);
+            if down && matches && !is_pressed {
+                self.pressed.push(id);
+                reported.push((keys, Edge::Down));
+            } else if !down && is_pressed && !matches {
+                self.pressed.retain(|pressed| *pressed != id);
+                reported.push((keys, Edge::Up));
+            }
+        }
+        reported
+    }
+}
+
 /// The stand-in, the person's keyboard and the ledger, and what reached the
 /// coordinator.
 #[derive(Clone)]
@@ -115,12 +158,10 @@ impl Desk {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        let mut handy = self.handy.lock().unwrap();
-        let id = handy.next_id;
-        handy.next_id += 1;
-        handy
-            .registered
-            .push((id, binding.id.clone(), binding.current_binding.clone()));
+        self.handy
+            .lock()
+            .unwrap()
+            .register(&binding.id, &binding.current_binding);
         Ok(())
     }
 
@@ -135,30 +176,7 @@ impl Desk {
                 held.modifiers &= !modifier;
             }
         }
-        let reported = {
-            let mut handy = self.handy.lock().unwrap();
-            if down {
-                handy.modifiers |= modifier;
-            } else {
-                handy.modifiers &= !modifier;
-            }
-            let now = handy.modifiers;
-            let mut reported = Vec::new();
-            let registered = handy.registered.clone();
-            for (id, _, keys) in registered {
-                let hotkey: Hotkey = keys.parse().unwrap();
-                let matches = hotkey.key.is_none() && hotkey.modifiers.matches(now);
-                let is_pressed = handy.pressed.contains(&id);
-                if down && matches && !is_pressed {
-                    handy.pressed.push(id);
-                    reported.push((keys, Edge::Down));
-                } else if !down && is_pressed && !matches {
-                    handy.pressed.retain(|pressed| *pressed != id);
-                    reported.push((keys, Edge::Up));
-                }
-            }
-            reported
-        };
+        let reported = self.handy.lock().unwrap().edge(modifier, down);
         for (keys, edge) in reported {
             self.handle(&keys, edge);
         }
@@ -202,26 +220,22 @@ impl ShortcutBackend for Desk {
         if self.refused.contains(&binding.id) {
             return Err(format!("{} refused", binding.id));
         }
-        self.handy
-            .lock()
-            .unwrap()
-            .registered
-            .retain(|(_, id, _)| *id != binding.id);
+        self.handy.lock().unwrap().unregister(&binding.id);
         Ok(())
     }
 }
 
 /// The app's shortcuts as the paste meets them, on a shortcuts' thread of
-/// the test's own with a table of its own.
-struct Shortcuts {
+/// the test's own with a table of its own, through the backend `desk`.
+struct Shortcuts<B = Desk> {
     work: Arc<ShortcutWork>,
     following: &'static Mutex<Following>,
-    desk: Desk,
+    desk: B,
     wanted: Vec<(String, String)>,
 }
 
-impl Shortcuts {
-    fn new(desk: &Desk, bindings: &[(&str, &str)]) -> Self {
+impl<B: ShortcutBackend + Clone + 'static> Shortcuts<B> {
+    fn new(desk: &B, bindings: &[(&str, &str)]) -> Self {
         let mut following = Following::new();
         for (id, keys) in bindings {
             following.note_registered(&binding(id, keys));
@@ -257,7 +271,7 @@ impl Shortcuts {
     }
 }
 
-impl StepAside for Shortcuts {
+impl<B: ShortcutBackend + Clone + 'static> StepAside for Shortcuts<B> {
     fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
         Ok(false)
     }
@@ -301,8 +315,13 @@ impl StepAside for Shortcuts {
 /// (`clipboard::send_paste_chord`): the shortcuts on Ctrl alone step aside,
 /// and the Ctrl counts as ours while it goes out.
 fn paste(desk: &Desk, shortcuts: &mut Shortcuts) {
-    with_modifiers_aside(Some(&desk.own), shortcuts, CTRL, std::thread::sleep, || {
-        let outgoing = desk.own.modifiers_going(CTRL);
+    paste_with(&desk.own, shortcuts);
+}
+
+/// [`paste`] with the ledger `own` and the shortcuts through any backend.
+fn paste_with(own: &OwnKeys, shortcuts: &mut impl StepAside) {
+    with_modifiers_aside(Some(own), shortcuts, CTRL, std::thread::sleep, || {
+        let outgoing = own.modifiers_going(CTRL);
         outgoing.went_out(Instant::now());
     });
 }

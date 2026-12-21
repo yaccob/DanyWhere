@@ -139,14 +139,49 @@ impl ModifiersAside {
 
 /// What a taking off of the shortcuts for DanyWhere's modifiers did
 /// ([`modifiers_step_aside`]).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Default)]
 pub struct TakenOff {
     /// The combinations of the shortcuts taken off, as their backend names
     /// them, those before a refusal too.
     pub combinations: Vec<String>,
+    /// The shortcuts whose taking off the backend gave up waiting for and
+    /// that are still on their way (handy-keys' thread busy): off for the
+    /// table, but the backend may still report a press or a release of
+    /// them until it carried the taking off out.
+    pub on_their_way: Vec<OnItsWay>,
     /// Why it broke off, where it did: the shortcuts not in `combinations`
-    /// stay.
+    /// or `on_their_way` stay.
     pub refused: Option<String>,
+}
+
+impl std::fmt::Debug for TakenOff {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TakenOff")
+            .field("combinations", &self.combinations)
+            .field(
+                "on_their_way",
+                &self
+                    .on_their_way
+                    .iter()
+                    .map(|late| &late.combination)
+                    .collect::<Vec<_>>(),
+            )
+            .field("refused", &self.refused)
+            .finish()
+    }
+}
+
+/// Hands what is to run once a taking off is really done to whoever carries
+/// it out: run there right after it, or at once where it is done already.
+/// Never waits.
+pub type WhenOff = Box<dyn FnOnce(Box<dyn FnOnce() + Send>) + Send>;
+
+/// A shortcut whose taking off is on its way ([`TakenOff::on_their_way`]).
+pub struct OnItsWay {
+    /// Its combination, as its backend names it.
+    pub combination: String,
+    /// What tells when it is off.
+    pub when_off: WhenOff,
 }
 
 /// Takes off the shortcuts on modifiers alone that DanyWhere's `modifiers`
@@ -159,8 +194,13 @@ pub struct TakenOff {
 /// long ago the caller asked; and the ledger hears of each shortcut that
 /// went right after, also where `take_off` broke off after some
 /// ([`OwnKeys::stepped_aside`]): a press of the person's between the read
-/// and the taking off gets its release once their keyboard lets go.
-/// Whether one went; the refusal where it broke off.
+/// and the taking off gets its release once their keyboard lets go. A
+/// shortcut whose taking off is still on its way counts as gone only once
+/// it is done ([`TakenOff::on_their_way`]): its backend still reports what
+/// the person did before, a press it keeps for the ledger and a release
+/// that ends that press itself, so the ledger hears of it then, from
+/// wherever the backend carries it out. Whether one went or is on its way;
+/// the refusal where it broke off.
 pub fn modifiers_step_aside(
     own: Option<&OwnKeys>,
     modifiers: Modifiers,
@@ -171,6 +211,7 @@ pub fn modifiers_step_aside(
         held: own.and_then(OwnKeys::keys_held),
     };
     let taken = take_off(&aside);
+    let any = !taken.combinations.is_empty() || !taken.on_their_way.is_empty();
     if let Some(own) = own {
         if !taken.combinations.is_empty() {
             own.stepped_aside(|combination| {
@@ -180,13 +221,20 @@ pub fn modifiers_step_aside(
                     .any(|off| same_combination(off, combination))
             });
         }
+        for late in taken.on_their_way {
+            let (own, combination) = (own.clone(), late.combination);
+            (late.when_off)(Box::new(move || {
+                own.stepped_aside(|down| same_combination(&combination, down));
+                own.let_go_of_keyboards_if_idle();
+            }));
+        }
         // Where this came late, nothing else lets go of what the read keeps
         // open; where it came in time, the keys' own way reads again.
         own.let_go_of_keyboards_if_idle();
     }
     match taken.refused {
         Some(refused) => Err(refused),
-        None => Ok(!taken.combinations.is_empty()),
+        None => Ok(any),
     }
 }
 
