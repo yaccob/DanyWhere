@@ -136,6 +136,9 @@ jobs:
             ca-certificates curl wget git unzip zip zstd xz-utils file jq binutils \
             build-essential pkg-config cmake perl python3 libfuse2 \
             libicu70 libssl3 desktop-file-utils squashfs-tools
+          # The workspace belongs to another user than the container's root: without this every
+          # later `git` (the package audit's `rev-parse`) stops at "dubious ownership".
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
 
       # For git checkout and the native builds' deep paths.
       - name: Enable long paths (Windows)

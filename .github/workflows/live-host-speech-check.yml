@@ -126,6 +126,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl wget git unzip zstd xz-utils file jq \
             build-essential pkg-config python3 libicu70 libssl3
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
