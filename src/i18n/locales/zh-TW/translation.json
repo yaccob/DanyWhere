@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} 拒絕了所選的思考程度，因此文字以模型預設值傳回。請在後處理模型旁邊選擇其他程度或「模型預設」。",
     "serverDidNotPostProcessTitle": "伺服器未後處理",
     "serverDidNotPostProcess": "伺服器沒有回應或無法處理，因此改由設定檔中設定的供應商從這台電腦進行後處理。",
+    "wordListCheckFailedTitle": "名稱檢查失敗",
+    "wordListCheckFailed": {
+      "provider": "詞彙清單檢查沒有執行：供應商拒絕了它或無法連線。你的文字已在未檢查的情況下插入。請在後處理中檢查供應商和金鑰。",
+      "timeout": "詞彙清單檢查耗時過長。你的文字已在未檢查的情況下插入。更快的模型或更長的時間限制會有幫助。",
+      "unreadable": "詞彙清單檢查收到了 DanyWhere 無法讀取的回應。你的文字已在未檢查的情況下插入。",
+      "server": "詞彙清單檢查沒有執行：伺服器拒絕了它或沒有回應。你的文字已在未檢查的情況下插入。"
+    },
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
     "transcriptionFailedTitle": "轉錄失敗",
     "speechFailure": {

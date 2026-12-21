@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
     "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
+    "wordListCheckFailedTitle": "Controllo dei nomi non riuscito",
+    "wordListCheckFailed": {
+      "provider": "Il controllo degli elenchi di parole non è stato eseguito: il provider l'ha rifiutato o non era raggiungibile. Il tuo testo è stato inserito senza il controllo. Controlla il provider e la chiave in Post-Elaborazione.",
+      "timeout": "Il controllo degli elenchi di parole ha richiesto troppo tempo. Il tuo testo è stato inserito senza il controllo. Aiuta un modello più veloce o un limite di tempo più lungo.",
+      "unreadable": "Il controllo degli elenchi di parole ha ricevuto una risposta che DanyWhere non ha potuto leggere. Il tuo testo è stato inserito senza il controllo.",
+      "server": "Il controllo degli elenchi di parole non è stato eseguito: il server l'ha rifiutato o non ha risposto. Il tuo testo è stato inserito senza il controllo."
+    },
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita",
     "speechFailure": {

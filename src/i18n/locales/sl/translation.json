@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "serverDidNotPostProcessTitle": "Strežnik ni naknadno obdelal",
     "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
+    "wordListCheckFailedTitle": "Preverjanje imen ni uspelo",
+    "wordListCheckFailed": {
+      "provider": "Preverjanje seznamov besed se ni izvedlo: ponudnik ga je zavrnil ali ni bil dosegljiv. Tvoje besedilo je bilo vstavljeno brez preverjanja. Preveri ponudnika in ključ v Naknadna obdelava.",
+      "timeout": "Preverjanje seznamov besed je trajalo predolgo. Tvoje besedilo je bilo vstavljeno brez preverjanja. Pomaga hitrejši model ali daljša časovna omejitev.",
+      "unreadable": "Preverjanje seznamov besed je dobilo odgovor, ki ga DanyWhere ni mogel prebrati. Tvoje besedilo je bilo vstavljeno brez preverjanja.",
+      "server": "Preverjanje seznamov besed se ni izvedlo: strežnik ga je zavrnil ali ni odgovoril. Tvoje besedilo je bilo vstavljeno brez preverjanja."
+    },
     "fileTranscriptionFailedTitle": "Prepis datoteke ni uspel",
     "transcriptionFailedTitle": "Prepis ni uspel",
     "speechFailure": {

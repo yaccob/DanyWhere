@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "serverDidNotPostProcessTitle": "Server následně nezpracoval",
     "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
+    "wordListCheckFailedTitle": "Kontrola jmen selhala",
+    "wordListCheckFailed": {
+      "provider": "Kontrola seznamů slov neproběhla: poskytovatel ji odmítl nebo se k němu nešlo připojit. Tvůj text byl vložen bez kontroly. Zkontroluj poskytovatele a klíč v Následné zpracování.",
+      "timeout": "Kontrola seznamů slov trvala příliš dlouho. Tvůj text byl vložen bez kontroly. Pomůže rychlejší model nebo delší časový limit.",
+      "unreadable": "Kontrola seznamů slov dostala odpověď, kterou DanyWhere nedokázal přečíst. Tvůj text byl vložen bez kontroly.",
+      "server": "Kontrola seznamů slov neproběhla: server ji odmítl nebo neodpověděl. Tvůj text byl vložen bez kontroly."
+    },
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
     "transcriptionFailedTitle": "Přepis selhal",
     "speechFailure": {

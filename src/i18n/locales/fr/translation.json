@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
     "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
     "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
+    "wordListCheckFailedTitle": "Échec de la vérification des noms",
+    "wordListCheckFailed": {
+      "provider": "La vérification des listes de mots n'a pas eu lieu : le fournisseur l'a refusée ou n'a pas pu être joint. Ton texte a été inséré sans la vérification. Vérifie le fournisseur et la clé sous Post-traitement.",
+      "timeout": "La vérification des listes de mots a pris trop de temps. Ton texte a été inséré sans la vérification. Un modèle plus rapide ou une limite de temps plus longue aide.",
+      "unreadable": "La vérification des listes de mots a reçu une réponse que DanyWhere n'a pas pu lire. Ton texte a été inséré sans la vérification.",
+      "server": "La vérification des listes de mots n'a pas eu lieu : le serveur l'a refusée ou n'a pas répondu. Ton texte a été inséré sans la vérification."
+    },
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",
     "speechFailure": {

@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "serverDidNotPostProcessTitle": "O servidor não pós-processou",
     "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu, então o provedor configurado no perfil pós-processou a partir deste computador.",
+    "wordListCheckFailedTitle": "Falha na Verificação de Nomes",
+    "wordListCheckFailed": {
+      "provider": "A verificação das listas de palavras não foi executada: o provedor a recusou ou não pôde ser alcançado. Seu texto foi inserido sem a verificação. Confira o provedor e a chave em Pós-Processamento.",
+      "timeout": "A verificação das listas de palavras demorou demais. Seu texto foi inserido sem a verificação. Um modelo mais rápido ou um limite de tempo maior ajuda.",
+      "unreadable": "A verificação das listas de palavras recebeu uma resposta que o DanyWhere não conseguiu ler. Seu texto foi inserido sem a verificação.",
+      "server": "A verificação das listas de palavras não foi executada: o servidor a recusou ou não respondeu. Seu texto foi inserido sem a verificação."
+    },
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
     "transcriptionFailedTitle": "Falha na transcrição",
     "speechFailure": {

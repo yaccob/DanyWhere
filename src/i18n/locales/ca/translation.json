@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
     "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
+    "wordListCheckFailedTitle": "Ha fallat la comprovació de noms",
+    "wordListCheckFailed": {
+      "provider": "La comprovació de les llistes de paraules no s'ha fet: el proveïdor l'ha rebutjada o no s'hi ha pogut arribar. El teu text s'ha inserit sense la comprovació. Revisa el proveïdor i la clau a Postprocessament.",
+      "timeout": "La comprovació de les llistes de paraules ha trigat massa. El teu text s'ha inserit sense la comprovació. Ajuda un model més ràpid o un límit de temps més llarg.",
+      "unreadable": "La comprovació de les llistes de paraules ha rebut una resposta que DanyWhere no ha pogut llegir. El teu text s'ha inserit sense la comprovació.",
+      "server": "La comprovació de les llistes de paraules no s'ha fet: el servidor l'ha rebutjada o no ha respost. El teu text s'ha inserit sense la comprovació."
+    },
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
     "transcriptionFailedTitle": "La transcripció ha fallat",
     "speechFailure": {

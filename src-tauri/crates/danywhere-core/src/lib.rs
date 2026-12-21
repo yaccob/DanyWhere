@@ -241,6 +241,7 @@ pub mod update_notes;
 pub mod updates;
 pub mod variant;
 pub mod window_fit;
+pub mod word_check_failure;
 pub mod word_list_check;
 pub mod word_lists;
 pub mod words_go;

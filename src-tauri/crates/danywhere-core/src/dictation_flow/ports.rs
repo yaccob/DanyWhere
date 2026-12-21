@@ -476,6 +476,17 @@ pub trait CheckWordList {
     /// asks (`word_list_check::whom`); `None` without a server or a session
     /// with it.
     fn check_server_offer(&self) -> Option<crate::post_process_place::ServerOffer>;
+
+    /// Whether the person is told that the check failed as `kind` at `now`
+    /// (seconds): not again within `word_check_failure::REPEAT_AFTER_SECS`
+    /// (`Told::due`). Where nothing keeps that, always.
+    fn name_check_failure_due(
+        &self,
+        _kind: crate::word_check_failure::FailureKind,
+        _now: i64,
+    ) -> bool {
+        true
+    }
 }
 
 /// History: the dictation is saved there, and its earlier entries go along

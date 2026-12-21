@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
     "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "wordListCheckFailedTitle": "Navnetjek mislykkedes",
+    "wordListCheckFailed": {
+      "provider": "Tjekket af ordlisterne blev ikke kørt: udbyderen afviste det, eller den kunne ikke nås. Din tekst blev indsat uden tjekket. Tjek udbyderen og nøglen under Efterbehandling.",
+      "timeout": "Tjekket af ordlisterne tog for lang tid. Din tekst blev indsat uden tjekket. En hurtigere model eller en længere tidsgrænse hjælper.",
+      "unreadable": "Tjekket af ordlisterne fik et svar, som DanyWhere ikke kunne læse. Din tekst blev indsat uden tjekket.",
+      "server": "Tjekket af ordlisterne blev ikke kørt: serveren afviste det eller svarede ikke. Din tekst blev indsat uden tjekket."
+    },
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "speechFailure": {

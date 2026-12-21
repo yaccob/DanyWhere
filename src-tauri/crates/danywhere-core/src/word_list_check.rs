@@ -50,6 +50,7 @@ use crate::post_process_job::{Job, JobMisheard, JobModel, NameCheck};
 use crate::post_process_place::{ServerJobError, ServerOffer, ServerPostProcess};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::transcript_text::{word_list_candidates, WordListMatch};
+use crate::word_check_failure::FailureKind;
 
 /// The fuzzy match's threshold for a candidate. Chosen by a measurement
 /// over the user's History (sidecar note
@@ -237,15 +238,33 @@ pub struct CheckFailed {
     /// How far a job the server was to hand on got to that provider, where
     /// that is known apart from the server ([`CheckReach::handed_on`]).
     pub handed_on: Option<Reached>,
+    /// What the person is told (`word_check_failure`); `None` where the
+    /// check wasn't really asked (no provider set up, a model still
+    /// loading), which the page Word Lists and the log say.
+    pub kind: Option<FailureKind>,
 }
 
 impl CheckFailed {
+    /// A failure of a check that was asked, told as a provider's.
     pub fn new(error: impl Into<String>, reached: Reached) -> Self {
         Self {
             error: error.into(),
             reached,
             handed_on: None,
+            kind: Some(FailureKind::Provider),
         }
+    }
+
+    /// The same failure, told as `kind`.
+    pub fn of_kind(mut self, kind: FailureKind) -> Self {
+        self.kind = Some(kind);
+        self
+    }
+
+    /// The same failure, told to nobody.
+    pub fn untold(mut self) -> Self {
+        self.kind = None;
+        self
     }
 }
 
@@ -536,7 +555,8 @@ pub async fn check<A: AskProvider>(
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
-    let (provider, model) = asked(settings).map_err(|e| CheckFailed::new(e, Reached::No))?;
+    let (provider, model) =
+        asked(settings).map_err(|e| CheckFailed::new(e, Reached::No).untold())?;
     let api_key = settings
         .post_process_api_keys
         .get(&provider.id)
@@ -551,7 +571,7 @@ pub async fn check<A: AskProvider>(
              model is started for the next dictation",
             provider.id
         );
-        return Err(CheckFailed::new("the model isn't loaded", Reached::No));
+        return Err(CheckFailed::new("the model isn't loaded", Reached::No).untold());
     }
     let limit = time_limit(settings, text);
     info!(
@@ -582,9 +602,10 @@ pub async fn check<A: AskProvider>(
         ),
     )
     .await
-    .map_err(|_| failed(format!("no answer within {limit:?}")))?
+    .map_err(|_| failed(format!("no answer within {limit:?}")).of_kind(FailureKind::Timeout))?
     .map_err(failed)?;
-    let mut numbers = confirmed_numbers(&content, candidates.len()).map_err(failed)?;
+    let mut numbers = confirmed_numbers(&content, candidates.len())
+        .map_err(|e| failed(e).of_kind(FailureKind::Unreadable))?;
     numbers.sort_unstable();
     let confirmed: Vec<WordListMatch> = numbers
         .into_iter()
@@ -624,7 +645,7 @@ pub async fn check_by<A: AskProvider>(
                 )
                 .await
             }
-            None => Err(CheckFailed::new("no link to the server", Reached::No)),
+            None => Err(CheckFailed::new("no link to the server", Reached::No).untold()),
         },
     }
 }
@@ -680,18 +701,25 @@ pub async fn check_on_server(
         Err(_) => Err(ServerJobError::TimedOut),
     };
     let (reached, handed_on) = crate::post_process_place::reached_through_server(&answer);
-    let failed = |error: String| CheckFailed {
+    let failed = |error: String, kind: FailureKind| CheckFailed {
         error,
         reached,
         handed_on,
+        kind: Some(kind),
     };
     let done = answer.map_err(|error| {
-        failed(format!(
-            "the server gave no answer ({})",
-            server_error_kind(&error)
-        ))
+        let kind = match error {
+            ServerJobError::TimedOut => FailureKind::Timeout,
+            ServerJobError::Unusable { .. } => FailureKind::Unreadable,
+            _ => FailureKind::Server,
+        };
+        failed(
+            format!("the server gave no answer ({})", server_error_kind(&error)),
+            kind,
+        )
     })?;
-    let mut numbers = confirmed_numbers(&done.text, candidates.len()).map_err(failed)?;
+    let mut numbers = confirmed_numbers(&done.text, candidates.len())
+        .map_err(|e| failed(e, FailureKind::Unreadable))?;
     numbers.sort_unstable();
     let confirmed: Vec<WordListMatch> = numbers
         .into_iter()
@@ -1523,6 +1551,71 @@ mod tests {
     /// An error answer, as `llm_client` says it.
     const STATUS_400: &str =
         r#"API request failed with status 400 Bad Request: {"error":{"message":"no schema"}}"#;
+
+    #[test]
+    fn a_server_with_no_link_was_never_asked_and_tells_nobody() {
+        let settings = check_settings("", true);
+        let candidates = vec![pair("Deniware", "DanyWhere")];
+        let asker = Asker::Server {
+            name: "server".to_string(),
+            model: JobModel::Own {
+                id: "gemma".to_string(),
+            },
+        };
+        let checked = crate::runtime::block_on(check_by(
+            &FakeProvider::answering(vec![]),
+            None,
+            &settings,
+            &asker,
+            "Ich teste Deniware.",
+            &candidates,
+        ));
+        let failed = checked.expect_err("no link, no check");
+        assert_eq!(failed.kind, None);
+        assert_eq!(failed.reached, Reached::No);
+    }
+
+    #[test]
+    fn a_failed_check_says_of_what_kind_it_failed() {
+        let settings = check_settings("", true);
+        let candidates = vec![pair("Deniware", "DanyWhere")];
+        let text = "Ich teste Deniware.";
+        for (answers, kind) in [
+            // A provider that can't be reached or refuses, a wrong key too.
+            (
+                vec![
+                    Err(NO_CONNECTION.to_string()),
+                    Err(NO_CONNECTION.to_string()),
+                ],
+                Some(FailureKind::Provider),
+            ),
+            (
+                vec![Err(STATUS_400.to_string()), Err(STATUS_400.to_string())],
+                Some(FailureKind::Provider),
+            ),
+            // An answer that can't be read.
+            (
+                vec![Ok(Some("no numbers".to_string()))],
+                Some(FailureKind::Unreadable),
+            ),
+        ] {
+            let checked = crate::runtime::block_on(check(
+                &FakeProvider::answering(answers),
+                &settings,
+                text,
+                &candidates,
+            ));
+            assert_eq!(checked.expect_err("it failed").kind, kind);
+        }
+        // A model still loading isn't a failure to tell.
+        let checked = crate::runtime::block_on(check(
+            &FakeProvider::unloaded(vec![]),
+            &settings,
+            text,
+            &candidates,
+        ));
+        assert_eq!(checked.expect_err("not asked").kind, None);
+    }
 
     #[test]
     fn the_checks_request_is_kept_as_far_as_it_got() {

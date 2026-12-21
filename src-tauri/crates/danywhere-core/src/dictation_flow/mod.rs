@@ -610,6 +610,9 @@ async fn finish_transcribed<P: DictationPorts>(
 
     // DanyWhere: the check's request, which no step keeps.
     let mut word_check_sent = None;
+    // DanyWhere: how the check failed, if it did and the person is to be
+    // told (`word_check_failure`).
+    let mut name_check_failure = None;
     let transcription = if let Some(asker) = names.asks.clone() {
         ports.step(FlowStep::PostProcessing);
         ports.overlay(Overlay::Working {
@@ -643,8 +646,13 @@ async fn finish_transcribed<P: DictationPorts>(
         );
         // DanyWhere: what it confirmed, for each spoken part.
         let confirmed = std::sync::Mutex::new(None);
+        let failed_as = std::sync::Mutex::new(None);
         let checked = async {
             let checked = asked.await;
+            *failed_as
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                checked.as_ref().err().and_then(|failed| failed.kind);
             *reached
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) =
@@ -673,6 +681,10 @@ async fn finish_transcribed<P: DictationPorts>(
             end_cancelled_discarding(ports, &file_name);
             return;
         };
+        name_check_failure = failed_as
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .filter(|kind| ports.name_check_failure_due(*kind, chrono::Utc::now().timestamp()));
         if !replaced.is_empty() && !text.trim().is_empty() {
             // The text as checked, for the next start too.
             note = note.with_text(&text);
@@ -1079,6 +1091,7 @@ async fn finish_transcribed<P: DictationPorts>(
             pieces,
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             server_fell_back: processed.post_process_server_fallback,
+            name_check_failure,
             recording_fault,
             sample_count,
             stop_time,
@@ -1486,6 +1499,9 @@ struct Delivery {
     /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
     /// the profile's provider did instead (`post_process_place`).
     server_fell_back: bool,
+    /// DanyWhere: the word lists' check failed in this way and the person
+    /// is to be told (`word_check_failure`).
+    name_check_failure: Option<crate::word_check_failure::FailureKind>,
     /// DanyWhere: how its recording broke off before the user ended it.
     recording_fault: Option<RecordingFault>,
     sample_count: usize,
@@ -1512,6 +1528,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         pieces,
         effort_refused_by,
         server_fell_back,
+        name_check_failure,
         recording_fault,
         sample_count,
         stop_time,
@@ -1725,7 +1742,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 post_process_failure.as_ref(),
                 server_fell_back,
                 effort_refused_by.as_deref(),
-            );
+            )
+            .or_else(|| name_check_failure.map(crate::word_check_failure::FailureKind::notice));
             if post_process_failure
                 .as_ref()
                 .is_some_and(|failure| crate::not_set_up_notice::tells(&failure.reason))

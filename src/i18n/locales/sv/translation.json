@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "serverDidNotPostProcessTitle": "Servern efterbearbetade inte",
     "serverDidNotPostProcess": "Servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
+    "wordListCheckFailedTitle": "Namnkontrollen misslyckades",
+    "wordListCheckFailed": {
+      "provider": "Kontrollen av ordlistorna kördes inte: leverantören avvisade den eller kunde inte nås. Din text infogades utan kontrollen. Kontrollera leverantören och nyckeln under Efterbearbetning.",
+      "timeout": "Kontrollen av ordlistorna tog för lång tid. Din text infogades utan kontrollen. En snabbare modell eller en längre tidsgräns hjälper.",
+      "unreadable": "Kontrollen av ordlistorna fick ett svar som DanyWhere inte kunde läsa. Din text infogades utan kontrollen.",
+      "server": "Kontrollen av ordlistorna kördes inte: servern avvisade den eller svarade inte. Din text infogades utan kontrollen."
+    },
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
     "transcriptionFailedTitle": "Transkriptionen misslyckades",
     "speechFailure": {

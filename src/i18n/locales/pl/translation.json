@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "serverDidNotPostProcessTitle": "Serwer nie wykonał postprocesu",
     "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
+    "wordListCheckFailedTitle": "Sprawdzanie nazw nie powiodło się",
+    "wordListCheckFailed": {
+      "provider": "Sprawdzanie list słów się nie odbyło: dostawca je odrzucił lub nie dało się z nim połączyć. Twój tekst został wstawiony bez sprawdzenia. Sprawdź dostawcę i klucz w Postproces.",
+      "timeout": "Sprawdzanie list słów trwało zbyt długo. Twój tekst został wstawiony bez sprawdzenia. Pomoże szybszy model lub dłuższy limit czasu.",
+      "unreadable": "Sprawdzanie list słów dostało odpowiedź, której DanyWhere nie mógł odczytać. Twój tekst został wstawiony bez sprawdzenia.",
+      "server": "Sprawdzanie list słów się nie odbyło: serwer je odrzucił lub nie odpowiedział. Twój tekst został wstawiony bez sprawdzenia."
+    },
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
     "speechFailure": {

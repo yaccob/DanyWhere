@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "serverDidNotPostProcessTitle": "服务器未后处理",
     "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
+    "wordListCheckFailedTitle": "名称检查失败",
+    "wordListCheckFailed": {
+      "provider": "词汇列表检查没有运行：提供商拒绝了它或无法连接。你的文本已在未检查的情况下插入。请在后处理中检查提供商和密钥。",
+      "timeout": "词汇列表检查耗时过长。你的文本已在未检查的情况下插入。更快的模型或更长的时间限制会有帮助。",
+      "unreadable": "词汇列表检查收到了 DanyWhere 无法读取的响应。你的文本已在未检查的情况下插入。",
+      "server": "词汇列表检查没有运行：服务器拒绝了它或没有响应。你的文本已在未检查的情况下插入。"
+    },
     "fileTranscriptionFailedTitle": "文件转录失败",
     "transcriptionFailedTitle": "转录失败",
     "speechFailure": {
