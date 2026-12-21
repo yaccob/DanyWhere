@@ -52,6 +52,7 @@ use danywhere_core::transcription_coordinator::FlowStep;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_platform::utils;
+use danywhere_platform::window_capture::CaptureSlot;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_transcription::transcription::TranscriptionManager;
 
@@ -468,7 +469,9 @@ impl Deliver for AppPorts {
     }
 
     fn call_waiting(&self) -> bool {
-        danywhere_platform::insert_service::call_waiting()
+        self.app
+            .try_state::<danywhere_platform::insert_service::WaitSlot>()
+            .is_some_and(|slot| danywhere_platform::insert_service::call_waiting(&slot))
     }
 
     fn redo_for_app_in_front(
@@ -571,7 +574,11 @@ impl Deliver for AppPorts {
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
-        danywhere_platform::insert_service::deliver_to_waiting_call(text)
+        self.app
+            .try_state::<danywhere_platform::insert_service::WaitSlot>()
+            .is_some_and(|slot| {
+                danywhere_platform::insert_service::deliver_to_waiting_call(&slot, text)
+            })
     }
 
     fn field_waiting(&self) -> bool {
@@ -822,11 +829,16 @@ impl Session for AppPorts {
     }
 
     fn begin_window_capture(&self, settings: &AppSettings) {
-        danywhere_platform::window_capture::begin_capture(settings, self.session);
+        if let Some(slot) = self.app.try_state::<Arc<CaptureSlot>>() {
+            danywhere_platform::window_capture::begin_capture(&slot, settings, self.session);
+        }
     }
 
     fn take_window(&self) -> FrontCapture {
-        danywhere_platform::window_capture::take_capture(self.session)
+        self.app
+            .try_state::<Arc<CaptureSlot>>()
+            .map(|slot| danywhere_platform::window_capture::take_capture(&slot, self.session))
+            .unwrap_or_default()
     }
 
     fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {

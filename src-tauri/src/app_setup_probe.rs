@@ -8,14 +8,23 @@
 use std::time::Duration;
 
 use danywhere_core::post_process_failure::PostProcessFailure;
-use danywhere_core::post_process_setup::SetupProbe;
+use danywhere_core::post_process_setup::{LocalModelProbe, LocalModels, SetupProbe};
 use danywhere_core::settings::{AppSettings, PostProcessProvider};
 
-/// How the core learns whether a model of DanyWhere's own is on this
-/// computer (`post_process_setup::set_local_model_check`): the engine's
-/// answer.
-pub fn local_model_check() -> fn(&str) -> bool {
-    crate::local_llm::model_on_disk
+/// Whether a model of DanyWhere's own is on this computer, as the core asks
+/// it (`post_process_setup::LocalModelProbe`): the engine's answer.
+pub struct LocalModelsHere;
+
+impl LocalModelProbe for LocalModelsHere {
+    fn model_on_disk(&self, model: &str) -> bool {
+        crate::local_llm::model_on_disk(model)
+    }
+}
+
+/// The probe every settings value the app loads carries
+/// (`SettingsFile::local_models`, `settings::load`).
+pub fn local_models() -> LocalModels {
+    LocalModels::asking(std::sync::Arc::new(LocalModelsHere))
 }
 
 /// Asks the providers over the network and post-processes as a dictation
@@ -126,11 +135,11 @@ mod tests {
 
     #[test]
     fn the_setup_asks_the_engine_whether_the_local_model_is_on_disk() {
-        let check = local_model_check();
+        let models = local_models();
         crate::local_llm::pretend_on_disk(true);
-        assert!(check("gemma-4-12b"));
+        assert!(models.on_disk("gemma-4-12b"));
         crate::local_llm::pretend_on_disk(false);
-        assert!(!check("gemma-4-12b"));
+        assert!(!models.on_disk("gemma-4-12b"));
     }
 
     fn names(models: &[&str]) -> Vec<String> {

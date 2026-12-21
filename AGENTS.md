@@ -329,6 +329,7 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
 ### Settings System
 
 - The settings model, its factory defaults and migrations are in `src-tauri/crates/danywhere-core/src/settings/`. Most values exist once as a default and, per profile, as the profile's own value (`src-tauri/crates/danywhere-core/src/profile_layers.rs`); a profile can follow the application in front.
+- A value `settings::load` reads carries the port through which the core asks whether a model of DanyWhere's own is on this computer (`AppSettings::local_models`, `post_process_setup::LocalModelProbe`, handed over by `SettingsFile::local_models`, the app's `app_setup_probe::LocalModelsHere`): never stored and never shown to the window, and a value without it (read from JSON, a test's) has no such model; a test sets `LocalModels::fixed`.
 - `src-tauri/src/settings_store.rs` keeps them in `settings_store.json` in the app's data folder through `danywhere-storage`'s `settings_disk`: written atomically, with backups in `settings-backups` beside it; a file that can't be read is set aside, never overwritten. Every change goes through `update_settings` (rule 2 above).
 - The frontend reads and changes them through commands (`src-tauri/src/commands/app_settings.rs`, `src-tauri/src/commands/profile_values.rs`) and holds them in `src/stores/settingsStore.ts`.
 

@@ -769,5 +769,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         chatgpt_host_id: None,
         openrouter_connection: None,
         workflow: None,
+        local_models: Default::default(),
     }
 }
