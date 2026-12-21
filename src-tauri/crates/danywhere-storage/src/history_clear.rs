@@ -81,6 +81,9 @@ CREATE TABLE IF NOT EXISTS history_clock (
 /// How many entries a finishing clearing deletes in one transaction.
 const STEP: usize = 250;
 
+/// An entry's recording and its spoken instruction's audio, by name.
+type RecordingFiles = (String, Option<String>);
+
 /// What the limit by age asks each time it is applied: the setting, and
 /// the system's uptime for History's own clock.
 pub struct AgeLimit {
@@ -108,7 +111,11 @@ fn columns(conn: &Connection, table: &str) -> Result<Vec<String>> {
 }
 
 fn count_rows(conn: &Connection, table: &str) -> Result<i64> {
-    Ok(conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get(0))?)
+    Ok(
+        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+            row.get(0)
+        })?,
+    )
 }
 
 /// The condition on `transcription_history` that selects `request`'s
@@ -384,7 +391,10 @@ impl HistoryManager {
         };
         delete_batch_rows(&tx, batch, None)?;
         tx.commit()?;
-        info!("History brought back clearing {batch}: {} entries", ids.len());
+        info!(
+            "History brought back clearing {batch}: {} entries",
+            ids.len()
+        );
         for id in &ids {
             if recordings_only {
                 self.emit_updated(&conn, *id);
@@ -401,7 +411,8 @@ impl HistoryManager {
     pub fn clearings_waiting(&self) -> Result<Vec<i64>> {
         let conn = self.get_connection()?;
         conn.execute_batch(SCHEMA)?;
-        let mut statement = conn.prepare("SELECT batch FROM history_clear_batches ORDER BY batch")?;
+        let mut statement =
+            conn.prepare("SELECT batch FROM history_clear_batches ORDER BY batch")?;
         let batches = statement
             .query_map([], |row| row.get(0))?
             .collect::<rusqlite::Result<Vec<i64>>>()?;
@@ -503,7 +514,7 @@ impl HistoryManager {
     }
 
     fn finish_recordings(&self, conn: &mut Connection, batch: i64) -> Result<Finished> {
-        let rows: Vec<(i64, Option<(String, Option<String>)>)> = {
+        let rows: Vec<(i64, Option<RecordingFiles>)> = {
             let mut statement = conn.prepare(
                 "SELECT r.entry_id, h.file_name, h.spoken_instruction_file
                  FROM history_clear_recordings r
@@ -513,7 +524,10 @@ impl HistoryManager {
             let rows = statement
                 .query_map([batch], |row| {
                     let file: Option<String> = row.get(1)?;
-                    Ok((row.get(0)?, file.map(|file| (file, row.get(2).ok().flatten()))))
+                    Ok((
+                        row.get(0)?,
+                        file.map(|file| (file, row.get(2).ok().flatten())),
+                    ))
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             rows
@@ -610,18 +624,26 @@ impl HistoryManager {
         conn.execute_batch(SCHEMA)?;
         let now = Utc::now().timestamp();
         let before: Option<TrustedClock> = conn
-            .query_row("SELECT trusted, uptime FROM history_clock WHERE id = 1", [], |row| {
-                Ok(TrustedClock {
-                    trusted: row.get(0)?,
-                    uptime: row.get(1)?,
-                })
-            })
+            .query_row(
+                "SELECT trusted, uptime FROM history_clock WHERE id = 1",
+                [],
+                |row| {
+                    Ok(TrustedClock {
+                        trusted: row.get(0)?,
+                        uptime: row.get(1)?,
+                    })
+                },
+            )
             .optional()?;
-        let newest: Option<i64> =
-            conn.query_row("SELECT MAX(timestamp) FROM transcription_history", [], |row| {
-                row.get(0)
-            })?;
-        Ok((now, TrustedClock::advance(before, now, uptime.since_boot(), newest)))
+        let newest: Option<i64> = conn.query_row(
+            "SELECT MAX(timestamp) FROM transcription_history",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok((
+            now,
+            TrustedClock::advance(before, now, uptime.since_boot(), newest),
+        ))
     }
 
     /// What the limit `keep` would delete now, for the question before it
@@ -726,7 +748,13 @@ fn restore_context_pieces(tx: &Transaction<'_>, batch: i64) -> Result<()> {
         )?;
         let pieces = statement
             .query_map([batch], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         pieces
@@ -779,7 +807,10 @@ fn delete_batch_rows(tx: &Transaction<'_>, batch: i64, only: Option<&[i64]>) -> 
                 ),
                 params![batch, ids],
             )?,
-            None => tx.execute(&format!("DELETE FROM {table} WHERE clear_batch = ?1"), [batch])?,
+            None => tx.execute(
+                &format!("DELETE FROM {table} WHERE clear_batch = ?1"),
+                [batch],
+            )?,
         };
     }
     let waiting: i64 = tables
@@ -795,7 +826,10 @@ fn delete_batch_rows(tx: &Transaction<'_>, batch: i64, only: Option<&[i64]>) -> 
         })
         .sum();
     if waiting == 0 {
-        tx.execute("DELETE FROM history_clear_batches WHERE batch = ?1", [batch])?;
+        tx.execute(
+            "DELETE FROM history_clear_batches WHERE batch = ?1",
+            [batch],
+        )?;
     }
     Ok(())
 }

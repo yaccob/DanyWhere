@@ -100,7 +100,9 @@ fn entries(history: &HistoryManager) -> i64 {
     history
         .get_connection()
         .unwrap()
-        .query_row("SELECT COUNT(*) FROM transcription_history", [], |r| r.get(0))
+        .query_row("SELECT COUNT(*) FROM transcription_history", [], |r| {
+            r.get(0)
+        })
         .unwrap()
 }
 

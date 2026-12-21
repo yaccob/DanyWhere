@@ -144,7 +144,9 @@ impl TrustedClock {
             _ => 0,
         };
         Self {
-            trusted: before.trusted.max(before.trusted.saturating_add(ran).min(now)),
+            trusted: before
+                .trusted
+                .max(before.trusted.saturating_add(ran).min(now)),
             uptime,
         }
     }

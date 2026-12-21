@@ -144,6 +144,16 @@ pub fn report_opened(app: &AppHandle) {
     let _ = disk.flush();
 }
 
+/// DanyWhere: whether opening the settings file found none at all: one
+/// sign of a new installation (`danywhere_storage::history_clear::at_start`);
+/// an empty, unreadable or restored file is no such sign.
+pub fn settings_file_new(app: &AppHandle) -> bool {
+    matches!(
+        disk(app).opened(),
+        danywhere_storage::settings_disk::Opened::Fresh
+    )
+}
+
 /// Writes what is not on disk yet and keeps a backup of what the run leaves;
 /// at the app's end.
 pub fn finish(app: &AppHandle) {

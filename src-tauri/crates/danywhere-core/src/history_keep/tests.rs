@@ -57,7 +57,10 @@ fn a_setting_missing_from_the_file_reads_as_for_ever() {
         HistoryKeepFor::Days7,
     ] {
         let written = serde_json::to_string(&keep).unwrap();
-        assert_eq!(serde_json::from_str::<HistoryKeepFor>(&written).unwrap(), keep);
+        assert_eq!(
+            serde_json::from_str::<HistoryKeepFor>(&written).unwrap(),
+            keep
+        );
     }
 }
 
@@ -113,12 +116,7 @@ fn a_clock_set_a_year_forward_while_the_app_runs_deletes_nothing_young() {
     };
     // An hour later the computer's clock says a year and an hour.
     let now = NOW + YEAR + 3_600;
-    let later = TrustedClock::advance(
-        Some(start),
-        now,
-        Some(Duration::from_secs(7_200)),
-        None,
-    );
+    let later = TrustedClock::advance(Some(start), now, Some(Duration::from_secs(7_200)), None);
     assert_eq!(later.trusted, NOW + 3_600);
     // An entry of yesterday stays with every limit.
     for keep in [

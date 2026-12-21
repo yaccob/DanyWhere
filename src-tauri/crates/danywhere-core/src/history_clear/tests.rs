@@ -23,11 +23,20 @@ fn a_deleted_entry_s_text_leaves_the_requests_that_sent_it_along() {
     let deleted: HashMap<i64, Vec<String>> = [
         (7, vec!["Meet Berger at nine".to_string()]),
         (8, vec!["ok".to_string()]),
-    ].into_iter().collect();
+    ]
+    .into_iter()
+    .collect();
     let scrubbed = scrub_deleted_context(&stored.to_string(), &deleted).unwrap();
     assert!(!scrubbed.contains("Berger"), "{scrubbed}");
     assert!(!scrubbed.contains("\\nok\\n"), "{scrubbed}");
-    assert!(scrubbed.contains(&earlier(&[DELETED_MARK, DELETED_MARK]).replace('\n', "\\n").replace('"', "\\\"")), "{scrubbed}");
+    assert!(
+        scrubbed.contains(
+            &earlier(&[DELETED_MARK, DELETED_MARK])
+                .replace('\n', "\\n")
+                .replace('"', "\\\"")
+        ),
+        "{scrubbed}"
+    );
     // The request's own words stay.
     assert!(scrubbed.contains("More rules."), "{scrubbed}");
 }
@@ -35,7 +44,9 @@ fn a_deleted_entry_s_text_leaves_the_requests_that_sent_it_along() {
 #[test]
 fn a_request_that_didn_t_send_the_entry_along_keeps_its_words() {
     let stored = json!([{ "request": request(&earlier(&["Meet Berger at nine"]), &[3]) }]);
-    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])].into_iter().collect();
+    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])]
+        .into_iter()
+        .collect();
     assert_eq!(scrub_deleted_context(&stored.to_string(), &deleted), None);
 }
 
@@ -51,7 +62,10 @@ fn a_short_text_is_replaced_only_where_it_stands_as_an_earlier_dictation() {
             .unwrap();
     let system = scrubbed[0]["request"]["system"].as_str().unwrap();
     assert!(system.starts_with("Say ok to it."), "{system}");
-    assert!(system.ends_with(&format!("\n{DELETED_MARK}\n</earlier>")), "{system}");
+    assert!(
+        system.ends_with(&format!("\n{DELETED_MARK}\n</earlier>")),
+        "{system}"
+    );
 }
 
 #[test]
@@ -70,7 +84,9 @@ fn a_defused_text_and_one_in_another_form_go_too() {
 #[test]
 fn a_failed_job_s_earlier_dictations_go_by_their_text() {
     let stored = json!({ "failure": "timeout", "job": { "text": "now", "earlier": ["Meet Berger at nine", "keep me"] } });
-    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])].into_iter().collect();
+    let deleted: HashMap<i64, Vec<String>> = [(7, vec!["Meet Berger at nine".to_string()])]
+        .into_iter()
+        .collect();
     let scrubbed: Value =
         serde_json::from_str(&scrub_deleted_context(&stored.to_string(), &deleted).unwrap())
             .unwrap();
@@ -81,16 +97,28 @@ fn a_failed_job_s_earlier_dictations_go_by_their_text() {
 #[test]
 fn every_text_an_entry_ever_had_counts_longest_first() {
     let mut entry = crate::history_versions::test_entry(vec![
-        crate::history_versions::test_version("first", crate::history_versions::VersionAuthor::Transcription),
-        crate::history_versions::test_version("first, improved", crate::history_versions::VersionAuthor::Ai),
+        crate::history_versions::test_version(
+            "first",
+            crate::history_versions::VersionAuthor::Transcription,
+        ),
+        crate::history_versions::test_version(
+            "first, improved",
+            crate::history_versions::VersionAuthor::Ai,
+        ),
     ]);
     entry.transcription_text = "first".into();
     entry.post_processed_text = Some(String::new());
-    assert_eq!(texts_of(&entry), vec!["first, improved".to_string(), "first".to_string()]);
+    assert_eq!(
+        texts_of(&entry),
+        vec!["first, improved".to_string(), "first".to_string()]
+    );
 }
 
 #[test]
 fn a_column_that_isn_t_json_stays_as_it_is() {
-    assert_eq!(scrub_deleted_context("not json", &[(1, vec!["x".into()])].into_iter().collect()), None);
+    assert_eq!(
+        scrub_deleted_context("not json", &[(1, vec!["x".into()])].into_iter().collect()),
+        None
+    );
     assert_eq!(scrub_deleted_context("[]", &HashMap::new()), None);
 }

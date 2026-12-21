@@ -63,6 +63,9 @@ mod tests {
         std::thread::sleep(Duration::from_millis(20));
         let second = SystemUptime.since_boot().unwrap();
         assert!(first > Duration::ZERO);
-        assert!(second >= first + Duration::from_millis(15), "{first:?} {second:?}");
+        assert!(
+            second >= first + Duration::from_millis(15),
+            "{first:?} {second:?}"
+        );
     }
 }

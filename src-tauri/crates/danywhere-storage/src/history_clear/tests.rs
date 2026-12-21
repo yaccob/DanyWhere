@@ -77,7 +77,9 @@ impl Open {
         fs::create_dir_all(self.history.playback_dir()).unwrap();
         let stem = file.trim_end_matches(".opus");
         fs::write(
-            self.history.playback_dir().join(format!("{stem}-123456789.wav")),
+            self.history
+                .playback_dir()
+                .join(format!("{stem}-123456789.wav")),
             "copy",
         )
         .unwrap();
@@ -251,9 +253,15 @@ fn clearing_everything_leaves_nothing_readable_and_removes_the_files_set_aside()
     for n in 0..30 {
         h.entry(n * DAY, &secret(n as usize), n % 7 == 0);
     }
-    fs::write(h.dir.path().join("history.unreadable-20261205-041500.db"), secret(99)).unwrap();
     fs::write(
-        h.dir.path().join("history.unreadable-20261205-041500.db-journal"),
+        h.dir.path().join("history.unreadable-20261205-041500.db"),
+        secret(99),
+    )
+    .unwrap();
+    fs::write(
+        h.dir
+            .path()
+            .join("history.unreadable-20261205-041500.db-journal"),
         "x",
     )
     .unwrap();
@@ -275,7 +283,13 @@ fn clearing_everything_leaves_nothing_readable_and_removes_the_files_set_aside()
     assert_eq!(batch.count, 30);
     assert_eq!(h.ids(), Vec::<i64>::new());
     let finished = h.history.finish_clearing(batch.batch).unwrap();
-    assert_eq!(finished, Finished { deleted: 30, left: 0 });
+    assert_eq!(
+        finished,
+        Finished {
+            deleted: 30,
+            left: 0
+        }
+    );
     h.history.give_space_back().unwrap();
     for n in 0..30 {
         assert_eq!(h.files_holding(&secret(n)), Vec::<PathBuf>::new(), "{n}");
@@ -297,10 +311,7 @@ fn entries_with_a_star_stay_unless_asked_for() {
     let plain = h.entry(3 * DAY, "plain", false);
     let starred = h.entry(2 * DAY, "starred", true);
     let all = request(ClearScope::All);
-    assert_eq!(
-        counts(h.history.count_to_clear(&all).unwrap()),
-        (2, 1)
-    );
+    assert_eq!(counts(h.history.count_to_clear(&all).unwrap()), (2, 1));
     let batch = h.history.hide_for_clearing(&all).unwrap().unwrap();
     assert_eq!(batch.count, 1);
     assert_eq!(h.ids(), vec![starred]);
@@ -315,10 +326,7 @@ fn older_than_takes_only_the_older_entries() {
     let young = h.entry(DAY, "young", false);
     let before = Utc::now().timestamp() - 30 * DAY;
     let scope = request(ClearScope::OlderThan { before });
-    assert_eq!(
-        counts(h.history.count_to_clear(&scope).unwrap()),
-        (2, 1)
-    );
+    assert_eq!(counts(h.history.count_to_clear(&scope).unwrap()), (2, 1));
     h.history.hide_for_clearing(&scope).unwrap().unwrap();
     assert_eq!(h.ids(), vec![old_starred, young]);
     let _ = old;
@@ -336,10 +344,7 @@ fn the_entries_a_filter_showed_go_by_their_ids_not_one_that_came_in_since() {
         recordings_only: false,
         counted_up_to: None,
     };
-    assert_eq!(
-        counts(h.history.count_to_clear(&shown).unwrap()),
-        (2, 1)
-    );
+    assert_eq!(counts(h.history.count_to_clear(&shown).unwrap()), (2, 1));
     // A dictation comes in while the question is open.
     let d = h.entry(0, "a", false);
     h.history.hide_for_clearing(&shown).unwrap().unwrap();
@@ -401,9 +406,7 @@ fn undo_brings_everything_back_as_it_was() {
             before: Utc::now().timestamp() - 10 * DAY,
         }),
         ClearRequest {
-            scope: ClearScope::Entries {
-                ids: vec![2, 5, 9],
-            },
+            scope: ClearScope::Entries { ids: vec![2, 5, 9] },
             include_saved: true,
             recordings_only: true,
             counted_up_to: None,
@@ -429,7 +432,10 @@ fn undo_after_the_clearing_finished_brings_nothing_back() {
         .unwrap()
         .unwrap();
     h.history.finish_clearing(batch.batch).unwrap();
-    assert_eq!(h.history.undo_clearing(batch.batch).unwrap(), Vec::<i64>::new());
+    assert_eq!(
+        h.history.undo_clearing(batch.batch).unwrap(),
+        Vec::<i64>::new()
+    );
     assert!(h.ids().is_empty());
 }
 
@@ -444,10 +450,7 @@ fn only_the_recordings_go_and_the_texts_stay() {
         recordings_only: true,
         counted_up_to: None,
     };
-    assert_eq!(
-        counts(h.history.count_to_clear(&only).unwrap()),
-        (2, 1)
-    );
+    assert_eq!(counts(h.history.count_to_clear(&only).unwrap()), (2, 1));
     let batch = h.history.hide_for_clearing(&only).unwrap().unwrap();
     assert_eq!(batch.count, 1);
     h.history.finish_clearing(batch.batch).unwrap();
@@ -457,7 +460,11 @@ fn only_the_recordings_go_and_the_texts_stay() {
     assert!(a_entry.recording_removed);
     assert_eq!(a_entry.spoken_instruction_file, None);
     assert_eq!(a_entry.transcription_text, "first");
-    assert!(!HistoryManager::entry_with_conn(&conn, b).unwrap().recording_removed);
+    assert!(
+        !HistoryManager::entry_with_conn(&conn, b)
+            .unwrap()
+            .recording_removed
+    );
     // b's recording and instruction stay.
     assert_eq!(h.recordings().len(), 2);
 }
@@ -508,7 +515,9 @@ fn a_file_that_can_t_be_deleted_keeps_its_entry_hidden_until_the_next_start_fini
     let id = h.entry(10, &secret(3), false);
     let file = {
         let conn = h.history.get_connection().unwrap();
-        HistoryManager::entry_with_conn(&conn, id).unwrap().file_name
+        HistoryManager::entry_with_conn(&conn, id)
+            .unwrap()
+            .file_name
     };
     // A file the system won't delete now (on Windows a file another program
     // holds open): here a folder in its place.
@@ -522,7 +531,13 @@ fn a_file_that_can_t_be_deleted_keeps_its_entry_hidden_until_the_next_start_fini
         .unwrap()
         .unwrap();
     let finished = h.history.finish_clearing(batch.batch).unwrap();
-    assert_eq!(finished, Finished { deleted: 0, left: 1 });
+    assert_eq!(
+        finished,
+        Finished {
+            deleted: 0,
+            left: 1
+        }
+    );
     assert!(h.ids().is_empty(), "it stays hidden");
     assert_eq!(h.history.clearings_waiting().unwrap(), vec![batch.batch]);
     // The next start, once the file lets go.
@@ -531,7 +546,13 @@ fn a_file_that_can_t_be_deleted_keeps_its_entry_hidden_until_the_next_start_fini
     drop(h.history);
     let h = open_in(dir);
     let finished = h.history.finish_every_clearing().unwrap();
-    assert_eq!(finished, Finished { deleted: 1, left: 0 });
+    assert_eq!(
+        finished,
+        Finished {
+            deleted: 1,
+            left: 0
+        }
+    );
     assert!(h.ids().is_empty());
     assert_eq!(h.files_holding(&secret(3)), Vec::<PathBuf>::new());
 }
@@ -545,7 +566,9 @@ fn a_database_another_program_reads_leaves_nothing_half_deleted() {
     let files = h.recordings();
     // Another process holds a read lock: nothing can be written.
     let reader = Connection::open(h.dir.path().join("history.db")).unwrap();
-    reader.execute_batch("BEGIN; SELECT COUNT(*) FROM transcription_history;").unwrap();
+    reader
+        .execute_batch("BEGIN; SELECT COUNT(*) FROM transcription_history;")
+        .unwrap();
     let hidden = h.history.hide_for_clearing(&request(ClearScope::All));
     assert!(hidden.is_err());
     reader.execute_batch("COMMIT").unwrap();
@@ -557,14 +580,22 @@ fn a_database_another_program_reads_leaves_nothing_half_deleted() {
         .hide_for_clearing(&request(ClearScope::All))
         .unwrap()
         .unwrap();
-    reader.execute_batch("BEGIN; SELECT COUNT(*) FROM history_clear_entries;").unwrap();
+    reader
+        .execute_batch("BEGIN; SELECT COUNT(*) FROM history_clear_entries;")
+        .unwrap();
     assert!(h.history.finish_clearing(batch.batch).is_err());
     reader.execute_batch("COMMIT").unwrap();
     drop(reader);
     assert!(h.ids().is_empty());
     // The next start finishes it.
     let finished = h.history.finish_every_clearing().unwrap();
-    assert_eq!(finished, Finished { deleted: 2, left: 0 });
+    assert_eq!(
+        finished,
+        Finished {
+            deleted: 2,
+            left: 0
+        }
+    );
     assert_eq!(h.files_holding(&secret(4)), Vec::<PathBuf>::new());
     assert_eq!(h.files_holding(&secret(5)), Vec::<PathBuf>::new());
     let _ = (a, b);
@@ -622,7 +653,11 @@ fn a_crash_in_the_ten_seconds_deletes_at_the_next_start() {
     h.history.finish_every_clearing().unwrap();
     h.history.give_space_back().unwrap();
     for n in 0..5 {
-        assert_eq!(h.files_holding(&secret(20 + n)), Vec::<PathBuf>::new(), "{n}");
+        assert_eq!(
+            h.files_holding(&secret(20 + n)),
+            Vec::<PathBuf>::new(),
+            "{n}"
+        );
     }
     assert!(h.history.clearings_waiting().unwrap().is_empty());
 }

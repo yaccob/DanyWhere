@@ -21,40 +21,36 @@ use danywhere_core::history_clear::{ClearBatch, ClearRequest, UNDO_SECONDS};
 const IDLE_WITHIN: Duration = Duration::from_secs(120);
 const LOOK_EVERY: Duration = Duration::from_millis(500);
 
+/// Whether no dictation runs now.
+pub type Idle = dyn Fn() -> bool + Send + Sync;
+/// Told the entries a clearing hid.
+pub type OnHidden = dyn Fn(&[i64]) + Send + Sync;
+
 /// The clearings of one run.
 pub struct Clearings {
     history: Arc<HistoryManager>,
     /// How long "Undo" can take a clearing back.
     undo_for: Duration,
     /// Whether no dictation runs now, so the database may be held.
-    idle: Arc<dyn Fn() -> bool + Send + Sync>,
+    idle: Arc<Idle>,
     /// Told the entries a clearing hid: the History jobs at work on one of
     /// them are cancelled, as when one entry is deleted.
-    on_hidden: Arc<dyn Fn(&[i64]) + Send + Sync>,
+    on_hidden: Arc<OnHidden>,
     /// The clearings "Undo" can still take back.
     waiting: Arc<Mutex<HashSet<i64>>>,
 }
 
 impl Clearings {
-    pub fn new(
-        history: Arc<HistoryManager>,
-        idle: Arc<dyn Fn() -> bool + Send + Sync>,
-        on_hidden: Arc<dyn Fn(&[i64]) + Send + Sync>,
-    ) -> Self {
-        Self::with_undo_for(
-            history,
-            Duration::from_secs(UNDO_SECONDS),
-            idle,
-            on_hidden,
-        )
+    pub fn new(history: Arc<HistoryManager>, idle: Arc<Idle>, on_hidden: Arc<OnHidden>) -> Self {
+        Self::with_undo_for(history, Duration::from_secs(UNDO_SECONDS), idle, on_hidden)
     }
 
     /// [`Self::new`] with another time for "Undo", for tests.
     pub fn with_undo_for(
         history: Arc<HistoryManager>,
         undo_for: Duration,
-        idle: Arc<dyn Fn() -> bool + Send + Sync>,
-        on_hidden: Arc<dyn Fn(&[i64]) + Send + Sync>,
+        idle: Arc<Idle>,
+        on_hidden: Arc<OnHidden>,
     ) -> Self {
         Self {
             history,
@@ -156,7 +152,7 @@ fn finish(history: &HistoryManager, batch: i64) {
 }
 
 /// `VACUUM` once no dictation runs, within [`IDLE_WITHIN`].
-fn give_space_back_when_idle(history: &HistoryManager, idle: &(dyn Fn() -> bool + Send + Sync)) {
+fn give_space_back_when_idle(history: &HistoryManager, idle: &Idle) {
     let started = std::time::Instant::now();
     while started.elapsed() < IDLE_WITHIN {
         if idle() {
@@ -203,7 +199,9 @@ mod tests {
         history
             .get_connection()
             .unwrap()
-            .query_row("SELECT COUNT(*) FROM transcription_history", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM transcription_history", [], |r| {
+                r.get(0)
+            })
             .unwrap()
     }
 
@@ -216,7 +214,10 @@ mod tests {
         }
     }
 
-    fn clearings(history: &Arc<HistoryManager>, undo_for: Duration) -> (Clearings, Arc<Mutex<Vec<i64>>>) {
+    fn clearings(
+        history: &Arc<HistoryManager>,
+        undo_for: Duration,
+    ) -> (Clearings, Arc<Mutex<Vec<i64>>>) {
         let told = Arc::new(Mutex::new(Vec::new()));
         let seen = told.clone();
         (
