@@ -212,6 +212,11 @@ impl SettingsFile for AppSettingsFile<'_> {
         if let Some(after) = self.0.try_state::<Arc<crate::tray::AfterChange>>() {
             after.poke();
         }
+        // "Forward typed keys": whether the start and hold shortcuts close
+        // the sluice in the tap, looked at on its own thread.
+        if let Some(keys) = crate::shortcut::typed_keys::of(self.0) {
+            keys.settings_changed();
+        }
     }
 }
 

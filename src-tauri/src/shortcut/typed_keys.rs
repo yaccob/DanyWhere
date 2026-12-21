@@ -74,6 +74,11 @@ pub struct AppTypedKeys {
     /// The sluice's gate, once the guard asked for it while holding: shut
     /// at once at a word that the focus moved.
     gate: Arc<Mutex<Option<Arc<::handy_keys::SluiceGate>>>>,
+    /// The start and hold shortcuts close the sluice in the tap, as last
+    /// told to handy-keys (`None`: not yet).
+    triggers: Mutex<Option<bool>>,
+    /// The settings changed: the clock looks again whether they close it.
+    triggers_due: std::sync::atomic::AtomicBool,
 }
 
 impl AppTypedKeys {
@@ -103,6 +108,8 @@ impl AppTypedKeys {
             field,
             guard: Mutex::new(guard),
             gate,
+            triggers: Mutex::new(None),
+            triggers_due: std::sync::atomic::AtomicBool::new(true),
         });
         if keys.field.is_some() {
             let watching = Arc::downgrade(&keys);
@@ -125,6 +132,7 @@ impl AppTypedKeys {
                 warn!("Forward typed keys: its looks at the focused field didn't start ({e}); nothing is held");
             }
         }
+        keys.settle_triggers();
         let ticking = Arc::downgrade(&keys);
         let started = std::thread::Builder::new()
             .name("typed-keys".into())
@@ -151,6 +159,72 @@ impl AppTypedKeys {
         self.act(|forwarding| {
             forwarding.on_phase(phase, session, || applies, Instant::now(), &surface)
         });
+    }
+
+    /// A start or hold key's press closed the sluice in handy-keys' tap
+    /// (`typed_keys::Keeper::on_trigger_closed`); told on the manager's
+    /// thread before the press goes to the coordinator.
+    pub fn on_trigger_closed(&self) {
+        self.act(|forwarding| forwarding.on_trigger_closed(Instant::now()));
+        // The clock looks sooner while the press is unsettled.
+        let _ = self
+            .wake
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .send(());
+    }
+
+    /// The coordinator handled a key's edge received at `received_at`
+    /// (`EffectRunner::key_edge_settled`).
+    pub fn on_key_settled(&self, received_at: Instant, recording: bool) {
+        let surface = AppSide::of(&self.app);
+        self.act(|forwarding| forwarding.on_key_settled(received_at, recording, &surface));
+    }
+
+    /// The settings changed: whether the start and hold shortcuts close the
+    /// sluice in the tap is looked at again on the clock's thread.
+    pub fn settings_changed(&self) {
+        self.triggers_due
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = self
+            .wake
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .send(());
+    }
+
+    /// Tells handy-keys whether the start and hold shortcuts close the
+    /// sluice in the tap: where "Forward typed keys" holds here and this
+    /// system closes there (`typed_keys::closes_in_tap`), and only on a
+    /// change.
+    fn settle_triggers(&self) {
+        if !self
+            .triggers_due
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            return;
+        }
+        let platform = KeyPlatform::current();
+        let on = typed_keys::closes_in_tap(platform) && {
+            let settings = crate::settings_store::get_settings(&self.app);
+            typed_keys::applies(&settings, platform)
+        };
+        let mut told = self.triggers.lock().unwrap_or_else(PoisonError::into_inner);
+        if *told == Some(on) {
+            return;
+        }
+        if handy_keys::sluice(
+            &self.app,
+            SluiceOp::Triggers {
+                on,
+                switch_keys: typed_keys::switch_keys(platform)
+                    .iter()
+                    .map(|key| key.to_string())
+                    .collect(),
+            },
+        ) {
+            *told = Some(on);
+        }
     }
 
     /// The coordinator's phase changed (a flow step too): a sign that the
@@ -355,6 +429,7 @@ impl AppTypedKeys {
             let Some(keys) = keys.upgrade() else {
                 break;
             };
+            keys.settle_triggers();
             let surface = AppSide::of(&keys.app);
             let action = Forwarding::poll(&keys.forwarding, &*keys, &surface, Instant::now());
             keys.run(action);

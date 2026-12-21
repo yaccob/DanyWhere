@@ -1488,6 +1488,9 @@ pub trait EffectRunner: Send + 'static {
     /// the hold time and a release's grace, or locked): what it holds back
     /// may go to a server, from the press on.
     fn server_audio_may_go(&mut self) {}
+    /// DanyWhere: a key's edge was handled; whether a recording starts or
+    /// runs now ([`step_end::tell_settled`]).
+    fn key_edge_settled(&mut self, _received_at: Instant, _recording: bool) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
     /// DanyWhere: the recording of `binding_id` came to count as tapped by
@@ -1662,6 +1665,7 @@ fn handle_step(
     let was_locked = state.is_recording_locked();
     let instruction_key_held = state.instruction_key_holding().is_some();
     let mut tapped = false;
+    let key_edge = step_end::key_edge_of(&cmd);
     match cmd {
         Command::Input(mut input) => {
             // Hold durations are measured edge-to-edge via the
@@ -1751,26 +1755,9 @@ fn handle_step(
     let_held_back_go(runner, state);
     state.settle_follow();
     publish_phase(runner, state, reported);
+    step_end::tell_settled(runner, state, key_edge);
     if tapped {
         crate::tapped_key_log::forget();
-    }
-}
-
-/// DanyWhere: a recording that held back its audio and is a dictation now
-/// (its hold time and a release's grace passed with the key down, or it
-/// locked) lets it go.
-fn let_held_back_go(runner: &mut impl EffectRunner, state: &mut CoordinatorState) {
-    if state.lets_go(Instant::now()) {
-        debug!("The press is a dictation: its audio may go to a server");
-        runner.server_audio_may_go();
-    }
-}
-
-/// DanyWhere: a recording that just locked and counts as tapped by a key
-/// is told as such ([`EffectRunner::tapped`]).
-fn tell_tapped(runner: &mut impl EffectRunner, state: &CoordinatorState) {
-    if let Some(binding_id) = state.tapped_binding() {
-        runner.tapped(binding_id);
     }
 }
 
@@ -1990,7 +1977,9 @@ use instruction::InstructionPress;
 mod phase;
 pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder, StartsHolders};
 
+mod step_end;
 mod tap_through;
+use step_end::{let_held_back_go, tell_tapped};
 pub use tap_through::TapThroughPhase;
 
 #[cfg(test)]

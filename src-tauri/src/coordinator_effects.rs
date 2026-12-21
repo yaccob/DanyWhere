@@ -149,6 +149,14 @@ impl EffectRunner for AppEffects {
         }
     }
 
+    /// DanyWhere: "Forward typed keys" lets out what a press closed in the
+    /// tap held where the press began nothing.
+    fn key_edge_settled(&mut self, received_at: std::time::Instant, recording: bool) {
+        if let Some(keys) = crate::shortcut::typed_keys::of(&self.app) {
+            keys.on_key_settled(received_at, recording);
+        }
+    }
+
     /// DanyWhere: whether the overlay shows by the look of the recording
     /// that runs; asked before its discard lets that look go.
     fn overlay_shows(&mut self) -> bool {

@@ -95,6 +95,10 @@ pub(crate) enum SluiceOp {
     Refresh,
     /// Let everything out.
     OpenAll,
+    /// The start and hold shortcuts close it in the tap at their press (a
+    /// tap-through one at its hold), or no longer do; set with the rule of
+    /// `Close`, so a press finds it set up (`typed_keys::closes_in_tap`).
+    Triggers { on: bool, switch_keys: Vec<String> },
     /// How many events it holds now; `None` where it can't say.
     Held(Sender<Option<usize>>),
     /// Whether it is open, everything it held sent on (`false` while it
@@ -175,6 +179,9 @@ impl HandyKeysState {
         // Maps binding IDs to HotkeyIds and hotkey strings
         let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
         let mut hotkey_to_binding: HashMap<HotkeyId, Registered> = HashMap::new();
+        // DanyWhere: whether the start and hold shortcuts close the sluice
+        // in the tap ("Forward typed keys", `SluiceOp::Triggers`).
+        let mut triggers_on = false;
 
         loop {
             // Check for hotkey events (non-blocking)
@@ -192,6 +199,18 @@ impl HandyKeysState {
                             "handy-keys event: binding={}, hotkey={}, state={:?}",
                             registered.binding_id, registered.hotkey_string, event.state
                         );
+                    }
+                    // DanyWhere: the sluice closed in the tap: "Forward
+                    // typed keys" hears it before the coordinator does.
+                    if closed_in_tap(
+                        triggers_on,
+                        &registered.binding_id,
+                        registered.tap_through,
+                        event.state,
+                    ) {
+                        if let Some(keys) = super::typed_keys::of(&app) {
+                            keys.on_trigger_closed();
+                        }
                     }
                     if registered.tap_through {
                         handle_tap_through_event(
@@ -233,6 +252,7 @@ impl HandyKeysState {
                             &hotkey_string,
                             tap_through,
                         );
+                        Self::set_triggers(&manager, &binding_to_hotkey, triggers_on);
                         let _ = response.send(result);
                     }
                     ManagerCommand::SetHoldTime(hold_time) => {
@@ -242,16 +262,35 @@ impl HandyKeysState {
                             &mut hotkey_to_binding,
                             hold_time,
                         );
+                        Self::set_triggers(&manager, &binding_to_hotkey, triggers_on);
                     }
                     ManagerCommand::SetTapThroughPaused(paused) => {
                         debug!("handy-keys tap-through paused: {paused}");
                         manager.set_tap_through_paused(paused);
+                    }
+                    ManagerCommand::Sluice(SluiceOp::Triggers { on, switch_keys }) => {
+                        // Set up as for a close first: a press closes it
+                        // before DanyWhere could.
+                        if on {
+                            if let Err(e) = Self::configure_sluice(&manager, &switch_keys) {
+                                debug!("handy-keys sluice: {e}");
+                            }
+                        }
+                        triggers_on = on;
+                        Self::set_triggers(&manager, &binding_to_hotkey, on);
                     }
                     ManagerCommand::Sluice(op) => Self::sluice_op(&manager, op),
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
                     } => {
+                        // DanyWhere: a key no longer registered closes
+                        // nothing.
+                        if let Some(&id) = binding_to_hotkey.get(&binding_id) {
+                            if is_trigger_binding(&binding_id) {
+                                let _ = manager.set_sluice_trigger(id, false);
+                            }
+                        }
                         let result = Self::do_unregister(
                             &manager,
                             &mut binding_to_hotkey,
@@ -278,36 +317,60 @@ impl HandyKeysState {
         info!("handy-keys manager thread stopped");
     }
 
+    /// DanyWhere: the start and hold shortcuts registered close the sluice
+    /// in the tap (`on`), or no longer do.
+    fn set_triggers(
+        manager: &HotkeyManager,
+        binding_to_hotkey: &HashMap<String, HotkeyId>,
+        on: bool,
+    ) {
+        for (binding_id, &id) in binding_to_hotkey {
+            if is_trigger_binding(binding_id) {
+                if let Err(e) = manager.set_sluice_trigger(id, on) {
+                    debug!("handy-keys sluice trigger: {e}");
+                }
+            }
+        }
+    }
+
+    /// DanyWhere: the rule of rule 280 the sluice holds by: commands wait in
+    /// order, a click and `switch_keys` send what is held first.
+    fn configure_sluice(manager: &HotkeyManager, switch_keys: &[String]) -> handy_keys::Result<()> {
+        use handy_keys::{Interrupt, SluiceConfig};
+        let switches: Vec<Hotkey> = switch_keys
+            .iter()
+            .filter_map(|key| key.parse().ok())
+            .collect();
+        manager
+            .set_sluice_switch_keys(&switches)
+            .and_then(|()| {
+                manager.set_sluice_config(SluiceConfig {
+                    max_hold: danywhere_core::typed_keys::HOLD_WITHOUT_WORD,
+                    commands: Interrupt::Hold,
+                    clicks: Interrupt::FlushFirst,
+                    ..SluiceConfig::default()
+                })
+            })
+            .and_then(|()| {
+                // Linux: the typing tools' own keyboards pass, by the
+                // names DanyWhere knows them by (elsewhere ignored).
+                let own: Vec<String> = danywhere_platform::keyboards::OWN_KEYBOARDS
+                    .iter()
+                    .map(|name| name.to_string())
+                    .collect();
+                manager.set_sluice_own_sources(&own)
+            })
+    }
+
     /// DanyWhere: runs one of "Forward typed keys"' requests on the sluice.
     fn sluice_op(manager: &HotkeyManager, op: SluiceOp) {
-        use handy_keys::{Interrupt, Release, SluiceConfig, SluiceState};
+        use handy_keys::{Release, SluiceState};
         let result = match op {
             SluiceOp::Close { switch_keys } => {
-                let switches: Vec<Hotkey> = switch_keys
-                    .iter()
-                    .filter_map(|key| key.parse().ok())
-                    .collect();
-                manager
-                    .set_sluice_switch_keys(&switches)
-                    .and_then(|()| {
-                        manager.set_sluice_config(SluiceConfig {
-                            max_hold: danywhere_core::typed_keys::HOLD_WITHOUT_WORD,
-                            commands: Interrupt::Hold,
-                            clicks: Interrupt::FlushFirst,
-                            ..SluiceConfig::default()
-                        })
-                    })
-                    .and_then(|()| {
-                        // Linux: the typing tools' own keyboards pass, by the
-                        // names DanyWhere knows them by (elsewhere ignored).
-                        let own: Vec<String> = danywhere_platform::keyboards::OWN_KEYBOARDS
-                            .iter()
-                            .map(|name| name.to_string())
-                            .collect();
-                        manager.set_sluice_own_sources(&own)
-                    })
-                    .and_then(|()| manager.close_sluice())
+                Self::configure_sluice(manager, &switch_keys).and_then(|()| manager.close_sluice())
             }
+            // Taken by the manager thread itself.
+            SluiceOp::Triggers { .. } => Ok(()),
             SluiceOp::Refresh => manager.refresh_sluice(),
             SluiceOp::OpenAll => manager.open_sluice(Release::Replay),
             SluiceOp::Held(reply) => {
@@ -784,6 +847,34 @@ fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
 
 /// DanyWhere: what handy-keys reported for a tap-through hotkey
 /// (`HotkeyManager::register_tap_through`), as the coordinator takes it.
+/// DanyWhere: whether `binding_id` is a key that may begin a dictation, a
+/// start or hold shortcut, whose press closes handy-keys' sluice in the tap
+/// while "Forward typed keys" holds there (`typed_keys::closes_in_tap`).
+fn is_trigger_binding(binding_id: &str) -> bool {
+    use danywhere_core::start_keys::{HOLD_BINDING_PREFIX, START_BINDING_PREFIX};
+    binding_id.starts_with(START_BINDING_PREFIX) || binding_id.starts_with(HOLD_BINDING_PREFIX)
+}
+
+/// DanyWhere: whether handy-keys' report `state` of `binding_id` is the
+/// moment its sluice closed in the tap, with triggers set (`triggers_on`):
+/// a blocking hotkey's press, a tap-through hotkey's hold (its press is most
+/// often a typed key, which closes nothing).
+fn closed_in_tap(
+    triggers_on: bool,
+    binding_id: &str,
+    tap_through: bool,
+    state: HotkeyState,
+) -> bool {
+    triggers_on
+        && is_trigger_binding(binding_id)
+        && state
+            == if tap_through {
+                HotkeyState::Held
+            } else {
+                HotkeyState::Pressed
+            }
+}
+
 fn tap_through_phase(state: HotkeyState) -> TapThroughPhase {
     match state {
         HotkeyState::Pressed => TapThroughPhase::Pressed,
@@ -992,6 +1083,38 @@ pub(crate) fn failure_kind(error: &handy_keys::Error) -> ShortcutsFailureKind {
 
 #[cfg(test)]
 mod tests {
+    // --- "Forward typed keys": the press that closes the sluice in the tap ---
+
+    #[test]
+    fn start_and_hold_shortcuts_are_triggers_and_nothing_else_is() {
+        assert!(super::is_trigger_binding("start_key:start_1795300000001"));
+        assert!(super::is_trigger_binding("hold_key:hold_1795300000002"));
+        for other in [
+            "end_key:end_1795307930035",
+            "instruction_key:instr_1795300000003",
+            "cancel",
+            "add_to_context",
+            "transcribe",
+        ] {
+            assert!(!super::is_trigger_binding(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_blocking_press_and_a_tap_through_hold_closed_in_the_tap() {
+        use handy_keys::HotkeyState::{Held, Pressed, Released, Tapped};
+        let start = "start_key:start_1795300000001";
+        let hold = "hold_key:hold_1795300000002";
+        assert!(super::closed_in_tap(true, start, false, Pressed));
+        assert!(!super::closed_in_tap(true, start, false, Released));
+        assert!(super::closed_in_tap(true, hold, true, Held));
+        for state in [Pressed, Released, Tapped] {
+            assert!(!super::closed_in_tap(true, hold, true, state), "{state:?}");
+        }
+        assert!(!super::closed_in_tap(false, start, false, Pressed), "off");
+        assert!(!super::closed_in_tap(true, "end_key:end_1", false, Pressed));
+    }
+
     use super::*;
     use std::str::FromStr;
 
