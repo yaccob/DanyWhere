@@ -3,7 +3,7 @@
 //! against a local server. Moved here from `dictation_flow`'s tests in step
 //! 1g of the backend rework, unchanged but for their paths.
 
-use super::fakes::{CancelAt, Event, FakePorts, Script, MODEL, SAMPLES};
+use super::fakes::{CancelAt, Event, FakePorts, Gate, Script, MODEL, SAMPLES};
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::delivery::{DictationEnd, DictationNotice};
 use danywhere_core::dictation_context::{
@@ -2470,25 +2470,57 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
 
 #[test]
 fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came() {
-    // A test that waits in vain names what happened by then and what the
-    // provider's servers saw, so a failure on a busy machine says where
-    // the time went. Here the provider takes the request and never
-    // answers, so the dictation waits for its time limit.
+    says_how_far_it_came(Script::default());
+}
+
+#[test]
+fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came_on_a_slow_machine() {
+    // As on a busy Windows runner: the way from the recording's end to the
+    // provider takes longer than the test once waited for (500 ms), here
+    // because the transcription is held back for 600 ms. The message must
+    // still name the post-processing the dictation waits in.
+    let gate = Gate::default();
+    let opener = {
+        let gate = gate.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(600));
+            gate.open();
+        })
+    };
+    says_how_far_it_came(Script {
+        hold_transcription: Some(gate),
+        ..Script::default()
+    });
+    opener.join().expect("the gate's opener");
+}
+
+/// A test that waits in vain names what happened by then and what the
+/// provider's servers saw, so a failure on a busy machine says where the
+/// time went. Here the provider takes the request and never answers, so
+/// the dictation waits for it.
+///
+/// The message is asked for only once the request reached the provider,
+/// however long the way there took: a wait of a fixed time found the
+/// dictation still transcribing on a busy machine. The provider's time
+/// limit is a minute, so the dictation doesn't end by itself while the
+/// test looks; it ends once the provider goes.
+fn says_how_far_it_came(script: Script) {
     let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let mut settings = post_process_settings(&format!("http://{}", silent.local_addr().unwrap()));
-    settings.post_process_timeout_secs = danywhere_core::llm_timeouts::MIN_SECS;
+    settings.post_process_timeout_secs = 60;
     settings
         .end_keys
         .iter_mut()
         .find(|end| end.id == POST_PROCESS_ID)
         .expect("a default end shortcut")
         .post_processes = true;
-    let ports = FakePorts::new(Script::default());
+    let ports = FakePorts::new(script);
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
     coordinator.finish_with_end_key(POST_PROCESS_ID);
+    let request = accept_within(&silent, Duration::from_secs(60), &ports);
     let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        ports.expect_finished(Duration::from_millis(500), "the test's own words");
+        ports.expect_finished(Duration::from_millis(100), "the test's own words");
     }))
     .expect_err("no dictation finished");
     let message = failure
@@ -2513,8 +2545,36 @@ fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came() {
         "{message}"
     );
     // Let go of the dictation.
+    drop(request);
     drop(silent);
     ports.expect_finished(Duration::from_secs(10), "after the provider went");
+}
+
+/// The connection the dictation's request opened at `provider`, kept open
+/// and never answered. Fails the test where none came within `limit`,
+/// with what the dictation did by then.
+fn accept_within(
+    provider: &std::net::TcpListener,
+    limit: Duration,
+    ports: &FakePorts,
+) -> std::net::TcpStream {
+    provider
+        .set_nonblocking(true)
+        .expect("a provider that doesn't block");
+    let waited = Instant::now();
+    loop {
+        match provider.accept() {
+            Ok((connection, _)) => return connection,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                if waited.elapsed() > limit {
+                    ports.expect_finished(Duration::ZERO, "no request reached the provider");
+                    panic!("no request reached the provider within {limit:?}");
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(error) => panic!("the provider's accept failed: {error}"),
+        }
+    }
 }
 
 #[test]
