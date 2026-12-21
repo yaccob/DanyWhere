@@ -127,6 +127,7 @@ pub struct DictationState {
     notice_return: NoticeReturn,
     server_sign: SignTold,
     delivery_turn: crate::end_run::DeliveryTurn,
+    name_check_told: crate::word_check_failure::Told,
 }
 
 impl DictationState {
@@ -168,6 +169,12 @@ impl DictationState {
     /// (`end_run::DeliveryTurn`).
     pub fn delivery_turn(&self) -> &crate::end_run::DeliveryTurn {
         &self.delivery_turn
+    }
+
+    /// When each failure of the word lists' check was last told
+    /// (`word_check_failure`).
+    pub fn name_check_told(&self) -> &crate::word_check_failure::Told {
+        &self.name_check_told
     }
 
     /// The hold the running recording took on the input source.

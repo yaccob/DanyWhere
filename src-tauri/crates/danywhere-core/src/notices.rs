@@ -217,6 +217,11 @@ pub enum NoticeCode {
     /// (`post_process_place`): the text came, but the dictation went to
     /// another provider than the one the user set up.
     ServerDidNotPostProcess,
+    /// DanyWhere: the word lists' name check was asked and failed
+    /// (`word_check_failure`), so the text went in as heard. Detail: the
+    /// kind of failure as an id (`FailureKind::id`), never a word of the
+    /// provider's or of the text.
+    WordListCheckFailed,
     /// DanyWhere: the dictation's speech model has no files on this
     /// computer, and the server in use can't take it, or didn't transcribe
     /// it (`server_dictation`). Raised at the start, while the recording
@@ -330,6 +335,15 @@ impl NoticeCode {
                 )
                 | None => App,
             },
+            // The provider, its key, the time limit or the server are the
+            // person's to look at; an answer DanyWhere can't read is ours.
+            Self::WordListCheckFailed => {
+                if detail == Some(crate::word_check_failure::FailureKind::Unreadable.id()) {
+                    App
+                } else {
+                    Person
+                }
+            }
             // A window run as administrator.
             Self::PasteBlockedElevated
             // The microphone: none, silent, not allowed, or one that failed
@@ -406,6 +420,7 @@ impl NoticeCode {
             | Self::ServerNeededForDictation => NoticeLevel::Error,
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
+            | Self::WordListCheckFailed
             | Self::AppMissedShortcut
             | Self::OutdatedPrompts
             | Self::PostProcessEffortRefused
@@ -473,6 +488,7 @@ impl NoticeCode {
             Self::RecordingNotSaved => &strings.recording_not_saved_title,
             Self::ServerDidNotTranscribe => &strings.server_did_not_transcribe_title,
             Self::ServerDidNotPostProcess => &strings.server_did_not_post_process_title,
+            Self::WordListCheckFailed => &strings.word_list_check_failed_title,
             Self::ServerNeededForDictation => &strings.server_needed_for_dictation_title,
             Self::ModelNoLongerSupported => &strings.model_no_longer_supported_title,
             Self::WrongPackage => &strings.wrong_package_title,
@@ -1173,6 +1189,10 @@ mod tests {
             _ => App,
         };
         match code {
+            NoticeCode::WordListCheckFailed => match detail {
+                Some("unreadable") => App,
+                _ => Person,
+            },
             NoticeCode::TranscriptionFailed
             | NoticeCode::ModelLoadFailed
             | NoticeCode::FileTranscriptionFailed

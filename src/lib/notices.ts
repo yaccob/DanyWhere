@@ -208,6 +208,25 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.serverDidNotPostProcessTitle",
     explanation: (t) => t("errors.serverDidNotPostProcess"),
   },
+  // DanyWhere: the word lists' name check was asked and failed; the text went
+  // in as heard. The detail is the kind of failure: provider, timeout,
+  // unreadable or server (src-tauri/crates/danywhere-core/src/word_check_failure.rs).
+  WordListCheckFailed: {
+    title: "errors.wordListCheckFailedTitle",
+    explanation: (t, detail) => {
+      switch (detail) {
+        case "timeout":
+          return t("errors.wordListCheckFailed.timeout");
+        case "unreadable":
+          return t("errors.wordListCheckFailed.unreadable");
+        case "server":
+          return t("errors.wordListCheckFailed.server");
+        default:
+          return t("errors.wordListCheckFailed.provider");
+      }
+    },
+    detailInExplanation: true,
+  },
   // DanyWhere: the detail is the app that missed the dictation shortcut.
   AppMissedShortcut: {
     title: "errors.appMissedShortcutTitle",

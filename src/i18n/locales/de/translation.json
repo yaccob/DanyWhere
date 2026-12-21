@@ -3168,6 +3168,13 @@
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
     "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+    "wordListCheckFailedTitle": "Namensprüfung fehlgeschlagen",
+    "wordListCheckFailed": {
+      "provider": "Die Namensprüfung der Wortliste lief nicht: Der Anbieter hat sie abgelehnt oder war nicht erreichbar. Dein Text wurde ohne Prüfung eingefügt. Prüfe Anbieter und Schlüssel unter Nachbearbeitung.",
+      "timeout": "Die Namensprüfung der Wortliste dauerte zu lange. Dein Text wurde ohne Prüfung eingefügt. Ein schnelleres Modell oder ein längeres Zeitlimit hilft.",
+      "unreadable": "Die Namensprüfung der Wortliste bekam eine Antwort, die DanyWhere nicht lesen konnte. Dein Text wurde ohne Prüfung eingefügt.",
+      "server": "Die Namensprüfung der Wortliste lief nicht: Der Server hat sie abgelehnt oder nicht beantwortet. Dein Text wurde ohne Prüfung eingefügt."
+    },
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
     "speechFailure": {
