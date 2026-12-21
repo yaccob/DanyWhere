@@ -403,7 +403,6 @@ fn frozen_v0_9_store_parses_strictly_then_migrates_device_index() {
             "mute_while_recording": false,
             "append_trailing_space": false,
             "app_language": "en",
-            "experimental_enabled": false,
             "lazy_stream_close": false,
             "keyboard_implementation": "handy_keys",
             "show_tray_icon": true,
@@ -1993,4 +1992,5 @@ fn the_live_preview_beside_the_model_is_on_from_the_factory() {
 
 mod changed;
 mod forward_typed_keys;
+mod retired_fields;
 mod updates;

@@ -162,6 +162,7 @@
     ]
   },
   "gone": {
+    "/experimental_enabled": "the switch \"Experimental Features\" went in 0.2.0 and its settings have been on the page Debug since; the value had no effect left and was removed",
     "/server_post_processing_choices/1/address": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
     "/server_post_processing_choices/1/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
     "/server_post_processing_choices/1/value/id": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
