@@ -833,6 +833,48 @@ fn an_answer_without_the_list_is_asked_for_again_as_one_message() {
     assert_eq!(model.asked().len(), 1);
 }
 
+/// Only a schema that can't say how many entries the list has
+/// (`llm_request::Counts::LeftOut`) lets one part come back in several
+/// entries; where the schema said one at most (`maxItems`), a list of two
+/// doesn't fit the request, fails the post-processing and is kept for
+/// History, whatever the model.
+#[test]
+fn one_part_in_several_entries_fits_only_a_schema_that_left_the_count_out() {
+    for provider in ["openai", "sharplight", "gemini", LOCAL_MODEL_PROVIDER_ID] {
+        assert_eq!(
+            llm_request::counts_at(provider),
+            llm_request::Counts::InSchema,
+            "{provider}"
+        );
+        let model = Scripted::new(provider, true, vec![entries(&["Heute ist", "ein Tag."])]);
+        assert_eq!(
+            block_on(run(&dictation(SPOKEN), &model)),
+            Outcome::Failed(FailureReason::ImplausibleReply),
+            "{provider}"
+        );
+        assert_eq!(model.asked().len(), 1, "{provider}");
+        assert_eq!(
+            model.unusable(),
+            vec![r#"{"parts":["Heute ist","ein Tag."]}"#.to_string()],
+            "{provider}"
+        );
+    }
+    for provider in ["openrouter", "cerebras", "bedrock_mantle"] {
+        assert_eq!(
+            llm_request::counts_at(provider),
+            llm_request::Counts::LeftOut,
+            "{provider}"
+        );
+        let model = Scripted::new(provider, true, vec![entries(&["Heute ist", "ein Tag."])]);
+        assert_eq!(
+            done_text(block_on(run(&dictation(SPOKEN), &model))),
+            "Heute ist\n\nein Tag.",
+            "{provider}"
+        );
+        assert!(model.unusable().is_empty(), "{provider}");
+    }
+}
+
 #[test]
 fn a_provider_without_answer_schemas_gets_one_message_from_the_start() {
     // Its stored settings say that it takes a structured request.

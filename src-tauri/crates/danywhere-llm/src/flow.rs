@@ -751,8 +751,12 @@ async fn asked_in_the_form<M: Model>(
                     // doesn't fit the request fails the post-processing,
                     // and the text goes in as it was (`llm_request`).
                     AnswerForm::Json => {
-                        let read =
-                            llm_request::read_answer_beside(&content, &parts, spoken_instruction);
+                        let read = llm_request::read_answer_beside(
+                            &content,
+                            &parts,
+                            spoken_instruction,
+                            llm_request::counts_at(provider_id),
+                        );
                         // No list at all: whoever answered passed over the
                         // schema, as some models behind OpenRouter do, and
                         // is asked for the text itself. DanyWhere's own
