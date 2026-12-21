@@ -1760,3 +1760,14 @@ fn deleting_an_entry_takes_the_servers_that_got_its_recording_with_it() {
         .expect("count");
     assert_eq!(rows, 0);
 }
+
+/// The app's History keeps each commit on the disk before it goes on: it
+/// flushes (`synchronous` FULL) and keeps its journal in a file.
+#[test]
+fn the_apps_history_waits_for_the_disk_at_every_commit() {
+    let opened = open_history(RecordingStorageLimit::Unlimited);
+    assert_eq!(
+        opened.history.commit_mode().expect("commit mode"),
+        (2, "delete".to_string())
+    );
+}

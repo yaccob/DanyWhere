@@ -7,6 +7,7 @@ impl History for FakePorts {
     /// Saves as the app does, and counts the save until it ends, so a test
     /// sees the folder as it stays ([`FakePorts::recordings`]).
     fn save_recording(&self, samples: Vec<f32>, note: DictationNote) -> (String, RecordingSave) {
+        let _visit = self.0.whereabouts.enter("save_recording");
         let (file_name, saving) =
             save_recording_with_note(self.0.history.recordings_dir(), samples, note);
         self.0.saves_started.fetch_add(1, Ordering::SeqCst);
@@ -60,10 +61,12 @@ impl History for FakePorts {
     }
 
     fn discard_recording(&self, file_name: &str) {
+        let _visit = self.0.whereabouts.enter("discard_recording");
         self.0.history.discard_recording(file_name);
     }
 
     fn keep_note(&self, file_name: &str, note: &DictationNote) {
+        let _visit = self.0.whereabouts.enter("keep_note");
         let before = self.0.events.lock().unwrap().len();
         self.0
             .notes_kept
@@ -86,6 +89,7 @@ impl History for FakePorts {
         instruction: Option<SpokenInstruction>,
         record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> anyhow::Result<HistoryEntry> {
+        let _visit = self.0.whereabouts.enter("save_entry");
         self.checkpoint("saving");
         let fails = self.script().entry_save_fails;
         if let Some(error) = fails {
@@ -110,6 +114,7 @@ impl History for FakePorts {
         entry_id: i64,
         delivered: &danywhere_core::dictation_record::RecordedDelivery,
     ) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("record_entry_delivered");
         self.0
             .history
             .record_entry_delivered_quietly(entry_id, delivered)
@@ -122,6 +127,7 @@ impl History for FakePorts {
         word_replacements: &[WordReplacement],
         context_entry_ids: Option<&[i64]>,
     ) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("record_entry_context");
         self.0
             .history
             .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
@@ -135,6 +141,7 @@ impl History for FakePorts {
         entry_id: i64,
         outcome: Option<&EntryContextOutcome>,
     ) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("record_context_outcome");
         self.0
             .context_outcomes
             .lock()
@@ -150,6 +157,7 @@ impl History for FakePorts {
         entry_id: i64,
         pieces: &[danywhere_core::collected_context::ContextPiece],
     ) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("record_entry_pieces");
         self.0.history.record_entry_pieces(entry_id, pieces)
     }
 
@@ -158,14 +166,17 @@ impl History for FakePorts {
         entry_id: i64,
         pieces: &danywhere_core::history_entry::EntryTextPieces,
     ) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("record_entry_text_pieces");
         self.0.history.record_entry_text_pieces(entry_id, pieces)
     }
 
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
+        let _visit = self.0.whereabouts.enter("entry");
         entry_in(&self.0.history, entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
+        let _visit = self.0.whereabouts.enter("remember");
         self.record(Event::Remember {
             entry_id: made.entry_id,
             profile_id: made.profile_id,
@@ -174,6 +185,25 @@ impl History for FakePorts {
     }
 
     fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
+        let _visit = self.0.whereabouts.enter("recording_not_saved");
         self.0.history.recording_not_saved(entry_id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The dictation tests' History never waits for the disk: a commit
+    /// that waits for a flush takes as long as the machine's disk does,
+    /// which on a busy CI machine is seconds, longer than a dictation may
+    /// take ([`FakePorts::expect_finished`]).
+    #[test]
+    fn the_history_of_the_fakes_never_waits_for_the_disk() {
+        let ports = FakePorts::new(Script::default());
+        assert_eq!(
+            ports.history().commit_mode().expect("commit mode"),
+            (0, "memory".to_string())
+        );
     }
 }

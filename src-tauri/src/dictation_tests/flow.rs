@@ -2493,6 +2493,13 @@ fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came() {
     );
     assert!(message.contains("StopRecording"), "{message}");
     assert!(message.contains("told the coordinator:"), "{message}");
+    // Each thread of the dictation, with the port call it waits in: here
+    // the flow's, in the post-processing that waits for the provider.
+    assert!(message.contains("threads:\n"), "{message}");
+    assert!(
+        message.contains("in post_process's future (since "),
+        "{message}"
+    );
     assert!(
         message.contains("provider's servers:\nno provider's server started on this thread"),
         "{message}"
