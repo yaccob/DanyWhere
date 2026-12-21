@@ -1997,11 +1997,13 @@ fn at_the_looks_real_pace_a_restart_is_given_up_well_before_a_starter_stops_wait
 /// A host whose starter never starts and whose `waiting` reads what the
 /// last look found from another thread, as the window's command on the
 /// main thread does (`get_update_offer`) while the notice is told.
+/// Per `waiting` call: the version told, and whether the read came back
+/// while the look was telling.
+type ToldReads = Arc<Mutex<Vec<(Option<String>, bool)>>>;
+
 struct ReadsWhileTold {
     replaced: Arc<std::sync::OnceLock<Arc<Replaced>>>,
-    /// Per `waiting` call: the version told, and whether the read came
-    /// back while the look was telling.
-    told: Arc<Mutex<Vec<(Option<String>, bool)>>>,
+    told: ToldReads,
 }
 
 impl ReplacedHost for ReadsWhileTold {
