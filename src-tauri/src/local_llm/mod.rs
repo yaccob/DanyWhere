@@ -1589,6 +1589,10 @@ mod tests {
     // The real helper with a small model, every step the app takes with it.
     mod contract_run;
 
+    // How often the background work loads the model at the start and at
+    // changes of profile.
+    mod loads;
+
     // Several models for the same computers (user, 2026-12-04).
 
     use catalog::testing::{MODEL_A, MODEL_B, TWO};
