@@ -307,7 +307,7 @@ describe("a compact row", () => {
       }),
     ).toBeTruthy();
     expect(
-      instructed.getByRole("img", { name: "Recording kept permanently" }),
+      instructed.getByRole("img", { name: "Entry kept permanently" }),
     ).toBeTruthy();
     const terminal = within(toggleOf(5));
     // Context asked for but none went along: no paperclip (user,
@@ -915,14 +915,14 @@ describe("names for screen readers", () => {
     ).toEqual([]);
   });
 
-  test("the star says whether it keeps the recording", async () => {
+  test("the star says whether it keeps the entry", async () => {
     await showHistory();
     const kept = within(entryElement(6)).getByRole("button", {
-      name: "Keep recording permanently",
+      name: "Keep this entry permanently",
     });
     expect(kept.getAttribute("aria-pressed")).toBe("true");
     const notKept = within(entryElement(5)).getByRole("button", {
-      name: "Keep recording permanently",
+      name: "Keep this entry permanently",
     });
     expect(notKept.getAttribute("aria-pressed")).toBe("false");
   });

@@ -1430,7 +1430,9 @@
         "partial": "일부 다운로드됨: {{total}} 중 {{done}}",
         "downloading": "다운로드 중 …",
         "deleteAskInUse": "{{name}}을(를) 삭제할까요? 다시 설정할 때까지 이 컴퓨터의 후처리가 멈춥니다."
-      }
+      },
+      "historyLink": "항목 보관 기간은 히스토리 페이지에서 설정합니다.",
+      "historyLinkButton": "히스토리 열기"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "항목 {{count}}개",
       "dayCount_many": "항목 {{count}}개",
       "dayCount_other": "항목 {{count}}개",
+      "entriesCount_zero": "항목 {{count, number}}개",
+      "entriesCount_one": "항목 {{count, number}}개",
+      "entriesCount_two": "항목 {{count, number}}개",
+      "entriesCount_few": "항목 {{count, number}}개",
+      "entriesCount_many": "항목 {{count, number}}개",
+      "entriesCount_other": "항목 {{count, number}}개",
       "loading": "히스토리 로딩 중...",
       "empty": "아직 변환된 내용이 없습니다. 녹음을 시작하여 히스토리를 만드세요!",
       "copyToClipboard": "녹음 내용을 클립보드에 복사",
@@ -1921,10 +1929,10 @@
       "save": "변환된 텍스트 저장",
       "unsave": "저장에서 제거",
       "keepRecording": {
-        "label": "녹음 계속 보관",
-        "description": "녹음 저장 공간이 가득 차도 삭제되지 않습니다.",
-        "keptLabel": "녹음을 계속 보관 중",
-        "keptDescription": "클릭하면 해제됩니다. 그러면 녹음 저장 공간이 가득 찰 때 삭제될 수 있습니다."
+        "label": "이 항목 계속 보관",
+        "description": "항목 전체(텍스트와 녹음)를 지우기, 보관 기간 경과, 녹음 저장 공간 부족으로부터 보호합니다.",
+        "keptLabel": "항목을 계속 보관 중",
+        "keptDescription": "클릭하면 해제됩니다. 그러면 항목을 다시 삭제할 수 있습니다."
       },
       "delete": "항목 삭제",
       "deleteError": "항목 삭제에 실패했습니다. 다시 시도해주세요.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "받아쓰기 중지",
         "dictateFailed": "지시를 받아쓰지 못했습니다. 다시 시도하거나 직접 입력하세요."
       },
-      "retranscribeAgain": "다시 전사하고 이전처럼 다시 후처리"
+      "retranscribeAgain": "다시 전사하고 이전처럼 다시 후처리",
+      "clear": {
+        "button": "지우기…",
+        "title": "히스토리 지우기",
+        "close": "닫기",
+        "what": "무엇을 삭제할까요?",
+        "all": "모든 항목",
+        "older": "다음보다 오래된 항목:",
+        "age": "기간",
+        "shown": "지금 표시된 항목",
+        "onlyRecordings": "녹음만 (텍스트는 남음)",
+        "alsoSaved": "★ 표시된 {{entries}}도",
+        "confirm": "{{entries}} 삭제",
+        "confirmRecordings": "{{entries}}의 녹음 삭제",
+        "cancel": "취소",
+        "nothing": "이 선택으로는 삭제할 것이 없습니다.",
+        "failed": "실패했습니다. 다시 시도해 주세요.",
+        "honest": "모든 것이 DanyWhere에서 삭제됩니다. 이 컴퓨터의 백업에는 남아 있을 수 있습니다.",
+        "done": "{{entries}}을(를) 삭제했습니다.",
+        "doneRecordings": "{{entries}}의 녹음을 삭제했습니다.",
+        "undo": "실행 취소",
+        "undone": "{{entries}}을(를) 되돌렸습니다.",
+        "tooLate": "너무 늦었습니다. 이 항목들은 사라졌습니다.",
+        "counting": "세는 중…"
+      },
+      "keep": {
+        "forever": "계속",
+        "day1": "1일",
+        "days7": "7일",
+        "days30": "30일",
+        "days90": "90일",
+        "months6": "6개월",
+        "year1": "1년",
+        "line": {
+          "forever": "항목이 계속 보관됩니다.",
+          "year1": "항목이 1년간 보관됩니다.",
+          "days90": "항목이 90일간 보관됩니다.",
+          "days30": "항목이 30일간 보관됩니다.",
+          "days7": "항목이 7일간 보관됩니다."
+        },
+        "change": "변경",
+        "title": "항목 보관 기간",
+        "legend": "항목 보관 기간:",
+        "apply": "변경",
+        "deletes": "지금 {{entries}}이(가) 삭제됩니다.",
+        "starsStay": "★ 표시된 항목은 남습니다.",
+        "confirm": "{{entries}} 삭제 후 변경",
+        "failed": "실패했습니다. 다시 시도해 주세요."
+      }
     },
     "debug": {
       "title": "디버그",

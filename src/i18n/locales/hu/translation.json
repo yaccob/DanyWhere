@@ -1430,7 +1430,9 @@
         "partial": "Részben letöltve: {{done}} / {{total}}",
         "downloading": "Letöltés …",
         "deleteAskInUse": "Törli a(z) {{name}} modellt? Az utófeldolgozás ezen a számítógépen addig nem működik, amíg újra be nem állítja."
-      }
+      },
+      "historyLink": "Azt, hogy meddig maradnak meg a bejegyzések, az Előzmények oldalon állíthatod be.",
+      "historyLinkButton": "Előzmények megnyitása"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} bejegyzés",
       "dayCount_many": "{{count}} bejegyzés",
       "dayCount_other": "{{count}} bejegyzés",
+      "entriesCount_zero": "{{count, number}} bejegyzés",
+      "entriesCount_one": "{{count, number}} bejegyzés",
+      "entriesCount_two": "{{count, number}} bejegyzés",
+      "entriesCount_few": "{{count, number}} bejegyzés",
+      "entriesCount_many": "{{count, number}} bejegyzés",
+      "entriesCount_other": "{{count, number}} bejegyzés",
       "loading": "Előzmények betöltése...",
       "empty": "Még nincs átirat. Indítson egy felvételt, és itt megjelennek az előzményei!",
       "copyToClipboard": "Átirat másolása a vágólapra",
@@ -1921,10 +1929,10 @@
       "save": "Átirat mentése",
       "unsave": "Eltávolítás a mentettek közül",
       "keepRecording": {
-        "label": "Felvétel végleges megtartása",
-        "description": "Soha nem törlődik, akkor sem, ha betelik a felvételek tárhelye.",
-        "keptLabel": "A felvétel véglegesen megmarad",
-        "keptDescription": "Egy kattintás visszavonja ezt: utána törlődhet, ha betelik a felvételek tárhelye."
+        "label": "Bejegyzés végleges megtartása",
+        "description": "Az egész bejegyzést, a szöveget és a felvételt is védi a törlés, a megtartási idő lejárta és a megtelt felvételtár ellen.",
+        "keptLabel": "A bejegyzés véglegesen megmarad",
+        "keptDescription": "Egy kattintás visszavonja ezt: utána a bejegyzés újra törölhető."
       },
       "delete": "Bejegyzés törlése",
       "deleteError": "Nem sikerült törölni a bejegyzést. Próbálja újra.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Diktálás befejezése",
         "dictateFailed": "Az utasítást nem sikerült lediktálni. Próbálja újra, vagy gépelje be."
       },
-      "retranscribeAgain": "Újraátírás és ismételt utófeldolgozás, mint korábban"
+      "retranscribeAgain": "Újraátírás és ismételt utófeldolgozás, mint korábban",
+      "clear": {
+        "button": "Törlés…",
+        "title": "Előzmények törlése",
+        "close": "Bezárás",
+        "what": "Mit töröljünk?",
+        "all": "Minden bejegyzés",
+        "older": "Régebbi, mint",
+        "age": "Kor",
+        "shown": "A most látható bejegyzések",
+        "onlyRecordings": "Csak a felvételek (a szövegek maradnak)",
+        "alsoSaved": "A ★ jelölésű {{entries}} is",
+        "confirm": "Törlés: {{entries}}",
+        "confirmRecordings": "Felvételek törlése: {{entries}}",
+        "cancel": "Mégse",
+        "nothing": "Ezekkel a beállításokkal nincs mit törölni.",
+        "failed": "Nem sikerült. Próbáld újra.",
+        "honest": "Minden törlődik a DanyWhere-ből. A számítógép biztonsági mentései még tartalmazhatják.",
+        "done": "Törölve: {{entries}}.",
+        "doneRecordings": "Törölt felvételek: {{entries}}.",
+        "undo": "Visszavonás",
+        "undone": "Visszaállítva: {{entries}}.",
+        "tooLate": "Túl késő: ezek a bejegyzések eltűntek.",
+        "counting": "Számolás…"
+      },
+      "keep": {
+        "forever": "Örökre",
+        "day1": "1 nap",
+        "days7": "7 nap",
+        "days30": "30 nap",
+        "days90": "90 nap",
+        "months6": "6 hónap",
+        "year1": "1 év",
+        "line": {
+          "forever": "A bejegyzések örökre megmaradnak.",
+          "year1": "A bejegyzések 1 évig megmaradnak.",
+          "days90": "A bejegyzések 90 napig megmaradnak.",
+          "days30": "A bejegyzések 30 napig megmaradnak.",
+          "days7": "A bejegyzések 7 napig megmaradnak."
+        },
+        "change": "Módosítás",
+        "title": "Meddig maradnak meg a bejegyzések",
+        "legend": "Bejegyzések megtartása",
+        "apply": "Módosítás",
+        "deletes": "Ezzel most törlődik: {{entries}}.",
+        "starsStay": "A ★ jelölésű bejegyzések megmaradnak.",
+        "confirm": "Törlés: {{entries}}, és módosítás",
+        "failed": "Nem sikerült. Próbáld újra."
+      }
     },
     "debug": {
       "title": "Hibakeresés",

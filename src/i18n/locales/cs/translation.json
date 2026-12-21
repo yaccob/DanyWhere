@@ -1430,7 +1430,9 @@
         "partial": "Částečně staženo: {{done}} z {{total}}",
         "downloading": "Stahuje se …",
         "deleteAskInUse": "Smazat {{name}}? Následné zpracování na tomto počítači nebude fungovat, dokud ho znovu nenastavíte."
-      }
+      },
+      "historyLink": "Jak dlouho záznamy zůstanou, nastavíte na stránce Historie.",
+      "historyLinkButton": "Otevřít Historii"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} záznamy",
       "dayCount_many": "{{count}} záznamu",
       "dayCount_other": "{{count}} záznamů",
+      "entriesCount_zero": "{{count, number}} záznamů",
+      "entriesCount_one": "{{count, number}} záznam",
+      "entriesCount_two": "{{count, number}} záznamy",
+      "entriesCount_few": "{{count, number}} záznamy",
+      "entriesCount_many": "{{count, number}} záznamu",
+      "entriesCount_other": "{{count, number}} záznamů",
       "loading": "Načítám historii...",
       "empty": "Zatím žádné přepisy. Začněte nahrávat a vytvořte si historii!",
       "copyToClipboard": "Kopírovat přepis do schránky",
@@ -1921,10 +1929,10 @@
       "save": "Uložit přepis",
       "unsave": "Odebrat z uložených",
       "keepRecording": {
-        "label": "Ponechat nahrávku natrvalo",
-        "description": "Nikdy se nesmaže, ani když je místo pro nahrávky plné.",
-        "keptLabel": "Nahrávka je ponechána natrvalo",
-        "keptDescription": "Kliknutím to zrušíte: pak se může smazat, když je místo pro nahrávky plné."
+        "label": "Ponechat tento záznam natrvalo",
+        "description": "Chrání celý záznam, text i nahrávku, před mazáním, před uplynutím doby uchování i před plným místem pro nahrávky.",
+        "keptLabel": "Záznam je ponechán natrvalo",
+        "keptDescription": "Kliknutím to zrušíte: záznam pak lze znovu smazat."
       },
       "delete": "Smazat záznam",
       "deleteError": "Nepodařilo se smazat záznam. Zkuste to prosím znovu.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Ukončit diktování",
         "dictateFailed": "Pokyn se nepodařilo nadiktovat. Zkuste to znovu nebo ho napište."
       },
-      "retranscribeAgain": "Přepsat znovu a znovu zpracovat, jako předtím"
+      "retranscribeAgain": "Přepsat znovu a znovu zpracovat, jako předtím",
+      "clear": {
+        "button": "Vymazat…",
+        "title": "Vymazat historii",
+        "close": "Zavřít",
+        "what": "Co se má smazat?",
+        "all": "Všechny záznamy",
+        "older": "Starší než",
+        "age": "Stáří",
+        "shown": "Záznamy zobrazené právě teď",
+        "onlyRecordings": "Jen nahrávky (texty zůstanou)",
+        "alsoSaved": "I {{entries}} s ★",
+        "confirm": "Smazat: {{entries}}",
+        "confirmRecordings": "Smazat nahrávky: {{entries}}",
+        "cancel": "Zrušit",
+        "nothing": "S tímto výběrem není co mazat.",
+        "failed": "Nepovedlo se. Zkuste to znovu.",
+        "honest": "Všechno se z DanyWhere smaže. Zálohy tohoto počítače to mohou stále obsahovat.",
+        "done": "Smazáno: {{entries}}.",
+        "doneRecordings": "Smazané nahrávky: {{entries}}.",
+        "undo": "Vrátit zpět",
+        "undone": "Obnoveno: {{entries}}.",
+        "tooLate": "Pozdě: tyto záznamy jsou pryč.",
+        "counting": "Počítám…"
+      },
+      "keep": {
+        "forever": "Navždy",
+        "day1": "1 den",
+        "days7": "7 dní",
+        "days30": "30 dní",
+        "days90": "90 dní",
+        "months6": "6 měsíců",
+        "year1": "1 rok",
+        "line": {
+          "forever": "Záznamy zůstanou navždy.",
+          "year1": "Záznamy zůstanou 1 rok.",
+          "days90": "Záznamy zůstanou 90 dní.",
+          "days30": "Záznamy zůstanou 30 dní.",
+          "days7": "Záznamy zůstanou 7 dní."
+        },
+        "change": "Změnit",
+        "title": "Jak dlouho záznamy zůstanou",
+        "legend": "Uchovávat záznamy",
+        "apply": "Změnit",
+        "deletes": "Tím se teď smaže: {{entries}}.",
+        "starsStay": "Záznamy s ★ zůstanou.",
+        "confirm": "Smazat: {{entries}} a změnit",
+        "failed": "Nepovedlo se. Zkuste to znovu."
+      }
     },
     "debug": {
       "title": "Ladění",

@@ -1430,7 +1430,9 @@
         "partial": "Scaricato in parte: {{done}} di {{total}}",
         "downloading": "Download in corso …",
         "deleteAskInUse": "Eliminare {{name}}? La post-elaborazione su questo computer si ferma finché non la configuri di nuovo."
-      }
+      },
+      "historyLink": "Per quanto tempo restano gli elementi si imposta nella pagina Cronologia.",
+      "historyLinkButton": "Apri Cronologia"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} elementi",
       "dayCount_many": "{{count}} elementi",
       "dayCount_other": "{{count}} elementi",
+      "entriesCount_zero": "{{count, number}} elementi",
+      "entriesCount_one": "{{count, number}} elemento",
+      "entriesCount_two": "{{count, number}} elementi",
+      "entriesCount_few": "{{count, number}} elementi",
+      "entriesCount_many": "{{count, number}} elementi",
+      "entriesCount_other": "{{count, number}} elementi",
       "loading": "Caricamento cronologia...",
       "empty": "Non ci sono ancora trascrizioni. Comincia a registrare per costruire la tua cronologia!",
       "copyToClipboard": "Copia la trascrizione negli appunti",
@@ -1921,10 +1929,10 @@
       "save": "Salva la trascrizione",
       "unsave": "Rimuovi dai salvataggi",
       "keepRecording": {
-        "label": "Conserva la registrazione per sempre",
-        "description": "Non viene mai eliminata, nemmeno quando lo spazio per le registrazioni è pieno.",
-        "keptLabel": "Registrazione conservata per sempre",
-        "keptDescription": "Un clic annulla: potrà allora essere eliminata quando lo spazio per le registrazioni è pieno."
+        "label": "Conserva questo elemento per sempre",
+        "description": "Protegge l'intero elemento, testo e registrazione, dallo svuotamento, dal tempo di conservazione e da uno spazio registrazioni pieno.",
+        "keptLabel": "Elemento conservato per sempre",
+        "keptDescription": "Un clic annulla: l'elemento potrà allora essere eliminato di nuovo."
       },
       "delete": "Elimina elemento",
       "deleteError": "Errore nell'eliminazione dell'elemento. Riprova.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Interrompi la dettatura",
         "dictateFailed": "Non è stato possibile dettare l'istruzione. Riprova o scrivila."
       },
-      "retranscribeAgain": "Ri-trascrivere e post-elaborare di nuovo, come prima"
+      "retranscribeAgain": "Ri-trascrivere e post-elaborare di nuovo, come prima",
+      "clear": {
+        "button": "Svuota…",
+        "title": "Svuota la cronologia",
+        "close": "Chiudi",
+        "what": "Cosa vuoi eliminare?",
+        "all": "Tutti gli elementi",
+        "older": "Più vecchi di",
+        "age": "Età",
+        "shown": "Gli elementi mostrati ora",
+        "onlyRecordings": "Solo le registrazioni (i testi restano)",
+        "alsoSaved": "Anche i {{entries}} con ★",
+        "confirm": "Elimina {{entries}}",
+        "confirmRecordings": "Elimina le registrazioni di {{entries}}",
+        "cancel": "Annulla",
+        "nothing": "Con queste scelte non c'è nulla da eliminare.",
+        "failed": "Non ha funzionato. Riprova.",
+        "honest": "Tutto viene eliminato da DanyWhere. I backup di questo computer potrebbero ancora contenerlo.",
+        "done": "Eliminati: {{entries}}.",
+        "doneRecordings": "Registrazioni eliminate di {{entries}}.",
+        "undo": "Annulla",
+        "undone": "Ripristinati: {{entries}}.",
+        "tooLate": "Troppo tardi: questi elementi non ci sono più.",
+        "counting": "Conteggio…"
+      },
+      "keep": {
+        "forever": "Per sempre",
+        "day1": "1 giorno",
+        "days7": "7 giorni",
+        "days30": "30 giorni",
+        "days90": "90 giorni",
+        "months6": "6 mesi",
+        "year1": "1 anno",
+        "line": {
+          "forever": "Gli elementi restano per sempre.",
+          "year1": "Gli elementi restano per 1 anno.",
+          "days90": "Gli elementi restano per 90 giorni.",
+          "days30": "Gli elementi restano per 30 giorni.",
+          "days7": "Gli elementi restano per 7 giorni."
+        },
+        "change": "Cambia",
+        "title": "Per quanto tempo restano gli elementi",
+        "legend": "Conserva gli elementi per",
+        "apply": "Cambia",
+        "deletes": "Questo elimina ora {{entries}}.",
+        "starsStay": "Gli elementi con ★ restano.",
+        "confirm": "Elimina {{entries}} e cambia",
+        "failed": "Non ha funzionato. Riprova."
+      }
     },
     "debug": {
       "title": "Debug",

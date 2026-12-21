@@ -1430,7 +1430,9 @@
         "partial": "Téléchargé en partie : {{done}} sur {{total}}",
         "downloading": "Téléchargement …",
         "deleteAskInUse": "Supprimer {{name}} ? Le post-traitement sur cet ordinateur s'arrête jusqu'à ce que vous le configuriez à nouveau."
-      }
+      },
+      "historyLink": "La durée de conservation des entrées se règle sur la page Historique.",
+      "historyLinkButton": "Ouvrir l'historique"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} entrées",
       "dayCount_many": "{{count}} entrées",
       "dayCount_other": "{{count}} entrées",
+      "entriesCount_zero": "{{count, number}} entrées",
+      "entriesCount_one": "{{count, number}} entrée",
+      "entriesCount_two": "{{count, number}} entrées",
+      "entriesCount_few": "{{count, number}} entrées",
+      "entriesCount_many": "{{count, number}} entrées",
+      "entriesCount_other": "{{count, number}} entrées",
       "loading": "Chargement de l'historique...",
       "empty": "Pas encore de transcriptions. Commencez à enregistrer pour créer votre historique !",
       "copyToClipboard": "Copier la transcription dans le presse-papiers",
@@ -1921,10 +1929,10 @@
       "save": "Enregistrer la transcription",
       "unsave": "Retirer des favoris",
       "keepRecording": {
-        "label": "Conserver l'enregistrement définitivement",
-        "description": "Jamais supprimé, même quand l'espace pour les enregistrements est plein.",
-        "keptLabel": "Enregistrement conservé définitivement",
-        "keptDescription": "Un clic annule cela : il pourra alors être supprimé quand l'espace pour les enregistrements est plein."
+        "label": "Conserver cette entrée définitivement",
+        "description": "Protège toute l'entrée, texte et enregistrement, contre le vidage, contre la durée de conservation et contre un espace d'enregistrements plein.",
+        "keptLabel": "Entrée conservée définitivement",
+        "keptDescription": "Un clic annule cela : l'entrée pourra alors être supprimée de nouveau."
       },
       "delete": "Supprimer l'entrée",
       "deleteError": "Échec de la suppression de l'entrée. Veuillez réessayer.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Arrêter la dictée",
         "dictateFailed": "L'instruction n'a pas pu être dictée. Réessayez ou saisissez-la."
       },
-      "retranscribeAgain": "Re-transcrire et post-traiter à nouveau, comme avant"
+      "retranscribeAgain": "Re-transcrire et post-traiter à nouveau, comme avant",
+      "clear": {
+        "button": "Vider…",
+        "title": "Vider l'historique",
+        "close": "Fermer",
+        "what": "Que faut-il supprimer ?",
+        "all": "Toutes les entrées",
+        "older": "Plus anciennes que",
+        "age": "Ancienneté",
+        "shown": "Les entrées affichées en ce moment",
+        "onlyRecordings": "Seulement les enregistrements (les textes restent)",
+        "alsoSaved": "Aussi les {{entries}} avec ★",
+        "confirm": "Supprimer {{entries}}",
+        "confirmRecordings": "Supprimer les enregistrements de {{entries}}",
+        "cancel": "Annuler",
+        "nothing": "Rien à supprimer avec ces choix.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "honest": "Tout est supprimé de DanyWhere. Les sauvegardes de cet ordinateur peuvent encore le contenir.",
+        "done": "Supprimé : {{entries}}.",
+        "doneRecordings": "Enregistrements supprimés pour {{entries}}.",
+        "undo": "Annuler",
+        "undone": "Restauré : {{entries}}.",
+        "tooLate": "Trop tard : ces entrées ont disparu.",
+        "counting": "Comptage…"
+      },
+      "keep": {
+        "forever": "Pour toujours",
+        "day1": "1 jour",
+        "days7": "7 jours",
+        "days30": "30 jours",
+        "days90": "90 jours",
+        "months6": "6 mois",
+        "year1": "1 an",
+        "line": {
+          "forever": "Les entrées sont conservées pour toujours.",
+          "year1": "Les entrées sont conservées 1 an.",
+          "days90": "Les entrées sont conservées 90 jours.",
+          "days30": "Les entrées sont conservées 30 jours.",
+          "days7": "Les entrées sont conservées 7 jours."
+        },
+        "change": "Modifier",
+        "title": "Durée de conservation des entrées",
+        "legend": "Conserver les entrées pendant",
+        "apply": "Modifier",
+        "deletes": "Cela supprime maintenant {{entries}}.",
+        "starsStay": "Les entrées avec ★ sont conservées.",
+        "confirm": "Supprimer {{entries}} et modifier",
+        "failed": "Ça n'a pas marché. Réessayez."
+      }
     },
     "debug": {
       "title": "Débogage",
