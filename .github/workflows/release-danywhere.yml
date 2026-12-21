@@ -123,7 +123,18 @@ jobs:
       # A note or a day missing stops the release here, before its draft is
       # made or moved and before anything is built; the upload after the
       # draft only puts the checked notes in.
+      # setup-bun never asks GitHub again after a 403 for Bun's download,
+      # which once stopped a release: a second try follows a failed first
+      # (scripts/ci/setup-bun-retry.test.ts).
       - name: Setup Bun
+        id: setup-bun
+        continue-on-error: true
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Bun (second try)
+        if: steps.setup-bun.outcome == 'failure'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
@@ -257,7 +268,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # setup-bun never asks GitHub again after a 403 for Bun's download,
+      # which once stopped a release: a second try follows a failed first
+      # (scripts/ci/setup-bun-retry.test.ts).
       - name: Setup Bun
+        id: setup-bun
+        continue-on-error: true
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Bun (second try)
+        if: steps.setup-bun.outcome == 'failure'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
@@ -420,7 +442,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # setup-bun never asks GitHub again after a 403 for Bun's download,
+      # which once stopped a release: a second try follows a failed first
+      # (scripts/ci/setup-bun-retry.test.ts).
       - name: Setup Bun
+        id: setup-bun
+        continue-on-error: true
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Bun (second try)
+        if: steps.setup-bun.outcome == 'failure'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
