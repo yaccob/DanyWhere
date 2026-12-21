@@ -20,6 +20,7 @@
 //! other, which the main thread never waits for.
 
 pub(crate) mod backend;
+pub(crate) mod cancel;
 /// The debug builds' door's keys (`app_ports::update_install::drive`).
 #[cfg(debug_assertions)]
 pub(crate) mod door;
@@ -74,10 +75,13 @@ pub fn register_at_start(app: &AppHandle) {
 /// Written synchronously by start/stop, so it always holds the latest request.
 static CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
 
-/// Whether the cancel shortcut is actually registered with the backend.
-/// The lock also serializes reconciliation passes.
+/// Whether the cancel shortcut is actually registered with the backend,
+/// kept in Tauri's state (`run`); its lock also serializes reconciliation
+/// passes.
 #[cfg(not(target_os = "linux"))]
-static CANCEL_REGISTERED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+fn cancel_registered(app: &AppHandle) -> tauri::State<'_, cancel::CancelShortcut> {
+    app.state::<cancel::CancelShortcut>()
+}
 
 /// Register the cancel shortcut (called when recording starts)
 pub fn register_cancel_shortcut(app: &AppHandle) {
@@ -128,7 +132,8 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
 
     #[cfg(not(target_os = "linux"))]
     {
-        let mut registered = CANCEL_REGISTERED.lock().unwrap_or_else(|e| e.into_inner());
+        let state = cancel_registered(app);
+        let mut registered = state.pass();
         let requested = CANCEL_REQUESTED.load(Ordering::SeqCst);
         if requested == *registered {
             return;
@@ -182,7 +187,8 @@ fn take_off_cancel_here(
     app: &AppHandle,
     key: danywhere_core::append_text::AppendKey,
 ) -> Result<bool, String> {
-    let mut registered = CANCEL_REGISTERED.lock().unwrap_or_else(|e| e.into_inner());
+    let state = cancel_registered(app);
+    let mut registered = state.pass();
     if !*registered {
         return Ok(false);
     }
@@ -216,11 +222,7 @@ pub(crate) fn cancel_lies_on(
 
     #[cfg(not(target_os = "linux"))]
     {
-        let registered = match CANCEL_REGISTERED.try_lock() {
-            Ok(registered) => *registered,
-            Err(std::sync::TryLockError::Poisoned(poisoned)) => *poisoned.into_inner(),
-            Err(std::sync::TryLockError::WouldBlock) => return None,
-        };
+        let registered = cancel_registered(app).registered_now()?;
         if !registered {
             return Some(false);
         }
