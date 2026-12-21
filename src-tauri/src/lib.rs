@@ -1196,6 +1196,16 @@ pub fn run(cli_args: CliArgs) {
         builder = builder.plugin(tauri_nspanel::init());
     }
 
+    // DanyWhere, Linux: what DanyWhere wrote on the primary selection and
+    // the arboard `Clipboard` that serves it, one for the life of the app,
+    // shared by the paste and "Add to Context" (`primary_selection`).
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.manage(Arc::new(
+            danywhere_platform::primary_selection::PrimarySelection::default(),
+        ));
+    }
+
     // Single-instance forwards CLI args to an already-running Handy and exits.
     // That would make the headless path
     // (--transcribe-file/--list-devices/--list-models) a silent no-op whenever the

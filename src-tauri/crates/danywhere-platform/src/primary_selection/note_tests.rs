@@ -3,24 +3,12 @@
 //! dictation), and what a put-back is noted as (point 2). The writes are
 //! stand-ins, so these run without a display.
 
-use std::sync::Mutex;
-
 use danywhere_core::selection_request::primary::{Owner, OwnerProcess, Written};
 
 use danywhere_core::selection_request::primary::PrimaryRead;
 
-use super::{
-    clear, forget_own_window_after, hash_of, holds_of, put_back, restore_with, settled, write_with,
-    written, wrote, Holds, SavedPrimary,
-};
+use super::{hash_of, holds_of, settled, Holds, PrimarySelection, SavedPrimary};
 use crate::selected_text::OwnWindowSelection;
-
-/// The notes are the process's; one test at a time.
-static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
-
-fn one_at_a_time() -> std::sync::MutexGuard<'static, ()> {
-    ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 fn saved(text: &str, marked: bool) -> SavedPrimary {
     SavedPrimary {
@@ -38,78 +26,111 @@ fn saved(text: &str, marked: bool) -> SavedPrimary {
 // finds it DanyWhere's.
 #[test]
 fn a_dictation_is_noted_before_it_is_written() {
-    let _one = one_at_a_time();
+    let primary = PrimarySelection::default();
     let mut while_writing = None;
-    write_with("note test: dictation 1", |text| {
-        while_writing = Some(written(text));
-        Ok(())
-    })
-    .unwrap();
+    primary
+        .write_with("note test: dictation 1", |text| {
+            while_writing = Some(primary.written(text));
+            Ok(())
+        })
+        .unwrap();
     assert_eq!(while_writing, Some(Written::Dictation));
-    assert_eq!(written("note test: dictation 1"), Written::Dictation);
+    assert_eq!(
+        primary.written("note test: dictation 1"),
+        Written::Dictation
+    );
 }
 
 #[test]
 fn a_dictation_that_could_not_be_written_leaves_the_note_as_it_was() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 2", |_| Ok(())).unwrap();
-    let _ = write_with("note test: dictation 3", |_| Err("refused".into()));
-    assert_eq!(written("note test: dictation 3"), Written::Not);
-    assert_eq!(written("note test: dictation 2"), Written::Dictation);
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 2", |_| Ok(()))
+        .unwrap();
+    let _ = primary.write_with("note test: dictation 3", |_| Err("refused".into()));
+    assert_eq!(primary.written("note test: dictation 3"), Written::Not);
+    assert_eq!(
+        primary.written("note test: dictation 2"),
+        Written::Dictation
+    );
 }
 
 // Point 4: emptying takes the note off only once it worked.
 #[test]
 fn the_note_stays_while_the_selection_is_emptied_and_where_that_fails() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 4", |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 4", |_| Ok(()))
+        .unwrap();
     let mut while_emptying = None;
-    let _ = clear(|| {
-        while_emptying = Some(written("note test: dictation 4"));
+    let _ = primary.clear(|| {
+        while_emptying = Some(primary.written("note test: dictation 4"));
         Err("no".into())
     });
     assert_eq!(while_emptying, Some(Written::Dictation));
-    assert_eq!(written("note test: dictation 4"), Written::Dictation);
-    clear(|| Ok(())).unwrap();
-    assert_eq!(written("note test: dictation 4"), Written::Not);
+    assert_eq!(
+        primary.written("note test: dictation 4"),
+        Written::Dictation
+    );
+    primary.clear(|| Ok(())).unwrap();
+    assert_eq!(primary.written("note test: dictation 4"), Written::Not);
 }
 
 // Point 2: what is put back is the person's, with its owner, and the
 // dictation is noted until it is there.
 #[test]
 fn a_put_back_is_the_persons_selection_and_ends_the_dictations_note() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 5", |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 5", |_| Ok(()))
+        .unwrap();
     let mut while_putting_back = None;
-    put_back(saved("note test: Text A", false), |text| {
-        while_putting_back = Some((written("note test: dictation 5"), written(text)));
-        Ok(())
-    })
-    .unwrap();
+    primary
+        .put_back(saved("note test: Text A", false), |text| {
+            while_putting_back = Some((
+                primary.written("note test: dictation 5"),
+                primary.written(text),
+            ));
+            Ok(())
+        })
+        .unwrap();
     let person = saved("x", false).owner;
     assert_eq!(
         while_putting_back,
         Some((Written::Dictation, Written::PutBack(person.clone())))
     );
-    assert_eq!(written("note test: Text A"), Written::PutBack(person));
-    assert_eq!(written("note test: dictation 5"), Written::Not);
+    assert_eq!(
+        primary.written("note test: Text A"),
+        Written::PutBack(person)
+    );
+    assert_eq!(primary.written("note test: dictation 5"), Written::Not);
 }
 
 #[test]
 fn a_put_back_that_fails_keeps_the_dictation_noted() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 6", |_| Ok(())).unwrap();
-    let _ = put_back(saved("note test: Text B", false), |_| Err("no".into()));
-    assert_eq!(written("note test: dictation 6"), Written::Dictation);
-    assert_eq!(written("note test: Text B"), Written::Not);
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 6", |_| Ok(()))
+        .unwrap();
+    let _ = primary.put_back(saved("note test: Text B", false), |_| Err("no".into()));
+    assert_eq!(
+        primary.written("note test: dictation 6"),
+        Written::Dictation
+    );
+    assert_eq!(primary.written("note test: Text B"), Written::Not);
 }
 
 // Point 1: a password put back stays marked.
 #[test]
 fn a_password_put_back_is_noted_as_marked() {
-    let _one = one_at_a_time();
-    put_back(saved("note test: hunter2", true), |_| Ok(())).unwrap();
-    assert_eq!(written("note test: hunter2"), Written::PutBackMarked);
+    let primary = PrimarySelection::default();
+    primary
+        .put_back(saved("note test: hunter2", true), |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        primary.written("note test: hunter2"),
+        Written::PutBackMarked
+    );
 }
 
 fn kate() -> Owner {
@@ -131,17 +152,26 @@ fn danywhere() -> Owner {
 // the owner and the mark it had when it was saved first.
 #[test]
 fn what_was_put_back_is_saved_again_as_it_was_first() {
-    let _one = one_at_a_time();
-    put_back(saved("note test: Text C", false), |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .put_back(saved("note test: Text C", false), |_| Ok(()))
+        .unwrap();
     for owner in [danywhere(), unknown()] {
         assert_eq!(
-            settled("note test: Text C".into(), owner, false, &wrote()),
+            settled("note test: Text C".into(), owner, false, &primary.wrote()),
             Some(saved("note test: Text C", false))
         );
     }
-    put_back(saved("note test: hunter3", true), |_| Ok(())).unwrap();
+    primary
+        .put_back(saved("note test: hunter3", true), |_| Ok(()))
+        .unwrap();
     assert_eq!(
-        settled("note test: hunter3".into(), unknown(), false, &wrote()),
+        settled(
+            "note test: hunter3".into(),
+            unknown(),
+            false,
+            &primary.wrote()
+        ),
         Some(saved("note test: hunter3", true))
     );
 }
@@ -150,33 +180,47 @@ fn what_was_put_back_is_saved_again_as_it_was_first() {
 // the dictation itself is no selection of the person's.
 #[test]
 fn another_programs_selection_is_saved_as_read_and_the_dictation_not_at_all() {
-    let _one = one_at_a_time();
-    put_back(saved("note test: Text D", true), |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .put_back(saved("note test: Text D", true), |_| Ok(()))
+        .unwrap();
     let other = Owner {
         process: OwnerProcess::Other,
         app_name: Some("Firefox".into()),
         ..Owner::default()
     };
     assert_eq!(
-        settled("note test: Text D".into(), other.clone(), false, &wrote()),
+        settled(
+            "note test: Text D".into(),
+            other.clone(),
+            false,
+            &primary.wrote()
+        ),
         Some(SavedPrimary {
             text: "note test: Text D".into(),
             owner: other,
             marked: false,
         })
     );
-    write_with("note test: dictation 7", |_| Ok(())).unwrap();
+    primary
+        .write_with("note test: dictation 7", |_| Ok(()))
+        .unwrap();
     assert_eq!(
         settled(
             "note test: dictation 7".into(),
             danywhere(),
             false,
-            &wrote()
+            &primary.wrote()
         ),
         None
     );
     assert_eq!(
-        settled("note test: Text E".into(), unknown(), true, &wrote()),
+        settled(
+            "note test: Text E".into(),
+            unknown(),
+            true,
+            &primary.wrote()
+        ),
         Some(SavedPrimary {
             text: "note test: Text E".into(),
             owner: unknown(),
@@ -189,16 +233,18 @@ fn another_programs_selection_is_saved_as_read_and_the_dictation_not_at_all() {
 type Writes = std::cell::RefCell<Vec<(String, bool)>>;
 
 fn restored(
+    primary: &PrimarySelection,
     saved_text: Option<SavedPrimary>,
     holds: Holds,
     write_fails: bool,
 ) -> (Vec<(String, bool)>, bool) {
-    restored_as(saved_text, &[holds], write_fails)
+    restored_as(primary, saved_text, &[holds], write_fails)
 }
 
 /// As [`restored`], with what PRIMARY holds at each look, in order (the
 /// last answer again for every look after).
 fn restored_as(
+    primary: &PrimarySelection,
     saved_text: Option<SavedPrimary>,
     holds: &[Holds],
     write_fails: bool,
@@ -206,7 +252,7 @@ fn restored_as(
     let writes = Writes::default();
     let emptied = std::cell::Cell::new(false);
     let looks = std::cell::Cell::new(0);
-    restore_with(
+    primary.restore_with(
         saved_text,
         || {
             let look = looks.get();
@@ -233,68 +279,99 @@ fn restored_as(
 // since stays, and the notes go with the dictation.
 #[test]
 fn a_selection_made_since_the_dictation_is_left_as_it_is() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 8", |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 8", |_| Ok(()))
+        .unwrap();
     assert_eq!(
-        restored(Some(saved("note test: Text F", false)), Holds::Other, false),
+        restored(
+            &primary,
+            Some(saved("note test: Text F", false)),
+            Holds::Other,
+            false
+        ),
         (vec![], false)
     );
-    assert_eq!(written("note test: dictation 8"), Written::Not);
-    assert_eq!(restored(None, Holds::Other, false), (vec![], false));
+    assert_eq!(primary.written("note test: dictation 8"), Written::Not);
+    assert_eq!(
+        restored(&primary, None, Holds::Other, false),
+        (vec![], false)
+    );
 
     // Where it can't be told, it is put back as it always was: only a
     // selection known to be another one stays.
-    write_with("note test: dictation 9", |_| Ok(())).unwrap();
+    primary
+        .write_with("note test: dictation 9", |_| Ok(()))
+        .unwrap();
     assert_eq!(
         restored(
+            &primary,
             Some(saved("note test: Text G", false)),
             Holds::Unknown,
             false
         ),
         (vec![("note test: Text G".to_string(), false)], false)
     );
-    assert_eq!(written("note test: Text G"), Written::PutBack(kate()));
-    assert_eq!(written("note test: dictation 9"), Written::Not);
-    write_with("note test: dictation 12", |_| Ok(())).unwrap();
-    assert_eq!(restored(None, Holds::Unknown, false), (vec![], true));
-    assert_eq!(written("note test: dictation 12"), Written::Not);
+    assert_eq!(
+        primary.written("note test: Text G"),
+        Written::PutBack(kate())
+    );
+    assert_eq!(primary.written("note test: dictation 9"), Written::Not);
+    primary
+        .write_with("note test: dictation 12", |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        restored(&primary, None, Holds::Unknown, false),
+        (vec![], true)
+    );
+    assert_eq!(primary.written("note test: dictation 12"), Written::Not);
 
     assert_eq!(
         restored(
+            &primary,
             Some(saved("note test: Text F", false)),
             Holds::Dictation,
             false
         ),
         (vec![("note test: Text F".to_string(), false)], false)
     );
-    assert_eq!(written("note test: Text F"), Written::PutBack(kate()));
+    assert_eq!(
+        primary.written("note test: Text F"),
+        Written::PutBack(kate())
+    );
 }
 
 // A password goes back with its mark, or not at all: where that fails,
 // PRIMARY is emptied rather than given the password without it.
 #[test]
 fn a_password_goes_back_with_its_mark_or_not_at_all() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 10", |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 10", |_| Ok(()))
+        .unwrap();
     assert_eq!(
         restored(
+            &primary,
             Some(saved("note test: hunter4", true)),
             Holds::Dictation,
             false
         ),
         (vec![("note test: hunter4".to_string(), true)], false)
     );
-    write_with("note test: dictation 11", |_| Ok(())).unwrap();
+    primary
+        .write_with("note test: dictation 11", |_| Ok(()))
+        .unwrap();
     assert_eq!(
         restored(
+            &primary,
             Some(saved("note test: hunter5", true)),
             Holds::Dictation,
             true
         ),
         (vec![("note test: hunter5".to_string(), true)], true)
     );
-    assert_eq!(written("note test: dictation 11"), Written::Not);
-    assert_eq!(written("note test: hunter5"), Written::Not);
+    assert_eq!(primary.written("note test: dictation 11"), Written::Not);
+    assert_eq!(primary.written("note test: hunter5"), Written::Not);
 }
 
 // A password that can't go back with its mark empties PRIMARY only where
@@ -302,15 +379,18 @@ fn a_password_goes_back_with_its_mark_or_not_at_all() {
 // the moment of the failed write stays, and so does what can't be told.
 #[test]
 fn emptying_after_a_password_that_could_not_go_back_takes_no_new_selection() {
-    let _one = one_at_a_time();
+    let primary = PrimarySelection::default();
     for (second, emptied) in [
         (Holds::Dictation, true),
         (Holds::Other, false),
         (Holds::Unknown, false),
     ] {
-        write_with("note test: dictation 13", |_| Ok(())).unwrap();
+        primary
+            .write_with("note test: dictation 13", |_| Ok(()))
+            .unwrap();
         assert_eq!(
             restored_as(
+                &primary,
                 Some(saved("note test: hunter6", true)),
                 &[Holds::Dictation, second],
                 true
@@ -318,7 +398,7 @@ fn emptying_after_a_password_that_could_not_go_back_takes_no_new_selection() {
             (vec![("note test: hunter6".to_string(), true)], emptied),
             "PRIMARY holds {second:?} at the second look"
         );
-        assert_eq!(written("note test: hunter6"), Written::Not);
+        assert_eq!(primary.written("note test: hunter6"), Written::Not);
     }
 }
 
@@ -364,17 +444,79 @@ fn what_primary_holds_by_what_a_read_brought() {
 // where another program is known to hold it.
 #[test]
 fn only_a_text_of_the_persons_forgets_the_own_windows_selection() {
-    let _one = one_at_a_time();
-    write_with("note test: dictation 15", |_| Ok(())).unwrap();
+    let primary = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 15", |_| Ok(()))
+        .unwrap();
     let own = OwnWindowSelection::default();
     own.note("note test: im Fenster");
     for owner in [unknown(), danywhere()] {
-        forget_own_window_after(&own, "note test: dictation 15", &owner);
+        primary.forget_own_window_after(&own, "note test: dictation 15", &owner);
         assert!(own.holds("note test: im Fenster"), "{owner:?}");
     }
-    forget_own_window_after(&own, "note test: dictation 15", &kate());
+    primary.forget_own_window_after(&own, "note test: dictation 15", &kate());
     assert!(!own.holds("note test: im Fenster"));
     own.note("note test: im Fenster");
-    forget_own_window_after(&own, "note test: anders", &unknown());
+    primary.forget_own_window_after(&own, "note test: anders", &unknown());
     assert!(!own.holds("note test: im Fenster"));
+}
+
+// The note decides the put-back: the dictation DanyWhere wrote is known as
+// its own until the person's selection is back, and a selection that is no
+// longer the dictation is never written over. Two values side by side keep
+// their notes apart.
+#[test]
+fn the_own_dictation_is_known_and_a_changed_selection_is_not_written_over() {
+    let primary = PrimarySelection::default();
+    let beside = PrimarySelection::default();
+    primary
+        .write_with("note test: dictation 16", |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        primary.written("note test: dictation 16"),
+        Written::Dictation
+    );
+    assert_eq!(beside.written("note test: dictation 16"), Written::Not);
+    beside
+        .write_with("note test: dictation 18", |_| Ok(()))
+        .unwrap();
+    assert_eq!(primary.written("note test: dictation 18"), Written::Not);
+    assert_eq!(
+        restored(
+            &primary,
+            Some(saved("note test: Text H", false)),
+            Holds::Dictation,
+            false
+        ),
+        (vec![("note test: Text H".to_string(), false)], false)
+    );
+    assert_eq!(
+        primary.written("note test: Text H"),
+        Written::PutBack(kate())
+    );
+    assert_eq!(primary.written("note test: dictation 16"), Written::Not);
+    assert_eq!(beside.written("note test: Text H"), Written::Not);
+    assert_eq!(
+        beside.written("note test: dictation 18"),
+        Written::Dictation
+    );
+
+    primary
+        .write_with("note test: dictation 17", |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        restored(
+            &primary,
+            Some(saved("note test: Text I", false)),
+            Holds::Other,
+            false
+        ),
+        (vec![], false)
+    );
+    assert_eq!(primary.written("note test: dictation 17"), Written::Not);
+    assert_eq!(primary.written("note test: Text I"), Written::Not);
+    assert_eq!(
+        beside.written("note test: dictation 18"),
+        Written::Dictation
+    );
 }

@@ -370,10 +370,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the paste that holds the clipboard, settled by the next one",
   },
-  "src-tauri/crates/danywhere-platform/src/primary_selection.rs": {
-    max: 1,
-    why: "arboard serves X11 selections only while one Clipboard lives, so one is kept for the process",
-  },
   "src-tauri/crates/danywhere-platform/src/selected_text/uia.rs": {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",
