@@ -230,11 +230,13 @@ const openWindow = async (
     `/docs/manual/screenshots/app.html?lang=${language}&theme=${theme}` +
       (scene === "fresh" ? "" : `&scene=${scene}`),
   );
+  // The page General opens first; its groups' headings show once the
+  // settings are read (its rows of end shortcuts went to the page Workflow).
   await page.waitForFunction(
     ([lang, mode]) =>
       document.documentElement.lang === lang &&
       document.documentElement.dataset.theme === mode &&
-      document.querySelector('[id^="end-key-row-"]') !== null,
+      document.querySelector("h2") !== null,
     [language, theme],
   );
   await page.waitForLoadState("networkidle");

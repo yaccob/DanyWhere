@@ -18,7 +18,7 @@
 !$default = "The default"
 !$aDefaults = "no profile:\nthe “Defaults”"
 !$runs = "The dictation runs with these values"
-!$noteRedo = "If its text goes into an\napplication with another profile,\nDanyWhere redoes what that\nprofile does differently:\ntranscription, post-processing,\nor only “Append”. Only with\n“Choose Profile by Application” on."
+!$noteRedo = "If its text goes into an\napplication with another profile,\nDanyWhere redoes what that\nprofile does differently:\ntranscription, post-processing,\nor only what the end appends.\nOnly with “Choose Profile\nby Application” on."
 !include style.iuml
 !include which-setting-applies.iuml
 @enduml

@@ -18,7 +18,7 @@
 !$default = "Der Grundwert"
 !$aDefaults = "kein Profil: die\n„Grundeinstellungen“"
 !$runs = "Das Diktat läuft mit diesen Werten"
-!$noteRedo = "Geht sein Text in eine\nAnwendung mit einem anderen\nProfil, macht DanyWhere neu,\nwas dieses Profil anders macht:\nTranskription, Nachbearbeitung\noder nur „Anhängen“. Nur mit\n„Profil nach Anwendung wählen“ ein."
+!$noteRedo = "Geht sein Text in eine\nAnwendung mit einem anderen\nProfil, macht DanyWhere neu,\nwas dieses Profil anders macht:\nTranskription, Nachbearbeitung\noder nur, was das Ende anhängt.\nNur mit „Profil nach\nAnwendung wählen“ ein."
 !include style.iuml
 !include which-setting-applies.iuml
 @enduml

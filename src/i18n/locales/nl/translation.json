@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
-      "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
       "holdOnly": "Alleen vasthoudsneltoets: kort tikken voegt niets in, en niets ervan verlaat deze computer.",
       "alsoInstruction": "Ook instructiesneltoets: tijdens een opname schakelt die naar de instructie.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe vasthoudsneltoets",
       "refName": "Vasthoudsneltoets {{name}}",
       "errors": {
-        "save": "De vasthoudsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke vasthoudsneltoets heeft een toetsencombinatie nodig.",
         "shortcutTwice": "Twee vasthoudsneltoetsen kunnen geen toetsencombinatie delen."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Instructiesneltoetsen",
       "description": "Tijdens een opname schakelt een instructiesneltoets van de tekst naar een instructie: wat je daarna zegt, wordt niet ingevoegd, maar vertelt de naverwerking wat ze met de tekst moet doen, bijvoorbeeld „vertaal dit naar het Pools”. Tik erop, en een eindsneltoets verstuurt het dictaat; houd hem ingedrukt, en loslaten verstuurt het dictaat zoals hier ingesteld. Zo'n dictaat wordt altijd nabewerkt.",
-      "summary": "Schakelt tijdens een opname van de tekst naar een gesproken instructie voor de naverwerking.",
       "onlyWhileRecording": "Alleen bezet tijdens een opname.",
       "add": "Instructiesneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe instructiesneltoets",
       "refName": "Instructiesneltoets {{name}}",
       "errors": {
-        "save": "De instructiesneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke instructiesneltoets heeft een toetsencombinatie nodig.",
         "needsStartOrHold": "Op Linux heeft een instructiesneltoets de combinatie van een start- of vasthoudsneltoets nodig.",
         "shortcutTwice": "Twee instructiesneltoetsen kunnen geen toetsencombinatie delen."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Eindsneltoetsen",
-      "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
       "name": "Naam",
       "sameAsStart": "Dezelfde toetsencombinatie als een startsneltoets: opnieuw tikken tijdens een opname beëindigt die op deze manier.",
       "sameAsHold": "Dezelfde toetsencombinatie als een vasthoudsneltoets: tikken tijdens een opname beëindigt die op deze manier.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
       "errors": {
-        "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke eindsneltoets heeft een toetsencombinatie nodig.",
         "shortcutTwice": "Twee eindsneltoetsen kunnen geen sneltoets delen.",
         "last": "De laatste eindsneltoets kan niet weg: een opname moet altijd te beëindigen zijn.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
           "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
           "always": "De server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan het einde contextstukjes meeneemt (‘Contextstukjes meenemen’ in de workflow, standaard aan), naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",

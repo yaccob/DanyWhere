@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Phím tắt giữ",
-      "description": "Giữ để ghi âm. Khi thả ra, bản ghi kết thúc theo cách này: thêm gì và có gửi các lần đọc chính tả trước làm ngữ cảnh không. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
       "alsoStart": "Cũng là phím tắt bắt đầu: nhấn nhanh sẽ bắt đầu một bản ghi tiếp tục chạy.",
       "holdOnly": "Chỉ là phím tắt giữ: nhấn nhanh không chèn gì cả, và không gì từ đó rời khỏi máy tính này.",
       "alsoInstruction": "Cũng là phím tắt hướng dẫn: trong khi ghi, phím này chuyển sang hướng dẫn.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt giữ mới",
       "refName": "Phím tắt giữ {{name}}",
       "errors": {
-        "save": "Không thể lưu các phím tắt giữ: {{error}}",
         "needsShortcut": "Mỗi phím tắt giữ cần có tổ hợp phím.",
         "shortcutTwice": "Hai phím tắt giữ không thể dùng chung một tổ hợp phím."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Phím tắt hướng dẫn",
       "description": "Trong khi ghi, phím tắt hướng dẫn chuyển từ văn bản sang hướng dẫn: những gì bạn nói sau đó không được chèn vào mà cho bước xử lý sau biết cần làm gì với văn bản, ví dụ “dịch đoạn này sang tiếng Ba Lan”. Nhấn nhanh, rồi một phím tắt kết thúc sẽ gửi bản đọc chính tả đi; giữ phím, rồi khi thả ra bản đọc chính tả được gửi đi theo cài đặt ở đây. Bản đọc chính tả như vậy luôn được xử lý sau.",
-      "summary": "Trong khi ghi, chuyển từ văn bản sang hướng dẫn bằng lời cho bước xử lý sau.",
       "onlyWhileRecording": "Chỉ được chiếm trong khi ghi.",
       "add": "Thêm phím tắt hướng dẫn",
       "addPressKeys": "Nhấn tổ hợp phím cho phím tắt hướng dẫn mới",
       "refName": "Phím tắt hướng dẫn {{name}}",
       "errors": {
-        "save": "Không thể lưu các phím tắt hướng dẫn: {{error}}",
         "needsShortcut": "Mỗi phím tắt hướng dẫn cần có tổ hợp phím.",
         "needsStartOrHold": "Trên Linux, phím tắt hướng dẫn cần có cùng tổ hợp phím với một phím tắt bắt đầu hoặc phím tắt giữ.",
         "shortcutTwice": "Hai phím tắt hướng dẫn không thể dùng chung một tổ hợp phím."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Phím tắt kết thúc",
-      "description": "Cách một bản ghi kết thúc và điều gì tiếp theo. Mỗi phím tắt kết thúc có tổ hợp phím riêng, chỉ được chiếm trong khi ghi, và quyết định thêm gì và có gửi các lần đọc chính tả trước làm ngữ cảnh không. Một phím tắt kết thúc có thể dùng tổ hợp phím của một phím tắt bắt đầu hoặc phím tắt giữ: khi đó nhấn nhanh tổ hợp này trong khi ghi sẽ kết thúc theo cách này. Khi chọn “Xử lý sau”, bản đọc chính tả kết thúc theo cách này sẽ được xử lý sau, miễn là xử lý sau được đặt là “Khi yêu cầu”.",
       "name": "Tên",
       "sameAsStart": "Cùng tổ hợp phím với một phím tắt bắt đầu: nhấn nhanh lại trong khi ghi sẽ kết thúc theo cách này.",
       "sameAsHold": "Cùng tổ hợp phím với một phím tắt giữ: nhấn nhanh trong khi ghi sẽ kết thúc theo cách này.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Trên Linux, tổ hợp phím của các phím tắt kết thúc không được chiếm trong khi ghi. Ở đó bản ghi kết thúc khi thả một phím tắt giữ, hoặc khi nhấn nhanh lại một phím tắt bắt đầu có cùng tổ hợp phím với một phím tắt kết thúc.",
       "errors": {
-        "save": "Không thể lưu các phím tắt kết thúc: {{error}}",
         "needsShortcut": "Mỗi phím tắt kết thúc cần có tổ hợp phím.",
         "shortcutTwice": "Hai phím tắt kết thúc không thể dùng chung một phím tắt.",
         "last": "Không thể bỏ phím tắt kết thúc cuối cùng: bản ghi phải luôn có thể kết thúc.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Xử lý sau",
-        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
-        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc kết thúc bằng phím tắt kết thúc hay phím tắt giữ có chọn “Xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
           "withInstructionKey": "Khi yêu cầu",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
+          "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
           "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
         },
         "serverHints": {
           "never": "Máy chủ không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc kết thúc bằng một phím tắt có chọn “Xử lý sau”.",
+          "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
           "always": "Máy chủ xử lý sau mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Các mẩu",
-      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Một mẩu trong ngữ cảnh được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Một mẩu trong văn bản được chèn một lần, cùng lần đọc tiếp theo, dù phím tắt nào kết thúc nó và dù có được xử lý sau hay không. Khi lần đọc đó được xử lý sau, mẩu cũng được gửi tới nhà cung cấp. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại. Sau khi được chèn, mẩu văn bản vẫn ở lại nhưng đã tắt: chỉ một chỉ dẫn nói không kèm lần đọc làm việc lại với nó, cho đến khi bạn bật nó, thêm văn bản mới hoặc xóa nó.",
+      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Một mẩu trong ngữ cảnh được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phần kết thúc mang theo các mẩu ngữ cảnh (“Mang theo các mẩu ngữ cảnh” trong quy trình, bật sẵn), tới nhà cung cấp mà hồ sơ dùng. Một mẩu trong văn bản được chèn một lần, cùng lần đọc tiếp theo, dù phím tắt nào kết thúc nó và dù có được xử lý sau hay không. Khi lần đọc đó được xử lý sau, mẩu cũng được gửi tới nhà cung cấp. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại. Sau khi được chèn, mẩu văn bản vẫn ở lại nhưng đã tắt: chỉ một chỉ dẫn nói không kèm lần đọc làm việc lại với nó, cho đến khi bạn bật nó, thêm văn bản mới hoặc xóa nó.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
       "emptyWithoutKeys": "Chưa có mẩu nào. Thêm vào ngữ cảnh chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",

@@ -93,9 +93,10 @@ case ($cNone)
   :$clipboard;
 case ($cPaste)
   :$pasted;
-  ' The key press of "Append" is sent only when DanyWhere inserts the text
-  ' itself, with Accessibility on macOS (clipboard.rs, append_keys;
-  ' delivery.rs, Insertion::InputMethod then_keys).
+  ' The key press of the end's step "press a key" is sent only when
+  ' DanyWhere inserts the text itself, with Accessibility on macOS
+  ' (clipboard.rs, append_keys; delivery.rs, Insertion::InputMethod
+  ' then_keys).
   if ($qKey) then ($yes)
     :$key; <<output>>
   else ($no)

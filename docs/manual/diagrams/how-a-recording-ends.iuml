@@ -80,8 +80,9 @@ if ($qPost) then ($yes)
 else ($no)
   :$notPost; <<quiet>>
 endif
-' The text of "Append" goes with every delivery; its key press only when
-' DanyWhere inserts the text itself, with Accessibility on macOS
-' (append_text.rs; clipboard.rs; delivery.rs).
+' The text of the end's step "append a text" goes with every delivery; the
+' key press of its step "press a key" only when DanyWhere inserts the text
+' itself, with Accessibility on macOS (append_text.rs; clipboard.rs;
+' delivery.rs).
 :$append;
 stop

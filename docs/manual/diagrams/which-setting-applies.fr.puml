@@ -22,7 +22,7 @@
 !$default = "La valeur de base"
 !$aDefaults = "aucun profil :\n« Réglages de base »"
 !$runs = "La dictée se poursuit\navec ces valeurs"
-!$noteRedo = "Si son texte va dans une\napplication avec un autre profil,\nDanyWhere refait ce que ce profil\nfait autrement : transcription,\npost-traitement ou seulement\n« Ajouter à la fin ». Seulement avec\n« Choisir le profil selon\nl'application » activé."
+!$noteRedo = "Si son texte va dans une\napplication avec un autre profil,\nDanyWhere refait ce que ce profil\nfait autrement : transcription,\npost-traitement ou seulement\nce qu'ajoute la fin. Seulement avec\n« Choisir le profil selon\nl'application » activé."
 !include style.iuml
 !include which-setting-applies.iuml
 @enduml

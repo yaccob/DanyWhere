@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Hållkortkommandon",
-      "description": "Håll nere för att spela in. När du släpper avslutas inspelningen på det här sättet: vad som läggs till och om tidigare dikteringar skickas med som kontext. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
       "alsoStart": "Även ett startkortkommando: ett kort tryck startar en inspelning som fortsätter.",
       "holdOnly": "Bara hållkortkommando: ett kort tryck infogar ingenting, och inget av det lämnar den här datorn.",
       "alsoInstruction": "Även ett instruktionskortkommando: under en inspelning växlar det till instruktionen.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Tryck på tangentkombinationen för det nya hållkortkommandot",
       "refName": "Hållkortkommando {{name}}",
       "errors": {
-        "save": "Hållkortkommandona kunde inte sparas: {{error}}",
         "needsShortcut": "Varje hållkortkommando behöver en tangentkombination.",
         "shortcutTwice": "Två hållkortkommandon kan inte dela en tangentkombination."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Instruktionskortkommandon",
       "description": "Under en inspelning växlar ett instruktionskortkommando från texten till en instruktion: det du säger sedan infogas inte utan talar om för efterbearbetningen vad den ska göra med texten, till exempel ”översätt det här till polska”. Tryck kort på det, så skickar ett avslutningskortkommando iväg dikteringen; håll det nere, så skickar släppet iväg dikteringen som det är inställt här. En sådan diktering efterbearbetas alltid.",
-      "summary": "Växlar under en inspelning från texten till en talad instruktion för efterbearbetningen.",
       "onlyWhileRecording": "Bara upptagen under en inspelning.",
       "add": "Lägg till instruktionskortkommando",
       "addPressKeys": "Tryck på tangentkombinationen för det nya instruktionskortkommandot",
       "refName": "Instruktionskortkommando {{name}}",
       "errors": {
-        "save": "Instruktionskortkommandona kunde inte sparas: {{error}}",
         "needsShortcut": "Varje instruktionskortkommando behöver en tangentkombination.",
         "needsStartOrHold": "På Linux behöver ett instruktionskortkommando tangentkombinationen från ett start- eller hållkortkommando.",
         "shortcutTwice": "Två instruktionskortkommandon kan inte dela en tangentkombination."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Avslutningskortkommandon",
-      "description": "Hur en inspelning slutar och vad som följer. Varje avslutningskortkommando har en egen tangentkombination, som bara är upptagen under en inspelning, och bestämmer vad som läggs till och om tidigare dikteringar skickas med som kontext. Ett avslutningskortkommando får ha ett start- eller hållkortkommandos tangentkombination: ett kort tryck på den under en inspelning avslutar då på det här sättet. Med ”Efterbearbeta” markerat efterbearbetas en diktering som slutar på det här sättet, så länge efterbearbetningen står på ”På begäran”.",
       "name": "Namn",
       "sameAsStart": "Samma tangentkombination som ett startkortkommando: ett nytt kort tryck under en inspelning avslutar på det här sättet.",
       "sameAsHold": "Samma tangentkombination som ett hållkortkommando: ett kort tryck under en inspelning avslutar på det här sättet.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "På Linux tas avslutningskortkommandonas tangentkombinationer inte upp under en inspelning. Där slutar en inspelning när ett hållkortkommando släpps, eller när man åter trycker kort på ett startkortkommando vars tangentkombination ett avslutningskortkommando har.",
       "errors": {
-        "save": "Avslutningskortkommandona kunde inte sparas: {{error}}",
         "needsShortcut": "Varje avslutningskortkommando behöver en tangentkombination.",
         "shortcutTwice": "Två avslutningskortkommandon kan inte dela ett kortkommando.",
         "last": "Det sista avslutningskortkommandot kan inte tas bort: en inspelning måste alltid gå att avsluta.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Efterbearbetning",
-        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
-        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller som avslutas med ett avslutnings- eller hållkortkommando där ”Efterbearbeta” är markerat. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
+          "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
           "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
         },
         "serverHints": {
           "never": "Servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller avslutar den med ett kortkommando där ”Efterbearbeta” är markerat.",
+          "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
           "always": "Servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Bitar",
-      "description": "En bit är en text som du lägger till från valfri app. En bit i kontexten skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. En bit i texten infogas en gång, med nästa diktering, vilket kortkommando som än avslutar den, efterbearbetad eller inte. När den dikteringen efterbearbetas går biten också till leverantören. Bitar går aldrig ut och finns kvar efter en omstart. När den har infogats ligger en textbit kvar men inaktiverad: bara en talad instruktion utan diktering arbetar med den igen, tills du aktiverar den, lägger till ny text eller tar bort den.",
+      "description": "En bit är en text som du lägger till från valfri app. En bit i kontexten skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars slut tar med kontextbitar (”Ta med kontextbitar” i arbetsflödet, på från start), till den leverantör som profilen använder. En bit i texten infogas en gång, med nästa diktering, vilket kortkommando som än avslutar den, efterbearbetad eller inte. När den dikteringen efterbearbetas går biten också till leverantören. Bitar går aldrig ut och finns kvar efter en omstart. När den har infogats ligger en textbit kvar men inaktiverad: bara en talad instruktion utan diktering arbetar med den igen, tills du aktiverar den, lägger till ny text eller tar bort den.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
       "emptyWithoutKeys": "Inga bitar än. Lägg till i kontext har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",

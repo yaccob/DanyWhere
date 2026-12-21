@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Basılı Tutma Kısayolları",
-      "description": "Kaydetmek için basılı tutun. Bırakmak kaydı bu şekilde bitirir: neyin ekleneceği ve önceki diktelerin bağlam olarak gönderilip gönderilmeyeceği. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
       "alsoStart": "Aynı zamanda bir başlatma kısayolu: kısa bir dokunuş, devam eden bir kayıt başlatır.",
       "holdOnly": "Yalnızca basılı tutma kısayolu: kısa bir dokunuş hiçbir şey eklemez ve ondan hiçbir şey bu bilgisayardan çıkmaz.",
       "alsoInstruction": "Aynı zamanda bir talimat kısayolu: kayıt sırasında talimata geçer.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Yeni basılı tutma kısayolu için tuş kombinasyonuna basın",
       "refName": "Basılı tutma kısayolu {{name}}",
       "errors": {
-        "save": "Basılı tutma kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her basılı tutma kısayolunun bir tuş kombinasyonu olmalı.",
         "shortcutTwice": "İki basılı tutma kısayolu aynı kombinasyonu paylaşamaz."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Talimat Kısayolları",
       "description": "Kayıt sırasında bir talimat kısayolu metinden talimata geçer: sonra söyledikleriniz eklenmez, son işleme metinle ne yapacağını söyler, örneğin “bunu Lehçeye çevir”. Ona dokunun, bir bitirme kısayolu dikteyi gönderir; basılı tutun, bıraktığınızda dikte burada ayarlandığı gibi gönderilir. Böyle bir dikte her zaman son işlemden geçer.",
-      "summary": "Kayıt sırasında metinden son işleme için sesli bir talimata geçer.",
       "onlyWhileRecording": "Yalnızca kayıt sırasında kullanılır.",
       "add": "Talimat Kısayolu Ekle",
       "addPressKeys": "Yeni talimat kısayolu için tuş kombinasyonuna basın",
       "refName": "Talimat kısayolu {{name}}",
       "errors": {
-        "save": "Talimat kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her talimat kısayolunun bir tuş kombinasyonu olmalı.",
         "needsStartOrHold": "Linux'ta bir talimat kısayolu, bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olmalı.",
         "shortcutTwice": "İki talimat kısayolu aynı kombinasyonu paylaşamaz."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Bitirme Kısayolları",
-      "description": "Kaydın nasıl bittiği ve ardından ne olduğu. Her bitirme kısayolunun yalnızca kayıt sırasında kullanılan kendi tuş kombinasyonu vardır ve neyin ekleneceğini ve önceki diktelerin bağlam olarak gönderilip gönderilmeyeceğini belirler. Bir bitirme kısayolu, bir başlatma veya basılı tutma kısayolunun tuş kombinasyonuna sahip olabilir: kayıt sırasında ona dokunmak kaydı bu durumda bu şekilde bitirir. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
       "name": "Ad",
       "sameAsStart": "Bir başlatma kısayoluyla aynı kombinasyon: kayıt sırasında yeniden dokunmak kaydı bu şekilde bitirir.",
       "sameAsHold": "Bir basılı tutma kısayoluyla aynı kombinasyon: kayıt sırasında ona dokunmak kaydı bu şekilde bitirir.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Linux'ta bitirme kısayollarının tuş kombinasyonları kayıt sırasında kullanılmaz. Orada kayıt, bir basılı tutma kısayolu bırakıldığında ya da tuş kombinasyonu bir bitirme kısayolunda da bulunan bir başlatma kısayoluna yeniden dokunulduğunda biter.",
       "errors": {
-        "save": "Bitirme kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her bitirme kısayolunun bir tuş kombinasyonu olmalı.",
         "shortcutTwice": "İki bitirme kısayolu aynı kısayolu paylaşamaz.",
         "last": "Son bitirme kısayolu kaldırılamaz: kayıt her zaman bitirilebilmelidir.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sağlayıcıya gider.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sağlayıcıya gider.",
           "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
           "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sunucuda son işlemden geçer.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sunucuda son işlemden geçer.",
           "always": "Sunucu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında \"Bağlam parçalarını götür\", baştan açık), son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",

@@ -20,7 +20,7 @@
 !$default = "El valor básico"
 !$aDefaults = "ningún perfil:\n«Ajustes básicos»"
 !$runs = "El dictado sigue con estos valores"
-!$noteRedo = "Si su texto va a una aplicación\ncon otro perfil, DanyWhere rehace\nlo que ese perfil hace distinto:\ntranscripción, posprocesamiento\no solo «Añadir al final». Solo con\n«Elegir perfil según la aplicación»\nactivado."
+!$noteRedo = "Si su texto va a una aplicación\ncon otro perfil, DanyWhere rehace\nlo que ese perfil hace distinto:\ntranscripción, posprocesamiento\no solo lo que añade el final.\nSolo con «Elegir perfil según\nla aplicación» activado."
 !include style.iuml
 !include which-setting-applies.iuml
 @enduml

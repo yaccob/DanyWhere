@@ -740,7 +740,6 @@
     },
     "holdKeys": {
       "title": "Haltetasten",
-      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate als Kontext mitgehen. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
       "alsoInstruction": "Auch Anweisungstaste: Während einer Aufnahme schaltet sie zur Anweisung.",
@@ -748,7 +747,6 @@
       "addPressKeys": "Drück die Tastenkombination für die neue Haltetaste",
       "refName": "Haltetaste {{name}}",
       "errors": {
-        "save": "Die Haltetasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Haltetaste braucht eine Tastenkombination.",
         "shortcutTwice": "Zwei Haltetasten können nicht dieselbe Tastenkombination haben."
       }
@@ -756,13 +754,11 @@
     "instructionKeys": {
       "title": "Anweisungstasten",
       "description": "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Antippen: Eine Endtaste schickt das Diktat ab. Halten: Das Loslassen schickt es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
-      "summary": "Schaltet während einer Aufnahme vom Text auf eine gesprochene Anweisung für die Nachbearbeitung um.",
       "onlyWhileRecording": "Nur während einer Aufnahme belegt.",
       "add": "Anweisungstaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Anweisungstaste",
       "refName": "Anweisungstaste {{name}}",
       "errors": {
-        "save": "Die Anweisungstasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Anweisungstaste braucht eine Tastenkombination.",
         "needsStartOrHold": "Unter Linux braucht eine Anweisungstaste die Tastenkombination einer Start- oder Haltetaste.",
         "shortcutTwice": "Zwei Anweisungstasten können nicht dieselbe Tastenkombination haben."
@@ -770,7 +766,6 @@
     },
     "endKeys": {
       "title": "Endtasten",
-      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "name": "Name",
       "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
       "sameAsHold": "Dieselbe Tastenkombination wie eine Haltetaste: Antippen während einer Aufnahme beendet so.",
@@ -805,7 +800,6 @@
       },
       "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
       "errors": {
-        "save": "Die Endtasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Endtaste braucht eine Tastenkombination.",
         "shortcutTwice": "Zwei Endtasten können nicht dieselbe Tastenkombination haben.",
         "last": "Die letzte Endtaste kann nicht weg: Eine Aufnahme muss sich immer beenden lassen.",
@@ -1578,8 +1572,8 @@
       },
       "mode": {
         "title": "Nachbearbeitung",
-        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
-        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1587,12 +1581,12 @@
         },
         "hints": {
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
         },
         "serverHints": {
           "never": "Der Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
           "always": "Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
@@ -2648,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Bausteine",
-      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Wird dieses Diktat nachbearbeitet, geht er auch an den Anbieter. Bausteine verfallen nicht und bleiben über einen Neustart erhalten. Ein Textbaustein bleibt nach dem Einfügen deaktiviert liegen: Nur eine gesprochene Anweisung ohne Diktat arbeitet dann noch einmal damit, bis du ihn aktivierst, neuen Text hinzufügst oder ihn entfernst.",
+      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Ende Kontextbausteine mitnimmt („Kontextbausteine mitnehmen“ im Workflow, ab Werk an), an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Wird dieses Diktat nachbearbeitet, geht er auch an den Anbieter. Bausteine verfallen nicht und bleiben über einen Neustart erhalten. Ein Textbaustein bleibt nach dem Einfügen deaktiviert liegen: Nur eine gesprochene Anweisung ohne Diktat arbeitet dann noch einmal damit, bis du ihn aktivierst, neuen Text hinzufügst oder ihn entfernst.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
       "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",

@@ -414,11 +414,6 @@ const TEXTS: Array<[string, string, string]> = [
     "Eine Start- oder Haltetaste muss bleiben, damit sich eine Aufnahme immer starten lässt.",
   ],
   ["settings.holdKeys.title", "Hold Shortcuts", "Haltetasten"],
-  [
-    "settings.holdKeys.description",
-    "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations go along as context. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
-    "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate als Kontext mitgehen. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
-  ],
   ["settings.holdKeys.add", "Add Hold Shortcut", "Haltetaste hinzufügen"],
   [
     "settings.holdKeys.addPressKeys",
