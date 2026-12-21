@@ -687,6 +687,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         history_limit: default_history_limit(),
         recording_retention_period: default_recording_retention_period(),
         recording_storage_limit: RecordingStorageLimit::default(),
+        history_keep_for: crate::history_keep::HistoryKeepFor::default(),
         paste_method: PasteMethod::factory_on(platform),
         clipboard_handling: ClipboardHandling::default(),
         auto_submit: default_auto_submit(),

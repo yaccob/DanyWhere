@@ -171,6 +171,12 @@ pub struct AppSettings {
     /// Migrated from `recording_retention_period` in `apply_settings_migrations`.
     #[serde(default)]
     pub recording_storage_limit: RecordingStorageLimit,
+    /// DanyWhere: how long History keeps an entry (`history_keep`); for
+    /// ever where the file doesn't say, so no update deletes an entry. A new
+    /// installation gets 90 days at its first start
+    /// (`history_keep::for_new_installation`).
+    #[serde(default)]
+    pub history_keep_for: crate::history_keep::HistoryKeepFor,
     #[serde(default)]
     pub paste_method: PasteMethod,
     #[serde(default)]
