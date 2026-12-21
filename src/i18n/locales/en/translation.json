@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Keyboard Implementation",
-        "description": "Choose the keyboard shortcut backend.",
+        "description": "How DanyWhere hears its shortcuts. System shortcuts registers them with the system. Read the keyboard directly sees every key you press; it needs Accessibility on macOS and the group input on Linux. None, on Linux only, registers no keys: your desktop starts a dictation with danywhere --toggle-transcription. A start or hold shortcut needs Ctrl, Alt or ⌘/Win, except with Read the keyboard directly on macOS, where either may be a single key. When you switch, shortcuts the new choice can't take go back to their factory keys or are left without keys.",
         "options": {
           "systemShortcuts": "System shortcuts",
           "readKeyboard": "Read the keyboard directly",

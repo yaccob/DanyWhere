@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementasi Keyboard",
-        "description": "Pilih backend pintasan keyboard.",
+        "description": "Cara DanyWhere mendengar pintasannya. Pintasan Sistem mendaftarkannya ke sistem. Baca Keyboard Langsung melihat setiap tombol yang Anda tekan; ini memerlukan Aksesibilitas di macOS dan grup input di Linux. Tidak Ada, hanya di Linux, tidak mendaftarkan tombol apa pun: desktop Anda memulai dikte dengan danywhere --toggle-transcription. Pintasan mulai atau tahan memerlukan Ctrl, Alt, atau ⌘/Win, kecuali dengan Baca Keyboard Langsung di macOS, tempat keduanya boleh berupa satu tombol saja. Saat beralih, pintasan yang tidak diterima pilihan baru kembali ke tombol bawaannya atau dibiarkan tanpa tombol.",
         "options": {
           "systemShortcuts": "Pintasan Sistem",
           "readKeyboard": "Baca Keyboard Langsung",

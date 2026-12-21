@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementace klávesnice",
-        "description": "Zvolte backend pro klávesové zkratky.",
+        "description": "Jak DanyWhere slyší své klávesové zkratky. Systémové klávesové zkratky je registrují v systému. Číst klávesnici přímo vidí každou klávesu, kterou stisknete; na macOS potřebuje Zpřístupnění a na Linuxu skupinu input. Žádná, jen na Linuxu, neregistruje žádné klávesy: diktát spouští vaše pracovní prostředí příkazem danywhere --toggle-transcription. Zkratka pro spuštění nebo držení potřebuje Ctrl, Alt nebo ⌘/Win, kromě čtení klávesnice přímo na macOS, kde každá z nich smí být jediná klávesa. Při přepnutí se zkratky, které nová volba nepřijme, vrátí na tovární klávesy nebo zůstanou bez kláves.",
         "options": {
           "systemShortcuts": "Systémové klávesové zkratky",
           "readKeyboard": "Číst klávesnici přímo",

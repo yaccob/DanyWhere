@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementació del teclat",
-        "description": "Tria el motor de dreceres de teclat.",
+        "description": "Com escolta DanyWhere les seves dreceres. Dreceres del sistema les registra al sistema. Llegeix el teclat directament veu cada tecla que premeu; necessita l'Accessibilitat a macOS i el grup input a Linux. Cap, només a Linux, no registra cap tecla: l'escriptori inicia un dictat amb danywhere --toggle-transcription. Una drecera d'inici o de mantenir necessita Ctrl, Alt o ⌘/Win, excepte amb Llegeix el teclat directament a macOS, on qualsevol de les dues pot ser una sola tecla. En canviar, les dreceres que la nova opció no accepta tornen a les tecles de fàbrica o es queden sense tecles.",
         "options": {
           "systemShortcuts": "Dreceres del sistema",
           "readKeyboard": "Llegeix el teclat directament",

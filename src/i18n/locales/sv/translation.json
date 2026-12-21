@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Tangentbordsimplementering",
-        "description": "Välj tangentbordsgenvägens implementation.",
+        "description": "Hur DanyWhere hör sina kortkommandon. Systemets kortkommandon registrerar dem hos systemet. Läs tangentbordet direkt ser varje tangent du trycker på; det kräver Hjälpmedel på macOS och gruppen input på Linux. Ingen, bara på Linux, registrerar inga tangenter: ditt skrivbord startar en diktering med danywhere --toggle-transcription. Ett kortkommando för start eller håll kräver Ctrl, Alt eller ⌘/Win, utom med Läs tangentbordet direkt på macOS, där båda får vara en enda tangent. När du byter går kortkommandon som det nya valet inte tar emot tillbaka till sina fabrikstangenter eller blir utan tangenter.",
         "options": {
           "systemShortcuts": "Systemets kortkommandon",
           "readKeyboard": "Läs tangentbordet direkt",

@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementacja klawiatury",
-        "description": "Wybierz backend dla skrótów klawiaturowych.",
+        "description": "Jak DanyWhere słyszy swoje skróty. Skróty systemowe rejestrują je w systemie. Bezpośredni odczyt klawiatury widzi każdy naciśnięty klawisz; wymaga Dostępności w macOS i grupy input w Linuksie. Brak, tylko w Linuksie, nie rejestruje żadnych klawiszy: dyktowanie uruchamia pulpit poleceniem danywhere --toggle-transcription. Skrót startu lub przytrzymania wymaga Ctrl, Alt lub ⌘/Win, z wyjątkiem bezpośredniego odczytu klawiatury w macOS, gdzie każdy z nich może być pojedynczym klawiszem. Po zmianie skróty, których nowy wybór nie przyjmuje, wracają do klawiszy fabrycznych lub zostają bez klawiszy.",
         "options": {
           "systemShortcuts": "Skróty systemowe",
           "readKeyboard": "Bezpośredni odczyt klawiatury",

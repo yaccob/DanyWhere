@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementación del teclado",
-        "description": "Elige el sistema que gestiona los atajos de teclado.",
+        "description": "Cómo oye DanyWhere sus atajos. Atajos del sistema los registra en el sistema. Leer el teclado directamente ve cada tecla que pulsas; necesita Accesibilidad en macOS y el grupo input en Linux. Ninguna, solo en Linux, no registra ninguna tecla: tu escritorio inicia un dictado con danywhere --toggle-transcription. Un atajo de inicio o de mantener necesita Ctrl, Alt o ⌘/Win, salvo con Leer el teclado directamente en macOS, donde cualquiera de los dos puede ser una sola tecla. Al cambiar, los atajos que la nueva opción no acepta vuelven a sus teclas de fábrica o se quedan sin teclas.",
         "options": {
           "systemShortcuts": "Atajos del sistema",
           "readKeyboard": "Leer el teclado directamente",

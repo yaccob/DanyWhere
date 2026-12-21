@@ -2455,7 +2455,7 @@
       },
       "keyboardImplementation": {
         "title": "键盘实现",
-        "description": "选择键盘快捷键的后端。",
+        "description": "DanyWhere 如何接收它的快捷键。“系统快捷键”将快捷键注册到系统。“直接读取键盘”会看到你按下的每个键；在 macOS 上需要辅助功能权限，在 Linux 上需要 input 用户组。“无”仅限 Linux，不注册任何按键：由桌面通过 danywhere --toggle-transcription 开始听写。开始或按住快捷键需要 Ctrl、Alt 或 ⌘/Win，但在 macOS 上使用“直接读取键盘”时，两者都可以是单个键。切换时，新方式不接受的快捷键会恢复为出厂按键，或不再有按键。",
         "options": {
           "systemShortcuts": "系统快捷键",
           "readKeyboard": "直接读取键盘",
