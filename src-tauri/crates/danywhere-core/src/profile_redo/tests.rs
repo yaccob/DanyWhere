@@ -248,6 +248,9 @@ fn made_in_defaults(
         misheard: false,
         session: None,
         pause: false,
+        choice: None,
+        spoken: false,
+        post_processed: None,
     }
 }
 
@@ -1374,6 +1377,9 @@ fn only_the_last_dictation_is_remembered() {
         misheard: false,
         session: None,
         pause: false,
+        choice: None,
+        spoken: false,
+        post_processed: None,
     };
     let last = LastDictation::default();
     last.remember(made(41));
@@ -1394,6 +1400,9 @@ fn two_owners_remember_their_own_last_dictation() {
         misheard: false,
         session: None,
         pause: false,
+        choice: None,
+        spoken: false,
+        post_processed: None,
     };
     let one = LastDictation::default();
     let other = LastDictation::default();
@@ -1578,6 +1587,9 @@ mod text_pieces;
 mod names;
 mod sign;
 mod sign_cases;
+
+// DanyWhere: the target profile's changed exit, and the dictation's own.
+mod changed_exit;
 
 /// A new installation's end goes in as dictated without a setup once the
 /// notice was told (`not_set_up_notice::stays_quiet`): a redo for another

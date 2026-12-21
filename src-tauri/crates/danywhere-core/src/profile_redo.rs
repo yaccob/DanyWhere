@@ -185,12 +185,30 @@ pub fn redo_from_with_instruction(
     target_end: &EndKey,
     instruction_key: bool,
 ) -> RedoFrom {
+    // As the dictation decided, and as it would decide in the target.
+    redo_from_decided(
+        base,
+        (made_with, made_end),
+        (target, target_end),
+        post_processes_in(base, made_with, instruction_key, made_end),
+        post_processes_in(base, target, instruction_key, target_end),
+    )
+}
+
+/// [`redo_from_with_instruction`] where whether the dictation was
+/// post-processed (`made_post_processed`) and whether it is in the target
+/// (`target_post_processes`) are known: a changed exit of either decides
+/// it by its steps (`dictation_snapshot::carried_post_processes`).
+fn redo_from_decided(
+    base: &AppSettings,
+    (made_with, made_end): (&ProfileValues, &EndKey),
+    (target, target_end): (&ProfileValues, &EndKey),
+    made_post_processed: bool,
+    target_post_processes: bool,
+) -> RedoFrom {
     if transcription_differs(base, made_with, target) {
         return RedoFrom::Transcription;
     }
-    // As the dictation decided, and as it would decide in the target.
-    let made_post_processed = post_processes_in(base, made_with, instruction_key, made_end);
-    let target_post_processes = post_processes_in(base, target, instruction_key, target_end);
     if made_post_processed != target_post_processes
         || (made_post_processed
             && post_processing_differs(
@@ -393,6 +411,19 @@ pub struct MadeWith {
     /// redo doesn't transcribe its recording again by itself, which would
     /// make a word of the pause; "Transcribe Again" by hand still may.
     pub pause: bool,
+    /// DanyWhere: how its recording ended, by which a redo reads the exit
+    /// that stands for the same end in the target profile's workflow, where
+    /// a person changed it (`workflow::stored::end_steps`); `None` where it
+    /// isn't known: the target's end goes by its entry of the lists.
+    pub choice: Option<crate::end_keys::EndChoice>,
+    /// DanyWhere: whether its recording went on to a spoken instruction,
+    /// so that its end took an exit out of the instruction's circle.
+    pub spoken: bool,
+    /// DanyWhere: whether it was post-processed, where the exit it ended
+    /// through, one a person changed, decided it
+    /// (`dictation_snapshot::carried_post_processes`); `None`: its end's
+    /// entry decided it, as [`post_processes_in`] says again.
+    pub post_processed: Option<bool>,
 }
 
 impl MadeWith {
@@ -460,6 +491,11 @@ pub struct ForInsert {
     /// that profile's end. `false`: the dictation's own profile, whose end
     /// carries out the steps of the exit the dictation ended through.
     pub other_profile: bool,
+    /// The steps of the exit that stands for the dictation's end in the
+    /// target profile's workflow where a person changed it, which the text
+    /// goes by in place of [`Self::end`]'s, where it goes into an
+    /// application of another profile ([`Self::other_profile`]).
+    pub carried: Option<Vec<crate::workflow::Step>>,
 }
 
 /// DanyWhere: what a redo needs from the app (layer rework, strand W6): the
@@ -630,6 +666,16 @@ struct RedoTarget<'a> {
     session: Option<u64>,
     /// Whether a pause came before its instruction ([`MadeWith::pause`]).
     pause: bool,
+    /// Whether it post-processes there: as the target's changed exit says
+    /// where [`Self::carried`], else as its end's entry says.
+    post_processes: bool,
+    /// Whether an exit of the target's workflow a person changed decides
+    /// it ([`ForInsert::carried`]).
+    carried: bool,
+    /// How the dictation's recording ended, and whether it went on to a
+    /// spoken instruction ([`MadeWith::choice`], [`MadeWith::spoken`]).
+    choice: Option<crate::end_keys::EndChoice>,
+    spoken: bool,
     /// Its run on the overlay, which hears whom its text goes to
     /// ([`RedoPorts::post_process`], [`RedoPorts::name_check_decided`]).
     sign: RedoSign,
@@ -698,6 +744,7 @@ fn redo_for_insert(
             values: target_values,
             post_process_failure: None,
             other_profile: true,
+            carried: None,
         });
     };
     let target_end = end_in(&target_values, &made.end);
@@ -705,16 +752,53 @@ fn redo_for_insert(
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.
     let instruction_key = instruction_key_of(entry, Some(&made));
-    let from = redo_from_with_instruction(
+    // DanyWhere: the exit that stands for the dictation's end in the
+    // target's workflow, where a person changed it, decides there as it
+    // would decide a dictation's end: its own values, its prompt and what
+    // goes along, whether it post-processes and how the text goes in.
+    let exit = made.choice.as_ref().and_then(|choice| {
+        let read = if made.spoken {
+            choice.clone().with_instruction_key()
+        } else {
+            choice.clone()
+        };
+        crate::dictation_snapshot::changed_exit(&settings, &target_values, &read, made.spoken)
+    });
+    let (target_values, target_end, carried) = match exit {
+        Some(exit) => {
+            let steps = exit.steps.clone();
+            let listed =
+                crate::end_steps::ExitSteps::of_end(&target_end, target_values.post_process_mode);
+            let taken = exit.over(listed).values_in(&target_values);
+            let post_processes =
+                crate::dictation_snapshot::carried_post_processes(&steps, &taken.values);
+            let end = crate::dictation_snapshot::end_as_exit(target_end, &taken, post_processes);
+            (taken.values, end, Some(steps))
+        }
+        None => (target_values, target_end, None),
+    };
+    let target_post_processes = match &carried {
+        Some(steps) => {
+            crate::dictation_snapshot::carried_post_processes(steps, &target_values)
+                && !crate::not_set_up_notice::stays_quiet(
+                    &crate::app_profiles::with_values(&settings, Some(&target_values)),
+                    instruction_key,
+                    &target_end.id,
+                )
+        }
+        None => post_processes_in(&settings, &target_values, instruction_key, &target_end),
+    };
+    // What the dictation's own exit decided, where a person changed it.
+    let made_post_processed = made
+        .post_processed
+        .unwrap_or_else(|| post_processes_in(&settings, &made.values, instruction_key, &made.end));
+    let from = redo_from_decided(
         &settings,
-        &made.values,
-        &target_values,
-        &made.end,
-        &target_end,
-        instruction_key,
+        (&made.values, &made.end),
+        (&target_values, &target_end),
+        made_post_processed,
+        target_post_processes,
     );
-    let target_post_processes =
-        post_processes_in(&settings, &target_values, instruction_key, &target_end);
     let from = with_word_list_check(from, &made, &target_values, target_post_processes);
     // A pause before the instruction isn't heard again: the redo
     // post-processes what the entry has (`MadeWith::pause`).
@@ -802,6 +886,10 @@ fn redo_for_insert(
         misheard: made.misheard,
         session: made.session,
         pause: made.pause,
+        post_processes: target_post_processes,
+        carried: carried.is_some(),
+        choice: made.choice.clone(),
+        spoken: made.spoken,
         sign,
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
@@ -819,6 +907,7 @@ fn redo_for_insert(
         end: target_end,
         post_process_failure,
         other_profile: target_id != made.profile_id,
+        carried,
     })
 }
 
@@ -886,6 +975,9 @@ fn run(
         misheard,
         session: target.session,
         pause: target.pause,
+        choice: target.choice.clone(),
+        spoken: target.spoken,
+        post_processed: target.carried.then_some(target.post_processes),
     };
     match plan {
         RedoPlan::Keep => (None, None),
@@ -927,12 +1019,8 @@ fn run(
         }
         RedoPlan::Transcribe => {
             show(Working::Transcribing);
-            let (post_process, with_context) = post_processing_after_transcribing_again(
-                target.settings,
-                target.values,
-                target.instruction_key,
-                target.end,
-            );
+            let (post_process, with_context) =
+                post_processing_after_transcribing_again(target.post_processes, target.end);
             match transcribe_again(
                 ports,
                 target.settings,
@@ -962,20 +1050,18 @@ fn run(
     }
 }
 
-/// DanyWhere: whether a redo that transcribes a dictation again for the
-/// profile with `target`, where it ends with `target_end`, post-processes
-/// the new transcript: as the dictation decides there
-/// ([`post_processes_in`], with `instruction_key`, whether an instruction
-/// key was pressed during its recording), so never in a profile set to
-/// "never", spoken instruction or not; and whether earlier dictations go
-/// along as context (only then, and as the end says).
+/// DanyWhere: whether a redo that transcribes a dictation again for a
+/// profile where it ends with `target_end` post-processes the new
+/// transcript: `post_process`, as the dictation decides there
+/// ([`post_processes_in`], with whether an instruction key was pressed
+/// during its recording, or the steps of the exit a person changed there,
+/// `dictation_snapshot::carried_post_processes`), so never in a profile
+/// set to "never", spoken instruction or not; and whether earlier
+/// dictations go along as context (only then, and as the end says).
 fn post_processing_after_transcribing_again(
-    settings: &AppSettings,
-    target: &ProfileValues,
-    instruction_key: bool,
+    post_process: bool,
     target_end: &EndKey,
 ) -> (bool, bool) {
-    let post_process = post_processes_in(settings, target, instruction_key, target_end);
     (post_process, post_process && target_end.send_context)
 }
 

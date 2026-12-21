@@ -1205,19 +1205,23 @@ pub(crate) async fn process_transcription_through(
 /// Takes the snapshot of the dictation whose recording `binding_id` ended as
 /// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
 /// the end chose the dictation's profile again (`app_profiles::choose_at_end`),
-/// which says whether the recording is `transcribed_with_end_values`.
+/// which says whether the recording is `transcribed_with_end_values`;
+/// `spoken_instruction`: it went on to one, after a cut or from rest.
 fn take_dictation_snapshot(
     app: &AppHandle,
     stored: &danywhere_core::settings::AppSettings,
     end: &danywhere_core::end_keys::EndChoice,
     binding_id: &str,
     transcribed_with_end_values: bool,
+    spoken_instruction: bool,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
     // DanyWhere: the workflow the recording followed until this end, which
     // the coordinator still names while its stop runs (`workflow::Followed`).
     let followed = crate::shortcut::profile_sync::kept_workflows(app).followed();
-    danywhere_core::dictation_snapshot::build_followed(
+    // DanyWhere: a recording that went on to a spoken instruction ends
+    // through an exit out of the instruction's circle, whose values count.
+    danywhere_core::dictation_snapshot::build_followed_spoken(
         danywhere_core::dictation_snapshot::SnapshotInputs {
             // DanyWhere: when its recording session began, for the order of
             // its text pieces and what is spoken.
@@ -1244,6 +1248,7 @@ fn take_dictation_snapshot(
             },
         },
         followed.as_ref(),
+        spoken_instruction,
     )
 }
 
@@ -1318,8 +1323,14 @@ pub fn stop_transcription(
         // post-processes and sends context, its session and cancel
         // generation. From the same stored settings the overlay's sign was
         // asked with at a change of profile.
-        let snapshot =
-            take_dictation_snapshot(app, &stored, end, binding_id, settled.transcription_differs);
+        let snapshot = take_dictation_snapshot(
+            app,
+            &stored,
+            end,
+            binding_id,
+            settled.transcription_differs,
+            instruction.is_some(),
+        );
         // DanyWhere: with its spoken instruction, after a cut or from rest;
         // one from rest in a profile that never post-processes is an
         // ordinary dictation (`dictation_flow::instruction::at_the_end`).
