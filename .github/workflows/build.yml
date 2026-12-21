@@ -683,6 +683,40 @@ jobs:
           sha256sum "$tools_dir/linuxdeploy-${arch}.AppImage"
           "$tools_dir/linuxdeploy-${arch}.AppImage" --appimage-extract-and-run --version
 
+      # The AppImage carries what linuxdeploy's GStreamer plugin copies: every
+      # plugin file of the build host's gstreamer-1.0 folder, copied with `cp`
+      # (linuxdeploy-plugin-gstreamer.sh), so LINUXDEPLOY_EXCLUDED_LIBRARIES
+      # never sees them, and then each plugin's libraries. libgstjack.so
+      # pulled libjack and, through it, libdb-5.3 into the AppImage, which the
+      # app never uses (recording and sounds go through cpal and rodio;
+      # GStreamer is there for WebKitGTK's media playback). The plugin takes
+      # its folder from GSTREAMER_PLUGINS_DIR: hand it one without the JACK
+      # plugin. The GTK plugin copies the build host's whole folder of GLib
+      # schemas, whatever other programs put there (tilix's, on the ARM64
+      # runner): take that schema off the runner first. The typelibs of WebKit
+      # aren't wanted: the app is Rust and loads no typelib.
+      - name: Keep the JACK plugin and unrelated schemas out of the AppImage
+        if: contains(inputs.platform, 'ubuntu') && contains(inputs.build-args, 'appimage')
+        shell: bash
+        run: |
+          set -euo pipefail
+          plugins="/usr/lib/$(uname -m)-linux-gnu/gstreamer-1.0"
+          filtered="$RUNNER_TEMP/gstreamer-1.0-without-jack"
+          rm -rf "$filtered"
+          mkdir -p "$filtered"
+          for f in "$plugins"/*; do
+            [ -d "$f" ] && continue
+            case "$(basename "$f")" in libgstjack.so) continue ;; esac
+            cp -P "$f" "$filtered/"
+          done
+          ls "$filtered" | wc -l
+          echo "GSTREAMER_PLUGINS_DIR=$filtered" >> "$GITHUB_ENV"
+          schema=/usr/share/glib-2.0/schemas/com.gexperts.Tilix.gschema.xml
+          if [ -e "$schema" ]; then
+            sudo rm -f "$schema"
+            sudo glib-compile-schemas /usr/share/glib-2.0/schemas
+          fi
+
       # Tauri refuses to make updater artifacts without the updater key, which
       # a build that doesn't sign never gets (Build Test off main and
       # release/*): such a build makes none.
@@ -721,7 +755,7 @@ jobs:
           # linuxdeploy reads this semicolon-separated glob list before it creates
           # (and Tauri signs and uploads) the AppImage, so the published artifact
           # is already clean.
-          LINUXDEPLOY_EXCLUDED_LIBRARIES: ${{ contains(inputs.platform, 'ubuntu') && 'libvulkan.so*;libwayland-client.so*' || '' }}
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: ${{ contains(inputs.platform, 'ubuntu') && 'libvulkan.so*;libwayland-client.so*;libjack.so*;libdb-5.3.so*' || '' }}
           # linuxdeploy passes this to appimagetool, which writes it as
           # X-AppImage-Version for desktop integration tools such as Gear Lever.
           LINUXDEPLOY_OUTPUT_VERSION: ${{ contains(inputs.platform, 'ubuntu') && steps.get-version.outputs.version || '' }}
