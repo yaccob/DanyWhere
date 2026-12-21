@@ -32,7 +32,7 @@
     },
     {
       "file": ".github/workflows/build.yml",
-      "contains": "'libvulkan.so*;libwayland-client.so*'"
+      "contains": "'libvulkan.so*;libwayland-client.so*;libjack.so*;libdb-5.3.so*'"
     }
   ],
   "packages": [
