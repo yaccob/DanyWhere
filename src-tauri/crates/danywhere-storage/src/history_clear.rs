@@ -332,6 +332,7 @@ impl HistoryManager {
         let mut conn = self.get_connection()?;
         self.prepare_clearing(&conn)?;
         let (condition, value) = condition(request, noted_up_to);
+        self.write_turn.let_waiting_go_first();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let batch: i64 = tx.query_row(
             "SELECT COALESCE(MAX(batch), 0) + 1 FROM history_clear_batches",
@@ -549,6 +550,7 @@ impl HistoryManager {
         let mut finished = Finished::default();
         let mut after = i64::MIN;
         loop {
+            self.write_turn.let_waiting_go_first();
             let page = {
                 let mut statement = conn.prepare(&format!(
                     "SELECT {} FROM history_clear_entries
@@ -626,6 +628,7 @@ impl HistoryManager {
                 }
             }
         }
+        self.write_turn.let_waiting_go_first();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let chosen = serde_json::to_string(&done)?;
         tx.execute(
@@ -716,6 +719,7 @@ impl HistoryManager {
     pub fn give_space_back(&self) -> Result<Duration> {
         let started = std::time::Instant::now();
         let conn = self.get_connection()?;
+        self.write_turn.let_waiting_go_first();
         conn.execute_batch("VACUUM")?;
         let took = started.elapsed();
         debug!("History's VACUUM took {took:?}");
@@ -1072,6 +1076,7 @@ pub fn at_start(
 }
 
 pub mod clearings;
+pub(crate) mod write_turn;
 
 #[cfg(test)]
 mod tests;
