@@ -803,10 +803,15 @@ impl TranscriptionJobManager {
                 running.cancelled.store(true, Ordering::Release);
             }
             self.sync_job_active(&jobs);
+            // A running job reports its own end from the job loop; a queued
+            // one never reaches it, so it is reported here, under the lock
+            // as `queue` tells `Queued`: the entry queued again by another
+            // thread is told queued after this, never before.
+            if was_queued {
+                self.tell_status(entry_id, TranscriptionJobStatus::Finished);
+            }
             (was_queued, jobs.is_idle())
         };
-        // A running job reports its own end from the job loop; a queued one
-        // never reaches it, so it is reported here.
         if was_queued {
             if idle && !self.host.surface.dictation_in_progress() {
                 self.host
@@ -814,7 +819,6 @@ impl TranscriptionJobManager {
                     .maybe_unload_immediately("background transcription");
             }
             self.host.surface.refresh_tray();
-            self.tell_status(entry_id, TranscriptionJobStatus::Finished);
         }
     }
 
@@ -871,10 +875,24 @@ impl TranscriptionJobManager {
             }))
             .unwrap_or_else(|payload| Err(crashed(payload.as_ref())));
 
+            let failed = result.is_err() && !cancelled.load(Ordering::Acquire);
+            let status = match &result {
+                Err(e) if failed => TranscriptionJobStatus::Failed {
+                    error: e.to_string(),
+                },
+                Ok(JobEnd::Finished { unchanged, .. }) => finished_status(*unchanged),
+                _ => TranscriptionJobStatus::Finished,
+            };
             let idle = {
                 let mut jobs = self.lock();
                 jobs.running = None;
                 self.sync_job_active(&jobs);
+                // Told under the lock, as `queue` tells `Queued`: the entry
+                // queued again as its job ends is told queued after this,
+                // never before, so the window never shows it finished while
+                // it waits. What follows (the notices, the tray, the model)
+                // may tell listeners and stays outside the lock.
+                self.tell_status(entry_id, status);
                 jobs.is_idle()
             };
             let tm = &self.host.transcription;
@@ -885,8 +903,8 @@ impl TranscriptionJobManager {
                 }
                 self.host.surface.refresh_tray();
             }
-            let status = match result {
-                Err(e) if !cancelled.load(Ordering::Acquire) => {
+            match result {
+                Err(e) if failed => {
                     let (what, code) = if mode.transcribes() {
                         ("Transcription", NoticeCode::FileTranscriptionFailed)
                     } else {
@@ -905,15 +923,12 @@ impl TranscriptionJobManager {
                             .with_detail(notice_detail(&e))
                             .with_origin(danywhere_core::speech_failure::notice_origin(&e)),
                     );
-                    TranscriptionJobStatus::Failed {
-                        error: e.to_string(),
-                    }
                 }
                 Ok(JobEnd::Finished {
                     post_process_failure,
                     transcribed,
-                    unchanged,
                     profile,
+                    ..
                 }) => {
                     // Clear first, so the warning about this job survives it.
                     self.host.notices.clear(NoticeSource::File);
@@ -924,11 +939,9 @@ impl TranscriptionJobManager {
                             profile.as_deref(),
                         ));
                     }
-                    finished_status(unchanged)
                 }
-                _ => TranscriptionJobStatus::Finished,
-            };
-            self.tell_status(entry_id, status);
+                _ => {}
+            }
         }
     }
 

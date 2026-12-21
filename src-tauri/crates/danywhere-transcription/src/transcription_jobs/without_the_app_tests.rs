@@ -493,6 +493,175 @@ fn a_job_queued_as_another_ends_is_told_queued_before_it_is_at_work() {
     );
 }
 
+/// A sink that holds back the thread about to tell that `entry`'s job is
+/// finished, the first time once `requeue` is set, as the system may take
+/// any thread off its processor there: meanwhile `requeue` puts the same
+/// entry into the queue again on a thread of its own. `Finished` goes on
+/// once that told `Queued`, or after [`HELD_BACK`].
+#[derive(Default)]
+struct HoldsFinishedBack {
+    events: Arc<RecordingSink>,
+    entry: Mutex<Option<i64>>,
+    requeue: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    /// Open once `Queued` of `entry` went on to `events` after the hold
+    /// began.
+    queued: Latch,
+}
+
+impl HoldsFinishedBack {
+    /// Holds `entry`'s next `Finished` back while `requeue` runs.
+    fn requeue_as_finished_is_told(&self, entry: i64, requeue: impl FnOnce() + Send + 'static) {
+        *self.entry.lock().unwrap() = Some(entry);
+        *self.requeue.lock().unwrap() = Some(Box::new(requeue));
+    }
+}
+
+impl EventSink for HoldsFinishedBack {
+    fn send(&self, event: CoreEvent) {
+        let held = *self.entry.lock().unwrap();
+        let status = match &event {
+            CoreEvent::TranscriptionJob { entry_id, status } if Some(*entry_id) == held => {
+                Some(status.clone())
+            }
+            _ => None,
+        };
+        match status {
+            Some(Finished) => {
+                if let Some(requeue) = self.requeue.lock().unwrap().take() {
+                    thread::spawn(requeue);
+                    self.queued.wait(HELD_BACK);
+                }
+                self.events.send(event);
+            }
+            Some(Queued) => {
+                self.events.send(event);
+                self.queued.open();
+            }
+            _ => self.events.send(event),
+        }
+    }
+}
+
+/// The first `count` states of `entry_id`'s job told to `events` (at most
+/// 10 s).
+fn states_of(events: &RecordingSink, entry_id: i64, count: usize) -> Vec<TranscriptionJobStatus> {
+    let mut states = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while states.len() < count && Instant::now() < deadline {
+        for event in events.take() {
+            if let CoreEvent::TranscriptionJob {
+                entry_id: id,
+                status,
+            } = event
+            {
+                if id == entry_id {
+                    states.push(status);
+                }
+            }
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    states
+}
+
+/// A job's end is told before its entry can be queued again: an entry
+/// queued again right as its job ends is told finished and then queued,
+/// never queued and then finished while it waits.
+#[test]
+fn an_entry_queued_again_as_its_job_ends_is_told_finished_before_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let go = Arc::new(Latch::default());
+    let post = Arc::new(WaitingPostProcessing {
+        answers: FakePostProcessing::answering(Some("Hello, world.")),
+        began: Latch::default(),
+        go: go.clone(),
+    });
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(HoldsFinishedBack {
+        events: events.clone(),
+        ..Default::default()
+    });
+    let built = jobs_telling(dir.path(), post.clone(), sink.clone(), events);
+    let id = built.entry_id;
+
+    built.jobs.reprocess(id, ReprocessMode::PostProcess, None);
+    assert!(
+        post.began.wait(Duration::from_secs(10)),
+        "the job is at work"
+    );
+    let jobs = Arc::clone(&built.jobs);
+    sink.requeue_as_finished_is_told(id, move || {
+        jobs.reprocess(id, ReprocessMode::PostProcess, None)
+    });
+    go.open();
+
+    assert_eq!(
+        states_of(&built.events, id, 6),
+        vec![
+            Queued,
+            PostProcessing,
+            Finished,
+            Queued,
+            PostProcessing,
+            // The same answer again leaves the text as it was.
+            TranscriptionJobStatus::Unchanged
+        ]
+    );
+}
+
+/// A queued job's cancel is told before its entry can be queued again,
+/// as a deletion's cancel off the main thread may meet a queueing on it.
+#[test]
+fn an_entry_queued_again_as_its_queued_job_is_cancelled_is_told_finished_before_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let go = Arc::new(Latch::default());
+    let post = Arc::new(WaitingPostProcessing {
+        answers: FakePostProcessing::answering(Some("Hello, world.")),
+        began: Latch::default(),
+        go: go.clone(),
+    });
+    let events = Arc::new(RecordingSink::default());
+    let sink = Arc::new(HoldsFinishedBack {
+        events: events.clone(),
+        ..Default::default()
+    });
+    let built = jobs_telling(dir.path(), post.clone(), sink.clone(), events);
+    let second = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "good morning".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+
+    // The first job holds the job thread, so the second one waits queued.
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert!(
+        post.began.wait(Duration::from_secs(10)),
+        "the job is at work"
+    );
+    built
+        .jobs
+        .reprocess(second, ReprocessMode::PostProcess, None);
+    let jobs = Arc::clone(&built.jobs);
+    sink.requeue_as_finished_is_told(second, move || {
+        jobs.reprocess(second, ReprocessMode::PostProcess, None)
+    });
+    built.jobs.cancel(second);
+    go.open();
+
+    assert_eq!(
+        states_of(&built.events, second, 5),
+        vec![Queued, Finished, Queued, PostProcessing, Finished]
+    );
+}
+
 /// DanyWhere: stage 1 of the workflows, session 3: the wand post-processes
 /// a dictation that ended with ⌃E "Auf Englisch" again with that prompt, as
 /// it was dictated.
