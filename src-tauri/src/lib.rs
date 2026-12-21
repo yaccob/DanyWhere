@@ -1135,6 +1135,8 @@ pub fn run(cli_args: CliArgs) {
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .manage(shortcut_work)
+        // DanyWhere: whether Escape is registered now (`shortcut::cancel`).
+        .manage(shortcut::cancel::CancelShortcut::new())
         // DanyWhere: the app's folders, resolved once before every other
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
