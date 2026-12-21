@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}} rechazó el esfuerzo elegido, así que el texto llegó con el valor predeterminado del modelo. Elige otro esfuerzo, o «Predeterminado del modelo», junto al modelo de post proceso.",
     "serverDidNotPostProcessTitle": "Sin post proceso del servidor",
     "serverDidNotPostProcess": "El servidor no respondió o no pudo hacerlo, así que el proveedor configurado en el perfil hizo el post proceso desde este ordenador.",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "Falló la comprobación de nombres",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "La comprobación de las listas de palabras no se realizó: el proveedor la rechazó o no se pudo contactar. Tu texto se insertó sin la comprobación. Revisa el proveedor y la clave en Post proceso.",
+      "timeout": "La comprobación de las listas de palabras tardó demasiado. Tu texto se insertó sin la comprobación. Ayuda un modelo más rápido o un límite de tiempo mayor.",
+      "unreadable": "La comprobación de las listas de palabras recibió una respuesta que DanyWhere no pudo leer. Tu texto se insertó sin la comprobación.",
+      "server": "La comprobación de las listas de palabras no se realizó: el servidor la rechazó o no respondió. Tu texto se insertó sin la comprobación."
     },
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
     "transcriptionFailedTitle": "Error de transcripción",

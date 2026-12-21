@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}} đã từ chối mức suy nghĩ đã chọn, nên văn bản đến với mặc định của mô hình. Hãy chọn mức khác, hoặc “Mặc định của mô hình”, bên cạnh mô hình xử lý sau.",
     "serverDidNotPostProcessTitle": "Máy chủ không xử lý sau",
     "serverDidNotPostProcess": "Máy chủ không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "Kiểm tra tên thất bại",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "Việc kiểm tra danh sách từ đã không chạy: nhà cung cấp từ chối hoặc không thể kết nối. Văn bản của bạn đã được chèn mà không kiểm tra. Hãy kiểm tra nhà cung cấp và khóa trong Xử lý sau.",
+      "timeout": "Việc kiểm tra danh sách từ mất quá nhiều thời gian. Văn bản của bạn đã được chèn mà không kiểm tra. Một mô hình nhanh hơn hoặc giới hạn thời gian dài hơn sẽ giúp ích.",
+      "unreadable": "Việc kiểm tra danh sách từ nhận được phản hồi mà DanyWhere không đọc được. Văn bản của bạn đã được chèn mà không kiểm tra.",
+      "server": "Việc kiểm tra danh sách từ đã không chạy: máy chủ từ chối hoặc không trả lời. Văn bản của bạn đã được chèn mà không kiểm tra."
     },
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",

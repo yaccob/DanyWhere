@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
     "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
     "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりにプロファイルで設定されたプロバイダーがこのコンピュータから後処理を行いました。",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "名前チェックに失敗しました",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "単語リストのチェックは実行されませんでした。プロバイダーが拒否したか、接続できませんでした。テキストはチェックなしで挿入されました。後処理でプロバイダーとキーを確認してください。",
+      "timeout": "単語リストのチェックに時間がかかりすぎました。テキストはチェックなしで挿入されました。より速いモデルか、長めの制限時間が役立ちます。",
+      "unreadable": "単語リストのチェックで、DanyWhere が読み取れない応答が返されました。テキストはチェックなしで挿入されました。",
+      "server": "単語リストのチェックは実行されませんでした。サーバーが拒否したか、応答しませんでした。テキストはチェックなしで挿入されました。"
     },
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
     "transcriptionFailedTitle": "文字起こしに失敗しました",

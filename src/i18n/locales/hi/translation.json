@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}} ने चुना गया सोचने का स्तर ठुकरा दिया, इसलिए टेक्स्ट मॉडल के डिफ़ॉल्ट के साथ आया. पोस्ट प्रोसेस मॉडल के बगल में कोई दूसरा स्तर या “मॉडल का डिफ़ॉल्ट” चुनें.",
     "serverDidNotPostProcessTitle": "सर्वर ने पोस्ट प्रोसेस नहीं किया",
     "serverDidNotPostProcess": "सर्वर ने जवाब नहीं दिया या वह यह नहीं कर सका, इसलिए प्रोफ़ाइल में सेट किए गए प्रोवाइडर ने इस कंप्यूटर से पोस्ट प्रोसेस किया।",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "नाम जाँच विफल रही",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "शब्द सूचियों की जाँच नहीं चली: प्रोवाइडर ने उसे मना कर दिया या उस तक पहुँचा नहीं जा सका। आपका टेक्स्ट जाँच के बिना डाला गया। पोस्ट प्रोसेस में प्रोवाइडर और की जाँचें।",
+      "timeout": "शब्द सूचियों की जाँच में बहुत समय लगा। आपका टेक्स्ट जाँच के बिना डाला गया। तेज़ मॉडल या लंबी समय सीमा से मदद मिलती है।",
+      "unreadable": "शब्द सूचियों की जाँच को ऐसा जवाब मिला जिसे DanyWhere पढ़ नहीं सका। आपका टेक्स्ट जाँच के बिना डाला गया।",
+      "server": "शब्द सूचियों की जाँच नहीं चली: सर्वर ने उसे मना कर दिया या जवाब नहीं दिया। आपका टेक्स्ट जाँच के बिना डाला गया।"
     },
     "fileTranscriptionFailedTitle": "फ़ाइल का ट्रांसक्रिप्शन नहीं हो सका",
     "transcriptionFailedTitle": "ट्रांसक्रिप्शन नहीं हो सका",

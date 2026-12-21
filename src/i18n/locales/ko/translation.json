@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
     "serverDidNotPostProcessTitle": "서버가 후처리하지 못함",
     "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못해 프로필에 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "이름 확인 실패",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "단어 목록 확인이 실행되지 않았어요: 제공자가 거부했거나 연결할 수 없었어요. 텍스트는 확인 없이 삽입됐어요. 후처리에서 제공자와 키를 확인해 보세요.",
+      "timeout": "단어 목록 확인이 너무 오래 걸렸어요. 텍스트는 확인 없이 삽입됐어요. 더 빠른 모델이나 더 긴 제한 시간이 도움이 돼요.",
+      "unreadable": "단어 목록 확인이 DanyWhere가 읽을 수 없는 응답을 받았어요. 텍스트는 확인 없이 삽입됐어요.",
+      "server": "단어 목록 확인이 실행되지 않았어요: 서버가 거부했거나 응답하지 않았어요. 텍스트는 확인 없이 삽입됐어요."
     },
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패",

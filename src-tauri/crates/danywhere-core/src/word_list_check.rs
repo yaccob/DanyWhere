@@ -633,23 +633,20 @@ pub async fn check_by<A: AskProvider>(
 ) -> Result<Vec<WordListMatch>, CheckFailed> {
     match asker {
         Asker::Provider => check(provider_port, settings, text, candidates).await,
-        Asker::Server { model, .. } => {
-            match server {
-                Some(server) => {
-                    check_on_server(
-                        server,
-                        model.clone(),
-                        crate::post_process_job::openrouter_way_of(settings, model),
-                        time_limit(settings, text),
-                        text,
-                        candidates,
-                    )
-                    .await
-                }
-                None => Err(CheckFailed::new("no link to the server", Reached::No)
-                    .of_kind(FailureKind::Server)),
+        Asker::Server { model, .. } => match server {
+            Some(server) => {
+                check_on_server(
+                    server,
+                    model.clone(),
+                    crate::post_process_job::openrouter_way_of(settings, model),
+                    time_limit(settings, text),
+                    text,
+                    candidates,
+                )
+                .await
             }
-        }
+            None => Err(CheckFailed::new("no link to the server", Reached::No).untold()),
+        },
     }
 }
 
@@ -1554,6 +1551,29 @@ mod tests {
     /// An error answer, as `llm_client` says it.
     const STATUS_400: &str =
         r#"API request failed with status 400 Bad Request: {"error":{"message":"no schema"}}"#;
+
+    #[test]
+    fn a_server_with_no_link_was_never_asked_and_tells_nobody() {
+        let settings = check_settings("", true);
+        let candidates = vec![pair("Deniware", "DanyWhere")];
+        let asker = Asker::Server {
+            name: "server".to_string(),
+            model: JobModel::Own {
+                id: "gemma".to_string(),
+            },
+        };
+        let checked = crate::runtime::block_on(check_by(
+            &FakeProvider::answering(vec![]),
+            None,
+            &settings,
+            &asker,
+            "Ich teste Deniware.",
+            &candidates,
+        ));
+        let failed = checked.expect_err("no link, no check");
+        assert_eq!(failed.kind, None);
+        assert_eq!(failed.reached, Reached::No);
+    }
 
     #[test]
     fn a_failed_check_says_of_what_kind_it_failed() {

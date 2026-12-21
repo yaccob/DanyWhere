@@ -3112,12 +3112,12 @@
     "postProcessEffortRefused": "{{model}} ले छानिएको सोचाइको स्तर अस्वीकार गर्‍यो, त्यसैले पाठ मोडेलको पूर्वनिर्धारितसँग आयो. पोस्ट प्रोसेस मोडेलको छेउमा अर्को स्तर वा “मोडेलको पूर्वनिर्धारित” छान्नुहोस्.",
     "serverDidNotPostProcessTitle": "सर्भरले पोस्ट प्रोसेस गरेन",
     "serverDidNotPostProcess": "सर्भरले जवाफ दिएन वा गर्न सकेन, त्यसैले पोस्ट प्रोसेस प्रोफाइलमा सेट गरिएको प्रदायकले यो कम्प्युटरबाट गरेको हो।",
-    "wordListCheckFailedTitle": "Name Check Failed",
+    "wordListCheckFailedTitle": "नाम जाँच असफल भयो",
     "wordListCheckFailed": {
-      "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
-      "timeout": "The word list check took too long. Your text was inserted without the check. A faster model or a longer time limit helps.",
-      "unreadable": "The word list check got an answer DanyWhere couldn't read. Your text was inserted without the check.",
-      "server": "The word list check didn't run: the server refused it or didn't answer. Your text was inserted without the check."
+      "provider": "शब्द सूचीहरूको जाँच चलेन: प्रदायकले अस्वीकार गर्‍यो वा सम्पर्क गर्न सकिएन। तपाईंको पाठ जाँच बिना राखियो। पोस्ट प्रोसेस अन्तर्गत प्रदायक र कुञ्जी जाँच गर्नुहोस्।",
+      "timeout": "शब्द सूचीहरूको जाँचले धेरै समय लियो। तपाईंको पाठ जाँच बिना राखियो। छिटो मोडेल वा लामो समय सीमाले मद्दत गर्छ।",
+      "unreadable": "शब्द सूचीहरूको जाँचले DanyWhere ले पढ्न नसक्ने जवाफ पायो। तपाईंको पाठ जाँच बिना राखियो।",
+      "server": "शब्द सूचीहरूको जाँच चलेन: सर्भरले अस्वीकार गर्‍यो वा जवाफ दिएन। तपाईंको पाठ जाँच बिना राखियो।"
     },
     "fileTranscriptionFailedTitle": "फाइल ट्रान्सक्रिप्सन गर्न सकिएन",
     "transcriptionFailedTitle": "ट्रान्सक्रिप्सन गर्न सकिएन",
