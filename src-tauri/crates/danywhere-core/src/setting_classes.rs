@@ -114,7 +114,6 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("forward_typed_keys", AppPage::Accessibility),
     ("debug_mode", AppPage::Debug),
     ("log_level", AppPage::Debug),
-    ("experimental_enabled", AppPage::Debug),
     ("hold_threshold_ms", AppPage::Debug),
     ("paste_delay_ms", AppPage::Debug),
     ("paste_delay_after_ms", AppPage::Debug),

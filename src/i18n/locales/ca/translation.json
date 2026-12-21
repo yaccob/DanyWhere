@@ -1089,10 +1089,6 @@
         "history": "Historial",
         "experimental": "Experimental"
       },
-      "experimentalToggle": {
-        "label": "Funcions experimentals",
-        "description": "Activa les funcions experimentals que encara estan en desenvolupament."
-      },
       "lazyStreamClose": {
         "label": "Mantén el micròfon obert entre transcripcions",
         "description": "Manté el flux d'àudio del micròfon obert durant 30 segons després d'aturar l'enregistrament per reduir la latència entre transcripcions consecutives. Mentre és actiu, pot reduir la qualitat de l'àudio Bluetooth."

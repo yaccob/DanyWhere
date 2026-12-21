@@ -3269,14 +3269,13 @@
         "shortcut": "ctrl+alt+shift+t"
       }
     ],
-    "experimental_enabled": true,
     "external_script_path": "/opt/example/insert-text.sh",
     "extra_recording_buffer_ms": 1,
     "filler_word_removal_enabled": false,
     "forward_typed_keys": false,
     "history_box_height_newest": 3,
     "history_box_height_other": 3,
-    "history_keep_for": "days_30",
+    "history_keep_for": "year_1",
     "history_limit": 25,
     "hold_keys": [
       {
