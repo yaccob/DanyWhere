@@ -769,5 +769,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         openrouter_connection: None,
         workflow: None,
         local_models: Default::default(),
+        effort_memory: Default::default(),
     }
 }

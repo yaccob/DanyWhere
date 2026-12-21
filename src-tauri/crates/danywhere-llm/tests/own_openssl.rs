@@ -226,6 +226,7 @@ fn a_request_in_a_process_of_its_own() {
         &provider,
         String::new(),
         Duration::from_secs(10),
+        &danywhere_core::post_process_effort::EffortMemory::new(),
     ));
 
     // The TLS that just ran is the one built in: nothing of the system's.

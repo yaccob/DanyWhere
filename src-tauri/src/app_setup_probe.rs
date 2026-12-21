@@ -7,6 +7,7 @@
 
 use std::time::Duration;
 
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::PostProcessFailure;
 use danywhere_core::post_process_setup::{LocalModelProbe, LocalModels, SetupProbe};
 use danywhere_core::settings::{AppSettings, PostProcessProvider};
@@ -32,12 +33,22 @@ pub fn local_models() -> LocalModels {
 #[derive(Default)]
 pub struct NetworkProbe {
     plan: Option<crate::post_process_signin::session::PlanSession>,
+    /// Where a model list's word on effort goes: the one the settings
+    /// carry (`AppSettings::effort_memory`).
+    effort_memory: EffortMemory,
 }
 
 impl NetworkProbe {
-    /// Asks with `plan` for ChatGPT's plan.
-    pub fn new(plan: Option<crate::post_process_signin::session::PlanSession>) -> Self {
-        NetworkProbe { plan }
+    /// Asks with `plan` for ChatGPT's plan; a model list's word on effort
+    /// goes into `effort_memory`.
+    pub fn new(
+        plan: Option<crate::post_process_signin::session::PlanSession>,
+        effort_memory: EffortMemory,
+    ) -> Self {
+        NetworkProbe {
+            plan,
+            effort_memory,
+        }
     }
 }
 
@@ -48,8 +59,14 @@ impl SetupProbe for NetworkProbe {
         api_key: &str,
         limit: Duration,
     ) -> Result<Vec<String>, String> {
-        crate::llm_client::fetch_models(self.plan.as_ref(), provider, api_key.to_string(), limit)
-            .await
+        crate::llm_client::fetch_models(
+            self.plan.as_ref(),
+            provider,
+            api_key.to_string(),
+            limit,
+            &self.effort_memory,
+        )
+        .await
     }
 
     async fn ollama_tags(

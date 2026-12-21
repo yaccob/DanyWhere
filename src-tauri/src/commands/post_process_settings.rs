@@ -146,6 +146,7 @@ pub async fn fetch_post_process_models(
                 &provider,
                 api_key,
                 danywhere_core::llm_timeouts::model_list_timeout(&settings),
+                &settings.effort_memory,
             )
             .await
         }
