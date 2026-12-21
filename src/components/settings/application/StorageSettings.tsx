@@ -6,6 +6,7 @@ import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
 import { AppDataDirectory } from "../AppDataDirectory";
 import { LogDirectory } from "../debug";
 import { LocalModelStorage } from "./LocalModelStorage";
+import { openLocation } from "@/stores/navigationRequestStore";
 import { SpeechModelStorage } from "./SpeechModelStorage";
 
 /** DanyWhere: Application settings › Storage (P11): what the app keeps on
@@ -25,6 +26,17 @@ export const StorageSettings: React.FC = () => {
           descriptionMode="tooltip"
           grouped={true}
         />
+        {/* DanyWhere: how long entries stay is set on the page History. */}
+        <p className="px-4 py-3 text-sm text-ink-2">
+          {t("settings.storage.historyLink")}{" "}
+          <button
+            type="button"
+            onClick={() => openLocation({ kind: "history" })}
+            className="cursor-pointer text-logo-primary underline underline-offset-2"
+          >
+            {t("settings.storage.historyLinkButton")}
+          </button>
+        </p>
       </SettingsGroup>
       <SettingsGroup title={t("sidebar.models")}>
         <ModelUnloadTimeoutSetting descriptionMode="tooltip" grouped={true} />

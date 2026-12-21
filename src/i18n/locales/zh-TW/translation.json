@@ -1430,7 +1430,9 @@
         "partial": "已下載部分：{{done}}，共 {{total}}",
         "downloading": "正在下載 …",
         "deleteAskInUse": "要刪除 {{name}} 嗎？在重新設定之前，這台電腦上的後處理將無法使用。"
-      }
+      },
+      "historyLink": "項目保留多久，請在「歷史紀錄」頁面設定。",
+      "historyLinkButton": "開啟歷史紀錄"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} 個項目",
       "dayCount_many": "{{count}} 個項目",
       "dayCount_other": "{{count}} 個項目",
+      "entriesCount_zero": "{{count, number}} 個項目",
+      "entriesCount_one": "{{count, number}} 個項目",
+      "entriesCount_two": "{{count, number}} 個項目",
+      "entriesCount_few": "{{count, number}} 個項目",
+      "entriesCount_many": "{{count, number}} 個項目",
+      "entriesCount_other": "{{count, number}} 個項目",
       "loading": "載入歷史紀錄中...",
       "empty": "還沒有轉錄紀錄。開始錄製以建立您的歷史紀錄！",
       "copyToClipboard": "複製轉錄到剪貼簿",
@@ -1921,10 +1929,10 @@
       "save": "儲存轉錄",
       "unsave": "從已儲存中移除",
       "keepRecording": {
-        "label": "永久保留錄音",
-        "description": "即使錄音儲存空間已滿，也不會被刪除。",
-        "keptLabel": "錄音已永久保留",
-        "keptDescription": "按一下可取消：之後錄音儲存空間已滿時，它可能會被刪除。"
+        "label": "永久保留此項目",
+        "description": "保護整個項目（文字和錄音），不被清理、不因保留時間到期、也不因錄音儲存空間已滿而被刪除。",
+        "keptLabel": "項目已永久保留",
+        "keptDescription": "按一下可取消：之後該項目又可以被刪除。"
       },
       "delete": "刪除條目",
       "deleteError": "刪除條目失敗，請重試",
@@ -2282,7 +2290,55 @@
         "stopDictating": "停止口述",
         "dictateFailed": "無法口述指令。請重試或直接輸入。"
       },
-      "retranscribeAgain": "重新轉錄，並像之前一樣再次進行後處理"
+      "retranscribeAgain": "重新轉錄，並像之前一樣再次進行後處理",
+      "clear": {
+        "button": "清理…",
+        "title": "清理歷史紀錄",
+        "close": "關閉",
+        "what": "要刪除什麼？",
+        "all": "所有項目",
+        "older": "早於",
+        "age": "時間",
+        "shown": "目前顯示的項目",
+        "onlyRecordings": "僅錄音（文字保留）",
+        "alsoSaved": "還有帶 ★ 的 {{entries}}",
+        "confirm": "刪除 {{entries}}",
+        "confirmRecordings": "刪除 {{entries}} 的錄音",
+        "cancel": "取消",
+        "nothing": "依這些選擇，沒有可刪除的內容。",
+        "failed": "沒成功，請再試一次。",
+        "honest": "所有內容都會從 DanyWhere 中刪除。這台電腦的備份中可能仍有保存。",
+        "done": "已刪除 {{entries}}。",
+        "doneRecordings": "已刪除 {{entries}} 的錄音。",
+        "undo": "復原",
+        "undone": "已還原 {{entries}}。",
+        "tooLate": "太晚了：這些項目已經不在了。",
+        "counting": "正在計數…"
+      },
+      "keep": {
+        "forever": "永久",
+        "day1": "1 天",
+        "days7": "7 天",
+        "days30": "30 天",
+        "days90": "90 天",
+        "months6": "6 個月",
+        "year1": "1 年",
+        "line": {
+          "forever": "項目永久保留。",
+          "year1": "項目保留 1 年。",
+          "days90": "項目保留 90 天。",
+          "days30": "項目保留 30 天。",
+          "days7": "項目保留 7 天。"
+        },
+        "change": "變更",
+        "title": "項目保留多久",
+        "legend": "項目保留",
+        "apply": "變更",
+        "deletes": "這會立即刪除 {{entries}}。",
+        "starsStay": "帶 ★ 的項目會保留。",
+        "confirm": "刪除 {{entries}} 並變更",
+        "failed": "沒成功，請再試一次。"
+      }
     },
     "debug": {
       "title": "偵錯",

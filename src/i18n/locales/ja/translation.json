@@ -1430,7 +1430,9 @@
         "partial": "一部ダウンロード済み：{{total}} のうち {{done}}",
         "downloading": "ダウンロード中 …",
         "deleteAskInUse": "{{name}} を削除しますか? もう一度設定するまで、このコンピュータ上の後処理は使えなくなります。"
-      }
+      },
+      "historyLink": "エントリーを残す期間は「履歴」ページで設定します。",
+      "historyLinkButton": "履歴を開く"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} 件",
       "dayCount_many": "{{count}} 件",
       "dayCount_other": "{{count}} 件",
+      "entriesCount_zero": "{{count, number}} 件",
+      "entriesCount_one": "{{count, number}} 件",
+      "entriesCount_two": "{{count, number}} 件",
+      "entriesCount_few": "{{count, number}} 件",
+      "entriesCount_many": "{{count, number}} 件",
+      "entriesCount_other": "{{count, number}} 件",
       "loading": "履歴を読み込み中…",
       "empty": "まだ文字起こしがありません。録音を開始して履歴を作成しましょう!",
       "copyToClipboard": "文字起こしをクリップボードにコピー",
@@ -1921,10 +1929,10 @@
       "save": "文字起こしを保存",
       "unsave": "保存から削除",
       "keepRecording": {
-        "label": "録音をずっと残す",
-        "description": "録音の保存容量がいっぱいになっても削除されません。",
-        "keptLabel": "録音をずっと残しています",
-        "keptDescription": "クリックで解除：その後は、録音の保存容量がいっぱいになると削除されることがあります。"
+        "label": "このエントリーをずっと残す",
+        "description": "エントリー全体（テキストと録音）を、消去、保存期間の経過、録音の保存容量の不足から守ります。",
+        "keptLabel": "エントリーをずっと残しています",
+        "keptDescription": "クリックで解除：その後はエントリーを再び削除できます。"
       },
       "delete": "エントリーを削除",
       "deleteError": "エントリーの削除に失敗しました。もう一度お試しください。",
@@ -2282,7 +2290,55 @@
         "stopDictating": "音声入力を停止",
         "dictateFailed": "指示を音声入力できませんでした。もう一度試すか、入力してください。"
       },
-      "retranscribeAgain": "再文字起こしし、前回と同じく後処理も行う"
+      "retranscribeAgain": "再文字起こしし、前回と同じく後処理も行う",
+      "clear": {
+        "button": "消去…",
+        "title": "履歴を消去",
+        "close": "閉じる",
+        "what": "何を削除しますか？",
+        "all": "すべてのエントリー",
+        "older": "次より古い",
+        "age": "期間",
+        "shown": "現在表示中のエントリー",
+        "onlyRecordings": "録音のみ（テキストは残ります）",
+        "alsoSaved": "★付きの{{entries}}も",
+        "confirm": "{{entries}}を削除",
+        "confirmRecordings": "{{entries}}の録音を削除",
+        "cancel": "キャンセル",
+        "nothing": "この選択では削除するものがありません。",
+        "failed": "うまくいきませんでした。もう一度お試しください。",
+        "honest": "すべてDanyWhereから削除されます。このコンピュータのバックアップには残っている場合があります。",
+        "done": "{{entries}}を削除しました。",
+        "doneRecordings": "{{entries}}の録音を削除しました。",
+        "undo": "元に戻す",
+        "undone": "{{entries}}を元に戻しました。",
+        "tooLate": "手遅れです：これらのエントリーはもうありません。",
+        "counting": "数えています…"
+      },
+      "keep": {
+        "forever": "ずっと",
+        "day1": "1日",
+        "days7": "7日",
+        "days30": "30日",
+        "days90": "90日",
+        "months6": "6か月",
+        "year1": "1年",
+        "line": {
+          "forever": "エントリーはずっと残ります。",
+          "year1": "エントリーは1年間残ります。",
+          "days90": "エントリーは90日間残ります。",
+          "days30": "エントリーは30日間残ります。",
+          "days7": "エントリーは7日間残ります。"
+        },
+        "change": "変更",
+        "title": "エントリーを残す期間",
+        "legend": "エントリーを残す期間：",
+        "apply": "変更",
+        "deletes": "これで{{entries}}を今すぐ削除します。",
+        "starsStay": "★付きのエントリーは残ります。",
+        "confirm": "{{entries}}を削除して変更",
+        "failed": "うまくいきませんでした。もう一度お試しください。"
+      }
     },
     "debug": {
       "title": "デバッグ",

@@ -1430,7 +1430,9 @@
         "partial": "Baixado em parte: {{done}} de {{total}}",
         "downloading": "Baixando …",
         "deleteAskInUse": "Excluir {{name}}? O pós-processamento neste computador para até você configurá-lo de novo."
-      }
+      },
+      "historyLink": "Por quanto tempo as entradas ficam é definido na página Histórico.",
+      "historyLinkButton": "Abrir Histórico"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} entradas",
       "dayCount_many": "{{count}} entradas",
       "dayCount_other": "{{count}} entradas",
+      "entriesCount_zero": "{{count, number}} entradas",
+      "entriesCount_one": "{{count, number}} entrada",
+      "entriesCount_two": "{{count, number}} entradas",
+      "entriesCount_few": "{{count, number}} entradas",
+      "entriesCount_many": "{{count, number}} entradas",
+      "entriesCount_other": "{{count, number}} entradas",
       "loading": "Carregando histórico...",
       "empty": "Nenhuma transcrição ainda. Comece a gravar para construir seu histórico!",
       "copyToClipboard": "Copiar transcrição para área de transferência",
@@ -1921,10 +1929,10 @@
       "save": "Salvar transcrição",
       "unsave": "Remover dos salvos",
       "keepRecording": {
-        "label": "Manter a gravação permanentemente",
-        "description": "Nunca é excluída, mesmo quando o espaço para gravações está cheio.",
-        "keptLabel": "Gravação mantida permanentemente",
-        "keptDescription": "Um clique desfaz isso: ela poderá então ser excluída quando o espaço para gravações estiver cheio."
+        "label": "Manter esta entrada permanentemente",
+        "description": "Protege a entrada inteira, texto e gravação, contra a limpeza, contra o tempo de permanência e contra o espaço de gravações cheio.",
+        "keptLabel": "Entrada mantida permanentemente",
+        "keptDescription": "Um clique desfaz isso: a entrada poderá então ser excluída de novo."
       },
       "delete": "Excluir entrada",
       "deleteError": "Falha ao excluir entrada. Por favor, tente novamente.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Parar de ditar",
         "dictateFailed": "Não foi possível ditar a instrução. Tente de novo ou digite-a."
       },
-      "retranscribeAgain": "Re-transcrever e pós-processar de novo, como antes"
+      "retranscribeAgain": "Re-transcrever e pós-processar de novo, como antes",
+      "clear": {
+        "button": "Limpar…",
+        "title": "Limpar o histórico",
+        "close": "Fechar",
+        "what": "O que deve ser excluído?",
+        "all": "Todas as entradas",
+        "older": "Mais antigas que",
+        "age": "Idade",
+        "shown": "As entradas mostradas agora",
+        "onlyRecordings": "Só as gravações (os textos ficam)",
+        "alsoSaved": "Também as {{entries}} com ★",
+        "confirm": "Excluir {{entries}}",
+        "confirmRecordings": "Excluir as gravações de {{entries}}",
+        "cancel": "Cancelar",
+        "nothing": "Não há nada para excluir com essas escolhas.",
+        "failed": "Não funcionou. Tente de novo.",
+        "honest": "Tudo é excluído do DanyWhere. Backups deste computador ainda podem conter esses dados.",
+        "done": "Excluídas: {{entries}}.",
+        "doneRecordings": "Gravações excluídas de {{entries}}.",
+        "undo": "Desfazer",
+        "undone": "Restauradas: {{entries}}.",
+        "tooLate": "Tarde demais: essas entradas não existem mais.",
+        "counting": "A contar…"
+      },
+      "keep": {
+        "forever": "Para sempre",
+        "day1": "1 dia",
+        "days7": "7 dias",
+        "days30": "30 dias",
+        "days90": "90 dias",
+        "months6": "6 meses",
+        "year1": "1 ano",
+        "line": {
+          "forever": "As entradas ficam para sempre.",
+          "year1": "As entradas ficam por 1 ano.",
+          "days90": "As entradas ficam por 90 dias.",
+          "days30": "As entradas ficam por 30 dias.",
+          "days7": "As entradas ficam por 7 dias."
+        },
+        "change": "Alterar",
+        "title": "Por quanto tempo as entradas ficam",
+        "legend": "Manter as entradas por",
+        "apply": "Alterar",
+        "deletes": "Isso exclui agora {{entries}}.",
+        "starsStay": "As entradas com ★ ficam.",
+        "confirm": "Excluir {{entries}} e alterar",
+        "failed": "Não funcionou. Tente de novo."
+      }
     },
     "debug": {
       "title": "Depuração",

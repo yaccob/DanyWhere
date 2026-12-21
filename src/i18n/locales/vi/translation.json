@@ -1430,7 +1430,9 @@
         "partial": "Đã tải một phần: {{done}} trên {{total}}",
         "downloading": "Đang tải xuống …",
         "deleteAskInUse": "Xóa {{name}}? Xử lý sau trên máy tính này sẽ dừng cho đến khi bạn thiết lập lại."
-      }
+      },
+      "historyLink": "Thời gian giữ các mục được đặt ở trang Lịch sử.",
+      "historyLinkButton": "Mở Lịch sử"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} mục",
       "dayCount_many": "{{count}} mục",
       "dayCount_other": "{{count}} mục",
+      "entriesCount_zero": "{{count, number}} mục",
+      "entriesCount_one": "{{count, number}} mục",
+      "entriesCount_two": "{{count, number}} mục",
+      "entriesCount_few": "{{count, number}} mục",
+      "entriesCount_many": "{{count, number}} mục",
+      "entriesCount_other": "{{count, number}} mục",
       "loading": "Đang tải lịch sử...",
       "empty": "Chưa có bản ghi nào. Bắt đầu ghi âm để xây dựng lịch sử của bạn!",
       "copyToClipboard": "Sao chép bản ghi vào clipboard",
@@ -1921,10 +1929,10 @@
       "save": "Lưu bản ghi",
       "unsave": "Xóa khỏi đã lưu",
       "keepRecording": {
-        "label": "Giữ bản ghi âm vĩnh viễn",
-        "description": "Không bao giờ bị xóa, kể cả khi dung lượng cho bản ghi âm đã đầy.",
-        "keptLabel": "Bản ghi âm được giữ vĩnh viễn",
-        "keptDescription": "Nhấp một lần để hủy: khi đó bản ghi âm có thể bị xóa khi dung lượng cho bản ghi âm đã đầy."
+        "label": "Giữ mục này vĩnh viễn",
+        "description": "Bảo vệ cả mục, gồm văn bản và bản ghi âm, khỏi việc dọn dẹp, khỏi thời hạn giữ và khỏi khi dung lượng bản ghi âm đầy.",
+        "keptLabel": "Mục được giữ vĩnh viễn",
+        "keptDescription": "Nhấp một lần để hủy: khi đó mục có thể bị xóa lại."
       },
       "delete": "Xóa mục",
       "deleteError": "Không thể xóa mục. Vui lòng thử lại.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Dừng đọc",
         "dictateFailed": "Không thể đọc hướng dẫn. Hãy thử lại hoặc gõ vào."
       },
-      "retranscribeAgain": "Phiên âm lại và xử lý sau lần nữa như trước"
+      "retranscribeAgain": "Phiên âm lại và xử lý sau lần nữa như trước",
+      "clear": {
+        "button": "Dọn dẹp…",
+        "title": "Dọn dẹp lịch sử",
+        "close": "Đóng",
+        "what": "Xóa những gì?",
+        "all": "Tất cả mục",
+        "older": "Cũ hơn",
+        "age": "Tuổi",
+        "shown": "Các mục đang hiển thị",
+        "onlyRecordings": "Chỉ các bản ghi âm (văn bản vẫn giữ)",
+        "alsoSaved": "Cả {{entries}} có ★",
+        "confirm": "Xóa {{entries}}",
+        "confirmRecordings": "Xóa bản ghi âm của {{entries}}",
+        "cancel": "Hủy",
+        "nothing": "Với lựa chọn này không có gì để xóa.",
+        "failed": "Không thành công. Vui lòng thử lại.",
+        "honest": "Mọi thứ đều bị xóa khỏi DanyWhere. Bản sao lưu của máy tính này có thể vẫn còn.",
+        "done": "Đã xóa {{entries}}.",
+        "doneRecordings": "Đã xóa bản ghi âm của {{entries}}.",
+        "undo": "Hoàn tác",
+        "undone": "Đã khôi phục {{entries}}.",
+        "tooLate": "Quá muộn: các mục này đã mất.",
+        "counting": "Đang đếm…"
+      },
+      "keep": {
+        "forever": "Mãi mãi",
+        "day1": "1 ngày",
+        "days7": "7 ngày",
+        "days30": "30 ngày",
+        "days90": "90 ngày",
+        "months6": "6 tháng",
+        "year1": "1 năm",
+        "line": {
+          "forever": "Các mục được giữ mãi mãi.",
+          "year1": "Các mục được giữ 1 năm.",
+          "days90": "Các mục được giữ 90 ngày.",
+          "days30": "Các mục được giữ 30 ngày.",
+          "days7": "Các mục được giữ 7 ngày."
+        },
+        "change": "Thay đổi",
+        "title": "Các mục được giữ bao lâu",
+        "legend": "Giữ các mục trong",
+        "apply": "Thay đổi",
+        "deletes": "Thao tác này xóa ngay {{entries}}.",
+        "starsStay": "Các mục có ★ được giữ lại.",
+        "confirm": "Xóa {{entries}} và thay đổi",
+        "failed": "Không thành công. Vui lòng thử lại."
+      }
     },
     "debug": {
       "title": "Gỡ lỗi",

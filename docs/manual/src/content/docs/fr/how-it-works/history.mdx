@@ -75,11 +75,25 @@ Trois boutons à côté de ces champs ne gardent que certaines entrées : l'ét
 
 Le choix **Profil** à côté d'**Application**, qui affiche **Tous les profils** tant que tu n'en choisis aucun, ne garde que les dictées d'un profil : **Réglages de base**, l'un de tes profils sous son nom d'aujourd'hui, un profil supprimé sous la forme **… (supprimé)**, ou **Sans profil** pour les entrées d'avant que DanyWhere ne garde le profil et pour les fichiers transcrits. Une entrée compte pour le profil dans lequel sa dictée s'est terminée, jamais pour un profil avec lequel elle a été post-traitée plus tard. Un profil renommé garde ses entrées ; un profil supprimé puis importé de nouveau depuis un fichier est un nouveau profil, et ses anciennes entrées restent sous **… (supprimé)**. **Profil** fonctionne avec les champs et les boutons, par exemple le profil « Travail » et l'app Mail. Au-dessus de la liste, il apparaît alors avec le nombre de ses dictées, par exemple **Profil : Travail (12)** ou **Sans profil (3)**, et **Tout afficher** ramène le reste.
 
+## Combien de temps les entrées restent, et vider
+
+Au-dessus de la liste, une ligne dit combien de temps les entrées restent : **Les entrées sont conservées 90 jours.** pour une nouvelle installation, **Les entrées sont conservées pour toujours.** pour toutes les autres. **Modifier** ouvre le choix : pour toujours, 1 an, 90, 30 ou 7 jours. Si vous choisissez une durée plus courte, DanyWhere dit d'abord combien d'entrées sont supprimées maintenant, par exemple **Cela supprime maintenant 412 entrées.** ; avec **Annuler**, tout reste comme avant. Les entrées marquées d'une étoile ne partent jamais à cause du temps.
+
+**Vider…** dans l'en-tête de la page supprime des entrées tout de suite, après une question :
+
+- **Toutes les entrées**,
+- **Plus anciennes que** une durée de 1 jour à 1 an,
+- **Les entrées affichées en ce moment**, proposé seulement tant qu'une recherche ou un filtre est actif, celui d'un profil aussi. Cela supprime exactement les entrées que vous voyez, toutes, même celles pas encore passées à l'écran.
+
+**Seulement les enregistrements (les textes restent)** ne supprime que le son. Les entrées avec étoile restent, sauf si vous cochez **Aussi les 3 entrées avec ★**. Le bouton dit ce qui part, par exemple **Supprimer 1 234 entrées**, et le premier focus est sur **Annuler** : appuyer sur Entrée ne supprime donc jamais rien. Une entrée qui arrive pendant que la question est ouverte n'en fait pas partie. En vidant tout, c'est dit clairement : c'est supprimé de DanyWhere, mais les sauvegardes de cet ordinateur peuvent encore le contenir.
+
+Ensuite, un message dit **Supprimé : 1 234 entrées.** et propose **Annuler** pendant dix secondes. Cela ramène chaque entrée avec son enregistrement. Passé ce délai, ou si vous quittez DanyWhere, les entrées sont définitivement perdues.
+
 ## L'espace et l'étoile
 
-Les enregistrements sont stockés compressés. **Espace pour les enregistrements**, sous **Paramètres de l'application › Stockage**, limite leur place : 500 Mo sur une nouvelle installation, de quoi garder environ 54 heures de dictée. Au-delà, les enregistrements les plus anciens sont supprimés ; leurs entrées et leurs textes restent, avec la mention **Enregistrement supprimé pour respecter la limite d'espace**.
+Les enregistrements sont stockés compressés. **Espace pour les enregistrements** dans **Réglages de l'application › Stockage** limite leur place : 500 Mo pour une nouvelle installation, de quoi garder environ 54 heures de dictée. Au-delà, les plus anciens enregistrements sont supprimés ; leurs entrées et textes restent, marqués **Enregistrement supprimé pour respecter la limite d'espace**. Cette page renvoie à la ligne ci-dessus pour la durée de conservation des entrées.
 
-L'étoile, **Conserver l'enregistrement définitivement**, garde un enregistrement pour de bon, et les enregistrements de fichiers transcrits ne sont jamais supprimés automatiquement. La corbeille supprime une entrée avec son enregistrement tout de suite, sans rien demander.
+L'étoile, **Conserver cette entrée définitivement**, protège toute l'entrée, son texte et son enregistrement, contre le vidage, contre la durée de conservation et contre un espace d'enregistrements plein. Les enregistrements de fichiers transcrits ne sont jamais supprimés automatiquement. La corbeille supprime une entrée avec son enregistrement tout de suite, sans demander.
 
 ## La dernière transcription, encore une fois
 

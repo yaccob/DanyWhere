@@ -1430,7 +1430,9 @@
         "partial": "Pobrano częściowo: {{done}} z {{total}}",
         "downloading": "Pobieranie …",
         "deleteAskInUse": "Usunąć {{name}}? Postproces na tym komputerze przestanie działać, dopóki nie skonfigurujesz go ponownie."
-      }
+      },
+      "historyLink": "To, jak długo zostają wpisy, ustawisz na stronie Historia.",
+      "historyLinkButton": "Otwórz Historię"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} wpisy",
       "dayCount_many": "{{count}} wpisów",
       "dayCount_other": "{{count}} wpisu",
+      "entriesCount_zero": "{{count, number}} wpisów",
+      "entriesCount_one": "{{count, number}} wpis",
+      "entriesCount_two": "{{count, number}} wpisów",
+      "entriesCount_few": "{{count, number}} wpisy",
+      "entriesCount_many": "{{count, number}} wpisów",
+      "entriesCount_other": "{{count, number}} wpisu",
       "loading": "Wczytywanie historii...",
       "empty": "Brak transkrypcji. Rozpocznij nagrywanie, aby zbudować historię!",
       "copyToClipboard": "Kopiuj transkrypcję do schowka",
@@ -1921,10 +1929,10 @@
       "save": "Zapisz transkrypcję",
       "unsave": "Usuń z zapisanych",
       "keepRecording": {
-        "label": "Zachowaj nagranie na stałe",
-        "description": "Nigdy nie jest usuwane, nawet gdy miejsce na nagrania jest pełne.",
-        "keptLabel": "Nagranie zachowane na stałe",
-        "keptDescription": "Kliknięcie to cofa: wtedy nagranie może zostać usunięte, gdy miejsce na nagrania jest pełne."
+        "label": "Zachowaj ten wpis na stałe",
+        "description": "Chroni cały wpis, tekst i nagranie, przed czyszczeniem, przed upływem czasu przechowywania i przed pełnym miejscem na nagrania.",
+        "keptLabel": "Wpis zachowany na stałe",
+        "keptDescription": "Kliknięcie to cofa: wtedy wpis można znów usunąć."
       },
       "delete": "Usuń wpis",
       "deleteError": "Nie udało się usunąć wpisu. Spróbuj ponownie.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Zakończ dyktowanie",
         "dictateFailed": "Nie udało się podyktować instrukcji. Spróbuj ponownie albo ją wpisz."
       },
-      "retranscribeAgain": "Transkrybuj ponownie i ponownie uruchom postproces, jak wcześniej"
+      "retranscribeAgain": "Transkrybuj ponownie i ponownie uruchom postproces, jak wcześniej",
+      "clear": {
+        "button": "Wyczyść…",
+        "title": "Wyczyść historię",
+        "close": "Zamknij",
+        "what": "Co usunąć?",
+        "all": "Wszystkie wpisy",
+        "older": "Starsze niż",
+        "age": "Wiek",
+        "shown": "Wpisy widoczne teraz",
+        "onlyRecordings": "Tylko nagrania (teksty zostają)",
+        "alsoSaved": "Także {{entries}} z ★",
+        "confirm": "Usuń: {{entries}}",
+        "confirmRecordings": "Usuń nagrania: {{entries}}",
+        "cancel": "Anuluj",
+        "nothing": "Przy tych ustawieniach nie ma nic do usunięcia.",
+        "failed": "Nie udało się. Spróbuj ponownie.",
+        "honest": "Wszystko zostaje usunięte z DanyWhere. Kopie zapasowe tego komputera mogą nadal to zawierać.",
+        "done": "Usunięto: {{entries}}.",
+        "doneRecordings": "Usunięto nagrania: {{entries}}.",
+        "undo": "Cofnij",
+        "undone": "Przywrócono: {{entries}}.",
+        "tooLate": "Za późno: tych wpisów już nie ma.",
+        "counting": "Liczenie…"
+      },
+      "keep": {
+        "forever": "Na zawsze",
+        "day1": "1 dzień",
+        "days7": "7 dni",
+        "days30": "30 dni",
+        "days90": "90 dni",
+        "months6": "6 miesięcy",
+        "year1": "1 rok",
+        "line": {
+          "forever": "Wpisy zostają na zawsze.",
+          "year1": "Wpisy zostają przez 1 rok.",
+          "days90": "Wpisy zostają przez 90 dni.",
+          "days30": "Wpisy zostają przez 30 dni.",
+          "days7": "Wpisy zostają przez 7 dni."
+        },
+        "change": "Zmień",
+        "title": "Jak długo zostają wpisy",
+        "legend": "Przechowuj wpisy przez",
+        "apply": "Zmień",
+        "deletes": "To usunie teraz: {{entries}}.",
+        "starsStay": "Wpisy z ★ zostają.",
+        "confirm": "Usuń: {{entries}} i zmień",
+        "failed": "Nie udało się. Spróbuj ponownie."
+      }
     },
     "debug": {
       "title": "Debugowanie",

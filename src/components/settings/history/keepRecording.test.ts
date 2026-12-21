@@ -52,25 +52,25 @@ const de = lookup(load("de"));
 check(() =>
   assert.equal(
     keepRecordingTooltip(false, de),
-    "Aufnahme dauerhaft behalten\nWird nie gelöscht, auch wenn der Speicherplatz für Aufnahmen voll ist.",
+    "Eintrag dauerhaft behalten\nSchützt den ganzen Eintrag, Text und Aufnahme, vor dem Leeren, vor der Aufbewahrungszeit und vor vollem Aufnahmenspeicher.",
   ),
 );
 check(() =>
   assert.equal(
     keepRecordingTooltip(true, de),
-    "Aufnahme wird dauerhaft behalten\nEin Klick hebt das auf: Dann kann sie gelöscht werden, wenn der Speicherplatz für Aufnahmen voll ist.",
+    "Eintrag wird dauerhaft behalten\nEin Klick hebt das auf: Dann kann der Eintrag wieder gelöscht werden.",
   ),
 );
 check(() =>
   assert.equal(
     keepRecordingTooltip(false, en),
-    "Keep recording permanently\nNever deleted, even when the storage for recordings is full.",
+    "Keep this entry permanently\nProtects the whole entry, its text and its recording, from clearing, from the time entries stay and from a full recordings storage.",
   ),
 );
 check(() =>
   assert.equal(
     keepRecordingTooltip(true, en),
-    "Recording kept permanently\nA click undoes this: it can then be deleted when the storage for recordings is full.",
+    "Entry kept permanently\nA click undoes this: the entry can then be deleted again.",
   ),
 );
 check(() =>

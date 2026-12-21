@@ -1430,7 +1430,9 @@
         "partial": "Terunduh sebagian: {{done}} dari {{total}}",
         "downloading": "Mengunduh …",
         "deleteAskInUse": "Hapus {{name}}? Pascaproses di komputer ini berhenti sampai Anda menyiapkannya lagi."
-      }
+      },
+      "historyLink": "Berapa lama entri disimpan diatur di halaman Riwayat.",
+      "historyLinkButton": "Buka Riwayat"
     },
     "postProcessing": {
       "sections": {
@@ -1914,6 +1916,12 @@
       "dayCount_few": "{{count}} entri",
       "dayCount_many": "{{count}} entri",
       "dayCount_other": "{{count}} entri",
+      "entriesCount_zero": "{{count, number}} entri",
+      "entriesCount_one": "{{count, number}} entri",
+      "entriesCount_two": "{{count, number}} entri",
+      "entriesCount_few": "{{count, number}} entri",
+      "entriesCount_many": "{{count, number}} entri",
+      "entriesCount_other": "{{count, number}} entri",
       "loading": "Memuat riwayat...",
       "empty": "Belum ada transkripsi. Mulai merekam untuk mengisi riwayat Anda!",
       "copyToClipboard": "Salin transkripsi ke papan klip",
@@ -1921,10 +1929,10 @@
       "save": "Simpan transkripsi",
       "unsave": "Hapus dari daftar tersimpan",
       "keepRecording": {
-        "label": "Simpan rekaman secara permanen",
-        "description": "Tidak pernah dihapus, bahkan saat penyimpanan untuk rekaman penuh.",
-        "keptLabel": "Rekaman disimpan secara permanen",
-        "keptDescription": "Satu klik membatalkannya: rekaman lalu dapat dihapus saat penyimpanan untuk rekaman penuh."
+        "label": "Simpan entri ini secara permanen",
+        "description": "Melindungi seluruh entri, teks dan rekamannya, dari pembersihan, dari batas waktu penyimpanan, dan dari penyimpanan rekaman yang penuh.",
+        "keptLabel": "Entri disimpan secara permanen",
+        "keptDescription": "Satu klik membatalkannya: entri lalu dapat dihapus lagi."
       },
       "delete": "Hapus entri",
       "deleteError": "Gagal menghapus entri. Silakan coba lagi.",
@@ -2282,7 +2290,55 @@
         "stopDictating": "Hentikan dikte",
         "dictateFailed": "Instruksi tidak dapat didiktekan. Coba lagi atau ketik saja."
       },
-      "retranscribeAgain": "Transkripsikan ulang dan pascaproses lagi, seperti sebelumnya"
+      "retranscribeAgain": "Transkripsikan ulang dan pascaproses lagi, seperti sebelumnya",
+      "clear": {
+        "button": "Bersihkan…",
+        "title": "Bersihkan Riwayat",
+        "close": "Tutup",
+        "what": "Apa yang akan dihapus?",
+        "all": "Semua entri",
+        "older": "Lebih lama dari",
+        "age": "Usia",
+        "shown": "Entri yang ditampilkan sekarang",
+        "onlyRecordings": "Hanya rekamannya (teksnya tetap)",
+        "alsoSaved": "Juga {{entries}} dengan ★",
+        "confirm": "Hapus {{entries}}",
+        "confirmRecordings": "Hapus rekaman dari {{entries}}",
+        "cancel": "Batal",
+        "nothing": "Tidak ada yang dihapus dengan pilihan ini.",
+        "failed": "Gagal. Silakan coba lagi.",
+        "honest": "Semuanya dihapus dari DanyWhere. Cadangan komputer ini mungkin masih menyimpannya.",
+        "done": "Dihapus: {{entries}}.",
+        "doneRecordings": "Rekaman dihapus dari {{entries}}.",
+        "undo": "Urungkan",
+        "undone": "Dikembalikan: {{entries}}.",
+        "tooLate": "Terlambat: entri ini sudah hilang.",
+        "counting": "Menghitung…"
+      },
+      "keep": {
+        "forever": "Selamanya",
+        "day1": "1 hari",
+        "days7": "7 hari",
+        "days30": "30 hari",
+        "days90": "90 hari",
+        "months6": "6 bulan",
+        "year1": "1 tahun",
+        "line": {
+          "forever": "Entri disimpan selamanya.",
+          "year1": "Entri disimpan selama 1 tahun.",
+          "days90": "Entri disimpan selama 90 hari.",
+          "days30": "Entri disimpan selama 30 hari.",
+          "days7": "Entri disimpan selama 7 hari."
+        },
+        "change": "Ubah",
+        "title": "Berapa lama entri disimpan",
+        "legend": "Simpan entri selama",
+        "apply": "Ubah",
+        "deletes": "Ini menghapus {{entries}} sekarang.",
+        "starsStay": "Entri dengan ★ tetap ada.",
+        "confirm": "Hapus {{entries}} dan ubah",
+        "failed": "Gagal. Silakan coba lagi."
+      }
     },
     "debug": {
       "title": "Debug",
