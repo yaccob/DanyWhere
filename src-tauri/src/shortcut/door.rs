@@ -315,6 +315,8 @@ pub(crate) fn sluice_op_or_back(
     }
     keys.sluice(|s, now| match op {
         SluiceOp::Close { .. } => ((), s.close(now)),
+        // The keys in memory close nothing by themselves.
+        SluiceOp::Triggers { .. } => ((), Vec::new()),
         SluiceOp::Refresh => ((), s.refresh(now)),
         SluiceOp::OpenAll => ((), s.open_all(now)),
         SluiceOp::Held(reply) => {

@@ -74,10 +74,11 @@ impl Forwarding {
             // Nothing was held for a start that didn't begin.
             // The end of the recording splits nothing: every key held comes
             // after all of the dictation's work (`typed_keys`).
-            RecordingPhase::Started
-            | RecordingPhase::Locked
-            | RecordingPhase::StartFailed
-            | RecordingPhase::Stopped => KeeperAction::Nothing,
+            // A press closed in the tap whose start failed lets go.
+            RecordingPhase::StartFailed => self.keeper.on_start_failed(),
+            RecordingPhase::Started | RecordingPhase::Locked | RecordingPhase::Stopped => {
+                KeeperAction::Nothing
+            }
             RecordingPhase::Cancelled => self.keeper.on_cancelled(now),
         };
         self.after(action, surface)
@@ -106,6 +107,23 @@ impl Forwarding {
         surface: &dyn Surface,
     ) -> KeeperAction {
         let action = self.keeper.on_step(now, session, limit);
+        self.after(action, surface)
+    }
+
+    /// A start or hold key's press closed the library in the tap
+    /// (`Keeper::on_trigger_closed`).
+    pub fn on_trigger_closed(&mut self, now: Instant) -> KeeperAction {
+        self.keeper.on_trigger_closed(now)
+    }
+
+    /// The coordinator handled a key's edge (`Keeper::on_key_settled`).
+    pub fn on_key_settled(
+        &mut self,
+        received_at: Instant,
+        recording: bool,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = self.keeper.on_key_settled(received_at, recording);
         self.after(action, surface)
     }
 
@@ -187,9 +205,18 @@ impl Forwarding {
     pub fn next_tick(&self) -> Duration {
         if self.holding() {
             ASK_EVERY
+        } else if self.keeper.unsettled() {
+            // A press closed in the tap is let go of in time.
+            super::UNSETTLED_MOST / 4
         } else {
             TICK
         }
+    }
+
+    /// Whether keys typed are held back now, a press closed in the tap
+    /// included (`Keeper::keeps_keys`): what the app's end lets out.
+    pub fn keeps_keys(&self) -> bool {
+        self.keeper.keeps_keys()
     }
 
     /// Whether the library holds keys now.

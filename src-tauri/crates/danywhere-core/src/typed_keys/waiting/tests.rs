@@ -369,3 +369,48 @@ fn a_start_just_before_the_library_opens_by_itself_refreshes_at_once() {
          itself under the new recording"
     );
 }
+
+// --- Closed in the tap at a start or hold key's press ---
+
+#[test]
+fn a_start_that_fails_after_a_press_closed_in_the_tap_lets_the_keys_out() {
+    let mut run = Run::new();
+    let now = run.now();
+    assert_eq!(
+        lock(&run.forwarding).on_trigger_closed(now),
+        KeeperAction::Nothing
+    );
+    run.session += 1;
+    assert_eq!(
+        run.phase(RecordingPhase::StartFailed, true),
+        KeeperAction::ReleaseAll
+    );
+}
+
+#[test]
+fn a_press_that_begins_nothing_lets_the_keys_out_and_asks_nothing() {
+    let mut run = Run::new();
+    let now = run.now();
+    lock(&run.forwarding).on_trigger_closed(now);
+    let library = Library::answering(&[Some(2)]);
+    run.turns(&library, 1);
+    assert_eq!(library.asked(), 0, "no dictation holds: no number shows");
+    assert_eq!(
+        lock(&run.forwarding).on_key_settled(now, false, &run.surface),
+        KeeperAction::ReleaseAll
+    );
+    assert!(told(&run.surface).is_empty());
+}
+
+#[test]
+fn the_clock_looks_soon_at_a_press_closed_in_the_tap() {
+    let mut run = Run::new();
+    assert_eq!(lock(&run.forwarding).next_tick(), TICK);
+    let now = run.now();
+    lock(&run.forwarding).on_trigger_closed(now);
+    assert!(lock(&run.forwarding).next_tick() < crate::typed_keys::UNSETTLED_MOST);
+    // Nothing settles it: the clock lets the keys out in time.
+    let library = Library::answering(&[None]);
+    let actions = run.turns(&library, 25);
+    assert!(actions.contains(&KeeperAction::ReleaseAll));
+}

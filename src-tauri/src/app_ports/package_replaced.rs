@@ -525,7 +525,7 @@ impl ReplacedHost for Host {
             minimized: window.is_minimized().unwrap_or(false),
         });
         Busy {
-            typed_keys: crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.holding()),
+            typed_keys: crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.keeps_keys()),
             clipboard: danywhere_platform::clipboard_restore::restore_pending(
                 &*super::platform::host(app),
             ),
