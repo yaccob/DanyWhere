@@ -2098,7 +2098,8 @@
         "line": "נכשל: {{step}}",
         "after": "אחרי {{seconds}} שנ׳",
         "heading": "עיבוד מאוחר שנכשל",
-        "answer": "התשובה: „{{answer}}”",
+        "cameBack": "מה שחזר",
+        "notInserted": "DanyWhere לא הכניס את התשובה הזו.",
         "nothingSent": "לא נשלח דבר.",
         "maybeSent": "לא הגיעה תשובה, כך שייתכן שהבקשה הגיעה.",
         "job": "נשלח לשרת כמשימה: השרת בונה את הבקשה מהערכים האלה."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "הכתבות קודמות",
           "pieces": "פיסות",
           "rule": "כלל",
+          "ruleOf": "כלל: {{section}}",
           "characters_zero": "{{count}} תווים",
           "characters_one": "{{count}} תו",
           "characters_two": "{{count}} תווים",

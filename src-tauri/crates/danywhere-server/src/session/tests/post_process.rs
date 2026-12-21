@@ -168,12 +168,14 @@ fn a_job_that_ran_and_failed_is_answered_with_its_reason_and_its_status() {
                 code: ErrorCode::PostProcessFailed,
                 reason: Some(JobFailure::Status),
                 status: Some(503),
+                answer: None,
             },
             Server::PostProcessFailed {
                 id: 2,
                 code: ErrorCode::PostProcessFailed,
                 reason: Some(JobFailure::Timeout),
                 status: None,
+                answer: None,
             },
             not_post_processed(3, ErrorCode::EngineFailed),
         ]
@@ -239,6 +241,7 @@ fn a_warm_up_is_handed_in_as_one_and_answered_once_the_model_has_read_it() {
                 code: ErrorCode::PostProcessFailed,
                 reason: Some(JobFailure::Unavailable),
                 status: None,
+                answer: None,
             },
             not_post_processed(8, ErrorCode::QueueFull),
         ]

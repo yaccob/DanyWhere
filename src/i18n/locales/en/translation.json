@@ -2098,7 +2098,8 @@
         "line": "Failed: {{step}}",
         "after": "after {{seconds}} s",
         "heading": "Failed post-processing",
-        "answer": "The answer: “{{answer}}”",
+        "cameBack": "What came back",
+        "notInserted": "DanyWhere didn't insert this answer.",
         "nothingSent": "Nothing was sent.",
         "maybeSent": "No answer came, so it may have arrived.",
         "job": "Sent to the server as a job: the server builds the request from these values."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Earlier dictations",
           "pieces": "Pieces",
           "rule": "Rule",
+          "ruleOf": "Rule: {{section}}",
           "characters_zero": "{{count}} characters",
           "characters_one": "{{count}} character",
           "characters_two": "{{count}} characters",

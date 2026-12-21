@@ -2098,7 +2098,8 @@
         "line": "Neuspešno: {{step}}",
         "after": "po {{seconds}} s",
         "heading": "Neuspela naknadna obdelava",
-        "answer": "Odgovor: »{{answer}}«",
+        "cameBack": "Kaj se je vrnilo",
+        "notInserted": "DanyWhere tega odgovora ni vstavil.",
         "nothingSent": "Nič ni bilo poslano.",
         "maybeSent": "Odgovor ni prišel, zato je morda prispelo.",
         "job": "Poslano strežniku kot opravilo: strežnik iz teh vrednosti sestavi zahtevo."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Prejšnji nareki",
           "pieces": "Koščki",
           "rule": "Pravilo",
+          "ruleOf": "Pravilo: {{section}}",
           "characters_zero": "{{count}} znakov",
           "characters_one": "{{count}} znak",
           "characters_two": "{{count}} znaka",

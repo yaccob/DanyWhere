@@ -493,6 +493,34 @@ impl From<&JobMisheard> for WordListMatch {
     }
 }
 
+/// An answer a model gave that couldn't be used without losing text
+/// (`llm_request::read_answer`, `reply_check`): History keeps it
+/// (`FailedRequest::answer`), and a DanyWhere server hands it back with
+/// the job's failure (`server_protocol::ServerMessage::PostProcessFailed`),
+/// the only text of a job that goes back where it failed. On the wire it
+/// is the text itself; its `Debug` gives its length only, so no log line
+/// holds the model's words.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct UnusableAnswer(String);
+
+impl UnusableAnswer {
+    pub fn new(answer: &str) -> Self {
+        Self(answer.to_string())
+    }
+
+    /// What came back, whole.
+    pub fn text(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for UnusableAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "UnusableAnswer({} chars)", self.0.chars().count())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

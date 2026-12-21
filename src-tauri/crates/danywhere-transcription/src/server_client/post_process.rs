@@ -35,7 +35,7 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use danywhere_core::post_process_failure::FailureReason;
-use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobModel};
+use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobModel, UnusableAnswer};
 use danywhere_core::post_process_place::{ServerJobError, ServerOffer, ServerPostProcess};
 use danywhere_core::server_protocol::{
     required_by, ClientMessage, ErrorCode, OpId, PostProcessOffer,
@@ -71,11 +71,22 @@ fn too_large(bytes: usize, offer: &PostProcessOffer) -> bool {
 /// What a `post_process.failed` says to whoever waits: with the code "it
 /// ran and failed" the reason why, unknown where the server names none;
 /// with any other code that the server didn't take the job.
-fn failure(code: ErrorCode, reason: Option<JobFailure>, status: Option<u16>) -> ServerJobError {
+fn failure(
+    code: ErrorCode,
+    reason: Option<JobFailure>,
+    status: Option<u16>,
+    answer: Option<UnusableAnswer>,
+) -> ServerJobError {
     match code {
-        ErrorCode::PostProcessFailed => ServerJobError::Failed(
-            reason.map_or(FailureReason::Unknown, |reason| reason.reason(status)),
-        ),
+        ErrorCode::PostProcessFailed => {
+            let reason = reason.map_or(FailureReason::Unknown, |reason| reason.reason(status));
+            // What the server's model answered and couldn't be used goes
+            // to History, as from a provider asked here.
+            match answer {
+                Some(answer) => ServerJobError::Unusable { reason, answer },
+                None => ServerJobError::Failed(reason),
+            }
+        }
         code => ServerJobError::Refused(code),
     }
 }
@@ -143,13 +154,15 @@ impl Pending {
         code: ErrorCode,
         reason: Option<JobFailure>,
         status: Option<u16>,
+        answer: Option<UnusableAnswer>,
     ) {
         if let Some(reply) = self.jobs.remove(&id) {
-            // Codes and a provider's status: nothing of the dictation.
+            // Codes and a provider's status, and of an answer its length:
+            // nothing of the dictation.
             info!(
-                "Post-processing {id}: the DanyWhere server gave no text ({code:?}, reason {reason:?}, status {status:?})"
+                "Post-processing {id}: the DanyWhere server gave no text ({code:?}, reason {reason:?}, status {status:?}, answer {answer:?})"
             );
-            let _ = reply.send(Err(failure(code, reason, status)));
+            let _ = reply.send(Err(failure(code, reason, status, answer)));
         } else if self.warming.remove(&id) {
             debug!("Warm-up {id}: the DanyWhere server's model read nothing ahead ({code:?})");
         }
@@ -471,6 +484,7 @@ mod tests {
             code,
             reason: None,
             status: None,
+            answer: None,
         }
     }
 
@@ -855,6 +869,7 @@ mod tests {
                 code: ErrorCode::PostProcessFailed,
                 reason,
                 status,
+                answer: None,
             });
             assert_eq!(
                 run.await.unwrap(),
@@ -865,6 +880,28 @@ mod tests {
         // A job that failed is neither sent again nor cancelled.
         tokio::time::sleep(Duration::from_secs(5)).await;
         assert_eq!(guest.so_far(), Vec::new());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_the_server_s_model_gave_that_could_not_be_used_comes_back() {
+        const CAME: &str = r#"{"parts":["Ich schicke dir","den Vertrag"]}"#;
+        let (client, _dial, _arrivals, mut guest) = connected_offering(llm_offer()).await;
+        let run = start(&client, own(), job(), LIMIT);
+        let (id, ..) = asked(&mut guest).await;
+        guest.say(ServerMessage::PostProcessFailed {
+            id,
+            code: ErrorCode::PostProcessFailed,
+            reason: Some(JobFailure::ImplausibleReply),
+            status: None,
+            answer: Some(UnusableAnswer::new(CAME)),
+        });
+        assert_eq!(
+            run.await.unwrap(),
+            Err(ServerJobError::Unusable {
+                reason: FailureReason::ImplausibleReply,
+                answer: UnusableAnswer::new(CAME),
+            })
+        );
     }
 
     #[tokio::test(start_paused = true)]
@@ -896,6 +933,7 @@ mod tests {
             code: ErrorCode::QueueFull,
             reason: Some(JobFailure::KeyRefused),
             status: Some(401),
+            answer: None,
         });
         assert_eq!(
             run.await.unwrap(),
@@ -1395,7 +1433,7 @@ mod tests {
         assert!(!pending.waiting(), "a warm-up keeps no session awake");
         pending.warmed(7, 800);
         assert_eq!(pending.warm_ups(), 2);
-        pending.failed(8, ErrorCode::QueueFull, None, None);
+        pending.failed(8, ErrorCode::QueueFull, None, None, None);
         assert_eq!(pending.warm_ups(), 1);
         pending.refused(9, ErrorCode::DuplicateOperation);
         assert_eq!(pending.warm_ups(), 0);
@@ -1403,7 +1441,7 @@ mod tests {
         // nothing, and nobody ever has the server drop a warm-up.
         pending.warming(10);
         pending.warmed(7, 800);
-        pending.failed(3, ErrorCode::QueueFull, None, None);
+        pending.failed(3, ErrorCode::QueueFull, None, None, None);
         assert!(!pending.dropped(10));
         assert_eq!(pending.warm_ups(), 1);
     }
@@ -1440,6 +1478,7 @@ mod tests {
             7,
             ErrorCode::PostProcessFailed,
             Some(JobFailure::NoCredit),
+            None,
             None,
         );
         assert_eq!(

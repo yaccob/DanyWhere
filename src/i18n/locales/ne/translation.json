@@ -2098,7 +2098,8 @@
         "line": "असफल: {{step}}",
         "after": "{{seconds}} से. पछि",
         "heading": "असफल पोस्ट-प्रोसेसिङ",
-        "answer": "जवाफ: “{{answer}}”",
+        "cameBack": "जे फर्कियो",
+        "notInserted": "DanyWhere ले यो उत्तर घुसाएन।",
         "nothingSent": "केही पनि पठाइएन।",
         "maybeSent": "कुनै जवाफ आएन, त्यसैले यो पुगेको हुन सक्छ।",
         "job": "सर्भरलाई कार्यको रूपमा पठाइयो: सर्भरले यी मानहरूबाट अनुरोध बनाउँछ।"
@@ -2234,6 +2235,7 @@
           "earlierDictations": "अघिल्ला डिक्टेसन",
           "pieces": "टुक्राहरू",
           "rule": "नियम",
+          "ruleOf": "नियम: {{section}}",
           "characters_zero": "{{count}} अक्षर",
           "characters_one": "{{count}} अक्षर",
           "characters_two": "{{count}} अक्षर",

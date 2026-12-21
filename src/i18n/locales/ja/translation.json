@@ -2098,7 +2098,8 @@
         "line": "失敗: {{step}}",
         "after": "{{seconds}} 秒後",
         "heading": "失敗した後処理",
-        "answer": "応答: 「{{answer}}」",
+        "cameBack": "返ってきた内容",
+        "notInserted": "DanyWhere はこの応答を挿入しませんでした。",
         "nothingSent": "何も送信されませんでした。",
         "maybeSent": "応答がなかったため、届いた可能性があります。",
         "job": "ジョブとしてサーバーに送信: リクエストはサーバーがこれらの値から作成します。"
@@ -2234,6 +2235,7 @@
           "earlierDictations": "以前の音声入力",
           "pieces": "ピース",
           "rule": "ルール",
+          "ruleOf": "ルール：{{section}}",
           "characters_zero": "{{count}} 文字",
           "characters_one": "{{count}} 文字",
           "characters_two": "{{count}} 文字",

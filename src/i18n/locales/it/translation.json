@@ -2098,7 +2098,8 @@
         "line": "Non riuscita: {{step}}",
         "after": "dopo {{seconds}} s",
         "heading": "Post-elaborazione non riuscita",
-        "answer": "La risposta: «{{answer}}»",
+        "cameBack": "Cosa è tornato",
+        "notInserted": "DanyWhere non ha inserito questa risposta.",
         "nothingSent": "Non è stato inviato nulla.",
         "maybeSent": "Non è arrivata alcuna risposta, quindi potrebbe essere arrivata.",
         "job": "Inviato al server come attività: il server crea la richiesta da questi valori."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Dettature precedenti",
           "pieces": "Pezzi",
           "rule": "Regola",
+          "ruleOf": "Regola: {{section}}",
           "characters_zero": "{{count}} caratteri",
           "characters_one": "{{count}} carattere",
           "characters_two": "{{count}} caratteri",

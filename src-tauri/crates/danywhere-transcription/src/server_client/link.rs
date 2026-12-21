@@ -538,7 +538,8 @@ fn on_message(
             code,
             reason,
             status,
-        }) => pending.failed(id, code, reason, status),
+            answer,
+        }) => pending.failed(id, code, reason, status, answer),
         Ok(ServerMessage::PostProcessWarmed { id, ms }) => pending.warmed(id, ms),
         Ok(ServerMessage::Error { code, id: Some(id) }) => {
             if streams.remove(&id).is_some() {

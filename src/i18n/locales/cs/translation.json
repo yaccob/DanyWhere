@@ -2098,7 +2098,8 @@
         "line": "Neúspěšné: {{step}}",
         "after": "po {{seconds}} s",
         "heading": "Neúspěšné následné zpracování",
-        "answer": "Odpověď: „{{answer}}“",
+        "cameBack": "Co se vrátilo",
+        "notInserted": "DanyWhere tuto odpověď nevložil.",
         "nothingSent": "Nic nebylo odesláno.",
         "maybeSent": "Nepřišla žádná odpověď, takže mohlo dorazit.",
         "job": "Odesláno na server jako úloha: server sestaví požadavek z těchto hodnot."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Dřívější diktáty",
           "pieces": "Kousky",
           "rule": "Pravidlo",
+          "ruleOf": "Pravidlo: {{section}}",
           "characters_zero": "{{count}} znaků",
           "characters_one": "{{count}} znak",
           "characters_two": "{{count}} znaky",

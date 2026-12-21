@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
-use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobRequest};
+use danywhere_core::post_process_job::{Job, JobDone, JobFailure, JobRequest, UnusableAnswer};
 use danywhere_core::settings::PostProcessProvider;
 use danywhere_llm::client::{self, ReasoningRequest};
 use danywhere_llm::flow::{self, Answer, AnswerForm, AskError, Outcome};
@@ -35,7 +35,7 @@ pub const LONGEST_JOB: Duration = Duration::from_secs(600);
 
 /// What a runner returns for a job that was cancelled. The queue drops it:
 /// nobody is told what became of a cancelled job.
-pub(crate) const CANCELLED: JobError = (JobFailure::Unknown, None);
+pub(crate) const CANCELLED: JobError = JobError::new(JobFailure::Unknown, None);
 
 /// `time` in milliseconds.
 fn millis(time: Duration) -> u64 {
@@ -212,13 +212,13 @@ pub(crate) fn result_of(outcome: Outcome) -> Result<JobDone, JobError> {
             waited_ms: 0,
             ms: 0,
         }),
-        Outcome::Failed(reason) => Err(JobFailure::of(&reason)),
-        Outcome::TimedOut(_) => Err((JobFailure::Timeout, None)),
+        Outcome::Failed(reason) => Err(JobFailure::of(&reason).into()),
+        Outcome::TimedOut(_) => Err(JobError::new(JobFailure::Timeout, None)),
         // No text and no instruction: nobody was asked. The app skips such
         // a dictation itself and sends no job for it; asked all the same,
         // the server says what the frame has a model say of an empty
         // dictation, nothing.
-        Outcome::Skipped => Err((JobFailure::EmptyReply, None)),
+        Outcome::Skipped => Err(JobError::new(JobFailure::EmptyReply, None)),
     }
 }
 
@@ -244,11 +244,78 @@ pub(crate) fn run_blocking<M: flow::Model>(
         job
     };
     // Whatever the provider answers stays out of the log, as everywhere
-    // (`danywhere_core::log_without_words`).
-    let running = flow::run_job(job, model);
+    // (`danywhere_core::log_without_words`); an answer that couldn't be
+    // used goes back to the app with the failure, for its History.
+    let kept = KeptAnswer {
+        model,
+        answer: std::sync::Mutex::new(None),
+    };
+    let running = flow::run_job(job, &kept);
     match runtime.block_on(unless_cancelled(cancelled, running)) {
-        Some(outcome) => result_of(outcome),
+        Some(outcome) => {
+            let failed = matches!(outcome, Outcome::Failed(_));
+            result_of(outcome).map_err(|error| JobError {
+                answer: kept.taken().filter(|_| failed),
+                ..error
+            })
+        }
         None => Err(CANCELLED),
+    }
+}
+
+/// `model`, keeping what it answered where that couldn't be used without
+/// losing text (`flow::Model::answer_unusable`): in memory only, until the
+/// job's failure takes it to the app.
+struct KeptAnswer<'a, M> {
+    model: &'a M,
+    answer: std::sync::Mutex<Option<UnusableAnswer>>,
+}
+
+impl<M: flow::Model> KeptAnswer<'_, M> {
+    /// The answer kept, if one was.
+    fn taken(&self) -> Option<UnusableAnswer> {
+        self.answer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+    }
+}
+
+impl<M: flow::Model> flow::Model for KeptAnswer<'_, M> {
+    fn provider_id(&self) -> &str {
+        self.model.provider_id()
+    }
+
+    fn structured(&self) -> bool {
+        self.model.structured()
+    }
+
+    async fn ask_structured(
+        &self,
+        system: String,
+        user: String,
+        schema: serde_json::Value,
+        answer_limit: Option<u64>,
+    ) -> Result<Answer, AskError> {
+        self.model
+            .ask_structured(system, user, schema, answer_limit)
+            .await
+    }
+
+    async fn ask(&self, message: String, answer_limit: Option<u64>) -> Result<Answer, AskError> {
+        self.model.ask(message, answer_limit).await
+    }
+
+    fn answer_unusable(&self, answer: &str) {
+        *self
+            .answer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(UnusableAnswer::new(answer));
+        self.model.answer_unusable(answer);
+    }
+
+    fn every_term(&self) -> bool {
+        self.model.every_term()
     }
 }
 
@@ -294,19 +361,19 @@ mod tests {
     fn a_failure_goes_back_as_its_code_and_a_status_beside_it() {
         assert_eq!(
             result_of(Outcome::Failed(FailureReason::RateLimited)),
-            Err((JobFailure::RateLimited, None))
+            Err(JobError::new(JobFailure::RateLimited, None))
         );
         assert_eq!(
             result_of(Outcome::Failed(FailureReason::Status(503))),
-            Err((JobFailure::Status, Some(503)))
+            Err(JobError::new(JobFailure::Status, Some(503)))
         );
         assert_eq!(
             result_of(Outcome::Failed(FailureReason::TooLongForLocalModel)),
-            Err((JobFailure::TooLongForLocalModel, None))
+            Err(JobError::new(JobFailure::TooLongForLocalModel, None))
         );
         assert_eq!(
             result_of(Outcome::TimedOut(Duration::from_secs(60))),
-            Err((JobFailure::Timeout, None))
+            Err(JobError::new(JobFailure::Timeout, None))
         );
     }
 
@@ -317,7 +384,7 @@ mod tests {
     fn a_job_with_nothing_to_do_is_an_empty_reply() {
         assert_eq!(
             result_of(Outcome::Skipped),
-            Err((JobFailure::EmptyReply, None))
+            Err(JobError::new(JobFailure::EmptyReply, None))
         );
     }
 
@@ -392,5 +459,84 @@ mod tests {
         assert_eq!(given, None);
         assert!(began.elapsed() < Duration::from_secs(10), "it waited on");
         assert!(dropped.load(Ordering::SeqCst), "the work was not let go");
+    }
+
+    /// A model of the server's that answers each question with `answer`,
+    /// as a model behind the schema's grammar does.
+    struct Answering(&'static str);
+
+    impl flow::Model for Answering {
+        fn provider_id(&self) -> &str {
+            danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID
+        }
+
+        fn structured(&self) -> bool {
+            true
+        }
+
+        async fn ask_structured(
+            &self,
+            _: String,
+            _: String,
+            _: serde_json::Value,
+            _: Option<u64>,
+        ) -> Result<Answer, AskError> {
+            Ok(Answer {
+                content: Some(self.0.to_string()),
+                effort_ignored: false,
+                form: AnswerForm::Json,
+            })
+        }
+
+        async fn ask(&self, _: String, _: Option<u64>) -> Result<Answer, AskError> {
+            Ok(Answer {
+                content: Some(self.0.to_string()),
+                effort_ignored: false,
+                form: AnswerForm::Text,
+            })
+        }
+    }
+
+    fn job_of(text: &str) -> Job {
+        Job {
+            text: text.to_string(),
+            prompts: vec![danywhere_core::post_process_job::JobPrompt {
+                name: "Clean Up".to_string(),
+                text: "Correct the punctuation.".to_string(),
+            }],
+            time_limit_ms: 30_000,
+            ..Job::default()
+        }
+    }
+
+    #[test]
+    fn an_answer_that_would_lose_text_goes_back_with_the_failure() {
+        let runtime = runtime();
+        let not_cancelled = AtomicBool::new(false);
+        let run = |answer: &'static str| {
+            run_blocking(
+                runtime.handle(),
+                &job_of("ich schicke dir den vertrag morgen"),
+                &Answering(answer),
+                LONGEST_JOB,
+                &not_cancelled,
+            )
+        };
+        let failed = run(r#"{"parts":[]}"#).expect_err("an empty list gives no text");
+        assert_eq!(failed.failure, JobFailure::EmptyReply);
+        assert_eq!(
+            failed.answer.as_ref().map(UnusableAnswer::text),
+            Some(r#"{"parts":[]}"#)
+        );
+        // An answer `reply_check` turns down: no letter of a dictation of
+        // six words.
+        let turned_down = run(r#"{"parts":["…"]}"#).expect_err("no text");
+        assert_eq!(turned_down.failure, JobFailure::ImplausibleReply);
+        assert_eq!(
+            turned_down.answer.as_ref().map(UnusableAnswer::text),
+            Some("…")
+        );
+        // A text that went through keeps nothing, nor would its failure.
+        assert!(run(r#"{"parts":["Ich schicke dir den Vertrag morgen."]}"#).is_ok());
     }
 }

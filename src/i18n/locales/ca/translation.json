@@ -2098,7 +2098,8 @@
         "line": "Ha fallat: {{step}}",
         "after": "després de {{seconds}} s",
         "heading": "Postprocessament fallit",
-        "answer": "La resposta: «{{answer}}»",
+        "cameBack": "El que ha tornat",
+        "notInserted": "DanyWhere no ha inserit aquesta resposta.",
         "nothingSent": "No s’ha enviat res.",
         "maybeSent": "No ha arribat cap resposta, així que pot haver arribat.",
         "job": "Enviat al servidor com a tasca: el servidor construeix la sol·licitud a partir d’aquests valors."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Dictats anteriors",
           "pieces": "Peces",
           "rule": "Regla",
+          "ruleOf": "Regla: {{section}}",
           "characters_zero": "{{count}} caràcters",
           "characters_one": "{{count}} caràcter",
           "characters_two": "{{count}} caràcters",

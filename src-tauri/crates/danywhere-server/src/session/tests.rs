@@ -417,6 +417,7 @@ fn not_post_processed(id: OpId, code: ErrorCode) -> Server {
         code,
         reason: None,
         status: None,
+        answer: None,
     }
 }
 
@@ -638,6 +639,7 @@ fn failed(code: ErrorCode, reason: Option<JobFailure>, status: Option<u16>) -> J
         code,
         reason,
         status,
+        answer: None,
         waited_ms: 0,
         ms: 12,
     })

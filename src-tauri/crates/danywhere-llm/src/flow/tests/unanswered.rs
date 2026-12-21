@@ -122,16 +122,19 @@ fn limited() -> Request<'static> {
 }
 
 /// [`run`] of [`limited`] with the waits after the connection skipped: the
-/// clock stands still only once `stub` has taken the connection. Paused
-/// from the start, it jumps to the connection's time-out wherever the
-/// connection isn't made yet when nothing else is to do, as on a computer
+/// clock stands still only once the connection stands on the client's side
+/// too, which the first bytes `stub` hears over it say (the request, or
+/// TLS's first message). Paused from the start, it jumps to the
+/// connection's time-out wherever the connection isn't made yet when
+/// nothing else is to do, and so it may where the stub has taken the
+/// connection and the client hasn't seen it standing yet, as on a computer
 /// under load.
 async fn run_skipping_the_waits(stub: &HttpStub, model: &Provider) -> Outcome {
     let request = limited();
     let asked = run(&request, model);
     tokio::pin!(asked);
     let connected = async {
-        while stub.exchange().connections() == 0 {
+        while stub.exchange().heard() == 0 {
             tokio::time::sleep(Duration::from_millis(2)).await;
         }
     };

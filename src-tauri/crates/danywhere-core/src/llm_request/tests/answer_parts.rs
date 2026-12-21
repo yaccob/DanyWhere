@@ -418,3 +418,45 @@ fn an_entry_that_is_the_instruction_in_its_part_s_place_fails() {
     )
     .is_ok());
 }
+
+/// Where the schema can't say how many entries the list has (Cerebras,
+/// Bedrock, OpenRouter: `Counts::LeftOut`), a long dictation of one part
+/// may come back as one entry per paragraph: they are that part's text,
+/// joined with an empty line, rather than the whole answer thrown away.
+#[test]
+fn one_part_that_comes_back_in_several_entries_is_its_text_in_paragraphs() {
+    let one = [spoken("erster absatz zweiter absatz dritter absatz")];
+    assert_eq!(
+        read_answer(
+            r#"{"parts":["Erster Absatz.","Zweiter Absatz.","Dritter Absatz."]}"#,
+            &one,
+            false
+        ),
+        Ok("Erster Absatz.\n\nZweiter Absatz.\n\nDritter Absatz.".to_string())
+    );
+    // An empty entry among them loses nothing and stands nowhere.
+    assert_eq!(
+        read_answer(
+            "{\"parts\":[\"Erster Absatz.\",\"\u{200B}\",\"\",\" Zweiter Absatz. \"]}",
+            &one,
+            false
+        ),
+        Ok("Erster Absatz.\n\nZweiter Absatz.".to_string())
+    );
+    // Only blanks: nothing came back.
+    assert_eq!(
+        read_answer(r#"{"parts":[" ",""]}"#, &one, false),
+        Err(Malformed::Empty)
+    );
+    // With a spoken instruction an answer is one entry or one per part,
+    // as before: two for one part don't fit.
+    assert_eq!(
+        read_answer(r#"{"parts":["A","B"]}"#, &one, true),
+        Err(Malformed::WrongCount { got: 2, parts: 1 })
+    );
+    // Nor do they for several parts.
+    assert_eq!(
+        read_answer(r#"{"parts":["A","B"]}"#, &one_sentence(), false),
+        Err(Malformed::WrongCount { got: 2, parts: 3 })
+    );
+}

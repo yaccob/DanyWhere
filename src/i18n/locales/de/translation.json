@@ -2098,7 +2098,8 @@
         "line": "Gescheitert: {{step}}",
         "after": "nach {{seconds}} s",
         "heading": "Gescheiterte Nachbearbeitung",
-        "answer": "Die Antwort: „{{answer}}“",
+        "cameBack": "Was zurückkam",
+        "notInserted": "DanyWhere hat diese Antwort nicht eingefügt.",
         "nothingSent": "Es wurde nichts gesendet.",
         "maybeSent": "Es kam keine Antwort, sie kann also angekommen sein.",
         "job": "Als Auftrag an den Server gesendet: Die Anfrage baut der Server aus diesen Werten."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Frühere Diktate",
           "pieces": "Bausteine",
           "rule": "Regel",
+          "ruleOf": "Regel: {{section}}",
           "characters_zero": "{{count}} Zeichen",
           "characters_one": "{{count}} Zeichen",
           "characters_two": "{{count}} Zeichen",

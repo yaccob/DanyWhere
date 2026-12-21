@@ -2098,7 +2098,8 @@
         "line": "Thất bại: {{step}}",
         "after": "sau {{seconds}} giây",
         "heading": "Hậu xử lý thất bại",
-        "answer": "Câu trả lời: “{{answer}}”",
+        "cameBack": "Nội dung trả về",
+        "notInserted": "DanyWhere đã không chèn câu trả lời này.",
         "nothingSent": "Không có gì được gửi.",
         "maybeSent": "Không có câu trả lời, nên có thể yêu cầu đã đến nơi.",
         "job": "Đã gửi đến máy chủ dưới dạng tác vụ: máy chủ tạo yêu cầu từ các giá trị này."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Các lần đọc chính tả trước",
           "pieces": "Các mẩu",
           "rule": "Quy tắc",
+          "ruleOf": "Quy tắc: {{section}}",
           "characters_zero": "{{count}} ký tự",
           "characters_one": "{{count}} ký tự",
           "characters_two": "{{count}} ký tự",

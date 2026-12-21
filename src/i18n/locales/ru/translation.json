@@ -2098,7 +2098,8 @@
         "line": "Не удалось: {{step}}",
         "after": "через {{seconds}} с",
         "heading": "Неудачная постобработка",
-        "answer": "Ответ: «{{answer}}»",
+        "cameBack": "Что вернулось",
+        "notInserted": "DanyWhere не вставил этот ответ.",
         "nothingSent": "Ничего не было отправлено.",
         "maybeSent": "Ответа не было, так что запрос мог дойти.",
         "job": "Отправлено на сервер как задание: сервер составляет запрос из этих значений."
@@ -2234,6 +2235,7 @@
           "earlierDictations": "Предыдущие диктовки",
           "pieces": "Кусочки",
           "rule": "Правило",
+          "ruleOf": "Правило: {{section}}",
           "characters_zero": "{{count}} символов",
           "characters_one": "{{count}} символ",
           "characters_two": "{{count}} символа",

@@ -103,7 +103,8 @@ pub trait Model: Sync {
     ) -> impl Future<Output = Result<Answer, AskError>> + Send;
 
     /// An answer came that can't be used without losing text
-    /// (`llm_request::read_answer`): the post-processing fails, and
+    /// (`llm_request::read_answer`), or that is no text at all
+    /// (`reply_check`, [`checked`]): the post-processing fails, and
     /// whoever runs it may keep `answer` for History ([`Logged`]).
     fn answer_unusable(&self, _answer: &str) {}
 
@@ -391,9 +392,17 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
         alone: reply_check::stands_alone(request.text, instruction, context),
         context,
     };
+    let answer = text.clone();
     let text = match checked(text, &material) {
         Ok(text) => text,
-        Err(reason) => return Outcome::Failed(reason),
+        Err(reason) => {
+            // DanyWhere: an answer that is no text is kept for History as
+            // one whose list didn't fit (`Model::answer_unusable`).
+            if reason == FailureReason::ImplausibleReply {
+                model.answer_unusable(&answer);
+            }
+            return Outcome::Failed(reason);
+        }
     };
     Outcome::Done(Done {
         text,
