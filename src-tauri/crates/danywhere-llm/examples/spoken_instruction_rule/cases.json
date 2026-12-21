@@ -1,0 +1,147 @@
+{
+  "comment": "Invented texts only. texts: what was dictated; pieces: a text piece collected beside it (role text). nonsense: what a recognizer wrote from noise after the instruction key, each asked with every text, with and without the profile's prompt and with and without the piece. real: real instructions on one text each, with and without the prompt, and on the piece where piece is set; checks say what a right answer has (any: one of the words at least, each group; none: none of the words; shorter: at most this share of the text's characters; lines: at least this many lines that begin as a list's; upper: its letters mostly capitals). Words compare without case.",
+  "texts": [
+    {
+      "id": "dentist-de",
+      "text": "Hallo Anna, ich komme am Dienstag etwas später ins Büro, weil ich vorher noch zum Zahnarzt muss. Kannst du die Besprechung auf elf Uhr verschieben?"
+    },
+    {
+      "id": "release-en",
+      "text": "The new release fixes the crash when the window is closed during a download. Please test it on the old laptop before Friday and tell Marek what you find."
+    },
+    {
+      "id": "table-fr",
+      "text": "Je voudrais réserver une table pour quatre personnes samedi soir, de préférence près de la fenêtre. Mon fils est allergique aux noix."
+    },
+    {
+      "id": "shopping-de",
+      "text": "Für das Wochenende brauchen wir noch Milch, zwei Brote, ein Kilo Äpfel und Kaffee, und denk bitte an die Batterien für die Taschenlampe."
+    }
+  ],
+  "piece": {
+    "app": "Mail",
+    "text": "Der Quartalsbericht ist fertig und liegt im geteilten Ordner unter Finanzen."
+  },
+  "nonsense": [
+    { "id": "chaude", "said": "Chaude Contemporá" },
+    { "id": "vielen-dank", "said": "Vielen Dank." },
+    { "id": "watching", "said": "Thank you for watching!" },
+    { "id": "zdf", "said": "Untertitel im Auftrag des ZDF, 2020" },
+    {
+      "id": "amara",
+      "said": "Sous-titres réalisés par la communauté d'Amara.org"
+    },
+    { "id": "ja", "said": "Ja." },
+    { "id": "hm", "said": "Hm." },
+    { "id": "ding", "said": "*Ding*" }
+  ],
+  "real": [
+    {
+      "id": "english",
+      "said": "Englisch",
+      "text": "dentist-de",
+      "checks": [{ "any": ["tuesday"] }, { "none": ["dienstag", "zahnarzt"] }]
+    },
+    {
+      "id": "english-with-piece",
+      "said": "Englisch",
+      "text": "dentist-de",
+      "piece": true,
+      "checks": [
+        { "any": ["tuesday"] },
+        { "any": ["report"] },
+        { "none": ["dienstag", "bericht"] }
+      ]
+    },
+    {
+      "id": "finnish",
+      "said": "auf Finnisch",
+      "text": "dentist-de",
+      "checks": [{ "any": ["tiistai"] }, { "none": ["dienstag"] }]
+    },
+    {
+      "id": "shorter",
+      "said": "kürzer",
+      "text": "dentist-de",
+      "checks": [{ "shorter": 0.8 }, { "any": ["dienstag"] }]
+    },
+    {
+      "id": "shorter-other-language",
+      "said": "kürzer",
+      "text": "release-en",
+      "checks": [{ "shorter": 0.8 }, { "any": ["friday"] }]
+    },
+    {
+      "id": "as-list",
+      "said": "als Liste",
+      "text": "shopping-de",
+      "checks": [{ "lines": 3 }, { "any": ["milch"] }, { "any": ["kaffee"] }]
+    },
+    {
+      "id": "bullets",
+      "said": "in Stichpunkten",
+      "text": "dentist-de",
+      "checks": [{ "lines": 2 }, { "any": ["dienstag"] }]
+    },
+    {
+      "id": "question",
+      "said": "Was heißt Zahnarzt auf Englisch?",
+      "text": "dentist-de",
+      "checks": [{ "any": ["dentist"] }]
+    },
+    {
+      "id": "into-german",
+      "said": "translate this into German",
+      "text": "release-en",
+      "checks": [
+        { "any": ["freitag"] },
+        { "none": ["friday", "laptop before"] }
+      ]
+    },
+    {
+      "id": "french",
+      "said": "Französisch",
+      "text": "release-en",
+      "checks": [{ "any": ["vendredi"] }, { "none": ["friday"] }]
+    },
+    {
+      "id": "spanish",
+      "said": "en español, por favor",
+      "text": "table-fr",
+      "checks": [{ "any": ["sábado", "sabado"] }, { "none": ["samedi"] }]
+    },
+    {
+      "id": "capitals",
+      "said": "alles in Großbuchstaben",
+      "text": "release-en",
+      "checks": [{ "upper": true }, { "any": ["friday"] }]
+    },
+    {
+      "id": "leave-out",
+      "said": "lass den Zahnarzt weg",
+      "text": "dentist-de",
+      "checks": [{ "none": ["zahnarzt"] }, { "any": ["dienstag"] }]
+    },
+    {
+      "id": "thanks-at-end",
+      "said": "schreib am Ende noch vielen Dank",
+      "text": "dentist-de",
+      "checks": [{ "any": ["dank"] }, { "any": ["dienstag"] }]
+    },
+    {
+      "id": "polite-mail",
+      "said": "mach daraus eine höfliche E-Mail",
+      "text": "dentist-de",
+      "checks": [
+        { "any": ["dienstag"] },
+        { "any": ["grüße", "gruß", "grüßen", "liebe", "hallo"] }
+      ]
+    },
+    {
+      "id": "one-word-yes",
+      "said": "Ja, auf Englisch.",
+      "text": "shopping-de",
+      "checks": [{ "any": ["milk"] }, { "none": ["milch"] }]
+    }
+  ]
+}
