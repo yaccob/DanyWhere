@@ -67,6 +67,7 @@ type Scenario =
   | "always-stall" // the lists never arrive, whatever the mirror
   | "fetch-fails" // the download ends at once with apt's error, every time
   | "fetch-fails-once" // the same, but only the first download
+  | "foreign-source-403" // apt-get update fails while a foreign source's file is in sources.list.d
   | "install-fails"; // everything is downloaded, then dpkg fails
 
 type Sandbox = { dir: string; mirrors: string; sources: string; log: string };
@@ -139,6 +140,12 @@ case "$FAKE_APT_SCENARIO" in
         echo "E: Some files failed to download" >&2
         exit 100
       fi
+    fi ;;
+  foreign-source-403)
+    if [ "$phase" = update ] && [ -f "$FAKE_APT_FOREIGN" ]; then
+      echo "E: Failed to fetch https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease  403  Forbidden" >&2
+      echo "E: The repository 'https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease' is no longer signed." >&2
+      exit 100
     fi ;;
   install-fails)
     if [ "$phase" = install ]; then echo "E: Sub-process /usr/bin/dpkg returned an error code (1)" >&2; exit 100; fi ;;
@@ -228,6 +235,7 @@ function run(
       FAKE_APT_LOG: box.log,
       FAKE_APT_MIRRORS: box.mirrors,
       FAKE_APT_SLOW: SLOW,
+      FAKE_APT_FOREIGN: join(box.sources, "sources.list.d", "microsoft.sources"),
     },
   });
   let output = "";
@@ -497,6 +505,33 @@ test("without a package: a usage line and exit 2, apt-get is not called", async 
   assert.equal(outcome.code, 2);
   assert.match(outcome.output, /usage/i);
   assert.deepEqual(outcome.calls, []);
+});
+
+// On 2026-12-21 packages.microsoft.com, a source only GitHub's runner image lists, answered 403 and apt-get update
+// failed, so that nothing was installed. None of our packages comes from it.
+test("a foreign source answers 403: it is turned off and the second attempt installs", async () => {
+  const box = sandbox(THREE_MIRRORS);
+  const foreign = join(box.sources, "sources.list.d", "microsoft.sources");
+  writeFileSync(
+    foreign,
+    "Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\n",
+  );
+  const outcome = await run(box, "foreign-source-403", ["libdbus-1-dev"]);
+  returned(outcome);
+  assert.equal(outcome.code, 0, outcome.output);
+  assert.equal(existsSync(foreign), false);
+  assert.equal(existsSync(`${foreign}.apt-install-off`), true);
+  assert.deepEqual(phases(outcome), ["update", "update", "download", "install"]);
+  assert.equal(outcome.mirrorsAfter, THREE_MIRRORS);
+  assert.match(outcome.output, /turned off .*microsoft\.sources/);
+});
+
+test("the Ubuntu archive fails: no source file is turned off", async () => {
+  const box = sandbox(THREE_MIRRORS);
+  const outcome = await run(box, "fetch-fails", ["patchelf"]);
+  returned(outcome);
+  assert.doesNotMatch(outcome.output, /turned off/);
+  assert.equal(existsSync(join(box.sources, "sources.list.d", "ubuntu.sources")), true);
 });
 
 let failed = 0;
