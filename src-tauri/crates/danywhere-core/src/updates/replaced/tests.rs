@@ -1912,6 +1912,25 @@ fn a_window_given_back_for_work_beside_a_dictation_keeps_its_focus() {
     );
 }
 
+/// "Paste Last Transcript" inserts into the application in front, so a
+/// window given back while it runs takes no focus from it.
+#[test]
+fn a_window_given_back_while_paste_last_inserts_takes_no_focus() {
+    let world = world();
+    world.replaced_and_settled();
+    let work = world.work.clone();
+    let guard = Mutex::new(None);
+    let guard = Arc::new(guard);
+    let kept = guard.clone();
+    *world.host.on_shut_do.lock().unwrap() =
+        Some(Box::new(move || *kept.lock().unwrap() = work.begin()));
+    assert!(matches!(world.at(20), Step::Waits { .. }));
+    assert_eq!(
+        world.host.seen.lock().unwrap().reopened_with_focus,
+        vec![false]
+    );
+}
+
 /// Runs the looks as the app's thread does (`app_ports::package_replaced::
 /// start`): a look at the clock's moment, which itself takes `look_takes`
 /// and, where it shuts the window, what that takes; then
@@ -1971,4 +1990,90 @@ fn at_the_looks_real_pace_a_restart_is_given_up_well_before_a_starter_stops_wait
             );
         }
     }
+}
+
+// ---- read against round 8 ----
+
+/// A host whose starter never starts and whose `waiting` reads what the
+/// last look found from another thread, as the window's command on the
+/// main thread does (`get_update_offer`) while the notice is told.
+struct ReadsWhileTold {
+    replaced: Arc<std::sync::OnceLock<Arc<Replaced>>>,
+    /// Per `waiting` call: the version told, and whether the read came
+    /// back while the look was telling.
+    told: Arc<Mutex<Vec<(Option<String>, bool)>>>,
+}
+
+impl ReplacedHost for ReadsWhileTold {
+    fn busy(&self) -> Busy {
+        Busy::default()
+    }
+    fn waiting(&self, version: Option<&str>) {
+        let replaced = self.replaced.get().unwrap().clone();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(replaced.last_seen_on_disk());
+        });
+        let read = receiver.recv_timeout(Duration::from_secs(2)).is_ok();
+        self.told
+            .lock()
+            .unwrap()
+            .push((version.map(str::to_owned), read));
+    }
+    fn not_restarting(&self, _version: &str) {}
+    fn keep_note(&self, _note: Option<&RestartNote>) {}
+    fn shut_window(&self) -> WindowShut {
+        WindowShut::default()
+    }
+    fn window_used_since(&self, _since: Instant) -> bool {
+        false
+    }
+    fn reopen_window(&self, _focus: bool) {}
+    fn forget_stop(&self) {}
+    fn start_restarter(&self) -> bool {
+        false
+    }
+    fn stop_starter(&self) {}
+    fn exit(&self) {}
+}
+
+/// The person was told to quit and open DanyWhere for `NEW`; a newer
+/// version lies there, and the look takes that word away. It tells the
+/// app so without the lock `last_seen_on_disk` and `app_ends` take, as
+/// every other telling of the look does: a listener of the notice that
+/// asks the main thread, which reads what the last look found or quits in
+/// that moment, would wait for ever.
+#[test]
+fn the_word_to_reopen_is_taken_away_without_a_lock_the_main_thread_takes() {
+    let cell = Arc::new(std::sync::OnceLock::new());
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let disk = Disk(Arc::new(Mutex::new(OnDisk::whole(NEW))));
+    let replaced = Arc::new(Replaced::new(
+        RUNNING,
+        None,
+        disk.clone(),
+        DictationGate::new(PhaseBoard::default(), AppWork::default(), || false),
+        ReadsWhileTold {
+            replaced: cell.clone(),
+            told: told.clone(),
+        },
+    ));
+    cell.set(replaced.clone()).ok().unwrap();
+    let t0 = Instant::now();
+    let mut at = 0;
+    let mut refused = false;
+    while !refused {
+        assert!(at < 3600, "never given up for good");
+        refused = replaced.look(t0 + Duration::from_secs(at)) == Step::Refused(NEW.into());
+        at += 5;
+    }
+    assert_eq!(*told.lock().unwrap(), vec![], "nothing waited so far");
+    *disk.0.lock().unwrap() = OnDisk::whole("0.13.0");
+    let step = replaced.look(t0 + Duration::from_secs(at));
+    assert_eq!(step, Step::Settling("0.13.0".into()));
+    assert_eq!(
+        *told.lock().unwrap(),
+        vec![(None, true)],
+        "the word was taken away while the look held the lock the main thread reads under"
+    );
 }

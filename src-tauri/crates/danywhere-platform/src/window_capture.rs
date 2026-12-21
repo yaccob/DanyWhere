@@ -344,16 +344,26 @@ const MAX_WINDOW_LAYER: i32 = 8;
 /// first one on a layer up to [`MAX_WINDOW_LAYER`] that can be seen.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn frontmost_window_of(windows: &[ListedWindow], pid: i32) -> Option<ScreenRect> {
-    frontmost_listed_of(windows, pid).map(|window| window.bounds)
+    first_seen(windows, pid, 0..=MAX_WINDOW_LAYER).map(|window| window.bounds)
 }
 
-/// `pid`'s frontmost window in `windows` (front to back), as
-/// [`frontmost_window_of`] finds it.
+/// `pid`'s frontmost window on layer 0, the one DanyWhere's own windows are
+/// on, which a window is ordered behind: ordered relative to a floating
+/// panel (layer 3) it would stay in front of the working window.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn frontmost_listed_of(windows: &[ListedWindow], pid: i32) -> Option<&ListedWindow> {
+    first_seen(windows, pid, 0..=0)
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn first_seen(
+    windows: &[ListedWindow],
+    pid: i32,
+    layers: std::ops::RangeInclusive<i32>,
+) -> Option<&ListedWindow> {
     windows.iter().find(|window| {
         window.owner_pid == pid
-            && (0..=MAX_WINDOW_LAYER).contains(&window.layer)
+            && layers.contains(&window.layer)
             && window.alpha > 0.0
             && window.bounds.width >= MIN_WINDOW_SIDE
             && window.bounds.height >= MIN_WINDOW_SIDE
@@ -1059,7 +1069,9 @@ mod platform {
     }
 
     pub fn frontmost_window_number() -> Option<u32> {
-        let (_, _, pid) = frontmost_app_with_pid()?;
+        // By the process, so an application without a bundle identifier
+        // counts too; DanyWhere's own windows never.
+        let pid = frontmost_pid().filter(|pid| *pid != std::process::id() as i32)?;
         frontmost_listed_of(&on_screen_windows(), pid).map(|window| window.number)
     }
 
@@ -2150,6 +2162,30 @@ mod tests {
         assert_eq!(
             frontmost_listed_of(&windows[..3], 77).map(|w| w.number),
             None
+        );
+    }
+
+    /// Read against round 8. An application in front with a floating
+    /// panel (an inspector, the Fonts or Colours panel: layer 3) lists
+    /// that panel before its document window. DanyWhere's window, on
+    /// layer 0, is to come back behind the window the person works in:
+    /// ordered "below" a window of a higher layer it stays in its own
+    /// layer, in front of that document window.
+    #[test]
+    fn the_window_to_order_behind_is_on_the_layer_danywheres_window_is_on() {
+        let panel = ListedWindow {
+            number: 9001,
+            ..listed(77, 3, 1200.0, 260.0)
+        };
+        let document = ListedWindow {
+            number: 9002,
+            ..listed(77, 0, 30.0, 1000.0)
+        };
+        let windows = [listed(400, 25, 0.0, 30.0), panel, document];
+        assert_eq!(
+            frontmost_listed_of(&windows, 77).map(|window| (window.number, window.layer)),
+            Some((9002, 0)),
+            "DanyWhere's window would be ordered relative to the panel"
         );
     }
 
