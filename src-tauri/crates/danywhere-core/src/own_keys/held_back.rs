@@ -225,8 +225,10 @@ impl Ledger {
     /// back, with the keys `held` now (`None`: not read): `true` where it
     /// is handy-keys matching a press the person never let go of again
     /// (their keyboard still holds it; handy-keys reports its release
-    /// itself from now on), which goes nowhere. Otherwise the release held
-    /// back is due before the press, into `due`.
+    /// itself from now on, and the press keeps it for a stepping aside
+    /// before that, [`OwnKeys::stepped_aside`]), which goes nowhere.
+    /// Otherwise the release held back is due before the press, into
+    /// `due`.
     pub(super) fn press_after_held_back(
         &mut self,
         combination: &Hotkey,

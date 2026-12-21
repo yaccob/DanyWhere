@@ -261,6 +261,34 @@ impl<B: ShortcutBackend + Clone + 'static> Shortcuts<B> {
         free
     }
 
+    fn wanted_bindings(&self) -> BTreeMap<String, ShortcutBinding> {
+        self.wanted
+            .iter()
+            .map(|(id, keys)| (id.clone(), binding(id, keys)))
+            .collect()
+    }
+
+    /// What has the shortcuts' thread register what is wanted, without
+    /// waiting for it, as the app's `profile_sync::sync_now`.
+    fn sync_later(&self) -> Arc<dyn Fn() + Send + Sync> {
+        let (work, following, desk, wanted) = (
+            self.work.clone(),
+            self.following,
+            self.desk.clone(),
+            self.wanted_bindings(),
+        );
+        Arc::new(move || {
+            let (desk, wanted) = (desk.clone(), wanted.clone());
+            work.send("follow", move || {
+                lock(following).sync(&desk, || Target {
+                    wanted,
+                    frozen: Vec::new(),
+                    label: "the active profile".to_string(),
+                });
+            });
+        })
+    }
+
     /// Waits until the shortcuts' thread did what was asked of it so far.
     fn settled(&self) {
         let (done, finished) = mpsc::channel();
@@ -294,11 +322,7 @@ impl<B: ShortcutBackend + Clone + 'static> StepAside for Shortcuts<B> {
 
     fn put_back(&mut self) {
         let desk = self.desk.clone();
-        let wanted: BTreeMap<String, ShortcutBinding> = self
-            .wanted
-            .iter()
-            .map(|(id, keys)| (id.clone(), binding(id, keys)))
-            .collect();
+        let wanted = self.wanted_bindings();
         put_back_on(&self.work, self.following, LIMIT, move |following| {
             let mut table = lock(following);
             table.put_back();
