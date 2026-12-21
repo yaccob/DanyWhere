@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
         "instruction-as-dictation": "{{keys}} začne izgovorjeno navodilo, vendar ta profil nikoli ne izvaja naknadne obdelave: posname običajen narek.",
         "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Ta konec ne more izvesti teh korakov. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",
+        "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
+        "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
+        "deliveryNotCarriedOut": "S temi koraki besedilo ne more priti na cilj: tipka potrebuje vstavljeno besedilo, besedilo pa gre samo na eno mesto.",
+        "endStepsDiffer": "Ta konec izhaja tudi iz drugih krogov, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
       }
     }
   },

@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
         "instruction-as-dictation": "{{keys}} startet eine gesprochene Anweisung, aber dieses Profil bearbeitet nie nach: Es nimmt ein gewöhnliches Diktat auf.",
         "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Diese Schritte kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",
+        "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
+        "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
+        "deliveryNotCarriedOut": "Mit diesen Schritten kann der Text nicht ankommen: Eine Taste braucht den eingefügten Text, und der Text geht nur an einen Ort.",
+        "endStepsDiffer": "Dieses Ende geht auch von anderen Kreisen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
       }
     }
   },

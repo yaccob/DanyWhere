@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} infogar texten innan den har efterbearbetats.",
         "instruction-as-dictation": "{{keys}} startar en talad instruktion, men den här profilen efterbearbetar aldrig: den spelar in en vanlig diktering.",
         "pieces-in-part": "Reglerna för bitarna är bara delvis satta; fabrikens fyller i resten."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Det här slutet kan inte utföra de här stegen. Stoppa, känna igen och historik förblir som de är, och infoga, skriva och tangenter kommer efter dem.",
+        "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
+        "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
+        "deliveryNotCarriedOut": "Med de här stegen kan texten inte komma fram: en tangent kräver infogad text, och texten går bara till ett ställe.",
+        "endStepsDiffer": "Det här slutet går även ut från andra cirklar, och inspelningens slut utför samma steg för alla. Ändra dem likadant."
       }
     }
   },

@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} insere o texto antes de ele ser pós-processado.",
         "instruction-as-dictation": "{{keys}} inicia uma instrução falada, mas este perfil nunca faz pós-processamento: grava um ditado comum.",
         "pieces-in-part": "As regras das peças só estão definidas em parte; as de fábrica completam o resto."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Este fim não pode executar estes passos. Parar, reconhecer e o histórico ficam como estão, e inserir, digitar e teclas vêm depois.",
+        "postProcessPlace": "O pós-processamento acontece uma vez, logo após o texto ser reconhecido.",
+        "postProcessNever": "Este perfil nunca faz pós-processamento. Ative primeiro o pós-processamento para ele.",
+        "deliveryNotCarriedOut": "Com estes passos o texto não pode chegar: uma tecla precisa do texto inserido, e o texto vai para um só lugar.",
+        "endStepsDiffer": "Este fim também sai de outros círculos, e o fim da gravação executa os mesmos passos para todos. Altere-os da mesma forma."
       }
     }
   },

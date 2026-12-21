@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
         "instruction-as-dictation": "{{keys}} avvia un'istruzione parlata, ma questo profilo non fa mai la post-elaborazione: registra una normale dettatura.",
         "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Questa fine non può eseguire questi passaggi. Arresto, riconoscimento e cronologia restano come sono, e inserimento, digitazione e tasti vengono dopo.",
+        "postProcessPlace": "La post-elaborazione avviene una volta, subito dopo il riconoscimento del testo.",
+        "postProcessNever": "Questo profilo non esegue mai la post-elaborazione. Attiva prima la post-elaborazione per esso.",
+        "deliveryNotCarriedOut": "Con questi passaggi il testo non può arrivare: un tasto richiede il testo inserito, e il testo va in un solo posto.",
+        "endStepsDiffer": "Questa fine parte anche da altri cerchi, e la fine della registrazione esegue gli stessi passaggi per tutte. Cambiale allo stesso modo."
       }
     }
   },

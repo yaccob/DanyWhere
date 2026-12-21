@@ -273,6 +273,8 @@ fn a_redo_post_processes_again_for_the_profile_of_the_application_in_front() {
     let first = insert.take().expect("choosing by application");
     assert_eq!(first.text.as_deref(), Some("POLISHED"));
     assert_eq!(first.post_process_failure, None);
+    // Its text goes by the end of the profile it goes to.
+    assert!(first.other_profile);
     assert_eq!(shown, vec![Working::PostProcessing]);
     assert_eq!(ports.front.asked(), 1);
     let calls = ports.take();
@@ -469,6 +471,9 @@ fn the_profile_it_was_made_in_redoes_nothing() {
     let insert = for_insert(&ports, &e, &settings, &|_| panic!("nothing runs"))
         .expect("choosing by application");
     assert_eq!(insert.text, None);
+    // Its own profile: the text goes by the exit the dictation ended
+    // through, not by an end looked up again.
+    assert!(!insert.other_profile);
     assert!(ports.take().is_empty());
     assert!(ports.surface.take().is_empty());
 }
@@ -497,6 +502,7 @@ fn an_unknown_dictation_takes_the_targets_end_and_redoes_nothing() {
     assert_eq!(insert.text, None);
     let mail = values_of(&settings, "mail").expect("mail");
     assert_eq!(insert.end, crate::end_keys::fallback_end(&mail));
+    assert!(insert.other_profile);
     assert!(ports.take().is_empty());
 }
 

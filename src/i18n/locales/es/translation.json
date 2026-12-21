@@ -2812,6 +2812,13 @@
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
         "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto."
+      },
+      "refused": {
+        "stepsNotCarriedOut": "Este final no puede ejecutar estos pasos. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",
+        "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
+        "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
+        "deliveryNotCarriedOut": "Con estos pasos el texto no puede llegar: una tecla necesita el texto insertado, y el texto va a un solo lugar.",
+        "endStepsDiffer": "Este final también sale de otros círculos, y el final de la grabación hace los mismos pasos para todos. Cámbialos igual."
       }
     }
   },
