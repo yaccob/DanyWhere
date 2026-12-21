@@ -25,6 +25,14 @@ pub(crate) trait ShortcutBackend: Send + Sync {
     /// moment after (X11), [`ShortcutBackend::let_go`] after the last of
     /// several makes it let go of them all.
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// DanyWhere: [`ShortcutBackend::unregister`], saying whether `binding`
+    /// is off now or only on its way, its backend having given up waiting
+    /// for it (handy-keys' thread busy): until it is carried out, the
+    /// backend may still report a press or a release of it. Off now where
+    /// the backend can't tell (the default).
+    fn unregister_noting(&self, binding: &ShortcutBinding) -> Result<Unregistered, String> {
+        self.unregister(binding).map(|()| Unregistered::Off)
+    }
     /// DanyWhere: makes the system let go of the keys of every shortcut
     /// unregistered before, `last` being the last of them, before it
     /// returns; nothing where unregistering already does (the default).
@@ -34,6 +42,16 @@ pub(crate) trait ShortcutBackend: Send + Sync {
     fn validate(&self, raw: &str) -> Result<(), String> {
         super::validate_shortcut_for_implementation(raw, self.implementation())
     }
+}
+
+/// DanyWhere: what an unregistration did ([`ShortcutBackend::unregister_noting`]).
+pub(crate) enum Unregistered {
+    /// The shortcut is off: its backend reports nothing of it any more.
+    Off,
+    /// The backend gave up waiting for it, and it is on its way: what this
+    /// is handed runs once the backend carried it out, after everything
+    /// it reported of the shortcut before.
+    OnItsWay(danywhere_core::own_keys::WhenOff),
 }
 
 /// "None": no built-in shortcuts; DanyWhere is triggered by CLI flags or

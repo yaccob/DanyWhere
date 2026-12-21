@@ -993,6 +993,7 @@ fn the_step_aside_for_our_modifiers_says_what_went_and_where_it_broke_off() {
         assert!(aside.takes_off("ctrl"), "nobody holds it");
         TakenOff {
             combinations: vec!["ctrl".into()],
+            on_their_way: Vec::new(),
             refused: None,
         }
     });
@@ -1002,6 +1003,7 @@ fn the_step_aside_for_our_modifiers_says_what_went_and_where_it_broke_off() {
         assert!(!aside.takes_off("ctrl"), "read right before: held");
         TakenOff {
             combinations: vec!["shift".into()],
+            on_their_way: Vec::new(),
             refused: Some("ctrl_left: refused".into()),
         }
     });
@@ -1054,4 +1056,64 @@ fn where_the_keyboard_cant_be_read_our_paste_starts_no_recording() {
         Heard::Persons
     );
     assert_eq!(desk.own.heard("ctrl", DOWN, t0 + ms(2100)), Heard::Own);
+}
+
+/// A taking off whose backend gave up waiting for it tells the ledger only
+/// once the backend carried it out: a press the backend reported before
+/// then gets its release from the ledger, and one whose release the backend
+/// reported itself before then gets none from it.
+#[test]
+fn a_taking_off_on_its_way_tells_the_ledger_once_it_is_done() {
+    type Then = Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>;
+    fn on_its_way(then: &Then) -> TakenOff {
+        let slot = then.clone();
+        TakenOff {
+            on_their_way: vec![OnItsWay {
+                combination: "ctrl".into(),
+                when_off: Box::new(move |done| *slot.lock().unwrap() = Some(done)),
+            }],
+            ..TakenOff::default()
+        }
+    }
+    let keyboard = PersonsKeyboard::readable();
+    let own = OwnKeys::by_hand();
+    own.read_keyboards_with(Arc::new(keyboard.clone()));
+    let (reach, reached) = mpsc::channel();
+    let release = |reach: &mpsc::Sender<&'static str>| -> Release {
+        let reach = reach.clone();
+        Box::new(move || reach.send("released by the ledger").unwrap())
+    };
+
+    // Pressed while the taking off is on its way, let go after it was done.
+    let then = Then::default();
+    let went = modifiers_step_aside(Some(&own), CTRL, |aside| {
+        assert!(aside.takes_off("ctrl"), "nobody holds it");
+        on_its_way(&then)
+    });
+    assert_eq!(went, Ok(true), "on its way counts as gone for the caller");
+    keyboard.set(CTRL, true);
+    let heard = own.heard_then("ctrl", Edge::Down, Instant::now(), release(&reach));
+    assert_eq!(heard, Heard::Persons);
+    let done = then.lock().unwrap().take().expect("handed to the backend");
+    done();
+    keyboard.set(CTRL, false);
+    for due in own.releases_due(Instant::now()) {
+        due();
+    }
+    assert_eq!(reached.try_recv(), Ok("released by the ledger"));
+
+    // Pressed and let go while the taking off is on its way: the backend
+    // reports both itself, and the ledger adds nothing once it is done.
+    let then = Then::default();
+    modifiers_step_aside(Some(&own), CTRL, |_| on_its_way(&then)).unwrap();
+    keyboard.set(CTRL, true);
+    let down = own.heard_then("ctrl", Edge::Down, Instant::now(), release(&reach));
+    keyboard.set(CTRL, false);
+    let up = own.heard_then("ctrl", Edge::Up, Instant::now(), release(&reach));
+    assert_eq!((down, up), (Heard::Persons, Heard::Persons));
+    (then.lock().unwrap().take().unwrap())();
+    for due in own.releases_due(Instant::now()) {
+        due();
+    }
+    assert_eq!(reached.try_recv(), Err(mpsc::TryRecvError::Empty), "once");
 }

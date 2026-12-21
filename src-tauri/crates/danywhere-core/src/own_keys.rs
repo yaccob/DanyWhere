@@ -141,8 +141,9 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    modifiers_step_aside, with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside, Pace,
-    ShortcutsOnKey, StayPut, StepAside, TakenOff, Unsent, Why, MODIFIER_POLL,
+    modifiers_step_aside, with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside,
+    OnItsWay, Pace, ShortcutsOnKey, StayPut, StepAside, TakenOff, Unsent, WhenOff, Why,
+    MODIFIER_POLL,
 };
 pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};
