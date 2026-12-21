@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Billentyűzetkezelés",
-        "description": "Válassza ki a billentyűparancsokat kezelő háttérrendszert.",
+        "description": "Hogyan hallja a DanyWhere a billentyűparancsait. A rendszer billentyűparancsai a rendszernél jegyzi be őket. A billentyűzet közvetlen olvasása minden lenyomott billentyűt lát; macOS-en a Kisegítő lehetőségekre, Linuxon az input csoportra van szüksége. A Nincs, csak Linuxon, nem jegyez be billentyűt: az asztali környezet a danywhere --toggle-transcription paranccsal indít diktálást. Egy indító vagy nyomva tartó billentyűparancshoz Ctrl, Alt vagy ⌘/Win kell, kivéve a billentyűzet közvetlen olvasásával macOS-en, ahol bármelyik lehet egyetlen billentyű. Váltáskor azok a billentyűparancsok, amelyeket az új választás nem fogad el, visszakapják gyári billentyűiket, vagy billentyű nélkül maradnak.",
         "options": {
           "systemShortcuts": "A rendszer billentyűparancsai",
           "readKeyboard": "A billentyűzet közvetlen olvasása",

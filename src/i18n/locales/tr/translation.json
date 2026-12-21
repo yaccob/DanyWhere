@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Klavye Uygulaması",
-        "description": "Klavye kısayolları için kullanılacak altyapıyı seçin.",
+        "description": "DanyWhere'in kısayollarını nasıl duyduğu. Sistem Kısayolları onları sisteme kaydeder. Klavyeyi Doğrudan Oku bastığınız her tuşu görür; macOS'ta Erişilebilirlik, Linux'ta input grubu gerekir. Yok, yalnızca Linux'ta, hiçbir tuşu kaydetmez: dikteyi masaüstünüz danywhere --toggle-transcription ile başlatır. Başlatma veya basılı tutma kısayolu Ctrl, Alt veya ⌘/Win gerektirir; yalnızca macOS'ta Klavyeyi Doğrudan Oku ile her ikisi de tek bir tuş olabilir. Geçiş yaptığınızda yeni seçimin kabul etmediği kısayollar fabrika tuşlarına döner veya tuşsuz kalır.",
         "options": {
           "systemShortcuts": "Sistem Kısayolları",
           "readKeyboard": "Klavyeyi Doğrudan Oku",

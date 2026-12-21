@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Gestion du clavier",
-        "description": "Choisissez le système des raccourcis clavier.",
+        "description": "Comment DanyWhere entend ses raccourcis. Raccourcis du système les enregistre auprès du système. Lire le clavier directement voit chaque touche que vous pressez ; il lui faut l'Accessibilité sur macOS et le groupe input sur Linux. Aucune, sur Linux seulement, n'enregistre aucune touche : votre bureau lance une dictée avec danywhere --toggle-transcription. Un raccourci de démarrage ou de maintien demande Ctrl, Alt ou ⌘/Win, sauf avec Lire le clavier directement sur macOS, où l'un comme l'autre peut être une seule touche. Au changement, les raccourcis que le nouveau choix n'accepte pas reviennent à leurs touches d'usine ou restent sans touches.",
         "options": {
           "systemShortcuts": "Raccourcis du système",
           "readKeyboard": "Lire le clavier directement",

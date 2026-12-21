@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementazione tastiera",
-        "description": "Scegli il backend per le scorciatoie da tastiera.",
+        "description": "Come DanyWhere sente le sue scorciatoie. Scorciatoie di sistema le registra presso il sistema. Leggi la tastiera direttamente vede ogni tasto che premi; richiede Accessibilità su macOS e il gruppo input su Linux. Nessuna, solo su Linux, non registra alcun tasto: è il desktop ad avviare una dettatura con danywhere --toggle-transcription. Una scorciatoia di avvio o di pressione prolungata richiede Ctrl, Alt o ⌘/Win, tranne con Leggi la tastiera direttamente su macOS, dove l'una e l'altra possono essere un tasto solo. Al cambio, le scorciatoie che la nuova scelta non accetta tornano ai tasti di fabbrica o restano senza tasti.",
         "options": {
           "systemShortcuts": "Scorciatoie di sistema",
           "readKeyboard": "Leggi la tastiera direttamente",

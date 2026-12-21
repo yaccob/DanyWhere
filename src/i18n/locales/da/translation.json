@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Tastaturimplementering",
-        "description": "Vælg backend til tastaturgenveje.",
+        "description": "Hvordan DanyWhere hører sine genveje. Systemets genveje registrerer dem hos systemet. Læs tastaturet direkte ser hver tast, du trykker på; det kræver Hjælpemidler på macOS og gruppen input på Linux. Ingen, kun på Linux, registrerer ingen taster: dit skrivebord starter en diktering med danywhere --toggle-transcription. En start- eller holdgenvej kræver Ctrl, Alt eller ⌘/Win, undtagen med Læs tastaturet direkte på macOS, hvor begge må være en enkelt tast. Når du skifter, går genveje, som det nye valg ikke tager imod, tilbage til fabrikstasterne eller står uden taster.",
         "options": {
           "systemShortcuts": "Systemets genveje",
           "readKeyboard": "Læs tastaturet direkte",

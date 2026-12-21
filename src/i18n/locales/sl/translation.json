@@ -2457,7 +2457,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementacija tipkovnice",
-        "description": "Izberite zaledje za bližnjice na tipkovnici.",
+        "description": "Kako DanyWhere zazna svoje bližnjice. Sistemske bližnjice jih prijavijo v sistemu. Neposredno branje tipkovnice vidi vsako tipko, ki jo pritisnete; na macOS potrebuje Dostopnost, na Linuxu pa skupino input. Brez, samo na Linuxu, ne prijavi nobene tipke: narekovanje zažene vaše namizje z ukazom danywhere --toggle-transcription. Bližnjica za začetek ali držanje potrebuje Ctrl, Alt ali ⌘/Win, razen pri neposrednem branju tipkovnice na macOS, kjer je lahko vsaka od njiju ena sama tipka. Ob zamenjavi se bližnjice, ki jih nova izbira ne sprejme, vrnejo na tovarniške tipke ali ostanejo brez tipk.",
         "options": {
           "systemShortcuts": "Sistemske bližnjice",
           "readKeyboard": "Neposredno branje tipkovnice",
