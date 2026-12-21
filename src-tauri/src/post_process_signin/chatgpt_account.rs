@@ -65,16 +65,17 @@ async fn revoke_chatgpt_session(
 }
 
 /// Signs out of ChatGPT: [`revoke_chatgpt_session`], then `end` forgets the
-/// session here ([`end_chatgpt_sign_in`]). Both under the refresh's lock
-/// (review of 2026-11-27, N2): a refresh in progress ends first and its new
+/// session here ([`end_chatgpt_sign_in`]). Both under the refresh's lock,
+/// `refresh`, the session store's (review of 2026-11-27, N2): a refresh in progress ends first and its new
 /// token is the one revoked, and none saves a session afterwards.
 pub(super) async fn sign_out_chatgpt(
+    refresh: &super::session::RefreshLock,
     vault: &Vault,
     discovery_url: &str,
     timeout: Duration,
     end: impl FnOnce() -> Result<(), String>,
 ) -> Result<DisconnectOutcome, String> {
-    let _held = super::session::refresh_lock().lock().await;
+    let _held = refresh.lock().await;
     sign_out_chatgpt_held(vault, discovery_url, timeout, end).await
 }
 

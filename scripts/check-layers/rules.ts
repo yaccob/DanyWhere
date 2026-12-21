@@ -378,10 +378,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",
   },
-  "src-tauri/src/post_process_signin/session.rs": {
-    max: 2,
-    why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",
-  },
   "src-tauri/src/shortcut/profile_sync.rs": {
     max: 1,
     why: "the shortcuts that follow the profile in front",

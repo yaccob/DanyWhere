@@ -1383,6 +1383,7 @@ fn the_post_processing_says_what_became_of_the_context() {
     let post_process = |post_process: bool, query: &ContextQuery| {
         danywhere_core::runtime::block_on(post_process_dictation(
             None,
+            None,
             ports.history(),
             &settings,
             "hello",

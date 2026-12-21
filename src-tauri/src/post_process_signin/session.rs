@@ -6,10 +6,11 @@
 //! sign-in (the tokens go, the client id and the host id stay).
 //!
 //! Where the session lives is a [`SessionStore`]: the sign-in's own file in
-//! the app (installed at start with [`install`]), a fake in tests.
+//! the app (a [`PlanSession`] made at start and kept in Tauri's state), a
+//! fake in tests. Each store holds its own refresh lock.
 
 use super::chatgpt::{self, ChatGptError, ChatGptSession};
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::Arc;
 
 /// The error when no session is stored: read as `sign-in-expired`, so the
 /// notice offers to sign in again.
@@ -17,6 +18,10 @@ pub const NO_SESSION: &str = "sign-in-expired: no ChatGPT sign-in is stored";
 
 /// Where the session is read and saved.
 pub trait SessionStore: Send + Sync {
+    /// The one lock around reading, refreshing and saving this store's
+    /// session; signing out takes it too (`chatgpt_account::sign_out_chatgpt`),
+    /// so no refresh saves a session after it.
+    fn refresh_lock(&self) -> &RefreshLock;
     /// The stored session, if there is one.
     fn load(&self) -> Option<ChatGptSession>;
     /// Saves a refreshed session.
@@ -29,13 +34,8 @@ pub trait SessionStore: Send + Sync {
     fn forget_client(&self) {}
 }
 
-/// The one lock around reading, refreshing and saving the session; signing
-/// out takes it too (`chatgpt_account::sign_out_chatgpt`), so no refresh saves a
-/// session after it.
-pub(super) fn refresh_lock() -> &'static futures_util::lock::Mutex<()> {
-    static LOCK: OnceLock<futures_util::lock::Mutex<()>> = OnceLock::new();
-    LOCK.get_or_init(|| futures_util::lock::Mutex::new(()))
-}
+/// The lock a [`SessionStore`] holds around its session's refresh.
+pub type RefreshLock = futures_util::lock::Mutex<()>;
 
 /// The session of `store`, refreshed first through `token_url` when it is
 /// due at `now` (Unix seconds).
@@ -47,7 +47,7 @@ pub async fn fresh_session(
 ) -> Result<ChatGptSession, String> {
     // Read, refresh and save under one lock: a second caller waits and then
     // finds the session already renewed.
-    let _held = refresh_lock().lock().await;
+    let _held = store.refresh_lock().lock().await;
     let Some(session) = store.load() else {
         // Nothing stored (a lost file, say): the sign-in counts as ended, so
         // the setup asks for a new one.
@@ -62,7 +62,7 @@ pub async fn fresh_session(
 }
 
 /// Refreshes `session` through `token_url` and saves it, for a caller that
-/// holds [`refresh_lock`]; a dead refresh token ends the sign-in.
+/// holds the store's [`SessionStore::refresh_lock`]; a dead refresh token ends the sign-in.
 async fn refresh_held(
     store: &dyn SessionStore,
     client: &reqwest::Client,
@@ -110,7 +110,7 @@ pub async fn renewed_after_refusal(
     token_url: &str,
     refused: &ChatGptSession,
 ) -> Result<ChatGptSession, String> {
-    let _held = refresh_lock().lock().await;
+    let _held = store.refresh_lock().lock().await;
     let Some(stored) = store.load() else {
         store.expire();
         return Err(NO_SESSION.to_string());
@@ -125,7 +125,7 @@ pub async fn renewed_after_refusal(
 /// The plan refused `refused` also after renewing it: the sign-in ends,
 /// unless another request renewed it meanwhile.
 pub async fn end_refused(store: &dyn SessionStore, refused: &ChatGptSession) {
-    let _held = refresh_lock().lock().await;
+    let _held = store.refresh_lock().lock().await;
     if store
         .load()
         .is_some_and(|stored| stored.access_token == refused.access_token)
@@ -135,36 +135,40 @@ pub async fn end_refused(store: &dyn SessionStore, refused: &ChatGptSession) {
     }
 }
 
-struct Installed {
+/// The app's session store and the token URL it is refreshed through: made
+/// once at the start and kept in Tauri's state (`app_side::plan_session`),
+/// handed to whoever asks through ChatGPT's plan.
+#[derive(Clone)]
+pub struct PlanSession {
     store: Arc<dyn SessionStore>,
     token_url: String,
 }
 
-static INSTALLED: RwLock<Option<Installed>> = RwLock::new(None);
+impl PlanSession {
+    /// `store`, refreshed through `token_url`.
+    pub fn new(store: Arc<dyn SessionStore>, token_url: String) -> Self {
+        PlanSession { store, token_url }
+    }
 
-/// Makes `store` the app's session store, refreshed through `token_url`.
-pub fn install(store: Arc<dyn SessionStore>, token_url: String) {
-    *INSTALLED.write().unwrap_or_else(PoisonError::into_inner) =
-        Some(Installed { store, token_url });
+    /// Where the session is read and saved.
+    pub fn store(&self) -> &dyn SessionStore {
+        self.store.as_ref()
+    }
+
+    /// The token URL the session is refreshed through.
+    pub fn token_url(&self) -> &str {
+        &self.token_url
+    }
 }
 
-/// The app's session store and the token URL it is refreshed through, once
-/// installed.
-pub fn installed() -> Option<(Arc<dyn SessionStore>, String)> {
-    INSTALLED
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-        .map(|installed| (installed.store.clone(), installed.token_url.clone()))
-}
-
-/// The app's session, fresh ([`fresh_session`] with the installed store).
-pub async fn current() -> Result<ChatGptSession, String> {
-    let Some((store, token_url)) = installed() else {
+/// The session of `plan`, fresh ([`fresh_session`] with its store);
+/// without one, [`NO_SESSION`].
+pub async fn current(plan: Option<&PlanSession>) -> Result<ChatGptSession, String> {
+    let Some(plan) = plan else {
         return Err(NO_SESSION.to_string());
     };
     let client = super::token_client::token_client()?;
-    fresh_session(store.as_ref(), &client, &token_url, unix_now()).await
+    fresh_session(plan.store(), &client, plan.token_url(), unix_now()).await
 }
 
 pub fn unix_now() -> i64 {
@@ -199,6 +203,7 @@ mod tests {
 
     #[derive(Default)]
     struct FakeStore {
+        refresh: RefreshLock,
         session: Mutex<Option<ChatGptSession>>,
         saved: AtomicUsize,
         expired: AtomicBool,
@@ -217,6 +222,9 @@ mod tests {
     }
 
     impl SessionStore for FakeStore {
+        fn refresh_lock(&self) -> &RefreshLock {
+            &self.refresh
+        }
         fn load(&self) -> Option<ChatGptSession> {
             self.session.lock().unwrap().clone()
         }
@@ -406,6 +414,33 @@ mod tests {
         assert_eq!(requests.load(Ordering::SeqCst), 1, "one refresh");
     }
 
+    /// The one lock holds between a renewal and the end of a refused
+    /// session: `end_refused` for the session a renewal is replacing waits
+    /// until the renewal saved its new one, and then ends nothing.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn ending_a_refused_session_waits_for_a_renewal_under_way() {
+        let (url, requests) = token_endpoint("200 OK", renewed()).await;
+        let store = FakeStore::with(session(NOW + 60));
+        let refused = store.load().unwrap();
+        let client = client();
+        let renewal = fresh_session(&store, &client, &url, NOW);
+        let end = async {
+            // Once the renewal's request reached the endpoint, it holds the
+            // lock; the endpoint answers 50 ms later.
+            while requests.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+            }
+            end_refused(&store, &refused).await;
+        };
+        let (renewed, ()) = tokio::join!(renewal, end);
+        assert_eq!(renewed.unwrap().access_token, "access-new");
+        assert!(
+            !store.expired.load(Ordering::SeqCst),
+            "the renewed session is not the refused one"
+        );
+        assert_eq!(store.load().unwrap().access_token, "access-new");
+    }
+
     #[tokio::test]
     async fn a_dead_refresh_token_ends_the_sign_in() {
         let (url, _requests) = token_endpoint(
@@ -439,6 +474,13 @@ mod tests {
         );
         assert!(!store.expired.load(Ordering::SeqCst));
         assert_eq!(store.load().unwrap().refresh_token, "refresh-old");
+    }
+
+    /// Without the app's session store (a run that made none), the plan
+    /// asks to sign in, as without a stored session.
+    #[tokio::test]
+    async fn without_a_session_store_it_asks_to_sign_in() {
+        assert_eq!(current(None).await.err().as_deref(), Some(NO_SESSION));
     }
 
     #[tokio::test]
