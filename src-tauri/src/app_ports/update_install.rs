@@ -517,16 +517,7 @@ impl UpdatePackage for PluginPackage {
     }
 
     fn restart(&self) {
-        // Through `RunEvent::Exit`, which writes the settings' last change
-        // and gives back the clipboard, then the new version starts. On
-        // macOS our relauncher starts it once this process ended, in place
-        // of Tauri's restart (`relaunch`).
-        #[cfg(target_os = "macos")]
-        if relaunch::after_this_process(&self.app) {
-            self.app.exit(0);
-            return;
-        }
-        self.app.request_restart();
+        restart_app(&self.app);
     }
 
     fn version_on_disk(&self) -> Option<String> {
@@ -680,6 +671,21 @@ pub(crate) fn at_start(app: &AppHandle) {
         (AtStart::InstallNow(_) | AtStart::WaitAsLoaded(_), None) => None,
     };
     app.manage(FoundAtStart(Mutex::new(Some((package, waits)))));
+}
+
+/// Ends DanyWhere and starts it again: after an update's install, and
+/// after every setting was reset or restored (`settings_reset`).
+pub(crate) fn restart_app(app: &AppHandle) {
+    // Through `RunEvent::Exit`, which writes the settings' last change
+    // and gives back the clipboard, then the new process starts. On
+    // macOS our relauncher starts it once this process ended, in place
+    // of Tauri's restart (`relaunch`).
+    #[cfg(target_os = "macos")]
+    if relaunch::after_this_process(app) {
+        app.exit(0);
+        return;
+    }
+    app.request_restart();
 }
 
 /// Starts DanyWhere again from `setup`, on the main thread, before

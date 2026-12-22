@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Hapus {{name}}? Pascaproses di komputer ini berhenti sampai Anda menyiapkannya lagi."
       },
       "historyLink": "Berapa lama entri disimpan diatur di halaman Riwayat.",
-      "historyLinkButton": "Buka Riwayat"
+      "historyLinkButton": "Buka Riwayat",
+      "reset": {
+        "title": "Atur ulang",
+        "description": "Mengembalikan semua pengaturan seperti bawaan DanyWhere, setelah cadangan yang dapat Anda pulihkan.",
+        "button": "Atur Ulang Semua Pengaturan…",
+        "backup": "Cadangan pengaturan dari {{date}} disimpan.",
+        "restore": "Pulihkan Pengaturan",
+        "restoring": "Memulihkan …",
+        "deleteBackup": "Hapus Cadangan",
+        "question": {
+          "title": "Atur ulang semua pengaturan?",
+          "text": "DanyWhere akan disiapkan seperti baru dan dimulai ulang. Cadangan dibuat terlebih dahulu, dari situ Anda dapat memulihkan semuanya.",
+          "goes": "Kembali ke bawaan",
+          "goesList": "Pintasan, profil, alur kerja, pilihan model ucapan, mikrofon, suara, overlay, pascapemrosesan, pengaturan aplikasi",
+          "stays": "Tetap",
+          "staysList": "Kunci API, server dan login, riwayat dan rekaman dengan batasnya “{{storage}}” dan “{{keep}}”, model, potongan, daftar kata dan prompt Anda sendiri",
+          "earlierKept": "Cadangan dari {{date}} tetap ada: memulihkan membawa pengaturan saat itu.",
+          "cancel": "Batal",
+          "confirm": "Atur ulang",
+          "working": "Mengatur ulang …"
+        },
+        "deleteQuestion": {
+          "title": "Hapus cadangan?",
+          "text": "Setelah itu pengaturan dari {{date}} tidak dapat dipulihkan lagi."
+        },
+        "restoreQuestion": {
+          "title": "Pulihkan pengaturan?",
+          "text": "DanyWhere mengembalikan pengaturan dari {{date}} dan memulai ulang.",
+          "comesBack": "Kembali seperti semula",
+          "staysNow": "Tetap seperti sekarang",
+          "staysNowList": "Kunci API, server dan login, batas “{{storage}}” dan “{{keep}}”, daftar kata dan prompt Anda sendiri, termasuk yang ditambahkan atau diubah sejak itu"
+        },
+        "failed": {
+          "busy": "Dikte atau pembaruan masih berjalan. Coba lagi setelah selesai.",
+          "backupNotWritten": "Cadangan tidak dapat ditulis, jadi tidak ada yang diatur ulang.",
+          "noBackup": "Tidak ada cadangan untuk dipulihkan.",
+          "notDeleted": "Cadangan tidak dapat dihapus."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

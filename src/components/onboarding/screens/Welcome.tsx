@@ -17,6 +17,8 @@ import { modelMatchesLanguage } from "@handy-computer/models";
 import { getSupportedLanguage } from "@/i18n";
 import { languageList } from "@/lib/constants/languages";
 import { useSettings } from "@/hooks/useSettings";
+import { useSettingsBackup } from "@/hooks/useSettingsBackup";
+import { RestoreSettingsButton } from "../../shared/RestoreSettingsButton";
 
 interface WelcomeProps {
   progress: { index: number; count: number };
@@ -28,6 +30,9 @@ export const Welcome: React.FC<WelcomeProps> = ({ progress, onContinue }) => {
   const { t, i18n } = useTranslation();
   const { updateSetting } = useSettings();
   const { languages, script, modelId, preview, set } = useOnboardingStore();
+  // DanyWhere: after "Reset All Settings", the way back to the settings of
+  // before it, while its backup is there.
+  const { madeAt } = useSettingsBackup();
   const picker = useLanguagePicker({
     languages,
     onChange: (next) => {
@@ -75,6 +80,11 @@ export const Welcome: React.FC<WelcomeProps> = ({ progress, onContinue }) => {
       pill={<AppLanguageMenu value={uiLanguage} onChange={changeUiLanguage} />}
       hint={hint}
       hintTone={weak.length ? "warning" : "quiet"}
+      left={
+        madeAt !== null && !preview ? (
+          <RestoreSettingsButton madeAt={madeAt} variant="outline" />
+        ) : undefined
+      }
       primary={
         <Button
           variant="primary"

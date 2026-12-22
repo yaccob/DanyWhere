@@ -8,6 +8,7 @@ import { LogDirectory } from "../debug";
 import { LocalModelStorage } from "./LocalModelStorage";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { SpeechModelStorage } from "./SpeechModelStorage";
+import { ResetAllSettings } from "./ResetAllSettings";
 
 /** DanyWhere: Application settings › Storage (P11): what the app keeps on
  * disk and in memory. The recordings' limit was in Advanced › History, the
@@ -16,7 +17,8 @@ import { SpeechModelStorage } from "./SpeechModelStorage";
  * The speech models on this computer are listed with their size and a
  * delete that asks the Models page's question (`SpeechModelStorage`), and
  * so are the models on this computer for post-processing
- * (`LocalModelStorage`, sidecar qa 2026-11-28_1346). */
+ * (`LocalModelStorage`, sidecar qa 2026-11-28_1346). At the bottom,
+ * "Reset All Settings" with the way back (`ResetAllSettings`). */
 export const StorageSettings: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -47,6 +49,7 @@ export const StorageSettings: React.FC = () => {
         <AppDataDirectory descriptionMode="tooltip" grouped={true} />
         <LogDirectory grouped={true} />
       </SettingsGroup>
+      <ResetAllSettings />
     </div>
   );
 };

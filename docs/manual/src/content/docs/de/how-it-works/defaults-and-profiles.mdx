@@ -153,6 +153,17 @@ Darf das Profil nachbearbeiten, steht **Nachbearbeitung** also nicht auf **Nie**
 
 </Steps>
 
+## Neu anfangen: alle Einstellungen zurücksetzen
+
+Wenn so viel verstellt ist, dass nichts mehr läuft, wie es soll, richtet **App-Einstellungen › Speicher › Alle Einstellungen zurücksetzen …** DanyWhere wie neu ein. Bevor es etwas ändert, fragt es und nennt, was zurück auf den Werkswert geht und was bleibt:
+
+- **Geht:** deine Tastenkürzel und dein Workflow, jedes Profil, die Wahl des Sprachmodells, das Mikrofon, die Töne, das Overlay, die Nachbearbeitung und die Einstellungen der App. „Beim Anmelden starten“ geht auf macOS, Windows und Linux gleich wieder auf aus.
+- **Bleibt:** deine API-Schlüssel (ein Schlüssel, den nur ein Profil hatte, wird der Schlüssel der Grundeinstellungen, zusammen mit der Adresse und dem Modell, die dieses Profil für seinen Anbieter hatte), der Server mit Adresse und Schlüssel, deine Anmeldungen, der Verlauf mit seinen Aufnahmen und beide Grenzen, wie du sie eingestellt hast: **Speicherplatz für Aufnahmen** unter **App-Einstellungen › Speicher** und **Einträge behalten für** auf der Seite Verlauf. Außerdem die Modelle auf diesem Computer, die Bausteine, deine Wortlisten und die Prompts, die du selbst geschrieben hast.
+
+Ein laufendes Diktat wird zuerst zu Ende gebracht, wie beim Beenden; arbeitet es nach zwei Minuten noch oder wird gerade ein Update installiert, wird nichts zurückgesetzt, und DanyWhere sagt es. Dann legt DanyWhere eine Sicherung aller Einstellungen an, startet neu und beginnt die Einrichtung von vorn. Lässt sich die Sicherung nicht schreiben, wird nichts zurückgesetzt. **Einstellungen wiederherstellen**, auf dem ersten Bild der Einrichtung und unter **App-Einstellungen › Speicher**, fragt zuerst und bringt dann zurück, was das Zurücksetzen verändert hat, Profile und Tastenkürzel eingeschlossen. Was das Zurücksetzen übersteht, bleibt, wie es jetzt ist: der Server, die Anmeldungen, die beiden Grenzen und jeder API-Schlüssel, jede Wortliste und jeder eigene Prompt, die du seither angelegt oder geändert hast. Die Sicherung bleibt, bis du wiederherstellst oder sie mit **Sicherung löschen** löschst; setzt du zweimal zurück, bleibt die erste, und Wiederherstellen bringt die Einstellungen von vor dem ersten Zurücksetzen.
+
+Um DanyWhere nach dem Deinstallieren ganz zu entfernen, lösch seinen Datenordner, den **App-Einstellungen › Speicher** nennt, und den Log-Ordner daneben.
+
 ## Weiter
 
 Am häufigsten ändern Profile die Enden eines Diktats. [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/) zeigt, was ein Ende tut und wie du eigene einrichtest.

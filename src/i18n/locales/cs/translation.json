@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Smazat {{name}}? Následné zpracování na tomto počítači nebude fungovat, dokud ho znovu nenastavíte."
       },
       "historyLink": "Jak dlouho záznamy zůstanou, nastavíte na stránce Historie.",
-      "historyLinkButton": "Otevřít Historii"
+      "historyLinkButton": "Otevřít Historii",
+      "reset": {
+        "title": "Obnovení výchozích",
+        "description": "Vrátí všechna nastavení do stavu, v jakém DanyWhere přichází, po záloze, kterou můžete obnovit.",
+        "button": "Obnovit všechna nastavení na výchozí…",
+        "backup": "Je uložena záloha nastavení z {{date}}.",
+        "restore": "Obnovit nastavení ze zálohy",
+        "restoring": "Obnovuje se …",
+        "deleteBackup": "Smazat zálohu",
+        "question": {
+          "title": "Obnovit všechna nastavení na výchozí?",
+          "text": "DanyWhere bude nastaveno jako nové a znovu se spustí. Nejprve se vytvoří záloha, ze které můžete vše obnovit.",
+          "goes": "Vrací se do výchozího stavu",
+          "goesList": "Klávesové zkratky, profily, pracovní postup, volba modelu řeči, mikrofon, zvuky, overlay, následné zpracování, nastavení aplikace",
+          "stays": "Zůstává",
+          "staysList": "Klíče API, server a přihlášení, historie a nahrávky s jejich limity „{{storage}}“ a „{{keep}}“, modely, kousky, seznamy slov a vaše vlastní prompty",
+          "earlierKept": "Záloha z {{date}} zůstává: obnovení vrátí nastavení z té doby.",
+          "cancel": "Zrušit",
+          "confirm": "Obnovit výchozí",
+          "working": "Obnovuje se …"
+        },
+        "deleteQuestion": {
+          "title": "Smazat zálohu?",
+          "text": "Nastavení z {{date}} pak už nebude možné obnovit."
+        },
+        "restoreQuestion": {
+          "title": "Obnovit nastavení ze zálohy?",
+          "text": "DanyWhere vrátí nastavení z {{date}} a spustí se znovu.",
+          "comesBack": "Vrací se, jak bylo",
+          "staysNow": "Zůstává, jak je teď",
+          "staysNowList": "Klíče API, server a přihlášení, limity „{{storage}}“ a „{{keep}}“, seznamy slov a vaše vlastní prompty, i ty přidané nebo změněné od té doby"
+        },
+        "failed": {
+          "busy": "Diktát nebo aktualizace ještě probíhá. Zkuste to znovu, až skončí.",
+          "backupNotWritten": "Zálohu se nepodařilo zapsat, takže se nic neobnovilo.",
+          "noBackup": "Není žádná záloha k obnovení.",
+          "notDeleted": "Zálohu se nepodařilo smazat."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Slet {{name}}? Efterbehandlingen på denne computer holder op, indtil du sætter den op igen."
       },
       "historyLink": "Hvor længe poster bliver, indstilles på siden Historik.",
-      "historyLinkButton": "Åbn Historik"
+      "historyLinkButton": "Åbn Historik",
+      "reset": {
+        "title": "Nulstil",
+        "description": "Sætter alle indstillinger tilbage til, som DanyWhere leveres, efter en sikkerhedskopi, du kan gendanne.",
+        "button": "Nulstil alle indstillinger…",
+        "backup": "Der gemmes en sikkerhedskopi af indstillingerne fra {{date}}.",
+        "restore": "Gendan indstillinger",
+        "restoring": "Gendanner …",
+        "deleteBackup": "Slet sikkerhedskopi",
+        "question": {
+          "title": "Nulstil alle indstillinger?",
+          "text": "DanyWhere bliver sat op som nyt og starter igen. Først laves en sikkerhedskopi, som du kan gendanne alt fra.",
+          "goes": "Går tilbage til fabriksindstillinger",
+          "goesList": "Genveje, profiler, arbejdsgang, valg af talemodel, mikrofon, lyde, overlay, efterbehandling, appindstillinger",
+          "stays": "Bliver",
+          "staysList": "API-nøgler, server og logins, historik og optagelser med deres grænser “{{storage}}” og “{{keep}}”, modeller, brikker, ordlister og dine egne prompts",
+          "earlierKept": "Sikkerhedskopien fra {{date}} bliver: en gendannelse henter indstillingerne fra dengang.",
+          "cancel": "Annuller",
+          "confirm": "Nulstil",
+          "working": "Nulstiller …"
+        },
+        "deleteQuestion": {
+          "title": "Slet sikkerhedskopien?",
+          "text": "Indstillingerne fra {{date}} kan derefter ikke længere gendannes."
+        },
+        "restoreQuestion": {
+          "title": "Gendan indstillinger?",
+          "text": "DanyWhere henter indstillingerne fra {{date}} tilbage og starter igen.",
+          "comesBack": "Kommer tilbage, som det var",
+          "staysNow": "Bliver, som det er nu",
+          "staysNowList": "API-nøgler, server og logins, grænserne “{{storage}}” og “{{keep}}”, ordlister og dine egne prompts, også dem, du har tilføjet eller ændret siden"
+        },
+        "failed": {
+          "busy": "En diktering eller en opdatering kører stadig. Prøv igen, når den er slut.",
+          "backupNotWritten": "Sikkerhedskopien kunne ikke skrives, så intet blev nulstillet.",
+          "noBackup": "Der er ingen sikkerhedskopi at gendanne.",
+          "notDeleted": "Sikkerhedskopien kunne ikke slettes."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

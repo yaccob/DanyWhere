@@ -63,9 +63,13 @@ impl AppWork {
     }
 
     /// The same for `holder`: it holds where no work runs, or where
-    /// another holder holds already.
+    /// another holder holds already that it may join
+    /// (`StartsHolders::may_join`).
     pub fn hold_if_idle_as(&self, holder: StartsHolder) -> bool {
         let mut counted = self.counted();
+        if !counted.held.may_join(holder) {
+            return false;
+        }
         if counted.running == 0 || counted.held.any() {
             counted.held.hold(holder);
             return true;

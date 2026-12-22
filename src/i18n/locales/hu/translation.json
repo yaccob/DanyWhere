@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Törli a(z) {{name}} modellt? Az utófeldolgozás ezen a számítógépen addig nem működik, amíg újra be nem állítja."
       },
       "historyLink": "Azt, hogy meddig maradnak meg a bejegyzések, az Előzmények oldalon állíthatod be.",
-      "historyLinkButton": "Előzmények megnyitása"
+      "historyLinkButton": "Előzmények megnyitása",
+      "reset": {
+        "title": "Visszaállítás",
+        "description": "Minden beállítást visszaállít arra, ahogy a DanyWhere érkezik, egy visszaállítható biztonsági mentés után.",
+        "button": "Minden beállítás visszaállítása…",
+        "backup": "Megvan a beállítások biztonsági mentése ekkorról: {{date}}.",
+        "restore": "Beállítások helyreállítása",
+        "restoring": "Helyreállítás …",
+        "deleteBackup": "Mentés törlése",
+        "question": {
+          "title": "Minden beállítás visszaállítása?",
+          "text": "A DanyWhere újként lesz beállítva, és újraindul. Előbb biztonsági mentés készül, amelyből mindent helyreállíthat.",
+          "goes": "Visszaáll a gyári állapotra",
+          "goesList": "Billentyűparancsok, profilok, munkafolyamat, beszédmodell választása, mikrofon, hangok, overlay, utófeldolgozás, alkalmazásbeállítások",
+          "stays": "Megmarad",
+          "staysList": "API-kulcsok, szerver és bejelentkezések, előzmények és felvételek a korlátaikkal („{{storage}}” és „{{keep}}”), modellek, darabok, szólisták és a saját promptjai",
+          "earlierKept": "A mentés ({{date}}) megmarad: a helyreállítás az akkori beállításokat hozza vissza.",
+          "cancel": "Mégsem",
+          "confirm": "Visszaállítás",
+          "working": "Visszaállítás …"
+        },
+        "deleteQuestion": {
+          "title": "Törli a mentést?",
+          "text": "Ezután a beállítások ({{date}}) már nem állíthatók helyre."
+        },
+        "restoreQuestion": {
+          "title": "Helyreállítja a beállításokat?",
+          "text": "A DanyWhere visszahozza a(z) {{date}} beállításait, és újraindul.",
+          "comesBack": "Visszajön, ahogy volt",
+          "staysNow": "Marad, ahogy most van",
+          "staysNowList": "API-kulcsok, szerver és bejelentkezések, a korlátok („{{storage}}” és „{{keep}}”), szólisták és a saját promptjai, azok is, amelyeket azóta hozott létre vagy módosított"
+        },
+        "failed": {
+          "busy": "Még fut egy diktálás vagy egy frissítés. Próbálja újra, ha véget ért.",
+          "backupNotWritten": "A biztonsági mentést nem sikerült írni, ezért semmi sem lett visszaállítva.",
+          "noBackup": "Nincs helyreállítható biztonsági mentés.",
+          "notDeleted": "A biztonsági mentést nem sikerült törölni."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

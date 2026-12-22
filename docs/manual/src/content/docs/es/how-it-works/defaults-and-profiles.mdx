@@ -153,6 +153,17 @@ Si el perfil puede posprocesar, es decir, si **Post procesamiento** no está en 
 
 </Steps>
 
+## Empezar de nuevo: restablecer todos los ajustes
+
+Cuando hay tanto cambiado que nada funciona como debe, **Configuración de la aplicación › Almacenamiento › Restablecer todos los ajustes…** configura DanyWhere como nuevo. Antes de cambiar nada pregunta y dice qué vuelve a como viene DanyWhere y qué se queda:
+
+- **Vuelve:** tus atajos y tu flujo de trabajo, cada perfil, la elección del modelo de voz, el micrófono, los sonidos, el overlay, el posprocesamiento y los ajustes de la app. Iniciar al iniciar sesión vuelve a desactivado en macOS, Windows y Linux por igual.
+- **Se queda:** tus claves de API (una clave que solo tenía un perfil pasa a ser la de los valores predeterminados, junto con la dirección y el modelo que ese perfil tenía para su proveedor), el servidor con su dirección y su clave, tus inicios de sesión, el historial con sus grabaciones y sus dos límites tal como los ajustaste: **Espacio para grabaciones** en **Configuración de la aplicación › Almacenamiento** y **Conservar las entradas durante** en la página Historial. También los modelos de este equipo, las piezas, tus listas de palabras y los prompts que escribiste tú.
+
+Un dictado en curso termina primero, como al salir; si sigue trabajando al cabo de dos minutos, o mientras se instala una actualización, no se restablece nada y DanyWhere lo dice. Después DanyWhere guarda una copia de seguridad de todos los ajustes, se reinicia y empieza de nuevo la configuración. Si no se puede escribir la copia, no se restablece nada. **Restaurar ajustes**, en la primera pantalla de la configuración y en **Configuración de la aplicación › Almacenamiento**, pregunta primero y luego devuelve lo que el restablecimiento cambió, perfiles y atajos incluidos. Lo que se queda en un restablecimiento se queda como está ahora: el servidor, los inicios de sesión, los dos límites y cada clave de API, lista de palabras y prompt propio que añadiste o cambiaste después. La copia se queda hasta que la restauras o la eliminas con **Eliminar copia**; si restableces dos veces, se queda la primera, y restaurar trae los ajustes de antes del primer restablecimiento.
+
+Para quitar DanyWhere por completo después de desinstalarlo, elimina su carpeta de datos, que nombra **Configuración de la aplicación › Almacenamiento**, y la carpeta de registros que aparece junto a ella.
+
 ## Siguiente
 
 Lo que más cambian los perfiles son los finales de un dictado. [Atajos de inicio, de mantener, de instrucción y de fin](../start-and-end-shortcuts/) muestra qué hace un final y cómo crear los tuyos.
