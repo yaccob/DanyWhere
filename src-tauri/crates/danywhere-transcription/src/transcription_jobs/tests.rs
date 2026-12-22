@@ -1,5 +1,7 @@
 use super::*;
 use danywhere_core::history_versions::{test_entry, test_version, HistoryVersion, VersionAuthor};
+use danywhere_storage::history::HistoryManager;
+use std::path::Path;
 use ReprocessMode::{PostProcess, Transcribe, TranscribeAndPostProcess};
 
 fn work(mode: ReprocessMode, version: Option<u32>) -> Option<Work> {
@@ -441,6 +443,40 @@ fn entry_with_audio(dir: &Path, instruction: Option<(&str, usize)>) -> HistoryEn
         entry.spoken_instruction_file = Some(file.into());
     }
     entry
+}
+
+/// The recordings in a folder, read as History reads them.
+struct Folder<'a>(&'a Path);
+
+impl EntryAudio for Folder<'_> {
+    fn recording_samples(&self, entry: &HistoryEntry) -> Result<Vec<f32>> {
+        HistoryManager::recording_samples_in(entry, self.0)
+    }
+
+    fn instruction_samples(&self, file: &str) -> Result<Vec<f32>> {
+        danywhere_storage::recording::read_recording_samples(self.0.join(file))
+    }
+}
+
+/// The jobs' own [`super::hear_again_in_parts`] over the recordings in
+/// `dir`.
+fn hear_again_in_parts(
+    entry: &HistoryEntry,
+    dir: &Path,
+    pieces: &danywhere_core::history_entry::EntryTextPieces,
+    transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Option<HeardAgain>> {
+    super::hear_again_in_parts(entry, &Folder(dir), pieces, transcribe, cancelled)
+}
+
+/// [`hear_again_in_parts`] for an entry without text pieces.
+fn hear_again(
+    entry: &HistoryEntry,
+    dir: &Path,
+    transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
+) -> Result<Option<HeardAgain>> {
+    hear_again_in_parts(entry, dir, &Default::default(), transcribe, &|| false)
 }
 
 /// Hears `entry` again with the fake model; the parts it was asked to

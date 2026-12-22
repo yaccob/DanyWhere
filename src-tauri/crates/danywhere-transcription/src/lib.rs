@@ -5,10 +5,11 @@
 //! transcribe and post-process History entries again.
 //!
 //! An adapter of the backend's layers (core < adapters < app): it depends on
-//! the core (`danywhere-core`), on the audio adapter (`danywhere-audio`:
-//! voice detection, decoding, the recorder's detector) and on the storage
-//! adapter (`danywhere-storage`: the History the background jobs write),
-//! never on Tauri or the platform adapter.
+//! the core (`danywhere-core`) and on the audio adapter (`danywhere-audio`:
+//! voice detection, decoding, the recorder's detector), never on Tauri, the
+//! platform adapter or the storage adapter: the background jobs reach
+//! History and its recordings through the core's port
+//! (`danywhere_core::job_history`), and only their tests open a real one.
 //!
 //! The local post-processing model's download stays in the app
 //! (`managers/model/local_model.rs`) until it gets a crate of its own; it
