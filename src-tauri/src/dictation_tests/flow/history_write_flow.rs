@@ -7,6 +7,7 @@
 //! either way.
 
 use super::*;
+use danywhere_core::dictation_record::DictationRecord;
 use danywhere_core::history_entry::HistoryEntry;
 
 /// What saving the entry fails with in these tests.
@@ -233,7 +234,8 @@ fn the_next_start_saves_an_entry_that_could_not_be_saved_with_all_it_had() {
         assert_eq!(entries.len(), 1);
         entries.into_iter().next().expect("the entry")
     };
-    // What of an entry doesn't depend on when it was made.
+    // What of an entry doesn't depend on when it was made. How its text
+    // went in is written only after the entry is saved.
     let kept = |entry: &HistoryEntry| {
         let steps: Vec<_> = entry
             .versions
@@ -248,7 +250,10 @@ fn the_next_start_saves_an_entry_that_could_not_be_saved_with_all_it_had() {
             entry.language.clone(),
             entry.language_source,
             entry.transcription_model.clone(),
-            entry.dictation.clone(),
+            entry.dictation.clone().map(|record| DictationRecord {
+                delivered: None,
+                ..record
+            }),
             steps,
         )
     };
