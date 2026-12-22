@@ -1337,7 +1337,14 @@
         "create": "Crear lista",
         "rename": "Renombrar",
         "delete": "Eliminar lista",
-        "empty": "Aún no hay listas adicionales"
+        "empty": "Aún no hay listas adicionales",
+        "checkNamesIn_zero": "Comprobar nombres: en {{count}} salidas sin posprocesado",
+        "checkNamesIn_one": "Comprobar nombres: en {{count}} salida sin posprocesado",
+        "checkNamesIn_two": "Comprobar nombres: en {{count}} salidas sin posprocesado",
+        "checkNamesIn_few": "Comprobar nombres: en {{count}} salidas sin posprocesado",
+        "checkNamesIn_many": "Comprobar nombres: en {{count}} salidas sin posprocesado",
+        "checkNamesIn_other": "Comprobar nombres: en {{count}} salidas sin posprocesado",
+        "changeInWorkflow": "Cambiar en el flujo de trabajo"
       },
       "voiceActivityDetection": {
         "title": "Detección de actividad de voz",
@@ -2813,7 +2820,8 @@
           "removed": "quitar el contexto",
           "kept": "dejar activo el contexto"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "comprobar nombres"
       },
       "picture": {
         "label": "Diagrama del flujo de trabajo. El mismo contenido sigue como lista.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} no está registrada en este equipo.",
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
-        "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto."
+        "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto.",
+        "check-names-place": "{{keys}} comprueba los nombres en otro lugar que justo después de reconocer el texto.",
+        "check-names-beside-post-process": "{{keys}} comprueba los nombres junto al posprocesado, que ya recibe las listas de palabras."
       },
       "edit": {
         "heading": "Cambiar el flujo de trabajo",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "No guardado: un paso se ejecutaría donde falta lo que necesita.",
           "phaseConflict": "No guardado: se llegaría a un círculo tanto durante una grabación de texto como durante una instrucción.",
           "missingKey": "No guardado: la salida necesita una tecla.",
-          "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla."
+          "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla.",
+          "checkNamesPlace": "No guardado: los nombres se comprueban una vez, justo después de reconocer el texto.",
+          "checkNamesBesidePostProcess": "No guardado: un final con posprocesado no comprueba nombres; el posprocesado ya recibe las listas de palabras."
         },
         "unnamed": "No guardado: una tecla que inicia, corta o termina una grabación debe hacer lo que hace una de las teclas existentes (elígela en «Hace»).",
         "keyNotTaken": "No guardado: la biblioteca de teclado en uso no puede registrar esa tecla en este ordenador.",
@@ -3123,7 +3135,8 @@
           "insert": "insertar",
           "clipboard": "al portapapeles",
           "type_text": "añadir un texto",
-          "send_key": "pulsar una tecla"
+          "send_key": "pulsar una tecla",
+          "check_names": "comprobar nombres"
         },
         "does": {
           "start_recording": "Micrófono encendido, la superposición muestra la grabación y suena el sonido de inicio.",
@@ -3140,7 +3153,8 @@
           "insert": "Todo el texto en la aplicación de delante.",
           "clipboard": "Todo el texto al portapapeles.",
           "type_text": "Un texto añadido.",
-          "send_key": "Una pulsación de tecla a la aplicación de delante."
+          "send_key": "Una pulsación de tecla a la aplicación de delante.",
+          "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "¿Crear el flujo de trabajo a partir de «{{name}}»? Sus teclas y los cambios hechos aquí se sustituyen; «Deshacer» los recupera.",
         "yes": "Usar plantilla",
         "failed": "No se pudo usar la plantilla."
+      },
+      "checkNames": {
+        "goesTo": "Comprobar nombres – el texto va a {{who}}",
+        "sendsText": "Sin posprocesado – y aun así el texto sale: a {{who}}, en cuanto una palabra se parece a una entrada de las listas de palabras.",
+        "notChecking": "No comprueba: {{reason}}",
+        "besidePostProcess": "El posprocesado ya recibe las listas de palabras.",
+        "ownServer": "el servidor de DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

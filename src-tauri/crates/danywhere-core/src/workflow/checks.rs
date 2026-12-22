@@ -209,6 +209,14 @@ pub enum Problem {
     /// The exit starts a spoken instruction at rest in a profile that never
     /// post-processes: it records an ordinary dictation there. A hint.
     InstructionAsDictation { exit: String },
+    /// Step `step` checks the names of the word lists
+    /// ([`Action::CheckNames`]) elsewhere than right after the
+    /// recognition, or twice.
+    CheckNamesPlace { exit: String, step: usize },
+    /// Step `step` checks the names of the word lists in an exit that
+    /// post-processes, whose post-processing gets the word lists' terms
+    /// itself: the check would never run there.
+    CheckNamesBesidePostProcess { exit: String, step: usize },
 }
 
 /// How much a problem weighs.
@@ -249,6 +257,8 @@ impl Problem {
             Self::InsertBeforePostProcess { .. } => "insert-before-post-process",
             Self::PiecesInPart => "pieces-in-part",
             Self::InstructionAsDictation { .. } => "instruction-as-dictation",
+            Self::CheckNamesPlace { .. } => "check-names-place",
+            Self::CheckNamesBesidePostProcess { .. } => "check-names-beside-post-process",
         }
     }
 
@@ -656,6 +666,30 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
                     lacks(Need::Parameter("key"));
+                }
+            }
+            Action::CheckNames => {
+                let after_recognition =
+                    index > 0 && exit.steps[index - 1].action == Action::Recognize;
+                let cuts = exit
+                    .steps
+                    .iter()
+                    .any(|step| step.action == Action::StartInstruction);
+                if !after_recognition || cuts {
+                    problems.push(Problem::CheckNamesPlace {
+                        exit: exit.id.clone(),
+                        step: index,
+                    });
+                } else if exit.steps.iter().any(|step| {
+                    matches!(
+                        step.action,
+                        Action::PostProcess | Action::PostProcessWithInstruction
+                    )
+                }) {
+                    problems.push(Problem::CheckNamesBesidePostProcess {
+                        exit: exit.id.clone(),
+                        step: index,
+                    });
                 }
             }
             Action::Unknown(_) => {}

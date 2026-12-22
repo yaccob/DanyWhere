@@ -282,6 +282,9 @@ export function stepLines(
       case "send_key":
         if (step.key) add(sentKey(step.key, os, t));
         break;
+      case "check_names":
+        add(word("checkNames"));
+        break;
       case "recognize":
       case "history":
         break;

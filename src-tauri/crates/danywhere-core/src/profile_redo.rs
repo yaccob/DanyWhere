@@ -53,6 +53,7 @@ use crate::server_sign::{RedoSign, RunAudio, SignRun};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
+use crate::workflow::stored::check_names::End;
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -777,6 +778,20 @@ fn redo_for_insert(
         }
         None => (target_values, target_end, None),
     };
+    // Whether the target's end checks the names, by the one rule a
+    // dictation's end follows (`word_list_check::names_checked`).
+    let mut target_values = target_values;
+    let step = crate::dictation_snapshot::names_step(
+        &settings,
+        &target_values,
+        match &made.choice {
+            Some(choice) => End::Choice(choice),
+            None => End::Id(&target_end.id),
+        },
+        made.spoken,
+    );
+    target_values.word_list_llm_check =
+        crate::word_list_check::names_checked(step, target_values.word_list_llm_check);
     let target_post_processes = match &carried {
         Some(steps) => {
             crate::dictation_snapshot::carried_post_processes(steps, &target_values)

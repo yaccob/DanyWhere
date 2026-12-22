@@ -1337,7 +1337,14 @@
         "create": "Liste anlegen",
         "rename": "Umbenennen",
         "delete": "Liste löschen",
-        "empty": "Noch keine zusätzlichen Listen"
+        "empty": "Noch keine zusätzlichen Listen",
+        "checkNamesIn_zero": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
+        "checkNamesIn_one": "Namen prüfen: in {{count}} Ausgang ohne Nachbearbeitung",
+        "checkNamesIn_two": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
+        "checkNamesIn_few": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
+        "checkNamesIn_many": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
+        "checkNamesIn_other": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
+        "changeInWorkflow": "Im Workflow ändern"
       },
       "voiceActivityDetection": {
         "title": "Sprachaktivitätserkennung (VAD)",
@@ -2813,7 +2820,8 @@
           "removed": "Kontext löschen",
           "kept": "Kontext aktiv lassen"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "Namen prüfen"
       },
       "picture": {
         "label": "Diagramm des Workflows. Derselbe Inhalt folgt als Liste.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
         "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
         "instruction-as-dictation": "{{keys}} startet eine gesprochene Anweisung, aber dieses Profil bearbeitet nie nach: Es nimmt ein gewöhnliches Diktat auf.",
-        "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen."
+        "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen.",
+        "check-names-place": "{{keys}} prüft die Namen nicht direkt nach dem Erkennen.",
+        "check-names-beside-post-process": "{{keys}} prüft die Namen neben der Nachbearbeitung, die die Wortlisten schon bekommt."
       },
       "edit": {
         "heading": "Workflow ändern",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Nicht gespeichert: Ein Schritt würde dort laufen, wo fehlt, was er braucht.",
           "phaseConflict": "Nicht gespeichert: Ein Kreis würde sowohl während einer Textaufnahme als auch während einer Anweisung erreicht.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
-          "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen."
+          "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
+          "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
+          "checkNamesBesidePostProcess": "Nicht gespeichert: Ein Ende mit Nachbearbeitung prüft keine Namen; die Nachbearbeitung bekommt die Wortlisten schon."
         },
         "unnamed": "Nicht gespeichert: Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut (wähle es unter „Bewirkt“).",
         "keyNotTaken": "Nicht gespeichert: Die verwendete Tastatur-Implementierung kann diese Taste auf diesem Computer nicht anmelden.",
@@ -3123,7 +3135,8 @@
           "insert": "einfügen",
           "clipboard": "in die Zwischenablage",
           "type_text": "Text anhängen",
-          "send_key": "Taste drücken"
+          "send_key": "Taste drücken",
+          "check_names": "Namen prüfen"
         },
         "does": {
           "start_recording": "Mikrofon an, das Overlay zeigt die Aufnahme, der Startton spielt.",
@@ -3140,7 +3153,8 @@
           "insert": "Der ganze Text in die App vorne.",
           "clipboard": "Der ganze Text in die Zwischenablage.",
           "type_text": "Ein angehängter Text.",
-          "send_key": "Ein Tastendruck an die App vorne."
+          "send_key": "Ein Tastendruck an die App vorne.",
+          "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Den Workflow aus „{{name}}“ machen? Seine Tasten und die Änderungen hier werden ersetzt; „Rückgängig“ bringt sie zurück.",
         "yes": "Vorlage verwenden",
         "failed": "Die Vorlage konnte nicht verwendet werden."
+      },
+      "checkNames": {
+        "goesTo": "Namen prüfen – der Text geht an {{who}}",
+        "sendsText": "Ohne Nachbearbeitung – und doch geht der Text hinaus: an {{who}}, sobald ein Wort einem Eintrag deiner Wortlisten ähnelt.",
+        "notChecking": "Prüft nicht: {{reason}}",
+        "besidePostProcess": "Die Nachbearbeitung bekommt die Wortlisten schon.",
+        "ownServer": "den Server von DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

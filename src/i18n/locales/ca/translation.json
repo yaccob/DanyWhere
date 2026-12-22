@@ -1337,7 +1337,14 @@
         "create": "Crea la llista",
         "rename": "Canvia el nom",
         "delete": "Elimina la llista",
-        "empty": "Encara no hi ha llistes addicionals"
+        "empty": "Encara no hi ha llistes addicionals",
+        "checkNamesIn_zero": "Comprova els noms: en {{count}} sortides sense postprocessament",
+        "checkNamesIn_one": "Comprova els noms: en {{count}} sortida sense postprocessament",
+        "checkNamesIn_two": "Comprova els noms: en {{count}} sortides sense postprocessament",
+        "checkNamesIn_few": "Comprova els noms: en {{count}} sortides sense postprocessament",
+        "checkNamesIn_many": "Comprova els noms: en {{count}} sortides sense postprocessament",
+        "checkNamesIn_other": "Comprova els noms: en {{count}} sortides sense postprocessament",
+        "changeInWorkflow": "Canvia-ho al flux de treball"
       },
       "voiceActivityDetection": {
         "title": "Detecció d'activitat de veu",
@@ -2813,7 +2820,8 @@
           "removed": "elimina el context",
           "kept": "deixa actiu el context"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "comprova els noms"
       },
       "picture": {
         "label": "Diagrama del flux de treball. El mateix contingut segueix com a llista.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
-        "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta."
+        "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta.",
+        "check-names-place": "{{keys}} comprova els noms en un altre lloc que just després de reconèixer el text.",
+        "check-names-beside-post-process": "{{keys}} comprova els noms al costat del postprocessament, que ja rep les llistes de paraules."
       },
       "edit": {
         "heading": "Canvia el flux de treball",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "No desat: un pas s'executaria on falta el que necessita.",
           "phaseConflict": "No desat: s'arribaria a un cercle tant durant un enregistrament de text com durant una instrucció.",
           "missingKey": "No desat: la sortida necessita una tecla.",
-          "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla."
+          "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla.",
+          "checkNamesPlace": "No desat: els noms es comproven un cop, just després de reconèixer el text.",
+          "checkNamesBesidePostProcess": "No desat: un final amb postprocessament no comprova noms; el postprocessament ja rep les llistes de paraules."
         },
         "unnamed": "No desat: una tecla que inicia, talla o acaba un enregistrament ha de fer el que fa una de les tecles existents (tria-ho a «Fa»).",
         "keyNotTaken": "No desat: la gestió del teclat en ús no pot registrar aquesta tecla en aquest ordinador.",
@@ -3123,7 +3135,8 @@
           "insert": "insereix",
           "clipboard": "al porta-retalls",
           "type_text": "afegeix un text",
-          "send_key": "prem una tecla"
+          "send_key": "prem una tecla",
+          "check_names": "comprova els noms"
         },
         "does": {
           "start_recording": "Micròfon activat, la finestra superposada mostra l'enregistrament i sona el so d'inici.",
@@ -3140,7 +3153,8 @@
           "insert": "Tot el text a l'aplicació de davant.",
           "clipboard": "Tot el text al porta-retalls.",
           "type_text": "Un text afegit.",
-          "send_key": "Una pulsació de tecla a l'aplicació de davant."
+          "send_key": "Una pulsació de tecla a l'aplicació de davant.",
+          "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Voleu fer el flux de treball a partir de «{{name}}»? Les seves tecles i els canvis fets aquí se substitueixen; «Desfés» els recupera.",
         "yes": "Fes servir la plantilla",
         "failed": "No s'ha pogut fer servir la plantilla."
+      },
+      "checkNames": {
+        "goesTo": "Comprova els noms – el text va a {{who}}",
+        "sendsText": "Sense postprocessament – i tanmateix el text surt: a {{who}}, quan una paraula s'assembla a una entrada de les llistes de paraules.",
+        "notChecking": "No comprova: {{reason}}",
+        "besidePostProcess": "El postprocessament ja rep les llistes de paraules.",
+        "ownServer": "el servidor de DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

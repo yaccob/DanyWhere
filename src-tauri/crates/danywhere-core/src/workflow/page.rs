@@ -88,7 +88,7 @@ impl ExitEntry {
 }
 
 /// The workflow's defaults of its own (W11): whether earlier dictations go
-/// along, and what becomes of the pieces; the other 44 are the layer's
+/// along, and what becomes of the pieces; the other 43 are the layer's
 /// values (`step_values::PARAMETERS`).
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct WorkflowDefaultsView {
@@ -105,7 +105,7 @@ impl WorkflowDefaultsView {
     }
 }
 
-/// One of the 44 values a step may hold its own of, with the actions whose
+/// One of the 43 values a step may hold its own of, with the actions whose
 /// steps may (`step_values::Parameter`).
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct ParameterView {

@@ -1337,7 +1337,14 @@
         "create": "Lijst maken",
         "rename": "Hernoemen",
         "delete": "Lijst verwijderen",
-        "empty": "Nog geen extra lijsten"
+        "empty": "Nog geen extra lijsten",
+        "checkNamesIn_zero": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
+        "checkNamesIn_one": "Namen controleren: in {{count}} uitgang zonder naverwerking",
+        "checkNamesIn_two": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
+        "checkNamesIn_few": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
+        "checkNamesIn_many": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
+        "checkNamesIn_other": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
+        "changeInWorkflow": "Wijzigen in de workflow"
       },
       "voiceActivityDetection": {
         "title": "Spraakactiviteitsdetectie (VAD)",
@@ -2813,7 +2820,8 @@
           "removed": "context verwijderen",
           "kept": "context actief laten"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "namen controleren"
       },
       "picture": {
         "label": "Diagram van de workflow. Dezelfde inhoud volgt als lijst.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
         "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
-        "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan."
+        "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan.",
+        "check-names-place": "{{keys}} controleert de namen ergens anders dan direct na het herkennen van de tekst.",
+        "check-names-beside-post-process": "{{keys}} controleert de namen naast de naverwerking, die de woordenlijsten al krijgt."
       },
       "edit": {
         "heading": "Workflow wijzigen",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Niet opgeslagen: een stap zou draaien waar ontbreekt wat hij nodig heeft.",
           "phaseConflict": "Niet opgeslagen: een cirkel zou zowel tijdens een tekstopname als tijdens een instructie worden bereikt.",
           "missingKey": "Niet opgeslagen: de uitgang heeft een toets nodig.",
-          "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen."
+          "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
+          "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
+          "checkNamesBesidePostProcess": "Niet opgeslagen: een einde met naverwerking controleert geen namen; de naverwerking krijgt de woordenlijsten al."
         },
         "unnamed": "Niet opgeslagen: een toets die een opname start, onderbreekt of beëindigt, moet doen wat een van de bestaande toetsen doet (kies dat onder “Doet”).",
         "keyNotTaken": "Niet opgeslagen: de gebruikte toetsenbordbibliotheek kan die toets op deze computer niet registreren.",
@@ -3123,7 +3135,8 @@
           "insert": "invoegen",
           "clipboard": "naar het klembord",
           "type_text": "een tekst toevoegen",
-          "send_key": "een toets indrukken"
+          "send_key": "een toets indrukken",
+          "check_names": "namen controleren"
         },
         "does": {
           "start_recording": "Microfoon aan, de overlay toont de opname, het startgeluid klinkt.",
@@ -3140,7 +3153,8 @@
           "insert": "De hele tekst in de app op de voorgrond.",
           "clipboard": "De hele tekst op het klembord.",
           "type_text": "Een toegevoegde tekst.",
-          "send_key": "Een toetsaanslag naar de app op de voorgrond."
+          "send_key": "Een toetsaanslag naar de app op de voorgrond.",
+          "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "De workflow maken van ‘{{name}}’? Zijn toetsen en de wijzigingen hier worden vervangen; ‘Ongedaan maken’ brengt ze terug.",
         "yes": "Sjabloon gebruiken",
         "failed": "Het sjabloon kon niet worden gebruikt."
+      },
+      "checkNames": {
+        "goesTo": "Namen controleren – de tekst gaat naar {{who}}",
+        "sendsText": "Zonder naverwerking – en toch gaat de tekst naar buiten: naar {{who}}, zodra een woord op een item van de woordenlijsten lijkt.",
+        "notChecking": "Controleert niet: {{reason}}",
+        "besidePostProcess": "De naverwerking krijgt de woordenlijsten al.",
+        "ownServer": "de server van DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

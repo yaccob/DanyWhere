@@ -1337,7 +1337,14 @@
         "create": "Create List",
         "rename": "Rename",
         "delete": "Delete List",
-        "empty": "No additional lists yet"
+        "empty": "No additional lists yet",
+        "checkNamesIn_zero": "Check names: in {{count}} exits without post-processing",
+        "checkNamesIn_one": "Check names: in {{count}} exit without post-processing",
+        "checkNamesIn_two": "Check names: in {{count}} exits without post-processing",
+        "checkNamesIn_few": "Check names: in {{count}} exits without post-processing",
+        "checkNamesIn_many": "Check names: in {{count}} exits without post-processing",
+        "checkNamesIn_other": "Check names: in {{count}} exits without post-processing",
+        "changeInWorkflow": "Change in the workflow"
       },
       "voiceActivityDetection": {
         "title": "Voice Activity Detection",
@@ -2813,7 +2820,8 @@
           "removed": "remove context",
           "kept": "leave context active"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "check names"
       },
       "picture": {
         "label": "Diagram of the workflow. The same content follows as a list.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} isn't registered on this computer.",
         "insert-before-post-process": "{{keys}} inserts the text before it is post-processed.",
         "instruction-as-dictation": "{{keys}} starts a spoken instruction, but this profile never post-processes: it records an ordinary dictation.",
-        "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest."
+        "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest.",
+        "check-names-place": "{{keys}} checks the names elsewhere than right after the text is recognized.",
+        "check-names-beside-post-process": "{{keys}} checks the names beside post-processing, which gets the word lists already."
       },
       "edit": {
         "heading": "Change the Workflow",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Not saved: a step would run where what it needs isn't there.",
           "phaseConflict": "Not saved: a circle would be reached both during a text recording and during an instruction.",
           "missingKey": "Not saved: the exit needs a key.",
-          "unreadableKey": "Not saved: DanyWhere can't read that key."
+          "unreadableKey": "Not saved: DanyWhere can't read that key.",
+          "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
+          "checkNamesBesidePostProcess": "Not saved: an end that post-processes doesn't check the names; post-processing gets the word lists already."
         },
         "unnamed": "Not saved: a key that starts, cuts or ends a recording has to do what one of the existing keys does (choose it under “Does”).",
         "keyNotTaken": "Not saved: the keyboard library in use can't register that key on this computer.",
@@ -3123,7 +3135,8 @@
           "insert": "insert",
           "clipboard": "to the clipboard",
           "type_text": "append a text",
-          "send_key": "press a key"
+          "send_key": "press a key",
+          "check_names": "check names"
         },
         "does": {
           "start_recording": "Microphone on, the overlay shows the recording, the start sound plays.",
@@ -3140,7 +3153,8 @@
           "insert": "The whole text into the app in front.",
           "clipboard": "The whole text onto the clipboard.",
           "type_text": "An appended text.",
-          "send_key": "A key press to the app in front."
+          "send_key": "A key press to the app in front.",
+          "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Make the workflow from “{{name}}”? Its keys and the changes made here are replaced; Undo brings them back.",
         "yes": "Use Template",
         "failed": "The template couldn't be used."
+      },
+      "checkNames": {
+        "goesTo": "Check names – the text goes to {{who}}",
+        "sendsText": "Not post-processed – yet the text still goes out: to {{who}}, whenever a word resembles an entry in your word lists.",
+        "notChecking": "Doesn't check: {{reason}}",
+        "besidePostProcess": "Post-processing gets the word lists already.",
+        "ownServer": "DanyWhere's server",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

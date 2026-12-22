@@ -34,6 +34,8 @@
 //!   where its workflow says more than the lists can (`lossless` false);
 //!   every other profile follows the defaults'. No other value moves:
 //!   `own` gains or loses `workflow` only, `own_entries` stay.
+//! - The check of the word lists' names is a step of the workflow and a
+//!   switch of the layer's values: [`check_names`] keeps the two apart.
 //! - The lists and the mode stay in the file and are written as before,
 //!   so an older app, which reads no `workflow`, works with them as before
 //!   the update.
@@ -98,6 +100,11 @@ pub struct FromLists {
     /// system or the keyboard library keeps it ([`current`]).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub lists: String,
+    /// In a workflow a person changed: that its steps say which end checks
+    /// the names of the word lists, and what the layer's switch said beside
+    /// it then ([`check_names`]); `None`: changed before there was the step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names_check: Option<bool>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -117,11 +124,13 @@ pub fn lists_checksum(values: &ProfileValues) -> String {
 }
 
 /// `workflow`, which a person changed, in its file form: noted as made
-/// from values of `sha256` whose lists are those of `values`.
+/// from values of `sha256` ([`changed_checksum`]) whose lists are those of
+/// `values`, its steps saying which end checks the names.
 pub fn changed_form(workflow: &Workflow, sha256: &str, values: &ProfileValues) -> Value {
     let mut stored = stored_form(workflow, sha256, false);
     if let Some(note) = stored.get_mut(FROM_LISTS).and_then(Value::as_object_mut) {
         note.insert("lists".to_string(), Value::String(lists_checksum(values)));
+        note.insert("names_check".to_string(), values.word_list_llm_check.into());
     }
     stored
 }
@@ -145,14 +154,45 @@ fn renoted(stored: &Value, values: &ProfileValues, sha256: &str) -> Option<Value
 
 /// The SHA-256, in hex, of what [`from_lists`] makes a workflow from: the
 /// four lists, the post-processing mode, the hold time, the system and the
-/// keyboard library.
+/// keyboard library, and the switch `word_list_llm_check` where it is on
+/// (the step `Action::CheckNames`): left out where it is off, so every
+/// note from before the step still reads as made from these values. A
+/// workflow a person changed is noted without the switch
+/// ([`changed_checksum`]).
 pub fn checksum(
     values: &ProfileValues,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> String {
-    let made_from = serde_json::json!({
+    checksum_of(
+        values,
+        hold_ms,
+        platform,
+        library,
+        values.word_list_llm_check,
+    )
+}
+
+/// [`checksum`] as a workflow a person changed notes it: without the switch
+/// `word_list_llm_check`, since its steps say which end checks the names.
+pub fn changed_checksum(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> String {
+    checksum_of(values, hold_ms, platform, library, false)
+}
+
+fn checksum_of(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    check_names: bool,
+) -> String {
+    let mut made_from = serde_json::json!({
         "start_keys": values.start_keys,
         "hold_keys": values.hold_keys,
         "end_keys": values.end_keys,
@@ -162,6 +202,9 @@ pub fn checksum(
         "system": format!("{platform:?}"),
         "keyboard": library,
     });
+    if check_names {
+        made_from["word_list_llm_check"] = Value::Bool(true);
+    }
     let digest = Sha256::digest(made_from.to_string().as_bytes());
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -179,6 +222,7 @@ pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
         sha256: sha256.to_string(),
         lossless,
         lists: String::new(),
+        names_check: None,
         extra: Extra::new(),
     };
     workflow.extra.insert(
@@ -204,11 +248,13 @@ fn made_from(stored: &Value, sha256: &str) -> bool {
 /// a workflow from elsewhere (a profile's file), which [`settle`] replaces
 /// with the lists' and keeps to restore.
 pub fn made_from_nothing_here(mut stored: Value) -> Value {
+    let names_check = from_lists_of(&stored).and_then(|note| note.names_check);
     if let Some(map) = stored.as_object_mut() {
         let note = FromLists {
             sha256: String::new(),
             lossless: false,
             lists: String::new(),
+            names_check,
             extra: Extra::new(),
         };
         map.insert(
@@ -345,7 +391,8 @@ struct Layer {
     earlier: Option<Value>,
 }
 
-/// The workflow a layer with `values` holds: its own where it is noted as
+/// The workflow a layer with `values` holds, with the check of the names as
+/// its steps say it ([`check_names::moved_in`]): its own where it is noted as
 /// made from them, else the one `kept` keeps for them where the layer
 /// comes without one; `None` where neither is so, and where one the lists
 /// say all of isn't what they make in this build (review of W9:
@@ -355,11 +402,10 @@ struct Layer {
 fn current(
     making: &Making,
     values: &ProfileValues,
-    sha256: &str,
     kept: Option<&KeptLayer>,
     compare_lossless: bool,
 ) -> Option<Value> {
-    let found = current_noted(values, sha256, kept)?;
+    let found = current_noted(making, values, kept)?;
     // A changed workflow that doesn't note the entries its exits stand
     // for (the first part of W10 stored them so) would stand for whatever
     // the lists' numbering gives its exits' ids now: made anew, and kept
@@ -370,7 +416,7 @@ fn current(
         }
     }
     if compare_lossless && lossless(&found) {
-        let made = making.made(values, sha256);
+        let made = making.made(values, &making.checksum(values));
         let same = matches!(
             (Workflow::from_json(&found), Workflow::from_json(&made)),
             (Ok(found), Ok(made)) if body(&found) == body(&made)
@@ -379,26 +425,29 @@ fn current(
             return None;
         }
     }
-    Some(found)
+    Some(check_names::moved_in(found, values.word_list_llm_check))
 }
 
 /// [`current`] by the notes alone.
-fn current_noted(values: &ProfileValues, sha256: &str, kept: Option<&KeptLayer>) -> Option<Value> {
+fn current_noted(
+    making: &Making,
+    values: &ProfileValues,
+    kept: Option<&KeptLayer>,
+) -> Option<Value> {
+    let is_theirs = |stored: &Value| made_from(stored, &making.checksum_for(stored, values));
     match &values.workflow {
         // A value that doesn't read is made anew, whatever it notes.
         Some(stored)
-            if made_from(stored, sha256)
-                && !matches!(Stored::read(stored), Stored::Unreadable { .. }) =>
+            if is_theirs(stored) && !matches!(Stored::read(stored), Stored::Unreadable { .. }) =>
         {
             Some(stored.clone())
         }
-        Some(stored) if renoted(stored, values, sha256).is_some() => {
-            renoted(stored, values, sha256)
-        }
+        Some(stored) => renoted(stored, values, &making.changed_checksum(values)),
         None => kept
-            .filter(|kept| kept.sha256 == sha256 && made_from(&kept.workflow, sha256))
-            .map(|kept| kept.workflow.clone()),
-        Some(_) => None,
+            .filter(|kept| made_from(&kept.workflow, &kept.sha256) && is_theirs(&kept.workflow))
+            .map(|kept| {
+                check_names::after_an_older_app(kept.workflow.clone(), values.word_list_llm_check)
+            }),
     }
 }
 
@@ -408,13 +457,9 @@ fn current_noted(values: &ProfileValues, sha256: &str, kept: Option<&KeptLayer>)
 /// form; for a layer an older app wrote without one, the one `kept` keeps,
 /// where it is such. One the old lists said all of is what they said: the
 /// lists as they are now replace it, as a change of them here does.
-fn made_anew(
-    making: &Making,
-    values: &ProfileValues,
-    sha256: &str,
-    kept: Option<&KeptLayer>,
-) -> Layer {
-    let workflow = making.made(values, sha256);
+fn made_anew(making: &Making, values: &ProfileValues, kept: Option<&KeptLayer>) -> Layer {
+    let sha256 = making.checksum(values);
+    let workflow = making.made(values, &sha256);
     let same = |other: &Value| match (Workflow::from_json(other), Workflow::from_json(&workflow)) {
         (Ok(other), Ok(made)) => bare(&other) == bare(&made),
         _ => false,
@@ -429,7 +474,7 @@ fn made_anew(
     .cloned();
     Layer {
         workflow: Some(workflow),
-        sha256: sha256.to_string(),
+        sha256,
         earlier,
     }
 }
@@ -546,6 +591,14 @@ fn lists_own(profile: &Profile) -> bool {
         })
 }
 
+/// Whether profile `profile`'s switch of the names' check is another than
+/// the defaults', `defaults`: then its workflow is its own too, since the
+/// check is a step of it.
+fn switch_own(profile: &Profile, defaults: bool) -> bool {
+    profile.own.contains(check_names::CHECK_SWITCH)
+        && profile.values.word_list_llm_check != defaults
+}
+
 /// Brings every layer's workflow in line with its lists (module comment):
 /// keeps what is current, restores from `kept` what an older app dropped,
 /// makes anew what isn't, follows the lists' coupling, and sets the flat
@@ -577,6 +630,23 @@ fn settle_with(
     let kept_layer = |id: &str| kept.and_then(|kept| kept.layers.get(id));
     let mut layers: BTreeMap<String, Layer> = BTreeMap::new();
     let mut changed = false;
+    let kept_default = kept_layer(DEFAULT_PROFILE_ID);
+
+    let Some(defaults) = settings.default_values.as_ref() else {
+        return Settled {
+            changed: false,
+            kept: kept.cloned().unwrap_or_default(),
+        };
+    };
+    // The defaults' changed workflow as it stands, for a profile that
+    // followed it with another switch ([`check_names::as_own`]).
+    let followed_until_now = defaults.workflow.clone();
+    let found = current(&making, defaults, kept_default, compare_lossless);
+    if found.is_none() {
+        let switch = check_names::switch_for_anew(defaults, kept_default);
+        changed |= switch != defaults.word_list_llm_check;
+        check_names::set_switch(settings, DEFAULT_PROFILE_ID, switch);
+    }
     // Sets `slot` to `workflow` where it holds something else; compared in
     // place rather than cloned before and after, since every change of the
     // settings settles them.
@@ -586,41 +656,42 @@ fn settle_with(
             changed = true;
         }
     };
-
-    let Some(defaults) = settings.default_values.as_mut() else {
-        return Settled {
-            changed: false,
-            kept: kept.cloned().unwrap_or_default(),
-        };
-    };
-    let sha256 = making.checksum(defaults);
-    let layer = match current(
-        &making,
-        defaults,
-        &sha256,
-        kept_layer(DEFAULT_PROFILE_ID),
-        compare_lossless,
-    ) {
-        Some(workflow) => Layer {
-            workflow: Some(workflow),
-            sha256,
-            earlier: None,
-        },
-        None => made_anew(&making, defaults, &sha256, kept_layer(DEFAULT_PROFILE_ID)),
-    };
-    put(&mut defaults.workflow, layer.workflow.as_ref());
-    let defaults_workflow = layer.workflow.clone().unwrap_or(Value::Null);
-    layers.insert(DEFAULT_PROFILE_ID.to_string(), layer);
-
     let mut own_changed = false;
-    for profile in settings.profiles.iter_mut() {
-        let sha256 = making.checksum(&profile.values);
-        let kept = kept_layer(&profile.id);
-        let found = current(&making, &profile.values, &sha256, kept, compare_lossless);
-        let own = match &found {
-            Some(workflow) => lists_own(profile) || !lossless(workflow),
-            None => lists_own(profile),
+    let mut defaults_workflow = Value::Null;
+    let mut defaults_switch = false;
+    if let Some(defaults) = settings.default_values.as_mut() {
+        let layer = match found {
+            Some(workflow) => Layer {
+                sha256: making.checksum_for(&workflow, defaults),
+                workflow: Some(workflow),
+                earlier: None,
+            },
+            None => made_anew(&making, defaults, kept_default),
         };
+        put(&mut defaults.workflow, layer.workflow.as_ref());
+        defaults_workflow = layer.workflow.clone().unwrap_or(Value::Null);
+        defaults_switch = defaults.word_list_llm_check;
+        layers.insert(DEFAULT_PROFILE_ID.to_string(), layer);
+    }
+
+    for profile in settings.profiles.iter_mut() {
+        let kept = kept_layer(&profile.id);
+        let found = current(&making, &profile.values, kept, compare_lossless);
+        // A workflow of its own the lists replace: an end it took the
+        // check from never gets it back, neither from its lists nor from
+        // the defaults' workflow it follows from now on.
+        let had_own = profile.own.contains(FIELD) || profile.values.workflow.is_none();
+        if found.is_none() && had_own {
+            let switch = check_names::switch_for_anew(&profile.values, kept);
+            if switch != profile.values.word_list_llm_check {
+                profile.values.word_list_llm_check = switch;
+                profile.own.insert(check_names::CHECK_SWITCH.to_string());
+                own_changed = true;
+            }
+        }
+        let own = lists_own(profile)
+            || switch_own(profile, defaults_switch)
+            || found.as_ref().is_some_and(|workflow| !lossless(workflow));
         let layer = if !own {
             // The lists follow the defaults, and so does the workflow:
             // the same values make the same one, which the profile holds
@@ -635,18 +706,29 @@ fn settle_with(
             own_changed |= profile.own.remove(FIELD);
             Layer {
                 workflow: None,
-                sha256,
+                sha256: making.checksum(&profile.values),
                 earlier,
             }
         } else {
             own_changed |= profile.own.insert(FIELD.to_string());
+            // One that followed the defaults' changed workflow until now
+            // and checks the names otherwise goes on with its keys and
+            // steps.
+            let followed = found.is_none()
+                && !lists_own(profile)
+                && profile.values.workflow.is_none()
+                && kept.is_none_or(|kept| kept.workflow.is_null());
+            let found = found.or_else(|| {
+                let stored = followed_until_now.as_ref().filter(|_| followed)?;
+                check_names::as_own(&making, &profile.values, stored)
+            });
             match found {
                 Some(workflow) => Layer {
+                    sha256: making.checksum_for(&workflow, &profile.values),
                     workflow: Some(workflow),
-                    sha256,
                     earlier: None,
                 },
-                None => made_anew(&making, &profile.values, &sha256, kept),
+                None => made_anew(&making, &profile.values, kept),
             }
         };
         put(&mut profile.values.workflow, layer.workflow.as_ref());
@@ -659,7 +741,12 @@ fn settle_with(
         .and_then(|layer| layer.workflow.as_ref())
         .unwrap_or(&defaults_workflow);
     put(&mut settings.workflow, Some(in_use));
-    let changed = changed || own_changed;
+    let mut changed = changed || own_changed;
+    // The flat copy of the switch is the layer's in use.
+    if let Some(switch) = check_names::in_use(settings) {
+        changed |= settings.word_list_llm_check != switch;
+        settings.word_list_llm_check = switch;
+    }
     Settled {
         changed,
         kept: kept_now(kept, layers),
@@ -784,15 +871,16 @@ pub fn restore_earlier(
         .and_then(|layer| layer.earlier.clone())
         .ok_or_else(|| format!("workflow-nothing-to-restore:{id}"))?;
     let restore = |values: &mut ProfileValues| {
-        let sha256 = making.checksum(values);
+        let sha256 = making.changed_checksum(values);
         let made = from_lists(values, making.hold_ms, making.platform, making.library);
-        let workflow = match Workflow::from_json(&earlier.workflow) {
+        let stored = check_names::moved_in(earlier.workflow.clone(), values.word_list_llm_check);
+        let workflow = match Workflow::from_json(&stored) {
             // Its exits stand for the entries it notes, whatever the
             // lists' numbering is now; one that notes none, by their ids,
             // only in the lists it was made from: in others the same id
             // may be another entry's exit.
             Ok(workflow) if bare(&workflow) == bare(&made.workflow) => {
-                stored_form(&made.workflow, &sha256, true)
+                stored_form(&made.workflow, &making.checksum(values), true)
             }
             Ok(workflow)
                 if noted_origins(&workflow).is_none()
@@ -810,6 +898,7 @@ pub fn restore_earlier(
                         sha256: sha256.clone(),
                         lossless: false,
                         lists: String::new(),
+                        names_check: from_lists_of(&stored).and_then(|note| note.names_check),
                         extra: Extra::new(),
                     };
                     map.insert(
@@ -821,6 +910,7 @@ pub fn restore_earlier(
             }
         };
         values.workflow = Some(workflow.clone());
+        let sha256 = making.checksum_for(&workflow, values);
         Ok((workflow, sha256))
     };
     let (workflow, sha256) = if id == DEFAULT_PROFILE_ID {
@@ -875,7 +965,8 @@ pub enum Source {
 
 /// The workflow that runs for `values` on `platform` with `library` and
 /// hold time `hold_ms`: the stored one where it is noted as made from
-/// these very values, with the entries of the lists its exits stand for
+/// these very values (a changed one without the switch of the names' check,
+/// [`changed_checksum`]), with the entries of the lists its exits stand for
 /// ([`super::edit::origins_of`]); else what the lists make. A stored one
 /// the lists say all of runs only where it is what they make in this build
 /// (else it is stale, and [`settle`] makes it anew); one they can't say
@@ -891,7 +982,12 @@ pub fn runs(
     let Some(stored) = &values.workflow else {
         return (made, Source::Lists);
     };
-    if !made_from(stored, &checksum(values, hold_ms, platform, library)) {
+    let noted = if lossless(stored) {
+        checksum(values, hold_ms, platform, library)
+    } else {
+        changed_checksum(values, hold_ms, platform, library)
+    };
+    if !made_from(stored, &noted) {
         return (made, Source::Lists);
     }
     let Ok(workflow) = Workflow::from_json(stored) else {
@@ -1128,7 +1224,9 @@ pub fn edit_layer(
     };
     put_entries_back(&mut next, id, put_back)?;
     let values = layer_values(&next, id)?;
-    let workflow = match values.workflow.as_ref().map(Stored::read) {
+    let stored = values.workflow.clone();
+    let stored = stored.map(|stored| check_names::moved_in(stored, values.word_list_llm_check));
+    let workflow = match stored.as_ref().map(Stored::read) {
         Some(Stored::Known(workflow)) => body(&workflow),
         _ => return Err(Refused::new("not-editable")),
     };
@@ -1321,12 +1419,14 @@ fn settled_of_layer<'a>(
         return defaults();
     }
     let profile = next.profiles.iter().find(|profile| profile.id == id)?;
+    let defaults_switch = next.default_values.as_ref()?.word_list_llm_check;
+    let holds_own = lists_own(profile) || switch_own(profile, defaults_switch);
     let own = match &profile.values.workflow {
         Some(own) if profile.own.contains(FIELD) => own,
         // Lists of its own and no workflow noted yet (an import): it runs
         // the one made from them, which has no exit but its lists' own and
         // is settled afterwards, never the defaults' changed one.
-        _ if lists_own(profile) => return None,
+        _ if holds_own => return None,
         _ => return defaults(),
     };
     let then = before
@@ -1334,7 +1434,7 @@ fn settled_of_layer<'a>(
         .iter()
         .find(|profile| profile.id == id)
         .map(|profile| &profile.values);
-    if lists_own(profile) {
+    if holds_own {
         return stays(own, &profile.values, then);
     }
     match stays(own, &profile.values, then) {
@@ -1618,6 +1718,7 @@ pub fn store_edited(
         *settings = next;
         true
     } else {
+        let sha256 = making.changed_checksum(&values);
         put_layer(settings, id, changed_form(workflow, &sha256, &values), true);
         false
     };
@@ -1802,61 +1903,6 @@ fn written_back(
     Some(next)
 }
 
-/// The starting picture of layer `id` (plan 3): in a profile, the
-/// defaults' (its own lists, mode and workflow coupled to them again); in
-/// the defaults, the factory's lists and mode, `factory` (the page asks
-/// first), and the workflow they make.
-pub fn start_over(
-    settings: &mut AppSettings,
-    id: &str,
-    factory: &ProfileValues,
-    platform: KeyPlatform,
-) -> Result<(), Refused> {
-    let refused = |reason: String| Refused::new(format!("start-over:{reason}"));
-    if id == DEFAULT_PROFILE_ID {
-        let factory_fields = serde_json::to_value(factory).map_err(|e| refused(e.to_string()))?;
-        // Together: each list set alone would be checked against the
-        // others as they are now, which the factory's may not fit.
-        let changes: Vec<(&str, Value)> = LISTS
-            .iter()
-            .copied()
-            .chain(["post_process_mode"])
-            .map(|field| (field, factory_fields[field].clone()))
-            .collect();
-        crate::profile_layers::set_default_values(settings, &changes).map_err(refused)?;
-    } else {
-        let fields: Vec<String> = LISTS
-            .iter()
-            .copied()
-            .chain(["post_process_mode", FIELD])
-            .map(str::to_string)
-            .collect();
-        // A workflow changed on the page, which the lists don't say, goes
-        // too, kept to restore: noted as made from no values here, the
-        // profile follows the defaults' and `settle` keeps it as earlier
-        // rather than bring it back from `workflows.json`.
-        let changed = settings
-            .profiles
-            .iter()
-            .find(|p| p.id == id && p.own.contains(FIELD))
-            .and_then(|p| p.values.workflow.clone())
-            .filter(|stored| !lossless(stored));
-        crate::profile_layers::reset_values(settings, id, &fields).map_err(refused)?;
-        if let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == id) {
-            profile.values.workflow = changed.map(made_from_nothing_here);
-        }
-    }
-    let making = Making::of(settings, platform);
-    let values = layer_values(settings, id)?;
-    let sha256 = making.checksum(&values);
-    if id == DEFAULT_PROFILE_ID {
-        let made = making.made(&values, &sha256);
-        put_layer(settings, id, made, false);
-    }
-    // Settled by `settings::update`, as after [`store_edited`].
-    Ok(())
-}
-
 /// `settings` as the window may see them: without the workflow, which it
 /// knows only through the page "Workflow" (`get_workflow_view`), and
 /// without `workflow` among a profile's own values, which it would count.
@@ -1885,7 +1931,10 @@ pub fn profile_for_window(profile: &mut Profile) {
     profile.own.remove(FIELD);
 }
 
+pub mod check_names;
+mod start_over;
 mod template;
+pub use start_over::start_over;
 pub use template::{apply_template, undo_template, TemplateUndo};
 
 #[cfg(test)]

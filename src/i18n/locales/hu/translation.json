@@ -1337,7 +1337,14 @@
         "create": "Lista létrehozása",
         "rename": "Átnevezés",
         "delete": "Lista törlése",
-        "empty": "Még nincsenek további listák"
+        "empty": "Még nincsenek további listák",
+        "checkNamesIn_zero": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "checkNamesIn_one": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "checkNamesIn_two": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "checkNamesIn_few": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "checkNamesIn_many": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "checkNamesIn_other": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
+        "changeInWorkflow": "Módosítás a munkafolyamatban"
       },
       "voiceActivityDetection": {
         "title": "Beszédérzékelés (VAD)",
@@ -2813,7 +2820,8 @@
           "removed": "kontextus eltávolítása",
           "kept": "kontextus aktívan hagyása"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "nevek ellenőrzése"
       },
       "picture": {
         "label": "A munkafolyamat ábrája. Ugyanez a tartalom listaként következik.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} nincs regisztrálva ezen a számítógépen.",
         "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
         "instruction-as-dictation": "{{keys}} kimondott utasítást indít, de ez a profil soha nem végez utófeldolgozást: szokásos diktálást rögzít.",
-        "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki."
+        "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki.",
+        "check-names-place": "{{keys}} máshol ellenőrzi a neveket, nem közvetlenül a szöveg felismerése után.",
+        "check-names-beside-post-process": "{{keys}} az utófeldolgozás mellett ellenőrzi a neveket, pedig az már megkapja a szólistákat."
       },
       "edit": {
         "heading": "A munkafolyamat módosítása",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Nincs mentve: egy lépés ott futna, ahol hiányzik, amire szüksége van.",
           "phaseConflict": "Nincs mentve: egy kört szövegfelvétel és utasítás közben is elérnének.",
           "missingKey": "Nincs mentve: a kimenethez billentyű kell.",
-          "unreadableKey": "Nincs mentve: a DanyWhere nem tudja olvasni azt a billentyűt."
+          "unreadableKey": "Nincs mentve: a DanyWhere nem tudja olvasni azt a billentyűt.",
+          "checkNamesPlace": "Nincs mentve: a nevek ellenőrzése egyszer történik, közvetlenül a szöveg felismerése után.",
+          "checkNamesBesidePostProcess": "Nincs mentve: utófeldolgozással záruló vég nem ellenőriz neveket; az utófeldolgozás már megkapja a szólistákat."
         },
         "unnamed": "Nincs mentve: a felvételt indító, vágó vagy befejező billentyűnek azt kell tennie, amit egy meglévő billentyű (válaszd ki a „Mit tesz” alatt).",
         "keyNotTaken": "Nincs mentve: a használt billentyűzetkönyvtár nem tudja regisztrálni azt a billentyűt ezen a számítógépen.",
@@ -3123,7 +3135,8 @@
           "insert": "beszúrás",
           "clipboard": "a vágólapra",
           "type_text": "szöveg hozzáfűzése",
-          "send_key": "billentyű lenyomása"
+          "send_key": "billentyű lenyomása",
+          "check_names": "nevek ellenőrzése"
         },
         "does": {
           "start_recording": "A mikrofon bekapcsol, a felvételjelző mutatja a felvételt, megszólal az indítóhang.",
@@ -3140,7 +3153,8 @@
           "insert": "A teljes szöveg az előtérben lévő alkalmazásba.",
           "clipboard": "A teljes szöveg a vágólapra.",
           "type_text": "Egy hozzáfűzött szöveg.",
-          "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak."
+          "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
+          "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Elkészüljön a munkafolyamat ebből: „{{name}}”? A billentyűi és az itt tett módosítások lecserélődnek; a „Visszavonás” visszahozza őket.",
         "yes": "Sablon használata",
         "failed": "A sablont nem sikerült használni."
+      },
+      "checkNames": {
+        "goesTo": "Nevek ellenőrzése – a szöveg ide kerül: {{who}}",
+        "sendsText": "Utófeldolgozás nélkül – a szöveg mégis kimegy: ide: {{who}}, amint egy szó hasonlít a szólisták egy bejegyzésére.",
+        "notChecking": "Nem ellenőriz: {{reason}}",
+        "besidePostProcess": "Az utófeldolgozás már megkapja a szólistákat.",
+        "ownServer": "a DanyWhere szervere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

@@ -49,7 +49,10 @@
 //! as it would start now ([`Asked::Now`]) it may wherever the profile's mode
 //! isn't "Never", since any end, an instruction shortcut or the command
 //! line's `--toggle-post-process` may ask for it; and it may get the check
-//! wherever the mode isn't "Always". The line never says "here" while text
+//! wherever the mode isn't "Always", or, in a workflow a person changed,
+//! wherever an end of it has the step "Check names": "on request" where the
+//! end of an ordinary press hasn't ([`TextGoes::name_check_on_request`]).
+//! The line never says "here" while text
 //! may go out. With "On Request", where the end an ordinary press of the
 //! first start shortcut takes (`end_keys::expected_end`) doesn't
 //! post-process, the text goes only when asked
@@ -66,6 +69,8 @@ pub mod sign;
 pub use seats::{seat_of, Seat, SERVICE_COUNTRY};
 pub use sign::{text_sign, Purpose, Receiver, SentText, TextSign};
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -81,6 +86,7 @@ use crate::settings::{
 };
 use crate::word_list_check::Asker;
 pub use crate::word_list_check::ServerSide;
+use crate::workflow::stored::check_names::End;
 
 /// The provider whose address the user enters.
 const CUSTOM_PROVIDER_ID: &str = "custom";
@@ -145,6 +151,11 @@ pub struct TextGoes {
     /// here, or the server, which may hand it on as its post-processing
     /// does.
     pub name_check: Option<TextTo>,
+    /// For a dictation as it would start now: whether the end an ordinary
+    /// press takes doesn't check the names and another one does (the step
+    /// "Check names" of a workflow a person changed), so the text goes for
+    /// the check only when that end is taken.
+    pub name_check_on_request: bool,
 }
 
 impl TextGoes {
@@ -274,10 +285,11 @@ pub fn text_goes(settings: &AppSettings, server: &ServerSide, asked: Asked) -> T
     // Whom the check asks is the check's own rule (`word_list_check::asker`);
     // it has something to ask only where a word list has a term and the
     // model didn't take them (`word_list_check::candidates`).
-    let name_check = (may_go_without
+    let checks = names_checked(settings, asked, may_go_without);
+    let name_check = (checks != NamesChecked::No
         && !takes_vocabulary
         && !crate::word_lists::merged_vocabulary(settings).is_empty())
-    .then(|| crate::word_list_check::asker(settings, false, server))
+    .then(|| crate::word_list_check::asker_where_checked(settings, server))
     .flatten()
     .and_then(|asker| match asker {
         Asker::Provider => set_up_provider(settings).map(|provider| TextTo::Provider { provider }),
@@ -287,8 +299,70 @@ pub fn text_goes(settings: &AppSettings, server: &ServerSide, asked: Asked) -> T
         post_processing,
         post_processing_fallback,
         post_processing_on_request,
+        name_check_on_request: name_check.is_some() && checks == NamesChecked::AtAnotherEnd,
         name_check,
     }
+}
+
+/// Whether the names of a dictation [`text_goes`] is asked about are
+/// checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NamesChecked {
+    No,
+    Yes,
+    /// Not where it ends as an ordinary press ends it, but at another end.
+    AtAnotherEnd,
+}
+
+/// Whether the names of a dictation with `settings` are checked, by the one
+/// rule (`word_list_check::names_checked`): one that runs as its settings
+/// say, which carry its end's answer ([`with_end_s_check`]); one as it
+/// would start now by the switch, where it may go without post-processing
+/// (`may_go_without`), or by the ends of a workflow a person changed.
+fn names_checked(settings: &AppSettings, asked: Asked, may_go_without: bool) -> NamesChecked {
+    use crate::workflow::stored::check_names::{at_any_end, MadeBy};
+    let by_switch = if may_go_without && settings.word_list_llm_check {
+        NamesChecked::Yes
+    } else {
+        NamesChecked::No
+    };
+    if matches!(asked, Asked::Running { .. }) {
+        return by_switch;
+    }
+    let values = crate::profiles::ProfileValues::from_settings(settings);
+    match at_any_end(&values, &MadeBy::of(settings)) {
+        None => by_switch,
+        Some(false) => NamesChecked::No,
+        Some(true) => {
+            let end = crate::end_keys::expected_end(&values, &ordinary_start(&values));
+            if with_end_s_check(settings, End::Id(&end.id)).word_list_llm_check {
+                NamesChecked::Yes
+            } else {
+                NamesChecked::AtAnotherEnd
+            }
+        }
+    }
+}
+
+/// `settings`, a dictation's, saying whether the end `end` it is expected
+/// to take checks the names of the word lists (`word_list_llm_check`), as
+/// its snapshot says it once it ended (`dictation_snapshot::build`): what
+/// the overlay's sign asks about ([`sign::text_of_run`]).
+pub fn with_end_s_check<'a>(settings: &'a AppSettings, end: End<'_>) -> Cow<'a, AppSettings> {
+    // A dictation's start asks before its microphone opens: nothing is
+    // worked out where the lists' workflow shows the switch.
+    if !crate::workflow::stored::check_names::is_changed(settings.workflow.as_ref()) {
+        return Cow::Borrowed(settings);
+    }
+    let values = crate::profiles::ProfileValues::from_settings(settings);
+    let step = crate::dictation_snapshot::names_step(settings, &values, end, false);
+    let checks = crate::word_list_check::names_checked(step, settings.word_list_llm_check);
+    if checks == settings.word_list_llm_check {
+        return Cow::Borrowed(settings);
+    }
+    let mut settings = settings.clone();
+    settings.word_list_llm_check = checks;
+    Cow::Owned(settings)
 }
 
 /// Where the text of a dictation with `settings` goes once the server was to
@@ -309,12 +383,17 @@ pub fn fallen_back(settings: &AppSettings) -> TextGoes {
 /// plans it, `dictation_start`).
 fn ordinary_end_post_processes(settings: &AppSettings) -> bool {
     let values = crate::profiles::ProfileValues::from_settings(settings);
-    let binding = match (values.start_keys.first(), values.hold_keys.first()) {
+    crate::end_keys::expected_end(&values, &ordinary_start(&values)).post_processes
+}
+
+/// The binding an ordinary dictation with `values` starts under: the first
+/// start shortcut's, else the first hold shortcut's.
+fn ordinary_start(values: &crate::profiles::ProfileValues) -> String {
+    match (values.start_keys.first(), values.hold_keys.first()) {
         (Some(start), _) => crate::start_keys::start_binding_id(&start.id),
         (None, Some(hold)) => crate::start_keys::hold_binding_id(&hold.id),
         (None, None) => String::new(),
-    };
-    crate::end_keys::expected_end(&values, &binding).post_processes
+    }
 }
 
 /// What the sentence below the choice of the provider says (the page Post
@@ -622,7 +701,7 @@ pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecip
     for (to, on_request) in [
         (&text.post_processing, on_request),
         (&way_back, on_request),
-        (&text.name_check, false),
+        (&text.name_check, text.name_check_on_request),
     ] {
         let Some(recipient) = to
             .as_ref()

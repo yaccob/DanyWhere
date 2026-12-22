@@ -1337,7 +1337,14 @@
         "create": "Vytvořit seznam",
         "rename": "Přejmenovat",
         "delete": "Smazat seznam",
-        "empty": "Zatím žádné doplňkové seznamy"
+        "empty": "Zatím žádné doplňkové seznamy",
+        "checkNamesIn_zero": "Zkontrolovat jména: v {{count}} výstupech bez následného zpracování",
+        "checkNamesIn_one": "Zkontrolovat jména: v {{count}} výstupu bez následného zpracování",
+        "checkNamesIn_two": "Zkontrolovat jména: v {{count}} výstupech bez následného zpracování",
+        "checkNamesIn_few": "Zkontrolovat jména: ve {{count}} výstupech bez následného zpracování",
+        "checkNamesIn_many": "Zkontrolovat jména: v {{count}} výstupu bez následného zpracování",
+        "checkNamesIn_other": "Zkontrolovat jména: v {{count}} výstupech bez následného zpracování",
+        "changeInWorkflow": "Změnit v pracovním postupu"
       },
       "voiceActivityDetection": {
         "title": "Detekce hlasové aktivity",
@@ -2813,7 +2820,8 @@
           "removed": "odebrat kontext",
           "kept": "nechat kontext aktivní"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "zkontrolovat jména"
       },
       "picture": {
         "label": "Diagram pracovního postupu. Stejný obsah následuje jako seznam.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
         "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
-        "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární."
+        "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární.",
+        "check-names-place": "{{keys}} kontroluje jména jinde než hned po rozpoznání textu.",
+        "check-names-beside-post-process": "{{keys}} kontroluje jména vedle následného zpracování, které už seznamy slov dostává."
       },
       "edit": {
         "heading": "Změnit pracovní postup",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Neuloženo: krok by běžel tam, kde chybí, co potřebuje.",
           "phaseConflict": "Neuloženo: do kruhu by se dalo dojít při nahrávání textu i při instrukci.",
           "missingKey": "Neuloženo: výstup potřebuje klávesu.",
-          "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte."
+          "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
+          "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
+          "checkNamesBesidePostProcess": "Neuloženo: konec s následným zpracováním jména nekontroluje; následné zpracování už seznamy slov dostává."
         },
         "unnamed": "Neuloženo: klávesa, která nahrávání spouští, přerušuje nebo ukončuje, musí dělat to, co jedna z existujících kláves (vyber to v „Provede“).",
         "keyNotTaken": "Neuloženo: používaná implementace klávesnice tu klávesu na tomto počítači nezaregistruje.",
@@ -3123,7 +3135,8 @@
           "insert": "vložit",
           "clipboard": "do schránky",
           "type_text": "připojit text",
-          "send_key": "stisknout klávesu"
+          "send_key": "stisknout klávesu",
+          "check_names": "zkontrolovat jména"
         },
         "does": {
           "start_recording": "Mikrofon se zapne, překryv ukazuje nahrávání, přehraje se zvuk startu.",
@@ -3140,7 +3153,8 @@
           "insert": "Celý text do aplikace v popředí.",
           "clipboard": "Celý text do schránky.",
           "type_text": "Připojený text.",
-          "send_key": "Stisk klávesy do aplikace v popředí."
+          "send_key": "Stisk klávesy do aplikace v popředí.",
+          "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Vytvořit pracovní postup ze šablony „{{name}}“? Jeho klávesy a změny provedené zde se nahradí; „Zpět“ je vrátí.",
         "yes": "Použít šablonu",
         "failed": "Šablonu se nepodařilo použít."
+      },
+      "checkNames": {
+        "goesTo": "Zkontrolovat jména – text jde do {{who}}",
+        "sendsText": "Bez následného zpracování – a přesto text odchází: do {{who}}, jakmile se slovo podobá položce seznamů slov.",
+        "notChecking": "Nekontroluje: {{reason}}",
+        "besidePostProcess": "Následné zpracování už seznamy slov dostává.",
+        "ownServer": "serveru DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

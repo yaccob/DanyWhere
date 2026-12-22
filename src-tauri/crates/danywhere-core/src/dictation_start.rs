@@ -21,6 +21,7 @@ use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
+use crate::workflow::stored::check_names::End;
 
 /// One recording session's first-sample notification. Waiting on this never
 /// blocks the shortcut coordinator: callers hand it to a dedicated worker.
@@ -680,6 +681,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     recording_start_time.elapsed()
                 );
                 raise_input_level(settings, &readiness, &*ports.microphone);
+                sign_by_the_end(&profile, binding_id, plan.post_process, &*ports.report);
                 // DanyWhere: an app that answers its first Apple event slowly is
                 // asked now, so the window title comes in time when the recording
                 // ends (`window_capture`, macOS without Accessibility).
@@ -864,6 +866,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     match microphone {
         Ok(readiness) => {
             raise_input_level(settings, &readiness, &*ports.microphone);
+            sign_by_the_end(&profile, binding_id, plan.post_process, &*ports.report);
             ports.session.prime_title_query(settings);
             ports.session.warm_up(settings, plan.post_process);
             if let Some(hold) =
@@ -911,6 +914,34 @@ pub fn secret_start_opens_microphone(always_on: bool, bluetooth: bool) -> bool {
 pub fn discard_secret_start(secret: SecretStart, ports: &StartPorts) {
     drop(secret);
     ports.profile.end();
+}
+
+/// DanyWhere: where a person changed the workflow, the overlay's signs ask
+/// whether the end the recording is expected to take checks the names of
+/// the word lists (`words_go::with_end_s_check`), which the layer's switch
+/// doesn't say there. Only once the microphone runs: working it out reads
+/// the whole workflow, which must not hold the first words up. In the
+/// lists' workflow the run told at the start is right, and nothing is told.
+fn sign_by_the_end(
+    profile: &ProfileStart,
+    binding_id: &str,
+    post_process: bool,
+    report: &dyn StartReport,
+) {
+    let settings = &profile.settings;
+    let expected = crate::end_keys::expected_end(&profile.values, binding_id);
+    let checks = crate::words_go::with_end_s_check(settings, End::Id(&expected.id));
+    if checks.word_list_llm_check == settings.word_list_llm_check {
+        return;
+    }
+    report.profile(
+        settings,
+        profile.shown.clone(),
+        crate::server_sign::SignRun {
+            text: &checks,
+            ..crate::server_sign::SignRun::dictation(settings, Some(post_process))
+        },
+    );
 }
 
 /// DanyWhere: mutes the system's sound as soon as the dictation's key is

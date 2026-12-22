@@ -13,16 +13,29 @@
  * the defaults' prompts. An exit that ends as an end, hold or instruction
  * shortcut carries that entry's name (History and a refusal show it),
  * kept in its entry of the lists (`exit.entry`, `set_profile_entry`).
+ * "Check names" (`check_names`) is added right after the recognition, only
+ * in an end without post-processing (grey with its reason where the end
+ * post-processes), and says whom it asks and, where the text leaves this
+ * computer, that it does although the end doesn't post-process, or that
+ * nobody is asked, since the speech model takes the word lists itself
+ * (`src/lib/checkNames.ts`).
  */
-import React, { useId } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { EditableExit, ParameterView } from "@/bindings";
+import {
+  commands,
+  type CheckAsks,
+  type EditableExit,
+  type ParameterView,
+} from "@/bindings";
 import {
   scopeValues,
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { useAskedScope } from "@/hooks/useAskedScope";
+import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { nameToStore } from "@/lib/endKeys";
@@ -45,6 +58,14 @@ import {
   type Values,
 } from "./WorkflowDefaults";
 import type { WorkflowEdit } from "./workflowEdits";
+import {
+  STEP as CHECK_NAMES,
+  mayCheckNames,
+  postProcesses,
+  checkNamesWords,
+  withCheckNames,
+  type CheckNamesWords,
+} from "@/lib/checkNames";
 
 type Step = Record<string, unknown> & { do: string };
 
@@ -55,7 +76,14 @@ const B = "settings.workflow.box";
 const DELIVERING = new Set(["insert", "clipboard", "type_text", "send_key"]);
 /** Removed and added, but only right after the recognition. */
 const POST_PROCESS = "post_process";
-const ADDABLE = [POST_PROCESS, "insert", "clipboard", "type_text", "send_key"];
+const ADDABLE = [
+  CHECK_NAMES,
+  POST_PROCESS,
+  "insert",
+  "clipboard",
+  "type_text",
+  "send_key",
+];
 /** The steps that post-process, and so may hold a prompt of their own. */
 const WITH_PROMPT = new Set([POST_PROCESS, "post_process_with_instruction"]);
 /** The choice "as the defaults' prompts". */
@@ -104,6 +132,13 @@ export const BoxSteps: React.FC<Props> = ({
   const steps: Step[] = Array.isArray(exit.steps)
     ? (exit.steps as unknown as Step[])
     : [];
+  const recognizing = steps.find((step) => step.do === "recognize");
+  const ownModel = (recognizing?.values as Values | undefined)?.selected_model;
+  const checkNames = useCheckNamesWords(
+    scope,
+    typeof ownModel === "string" ? ownModel : null,
+    typeof values.selected_model === "string" ? values.selected_model : "",
+  );
   const pieces: PiecesOverride =
     exit.pieces && typeof exit.pieces === "object"
       ? (exit.pieces as PiecesOverride)
@@ -175,6 +210,10 @@ export const BoxSteps: React.FC<Props> = ({
     setSteps(next);
   };
   const add = (action: string) => {
+    if (action === CHECK_NAMES) {
+      setSteps(withCheckNames(steps, () => newStep(action)));
+      return;
+    }
     if (action === POST_PROCESS) {
       const at = steps.findIndex((step) => step.do === "recognize");
       const next = [...steps];
@@ -184,11 +223,14 @@ export const BoxSteps: React.FC<Props> = ({
     }
     setSteps([...steps, newStep(action)]);
   };
-  const addable = ADDABLE.filter(
-    (action) =>
-      action !== POST_PROCESS ||
-      (steps.some((step) => step.do === "recognize") &&
-        !steps.some((step) => step.do.startsWith(POST_PROCESS))),
+  const checks = steps.some((step) => step.do === CHECK_NAMES);
+  const addable = ADDABLE.filter((action) =>
+    action === CHECK_NAMES
+      ? mayCheckNames(steps) || (postProcesses(steps) && !checks)
+      : action !== POST_PROCESS ||
+        (steps.some((step) => step.do === "recognize") &&
+          !steps.some((step) => step.do.startsWith(POST_PROCESS)) &&
+          !checks),
   );
 
   const setPieces = (
@@ -234,7 +276,9 @@ export const BoxSteps: React.FC<Props> = ({
             {steps.map((step, at) => {
               const name = actionName(step.do);
               const removable =
-                DELIVERING.has(step.do) || step.do === POST_PROCESS;
+                DELIVERING.has(step.do) ||
+                step.do === POST_PROCESS ||
+                step.do === CHECK_NAMES;
               const own = ownOf(step);
               const offered = parameters.filter(
                 (p) => p.actions.includes(step.do) && !(p.name in own),
@@ -289,6 +333,9 @@ export const BoxSteps: React.FC<Props> = ({
                       </Button>
                     )}
                   </div>
+                  {step.do === CHECK_NAMES && checkNames && (
+                    <CheckNamesLines words={checkNames} />
+                  )}
                   {step.do === "type_text" && (
                     <input
                       type="text"
@@ -447,10 +494,19 @@ export const BoxSteps: React.FC<Props> = ({
             ariaLabel={t(`${B}.addStep`)}
             compact
             placeholder={t(`${B}.add`)}
-            options={addable.map((action) => ({
-              value: action,
-              label: actionName(action),
-            }))}
+            options={addable.map((action) => {
+              // Offered grey where the end post-processes: its
+              // post-processing gets the word lists itself.
+              const grey = action === CHECK_NAMES && !mayCheckNames(steps);
+              return {
+                value: action,
+                label: actionName(action),
+                disabled: grey,
+                description: grey
+                  ? t("settings.workflow.checkNames.besidePostProcess")
+                  : undefined,
+              };
+            })}
             selectedValue={null}
             onSelect={add}
           />
@@ -563,5 +619,78 @@ const EntryName: React.FC<{
         }}
       />
     </div>
+  );
+};
+
+/** Whom "Check names" asks, and where the text leaves this computer
+ * although the end doesn't post-process, a hint in yellow; or why it
+ * checks nothing. */
+const CheckNamesLines: React.FC<{ words: CheckNamesWords }> = ({ words }) => {
+  const { t } = useTranslation();
+  if (words.kind === "not")
+    return (
+      <p className="pl-3 text-ink-2" data-testid="check-names-not">
+        {t("settings.workflow.checkNames.notChecking", {
+          reason: words.reason,
+        })}
+      </p>
+    );
+  return (
+    <>
+      <p className="pl-3" data-testid="check-names-who">
+        {t("settings.workflow.checkNames.goesTo", { who: words.who })}
+      </p>
+      {words.leaves && (
+        <p
+          className="pl-3 text-warning"
+          role="note"
+          data-testid="check-names-sends-text"
+        >
+          {t("settings.workflow.checkNames.sendsText", { who: words.who })}
+        </p>
+      )}
+    </>
+  );
+};
+
+/** Whom the check of the names asks in `scope`, or that it asks nobody
+ * since the speech model takes the word lists itself: the exit's own model
+ * `ownModel`, else the scope's `scopeModel`. Asked again whenever the
+ * settings or the place of a dictation change; `null` until the backend
+ * answered both. */
+const useCheckNamesWords = (
+  scope: Scope,
+  ownModel: string | null,
+  scopeModel: string,
+): CheckNamesWords | null => {
+  const { t } = useTranslation();
+  const settings = useSettingsStore((s) => s.settings);
+  const models = useModelStore((s) => s.models);
+  const { placeChanged } = useAskedScope();
+  const key = JSON.stringify(scope);
+  const [answer, setAnswer] = useState<{
+    asks: CheckAsks;
+    takesLists: boolean;
+  } | null>(null);
+  useEffect(() => {
+    let current = true;
+    const asked = JSON.parse(key) as Scope;
+    void Promise.all([
+      commands.getWordListCheckAsks(asked),
+      commands.getModelTakesWordLists(asked, ownModel),
+    ]).then(([asks, takesLists]) => {
+      if (current) setAnswer({ asks, takesLists });
+    });
+    return () => {
+      current = false;
+    };
+  }, [key, ownModel, settings, placeChanged]);
+  const id = ownModel ?? scopeModel;
+  const model = models.find((m) => m.id === id);
+  return checkNamesWords(
+    answer?.asks ?? null,
+    settings?.post_process_providers ?? [],
+    t,
+    answer?.takesLists ? (model ? getTranslatedModelName(model, t) : id) : null,
   );
 };

@@ -1337,7 +1337,14 @@
         "create": "Tạo danh sách",
         "rename": "Đổi tên",
         "delete": "Xóa danh sách",
-        "empty": "Chưa có danh sách bổ sung nào"
+        "empty": "Chưa có danh sách bổ sung nào",
+        "checkNamesIn_zero": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "checkNamesIn_one": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "checkNamesIn_two": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "checkNamesIn_few": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "checkNamesIn_many": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "checkNamesIn_other": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
+        "changeInWorkflow": "Thay đổi trong quy trình"
       },
       "voiceActivityDetection": {
         "title": "Phát hiện hoạt động giọng nói",
@@ -2813,7 +2820,8 @@
           "removed": "xóa ngữ cảnh",
           "kept": "giữ nguyên hoạt động ngữ cảnh"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "kiểm tra tên"
       },
       "picture": {
         "label": "Sơ đồ quy trình. Nội dung tương tự theo sau dưới dạng danh sách.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
         "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
         "instruction-as-dictation": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng hồ sơ này không bao giờ hậu xử lý: nó ghi một bản đọc chính tả thông thường.",
-        "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung."
+        "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung.",
+        "check-names-place": "{{keys}} kiểm tra tên ở chỗ khác chứ không ngay sau khi nhận dạng văn bản.",
+        "check-names-beside-post-process": "{{keys}} kiểm tra tên bên cạnh bước xử lý sau, vốn đã nhận danh sách từ."
       },
       "edit": {
         "heading": "Thay đổi quy trình",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Chưa lưu: một bước sẽ chạy ở nơi thiếu thứ nó cần.",
           "phaseConflict": "Chưa lưu: một vòng tròn sẽ vừa đến được khi ghi âm văn bản vừa khi ghi chỉ dẫn.",
           "missingKey": "Chưa lưu: lối ra cần một phím.",
-          "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó."
+          "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó.",
+          "checkNamesPlace": "Chưa lưu: tên được kiểm tra một lần, ngay sau khi nhận dạng văn bản.",
+          "checkNamesBesidePostProcess": "Chưa lưu: một kết thúc có xử lý sau không kiểm tra tên; bước xử lý sau đã nhận danh sách từ."
         },
         "unnamed": "Chưa lưu: một phím bắt đầu, cắt hoặc kết thúc bản ghi âm phải làm việc mà một trong các phím hiện có làm (chọn ở “Làm”).",
         "keyNotTaken": "Chưa lưu: thư viện bàn phím đang dùng không thể đăng ký phím đó trên máy tính này.",
@@ -3123,7 +3135,8 @@
           "insert": "chèn",
           "clipboard": "vào bộ nhớ tạm",
           "type_text": "nối thêm một văn bản",
-          "send_key": "nhấn một phím"
+          "send_key": "nhấn một phím",
+          "check_names": "kiểm tra tên"
         },
         "does": {
           "start_recording": "Micro bật, lớp phủ hiện bản ghi âm, âm thanh bắt đầu phát.",
@@ -3140,7 +3153,8 @@
           "insert": "Toàn bộ văn bản vào ứng dụng ở phía trước.",
           "clipboard": "Toàn bộ văn bản vào bộ nhớ tạm.",
           "type_text": "Một văn bản được nối thêm.",
-          "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước."
+          "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
+          "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Tạo quy trình từ “{{name}}”? Các phím của nó và những thay đổi ở đây sẽ được thay thế; “Hoàn tác” sẽ đưa chúng trở lại.",
         "yes": "Dùng mẫu",
         "failed": "Không thể dùng mẫu."
+      },
+      "checkNames": {
+        "goesTo": "Kiểm tra tên – văn bản được gửi đến {{who}}",
+        "sendsText": "Không xử lý sau – nhưng văn bản vẫn ra ngoài: đến {{who}}, ngay khi một từ giống một mục trong danh sách từ.",
+        "notChecking": "Không kiểm tra: {{reason}}",
+        "besidePostProcess": "Bước xử lý sau đã nhận danh sách từ.",
+        "ownServer": "máy chủ của DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

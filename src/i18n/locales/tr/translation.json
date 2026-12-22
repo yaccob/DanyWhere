@@ -1337,7 +1337,14 @@
         "create": "Liste Oluştur",
         "rename": "Yeniden Adlandır",
         "delete": "Listeyi Sil",
-        "empty": "Henüz ek liste yok"
+        "empty": "Henüz ek liste yok",
+        "checkNamesIn_zero": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "checkNamesIn_one": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "checkNamesIn_two": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "checkNamesIn_few": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "checkNamesIn_many": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "checkNamesIn_other": "Adları denetle: son işlemesiz {{count}} çıkışta",
+        "changeInWorkflow": "İş akışında değiştir"
       },
       "voiceActivityDetection": {
         "title": "Ses Etkinliği Algılama",
@@ -2813,7 +2820,8 @@
           "removed": "bağlamı kaldır",
           "kept": "bağlamı etkin bırak"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "adları denetle"
       },
       "picture": {
         "label": "İş akışının şeması. Aynı içerik liste olarak devam eder.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
         "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
-        "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar."
+        "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar.",
+        "check-names-place": "{{keys}} adları metin tanındıktan hemen sonra değil, başka bir yerde denetliyor.",
+        "check-names-beside-post-process": "{{keys}} adları, sözcük listelerini zaten alan son işlemenin yanında denetliyor."
       },
       "edit": {
         "heading": "İş Akışını Değiştir",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Kaydedilmedi: bir adım, ihtiyaç duyduğu şeyin olmadığı yerde çalışırdı.",
           "phaseConflict": "Kaydedilmedi: bir daireye hem metin kaydı hem de talimat sırasında ulaşılırdı.",
           "missingKey": "Kaydedilmedi: çıkış bir tuş ister.",
-          "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor."
+          "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
+          "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
+          "checkNamesBesidePostProcess": "Kaydedilmedi: son işleme yapan bir bitiş adları denetlemez; son işleme sözcük listelerini zaten alır."
         },
         "unnamed": "Kaydedilmedi: bir kaydı başlatan, kesen ya da bitiren tuş, mevcut tuşlardan birinin yaptığını yapmalı (“Yapar” altından seç).",
         "keyNotTaken": "Kaydedilmedi: kullanılan klavye kitaplığı bu tuşu bu bilgisayarda kaydedemiyor.",
@@ -3123,7 +3135,8 @@
           "insert": "ekle",
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
-          "send_key": "bir tuşa bas"
+          "send_key": "bir tuşa bas",
+          "check_names": "adları denetle"
         },
         "does": {
           "start_recording": "Mikrofon açılır, ekran katmanı kaydı gösterir, başlangıç sesi çalar.",
@@ -3140,7 +3153,8 @@
           "insert": "Metnin tamamı öndeki uygulamaya.",
           "clipboard": "Metnin tamamı panoya.",
           "type_text": "Eklenen bir metin.",
-          "send_key": "Öndeki uygulamaya bir tuş basışı."
+          "send_key": "Öndeki uygulamaya bir tuş basışı.",
+          "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "İş akışı “{{name}}” şablonundan oluşturulsun mu? Tuşları ve burada yapılan değişiklikler değiştirilir; “Geri Al” onları geri getirir.",
         "yes": "Şablonu kullan",
         "failed": "Şablon kullanılamadı."
+      },
+      "checkNames": {
+        "goesTo": "Adları denetle – metin şuraya gider: {{who}}",
+        "sendsText": "Son işleme yok – yine de metin dışarı çıkar: {{who}}, bir sözcük sözcük listelerindeki bir girdiye benzediği anda.",
+        "notChecking": "Denetlemiyor: {{reason}}",
+        "besidePostProcess": "Son işleme sözcük listelerini zaten alıyor.",
+        "ownServer": "DanyWhere sunucusu",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

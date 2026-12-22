@@ -1,6 +1,6 @@
 /**
  * DanyWhere: the workflow's defaults as the page "Workflow" shows them on
- * six tabs (W11). They are a view: the layer's 44 values
+ * six tabs (W11). They are a view: the layer's 43 values
  * (`danywhere_core::workflow::step_values::PARAMETERS`), read and written
  * as the other pages read and write them (`set_profile_value`), and the
  * workflow's own defaults, whether earlier dictations go along and what
@@ -33,7 +33,7 @@ export const DEFAULTS_TABS: readonly DefaultsTab[] = [
  * changed on today (a list, a value per provider, the prompts). */
 export type RowKind = "bool" | "select" | "number" | "text" | "words" | "page";
 
-/** A value of the workflow's own (not one of the layer's 44). */
+/** A value of the workflow's own (not one of the layer's 43). */
 export type WorkflowValue =
   | "earlier_dictations"
   | "text_along"
@@ -184,12 +184,6 @@ export const DEFAULTS_ROWS: readonly DefaultsRow[] = [
     kind: "select",
     when: [{ field: "word_lists", nonEmpty: true, why: "noWordList" }],
     hint: "activeWordList",
-  },
-  {
-    field: "word_list_llm_check",
-    tab: "recognize",
-    kind: "bool",
-    when: [{ field: "custom_words", nonEmpty: true, why: "noWords" }],
   },
   { field: "filler_word_removal_enabled", tab: "recognize", kind: "bool" },
   {

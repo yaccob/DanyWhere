@@ -128,6 +128,10 @@ const SET_BY_CODE: Record<string, string> = {
   "settings.advanced.serverPostProcessing.notHandedOn": "recipient",
   "settings.advanced.serverPostProcessing.fallbackTo": "recipient",
   "settings.advanced.serverPostProcessing.offersForwards": "providers",
+  // `checkNamesWords` in `src/lib/checkNames.ts`.
+  "settings.workflow.checkNames.goesTo": "who",
+  "settings.workflow.checkNames.sendsText": "who",
+  "settings.workflow.checkNames.through": "provider",
   "overlay.textSign.postProcessing": "recipient",
   "overlay.textSign.mayCheckNames": "recipient",
   "overlay.textSign.along": "recipient",

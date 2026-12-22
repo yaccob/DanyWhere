@@ -1337,7 +1337,14 @@
         "create": "Utwórz listę",
         "rename": "Zmień nazwę",
         "delete": "Usuń listę",
-        "empty": "Brak dodatkowych list"
+        "empty": "Brak dodatkowych list",
+        "checkNamesIn_zero": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
+        "checkNamesIn_one": "Sprawdź nazwy: w {{count}} wyjściu bez przetwarzania końcowego",
+        "checkNamesIn_two": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
+        "checkNamesIn_few": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
+        "checkNamesIn_many": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
+        "checkNamesIn_other": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
+        "changeInWorkflow": "Zmień w przepływie pracy"
       },
       "voiceActivityDetection": {
         "title": "Wykrywanie aktywności głosowej",
@@ -2813,7 +2820,8 @@
           "removed": "usuń kontekst",
           "kept": "zostaw kontekst aktywny"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "sprawdź nazwy"
       },
       "picture": {
         "label": "Diagram przepływu pracy. Ta sama treść następuje jako lista.",
@@ -2869,7 +2877,9 @@
         "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
         "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
         "instruction-as-dictation": "{{keys}} rozpoczyna polecenie głosowe, ale ten profil nigdy nie wykonuje przetwarzania końcowego: nagrywa zwykłe dyktowanie.",
-        "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne."
+        "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne.",
+        "check-names-place": "{{keys}} sprawdza nazwy gdzie indziej niż zaraz po rozpoznaniu tekstu.",
+        "check-names-beside-post-process": "{{keys}} sprawdza nazwy obok przetwarzania końcowego, które już dostaje listy słów."
       },
       "edit": {
         "heading": "Zmień przepływ pracy",
@@ -2952,7 +2962,9 @@
           "stepNeeds": "Nie zapisano: krok wykonywałby się tam, gdzie brakuje tego, czego potrzebuje.",
           "phaseConflict": "Nie zapisano: do koła dochodziłoby się zarówno podczas nagrywania tekstu, jak i instrukcji.",
           "missingKey": "Nie zapisano: wyjście potrzebuje klawisza.",
-          "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza."
+          "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza.",
+          "checkNamesPlace": "Nie zapisano: nazwy sprawdza się raz, zaraz po rozpoznaniu tekstu.",
+          "checkNamesBesidePostProcess": "Nie zapisano: zakończenie z przetwarzaniem końcowym nie sprawdza nazw; przetwarzanie końcowe już dostaje listy słów."
         },
         "unnamed": "Nie zapisano: klawisz, który rozpoczyna, przerywa lub kończy nagranie, musi robić to, co jeden z istniejących klawiszy (wybierz go w polu „Robi”).",
         "keyNotTaken": "Nie zapisano: używana biblioteka klawiatury nie może zarejestrować tego klawisza na tym komputerze.",
@@ -3123,7 +3135,8 @@
           "insert": "wstaw",
           "clipboard": "do schowka",
           "type_text": "dołącz tekst",
-          "send_key": "naciśnij klawisz"
+          "send_key": "naciśnij klawisz",
+          "check_names": "sprawdź nazwy"
         },
         "does": {
           "start_recording": "Mikrofon włączony, nakładka pokazuje nagrywanie, odtwarzany jest dźwięk startu.",
@@ -3140,7 +3153,8 @@
           "insert": "Cały tekst do aplikacji na wierzchu.",
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dołączony tekst.",
-          "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu."
+          "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
+          "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         }
       },
       "templates": {
@@ -3154,6 +3168,14 @@
         "ask": "Utworzyć przepływ pracy z „{{name}}”? Jego klawisze i zmiany wprowadzone tutaj zostaną zastąpione; „Cofnij” je przywraca.",
         "yes": "Użyj szablonu",
         "failed": "Nie udało się użyć szablonu."
+      },
+      "checkNames": {
+        "goesTo": "Sprawdź nazwy – tekst trafia do {{who}}",
+        "sendsText": "Bez przetwarzania końcowego – a jednak tekst wychodzi: do {{who}}, gdy tylko słowo przypomina wpis z list słów.",
+        "notChecking": "Nie sprawdza: {{reason}}",
+        "besidePostProcess": "Przetwarzanie końcowe już dostaje listy słów.",
+        "ownServer": "serwera DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

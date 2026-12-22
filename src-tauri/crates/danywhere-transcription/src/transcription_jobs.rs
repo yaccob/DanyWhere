@@ -1138,13 +1138,20 @@ impl TranscriptionJobManager {
         );
 
         // DanyWhere: the word lists' names as a dictation treats them: the
-        // check where it is wanted, else the candidates as post-processing's
-        // hint (`word_list_check::Names`); a transcribed file gets neither.
+        // check where the end the entry was dictated through checks them
+        // (`word_list_check::checked_again`), else the candidates as
+        // post-processing's hint (`word_list_check::Names`); a transcribed
+        // file gets neither.
+        let checked_as = danywhere_core::word_list_check::settings_again(
+            &stored,
+            entry.dictation.as_ref(),
+            entry.spoken_instruction.is_some(),
+        );
         let names = if entry.source_name.is_some() {
             danywhere_core::word_list_check::Names::none()
         } else {
             danywhere_core::word_list_check::Names::of(
-                &stored,
+                &checked_as,
                 &text,
                 takes_vocabulary,
                 post_process,
@@ -1163,7 +1170,7 @@ impl TranscriptionJobManager {
         // whole, as a dictation does.
         let checked = danywhere_core::word_list_check::settle_waiting_in_parts(
             &*self.host.post_processing,
-            &stored,
+            &checked_as,
             &names,
             text,
             &mut parts,
