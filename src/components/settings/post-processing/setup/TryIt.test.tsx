@@ -263,7 +263,7 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
     expect(text).toContain("Sample, no microphone");
     expect(text).toContain(SAMPLE_INPUT);
     expect(text).toContain(
-      "No need to speak. Try it sends this text to Gemma 4 12B; the result shows here.",
+      "No need to speak. Try it sends this text to “Gemma 4 12B”; the result shows here.",
     );
     // Nothing that reads as if the sample were spoken.
     expect(text).not.toContain("spoken sample sentence");
@@ -274,7 +274,7 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
     samplesOnCue();
     await renderConnected(ready());
     expect(visibleText()).toContain(
-      "No need to speak. Try it sends this text to OpenRouter; the result shows here.",
+      "No need to speak. Try it sends this text to “OpenRouter”; the result shows here.",
     );
   });
 
@@ -304,7 +304,7 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
     expect(infoButton()).not.toBeNull();
     await openInfo(infoButton());
     let all = document.body.textContent ?? "";
-    expect(all).toContain(`${INFO} Gemma 4 12B:`);
+    expect(all).toContain(`${INFO} “Gemma 4 12B”:`);
     expect(all).toContain("nothing is pasted, and nothing goes into History.");
     expect(all).toContain(INFO_LOCAL);
     expect(rawTextIn()).toEqual([]);
@@ -314,7 +314,7 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
     expect(infoButton()).not.toBeNull();
     await openInfo(infoButton());
     all = document.body.textContent ?? "";
-    expect(all).toContain(`${INFO} Gemma 4 12B:`);
+    expect(all).toContain(`${INFO} “Gemma 4 12B”:`);
   });
 
   test("with a provider, the ⓘ names it and leaves out the loading time", async () => {
@@ -322,7 +322,7 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
     await renderConnected(ready());
     await openInfo(infoButton());
     const all = document.body.textContent ?? "";
-    expect(all).toContain(`${INFO} OpenRouter:`);
+    expect(all).toContain(`${INFO} “OpenRouter”:`);
     expect(all).not.toContain(INFO_LOCAL);
   });
 
@@ -359,12 +359,12 @@ describe("The sample box says that nobody has to speak (variant C)", () => {
       "Beispieltext: „ähm also ich schick dir das morgen komma okay fragezeichen“",
     );
     expect(text).toContain(
-      "Du musst nichts sagen. Ausprobieren schickt diesen Text an Gemma 4 12B, das Ergebnis erscheint hier.",
+      "Du musst nichts sagen. Ausprobieren schickt diesen Text an „Gemma 4 12B“, das Ergebnis erscheint hier.",
     );
     expect(text).not.toContain("Gesprochen:");
     await openInfo(button("Was Ausprobieren tut"));
     expect(document.body.textContent ?? "").toContain(
-      "Du musst nichts sagen und nichts markieren. Ausprobieren schickt einen fest eingebauten Beispieltext an Gemma 4 12B:",
+      "Du musst nichts sagen und nichts markieren. Ausprobieren schickt einen fest eingebauten Beispieltext an „Gemma 4 12B“:",
     );
   });
 });

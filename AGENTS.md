@@ -387,6 +387,8 @@ src/i18n/
     └── ...
 ```
 
+**A provider's name in a sentence** stands in the quotation marks of the language (user, 2026-12-22), so a provider of one's own doesn't read as part of the sentence; a name that stands alone (a list's entry, a heading of its own, a field) stays bare. A text whose placeholder is always a post-processing provider carries the marks itself; one whose placeholder may also be a server, a host or DanyWhere's server, or carries the name with its model or country, gets the name quoted by the code through `tray.providerInSentence` (`providerInSentence` in `src/lib/displayNames.ts`; the tray's line by `LineRecipient::Provider` in `src-tauri/src/tray/place_line.rs`). `src/i18n/providerQuotes.test.ts` holds each locale's marks and which texts go which way.
+
 For translation contribution guidelines, see [CONTRIBUTING_TRANSLATIONS.md](CONTRIBUTING_TRANSLATIONS.md).
 
 ## Component tests

@@ -58,7 +58,7 @@ const LINE_NO_EFFECT =
   "Canary 1B v2 doesn't use word lists itself, and without post-processing they have no effect.";
 const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
 const SWITCH_ABOUT =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to OpenAI.";
+  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to “OpenAI”.";
 const NEEDS_PROVIDER =
   "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.";
 const ABOUT_OWN_SERVER =
@@ -85,7 +85,7 @@ const ASKS_NOBODY: CheckAsks = { kind: "missing" };
 const NOT_WHILE_NEVER =
   "Not while post-processing is set to “Never”: then nothing goes to a provider.";
 const NOT_WITH_APPLE =
-  "Not with Apple Intelligence: needs another post-processing provider with a model.";
+  "Not with “Apple Intelligence”: needs another post-processing provider with a model.";
 const SET_UP = "Set Up Post-Processing";
 const TO_TURBO = "Switch to Whisper Large v3 Turbo";
 const TURBO_NOTE =
@@ -447,7 +447,7 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(llmSwitch()?.disabled).toBe(false);
     expect(text).toContain(
-      "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to Office, which passes it on to OpenAI with the profile's API key.",
+      "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
     );
     expect(text).not.toContain(ABOUT_OFFICE);
     expect(rawTextIn()).toEqual([]);
@@ -472,7 +472,7 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(llmSwitch()?.disabled).toBe(true);
     expect(text).toContain(
-      "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then OpenAI checks them.",
+      "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then “OpenAI” checks them.",
     );
     expect(text).not.toContain(NEEDS_PROVIDER);
     expect(rawTextIn()).toEqual([]);

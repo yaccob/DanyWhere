@@ -394,7 +394,7 @@ describe("the line Sent names the known terms", () => {
   test("how many a request carried, after its prompts", () => {
     line(entryWith({}));
     expect(visibleText(document.body)).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, prompt, 4 known terms, and 3 earlier dictations",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, prompt, 4 known terms, and 3 earlier dictations",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -407,7 +407,7 @@ describe("the line Sent names the known terms", () => {
     ].join("\n\n");
     line(entryWith({ request: { system, user: TRANSCRIPT } }));
     expect(visibleText(document.body)).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, prompt, and 1 known term",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, prompt, and 1 known term",
     );
   });
 
@@ -416,7 +416,7 @@ describe("the line Sent names the known terms", () => {
     line(entryWith({ request: { system, user: TRANSCRIPT } }));
     const text = visibleText(document.body);
     expect(text).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     );
     expect(text).not.toContain("known term");
   });
@@ -432,7 +432,7 @@ describe("in the user's language", () => {
     await switchTestLanguage("de");
     line(entryWith({}));
     expect(visibleText(document.body)).toContain(
-      "Gesendet an Anthropic (claude-fable-5-2): Diktat, Prompt, 4 bekannte Begriffe und 3 frühere Diktate",
+      "Gesendet an „Anthropic“ (claude-fable-5-2): Diktat, Prompt, 4 bekannte Begriffe und 3 frühere Diktate",
     );
     await press(
       screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),

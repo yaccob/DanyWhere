@@ -5304,8 +5304,13 @@ app_binding: string }
  */
 export type LineRecipient = 
 /**
- * By this name: a provider's shown name, the host of an address of
- * one's own, another server's name.
+ * A post-processing provider by its shown name, which a sentence puts
+ * in the quotation marks of its language.
+ */
+{ kind: "provider"; name: string } | 
+/**
+ * By this name: the host of an address of one's own, another server's
+ * name.
  */
 { kind: "named"; name: string } | 
 /**

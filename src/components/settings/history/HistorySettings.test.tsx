@@ -1240,7 +1240,7 @@ describe("the details of an open entry", () => {
   test("names the provider and model where the request went", async () => {
     await showWithProviders([LATER, EARLIER]);
     expect(visibleText(entryElement(9))).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, prompt, and 1 earlier dictation",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, prompt, and 1 earlier dictation",
     );
     // The line Post-processed no longer names them.
     expect(visibleText(entryElement(9))).toContain(
@@ -1252,7 +1252,7 @@ describe("the details of an open entry", () => {
     await showWithProviders([LATER, EARLIER]);
     await press(toggleOf(8));
     expect(visibleText(entryElement(8))).toContain(
-      `Sent as context of ${timeOfDay(LATER.timestamp, "en")} to Anthropic`,
+      `Sent as context of ${timeOfDay(LATER.timestamp, "en")} to “Anthropic”`,
     );
     expect(visibleText(entryElement(8))).not.toContain("Sent: nothing");
   });
@@ -1332,7 +1332,7 @@ describe("the cloud in a closed row", () => {
     expect(isOpen(8)).toBe(false);
     expect(
       within(toggleOf(8)).getByRole("img", {
-        name: "Left this computer: to Anthropic",
+        name: "Left this computer: to “Anthropic”",
       }),
     ).toBeTruthy();
   });
@@ -1372,7 +1372,7 @@ describe("the cloud in a closed row", () => {
     await showWithProviders([LATER, maybe]);
     expect(
       within(toggleOf(7)).getByRole("img", {
-        name: "May have left this computer: to Anthropic",
+        name: "May have left this computer: to “Anthropic”",
       }),
     ).toBeTruthy();
   });
@@ -1406,7 +1406,7 @@ describe("the cloud in a closed row", () => {
     await showWithProviders([LATER, EARLIER]);
     expect(
       within(toggleOf(8)).getByRole("img", {
-        name: "Hat diesen Computer verlassen: an Anthropic",
+        name: "Hat diesen Computer verlassen: an „Anthropic“",
       }),
     ).toBeTruthy();
   });
@@ -1562,7 +1562,7 @@ describe("where a dictation was computed", () => {
       '[title^="Left this computer"]',
     );
     expect(cloud?.getAttribute("title")).toBe(
-      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to “Anthropic”",
     );
     expect(cloud?.getAttribute("aria-label")).toBe(
       cloud?.getAttribute("title"),
@@ -1701,17 +1701,17 @@ describe("a post-processing a DanyWhere server had to do with", () => {
   test("the cloud names the server and the provider it handed on to", async () => {
     await showWithProviders(POLISHED);
     expect(leftFor(32)).toBe(
-      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to “Anthropic”",
     );
   });
 
   test("the cloud names a server that got the request and didn't get it done", async () => {
     await showWithProviders(POLISHED);
     expect(leftFor(33)).toBe(
-      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to Anthropic",
+      "Left this computer: to the server trooper-frankfurt\nLeft this computer: to “Anthropic”",
     );
     // A server that never got it is none of the places it went to.
-    expect(leftFor(34)).toBe("Left this computer: to Anthropic");
+    expect(leftFor(34)).toBe("Left this computer: to “Anthropic”");
   });
 
   test("the sign after the time stays the transcription's", async () => {
@@ -1748,7 +1748,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       "Sent to the server trooper-frankfurt: dictation and prompt",
     );
     expect(failed).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     );
   });
 
@@ -1772,7 +1772,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       "Nachbearbeitet mit „Grammar“ über den Server trooper-frankfurt · Profil „Arbeit“",
     );
     expect(text).toContain(
-      "Gesendet an den Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+      "Gesendet an den Server trooper-frankfurt und über ihn an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
     );
     expect(rawTextIn()).toEqual([]);
   });
