@@ -653,7 +653,7 @@ impl Given {
         path_lines(reply).all(|path| {
             path.split('/')
                 .filter(|step| is_request_name(step))
-                .all(|name| self.has_word(&name.to_ascii_lowercase()))
+                .all(|name| self.has_phrase(&normalized(name)))
         })
     }
 
@@ -1667,6 +1667,9 @@ mod tests {
             dictated("Schrägstrich data Schrägstrich part"),
         );
         passes("/part/1", dictated("Der Pfad ist Slash Part Slash eins."));
+        // A name of several words is said as those words.
+        passes("/last_text/data", dictated("slash last text slash data"));
+        passes("/known_terms", dictated("Schreib Slash known_terms"));
         passes(
             "/sections/a1b2c3/text",
             rework(
