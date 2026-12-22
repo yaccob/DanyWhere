@@ -79,7 +79,7 @@ pub(super) fn build_menu(
             // Clicking opens the window, where the footer has the details.
             Line::Notice => {
                 if let Some(code) = inputs.notice {
-                    add(tray_menu::NOTICE_ID, &code.tray_title(&strings), true)?;
+                    add(tray_menu::NOTICE_ID, code.tray_title(&strings), true)?;
                 }
             }
             Line::OpenHistory => add(tray_menu::OPEN_HISTORY_ID, &strings.open_history, true)?,
