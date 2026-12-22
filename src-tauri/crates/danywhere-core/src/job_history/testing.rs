@@ -7,8 +7,8 @@ use crate::failed_request::FailedRequest;
 use crate::failed_step::FailedStep;
 use crate::history_entry::{EntryTextPieces, HistoryEntry};
 use crate::history_versions::{
-    apply_post_processing, test_entry, with_new_transcription, NewTranscription, PostProcessTarget,
-    PostProcessed, StoredPostProcessing, VersionStep,
+    apply_post_processing, refuse_blank, test_entry, with_new_transcription, NewTranscription,
+    PostProcessTarget, PostProcessed, StoredPostProcessing, VersionStep,
 };
 use crate::server_dictation::ServerNeeded;
 use anyhow::{anyhow, Result};
@@ -94,6 +94,9 @@ impl FakeJobHistory {
 
 impl EntryAudio for FakeJobHistory {
     fn recording_samples(&self, entry: &HistoryEntry) -> Result<Vec<f32>> {
+        if entry.recording_removed {
+            return Err(anyhow!("the recording was removed"));
+        }
         self.instruction_samples(&entry.file_name)
     }
 
@@ -143,13 +146,15 @@ impl JobHistory for FakeJobHistory {
 
     fn add_transcription(&self, id: i64, new: NewTranscription) -> Result<()> {
         self.change("add_transcription", id, |entry| {
+            refuse_blank(&new)?;
             entry.versions = with_new_transcription(&entry.versions, &new, 0);
             entry.post_process_requested = new.post_process_requested;
             entry.transcription_model = new.model;
             if new.spoken_instruction.is_some() {
                 entry.spoken_instruction = new.spoken_instruction;
             }
-        })
+            Ok(())
+        })?
     }
 
     fn store_post_processing(
@@ -162,12 +167,13 @@ impl JobHistory for FakeJobHistory {
             let mut step = VersionStep::ai(Some(0), &result);
             step.added_later = true;
             let applied = apply_post_processing(&entry.versions, target, &result.text, step);
-            let unchanged = applied
-                .as_ref()
-                .is_none_or(|versions| versions.len() == entry.versions.len());
-            if let Some(versions) = applied {
-                entry.versions = versions;
-            }
+            let versions = applied.unwrap_or_else(|| entry.versions.clone());
+            // Only the request of the top changed: no new text.
+            let unchanged = versions
+                .iter()
+                .map(|version| &version.text)
+                .eq(entry.versions.iter().map(|version| &version.text));
+            entry.versions = versions;
             entry.post_process_requested = true;
             StoredPostProcessing {
                 entry: entry.clone(),
