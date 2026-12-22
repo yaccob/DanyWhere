@@ -67,6 +67,14 @@ impl SettingsFile for AppSide {
         AppSettingsFile(&self.0).keep_workflows(value);
     }
 
+    fn local_models(&self) -> danywhere_core::post_process_setup::LocalModels {
+        AppSettingsFile(&self.0).local_models()
+    }
+
+    fn effort_memory(&self) -> danywhere_core::post_process_effort::EffortMemory {
+        AppSettingsFile(&self.0).effort_memory()
+    }
+
     fn generation(&self) -> Option<danywhere_core::settings::Generation> {
         AppSettingsFile(&self.0).generation()
     }

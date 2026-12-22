@@ -142,9 +142,11 @@ pub async fn fetch_post_process_models(
         ModelList::Known(models) => Ok(models),
         ModelList::Fetch { provider, api_key } => {
             crate::llm_client::fetch_models(
+                crate::post_process_signin::app_side::plan_session(&app).as_ref(),
                 &provider,
                 api_key,
                 danywhere_core::llm_timeouts::model_list_timeout(&settings),
+                &settings.effort_memory,
             )
             .await
         }

@@ -34,7 +34,7 @@
 
 #[cfg(target_os = "macos")]
 use std::path::{Path, PathBuf};
-use std::sync::{Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -43,6 +43,7 @@ use specta::Type;
 use crate::accessibility::AccessibilityState;
 use danywhere_core::dictation_context;
 use danywhere_core::dictation_context::{CapturedApp, FrontCapture};
+use danywhere_core::settings::AppSettings;
 // The title query by Apple event exists on macOS only (`title_query`), and
 // with it everything below that asks for a title that way.
 #[cfg(target_os = "macos")]
@@ -98,7 +99,8 @@ pub fn status_from_os(code: i32) -> AutomationStatus {
 }
 
 /// One capture per recording, handed from the capture thread to the end of
-/// the recording.
+/// the recording. The app keeps one and hands it to [`begin_capture`] and
+/// [`take_capture`].
 pub struct CaptureSlot {
     state: Mutex<Option<(u64, Option<FrontCapture>)>>,
     ready: Condvar,
@@ -168,17 +170,16 @@ impl CaptureSlot {
     }
 }
 
-static SLOT: CaptureSlot = CaptureSlot::new();
-
-/// Starts capturing the frontmost window for the recording `session`, when
-/// context from earlier dictations is in use. `settings` are the
-/// dictation's (`dictation_snapshot`), with its profile's excluded
+/// Starts capturing the frontmost window for the recording `session` into
+/// `slot`, when context from earlier dictations is in use. `settings` are
+/// the dictation's (`dictation_snapshot`), with its profile's excluded
 /// applications.
-pub fn begin_capture(settings: &danywhere_core::settings::AppSettings, session: u64) {
+pub fn begin_capture(slot: &Arc<CaptureSlot>, settings: &AppSettings, session: u64) {
     if !dictation_context::capture_wanted(settings) {
         return;
     }
-    SLOT.begin(session);
+    slot.begin(session);
+    let slot = Arc::clone(slot);
     let excluded = settings.dictation_context.excluded_apps.clone();
     let access = crate::accessibility::state(settings);
     std::thread::Builder::new()
@@ -200,7 +201,7 @@ pub fn begin_capture(settings: &danywhere_core::settings::AppSettings, session: 
                     FrontCapture::Nothing => "none".to_string(),
                 }
             );
-            SLOT.finish(session, capture);
+            slot.finish(session, capture);
         })
         .map_err(|e| log::warn!("Could not start the window capture: {e}"))
         .ok();
@@ -210,8 +211,8 @@ pub fn begin_capture(settings: &danywhere_core::settings::AppSettings, session: 
 /// its window, that the app is one the settings exclude from context, or
 /// nothing (no capture ran, it took too long, DanyWhere itself was in
 /// front, Linux).
-pub fn take_capture(session: u64) -> FrontCapture {
-    SLOT.take(session, CAPTURE_LIMIT)
+pub fn take_capture(slot: &CaptureSlot, session: u64) -> FrontCapture {
+    slot.take(session, CAPTURE_LIMIT)
 }
 
 mod windows_shell;
@@ -1739,5 +1740,7 @@ mod platform {
     }
 }
 
+#[cfg(test)]
+mod slot_tests;
 #[cfg(test)]
 mod tests;

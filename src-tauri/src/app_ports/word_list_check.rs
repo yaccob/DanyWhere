@@ -70,8 +70,19 @@ pub fn settings_in(app: &AppHandle, scope: Option<&Scope>) -> AppSettings {
     danywhere_core::app_profiles::with_values(&stored, Some(&values))
 }
 
-/// The provider, asked with `llm_client`.
-pub struct LlmProvider;
+/// The provider, asked with `llm_client`, with the app's ChatGPT session
+/// for ChatGPT's plan (`None`: none).
+#[derive(Default)]
+pub struct LlmProvider {
+    plan: Option<crate::post_process_signin::session::PlanSession>,
+}
+
+impl LlmProvider {
+    /// Asks with `plan` for ChatGPT's plan.
+    pub fn new(plan: Option<crate::post_process_signin::session::PlanSession>) -> Self {
+        LlmProvider { plan }
+    }
+}
 
 impl AskProvider for LlmProvider {
     /// DanyWhere's local model answers now only where it is loaded; else
@@ -98,11 +109,15 @@ impl AskProvider for LlmProvider {
             ),
             // The answer is a handful of numbers: the endpoint's default.
             answer_limit: None,
+            effort_memory: settings.effort_memory.clone(),
         };
+        let plan = self.plan.clone();
         async move {
+            let plan = plan.as_ref();
             let completion = match request.system {
                 Some(system) => {
                     crate::llm_client::send_chat_completion_with_schema(
+                        plan,
                         request.provider,
                         request.api_key.to_string(),
                         request.model,
@@ -115,6 +130,7 @@ impl AskProvider for LlmProvider {
                 }
                 None => {
                     crate::llm_client::send_chat_completion(
+                        plan,
                         request.provider,
                         request.api_key.to_string(),
                         request.model,
@@ -142,6 +158,9 @@ impl CheckNames for crate::app_ports::AppSide {
         candidates: &'a [WordListMatch],
     ) -> CheckAnswer<'a> {
         let server = server_for(&self.0, settings, asker);
+        // DanyWhere: the app's ChatGPT session, for ChatGPT's plan.
+        let provider =
+            LlmProvider::new(crate::post_process_signin::app_side::plan_session(&self.0));
         // DanyWhere: "Forward typed keys" holds as long as it may take
         // where a dictation waits for it (the redo for the application in
         // front at its end); "Transcribe Again" asks it too, and holds
@@ -151,7 +170,7 @@ impl CheckNames for crate::app_ports::AppSide {
         );
         Box::pin(async move {
             danywhere_core::word_list_check::check_by(
-                &LlmProvider,
+                &provider,
                 server.as_ref().map(PostProcessServer::port),
                 settings,
                 asker,
@@ -199,8 +218,12 @@ mod tests {
         let settings = check_settings(&url, true);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed =
-            danywhere_core::runtime::block_on(check(&LlmProvider, &settings, text, &found));
+        let confirmed = danywhere_core::runtime::block_on(check(
+            &LlmProvider::default(),
+            &settings,
+            text,
+            &found,
+        ));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -227,8 +250,12 @@ mod tests {
         let settings = check_settings(&url, false);
         let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
         let text = "Ich teste Deniware und das Bild.";
-        let confirmed =
-            danywhere_core::runtime::block_on(check(&LlmProvider, &settings, text, &found));
+        let confirmed = danywhere_core::runtime::block_on(check(
+            &LlmProvider::default(),
+            &settings,
+            text,
+            &found,
+        ));
         assert_eq!(confirmed, Ok(vec![pair("Bild", "Build")]));
 
         let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -247,7 +274,7 @@ mod tests {
         let found = vec![pair("Deniware", "DanyWhere")];
         let unreachable = check_settings(&no_server(), true);
         assert!(danywhere_core::runtime::block_on(check(
-            &LlmProvider,
+            &LlmProvider::default(),
             &unreachable,
             "Deniware",
             &found
@@ -259,7 +286,7 @@ mod tests {
         )]);
         let nonsense = check_settings(&url, false);
         assert!(danywhere_core::runtime::block_on(check(
-            &LlmProvider,
+            &LlmProvider::default(),
             &nonsense,
             "Deniware",
             &found

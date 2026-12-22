@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Buka panduan: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Pintasan Mulai dan Akhir",
       "defaultsAndProfiles": "Pengaturan Dasar dan Profil",
       "postProcessingSetup": "Menyiapkan Pascaproses",
       "danywhereServer": "Server DanyWhere",
       "history": "Riwayat",
       "speechModels": "Model Ucapan dan Daftar Kata",
       "wordLists": "Daftar Kata",
-      "prompts": "Prompt"
+      "prompts": "Prompt",
+      "workflow": "Alur Kerja"
     },
     "unavailable": "Build DanyWhere ini tidak menyertakan panduan."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi, atau tahan selama Anda bicara, untuk menyisipkan kata-kata Anda apa adanya. Agar teks Anda diperbaiki, siapkan pascaproses di Pengaturan.",
       "howTap": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi untuk menyisipkan kata-kata Anda apa adanya.",
       "howOld": "Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
-      "hint": "Anda dapat mengubahnya nanti di Pengaturan",
+      "hint": "Anda dapat mengubahnya nanti di Pengaturan, dan apa yang dilakukan tombol Anda di {{workflow}}",
       "highFiveLabel": "Tos",
       "atLogin": "Jalankan DanyWhere saat saya masuk",
       "finish": "Selesai",
@@ -612,9 +612,6 @@
     "right": "{{key}} kanan"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Pengaturan {{model}}"
-    },
     "general": {
       "title": "Umum",
       "startShortcuts": "Pintasan Mulai",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Cari bahasa...",
         "noResults": "Bahasa tidak ditemukan",
         "auto": "Otomatis",
-        "autoUnavailable": {
-          "title": "Otomatis dinonaktifkan",
-          "oneLanguage": "Hanya satu bahasa Anda yang berfungsi dengan model ini",
-          "undetectable": "Tidak tersedia untuk {{languages}}",
-          "noMatch": "Tidak ada bahasa Anda yang berfungsi dengan model ini",
-          "serverTellsLanguage": "Server memberi tahu model ini bahasa Anda: sendiri ia salah mengenali bahasa"
-        },
         "detectorMissingTitle": "Otomatis memerlukan unduhan terpisah",
         "detectorMissing": "Model ini tidak dapat mengenali bahasa yang Anda ucapkan. Otomatis memerlukan pendeteksi bahasa kecil untuk mengenalinya",
         "stopDetectorDownload": "Hentikan unduhan pendeteksi bahasa"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Juga pintasan instruksi",
       "add": "Tambah Pintasan Mulai",
       "addPressKeys": "Tekan kombinasi untuk pintasan mulai yang baru",
-      "delete": "Hapus pintasan mulai {{shortcut}}",
       "lastOne": "Satu pintasan mulai atau pintasan tahan harus tetap ada, agar rekaman selalu bisa dimulai.",
       "notTaken": {
         "systemShortcuts": "Tidak dipakai di sini: tanpa Ctrl, Alt, atau ⌘/Win, pintasan sistem yang dipakai DanyWhere untuk mendengar di sini akan mengambil tombol ini dari pengetikan. Tambahkan salah satunya.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Pintasan Tahan",
-      "description": "Tahan untuk merekam. Melepasnya mengakhiri rekaman dengan cara ini: apa yang ditambahkan dan apakah dikte sebelumnya ikut dikirim sebagai konteks. Dengan \"Pascaproses\" dicentang, dikte yang berakhir dengan cara ini dipascaproses selama pascaproses diatur ke \"Sesuai permintaan\".",
-      "summary": "Tahan untuk merekam; melepasnya mengakhiri rekaman.",
-      "shortcutHint": "Menahan kombinasi ini merekam; melepasnya mengakhiri rekaman dengan cara ini.",
       "alsoStart": "Juga pintasan mulai: ketukan singkat memulai rekaman yang terus berjalan.",
       "holdOnly": "Hanya pintasan tahan: ketukan singkat tidak menyisipkan apa pun, dan tidak ada darinya yang meninggalkan komputer ini.",
-      "holdOnlyTapThrough": "Hanya pintasan tahan: mikrofon menyala begitu Anda menekannya. Jika Anda hanya mengetuk tombol, tombol itu sampai ke aplikasi di depan, dan yang terekam langsung dibuang, tidak pernah disimpan atau dikirim. Jika Anda menahannya selama waktu tahan, dikte dimulai.",
       "alsoInstruction": "Juga pintasan instruksi: selama rekaman, pintasan ini beralih ke instruksi.",
       "add": "Tambah Pintasan Tahan",
       "addPressKeys": "Tekan kombinasi untuk pintasan tahan yang baru",
       "refName": "Pintasan tahan {{name}}",
       "errors": {
-        "save": "Pintasan tahan tidak dapat disimpan: {{error}}",
         "needsShortcut": "Setiap pintasan tahan memerlukan kombinasi tombol.",
         "shortcutTwice": "Dua pintasan tahan tidak boleh memakai kombinasi yang sama."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Pintasan Instruksi",
       "description": "Selama rekaman, pintasan instruksi beralih dari teks ke instruksi: apa yang Anda ucapkan sesudahnya tidak disisipkan, tetapi memberi tahu pascaproses apa yang harus dilakukan dengan teks, misalnya “terjemahkan ini ke bahasa Polandia”. Ketuk, lalu pintasan akhir mengirim dikte; tahan, lalu melepasnya mengirim dikte sesuai pengaturan di sini. Dikte seperti itu selalu diproses lanjut.",
-      "summary": "Selama rekaman, beralih dari teks ke instruksi lisan untuk pascaproses.",
-      "shortcutHint": "Selama rekaman, menekan kombinasi ini beralih dari teks ke instruksi. Kombinasi ini hanya dipakai selama merekam.",
       "onlyWhileRecording": "Hanya dipakai selama rekaman.",
-      "sameAsStartOrHold": "Kombinasi yang sama dengan sebuah pintasan mulai atau pintasan tahan: tanpa rekaman, kombinasi ini memulai rekaman; selama rekaman, kombinasi ini beralih ke instruksi.",
-      "linuxNotTaken": "Tidak dipakai di Linux: tidak ada pintasan mulai atau pintasan tahan dengan kombinasi ini.",
-      "notTakenNever": "Pascaproses diatur ke “{{mode}}”: pintasan instruksi tidak dipakai. Pilih pengaturan lain di bagian “Kapan” pada halaman Pascaproses.",
-      "notSetUp": "Pascaproses belum disiapkan: setelah pintasan instruksi, teks disisipkan seperti yang terdengar, tanpa instruksi, dan sebuah pemberitahuan menawarkan untuk menyiapkannya.",
-      "linuxNote": "Di Linux, DanyWhere tidak dapat memakai kombinasi hanya selama rekaman, jadi pintasan instruksi di sana memerlukan kombinasi sebuah pintasan mulai atau pintasan tahan: ditekan selama rekaman, pintasan itu beralih ke instruksi.",
       "add": "Tambah Pintasan Instruksi",
       "addPressKeys": "Tekan kombinasi untuk pintasan instruksi yang baru",
       "refName": "Pintasan instruksi {{name}}",
       "errors": {
-        "save": "Pintasan instruksi tidak dapat disimpan: {{error}}",
         "needsShortcut": "Setiap pintasan instruksi memerlukan kombinasi tombol.",
         "needsStartOrHold": "Di Linux, pintasan instruksi memerlukan kombinasi sebuah pintasan mulai atau pintasan tahan.",
         "shortcutTwice": "Dua pintasan instruksi tidak boleh memakai kombinasi yang sama."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Pintasan Akhir",
-      "description": "Cara rekaman berakhir dan apa yang menyusul. Setiap pintasan akhir punya kombinasi tombolnya sendiri, yang hanya dipakai selama merekam, dan menentukan apa yang ditambahkan dan apakah dikte sebelumnya ikut dikirim sebagai konteks. Pintasan akhir boleh memakai kombinasi tombol sebuah pintasan mulai atau pintasan tahan: mengetuknya selama rekaman lalu mengakhiri rekaman dengan cara ini. Dengan \"Pascaproses\" dicentang, dikte yang berakhir dengan cara ini dipascaproses selama pascaproses diatur ke \"Sesuai permintaan\".",
-      "summary": "Cara rekaman berakhir dan apa yang menyusul.",
       "name": "Nama",
-      "shortcutHint": "Menekan kombinasi ini selama rekaman mengakhirinya dengan cara ini. Kombinasi ini hanya dipakai selama merekam.",
       "sameAsStart": "Kombinasi yang sama dengan sebuah pintasan mulai: mengetuknya lagi selama rekaman mengakhirinya dengan cara ini.",
       "sameAsHold": "Kombinasi yang sama dengan sebuah pintasan tahan: mengetuknya selama rekaman mengakhirinya dengan cara ini.",
       "insertsThroughService": "Menyisipkan melalui layanan macOS: aplikasi menyisipkan teks sendiri, mengganti teks terpilih, dan tidak mengirim penekanan tombol sesudahnya.",
       "insertsThroughInputSource": "Menyisipkan melalui sumber input DanyWhere.",
       "waitsForInsertLast": "Teks menunggu “{{pasteLast}}”.",
-      "append": "Tambahkan di akhir",
       "appendDescription": "Ditambahkan ke dikte yang berakhir dengan cara ini: teksnya, lalu tombol yang Anda pilih. Dalam teks, \\s adalah spasi, \\n baris baru, \\t tab, dan \\\\ garis miring terbalik; selebihnya ditambahkan seperti yang tertulis. Tombol hanya dikirim saat teks ditempelkan.",
       "postProcess": "Pascaproses",
-      "postProcessHint": "Dikte yang berakhir dengan cara ini dipascaproses, seperti setelah pintasan instruksi. Ini berlaku selama pascaproses diatur ke \"Sesuai permintaan\".",
       "postProcessNever": "Pascaproses di sini diatur ke \"Tidak pernah\", jadi tidak ada yang dikirim ke penyedia.",
       "postProcessAlways": "Pascaproses di sini diatur ke \"Selalu\", jadi setiap dikte dipascaproses.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Sisipkan",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Hanya prompt profil",
-        "missing": "Prompt hilang",
-        "hint": "Ditambahkan ke prompt profil, di tempat instruksi lisan; jika bertentangan, prompt ini yang menang. Memilih satu akan mencentang Pascaproses."
-      },
       "sendContext": "Kirim Konteks",
-      "contextShort": "Konteks",
-      "sendCollectedContext": "Kirim Potongan",
-      "sendCollectedContextHint": "Potongan konteks Anda ikut dikirim. Ini hanya berlaku jika dikte diproses lanjut. Potongan teks dimasukkan bersama dikte berikutnya, dicentang atau tidak.",
-      "contextAfterInstruction": "Keduanya hanya berlaku setelah pintasan instruksi, yang meminta pascaproses.",
-      "contextOnlyWithPostProcessing": "Konteks hanya ikut dikirim jika dikte diproses lanjut. Centang Pascaproses untuk mengirimnya.",
       "sendContextHint": "Dikte sebelumnya dari jendela atau aplikasi yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
-      "add": "Tambah Pintasan Akhir",
       "addPressKeys": "Tekan kombinasi untuk pintasan akhir yang baru",
-      "delete": "Hapus {{name}}",
       "lastOne": "Satu pintasan akhir harus tetap ada, agar rekaman selalu bisa diakhiri.",
       "held": "{{shortcut}} ditahan",
       "refName": "Pintasan akhir {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Kirim Shift+Enter"
       },
       "linuxNoShortcuts": "Di Linux, kombinasi tombol pintasan akhir tidak dipakai selama merekam. Di sana rekaman berakhir saat pintasan tahan dilepas, atau saat pintasan mulai yang kombinasinya juga dimiliki sebuah pintasan akhir diketuk lagi.",
-      "notSetUp": "Pascaproses belum disiapkan: pintasan akhir dengan “Pascaproses” dicentang menyisipkan teks seperti yang terdengar, dan sebuah pemberitahuan menawarkan untuk menyiapkannya. Untuk pintasan akhir bawaan instalasi baru, pemberitahuan hanya muncul pertama kali.",
-      "linuxNotTaken": "Tidak berfungsi di Linux: kombinasi ini tidak dipakai selama perekaman, dan tidak ada pintasan mulai atau pintasan tahan yang memilikinya.",
       "errors": {
-        "save": "Pintasan akhir tidak dapat disimpan: {{error}}",
         "needsShortcut": "Setiap pintasan akhir memerlukan kombinasi tombol.",
         "shortcutTwice": "Dua pintasan akhir tidak boleh memakai pintasan yang sama.",
         "last": "Pintasan akhir terakhir tidak bisa dihapus: rekaman harus selalu bisa diakhiri.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Bahasa"
+      "title": "Bahasa",
+      "detector": {
+        "title": "Pendeteksi bahasa",
+        "description": "Auto memerlukannya untuk mengetahui bahasa mana yang Anda ucapkan, dengan model yang tidak mengenali bahasa sendiri dan saat Auto dibatasi pada bahasa Anda. Unduhan model juga membawanya.",
+        "download": "Unduh",
+        "downloadLabel": "Unduh pendeteksi bahasa"
+      }
     },
     "sound": {
       "title": "Suara",
@@ -1087,10 +1048,6 @@
         "transcription": "Transkripsi",
         "history": "Riwayat",
         "experimental": "Eksperimental"
-      },
-      "experimentalToggle": {
-        "label": "Fitur Eksperimental",
-        "description": "Aktifkan fitur eksperimental yang masih dalam pengembangan."
       },
       "lazyStreamClose": {
         "label": "Biarkan Mikrofon Tetap Aktif di Antara Transkripsi",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Pascaproses",
-        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
-        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang diakhiri dengan pintasan akhir atau pintasan tahan yang mencentang \"Pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
-          "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
+          "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
           "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
         },
         "serverHints": {
           "never": "Server tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
-          "withInstructionKey": "Server melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau mengakhirinya dengan pintasan yang mencentang \"Pascaproses\".",
+          "withInstructionKey": "Server melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
           "always": "Server melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Tidak ada yang dihapus dengan pilihan ini.",
         "failed": "Gagal. Silakan coba lagi.",
         "honest": "Semuanya dihapus dari DanyWhere. Cadangan komputer ini mungkin masih menyimpannya.",
+        "setAside": "Juga dihapus: file riwayat lama yang tidak dapat dibaca ({{files}}).",
         "done": "Dihapus: {{entries}}.",
         "doneRecordings": "Rekaman dihapus dari {{entries}}.",
         "undo": "Urungkan",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementasi Keyboard",
-        "description": "Pilih backend pintasan keyboard.",
+        "description": "Cara DanyWhere mendengar pintasannya. Pintasan Sistem mendaftarkannya ke sistem. Baca Keyboard Langsung melihat setiap tombol yang Anda tekan; ini memerlukan Aksesibilitas di macOS dan grup input di Linux. Tidak Ada, hanya di Linux, tidak mendaftarkan tombol apa pun: desktop Anda memulai dikte dengan danywhere --toggle-transcription. Pintasan mulai atau tahan memerlukan Ctrl, Alt, atau ⌘/Win, kecuali dengan Baca Keyboard Langsung di macOS, tempat keduanya boleh berupa satu tombol saja. Saat beralih, pintasan yang tidak diterima pilihan baru kembali ke tombol bawaannya atau dibiarkan tanpa tombol.",
         "options": {
           "systemShortcuts": "Pintasan Sistem",
           "readKeyboard": "Baca Keyboard Langsung",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Potongan",
-      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, diproses lanjut atau tidak. Jika dikte itu diproses lanjut, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
+      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan akhirnya membawa potongan konteks (\"Bawa potongan konteks\" di alur kerja, aktif sejak awal), ke penyedia yang dipakai profil. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, diproses lanjut atau tidak. Jika dikte itu diproses lanjut, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
@@ -2814,7 +2772,8 @@
           "disabled": "nonaktifkan konteks",
           "removed": "hapus konteks",
           "kept": "biarkan konteks aktif"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagram alur kerja. Konten yang sama menyusul sebagai daftar.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Ubah Alur Kerja",
-        "help": "Klik sebuah kotak untuk mengubah tombol, peristiwa, atau tujuannya, atau klik sebuah lingkaran untuk menambahkan jalur keluar darinya; daftar di bawah menawarkan hal yang sama sebagai tombol. Setiap perubahan disimpan seketika; Urungkan membatalkannya. Langkah apa yang dilakukan sebuah kotak belum bisa diubah di sini.",
+        "help": "Klik sebuah kotak untuk mengubah tombol, peristiwa, tujuan, dan langkahnya, atau klik sebuah lingkaran untuk menambahkan jalur keluar darinya; daftar di bawah menawarkan hal yang sama sebagai tombol. Setiap perubahan disimpan seketika; Urungkan membatalkannya. Nilai bawaan alur kerja ada di bawah gambar.",
         "undo": "Urungkan",
         "startOver": "Gambar Awal",
         "startOverAsk": "Kembali ke alur kerja bawaan pabrik? Pintasan mulai, tahan, akhir, dan instruksi milik pengaturan bawaan kembali ke bawaan pabrik, begitu juga perubahanmu di sini.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Tidak ada yang berubah.",
           "removedWith": "Tersimpan. Yang hanya bisa dicapai lewat jalur ini ikut hilang; Urungkan mengembalikannya.",
           "undone": "Dibatalkan.",
-          "startedOver": "Gambar awal kembali."
-        }
+          "startedOver": "Gambar awal kembali.",
+          "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan."
+        },
+        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali."
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Akhir ini juga keluar dari lingkaran lain, dan akhir rekaman menjalankan langkah yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",
-      "keyOfWorkflowIn": "Sebuah tombol alur kerja “{{profile}}” sudah memakai pintasan ini"
+      "keyOfWorkflowIn": "Sebuah tombol alur kerja “{{profile}}” sudah memakai pintasan ini",
+      "defaults": {
+        "title": "Nilai Bawaan Alur Kerja",
+        "intro": "Dengan apa setiap langkah bekerja di tempat kotaknya tidak menyebut lain. Nilainya sama dengan di halaman lain: perubahan di sini terlihat juga di sana.",
+        "mode": "Tampilkan",
+        "onlyDiffering": "hanya yang berbeda",
+        "everything": "semuanya sekaligus",
+        "tabs": {
+          "recording": "Rekaman",
+          "recognize": "Pengenalan",
+          "postProcess": "Pascaproses",
+          "insert": "Penyisipan",
+          "pieces": "Potongan",
+          "time": "Waktu"
+        },
+        "tabIntro": {
+          "recording": "Dengan apa “mulai rekaman” merekam, dan apa yang kamu lihat dan dengar selama itu.",
+          "recognize": "Dengan apa “kenali” mengubah rekaman menjadi teks.",
+          "postProcess": "Dengan apa “pascaproses” menyerahkan teks ke model bahasa.",
+          "insert": "Bagaimana “sisipkan” memasukkan teks ke aplikasi di depan.",
+          "pieces": "Apa yang terjadi pada potonganmu, sekali untuk seluruh alur kerja. Sebuah jalur keluar bisa berbeda; kotaknya lalu menyebutkannya.",
+          "time": "Kapan satu tekanan menjadi tahan. Jalur keluar “… tahan” bisa berbeda."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "tabDiffering_one": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "tabDiffering_two": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "tabDiffering_few": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "tabDiffering_many": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "tabDiffering_other": "{{tab}}, {{count}} berbeda dari bawaan pabrik",
+        "summary_zero": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "summary_one": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "summary_two": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "summary_few": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "summary_many": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "summary_other": "{{count}} nilai, {{differ}} berbeda dari bawaan pabrik",
+        "differs": "Berbeda dari bawaan pabrik ({{count}})",
+        "nothingDiffers": "Tidak ada. Semuanya seperti bawaan pabrik.",
+        "showRest_zero": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "showRest_one": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "showRest_two": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "showRest_few": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "showRest_many": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "showRest_other": "Tampilkan {{count}} nilai lainnya (seperti bawaan pabrik)",
+        "hideRest_zero": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "hideRest_one": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "hideRest_two": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "hideRest_few": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "hideRest_many": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "hideRest_other": "Sembunyikan {{count}} nilai yang seperti bawaan pabrik",
+        "change": "Ubah",
+        "changeOf": "Ubah {{name}}",
+        "close": "Tutup",
+        "factory": "Bawaan Pabrik",
+        "factoryOf": "{{name}}: bawaan pabrik",
+        "fromFactory": "bawaan pabrik: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "mnt",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Daftar kata",
+          "earlierDictations": "Kirim Konteks",
+          "textAlong": "Bawa potongan teks",
+          "textAfter": "Potongan teks sesudahnya",
+          "contextAlong": "Bawa potongan konteks",
+          "contextAfter": "Potongan konteks sesudahnya",
+          "holdMs": "Ambang Waktu Tahan"
+        },
+        "after": {
+          "disabled": "nonaktifkan",
+          "removed": "hapus",
+          "kept": "biarkan aktif"
+        },
+        "hints": {
+          "profileWords": "Kata yang hanya ditambahkan profil ini, sebelum daftar kata. Kata untuk satu konteks ditaruh di sini, kata yang kamu perlukan di mana-mana ditaruh di daftar kata pada pengaturan bawaan.",
+          "activeWordList": "Kata-katanya dikirim ke model lebih dulu, sebelum kata tambahan dan daftar kata, yang selalu berlaku. Ganti lewat menu baki.",
+          "earlierDictations": "Dikte sebelumnya dari jendela atau aplikasi yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte dipascaproses.",
+          "textAlong": "Potongan di dalam teks masuk ke teks yang sama dengan dikte, di tempat kamu berbicara saat menambahkannya, dipascaproses atau tidak.",
+          "textAfter": "Apa yang terjadi pada potongan yang dibawa setelah teks dimasukkan.",
+          "contextAlong": "Potonganmu di dalam konteks ikut dikirim. Ini hanya berlaku jika dikte dipascaproses.",
+          "contextAfter": "Apa yang terjadi pada potongan di dalam konteks yang ikut dikirim dengan pascaproses, setelah pascaproses memberi jawaban.",
+          "holdMs": "Berapa lama (dalam milidetik) pintasan tahan harus tetap ditekan agar dihitung sebagai tahan. Jika ditahan lebih singkat, kombinasi yang juga pintasan mulai dihitung sebagai ketukan, dan pintasan tahan saja membuang rekaman."
+        },
+        "why": {
+          "audioFeedback": "Hanya berpengaruh jika “Umpan Balik Audio” aktif.",
+          "noOverlay": "Tanpa overlay (“Tidak Ada”) tidak ada posisi.",
+          "liveOverlay": "Hanya berpengaruh dengan overlay “Waktu Nyata”.",
+          "autoLanguage": "Hanya berpengaruh jika “Bahasa” diatur ke “Otomatis”.",
+          "noTranslation": "Model ucapan yang dipilih tidak menerjemahkan.",
+          "chinese": "Hanya berpengaruh jika bahasa Mandarin termasuk dalam “Bahasa Pilihan”.",
+          "noWordList": "Baru ada jika ada daftar tambahan.",
+          "noWords": "Tanpa kata di dalam daftar kata, tidak ada nama yang perlu diperiksa.",
+          "fillerWords": "Hanya berpengaruh jika “Hapus Kata Pengisi” aktif.",
+          "sendContext": "Hanya berpengaruh jika “Kirim Konteks” aktif.",
+          "direct": "Hanya berpengaruh dengan metode tempel “Langsung”.",
+          "externalScript": "Hanya berpengaruh dengan metode tempel “Skrip Eksternal”.",
+          "textAlong": "Tanpa “Bawa potongan teks” tidak ada yang perlu dilakukan sesudahnya.",
+          "contextAlong": "Tanpa “Bawa potongan konteks” tidak ada yang perlu dilakukan sesudahnya."
+        }
+      },
+      "box": {
+        "stepsTitle": "Langkah, menurut urutannya",
+        "stepLabel": "Langkah {{n}}: {{step}}",
+        "noSteps": "Jalur keluar ini hanya meneruskan; tidak punya langkah.",
+        "always": "selalu menjadi bagiannya",
+        "asDefaults": "Seperti nilai bawaan.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Bawaan",
+        "backToDefaultOf": "{{name}}: kembali ke nilai bawaan",
+        "defaultIs": "Bawaan: {{value}}",
+        "deviateIn": "Berbeda di",
+        "deviatePlaceholder": "Nilai yang harus berbeda di sini",
+        "remove": "Hapus",
+        "removeStep": "Hapus “{{step}}”",
+        "up": "Pindahkan “{{step}}” ke atas",
+        "down": "Pindahkan “{{step}}” ke bawah",
+        "add": "Tambah",
+        "addStep": "Tambah langkah",
+        "text": "Teks",
+        "keyOf": "Tombol: {{key}}",
+        "changeStepKey": "Ubah tombol",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt hilang",
+        "allWays_zero": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "allWays_one": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "allWays_two": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "allWays_few": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "allWays_many": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "allWays_other": "Ini berlaku untuk akhir ini pada semua {{count}} jalur yang mencapainya.",
+        "piecesTitle": "Potongan di jalur keluar ini",
+        "piecesAsDefaults": "Seperti nilai bawaan alur kerja.",
+        "asWorkflow": "seperti nilai bawaan alur kerja",
+        "on": "aktif",
+        "off": "mati",
+        "actions": {
+          "start_recording": "mulai rekaman",
+          "start_secret": "mikrofon aktif",
+          "reveal_recording": "tampilkan rekaman",
+          "discard_recording": "mikrofon mati",
+          "pass_key": "loloskan tombol",
+          "stop_recording": "selesaikan",
+          "recognize": "kenali",
+          "start_instruction": "ke instruksi",
+          "post_process": "pascaproses",
+          "post_process_with_instruction": "pascaproses dengan instruksi",
+          "history": "ke Riwayat",
+          "insert": "sisipkan",
+          "clipboard": "ke papan klip",
+          "type_text": "tambahkan teks",
+          "send_key": "tekan tombol"
+        },
+        "does": {
+          "start_recording": "Mikrofon aktif, overlay menampilkan rekaman, suara mulai diputar.",
+          "start_secret": "Mikrofon aktif; overlay belum menampilkan apa-apa.",
+          "reveal_recording": "Overlay menampilkan rekaman.",
+          "discard_recording": "Rekaman hilang: tidak ada yang dikenali, tidak ada di Riwayat.",
+          "pass_key": "Tombol diteruskan ke aplikasi di depan.",
+          "stop_recording": "Mikrofon mati.",
+          "recognize": "Ucapan menjadi teks.",
+          "start_instruction": "Mulai dari sini rekaman adalah instruksi lisan.",
+          "post_process": "Seluruh teks, semua potongan teks beserta dikte menurut urutannya, dikirim ke model bahasa.",
+          "post_process_with_instruction": "Seluruh teks dikirim ke model bahasa bersama instruksi lisan.",
+          "history": "Satu entri di Riwayat.",
+          "insert": "Seluruh teks ke aplikasi di depan.",
+          "clipboard": "Seluruh teks ke papan klip.",
+          "type_text": "Teks yang ditambahkan.",
+          "send_key": "Satu penekanan tombol ke aplikasi di depan."
+        }
+      },
+      "templates": {
+        "heading": "Mulai dari Templat",
+        "intro": "Setiap templat adalah alur kerja utuh dengan tombol sistem ini; pascaproses lalu menjadi “{{onRequest}}”. Bawaan alur kerja tetap seperti adanya.",
+        "names": {
+          "one_key_as_spoken": "Satu tombol untuk diketuk atau ditahan, disisipkan seperti diucapkan; instruksi memicu pascaproses",
+          "one_key_tap_post_processes": "Satu tombol: diketuk, memicu pascaproses; ditahan, menyisipkan seperti diucapkan (bawaan pabrik)",
+          "separate_keys": "Satu tombol untuk diketuk dan satu lagi untuk ditahan, disisipkan seperti diucapkan; instruksi memicu pascaproses"
+        },
+        "ask": "Buat alur kerja dari “{{name}}”? Tombolnya dan perubahan yang dibuat di sini diganti; “Urungkan” mengembalikannya.",
+        "yes": "Gunakan Templat",
+        "failed": "Templat tidak dapat digunakan."
+      }
     }
   },
   "footer": {

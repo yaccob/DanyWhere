@@ -1,0 +1,123 @@
+---
+title: "Flujo de trabajo"
+description: "Ver en un solo diagrama qué hace cada una de tus teclas durante un dictado, empezar con una plantilla y cambiar una tecla, sus pasos o adónde lleva."
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+En la página **Flujo de trabajo** decides qué hacen tus teclas durante un dictado. Las muestra en un solo diagrama: qué tecla inicia una grabación, qué hace después tocarla o mantenerla, dónde empieza una instrucción hablada y qué tecla lo termina todo. Mírala cuando una tecla haga algo que no esperabas, o cuando quieras que una tecla funcione de otra forma. Este capítulo muestra cómo leer el diagrama, cómo empezar con una plantilla y cómo cambiarlo.
+
+## Dónde la encuentras
+
+La página está en **Configuración básica › Flujo de trabajo**, y para cada perfil en su propio lugar, por ejemplo **Configuración de perfiles › Terminal › Flujo de trabajo**. Muestra el flujo de trabajo de las teclas de esa capa. Cómo funcionan juntos la configuración básica y los perfiles se explica en [Configuración básica y perfiles](../defaults-and-profiles/).
+
+## Cómo leer el diagrama
+
+Cada **círculo** es un estado: el círculo **0** es el reposo, donde no corre ninguna grabación, y cada otro círculo tiene su propio número. Cada **recuadro** en una línea entre dos círculos es una tecla que se mueve y, debajo, lo que sigue. La línea lleva al estado en el que estás después.
+
+Un recuadro nombra su tecla y lo que hace: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Debajo vienen los pasos, uno por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Un recuadro sin pasos solo lleva al círculo siguiente.
+
+Aquí tienes algunos recuadros de un Mac con los atajos de una instalación nueva, tal como los muestra la lista bajo el diagrama:
+
+| Círculo    | Tecla                      | Qué ocurre                                                                                         | Lleva a             |
+| ---------- | -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------- |
+| Reposo (0) | pulsar ⌃ Espacio           | iniciar la grabación del texto                                                                     | círculo 1           |
+| círculo 1  | soltar ⌃ Espacio           | la grabación del texto continúa                                                                    | círculo 4           |
+| círculo 4  | pulsar ⌃ Espacio           | completar la grabación del texto, postprocesar, con dictados anteriores, insertar, espacio         | de vuelta al reposo |
+| círculo 1  | mantener pulsado ⌃ Espacio | nada                                                                                               | círculo 3           |
+| círculo 3  | soltar ⌃ Espacio           | completar la grabación del texto, insertar, espacio                                                | de vuelta al reposo |
+| círculo 1  | pulsar ⇥                   | completar la grabación del texto, iniciar la grabación de la instrucción                           | círculo 2           |
+
+Léelo desde el reposo: toca <kbd>⌃ Espacio</kbd> y la grabación sigue hasta que lo vuelvas a tocar, lo que postprocesa e inserta. Si en cambio lo mantienes más que el tiempo de pulsación, al soltarlo se inserta enseguida. <kbd>⇥</kbd> durante la grabación inicia la [instrucción hablada](../spoken-instruction/). En Windows la tecla es <kbd>Ctrl+Espacio</kbd>. En Linux el diagrama empieza con dos teclas, <kbd>Ctrl+Alt+Espacio</kbd> y <kbd>Ctrl+Alt+Mayús+Espacio</kbd>.
+
+Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama, cambias su tamaño. También puedes arrastrarlo, desplazarlo y hacer zoom con <kbd>Ctrl</kbd> y la rueda del ratón o con un pellizco.
+
+## Qué más muestra la página
+
+**Sobre el diagrama**, una línea dice para todo el flujo de trabajo si las piezas de texto y el contexto van con el dictado y qué pasa con ellos después, por ejemplo **Llevar piezas de texto: sí · Piezas de texto después: desactivar**. Un recuadro que lo hace de otra forma lo dice él mismo.
+
+**En la esquina** del diagrama está la tecla que cancela una grabación, si la hay, por ejemplo **esc: cancelar**. El diagrama no dibuja ningún recuadro para ella.
+
+**Los recuadros grises y discontinuos** son teclas que este equipo no registra con los ajustes actuales. Aquí no hacen nada; la lista los marca con **(aquí no funciona)**.
+
+**Bajo el diagrama**, la página nombra lo que dejó fuera: una entrada que está dos veces en una lista, una tecla que no se puede leer y los problemas que encontró en el flujo de trabajo. Siempre termina con **No se dibujan: los comandos externos**: `--toggle-transcription` y `--toggle-post-process` en la línea de comandos inician en reposo una grabación del texto y completan cualquier grabación que se vea. Después vienen los **Atajos de toda la aplicación**: funcionan en cada círculo y no pertenecen a ningún flujo de trabajo.
+
+**Como lista**, al final, contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla.
+
+## El flujo de trabajo de la configuración básica y el propio de un perfil
+
+Un perfil sin atajos propios sigue el flujo de trabajo de la configuración básica. Su página dice entonces **Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.** Un cambio en la página de la configuración básica también le llega.
+
+En cuanto cambias el flujo de trabajo en la página de un perfil, el perfil tiene un flujo de trabajo propio. Lo mismo ocurre si tiene teclas propias, o una elección propia de **Post procesamiento** junto al diagrama.
+
+## Empezar con una plantilla
+
+No tienes que construir un flujo de trabajo recuadro a recuadro. En **Empezar con una plantilla** la página ofrece tres flujos de trabajo completos, cada uno con las teclas de este ordenador:
+
+- **Una tecla para pulsar o mantener, insertado tal como se dictó; una instrucción posprocesa**
+- **Una tecla: pulsada, posprocesa; mantenida, inserta tal como se dictó (de fábrica)**, el flujo de trabajo de una instalación nueva
+- **Una tecla para pulsar y otra para mantener, insertado tal como se dictó; una instrucción posprocesa**
+
+Cada uno inicia además desde el reposo una [instrucción hablada](../spoken-instruction/) con <kbd>⌃⇧I</kbd> (<kbd>Ctrl+Mayús+I</kbd> en Windows y Linux): tócala y habla, y vuelve a tocarla para enviarla; o mantenla mientras hablas.
+
+<Steps>
+
+1. Haz clic en la plantilla que quieras. La página pregunta si debe crear el flujo de trabajo a partir de ella, porque sus teclas y los cambios que hiciste aquí se sustituyen.
+2. Haz clic en **Usar plantilla**. **Post procesamiento** queda entonces en **A petición**.
+3. ¿No era lo que querías? **Deshacer** recupera el flujo de trabajo que tenías.
+
+</Steps>
+
+Los **Valores predeterminados del flujo de trabajo** bajo el diagrama se quedan como están.
+
+## Cambiar el flujo de trabajo
+
+Cada cambio se guarda al instante; la página responde **Guardado.** o dice por qué no guardó el cambio.
+
+<Steps>
+
+1. Haz clic en un recuadro del diagrama, o en **Cambiar** en su fila de la lista. Debajo se abre un panel.
+2. Elige qué cambiar: **Cambiar tecla** y pulsa las teclas nuevas, elige otro **Evento**, o en **Lleva a** otro círculo. Con **Elegir en el diagrama** haces clic en el círculo en su lugar. Un recuadro sobre el tiempo de pulsación también puede tener **Tiempo de pulsación propio (ms; vacío: el del flujo de trabajo)**.
+3. Para quitar el recuadro, haz clic en **Quitar salida**.
+
+</Steps>
+
+Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** y elígelo en **Desde**. Elige el evento y la tecla, adónde lleva y, en **Hace**, si no hace nada o lo que hace otra salida de ese círculo. Si en **Lleva a** eliges **un círculo nuevo**, necesita también una tecla de vuelta al reposo. Una tecla que inicia, corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
+
+**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. En **Comandos desde fuera** eliges qué comando sale de un círculo, o lo quitas.
+
+En **Pasos, en su orden**, en el panel, cambias lo que hace un recuadro: **Añadir un paso**, mover un paso o quitarlo. Los pasos que hacen de cada final lo que es se quedan en gris. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** encima de sus pasos; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
+
+**Deshacer** revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial** vuelve al principio:
+
+- En la **configuración básica**, tras una pregunta, recupera el flujo de trabajo de fábrica. Los atajos de inicio, mantener, fin e instrucción de la configuración básica también vuelven a los de fábrica.
+- En un **perfil**, recupera el flujo de trabajo de la configuración básica. Si el perfil tiene atajos propios o ha desactivado alguno, pregunta antes: se pierden para siempre.
+
+Deshacer no puede revertir **Imagen inicial**.
+
+:::note
+Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.
+:::
+
+## Los valores predeterminados del flujo de trabajo
+
+Bajo el diagrama, **Valores predeterminados del flujo de trabajo** reúne aquello con lo que trabaja cada paso cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: en **Diferir en**, en su panel, das al paso un valor propio, y **Predeterminado** lo retira.
+
+Junto al diagrama eliges **Post procesamiento**: si un dictado va a un modelo de lenguaje nunca, a petición o siempre.
+
+## En Linux, en Wayland y sin teclas
+
+Donde la página sabe que las teclas no pueden funcionar como están dibujadas, dice por qué bajo el diagrama, y no puedes hacer clic en los recuadros ni en los círculos:
+
+- **En Wayland**, el escritorio reparte los atajos. Las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio. [Configurar DanyWhere en Linux](../../troubleshooting/linux/) muestra cómo, y otro camino.
+- Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos externos inician y completan una grabación.
+
+:::caution[Linux]
+En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. La página también lo dice.
+:::
+
+## Siguiente
+
+Qué son las teclas de inicio, de mantener, de instrucción y de fin, y qué trae una instalación nueva, se explica en [Atajos de inicio, de mantener, de instrucción y de fin](../start-and-end-shortcuts/).

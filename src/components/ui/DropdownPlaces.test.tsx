@@ -16,30 +16,18 @@ import { AccelerationSelector } from "@/components/settings/AccelerationSelector
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { AutoSubmit } from "@/components/settings/AutoSubmit";
 import { ChannelSelector } from "@/components/settings/ChannelSelector";
-import { ChineseScriptSetting } from "@/components/settings/ChineseScript";
-import { ClamshellMicrophoneSelector } from "@/components/settings/ClamshellMicrophoneSelector";
-import { ClipboardHandlingSetting } from "@/components/settings/ClipboardHandling";
 import { KeyboardImplementationSelector } from "@/components/settings/debug/KeyboardImplementationSelector";
 import { LogLevelSelector } from "@/components/settings/debug/LogLevelSelector";
 import { OnboardingPreview } from "@/components/settings/debug/OnboardingPreview";
 import { DictationServiceWhenIdleSetting } from "@/components/settings/DictationServiceWhenIdle";
 import { ModelUnloadTimeoutSetting } from "@/components/settings/ModelUnloadTimeout";
-import { OutputDeviceSelector } from "@/components/settings/OutputDeviceSelector";
-import { PasteMethodSetting } from "@/components/settings/PasteMethod";
 import { RecordingRetentionPeriodSelector } from "@/components/settings/RecordingRetentionPeriod";
 import { RecordingStorageLimitSetting } from "@/components/settings/RecordingStorageLimit";
-import {
-  OverlayPositionSetting,
-  OverlayStyleSetting,
-} from "@/components/settings/ShowOverlay";
-import { SoundPicker } from "@/components/settings/SoundPicker";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
-import { TypingToolSetting } from "@/components/settings/TypingTool";
-import { ActiveWordList, WordLists } from "@/components/settings/WordLists";
+import { WordLists } from "@/components/settings/WordLists";
 import { MicrophoneSelector } from "@/components/settings/MicrophoneSelector";
 import { ProfileSelector } from "@/components/settings/profiles/ProfileSelector";
 import { ProfileApps } from "@/components/settings/profiles/ProfileApps";
-import { AppendTextInput } from "@/components/settings/AppendText";
 import { DictationContextSettings } from "@/components/settings/dictation-context/DictationContextSettings";
 import { MicrophoneDropdown } from "@/components/settings/MicrophoneSelector";
 import { PostProcessingSettings } from "@/components/settings/post-processing/PostProcessingSettings";
@@ -91,22 +79,6 @@ const ROWS: Row[] = [
     given: () => mockCommand("getMicrophoneChannels", async () => ok(2)),
   },
   {
-    place: "ChineseScript",
-    ui: () => <ChineseScriptSetting />,
-    name: "Chinese Script",
-  },
-  {
-    place: "ClamshellMicrophoneSelector",
-    ui: () => <ClamshellMicrophoneSelector />,
-    name: "Clamshell Microphone",
-    given: () => mockCommand("isLaptop", async () => ok(true)),
-  },
-  {
-    place: "ClipboardHandling",
-    ui: () => <ClipboardHandlingSetting />,
-    name: "Clipboard Handling",
-  },
-  {
     place: "KeyboardImplementationSelector",
     ui: () => <KeyboardImplementationSelector />,
     name: "Keyboard Implementation",
@@ -132,16 +104,6 @@ const ROWS: Row[] = [
     name: "Unload Model",
   },
   {
-    place: "OutputDeviceSelector",
-    ui: () => <OutputDeviceSelector />,
-    name: "Output Device",
-  },
-  {
-    place: "PasteMethod",
-    ui: () => <PasteMethodSetting />,
-    name: "Paste Method",
-  },
-  {
     place: "RecordingRetentionPeriod",
     ui: () => <RecordingRetentionPeriodSelector />,
     name: "Auto-Delete Recordings",
@@ -152,36 +114,9 @@ const ROWS: Row[] = [
     name: "Storage for Recordings",
   },
   {
-    place: "ShowOverlay: style",
-    ui: () => <OverlayStyleSetting />,
-    name: "Overlay",
-  },
-  {
-    place: "ShowOverlay: position",
-    ui: () => <OverlayPositionSetting />,
-    name: "Overlay Position",
-  },
-  {
-    place: "SoundPicker",
-    ui: () => <SoundPicker label="Sound Theme" description="" />,
-    name: "Sound Theme",
-  },
-  {
     place: "ThemeSelector",
     ui: () => <ThemeSelector />,
     name: "Application Theme",
-  },
-  {
-    place: "TypingTool",
-    ui: () => <TypingToolSetting />,
-    name: "Typing Tool",
-    settings: { defaults: { paste_method: "direct" } },
-  },
-  {
-    place: "WordLists: active",
-    ui: () => <ActiveWordList />,
-    name: "Active Additional List",
-    settings: WORD_LISTS,
   },
   {
     place: "WordLists: editing",
@@ -214,11 +149,6 @@ const ROWS: Row[] = [
       );
     },
     name: "Add application…",
-  },
-  {
-    place: "AppendText",
-    ui: () => <AppendTextInput value="" onChange={() => {}} />,
-    name: "Then a key press…",
   },
   {
     place: "DictationContextSettings",
@@ -294,23 +224,14 @@ describe("the page Post Process names its dropdowns by their rows", () => {
 const PLACES: Record<string, { count: number; tested: string }> = {
   "components/settings/AccelerationSelector.tsx": { count: 1, tested: "here" },
   "components/settings/AppLanguageSelector.tsx": { count: 1, tested: "here" },
-  "components/settings/AppendText.tsx": { count: 1, tested: "here" },
   "components/settings/AutoSubmit.tsx": { count: 1, tested: "here" },
   "components/settings/ChannelSelector.tsx": { count: 1, tested: "here" },
-  "components/settings/ChineseScript.tsx": { count: 1, tested: "here" },
-  "components/settings/ClamshellMicrophoneSelector.tsx": {
-    count: 1,
-    tested: "here",
-  },
-  "components/settings/ClipboardHandling.tsx": { count: 1, tested: "here" },
   "components/settings/DictationServiceWhenIdle.tsx": {
     count: 1,
     tested: "here",
   },
   "components/settings/MicrophoneSelector.tsx": { count: 1, tested: "here" },
   "components/settings/ModelUnloadTimeout.tsx": { count: 1, tested: "here" },
-  "components/settings/OutputDeviceSelector.tsx": { count: 1, tested: "here" },
-  "components/settings/PasteMethod.tsx": { count: 1, tested: "here" },
   "components/settings/RecordingRetentionPeriod.tsx": {
     count: 1,
     tested: "here",
@@ -324,11 +245,8 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 2,
     tested: "components/settings/ServerPostProcessing.test.tsx",
   },
-  "components/settings/ShowOverlay.tsx": { count: 2, tested: "here" },
-  "components/settings/SoundPicker.tsx": { count: 1, tested: "here" },
   "components/settings/ThemeSelector.tsx": { count: 1, tested: "here" },
-  "components/settings/TypingTool.tsx": { count: 1, tested: "here" },
-  "components/settings/WordLists.tsx": { count: 2, tested: "here" },
+  "components/settings/WordLists.tsx": { count: 1, tested: "here" },
   "components/settings/history/HistorySearchBar.tsx": {
     count: 1,
     tested: "components/settings/history/HistoryProfileFilter.test.tsx",
@@ -353,10 +271,6 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 1,
     tested: "here",
   },
-  "components/settings/end-keys/EndKeysEditor.tsx": {
-    count: 1,
-    tested: "components/settings/end-keys/EndKeysSettings.test.tsx",
-  },
   "components/settings/post-processing/PostProcessingSettings.tsx": {
     count: 1,
     tested: "here",
@@ -374,6 +288,14 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/profiles/ProfileApps.tsx": { count: 1, tested: "here" },
+  "components/settings/workflow/BoxSteps.tsx": {
+    count: 4,
+    tested: "components/settings/workflow/BoxSteps.test.tsx",
+  },
+  "components/settings/workflow/WorkflowDefaults.tsx": {
+    count: 1,
+    tested: "components/settings/workflow/WorkflowDefaults.test.tsx",
+  },
   "components/settings/workflow/WorkflowEditor.tsx": {
     count: 9,
     tested: "components/settings/workflow/WorkflowEditor.test.tsx",

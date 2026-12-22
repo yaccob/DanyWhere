@@ -9,10 +9,14 @@ use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
+use super::checks::Phase;
 use super::edit::{Edit, Told};
-use super::model::{On, Stored};
+use super::from_lists::Origin;
+use super::model::{On, Stored, Workflow};
 use super::stored::{self, Source};
+use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
+use crate::end_keys::EndChoice;
 use crate::profile_layers::Scope;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
@@ -39,6 +43,74 @@ pub struct EditableExit {
     pub to: u32,
     /// Its steps as the file has them, for an exit added to do the same.
     pub steps: Value,
+    /// Where it differs from the workflow's rule for the pieces, as the
+    /// file has it; null: nowhere.
+    pub pieces: Value,
+    /// The exits a dictation's end reads alike carry the same name here
+    /// (`edit::of_end::end_groups`); none for an exit that ends nothing.
+    pub end: Option<String>,
+    /// The phase of the circle it leaves: `idle`, `secret`, `text` or
+    /// `instruction`.
+    pub phase: String,
+    /// The entry of the lists whose name the dictation keeps for this end
+    /// (History, a refusal naming the key): an end, hold or instruction
+    /// shortcut, by the end it stands for; none for an exit that starts,
+    /// cuts or ends otherwise.
+    pub entry: Option<ExitEntry>,
+}
+
+/// An entry of the four lists, by list and id.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct ExitEntry {
+    /// `end_keys`, `hold_keys` or `instruction_keys`.
+    pub list: String,
+    pub id: String,
+}
+
+impl ExitEntry {
+    /// The entry an exit that stands for `origin` keeps its name in: the
+    /// end, hold or instruction shortcut it ends a recording as.
+    fn of(origin: &Origin) -> Option<Self> {
+        let Origin::Ends(choice) = origin else {
+            return None;
+        };
+        let (list, id) = match choice {
+            EndChoice::Key(id) => ("end_keys", id),
+            EndChoice::Held(id) => ("hold_keys", id),
+            EndChoice::Instruction(id) => ("instruction_keys", id),
+            _ => return None,
+        };
+        Some(Self {
+            list: list.to_string(),
+            id: id.clone(),
+        })
+    }
+}
+
+/// The workflow's defaults of its own (W11): whether earlier dictations go
+/// along, and what becomes of the pieces; the other 44 are the layer's
+/// values (`step_values::PARAMETERS`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct WorkflowDefaultsView {
+    pub earlier_dictations: bool,
+    pub pieces: PiecesView,
+}
+
+impl WorkflowDefaultsView {
+    fn of(workflow: &Workflow) -> Self {
+        Self {
+            earlier_dictations: workflow.defaults.earlier_dictations,
+            pieces: PiecesView::of(&workflow.default_pieces()),
+        }
+    }
+}
+
+/// One of the 44 values a step may hold its own of, with the actions whose
+/// steps may (`step_values::Parameter`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct ParameterView {
+    pub name: String,
+    pub actions: Vec<String>,
 }
 
 /// The stored workflow of one layer, as the page changes it.
@@ -59,6 +131,12 @@ pub struct WorkflowEditing {
     /// Its circles, rest (0) first.
     pub circles: Vec<u32>,
     pub exits: Vec<EditableExit>,
+    /// The workflow's defaults of its own as they are, and as the factory
+    /// has them.
+    pub defaults: WorkflowDefaultsView,
+    pub factory: WorkflowDefaultsView,
+    /// The values a step may hold its own of.
+    pub parameters: Vec<ParameterView>,
 }
 
 /// The layer id of `scope`.
@@ -119,6 +197,18 @@ pub fn editing(
         platform,
         settings.keyboard_implementation,
     );
+    let factory = WorkflowDefaultsView::of(&Workflow::new(settings.hold_threshold_ms));
+    let parameters = super::step_values::PARAMETERS
+        .iter()
+        .map(|parameter| ParameterView {
+            name: parameter.name.to_string(),
+            actions: parameter
+                .actions
+                .iter()
+                .map(|action| action.name().to_string())
+                .collect(),
+        })
+        .collect();
     let Some(Stored::Known(workflow)) = read else {
         return Some(WorkflowEditing {
             editable: false,
@@ -128,9 +218,21 @@ pub fn editing(
             own_entries,
             circles: vec![super::model::REST],
             exits: Vec::new(),
+            defaults: factory.clone(),
+            factory,
+            parameters,
         });
     };
     let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
+    let lists = super::from_lists(
+        &values,
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    );
+    let groups = super::edit::of_end::end_groups(&workflow, &lists);
+    let origins = super::edit::origins_of(&workflow, &lists);
+    let phases = super::checks::phases_of(&workflow);
     Some(WorkflowEditing {
         editable: true,
         runs: source == Source::Stored,
@@ -155,8 +257,25 @@ pub fn editing(
                 ms: exit.ms.map(|ms| u32::try_from(ms).unwrap_or(u32::MAX)),
                 to: exit.to,
                 steps: serde_json::to_value(&exit.steps).unwrap_or(Value::Null),
+                pieces: exit
+                    .pieces
+                    .as_ref()
+                    .map(|pieces| serde_json::to_value(pieces).unwrap_or(Value::Null))
+                    .unwrap_or(Value::Null),
+                end: groups.get(&exit.id).cloned(),
+                phase: match phases.get(&exit.from) {
+                    Some(Phase::Secret) => "secret",
+                    Some(Phase::Text) => "text",
+                    Some(Phase::Instruction) => "instruction",
+                    _ => "idle",
+                }
+                .to_string(),
+                entry: origins.get(&exit.id).and_then(ExitEntry::of),
             })
             .collect(),
+        defaults: WorkflowDefaultsView::of(&workflow),
+        factory,
+        parameters,
     })
 }
 
@@ -201,6 +320,29 @@ pub fn start_over(
     platform: KeyPlatform,
 ) -> Result<(), String> {
     stored::start_over(settings, layer_id(scope), factory, platform).map_err(|refused| refused.code)
+}
+
+/// Makes `scope`'s workflow from `template` (`stored::apply_template`):
+/// the page asks first. Gives back what takes it back, as the window
+/// hands it to [`undo_template`]; refused with its code, nothing changed.
+/// Called under `update_settings`' lock.
+pub fn apply_template(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    template: super::templates::Template,
+    platform: KeyPlatform,
+) -> Result<Value, String> {
+    let undo = stored::apply_template(settings, layer_id(scope), template, platform)
+        .map_err(|refused| refused.code)?;
+    serde_json::to_value(undo).map_err(|error| error.to_string())
+}
+
+/// Takes a template back as [`apply_template`] handed it out
+/// (`stored::undo_template`). Called under `update_settings`' lock.
+pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
+    let undo: stored::TemplateUndo =
+        serde_json::from_value(undo.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    stored::undo_template(settings, &undo).map_err(|refused| refused.code)
 }
 
 #[cfg(test)]

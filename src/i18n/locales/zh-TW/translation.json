@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "開始與結束快捷鍵",
       "defaultsAndProfiles": "基本設定與設定檔",
       "postProcessingSetup": "設定後處理",
       "danywhereServer": "DanyWhere 伺服器",
       "history": "歷史紀錄",
       "speechModels": "語音模型與詞彙清單",
       "wordLists": "詞彙清單",
-      "prompts": "提示詞"
+      "prompts": "提示詞",
+      "workflow": "工作流程"
     },
     "unavailable": "此 DanyWhere 版本不含使用手冊。"
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "在任何應用程式中，輕按 <keys/>、說話、再輕按一次，或在說話時按住它，文字會依原樣插入。若要改進文字，請在設定中設定後處理。",
       "howTap": "在任何應用程式中，輕按 <keys/>、說話、再輕按一次，文字會依原樣插入。",
       "howOld": "在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
-      "hint": "之後可以隨時在「設定」中變更",
+      "hint": "之後可以隨時在「設定」中變更，按鍵的作用則在「{{workflow}}」中變更",
       "highFiveLabel": "擊掌",
       "atLogin": "登入時啟動 DanyWhere",
       "finish": "完成",
@@ -612,9 +612,6 @@
     "right": "右 {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}} 設定"
-    },
     "general": {
       "title": "一般",
       "startShortcuts": "開始快捷鍵",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "搜尋語言...",
         "noResults": "未找到語言",
         "auto": "自動",
-        "autoUnavailable": {
-          "title": "自動已停用",
-          "oneLanguage": "你的語言中只有一種適用於此模型",
-          "undetectable": "不支援{{languages}}",
-          "noMatch": "你的語言都不適用於此模型",
-          "serverTellsLanguage": "伺服器會告訴此模型你的語言：它自己會把語言弄混"
-        },
         "detectorMissingTitle": "自動模式需要另外下載",
         "detectorMissing": "此模型無法分辨你說的是哪種語言。自動模式需要一個小型語言偵測器來判斷",
         "stopDetectorDownload": "停止下載語言偵測器"
@@ -729,7 +719,6 @@
       "alsoInstruction": "也是指令快捷鍵",
       "add": "新增開始快捷鍵",
       "addPressKeys": "按下新開始快捷鍵的按鍵組合",
-      "delete": "刪除開始快捷鍵 {{shortcut}}",
       "lastOne": "必須保留一個開始快捷鍵或按住快捷鍵，才能隨時開始錄音。",
       "notTaken": {
         "systemShortcuts": "此處未佔用：沒有 Ctrl、Alt 或 ⌘/Win 時，DanyWhere 在此使用的系統快捷鍵會讓這個鍵無法用於輸入。請加入其中一個。",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "按住快捷鍵",
-      "description": "按住時錄音。放開會以這種方式結束錄音：附加什麼，以及是否將先前的聽寫作為上下文一併傳送。 勾選「後處理」後，只要後處理設為「依需求」，以這種方式結束的聽寫就會進行後處理。",
-      "summary": "按住時錄音，放開即結束錄音。",
-      "shortcutHint": "按住此按鍵組合時錄音；放開會以這種方式結束錄音。",
       "alsoStart": "也是開始快捷鍵：短暫輕按會開始錄音，錄音會持續進行。",
       "holdOnly": "僅為按住快捷鍵：短暫輕按不會插入任何內容，其中任何內容也不會離開這台電腦。",
-      "holdOnlyTapThrough": "僅為按住快捷鍵：一按下，麥克風就會開啟。如果只是輕按該鍵，按鍵會傳給前景應用程式，錄下的內容會立即捨棄，絕不儲存或傳送。按住達到按住時間，就開始聽寫。",
       "alsoInstruction": "也是指令快捷鍵：錄音時會切換到指令。",
       "add": "新增按住快捷鍵",
       "addPressKeys": "按下新按住快捷鍵的按鍵組合",
       "refName": "按住快捷鍵 {{name}}",
       "errors": {
-        "save": "無法儲存按住快捷鍵：{{error}}",
         "needsShortcut": "每個按住快捷鍵都需要按鍵組合。",
         "shortcutTwice": "兩個按住快捷鍵不能使用同一個按鍵組合。"
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "指令快捷鍵",
       "description": "錄音時，指令快捷鍵會從文字切換到指令：之後說的話不會插入，而是告訴後處理該如何處理文字，例如「把這段翻譯成波蘭語」。輕按它，由結束快捷鍵傳送聽寫；按住它，放開時依這裡的設定傳送聽寫。這樣的聽寫一律會進行後處理。",
-      "summary": "錄音時從文字切換到給後處理的口述指令。",
-      "shortcutHint": "錄音時按下此按鍵組合會從文字切換到指令。只在錄音時佔用。",
       "onlyWhileRecording": "只在錄音時佔用。",
-      "sameAsStartOrHold": "與某個開始快捷鍵或按住快捷鍵的按鍵組合相同：未錄音時會開始錄音，錄音時會切換到指令。",
-      "linuxNotTaken": "在 Linux 上不會被占用：沒有任何開始快捷鍵或按住快捷鍵使用此按鍵組合。",
-      "notTakenNever": "後處理設為「{{mode}}」：指令快捷鍵不佔用。請在「後處理」頁面的「何時」中選擇其他設定。",
-      "notSetUp": "尚未設定後處理：按下指令快捷鍵後，文字會依聽到的原樣插入，不含指令，並有通知提示你進行設定。",
-      "linuxNote": "在 Linux 上，DanyWhere 無法只在錄音期間占用按鍵組合，因此指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合：錄音時按下它，會切換到指令。",
       "add": "新增指令快捷鍵",
       "addPressKeys": "按下新指令快捷鍵的按鍵組合",
       "refName": "指令快捷鍵 {{name}}",
       "errors": {
-        "save": "無法儲存指令快捷鍵：{{error}}",
         "needsShortcut": "每個指令快捷鍵都需要按鍵組合。",
         "needsStartOrHold": "在 Linux 上，指令快捷鍵需要與某個開始快捷鍵或按住快捷鍵使用相同的按鍵組合。",
         "shortcutTwice": "兩個指令快捷鍵不能使用同一個按鍵組合。"
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "結束快捷鍵",
-      "description": "錄音如何結束以及之後發生什麼。每個結束快捷鍵都有自己的按鍵組合，只在錄音時佔用，並決定附加什麼，以及是否將先前的聽寫作為上下文一併傳送。結束快捷鍵可以使用某個開始快捷鍵或按住快捷鍵的按鍵組合：這時在錄音中輕按它就會以這種方式結束。 勾選「後處理」後，只要後處理設為「依需求」，以這種方式結束的聽寫就會進行後處理。",
-      "summary": "錄音如何結束以及之後發生什麼。",
       "name": "名稱",
-      "shortcutHint": "錄音時按下此按鍵組合會以這種方式結束錄音。只在錄音時佔用。",
       "sameAsStart": "與某個開始快捷鍵的按鍵組合相同：錄音時再次輕按會以這種方式結束。",
       "sameAsHold": "與某個按住快捷鍵的按鍵組合相同：錄音時輕按會以這種方式結束。",
       "insertsThroughService": "透過 macOS 服務插入：App 會自行插入文字，取代選取的內容，之後不會送出按鍵。",
       "insertsThroughInputSource": "透過輸入方式「DanyWhere」插入。",
       "waitsForInsertLast": "文字等待「{{pasteLast}}」。",
-      "append": "結尾附加",
       "appendDescription": "附加到以這種方式結束的聽寫：先是文字，然後是你選擇的按鍵。文字中 \\s 代表空格，\\n 代表換行，\\t 代表定位字元，\\\\ 代表反斜線；其他內容依原樣附加。只有在貼上文字時才會送出按鍵。",
       "postProcess": "後處理",
-      "postProcessHint": "以這種方式結束的聽寫會像按過指令快捷鍵後一樣進行後處理。僅在後處理設為「依需求」時有效。",
       "postProcessNever": "此處後處理設為「從不」，因此不會向任何供應商傳送內容。",
       "postProcessAlways": "此處後處理設為「一律」，因此每次聽寫都會進行後處理。",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "插入",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "提示詞",
-        "profileOnly": "僅設定檔的提示詞",
-        "missing": "提示詞遺失",
-        "hint": "在設定檔的提示詞之外使用，取代口述指令的位置；兩者衝突時以它為準。選擇一個提示詞會勾選「後處理」。"
-      },
       "sendContext": "傳送上下文",
-      "contextShort": "上下文",
-      "sendCollectedContext": "一併傳送片段",
-      "sendCollectedContextHint": "你的上下文片段會一併傳送。僅在聽寫進行後處理時才有作用。文字片段隨下一次聽寫插入，無論是否勾選。",
-      "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
-      "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
-      "add": "新增結束快捷鍵",
       "addPressKeys": "按下新結束快捷鍵的按鍵組合",
-      "delete": "刪除 {{name}}",
       "lastOne": "必須保留一個結束快捷鍵，才能隨時結束錄音。",
       "held": "按住 {{shortcut}}",
       "refName": "結束快捷鍵 {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "傳送 Shift+Enter"
       },
       "linuxNoShortcuts": "在 Linux 上，錄音時不會佔用結束快捷鍵的按鍵組合。在那裡，放開按住快捷鍵，或再次輕按某個與結束快捷鍵按鍵組合相同的開始快捷鍵時，錄音才會結束。",
-      "notSetUp": "尚未設定後處理：勾選了「後處理」的結束快捷鍵會依聽到的原樣插入文字，並有通知提示你進行設定。新安裝附帶的結束快捷鍵只會在第一次顯示通知。",
-      "linuxNotTaken": "在 Linux 上無法運作：錄音期間不會占用此組合，也沒有任何開始快捷鍵或按住快捷鍵使用它。",
       "errors": {
-        "save": "無法儲存結束快捷鍵：{{error}}",
         "needsShortcut": "每個結束快捷鍵都需要按鍵組合。",
         "shortcutTwice": "兩個結束快捷鍵不能使用同一個快捷鍵。",
         "last": "無法刪除最後一個結束快捷鍵：錄音必須隨時都能結束。",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "語言"
+      "title": "語言",
+      "detector": {
+        "title": "語言偵測器",
+        "description": "當模型無法自行辨識語言，或 Auto 僅限於你的語言時，Auto 需要它來判斷你說的是哪種語言。下載模型時也會一併下載它。",
+        "download": "下載",
+        "downloadLabel": "下載語言偵測器"
+      }
     },
     "sound": {
       "title": "聲音",
@@ -1087,10 +1048,6 @@
         "transcription": "轉錄",
         "history": "歷史",
         "experimental": "實驗性"
-      },
-      "experimentalToggle": {
-        "label": "實驗性功能",
-        "description": "啟用仍在開發中的實驗性功能"
       },
       "lazyStreamClose": {
         "label": "在轉錄之間保持麥克風開啟",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "後處理",
-        "description": "聽寫何時傳送給後處理供應商。從不：不向任何供應商傳送內容，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
-        "serverDescription": "伺服器何時對聽寫進行後處理。從不：不對任何聽寫進行後處理，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或以勾選了「後處理」的結束快捷鍵或按住快捷鍵結束的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
+        "description": "聽寫何時傳送給後處理供應商。從不：不向任何供應商傳送內容，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或在工作流程中結束含有「後處理」步驟的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
+        "serverDescription": "伺服器何時對聽寫進行後處理。從不：不對任何聽寫進行後處理，且指令快捷鍵不佔用。依需求：按過指令快捷鍵的聽寫，或在工作流程中結束含有「後處理」步驟的聽寫。一律：每次聽寫；指令快捷鍵會加入一條指令。",
         "options": {
           "never": "從不",
           "withInstructionKey": "依需求",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "不向任何供應商傳送內容，且指令快捷鍵不佔用。",
-          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，聽寫會傳送給供應商。",
+          "withInstructionKey": "在聽寫中按下指令快捷鍵，或聽寫在工作流程中的結束含有「後處理」步驟時，聽寫會傳送給供應商。",
           "always": "每次聽寫都會傳送給供應商；指令快捷鍵會加入一條指令。"
         },
         "serverHints": {
           "never": "伺服器不對任何聽寫進行後處理，且指令快捷鍵不佔用。",
-          "withInstructionKey": "在聽寫中按下指令快捷鍵，或以勾選了「後處理」的快捷鍵結束聽寫時，伺服器會對聽寫進行後處理。",
+          "withInstructionKey": "在聽寫中按下指令快捷鍵，或聽寫在工作流程中的結束含有「後處理」步驟時，伺服器會對聽寫進行後處理。",
           "always": "伺服器會對每次聽寫進行後處理；指令快捷鍵會加入一條指令。"
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "依這些選擇，沒有可刪除的內容。",
         "failed": "沒成功，請再試一次。",
         "honest": "所有內容都會從 DanyWhere 中刪除。這台電腦的備份中可能仍有保存。",
+        "setAside": "同時刪除：無法讀取的較舊歷史檔案（{{files}}）。",
         "done": "已刪除 {{entries}}。",
         "doneRecordings": "已刪除 {{entries}} 的錄音。",
         "undo": "復原",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "鍵盤實作",
-        "description": "選擇鍵盤快捷鍵的後端",
+        "description": "DanyWhere 如何接收它的快捷鍵。「系統快捷鍵」會把快捷鍵註冊到系統。「直接讀取鍵盤」會看到你按下的每個鍵；在 macOS 上需要輔助使用，在 Linux 上需要 input 群組。「無」僅限 Linux，不註冊任何按鍵：由桌面以 danywhere --toggle-transcription 開始聽寫。開始或按住快捷鍵需要 Ctrl、Alt 或 ⌘/Win，但在 macOS 上使用「直接讀取鍵盤」時，兩者都可以是單一按鍵。切換時，新方式不接受的快捷鍵會恢復為出廠按鍵，或不再有按鍵。",
         "options": {
           "systemShortcuts": "系統快捷鍵",
           "readKeyboard": "直接讀取鍵盤",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "片段",
-      "description": "片段是你從任意應用程式加入的一段文字。上下文中的片段在你移除之前會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。文字中的片段隨下一次聽寫插入一次，無論用哪個快捷鍵結束，也無論是否進行後處理。該次聽寫進行後處理時，它也會傳送給供應商。片段不會過期，重新啟動後仍會保留。文字片段插入後會保留，但處於停用狀態：只有不帶聽寫的口述指令會再次處理它，直到你啟用它、加入新文字或將它移除。",
+      "description": "片段是你從任意應用程式加入的一段文字。上下文中的片段在你移除之前會隨你的聽寫一起傳送：隨每個結束會攜帶上下文片段（工作流程中的「攜帶上下文片段」，預設開啟）且進行後處理的聽寫，傳送給設定檔所用的供應商。文字中的片段隨下一次聽寫插入一次，無論用哪個快捷鍵結束，也無論是否進行後處理。該次聽寫進行後處理時，它也會傳送給供應商。片段不會過期，重新啟動後仍會保留。文字片段插入後會保留，但處於停用狀態：只有不帶聽寫的口述指令會再次處理它，直到你啟用它、加入新文字或將它移除。",
       "emptyWithKeys": "還沒有片段。在任意應用程式中選取文字，按 {{keys}} 即可將其加入為片段。",
       "emptyWithoutKeys": "還沒有片段。「加入上下文」沒有快捷鍵；請在 應用程式設定 › 一般 › 整個應用程式的快捷鍵 中設定。",
       "notOnThisSystem": "在此系統上暫不能加入片段：DanyWhere 無法在此讀取所選文字。",
@@ -2814,7 +2772,8 @@
           "disabled": "停用上下文",
           "removed": "移除上下文",
           "kept": "保持上下文啟用"
-        }
+        },
+        "ownValue": "{{name}}：{{value}}"
       },
       "picture": {
         "label": "工作流程圖表。相同內容接下來以清單呈現。",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "更改工作流程",
-        "help": "點一下方框可更改它的按鍵、事件或通向的位置，點一下圓可從它新增一個出口；下方清單以按鈕提供相同的功能。每項更改都會立即儲存；「復原」可取消更改。方框執行哪些步驟，這裡暫時還不能更改。",
+        "help": "點一下方框可變更它的按鍵、事件、通向的位置與步驟，點一下圓可從它新增一個出口；下方清單以按鈕提供相同的功能。每項變更都會立即儲存；「復原」可取消變更。工作流程的預設值在圖下方。",
         "undo": "復原",
         "startOver": "起始圖",
         "startOverAsk": "回到出廠的工作流程？基本設定的開始、按住、結束與指示按鍵會回到出廠狀態，你在這裡的更改也一樣。",
@@ -2937,8 +2896,10 @@
           "unchanged": "沒有任何更改。",
           "removedWith": "已儲存。只能經由此途徑到達的部分也一併移除；「復原」可以還原。",
           "undone": "已復原。",
-          "startedOver": "起始圖已恢復。"
-        }
+          "startedOver": "起始圖已恢復。",
+          "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。"
+        },
+        "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "這個結束也從其他圓圈出發，錄音結束時對它們都執行同一組步驟。請把它們改成一樣。"
       },
       "keyOfWorkflow": "工作流程中的一個按鍵已在使用此快速鍵",
-      "keyOfWorkflowIn": "「{{profile}}」工作流程中的一個按鍵已在使用此快速鍵"
+      "keyOfWorkflowIn": "「{{profile}}」工作流程中的一個按鍵已在使用此快速鍵",
+      "defaults": {
+        "title": "工作流程的預設值",
+        "intro": "方框沒有另外說明時，每一步所使用的值。它們與其他頁面上的值相同：在這裡更改，那裡也會跟著改變。",
+        "mode": "顯示",
+        "onlyDiffering": "僅顯示不同的",
+        "everything": "全部顯示",
+        "tabs": {
+          "recording": "錄音",
+          "recognize": "辨識",
+          "postProcess": "後處理",
+          "insert": "插入",
+          "pieces": "片段",
+          "time": "時間"
+        },
+        "tabIntro": {
+          "recording": "「開始錄音」用什麼錄音，以及這段期間你看到和聽到什麼。",
+          "recognize": "「辨識」用什麼把錄音轉成文字。",
+          "postProcess": "「後處理」用什麼把文字交給語言模型。",
+          "insert": "「插入」如何把文字放進最前面的應用程式。",
+          "pieces": "你的片段會如何處理，整個工作流程設定一次。某個出口可以不同；不同時，它的方框會註明。",
+          "time": "按鍵何時變成按住。「… 按住」出口可以不同。"
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}，{{count}} 項與出廠設定不同",
+        "tabDiffering_one": "{{tab}}，{{count}} 項與出廠設定不同",
+        "tabDiffering_two": "{{tab}}，{{count}} 項與出廠設定不同",
+        "tabDiffering_few": "{{tab}}，{{count}} 項與出廠設定不同",
+        "tabDiffering_many": "{{tab}}，{{count}} 項與出廠設定不同",
+        "tabDiffering_other": "{{tab}}，{{count}} 項與出廠設定不同",
+        "summary_zero": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "summary_one": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "summary_two": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "summary_few": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "summary_many": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "summary_other": "{{count}} 個值，其中 {{differ}} 個與出廠設定不同",
+        "differs": "與出廠設定不同 ({{count}})",
+        "nothingDiffers": "沒有。一切都與出廠時相同。",
+        "showRest_zero": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "showRest_one": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "showRest_two": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "showRest_few": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "showRest_many": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "showRest_other": "顯示其餘 {{count}} 個值（與出廠設定相同）",
+        "hideRest_zero": "隱藏與出廠設定相同的 {{count}} 個值",
+        "hideRest_one": "隱藏與出廠設定相同的 {{count}} 個值",
+        "hideRest_two": "隱藏與出廠設定相同的 {{count}} 個值",
+        "hideRest_few": "隱藏與出廠設定相同的 {{count}} 個值",
+        "hideRest_many": "隱藏與出廠設定相同的 {{count}} 個值",
+        "hideRest_other": "隱藏與出廠設定相同的 {{count}} 個值",
+        "change": "變更",
+        "changeOf": "變更{{name}}",
+        "close": "關閉",
+        "factory": "出廠設定",
+        "factoryOf": "{{name}}：出廠設定",
+        "fromFactory": "出廠設定：{{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "分鐘",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "詞彙清單",
+          "earlierDictations": "傳送上下文",
+          "textAlong": "攜帶文字片段",
+          "textAfter": "之後的文字片段",
+          "contextAlong": "攜帶上下文片段",
+          "contextAfter": "之後的上下文片段",
+          "holdMs": "長按判定時長"
+        },
+        "after": {
+          "disabled": "停用",
+          "removed": "移除",
+          "kept": "保持啟用"
+        },
+        "hints": {
+          "profileWords": "僅此設定檔新增的詞，排在詞彙清單之前。只用於某一情境的詞放在這裡，到處都要用的詞放進基本設定的詞彙清單。",
+          "activeWordList": "它的詞最先交給模型，排在附加詞和一律生效的詞彙清單之前。可在系統匣選單中切換。",
+          "earlierDictations": "來自同一視窗或同一應用程式的先前聽寫會作為上下文一併傳送。只有聽寫經過後處理時才有作用。",
+          "textAlong": "文字中的片段會進入與聽寫相同的文字，位置就是你新增它們時說話所到的地方，無論是否經過後處理。",
+          "textAfter": "文字插入之後，所攜帶的片段會如何處理。",
+          "contextAlong": "上下文中你的片段會一併傳送。只有聽寫經過後處理時才有作用。",
+          "contextAfter": "隨後處理一起傳送的上下文片段，在後處理給出回答之後會如何處理。",
+          "holdMs": "按住快速鍵必須按下多久（以毫秒計）才算按住。按得更短時，同時也是開始快速鍵的組合鍵算作輕按，僅用於按住的快速鍵則會捨棄錄音。"
+        },
+        "why": {
+          "audioFeedback": "僅在「聲音回饋」開啟時有效。",
+          "noOverlay": "沒有懸浮窗（「無」）就沒有位置。",
+          "liveOverlay": "僅在懸浮窗為「即時」時有效。",
+          "autoLanguage": "僅在「語言」設為「自動」時有效。",
+          "noTranslation": "所選語音模型不翻譯。",
+          "chinese": "僅在中文屬於「偏好語言」時有效。",
+          "noWordList": "只有存在附加清單時才有。",
+          "noWords": "詞彙清單中沒有詞，就沒有需要核對的名稱。",
+          "fillerWords": "僅在「移除語助詞」開啟時有效。",
+          "sendContext": "僅在「傳送上下文」開啟時有效。",
+          "direct": "僅在貼上方式為「直接」時有效。",
+          "externalScript": "僅在貼上方式為「外部腳本」時有效。",
+          "textAlong": "沒有「攜帶文字片段」，之後就無事可做。",
+          "contextAlong": "沒有「攜帶上下文片段」，之後就無事可做。"
+        }
+      },
+      "box": {
+        "stepsTitle": "步驟，依順序",
+        "stepLabel": "第 {{n}} 步：{{step}}",
+        "noSteps": "這個出口只是繼續通向下一處，沒有步驟。",
+        "always": "一律包含",
+        "asDefaults": "與預設值相同。",
+        "ownValue": "{{name}}：{{value}}",
+        "backToDefault": "預設值",
+        "backToDefaultOf": "{{name}}：恢復為預設值",
+        "defaultIs": "預設值：{{value}}",
+        "deviateIn": "個別設定",
+        "deviatePlaceholder": "在此處要不同的值",
+        "remove": "移除",
+        "removeStep": "移除「{{step}}」",
+        "up": "上移「{{step}}」",
+        "down": "下移「{{step}}」",
+        "add": "新增",
+        "addStep": "新增步驟",
+        "text": "文字",
+        "keyOf": "按鍵：{{key}}",
+        "changeStepKey": "變更按鍵",
+        "prompt": "提示詞",
+        "promptMissing": "提示詞遺失",
+        "allWays_zero": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "allWays_one": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "allWays_two": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "allWays_few": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "allWays_many": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "allWays_other": "這適用於到達這個結尾的全部 {{count}} 條路徑。",
+        "piecesTitle": "此出口的片段",
+        "piecesAsDefaults": "與工作流程的預設值相同。",
+        "asWorkflow": "與工作流程的預設值相同",
+        "on": "開",
+        "off": "關",
+        "actions": {
+          "start_recording": "開始錄音",
+          "start_secret": "開啟麥克風",
+          "reveal_recording": "顯示錄音",
+          "discard_recording": "關閉麥克風",
+          "pass_key": "放行按鍵",
+          "stop_recording": "完成",
+          "recognize": "辨識",
+          "start_instruction": "轉入指令",
+          "post_process": "後處理",
+          "post_process_with_instruction": "依指令後處理",
+          "history": "存入歷史紀錄",
+          "insert": "插入",
+          "clipboard": "到剪貼簿",
+          "type_text": "附加文字",
+          "send_key": "按下一個鍵"
+        },
+        "does": {
+          "start_recording": "麥克風開啟，懸浮窗顯示錄音，播放開始提示音。",
+          "start_secret": "麥克風開啟；懸浮窗暫時什麼都不顯示。",
+          "reveal_recording": "懸浮窗顯示錄音。",
+          "discard_recording": "錄音消失：什麼都沒有辨識，歷史紀錄裡也沒有。",
+          "pass_key": "按鍵繼續傳給最前面的應用程式。",
+          "stop_recording": "麥克風關閉。",
+          "recognize": "語音變成文字。",
+          "start_instruction": "從這裡起，錄音就是口述的指令。",
+          "post_process": "全部文字，包括所有文字片段與聽寫內容（依各自順序），交給語言模型。",
+          "post_process_with_instruction": "全部文字連同口述的指令交給語言模型。",
+          "history": "歷史紀錄中的一筆紀錄。",
+          "insert": "全部文字進入最前面的應用程式。",
+          "clipboard": "全部文字進入剪貼簿。",
+          "type_text": "附加的一段文字。",
+          "send_key": "向最前面的應用程式傳送一次按鍵。"
+        }
+      },
+      "templates": {
+        "heading": "從範本開始",
+        "intro": "每個範本都是使用本系統按鍵的完整工作流程；後處理隨之設為「{{onRequest}}」。工作流程的預設值維持不變。",
+        "names": {
+          "one_key_as_spoken": "一個鍵，輕點或按住，依原話插入；指令進行後處理",
+          "one_key_tap_post_processes": "一個鍵：輕點則後處理，按住則依原話插入（出廠設定）",
+          "separate_keys": "一個鍵輕點，另一個鍵按住，依原話插入；指令進行後處理"
+        },
+        "ask": "要用「{{name}}」建立工作流程嗎？它的按鍵和在此所做的變更將被取代；「復原」可以還原。",
+        "yes": "使用範本",
+        "failed": "無法使用該範本。"
+      }
     }
   },
   "footer": {

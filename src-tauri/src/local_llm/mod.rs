@@ -1910,6 +1910,7 @@ mod tests {
                       Remove filler words, fix punctuation, add nothing.";
         let started = Instant::now();
         crate::llm_client::send_warmup_with_schema(
+            None,
             &endpoint,
             &key,
             "gemma-4-12b",
@@ -1922,6 +1923,7 @@ mod tests {
         println!("warm-up with the schema after {:?}", started.elapsed());
         let started = Instant::now();
         let answer = crate::llm_client::send_chat_completion_with_schema(
+            None,
             &endpoint,
             key.clone(),
             "gemma-4-12b",
@@ -1942,6 +1944,7 @@ mod tests {
 
         // Another key is refused.
         let refused = crate::llm_client::send_warmup(
+            None,
             &endpoint,
             "wrong",
             "gemma-4-12b",

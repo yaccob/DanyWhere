@@ -7,20 +7,50 @@
 
 use std::time::Duration;
 
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::PostProcessFailure;
-use danywhere_core::post_process_setup::SetupProbe;
+use danywhere_core::post_process_setup::{LocalModelProbe, LocalModels, SetupProbe};
 use danywhere_core::settings::{AppSettings, PostProcessProvider};
 
-/// How the core learns whether a model of DanyWhere's own is on this
-/// computer (`post_process_setup::set_local_model_check`): the engine's
-/// answer.
-pub fn local_model_check() -> fn(&str) -> bool {
-    crate::local_llm::model_on_disk
+/// Whether a model of DanyWhere's own is on this computer, as the core asks
+/// it (`post_process_setup::LocalModelProbe`): the engine's answer.
+pub struct LocalModelsHere;
+
+impl LocalModelProbe for LocalModelsHere {
+    fn model_on_disk(&self, model: &str) -> bool {
+        crate::local_llm::model_on_disk(model)
+    }
+}
+
+/// The probe every settings value the app loads carries
+/// (`SettingsFile::local_models`, `settings::load`).
+pub fn local_models() -> LocalModels {
+    LocalModels::asking(std::sync::Arc::new(LocalModelsHere))
 }
 
 /// Asks the providers over the network and post-processes as a dictation
-/// does.
-pub struct NetworkProbe;
+/// does, with the app's ChatGPT session for ChatGPT's plan (`None`: none).
+#[derive(Default)]
+pub struct NetworkProbe {
+    plan: Option<crate::post_process_signin::session::PlanSession>,
+    /// Where a model list's word on effort goes: the one the settings
+    /// carry (`AppSettings::effort_memory`).
+    effort_memory: EffortMemory,
+}
+
+impl NetworkProbe {
+    /// Asks with `plan` for ChatGPT's plan; a model list's word on effort
+    /// goes into `effort_memory`.
+    pub fn new(
+        plan: Option<crate::post_process_signin::session::PlanSession>,
+        effort_memory: EffortMemory,
+    ) -> Self {
+        NetworkProbe {
+            plan,
+            effort_memory,
+        }
+    }
+}
 
 impl SetupProbe for NetworkProbe {
     async fn fetch_models(
@@ -29,7 +59,14 @@ impl SetupProbe for NetworkProbe {
         api_key: &str,
         limit: Duration,
     ) -> Result<Vec<String>, String> {
-        crate::llm_client::fetch_models(provider, api_key.to_string(), limit).await
+        crate::llm_client::fetch_models(
+            self.plan.as_ref(),
+            provider,
+            api_key.to_string(),
+            limit,
+            &self.effort_memory,
+        )
+        .await
     }
 
     async fn ollama_tags(
@@ -87,7 +124,8 @@ impl SetupProbe for NetworkProbe {
         model: &str,
         limit: Duration,
     ) -> Result<(), String> {
-        crate::llm_client::send_warmup(provider, api_key, model, None, limit).await
+        crate::llm_client::send_warmup(self.plan.as_ref(), provider, api_key, model, None, limit)
+            .await
     }
 
     async fn post_process(
@@ -99,6 +137,7 @@ impl SetupProbe for NetworkProbe {
         // `sample.text`), as a dictation would be in its own: the local
         // model gets the factory prompt as it would for a dictation.
         let processed = crate::actions::process_transcription_with_settings(
+            self.plan.as_ref(),
             layer,
             text,
             None,
@@ -126,11 +165,11 @@ mod tests {
 
     #[test]
     fn the_setup_asks_the_engine_whether_the_local_model_is_on_disk() {
-        let check = local_model_check();
+        let models = local_models();
         crate::local_llm::pretend_on_disk(true);
-        assert!(check("gemma-4-12b"));
+        assert!(models.on_disk("gemma-4-12b"));
         crate::local_llm::pretend_on_disk(false);
-        assert!(!check("gemma-4-12b"));
+        assert!(!models.on_disk("gemma-4-12b"));
     }
 
     fn names(models: &[&str]) -> Vec<String> {
@@ -180,7 +219,7 @@ mod tests {
     }
 
     fn check(settings: &AppSettings, id: &str, key: &str) -> Result<KeyCheck, FailureDto> {
-        danywhere_core::runtime::block_on(check_key(&NetworkProbe, settings, id, key))
+        danywhere_core::runtime::block_on(check_key(&NetworkProbe::default(), settings, id, key))
     }
 
     #[test]
@@ -295,7 +334,7 @@ mod tests {
     fn the_sample_runs_with_the_defaults_even_when_they_never_post_process() {
         let (url, requests) = serve_in_turn(vec![("200 OK", POLISHED)]);
         let result = danywhere_core::runtime::block_on(run_sample(
-            &NetworkProbe,
+            &NetworkProbe::default(),
             &sample_settings(&url),
             "hello there",
         ));
@@ -316,7 +355,7 @@ mod tests {
             r#"{"error":{"message":"model 'model' not found","type":"not_found_error","param":null,"code":null}}"#,
         )]);
         let result = danywhere_core::runtime::block_on(run_sample(
-            &NetworkProbe,
+            &NetworkProbe::default(),
             &sample_settings(&url),
             "hello",
         ));
@@ -327,8 +366,11 @@ mod tests {
         assert_eq!(detail["model"], "model");
         // Not set up: no request.
         let not_set_up = with_provider("groq", "model");
-        let result =
-            danywhere_core::runtime::block_on(run_sample(&NetworkProbe, &not_set_up, "hello"));
+        let result = danywhere_core::runtime::block_on(run_sample(
+            &NetworkProbe::default(),
+            &not_set_up,
+            "hello",
+        ));
         assert_eq!(result.expect_err("not set up").reason, "no-api-key");
     }
 }

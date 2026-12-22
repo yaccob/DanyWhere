@@ -65,6 +65,7 @@ async fn processing(
 ) -> ProcessedTranscription {
     super::super::process_transcription_through(
         None,
+        None,
         Some(noted),
         settings,
         text,
@@ -237,6 +238,7 @@ fn a_post_processing_asked_for_that_asked_nobody_keeps_that_nobody_got_it() {
     assert!(!request.left_this_computer(), "{request:?}");
     // Without post-processing asked for, nothing is kept.
     let processed = danywhere_core::runtime::block_on(super::super::process_transcription_through(
+        None,
         None,
         Some(&noted),
         &post_process_settings(NOWHERE),

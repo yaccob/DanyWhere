@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Otwórz instrukcję: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Skróty rozpoczynające i kończące",
       "defaultsAndProfiles": "Ustawienia podstawowe i profile",
       "postProcessingSetup": "Konfiguracja postprocesu",
       "danywhereServer": "Serwer DanyWhere",
       "history": "Historia",
       "speechModels": "Modele mowy i listy słów",
       "wordLists": "Listy słów",
-      "prompts": "Prompty"
+      "prompts": "Prompty",
+      "workflow": "Przepływ pracy"
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz. Aby tekst był poprawiany, skonfiguruj postproces w Ustawieniach.",
       "howTap": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
       "howOld": "Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
-      "hint": "Możesz to później zmienić w Ustawieniach",
+      "hint": "Możesz to później zmienić w Ustawieniach, a to, co robią klawisze, w sekcji {{workflow}}",
       "highFiveLabel": "Piątka",
       "atLogin": "Uruchamiaj DanyWhere po zalogowaniu",
       "finish": "Gotowe",
@@ -612,9 +612,6 @@
     "right": "prawy {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Ustawienia {{model}}"
-    },
     "general": {
       "title": "Ogólne",
       "startShortcuts": "Skróty rozpoczynające",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Szukaj języka...",
         "noResults": "Nie znaleziono języków",
         "auto": "Automatycznie",
-        "autoUnavailable": {
-          "title": "Automatycznie jest wyłączone",
-          "oneLanguage": "Z tym modelem działa tylko jeden z twoich języków",
-          "undetectable": "Niedostępne dla {{languages}}",
-          "noMatch": "Żaden z twoich języków nie działa z tym modelem",
-          "serverTellsLanguage": "Serwer podaje temu modelowi twój język: sam myli języki"
-        },
         "detectorMissingTitle": "Tryb automatyczny wymaga osobnego pobrania",
         "detectorMissing": "Ten model nie rozpozna, w jakim języku mówisz. Tryb automatyczny potrzebuje małego detektora języka, żeby to ustalić",
         "stopDetectorDownload": "Zatrzymaj pobieranie detektora języka"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Także skrót instrukcji",
       "add": "Dodaj skrót rozpoczynający",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu rozpoczynającego",
-      "delete": "Usuń skrót rozpoczynający {{shortcut}}",
       "lastOne": "Jeden skrót rozpoczynający lub przytrzymywany musi zostać, aby nagranie zawsze dało się rozpocząć.",
       "notTaken": {
         "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Skróty przytrzymywane",
-      "description": "Przytrzymaj, aby nagrywać. Puszczenie kończy nagranie w ten sposób: co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
-      "summary": "Przytrzymaj, aby nagrywać; puszczenie kończy nagranie.",
-      "shortcutHint": "Przytrzymanie tej kombinacji nagrywa; jej puszczenie kończy nagranie w ten sposób.",
       "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
       "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
-      "holdOnlyTapThrough": "Tylko skrót przytrzymywany: mikrofon włącza się, gdy tylko go naciśniesz. Jeśli tylko dotkniesz klawisza, trafi on do aplikacji na pierwszym planie, a nagranie zostanie od razu odrzucone, nigdy nie zapisane ani nie wysłane. Jeśli przytrzymasz go przez czas przytrzymania, zacznie się dyktowanie.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
       "add": "Dodaj skrót przytrzymywany",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu przytrzymywanego",
       "refName": "Skrót przytrzymywany {{name}}",
       "errors": {
-        "save": "Nie udało się zapisać skrótów przytrzymywanych: {{error}}",
         "needsShortcut": "Każdy skrót przytrzymywany potrzebuje kombinacji klawiszy.",
         "shortcutTwice": "Dwa skróty przytrzymywane nie mogą mieć tej samej kombinacji."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Skróty instrukcji",
       "description": "Podczas nagrywania skrót instrukcji przełącza z tekstu na instrukcję: to, co powiesz potem, nie zostanie wstawione, tylko powie postprocesowi, co zrobić z tekstem, na przykład „przetłumacz to na angielski”. Dotknij go, a skrót kończący wyśle dyktowanie; przytrzymaj go, a puszczenie wyśle dyktowanie tak, jak ustawiono tutaj. Takie dyktowanie jest zawsze przetwarzane.",
-      "summary": "Podczas nagrywania przełącza z tekstu na wypowiedzianą instrukcję dla postprocesu.",
-      "shortcutHint": "Podczas nagrywania naciśnięcie tej kombinacji przełącza z tekstu na instrukcję. Jest zajęta tylko podczas nagrywania.",
       "onlyWhileRecording": "Zajęta tylko podczas nagrywania.",
-      "sameAsStartOrHold": "Ta sama kombinacja co skrót rozpoczynający lub przytrzymywany: bez nagrania rozpoczyna nagranie, podczas nagrywania przełącza na instrukcję.",
-      "linuxNotTaken": "Niezajęty w systemie Linux: żaden skrót rozpoczynający ani przytrzymywany nie ma tej kombinacji.",
-      "notTakenNever": "Postprocess jest ustawiony na „{{mode}}”: skróty instrukcji nie są zajęte. Wybierz inne ustawienie w sekcji „Kiedy” na stronie Postproces.",
-      "notSetUp": "Postproces nie jest jeszcze skonfigurowany: po skrócie instrukcji tekst zostaje wstawiony tak, jak go usłyszano, bez instrukcji, a powiadomienie proponuje konfigurację.",
-      "linuxNote": "W systemie Linux DanyWhere nie może zajmować kombinacji tylko na czas nagrania, dlatego skrót instrukcji potrzebuje tam kombinacji skrótu rozpoczynającego lub przytrzymywanego: naciśnięty podczas nagrania przełącza na instrukcję.",
       "add": "Dodaj skrót instrukcji",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu instrukcji",
       "refName": "Skrót instrukcji {{name}}",
       "errors": {
-        "save": "Nie udało się zapisać skrótów instrukcji: {{error}}",
         "needsShortcut": "Każdy skrót instrukcji potrzebuje kombinacji klawiszy.",
         "needsStartOrHold": "W systemie Linux skrót instrukcji potrzebuje kombinacji skrótu rozpoczynającego lub przytrzymywanego.",
         "shortcutTwice": "Dwa skróty instrukcji nie mogą mieć tej samej kombinacji."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Skróty kończące",
-      "description": "Jak kończy się nagranie i co dalej. Każdy skrót kończący ma własną kombinację klawiszy, zajętą tylko podczas nagrywania, i określa, co zostanie dołączone i czy wcześniejsze dyktowania zostaną wysłane jako kontekst. Skrót kończący może mieć kombinację klawiszy skrótu rozpoczynającego lub przytrzymywanego: dotknięcie jej podczas nagrywania kończy wtedy nagranie w ten sposób. Z zaznaczonym „Przetwórz” dyktowanie, które kończy się w ten sposób, przechodzi postproces, dopóki postprocess jest ustawiony na „Na żądanie”.",
-      "summary": "Jak kończy się nagranie i co dalej.",
       "name": "Nazwa",
-      "shortcutHint": "Naciśnięcie tej kombinacji podczas nagrywania kończy nagranie w ten sposób. Jest zajęta tylko podczas nagrywania.",
       "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
       "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: dotknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
       "insertsThroughService": "Wstawia przez usługę macOS: aplikacja sama wstawia tekst, zastępuje zaznaczenie i potem nie wysyła żadnego naciśnięcia klawisza.",
       "insertsThroughInputSource": "Wstawia przez źródło wprowadzania DanyWhere.",
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
-      "append": "Dołącz",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "postProcess": "Przetwórz",
-      "postProcessHint": "Dyktowanie, które kończy się w ten sposób, przechodzi postproces, jak po skrócie instrukcji. Obowiązuje, dopóki postprocess jest ustawiony na „Na żądanie”.",
       "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
       "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Wstaw",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Tylko prompty profilu",
-        "missing": "Brak promptu",
-        "hint": "Dochodzi do promptów profilu, w miejscu wypowiedzianej instrukcji; gdzie się sprzeczają, wygrywa ten. Wybranie promptu zaznacza „Przetwórz”."
-      },
       "sendContext": "Wysyłaj kontekst",
-      "contextShort": "Kontekst",
-      "sendCollectedContext": "Wysyłaj kawałki",
-      "sendCollectedContextHint": "Twoje kawałki w kontekście są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane. Kawałki w tekście są wstawiane z następnym dyktowaniem, zaznaczone czy nie.",
-      "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
-      "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
-      "add": "Dodaj skrót kończący",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu kończącego",
-      "delete": "Usuń {{name}}",
       "lastOne": "Jeden skrót kończący musi zostać, aby nagranie zawsze dało się zakończyć.",
       "held": "{{shortcut}} przytrzymany",
       "refName": "Skrót kończący {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Wyślij Shift+Enter"
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
-      "notSetUp": "Przetwarzanie końcowe nie jest jeszcze skonfigurowane: skrót kończący z zaznaczonym „Przetwórz” wstawia tekst tak, jak został usłyszany, a powiadomienie proponuje konfigurację. Przy skrócie kończącym z nowej instalacji powiadomienie pojawia się tylko za pierwszym razem.",
-      "linuxNotTaken": "Nie działa w systemie Linux: ta kombinacja nie jest zajęta podczas nagrywania i nie ma jej żaden skrót rozpoczynający ani przytrzymywany.",
       "errors": {
-        "save": "Nie udało się zapisać skrótów kończących: {{error}}",
         "needsShortcut": "Każdy skrót kończący potrzebuje kombinacji klawiszy.",
         "shortcutTwice": "Dwa skróty kończące nie mogą mieć tego samego skrótu.",
         "last": "Ostatniego skrótu kończącego nie można usunąć: nagranie zawsze musi dać się zakończyć.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Języki"
+      "title": "Języki",
+      "detector": {
+        "title": "Wykrywacz języka",
+        "description": "Auto potrzebuje go, aby rozpoznać, którym z Twoich języków mówisz, przy modelu, który sam nie rozpoznaje języka, i gdy Auto jest ograniczone do Twoich języków. Pobranie modelu przynosi go razem z nim.",
+        "download": "Pobierz",
+        "downloadLabel": "Pobierz wykrywacz języka"
+      }
     },
     "sound": {
       "title": "Dźwięk",
@@ -1087,10 +1048,6 @@
         "transcription": "Transkrypcja",
         "history": "Historia",
         "experimental": "Eksperymentalne"
-      },
-      "experimentalToggle": {
-        "label": "Funkcje Eksperymentalne",
-        "description": "Włącz funkcje eksperymentalne, które są jeszcze w fazie rozwoju."
       },
       "lazyStreamClose": {
         "label": "Pozostaw mikrofon otwarty między transkrypcjami",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Postprocess",
-        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
-        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo które kończy się skrótem kończącym lub przytrzymywanym z zaznaczonym „Przetwórz”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
           "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
         },
         "serverHints": {
           "never": "Serwer nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo zakończysz je skrótem z zaznaczonym „Przetwórz”.",
+          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
           "always": "Serwer wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Przy tych ustawieniach nie ma nic do usunięcia.",
         "failed": "Nie udało się. Spróbuj ponownie.",
         "honest": "Wszystko zostaje usunięte z DanyWhere. Kopie zapasowe tego komputera mogą nadal to zawierać.",
+        "setAside": "Usunięte zostaną też: starsze pliki historii, których nie dało się odczytać ({{files}}).",
         "done": "Usunięto: {{entries}}.",
         "doneRecordings": "Usunięto nagrania: {{entries}}.",
         "undo": "Cofnij",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementacja klawiatury",
-        "description": "Wybierz backend dla skrótów klawiaturowych.",
+        "description": "Jak DanyWhere słyszy swoje skróty. Skróty systemowe rejestrują je w systemie. Bezpośredni odczyt klawiatury widzi każdy naciśnięty klawisz; wymaga Dostępności w macOS i grupy input w Linuksie. Brak, tylko w Linuksie, nie rejestruje żadnych klawiszy: dyktowanie uruchamia pulpit poleceniem danywhere --toggle-transcription. Skrót startu lub przytrzymania wymaga Ctrl, Alt lub ⌘/Win, z wyjątkiem bezpośredniego odczytu klawiatury w macOS, gdzie każdy z nich może być pojedynczym klawiszem. Po zmianie skróty, których nowy wybór nie przyjmuje, wracają do klawiszy fabrycznych lub zostają bez klawiszy.",
         "options": {
           "systemShortcuts": "Skróty systemowe",
           "readKeyboard": "Bezpośredni odczyt klawiatury",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Kawałki",
-      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Gdy to dyktowanie jest przetwarzane, kawałek trafia też do dostawcy. Kawałki nie wygasają i zostają po ponownym uruchomieniu. Po wstawieniu kawałek tekstu zostaje, ale jest wyłączony: tylko mówione polecenie bez dyktowania pracuje na nim ponownie, dopóki go nie włączysz, nie dodasz nowego tekstu albo go nie usuniesz.",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego koniec dołącza kawałki kontekstu („Dołączać kawałki kontekstu” w przepływie pracy, domyślnie włączone), do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Gdy to dyktowanie jest przetwarzane, kawałek trafia też do dostawcy. Kawałki nie wygasają i zostają po ponownym uruchomieniu. Po wstawieniu kawałek tekstu zostaje, ale jest wyłączony: tylko mówione polecenie bez dyktowania pracuje na nim ponownie, dopóki go nie włączysz, nie dodasz nowego tekstu albo go nie usuniesz.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
@@ -2814,7 +2772,8 @@
           "disabled": "wyłącz kontekst",
           "removed": "usuń kontekst",
           "kept": "zostaw kontekst aktywny"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagram przepływu pracy. Ta sama treść następuje jako lista.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Zmień przepływ pracy",
-        "help": "Kliknij pole, aby zmienić jego klawisz, zdarzenie lub miejsce, do którego prowadzi, albo koło, aby dodać z niego wyjście; lista poniżej oferuje to samo w postaci przycisków. Każda zmiana jest zapisywana od razu; Cofnij ją wycofuje. Jakie kroki wykonuje pole, nie można tu jeszcze zmienić.",
+        "help": "Kliknij pole, aby zmienić jego klawisz, zdarzenie, miejsce, do którego prowadzi, i kroki, albo koło, aby dodać z niego wyjście; lista poniżej oferuje to samo w postaci przycisków. Każda zmiana jest zapisywana od razu; Cofnij ją wycofuje. Wartości domyślne przepływu pracy są pod obrazem.",
         "undo": "Cofnij",
         "startOver": "Diagram początkowy",
         "startOverAsk": "Wrócić do fabrycznego przepływu pracy? Klawisze startu, przytrzymania, końca i instrukcji ustawień podstawowych wracają do fabrycznych, a twoje zmiany tutaj także.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Nic się nie zmieniło.",
           "removedWith": "Zapisano. To, do czego dało się dojść tylko tą drogą, zniknęło razem z nią; Cofnij to przywraca.",
           "undone": "Cofnięto.",
-          "startedOver": "Diagram początkowy wrócił."
-        }
+          "startedOver": "Diagram początkowy wrócił.",
+          "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję."
+        },
+        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu."
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "To zakończenie wychodzi też z innych kół, a koniec nagrania wykonuje dla wszystkich te same kroki. Zmień je tak samo."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
-      "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu"
+      "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu",
+      "defaults": {
+        "title": "Wartości domyślne przepływu pracy",
+        "intro": "Z czym pracuje każdy krok, jeśli jego pole nie mówi inaczej. To te same wartości co na innych stronach: zmiana tutaj widoczna jest także tam.",
+        "mode": "Pokaż",
+        "onlyDiffering": "tylko to, co się różni",
+        "everything": "wszystko naraz",
+        "tabs": {
+          "recording": "Nagrywanie",
+          "recognize": "Rozpoznawanie",
+          "postProcess": "Przetwarzanie końcowe",
+          "insert": "Wstawianie",
+          "pieces": "Kawałki",
+          "time": "Czas"
+        },
+        "tabIntro": {
+          "recording": "Czym „rozpocznij nagrywanie” nagrywa i co przy tym widzisz i słyszysz.",
+          "recognize": "Czym „rozpoznaj” zamienia nagranie w tekst.",
+          "postProcess": "Czym „przetwórz końcowo” przekazuje tekst modelowi językowemu.",
+          "insert": "Jak „wstaw” umieszcza tekst w aplikacji na wierzchu.",
+          "pieces": "Co dzieje się z twoimi kawałkami, raz dla całego przepływu pracy. Wyjście może się różnić; wtedy mówi o tym jego pole.",
+          "time": "Kiedy naciśnięcie staje się przytrzymaniem. Wyjście „… przytrzymanie” może się różnić."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} różni się od fabrycznych",
+        "tabDiffering_one": "{{tab}}, {{count}} różni się od fabrycznej",
+        "tabDiffering_two": "{{tab}}, {{count}} różni się od fabrycznych",
+        "tabDiffering_few": "{{tab}}, {{count}} różnią się od fabrycznych",
+        "tabDiffering_many": "{{tab}}, {{count}} różni się od fabrycznych",
+        "tabDiffering_other": "{{tab}}, {{count}} różni się od fabrycznych",
+        "summary_zero": "{{count}} wartości, w tym różniących się od fabrycznych: {{differ}}",
+        "summary_one": "{{count}} wartość, w tym różniących się od fabrycznych: {{differ}}",
+        "summary_two": "{{count}} wartości, w tym różniących się od fabrycznych: {{differ}}",
+        "summary_few": "{{count}} wartości, w tym różniących się od fabrycznych: {{differ}}",
+        "summary_many": "{{count}} wartości, w tym różniących się od fabrycznych: {{differ}}",
+        "summary_other": "{{count}} wartości, w tym różniących się od fabrycznych: {{differ}}",
+        "differs": "Różnią się od fabrycznych ({{count}})",
+        "nothingDiffers": "Nic. Wszystko jest tak, jak wychodzi z fabryki.",
+        "showRest_zero": "Pokaż pozostałe {{count}} wartości (jak z fabryki)",
+        "showRest_one": "Pokaż drugą wartość (jak z fabryki)",
+        "showRest_two": "Pokaż pozostałe {{count}} wartości (jak z fabryki)",
+        "showRest_few": "Pokaż pozostałe {{count}} wartości (jak z fabryki)",
+        "showRest_many": "Pokaż pozostałe {{count}} wartości (jak z fabryki)",
+        "showRest_other": "Pokaż pozostałe {{count}} wartości (jak z fabryki)",
+        "hideRest_zero": "Ukryj {{count}} wartości jak z fabryki",
+        "hideRest_one": "Ukryj wartość jak z fabryki",
+        "hideRest_two": "Ukryj {{count}} wartości jak z fabryki",
+        "hideRest_few": "Ukryj {{count}} wartości jak z fabryki",
+        "hideRest_many": "Ukryj {{count}} wartości jak z fabryki",
+        "hideRest_other": "Ukryj {{count}} wartości jak z fabryki",
+        "change": "Zmień",
+        "changeOf": "Zmień: {{name}}",
+        "close": "Zamknij",
+        "factory": "Fabryczne",
+        "factoryOf": "{{name}}: fabryczne",
+        "fromFactory": "fabryczne: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Listy słów",
+          "earlierDictations": "Wysyłaj kontekst",
+          "textAlong": "Dołączać kawałki tekstu",
+          "textAfter": "Kawałki tekstu potem",
+          "contextAlong": "Dołączać kawałki kontekstu",
+          "contextAfter": "Kawałki kontekstu potem",
+          "holdMs": "Próg przytrzymania"
+        },
+        "after": {
+          "disabled": "wyłącz",
+          "removed": "usuń",
+          "kept": "zostaw aktywne"
+        },
+        "hints": {
+          "profileWords": "Słowa, które dodaje tylko ten profil, przed listami słów. Słowa dla jednego kontekstu należą tutaj, słowa potrzebne wszędzie na listy słów w ustawieniach podstawowych.",
+          "activeWordList": "Jej słowa trafiają do modelu jako pierwsze, przed dodatkowymi słowami i listami słów, które obowiązują zawsze. Przełączysz ją w menu zasobnika.",
+          "earlierDictations": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji idą razem jako kontekst. Liczy się tylko wtedy, gdy dyktowanie jest przetwarzane końcowo.",
+          "textAlong": "Kawałki w tekście trafiają do tego samego tekstu co dyktowanie, w miejsce, w którym trwała mowa, gdy je dodawano, z przetwarzaniem końcowym lub bez.",
+          "textAfter": "Co dzieje się z dołączonymi kawałkami, gdy tekst został wstawiony.",
+          "contextAlong": "Twoje kawałki w kontekście idą razem. Liczy się tylko wtedy, gdy dyktowanie jest przetwarzane końcowo.",
+          "contextAfter": "Co dzieje się z kawałkami w kontekście, które poszły z przetwarzaniem końcowym, gdy dało ono odpowiedź.",
+          "holdMs": "Jak długo (w milisekundach) skrót przytrzymania musi pozostać wciśnięty, aby liczył się jako przytrzymanie. Przy krótszym przytrzymaniu kombinacja, która jest też skrótem startu, liczy się jako stuknięcie, a sam skrót przytrzymania odrzuca nagranie."
+        },
+        "why": {
+          "audioFeedback": "Działa tylko wtedy, gdy „Informacja dźwiękowa” jest włączona.",
+          "noOverlay": "Bez nakładki („Brak”) nie ma położenia.",
+          "liveOverlay": "Działa tylko z nakładką „Na żywo”.",
+          "autoLanguage": "Działa tylko wtedy, gdy „Język” jest ustawiony na „Automatycznie”.",
+          "noTranslation": "Wybrany model mowy nie tłumaczy.",
+          "chinese": "Działa tylko wtedy, gdy chiński jest wśród „Preferowane języki”.",
+          "noWordList": "Istnieje dopiero wtedy, gdy jest lista dodatkowa.",
+          "noWords": "Bez słów na listach słów nie ma nazw do sprawdzenia.",
+          "fillerWords": "Działa tylko wtedy, gdy „Usuń wyrazy wypełniające” jest włączone.",
+          "sendContext": "Działa tylko wtedy, gdy „Wysyłaj kontekst” jest włączone.",
+          "direct": "Działa tylko z metodą wklejania „Bezpośrednio”.",
+          "externalScript": "Działa tylko z metodą wklejania „Skrypt zewnętrzny”.",
+          "textAlong": "Bez „Dołączać kawałki tekstu” nie ma potem nic do zrobienia.",
+          "contextAlong": "Bez „Dołączać kawałki kontekstu” nie ma potem nic do zrobienia."
+        }
+      },
+      "box": {
+        "stepsTitle": "Kroki w kolejności",
+        "stepLabel": "Krok {{n}}: {{step}}",
+        "noSteps": "To wyjście tylko prowadzi dalej; nie ma kroków.",
+        "always": "zawsze jego częścią",
+        "asDefaults": "Jak wartości domyślne.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Domyślne",
+        "backToDefaultOf": "{{name}}: z powrotem do domyślnej",
+        "defaultIs": "Domyślnie: {{value}}",
+        "deviateIn": "Odstępstwo w",
+        "deviatePlaceholder": "Wartość, która ma się tu różnić",
+        "remove": "Usuń",
+        "removeStep": "Usuń „{{step}}”",
+        "up": "Przesuń „{{step}}” w górę",
+        "down": "Przesuń „{{step}}” w dół",
+        "add": "Dodaj",
+        "addStep": "Dodaj krok",
+        "text": "Tekst",
+        "keyOf": "Klawisz: {{key}}",
+        "changeStepKey": "Zmień klawisz",
+        "prompt": "Prompt",
+        "promptMissing": "Brak promptu",
+        "allWays_zero": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
+        "allWays_one": "Dotyczy to tego zakończenia, gdziekolwiek się do niego dojdzie.",
+        "allWays_two": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
+        "allWays_few": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
+        "allWays_many": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
+        "allWays_other": "Dotyczy to tego zakończenia na wszystkich {{count}} drogach, którymi się do niego dochodzi.",
+        "piecesTitle": "Kawałki przy tym wyjściu",
+        "piecesAsDefaults": "Jak wartości domyślne przepływu pracy.",
+        "asWorkflow": "jak wartości domyślne przepływu pracy",
+        "on": "włączone",
+        "off": "wyłączone",
+        "actions": {
+          "start_recording": "rozpocznij nagrywanie",
+          "start_secret": "mikrofon włączony",
+          "reveal_recording": "pokaż nagrywanie",
+          "discard_recording": "mikrofon wyłączony",
+          "pass_key": "przepuść klawisz",
+          "stop_recording": "zakończ",
+          "recognize": "rozpoznaj",
+          "start_instruction": "do instrukcji",
+          "post_process": "przetwórz końcowo",
+          "post_process_with_instruction": "przetwórz końcowo z instrukcją",
+          "history": "do historii",
+          "insert": "wstaw",
+          "clipboard": "do schowka",
+          "type_text": "dołącz tekst",
+          "send_key": "naciśnij klawisz"
+        },
+        "does": {
+          "start_recording": "Mikrofon włączony, nakładka pokazuje nagrywanie, odtwarzany jest dźwięk startu.",
+          "start_secret": "Mikrofon włączony; nakładka jeszcze nic nie pokazuje.",
+          "reveal_recording": "Nakładka pokazuje nagrywanie.",
+          "discard_recording": "Nagranie znika: nic nie rozpoznano, nic w historii.",
+          "pass_key": "Klawisz idzie dalej do aplikacji na wierzchu.",
+          "stop_recording": "Mikrofon wyłączony.",
+          "recognize": "Mowa staje się tekstem.",
+          "start_instruction": "Od tego miejsca nagranie jest mówioną instrukcją.",
+          "post_process": "Cały tekst, wszystkie kawałki tekstu razem z dyktowaniem w ich kolejności, trafia do modelu językowego.",
+          "post_process_with_instruction": "Cały tekst trafia do modelu językowego razem z mówioną instrukcją.",
+          "history": "Wpis w historii.",
+          "insert": "Cały tekst do aplikacji na wierzchu.",
+          "clipboard": "Cały tekst do schowka.",
+          "type_text": "Dołączony tekst.",
+          "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu."
+        }
+      },
+      "templates": {
+        "heading": "Zacznij od szablonu",
+        "intro": "Każdy szablon to cały przepływ pracy z klawiszami tego systemu; przetwarzanie końcowe ustawia się wtedy na „{{onRequest}}”. Wartości domyślne przepływu pracy pozostają bez zmian.",
+        "names": {
+          "one_key_as_spoken": "Jeden klawisz do stuknięcia lub przytrzymania, wstawia tak, jak powiedziano; instrukcja przetwarza końcowo",
+          "one_key_tap_post_processes": "Jeden klawisz: stuknięty przetwarza końcowo, przytrzymany wstawia tak, jak powiedziano (fabrycznie)",
+          "separate_keys": "Jeden klawisz do stuknięcia i drugi do przytrzymania, wstawia tak, jak powiedziano; instrukcja przetwarza końcowo"
+        },
+        "ask": "Utworzyć przepływ pracy z „{{name}}”? Jego klawisze i zmiany wprowadzone tutaj zostaną zastąpione; „Cofnij” je przywraca.",
+        "yes": "Użyj szablonu",
+        "failed": "Nie udało się użyć szablonu."
+      }
     }
   },
   "footer": {

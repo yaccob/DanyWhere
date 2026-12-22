@@ -79,6 +79,7 @@ mod on_server;
 pub(crate) use on_server::WayBack;
 mod timing;
 // For the warm-up at a dictation's start (`model_warmup`).
+use crate::post_process_signin::session::PlanSession;
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::post_process_place::ServerPostProcess;
 pub(crate) use on_server::{warm_up as warm_up_at_server, WarmUp};
@@ -158,6 +159,7 @@ async fn post_process_within_time_limit(
 ) -> PostProcessReport {
     post_process_within_time_limit_through(
         None,
+        None,
         settings,
         transcription,
         spoken_instruction,
@@ -175,6 +177,7 @@ async fn post_process_within_time_limit(
 /// `at_server` is where its tries are told, which its caller reads too.
 async fn post_process_within_time_limit_through(
     server: Option<&dyn ServerPostProcess>,
+    plan: Option<&PlanSession>,
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
@@ -190,7 +193,7 @@ async fn post_process_within_time_limit_through(
     };
     match danywhere_core::llm_timeouts::within_limit_once_ready(
         limit,
-        post_process_dictation_through(server, settings, &dictation, at_server),
+        post_process_dictation_through(server, plan, settings, &dictation, at_server),
     )
     .await
     {
@@ -261,8 +264,14 @@ async fn post_process_transcription(
         context,
         limit: time_limit(settings, transcription, spoken_instruction, context),
     };
-    post_process_dictation_through(None, settings, &dictation, &on_server::AtServer::default())
-        .await
+    post_process_dictation_through(
+        None,
+        None,
+        settings,
+        &dictation,
+        &on_server::AtServer::default(),
+    )
+    .await
 }
 
 /// DanyWhere: what [`post_process_outcome`] says beyond its outcome.
@@ -286,12 +295,14 @@ struct Beyond {
 /// none); while the server runs it, `at_server` names the model.
 async fn post_process_dictation_through(
     server: Option<&dyn ServerPostProcess>,
+    plan: Option<&PlanSession>,
     settings: &AppSettings,
     dictation: &on_server::Dictation<'_>,
     at_server: &on_server::AtServer,
 ) -> PostProcessReport {
     let mut beyond = Beyond::default();
-    let outcome = post_process_outcome(server, settings, dictation, at_server, &mut beyond).await;
+    let outcome =
+        post_process_outcome(server, plan, settings, dictation, at_server, &mut beyond).await;
     let done = matches!(outcome, PostProcessOutcome::Done { .. });
     // The model that was asked: the server's, where it ran it.
     let model = match &beyond.server {
@@ -322,6 +333,8 @@ async fn post_process_dictation_through(
 /// words are known: the flow is told the reason alone.
 struct ProfileModel<'a> {
     settings: &'a AppSettings,
+    /// The app's ChatGPT session, for ChatGPT's plan (`None`: none).
+    plan: Option<&'a PlanSession>,
     provider: &'a danywhere_core::settings::PostProcessProvider,
     model: &'a str,
     api_key: String,
@@ -337,6 +350,7 @@ struct ProfileModel<'a> {
 impl<'a> ProfileModel<'a> {
     fn new(
         settings: &'a AppSettings,
+        plan: Option<&'a PlanSession>,
         provider: &'a danywhere_core::settings::PostProcessProvider,
         model: &'a str,
     ) -> Self {
@@ -351,6 +365,7 @@ impl<'a> ProfileModel<'a> {
         }
         Self {
             settings,
+            plan,
             provider,
             model,
             api_key,
@@ -397,6 +412,7 @@ impl<'a> ProfileModel<'a> {
             effort: self.effort.clone(),
             extra_fields: self.extra_fields.clone(),
             answer_limit,
+            effort_memory: self.settings.effort_memory.clone(),
         }
     }
 
@@ -480,6 +496,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
             return self.ask_apple_intelligence(&system, &user);
         }
         match crate::llm_client::send_chat_completion_with_schema(
+            self.plan,
             self.provider,
             self.api_key.clone(),
             self.model,
@@ -513,6 +530,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
 
     async fn ask(&self, message: String, answer_limit: Option<u64>) -> Result<Answer, AskError> {
         match crate::llm_client::send_chat_completion(
+            self.plan,
             self.provider,
             self.api_key.clone(),
             self.model,
@@ -554,6 +572,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
 /// (`on_server::falls_back`).
 async fn post_process_outcome(
     server: Option<&dyn ServerPostProcess>,
+    plan: Option<&PlanSession>,
     settings: &AppSettings,
     dictation: &on_server::Dictation<'_>,
     at_server: &on_server::AtServer,
@@ -682,7 +701,7 @@ async fn post_process_outcome(
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
-    let profile_model = ProfileModel::new(settings, &provider, &model);
+    let profile_model = ProfileModel::new(settings, plan, &provider, &model);
 
     // DanyWhere: once this request is over, however it ends, OpenRouter's
     // tier is asked again in the background when the key is on the free
@@ -776,10 +795,13 @@ pub(crate) async fn process_transcription_output_with(
     // History's entry.
     let mut context_outcome = None;
     let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
+    // DanyWhere: the app's ChatGPT session, for ChatGPT's plan.
+    let plan = crate::post_process_signin::app_side::plan_session(app);
     let mut processed = process_transcription_through(
         server
             .as_ref()
             .map(crate::chosen_server::PostProcessServer::port),
+        plan.as_ref(),
         history.as_deref().map(|history| {
             history.as_ref() as &dyn danywhere_core::dictation_context::SentAsContext
         }),
@@ -835,7 +857,9 @@ pub(crate) async fn process_transcription_output_with(
 /// DanyWhere: no DanyWhere server is asked on this way, whatever the
 /// settings say ([`process_transcription_through`] takes one): the setup's
 /// sample tries the provider that is being set up (`app_setup_probe`).
+/// `plan` is the app's ChatGPT session (`None`: none).
 pub(crate) async fn process_transcription_with_settings(
+    plan: Option<&PlanSession>,
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
@@ -845,6 +869,7 @@ pub(crate) async fn process_transcription_with_settings(
 ) -> ProcessedTranscription {
     process_transcription_through(
         None,
+        plan,
         None,
         settings,
         transcription,
@@ -927,15 +952,17 @@ fn carried_along(
 /// then names the server and what computed there. `sent_as_context` is
 /// where the earlier dictations its request takes as context are noted as
 /// sent, once the request went out (`ContextOnItsWay`); `None`: nowhere.
+/// `plan` is the app's ChatGPT session, for ChatGPT's plan (`None`: none).
 /// `way_back` is told at the moment the profile's provider takes the
 /// post-processing over from a server that didn't run it, for a dictation's
 /// overlay (`SignTold::fell_back`); `None`: nobody is.
-// More arguments than Clippy likes: the server, where context is noted as
-// sent and the way back's hook join the seven the function had, each a
-// value of its own.
+// More arguments than Clippy likes: the server, the ChatGPT session, where
+// context is noted as sent and the way back's hook join the seven the
+// function had, each a value of its own.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_through(
     server: Option<&dyn ServerPostProcess>,
+    plan: Option<&PlanSession>,
     sent_as_context: Option<&dyn danywhere_core::dictation_context::SentAsContext>,
     settings: &AppSettings,
     transcription: &str,
@@ -1023,6 +1050,7 @@ pub(crate) async fn process_transcription_through(
         // A reply that's blank once cleaned is no better than none.
         let report = post_process_within_time_limit_through(
             server,
+            plan,
             settings,
             &final_text,
             spoken_instruction,

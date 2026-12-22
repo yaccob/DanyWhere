@@ -10,7 +10,7 @@ import { screen } from "@testing-library/react";
 import { type } from "@tauri-apps/plugin-os";
 import i18n from "i18next";
 import { commands } from "@/bindings";
-import { DoneSound } from "@/components/settings/DoneSound";
+import { DoneSound } from "@/test/doneSoundSwitch";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useOnboardingStore } from "@/components/onboarding/onboardingStore";
 import { callsOf, emitEvent, err, mockCommand } from "./bindings-mock";

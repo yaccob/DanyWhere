@@ -121,6 +121,15 @@ impl PlatformHost for AppSide {
             .map(|state| state.inner())
     }
 
+    #[cfg(target_os = "linux")]
+    fn primary_selection(
+        &self,
+    ) -> Option<Arc<danywhere_platform::primary_selection::PrimarySelection>> {
+        self.0
+            .try_state::<Arc<danywhere_platform::primary_selection::PrimarySelection>>()
+            .map(|state| state.inner().clone())
+    }
+
     fn app_identifier(&self) -> String {
         self.0.config().identifier.clone()
     }

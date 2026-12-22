@@ -1,0 +1,123 @@
+---
+title: "Flux de travail"
+description: "Voir dans un seul schéma ce que fait chacune de vos touches pendant une dictée, partir d'un modèle et changer une touche, ses étapes ou sa destination."
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Sur la page **Flux de travail**, vous définissez ce que font vos touches pendant une dictée. Elle les montre dans un seul schéma : quelle touche démarre un enregistrement, ce que fait ensuite un appui bref ou un maintien, où commence une instruction orale et quelle touche termine le tout. Regardez-la quand une touche fait quelque chose d'inattendu, ou quand vous voulez qu'une touche agisse autrement. Ce chapitre montre comment lire le schéma, partir d'un modèle et le modifier.
+
+## Où la trouver
+
+La page se trouve sous **Paramètres de base › Flux de travail**, et pour chaque profil à sa propre place, par exemple **Paramètres des profils › Terminal › Flux de travail**. Elle montre le flux de travail des touches de cette couche. Comment les paramètres de base et les profils fonctionnent ensemble est expliqué dans [Paramètres de base et profils](../defaults-and-profiles/).
+
+## Lire le schéma
+
+Chaque **cercle** est un état : le cercle **0** est le repos, où aucun enregistrement ne tourne, et chaque autre cercle a son propre numéro. Chaque **boîte** sur une ligne entre deux cercles est une touche qui bouge et, en dessous, ce qui suit. La ligne mène à l'état dans lequel vous êtes ensuite.
+
+Une boîte nomme sa touche et ce qu'elle fait : **appuyer sur**, **relâcher**, **maintenir** pendant la durée de maintien, ou **appuyer sur une autre touche**. En dessous viennent les étapes, une par ligne, comme **démarrer l'enregistrement du texte**, **achever l'enregistrement du texte**, **post-traiter** et **insérer**. Une boîte sans étapes mène seulement au cercle suivant.
+
+Voici quelques boîtes d'un Mac avec les raccourcis d'une nouvelle installation, telles que la liste sous le schéma les montre :
+
+| Cercle    | Touche                   | Ce qui se passe                                                                                       | Mène à          |
+| --------- | ------------------------ | ----------------------------------------------------------------------------------------------------- | --------------- |
+| Repos (0) | appuyer sur ⌃ Espace     | démarrer l'enregistrement du texte                                                                    | cercle 1        |
+| cercle 1  | relâcher ⌃ Espace        | l'enregistrement du texte continue                                                                    | cercle 4        |
+| cercle 4  | appuyer sur ⌃ Espace     | achever l'enregistrement du texte, post-traiter, avec les dictées précédentes, insérer, espace        | retour au repos |
+| cercle 1  | maintenir ⌃ Espace       | rien                                                                                                  | cercle 3        |
+| cercle 3  | relâcher ⌃ Espace        | achever l'enregistrement du texte, insérer, espace                                                    | retour au repos |
+| cercle 1  | appuyer sur ⇥            | achever l'enregistrement du texte, démarrer l'enregistrement de l'instruction                         | cercle 2        |
+
+Lisez-le depuis le repos : appuyez brièvement sur <kbd>⌃ Espace</kbd>, et l'enregistrement continue jusqu'au prochain appui bref, qui post-traite et insère. Si vous la maintenez au-delà de la durée de maintien, le relâchement insère aussitôt. <kbd>⇥</kbd> pendant l'enregistrement démarre l'[instruction orale](../spoken-instruction/). Sous Windows, la touche est <kbd>Ctrl+Espace</kbd>. Sous Linux, le schéma commence par deux touches, <kbd>Ctrl+Alt+Espace</kbd> et <kbd>Ctrl+Alt+Maj+Espace</kbd>.
+
+Avec **Plus petit**, **Plus grand** et **Ajuster à la largeur**, au-dessus du schéma, vous changez sa taille. Vous pouvez aussi le faire glisser, le faire défiler et zoomer avec <kbd>Ctrl</kbd> et la molette ou par un pincement.
+
+## Ce que la page montre encore
+
+**Au-dessus du schéma**, une ligne dit pour tout le flux de travail si les morceaux de texte et le contexte partent avec la dictée et ce qu'ils deviennent ensuite, par exemple **Emporter les morceaux de texte : oui · Morceaux de texte ensuite : désactiver**. Une boîte qui fait autrement le dit elle-même.
+
+**Dans le coin** du schéma figure la touche qui annule un enregistrement, s'il y en a une, par exemple **esc : annuler**. Le schéma ne dessine pas de boîte pour elle.
+
+**Les boîtes grises en pointillés** sont des touches que cet ordinateur n'enregistre pas avec les réglages actuels. Elles ne font rien ici ; la liste les marque **(ne fonctionne pas ici)**.
+
+**Sous le schéma**, la page nomme ce qu'elle a laissé de côté : une entrée présente deux fois dans une liste, une touche illisible et les problèmes trouvés dans le flux de travail. Elle finit toujours par **Non dessinées : les commandes venues de l'extérieur** : `--toggle-transcription` et `--toggle-post-process` sur la ligne de commande démarrent au repos un enregistrement du texte et achèvent tout enregistrement affiché. Viennent ensuite les **Raccourcis de toute l'application** : ils agissent dans chaque cercle et n'appartiennent à aucun flux de travail.
+
+**En liste**, à la fin, contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran.
+
+## Le flux de travail des paramètres de base et celui d'un profil
+
+Un profil sans raccourcis propres suit le flux de travail des paramètres de base. Sa page dit alors **Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.** Une modification sur la page des paramètres de base l'atteint aussi.
+
+Dès que vous modifiez le flux de travail sur la page d'un profil, le profil a son propre flux de travail. Il en va de même s'il a des touches propres, ou son propre choix de **Post-traitement** à côté du schéma.
+
+## Partir d'un modèle
+
+Vous n'avez pas à construire un flux de travail boîte par boîte. Sous **Partir d'un modèle**, la page propose trois flux de travail complets, chacun avec les touches de cet ordinateur :
+
+- **Une touche à toucher ou à maintenir, inséré tel que dicté ; une instruction post-traite**
+- **Une touche : touchée, elle post-traite ; maintenue, elle insère tel que dicté (réglage d'usine)**, le flux de travail d'une nouvelle installation
+- **Une touche à toucher et une autre à maintenir, inséré tel que dicté ; une instruction post-traite**
+
+Chacun démarre en outre au repos une [instruction orale](../spoken-instruction/) avec <kbd>⌃⇧I</kbd> (<kbd>Ctrl+Maj+I</kbd> sous Windows et Linux) : appuyez brièvement et parlez, puis appuyez de nouveau pour l'envoyer ; ou maintenez la touche pendant que vous parlez.
+
+<Steps>
+
+1. Cliquez sur le modèle que vous voulez. La page demande si elle doit créer le flux de travail à partir de lui, car ses touches et les modifications faites ici sont remplacées.
+2. Cliquez sur **Utiliser le modèle**. **Post-traitement** est alors sur **Sur demande**.
+3. Ce n'est pas ce que vous vouliez ? **Annuler** vous rend le flux de travail que vous aviez.
+
+</Steps>
+
+Les **Valeurs par défaut du workflow** sous le schéma restent telles quelles.
+
+## Modifier le flux de travail
+
+Chaque modification est enregistrée aussitôt ; la page répond **Enregistré.** ou dit pourquoi elle n'a pas enregistré la modification.
+
+<Steps>
+
+1. Cliquez sur une boîte du schéma, ou sur **Modifier** dans sa ligne de la liste. Un panneau s'ouvre en dessous.
+2. Choisissez ce que vous changez : **Changer la touche** puis appuyez sur les nouvelles touches, un autre **Événement**, ou sous **Mène à** un autre cercle. **Choisir dans le schéma** vous laisse cliquer sur le cercle à la place. Une boîte sur la durée de maintien peut aussi avoir **Sa propre durée de maintien (ms ; vide : celle du flux de travail)**.
+3. Pour retirer la boîte, cliquez sur **Supprimer la sortie**.
+
+</Steps>
+
+Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** et choisissez-le sous **De**. Choisissez l'événement et la touche, où il mène et, sous **Fait**, s'il ne fait rien ou ce que fait une autre sortie de ce cercle. Si vous choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
+
+**Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Sous **Commandes venues de l'extérieur**, vous choisissez quelle commande quitte un cercle, ou vous la supprimez.
+
+Sous **Étapes, dans leur ordre**, dans le panneau, vous modifiez ce que fait une boîte : **Ajouter une étape**, déplacer une étape ou la retirer. Les étapes qui font de chaque fin ce qu'elle est restent grises. La page refuse une modification après laquelle un enregistrement ne pourrait plus se terminer, ou une touche ferait deux choses dans un même cercle. Une étape **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** au-dessus de ses étapes ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
+
+**Annuler** reprend vos modifications une à une, tant que vous restez sur la page. **Schéma de départ** revient au début :
+
+- Dans les **paramètres de base**, après une question, il rétablit le flux de travail d'usine. Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent eux aussi à ceux d'usine.
+- Dans un **profil**, il rétablit le flux de travail des paramètres de base. Si le profil a des raccourcis propres ou en a désactivé, il demande d'abord : ils disparaissent pour de bon.
+
+Annuler ne peut pas reprendre **Schéma de départ**.
+
+:::note
+Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut pas être modifié ici ; la page le dit. Si un flux de travail modifié ne fonctionne pas ici, parce qu'il contient une erreur ou a été fait avec d'autres réglages, la page le dit en rouge, et les raccourcis des listes fonctionnent en attendant.
+:::
+
+## Les valeurs par défaut du flux de travail
+
+Sous le schéma, **Valeurs par défaut du workflow** réunit ce avec quoi chaque étape travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : sous **Différer pour**, dans son panneau, vous donnez à l'étape une valeur propre, et **Par défaut** la retire.
+
+À côté du schéma, vous choisissez **Post-traitement** : si une dictée va à un modèle de langage jamais, sur demande ou toujours.
+
+## Sous Linux, sous Wayland et sans touches
+
+Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle dit pourquoi sous le schéma, et vous ne pouvez pas cliquer sur les boîtes ni sur les cercles :
+
+- **Sous Wayland**, le bureau distribue les raccourcis. Les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau. [Configurer DanyWhere sous Linux](../../troubleshooting/linux/) montre comment, et un autre chemin.
+- Avec **Gestion du clavier** réglée sur **Aucune**, sous **Paramètres de l'application › Accessibilité**, DanyWhere n'enregistre aucune touche. Les touches du schéma ne font alors rien ; seules les commandes venues de l'extérieur démarrent et achèvent un enregistrement.
+
+:::caution[Linux]
+Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. La page le dit aussi.
+:::
+
+## Ensuite
+
+Ce que sont les touches de début, de maintien, d'instruction et de fin, et ce qu'apporte une nouvelle installation, est expliqué dans [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/).

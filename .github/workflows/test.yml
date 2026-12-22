@@ -17,7 +17,6 @@ on:
       - "LICENSE"
       - "licenses/**"
       - ".github/workflows/build.yml"
-      - ".github/workflows/release.yml"
       - ".github/workflows/test.yml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"
@@ -43,7 +42,6 @@ on:
       - "LICENSE"
       - "licenses/**"
       - ".github/workflows/build.yml"
-      - ".github/workflows/release.yml"
       - ".github/workflows/test.yml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"

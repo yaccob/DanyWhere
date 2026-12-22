@@ -176,10 +176,18 @@ mod tests {
 
         // Post-processing, plain and with a system prompt and a schema (the
         // request the local model's helper gets).
-        crate::llm_client::send_chat_completion(&here, key(), "model", "hello".to_string(), &plain)
-            .await
-            .expect("post-processing");
+        crate::llm_client::send_chat_completion(
+            None,
+            &here,
+            key(),
+            "model",
+            "hello".to_string(),
+            &plain,
+        )
+        .await
+        .expect("post-processing");
         crate::llm_client::send_chat_completion_with_schema(
+            None,
             &here,
             key(),
             "model",
@@ -196,6 +204,7 @@ mod tests {
             ..here.clone()
         };
         crate::llm_client::send_chat_completion(
+            None,
             &anthropic,
             key(),
             "model",
@@ -205,14 +214,14 @@ mod tests {
         .await
         .expect("post-processing in Anthropic's format");
         // The warm-up at the start of a recording.
-        crate::llm_client::send_warmup(&here, "sk-test", "model", None, LIMIT)
+        crate::llm_client::send_warmup(None, &here, "sk-test", "model", None, LIMIT)
             .await
             .expect("the warm-up");
         // The model list, and the setup's list of Ollama's tags.
-        crate::llm_client::fetch_models(&here, key(), LIMIT)
+        crate::llm_client::fetch_models(None, &here, key(), LIMIT, &Default::default())
             .await
             .expect("the model list");
-        crate::app_setup_probe::NetworkProbe
+        crate::app_setup_probe::NetworkProbe::default()
             .ollama_tags(&here, "sk-test", LIMIT)
             .await
             .expect("Ollama's tags");
@@ -222,6 +231,7 @@ mod tests {
             target.rsplit(':').next().unwrap_or_default()
         ));
         crate::llm_client::send_chat_completion(
+            None,
             &by_name,
             key(),
             "model",
@@ -246,6 +256,7 @@ mod tests {
             .await
             .expect("the helper's start");
         crate::llm_client::send_warmup(
+            None,
             &custom(&endpoint.base_url),
             &endpoint.api_key,
             "model",
@@ -269,14 +280,21 @@ mod tests {
                     match index {
                         // The two other ways a client is built: the model
                         // list and the setup's Ollama probe.
-                        0 => crate::llm_client::fetch_models(server, "sk-test".to_string(), LIMIT)
-                            .await
-                            .map(|_| ()),
-                        1 => crate::app_setup_probe::NetworkProbe
+                        0 => crate::llm_client::fetch_models(
+                            None,
+                            server,
+                            "sk-test".to_string(),
+                            LIMIT,
+                            &Default::default(),
+                        )
+                        .await
+                        .map(|_| ()),
+                        1 => crate::app_setup_probe::NetworkProbe::default()
                             .ollama_tags(server, "sk-test", LIMIT)
                             .await
                             .map(|_| ()),
                         _ => crate::llm_client::send_chat_completion(
+                            None,
                             server,
                             "sk-test".to_string(),
                             "model",
@@ -295,6 +313,7 @@ mod tests {
         // A public address and a provider elsewhere still take the
         // system's way.
         crate::llm_client::send_chat_completion(
+            None,
             &custom(PUBLIC_ADDRESS),
             key(),
             "model",
@@ -304,6 +323,7 @@ mod tests {
         .await
         .expect("post-processing at a public address, through the proxy");
         crate::llm_client::send_chat_completion(
+            None,
             &custom(ELSEWHERE),
             key(),
             "model",

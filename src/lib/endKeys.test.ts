@@ -310,18 +310,8 @@ cases.push([
   },
 ]);
 cases.push([
-  "the end shortcuts' texts name the box Post-process and when context counts",
+  "the end shortcuts' texts name the mark Post-process and when context counts",
   () => {
-    assert.ok(
-      t("settings.endKeys.description").endsWith(
-        "With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
-      ),
-    );
-    assert.ok(
-      tDe("settings.endKeys.description").endsWith(
-        "Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
-      ),
-    );
     assert.equal(t("settings.endKeys.postProcess"), "Post-process");
     assert.equal(tDe("settings.endKeys.postProcess"), "Nachbearbeiten");
     // The row has a mark "Post-process" instead of ", post-processed" in
@@ -352,7 +342,6 @@ cases.push([
 // against holding, never "press" / "drücken" / "Druck", which holding is
 // too, and never a bare "Tippen", which is typing text in German.
 const SHORT_PRESS_KEYS = [
-  "settings.endKeys.description",
   "settings.endKeys.sameAsStart",
   "settings.endKeys.linuxNoShortcuts",
   "settings.endKeys.sameAsHold",

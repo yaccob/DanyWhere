@@ -40,7 +40,8 @@ endswitch
 ' of the dictation, with "Paste Last Transcript" or the service), the
 ' profile of that application is looked up again (target_for, only while
 ' choosing by application is on) and the dictation redone from the first
-' step that differs (redo_from: transcription, post-processing, Append).
+' step that differs (redo_from: transcription, post-processing, what the
+' end appends).
 :$runs;
 note right: $noteRedo
 stop

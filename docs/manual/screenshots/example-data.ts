@@ -489,6 +489,12 @@ export const answerAsFreshMac = (
     start: false,
     stop: false,
   }));
+  // No news after an update: the window asks at its start.
+  answerCommand("getNewsAfterUpdate", async () => ({
+    versions: [],
+    folded: false,
+    newest_has_note: false,
+  }));
   if (scene === "profiles") {
     answerCommand("listApplications", async () => EXAMPLE_APPLICATIONS);
   }

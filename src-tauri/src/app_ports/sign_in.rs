@@ -132,6 +132,7 @@ mod tests {
             .base_url = format!("{chat}/api/v1");
         let processed =
             danywhere_core::runtime::block_on(crate::actions::process_transcription_with_settings(
+                None,
                 &layer,
                 "hello there",
                 None,

@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Obre el manual: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Dreceres d'inici i de final",
       "defaultsAndProfiles": "Configuració bàsica i perfils",
       "postProcessingSetup": "Configurar el postprocessament",
       "danywhereServer": "Un servidor DanyWhere",
       "history": "Historial",
       "speechModels": "Models de veu i llistes de paraules",
       "wordLists": "Llistes de paraules",
-      "prompts": "Indicacions"
+      "prompts": "Indicacions",
+      "workflow": "Flux de treball"
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "A qualsevol aplicació, toqueu <keys/>, parleu i torneu a tocar, o manteniu-lo premut mentre parleu, per inserir les paraules tal com són. Per millorar el text, configureu el postprocessament a la configuració.",
       "howTap": "A qualsevol aplicació, toqueu <keys/>, parleu i torneu a tocar per inserir les paraules tal com són.",
       "howOld": "Manteniu premut o toqueu <keys/> a qualsevol aplicació per parlar.",
-      "hint": "Podeu canviar-ho més tard a la configuració",
+      "hint": "Podeu canviar-ho més tard a la configuració, i el que fan les vostres tecles a {{workflow}}",
       "highFiveLabel": "Xoqueu-la",
       "atLogin": "Inicia el DanyWhere quan entri a la sessió",
       "finish": "Fet",
@@ -612,9 +612,6 @@
     "right": "{{key}} dreta"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Configuració de {{model}}"
-    },
     "general": {
       "title": "General",
       "startShortcuts": "Dreceres d'inici",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Cerca llengües...",
         "noResults": "No s'ha trobat cap llengua",
         "auto": "Automàtica",
-        "autoUnavailable": {
-          "title": "Automàtica està desactivada",
-          "oneLanguage": "Només una de les teves llengües funciona amb aquest model",
-          "undetectable": "No disponible amb {{languages}}",
-          "noMatch": "Cap de les teves llengües funciona amb aquest model",
-          "serverTellsLanguage": "El servidor indica a aquest model el teu idioma: tot sol confon els idiomes"
-        },
         "detectorMissingTitle": "Automàtica necessita una baixada a part",
         "detectorMissing": "Aquest model no pot saber en quin idioma parles. Automàtica necessita un petit detector d'idioma per esbrinar-ho",
         "stopDetectorDownload": "Atura la baixada del detector d'idioma"
@@ -729,7 +719,6 @@
       "alsoInstruction": "També drecera d'instrucció",
       "add": "Afegeix una drecera d'inici",
       "addPressKeys": "Prem la combinació per a la nova drecera d'inici",
-      "delete": "Suprimeix la drecera d'inici {{shortcut}}",
       "lastOne": "Ha de quedar una drecera d'inici o de pulsació llarga, perquè una gravació sempre es pugui iniciar.",
       "notTaken": {
         "systemShortcuts": "No s'ocupa aquí: sense Ctrl, Alt o ⌘/Win, les dreceres del sistema per les quals DanyWhere escolta aquí traurien aquesta tecla a l'escriptura. Afegeix-ne una.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Dreceres de pulsació llarga",
-      "description": "Mantén premut per gravar. En deixar anar, la gravació acaba d'aquesta manera: què s'afegeix i si els dictats anteriors s'envien com a context. Amb «Posprocessa» marcat, un dictat que acaba d'aquesta manera es postprocessa mentre el postprocessament està a «A petició».",
-      "summary": "Mantén premut per gravar; en deixar anar, la gravació acaba.",
-      "shortcutHint": "Mantenir premuda aquesta combinació grava; deixar-la anar acaba la gravació d'aquesta manera.",
       "alsoStart": "També drecera d'inici: un toc breu inicia una gravació que continua.",
       "holdOnly": "Només drecera de pulsació llarga: un toc breu no insereix res, i res d'ell no surt d'aquest ordinador.",
-      "holdOnlyTapThrough": "Només drecera de pulsació llarga: el micròfon s'encén tan bon punt la prems. Si només toques la tecla, arriba a l'app en primer pla, i el que s'ha gravat es descarta de seguida, sense desar-se ni enviar-se mai. Si la mantens el temps de pulsació, comença el dictat.",
       "alsoInstruction": "També drecera d'instrucció: durant una gravació canvia a la instrucció.",
       "add": "Afegeix una drecera de pulsació llarga",
       "addPressKeys": "Prem la combinació per a la nova drecera de pulsació llarga",
       "refName": "Drecera de pulsació llarga {{name}}",
       "errors": {
-        "save": "No s'han pogut desar les dreceres de pulsació llarga: {{error}}",
         "needsShortcut": "Cada drecera de pulsació llarga necessita una combinació de tecles.",
         "shortcutTwice": "Dues dreceres de pulsació llarga no poden compartir una combinació."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Dreceres d'instrucció",
       "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al posprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es posprocessa.",
-      "summary": "Durant una gravació, canvia del text a una instrucció dita en veu alta per al posprocessament.",
-      "shortcutHint": "Durant una gravació, prémer aquesta combinació canvia del text a la instrucció. Només s'ocupa mentre es grava.",
       "onlyWhileRecording": "Només s'ocupa durant una gravació.",
-      "sameAsStartOrHold": "La mateixa combinació que una drecera d'inici o de pulsació llarga: sense gravació n'inicia una, durant una gravació canvia a la instrucció.",
-      "linuxNotTaken": "No s'ocupa a Linux: cap drecera d'inici o de pulsació llarga té aquesta combinació.",
-      "notTakenNever": "El posprocessament està configurat a «{{mode}}»: les dreceres d'instrucció no s'ocupen. Tria una altra opció a «Quan», a la pàgina Postprocessament.",
-      "notSetUp": "El postprocessament encara no està configurat: després d'una drecera d'instrucció, el text s'insereix tal com s'ha sentit, sense la instrucció, i un avís us ofereix configurar-lo.",
-      "linuxNote": "A Linux, DanyWhere no pot ocupar una combinació només durant una gravació, així que una drecera d'instrucció necessita la combinació d'una drecera d'inici o de pulsació llarga: premuda durant una gravació, aquesta canvia a la instrucció.",
       "add": "Afegeix una drecera d'instrucció",
       "addPressKeys": "Prem la combinació per a la nova drecera d'instrucció",
       "refName": "Drecera d'instrucció {{name}}",
       "errors": {
-        "save": "No s'han pogut desar les dreceres d'instrucció: {{error}}",
         "needsShortcut": "Cada drecera d'instrucció necessita una combinació de tecles.",
         "needsStartOrHold": "A Linux, una drecera d'instrucció necessita la combinació d'una drecera d'inici o de pulsació llarga.",
         "shortcutTwice": "Dues dreceres d'instrucció no poden compartir una combinació."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Dreceres de final",
-      "description": "Com acaba una gravació i què ve després. Cada drecera de final té una combinació de tecles pròpia, que només s'ocupa mentre es grava, i diu què s'afegeix i si els dictats anteriors s'envien com a context. Una drecera de final pot tenir la combinació d'una drecera d'inici o de pulsació llarga: llavors, tocar-la durant una gravació acaba d'aquesta manera. Amb «Posprocessa» marcat, un dictat que acaba d'aquesta manera es postprocessa mentre el postprocessament està a «A petició».",
-      "summary": "Com acaba una gravació i què ve després.",
       "name": "Nom",
-      "shortcutHint": "Prémer aquesta combinació durant una gravació l'acaba d'aquesta manera. Només s'ocupa mentre es grava.",
       "sameAsStart": "La mateixa combinació que una drecera d'inici: tornar-la a tocar durant una gravació l'acaba d'aquesta manera.",
       "sameAsHold": "La mateixa combinació que una drecera de pulsació llarga: tocar-la durant una gravació l'acaba d'aquesta manera.",
       "insertsThroughService": "Insereix a través del servei de macOS: l'app insereix el text ella mateixa, substitueix una selecció i després no envia cap pulsació de tecla.",
       "insertsThroughInputSource": "Insereix a través de la font d'entrada DanyWhere.",
       "waitsForInsertLast": "El text espera «{{pasteLast}}».",
-      "append": "Afegeix al final",
       "appendDescription": "S'afegeix a un dictat que acaba d'aquesta manera: el text i després la pulsació de tecla que triïs. Al text, \\s és un espai, \\n un salt de línia, \\t una tabulació i \\\\ una barra inversa; la resta s'afegeix tal com està escrit. La pulsació de tecla només s'envia quan s'enganxa el text.",
       "postProcess": "Posprocessa",
-      "postProcessHint": "Un dictat que acaba d'aquesta manera es postprocessa, com després d'una drecera d'instrucció. Compta mentre el postprocessament està a «A petició».",
       "postProcessNever": "Aquí el postprocessament està a «Mai», així que no s'envia res a cap proveïdor.",
       "postProcessAlways": "Aquí el postprocessament està a «Sempre», així que cada dictat es postprocessa.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Insereix",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Indicació",
-        "profileOnly": "Només les indicacions del perfil",
-        "missing": "Falta la indicació",
-        "hint": "S'afegeix a les indicacions del perfil, al lloc d'una instrucció dita; on es contradiuen, guanya aquesta. Triar-ne una marca «Posprocessa»."
-      },
       "sendContext": "Envia el context",
-      "contextShort": "Context",
-      "sendCollectedContext": "Envia les peces",
-      "sendCollectedContextHint": "Les vostres peces del context s'envien també. Només compta quan el dictat es posprocessa. Les peces del text s'insereixen amb el dictat següent, marcat o no.",
-      "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
-      "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
-      "add": "Afegeix una drecera de final",
       "addPressKeys": "Prem la combinació per a la nova drecera de final",
-      "delete": "Suprimeix {{name}}",
       "lastOne": "Ha de quedar una drecera de final, perquè una gravació sempre es pugui acabar.",
       "held": "{{shortcut}} mantinguda premuda",
       "refName": "Drecera de final {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Envia Maj+Enter"
       },
       "linuxNoShortcuts": "A Linux, les combinacions de les dreceres de final no s'ocupen mentre es grava. Allà una gravació acaba quan es deixa anar una drecera de pulsació llarga, o quan es torna a tocar una drecera d'inici la combinació de la qual té una drecera de final.",
-      "notSetUp": "Encara no s'ha configurat el postprocessament: una drecera de final amb «Posprocessa» marcat insereix el text tal com s'ha sentit, i un avís us ofereix configurar-lo. Amb la drecera de final que porta una instal·lació nova, l'avís només surt la primera vegada.",
-      "linuxNotTaken": "No funciona a Linux: aquesta combinació no s'ocupa durant una gravació i cap drecera d'inici o de pulsació llarga la té.",
       "errors": {
-        "save": "No s'han pogut desar les dreceres de final: {{error}}",
         "needsShortcut": "Cada drecera de final necessita una combinació de tecles.",
         "shortcutTwice": "Dues dreceres de final no poden compartir una drecera.",
         "last": "L'última drecera de final no es pot treure: una gravació sempre s'ha de poder acabar.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Llengües"
+      "title": "Llengües",
+      "detector": {
+        "title": "Detector d'idioma",
+        "description": "Auto el necessita per saber quin dels vostres idiomes parleu, amb un model que no reconeix l'idioma per si mateix i quan Auto està limitat als vostres idiomes. La baixada d'un model també el porta.",
+        "download": "Baixa",
+        "downloadLabel": "Baixa el detector d'idioma"
+      }
     },
     "sound": {
       "title": "So",
@@ -1087,10 +1048,6 @@
         "transcription": "Transcripció",
         "history": "Historial",
         "experimental": "Experimental"
-      },
-      "experimentalToggle": {
-        "label": "Funcions experimentals",
-        "description": "Activa les funcions experimentals que encara estan en desenvolupament."
       },
       "lazyStreamClose": {
         "label": "Mantén el micròfon obert entre transcripcions",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Postprocessament",
-        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o que acaba amb una drecera de final o de pulsació llarga que té marcat «Posprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
           "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
           "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o l'acabes amb una drecera que té marcat «Posprocessa».",
+          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
           "always": "El servidor postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "No hi ha res a suprimir amb aquestes opcions.",
         "failed": "No ha funcionat. Torna-ho a provar.",
         "honest": "Tot se suprimeix de DanyWhere. Les còpies de seguretat d'aquest ordinador encara ho poden contenir.",
+        "setAside": "També se suprimeixen: fitxers d'historial més antics que no s'han pogut llegir ({{files}}).",
         "done": "Suprimides: {{entries}}.",
         "doneRecordings": "Enregistraments suprimits de {{entries}}.",
         "undo": "Desfés",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementació del teclat",
-        "description": "Tria el motor de dreceres de teclat.",
+        "description": "Com escolta DanyWhere les seves dreceres. Dreceres del sistema les registra al sistema. Llegeix el teclat directament veu cada tecla que premeu; necessita l'Accessibilitat a macOS i el grup input a Linux. Cap, només a Linux, no registra cap tecla: l'escriptori inicia un dictat amb danywhere --toggle-transcription. Una drecera d'inici o de mantenir necessita Ctrl, Alt o ⌘/Win, excepte amb Llegeix el teclat directament a macOS, on qualsevol de les dues pot ser una sola tecla. En canviar, les dreceres que la nova opció no accepta tornen a les tecles de fàbrica o es queden sense tecles.",
         "options": {
           "systemShortcuts": "Dreceres del sistema",
           "readKeyboard": "Llegeix el teclat directament",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
@@ -2814,7 +2772,8 @@
           "disabled": "desactiva el context",
           "removed": "elimina el context",
           "kept": "deixa actiu el context"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagrama del flux de treball. El mateix contingut segueix com a llista.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Canvia el flux de treball",
-        "help": "Fes clic en un requadre per canviar-ne la tecla, l'esdeveniment o on porta, o en un cercle per afegir-hi una sortida; la llista de sota ofereix el mateix en botons. Cada canvi es desa a l'instant; Desfés el reverteix. Els passos que fa un requadre encara no es poden canviar aquí.",
+        "help": "Fes clic en un requadre per canviar-ne la tecla, l'esdeveniment, on porta i els passos, o en un cercle per afegir-hi una sortida; la llista de sota ofereix el mateix en botons. Cada canvi es desa a l'instant; Desfés el reverteix. Els valors per defecte del flux de treball són sota la imatge.",
         "undo": "Desfés",
         "startOver": "Imatge inicial",
         "startOverAsk": "Tornar al flux de treball de fàbrica? Les tecles d'inici, de manteniment, de final i d'instrucció dels paràmetres de base tornen a les de fàbrica, i també els teus canvis aquí.",
@@ -2937,8 +2896,10 @@
           "unchanged": "No ha canviat res.",
           "removedWith": "Desat. El que només s'hi podia arribar per aquí se n'ha anat amb ell; Desfés ho recupera.",
           "undone": "Desfet.",
-          "startedOver": "La imatge inicial és de nou aquí."
-        }
+          "startedOver": "La imatge inicial és de nou aquí.",
+          "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada."
+        },
+        "newCircleWaits": "El cercle nou només es desa amb el seu camí de tornada al repòs: tria primer la tecla de tornada."
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Aquest final també surt d'altres cercles, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
-      "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera"
+      "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",
+      "defaults": {
+        "title": "Valors per defecte del flux de treball",
+        "intro": "Amb què treballa cada pas allà on el seu requadre no diu una altra cosa. Són els mateixos valors que a les altres pàgines: un canvi aquí també es veu allà.",
+        "mode": "Mostra",
+        "onlyDiffering": "només el que difereix",
+        "everything": "tot alhora",
+        "tabs": {
+          "recording": "Enregistrament",
+          "recognize": "Reconeixement",
+          "postProcess": "Postprocessament",
+          "insert": "Inserció",
+          "pieces": "Peces",
+          "time": "Temps"
+        },
+        "tabIntro": {
+          "recording": "Amb què enregistra «inicia l'enregistrament», i què veus i sents mentrestant.",
+          "recognize": "Amb què «reconeix» converteix l'enregistrament en text.",
+          "postProcess": "Amb què «postprocessa» passa el text a un model de llenguatge.",
+          "insert": "Com «insereix» posa el text a l'aplicació de davant.",
+          "pieces": "Què passa amb les teves peces, una vegada per a tot el flux de treball. Una sortida pot diferir; llavors el seu requadre ho diu.",
+          "time": "Quan una pulsació es converteix en un manteniment. Una sortida «… mantenir» pot diferir."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} diferents de les de fàbrica",
+        "tabDiffering_one": "{{tab}}, {{count}} diferent de la de fàbrica",
+        "tabDiffering_two": "{{tab}}, {{count}} diferents de les de fàbrica",
+        "tabDiffering_few": "{{tab}}, {{count}} diferents de les de fàbrica",
+        "tabDiffering_many": "{{tab}}, {{count}} diferents de les de fàbrica",
+        "tabDiffering_other": "{{tab}}, {{count}} diferents de les de fàbrica",
+        "summary_zero": "{{count}} valors, {{differ}} diferents dels de fàbrica",
+        "summary_one": "{{count}} valor, {{differ}} diferent del de fàbrica",
+        "summary_two": "{{count}} valors, {{differ}} diferents dels de fàbrica",
+        "summary_few": "{{count}} valors, {{differ}} diferents dels de fàbrica",
+        "summary_many": "{{count}} valors, {{differ}} diferents dels de fàbrica",
+        "summary_other": "{{count}} valors, {{differ}} diferents dels de fàbrica",
+        "differs": "Diferents dels de fàbrica ({{count}})",
+        "nothingDiffers": "Res. Tot és tal com ve de fàbrica.",
+        "showRest_zero": "Mostra els altres {{count}} valors (com de fàbrica)",
+        "showRest_one": "Mostra l'altre valor (com de fàbrica)",
+        "showRest_two": "Mostra els altres {{count}} valors (com de fàbrica)",
+        "showRest_few": "Mostra els altres {{count}} valors (com de fàbrica)",
+        "showRest_many": "Mostra els altres {{count}} valors (com de fàbrica)",
+        "showRest_other": "Mostra els altres {{count}} valors (com de fàbrica)",
+        "hideRest_zero": "Amaga els {{count}} valors com de fàbrica",
+        "hideRest_one": "Amaga el valor com de fàbrica",
+        "hideRest_two": "Amaga els {{count}} valors com de fàbrica",
+        "hideRest_few": "Amaga els {{count}} valors com de fàbrica",
+        "hideRest_many": "Amaga els {{count}} valors com de fàbrica",
+        "hideRest_other": "Amaga els {{count}} valors com de fàbrica",
+        "change": "Canvia",
+        "changeOf": "Canvia {{name}}",
+        "close": "Tanca",
+        "factory": "De fàbrica",
+        "factoryOf": "{{name}}: de fàbrica",
+        "fromFactory": "de fàbrica: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Llistes de paraules",
+          "earlierDictations": "Envia el context",
+          "textAlong": "Portar peces de text",
+          "textAfter": "Peces de text després",
+          "contextAlong": "Portar peces de context",
+          "contextAfter": "Peces de context després",
+          "holdMs": "Llindar de pulsació llarga"
+        },
+        "after": {
+          "disabled": "desactiva",
+          "removed": "elimina",
+          "kept": "deixa actives"
+        },
+        "hints": {
+          "profileWords": "Paraules que només afegeix aquest perfil, abans de les llistes de paraules. Les paraules d'un context van aquí; les que necessites a tot arreu, a les llistes de paraules de la configuració bàsica.",
+          "activeWordList": "Les seves paraules van primer al model, abans de les paraules addicionals i de les llistes de paraules, que sempre s'apliquen. Canvia-la al menú de la safata.",
+          "earlierDictations": "Els dictats anteriors de la mateixa finestra o de la mateixa aplicació s'envien com a context. Només compta quan el dictat es postprocessa.",
+          "textAlong": "Les peces del text entren al mateix text que el dictat, al lloc on parlaves quan les vas afegir, postprocessat o no.",
+          "textAfter": "Què passa amb les peces portades un cop el text s'ha inserit.",
+          "contextAlong": "Les teves peces del context s'envien. Només compta quan el dictat es postprocessa.",
+          "contextAfter": "Què passa amb les peces del context que s'han enviat amb el postprocessament, un cop ha donat una resposta.",
+          "holdMs": "Quant de temps (en mil·lisegons) ha de quedar premuda una tecla de manteniment perquè compti com a manteniment. Si es manté menys, una combinació que també és tecla d'inici compta com a toc, i una tecla només de manteniment descarta l'enregistrament."
+        },
+        "why": {
+          "audioFeedback": "Només té efecte quan «Avisos sonors» està activat.",
+          "noOverlay": "Sense finestra superposada («Cap») no hi ha posició.",
+          "liveOverlay": "Només té efecte amb la finestra superposada «En directe».",
+          "autoLanguage": "Només té efecte quan «Llengua» està en «Automàtica».",
+          "noTranslation": "El model de veu triat no tradueix.",
+          "chinese": "Només té efecte quan el xinès és entre les «Llengües preferides».",
+          "noWordList": "Només existeix quan hi ha una llista addicional.",
+          "noWords": "Sense paraules a les llistes de paraules no hi ha noms per comprovar.",
+          "fillerWords": "Només té efecte quan «Elimina les falques» està activat.",
+          "sendContext": "Només té efecte quan «Envia el context» està activat.",
+          "direct": "Només té efecte amb el mètode d'enganxament «Directe».",
+          "externalScript": "Només té efecte amb el mètode d'enganxament «Script extern».",
+          "textAlong": "Sense «Portar peces de text» no hi ha res a fer després.",
+          "contextAlong": "Sense «Portar peces de context» no hi ha res a fer després."
+        }
+      },
+      "box": {
+        "stepsTitle": "Passos, per ordre",
+        "stepLabel": "Pas {{n}}: {{step}}",
+        "noSteps": "Aquesta sortida només porta més enllà; no té passos.",
+        "always": "sempre en forma part",
+        "asDefaults": "Com els valors per defecte.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Per defecte",
+        "backToDefaultOf": "{{name}}: torna al valor per defecte",
+        "defaultIs": "Per defecte: {{value}}",
+        "deviateIn": "Difereix en",
+        "deviatePlaceholder": "Valor que ha de diferir aquí",
+        "remove": "Elimina",
+        "removeStep": "Elimina «{{step}}»",
+        "up": "Mou «{{step}}» amunt",
+        "down": "Mou «{{step}}» avall",
+        "add": "Afegeix",
+        "addStep": "Afegeix un pas",
+        "text": "Text",
+        "keyOf": "Tecla: {{key}}",
+        "changeStepKey": "Canvia la tecla",
+        "prompt": "Indicació",
+        "promptMissing": "Falta la indicació",
+        "allWays_zero": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "allWays_one": "Això val per a aquest final allà on s'arribi.",
+        "allWays_two": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "allWays_few": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "allWays_many": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "allWays_other": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "piecesTitle": "Peces en aquesta sortida",
+        "piecesAsDefaults": "Com els valors per defecte del flux de treball.",
+        "asWorkflow": "com els valors per defecte del flux de treball",
+        "on": "activat",
+        "off": "desactivat",
+        "actions": {
+          "start_recording": "inicia l'enregistrament",
+          "start_secret": "micròfon activat",
+          "reveal_recording": "mostra l'enregistrament",
+          "discard_recording": "micròfon desactivat",
+          "pass_key": "deixa passar la tecla",
+          "stop_recording": "acaba",
+          "recognize": "reconeix",
+          "start_instruction": "a la instrucció",
+          "post_process": "postprocessa",
+          "post_process_with_instruction": "postprocessa amb la instrucció",
+          "history": "a l'historial",
+          "insert": "insereix",
+          "clipboard": "al porta-retalls",
+          "type_text": "afegeix un text",
+          "send_key": "prem una tecla"
+        },
+        "does": {
+          "start_recording": "Micròfon activat, la finestra superposada mostra l'enregistrament i sona el so d'inici.",
+          "start_secret": "Micròfon activat; la finestra superposada encara no mostra res.",
+          "reveal_recording": "La finestra superposada mostra l'enregistrament.",
+          "discard_recording": "L'enregistrament desapareix: res reconegut, res a l'historial.",
+          "pass_key": "La tecla continua cap a l'aplicació de davant.",
+          "stop_recording": "Micròfon desactivat.",
+          "recognize": "La veu es converteix en text.",
+          "start_instruction": "A partir d'aquí l'enregistrament és la instrucció parlada.",
+          "post_process": "Tot el text, totes les peces de text amb el dictat per ordre, va al model de llenguatge.",
+          "post_process_with_instruction": "Tot el text va al model de llenguatge amb la instrucció parlada.",
+          "history": "Una entrada a l'historial.",
+          "insert": "Tot el text a l'aplicació de davant.",
+          "clipboard": "Tot el text al porta-retalls.",
+          "type_text": "Un text afegit.",
+          "send_key": "Una pulsació de tecla a l'aplicació de davant."
+        }
+      },
+      "templates": {
+        "heading": "Començar amb una plantilla",
+        "intro": "Cada plantilla és un flux de treball sencer amb les tecles d'aquest sistema; el postprocessament queda en «{{onRequest}}». Els valors per defecte del flux de treball es queden com són.",
+        "names": {
+          "one_key_as_spoken": "Una tecla per tocar o mantenir, inserit tal com s'ha dictat; una instrucció postprocessa",
+          "one_key_tap_post_processes": "Una tecla: tocada, postprocessa; mantinguda, insereix tal com s'ha dictat (de fàbrica)",
+          "separate_keys": "Una tecla per tocar i una altra per mantenir, inserit tal com s'ha dictat; una instrucció postprocessa"
+        },
+        "ask": "Voleu fer el flux de treball a partir de «{{name}}»? Les seves tecles i els canvis fets aquí se substitueixen; «Desfés» els recupera.",
+        "yes": "Fes servir la plantilla",
+        "failed": "No s'ha pogut fer servir la plantilla."
+      }
     }
   },
   "footer": {

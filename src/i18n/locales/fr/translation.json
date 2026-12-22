@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Ouvrir le manuel : {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Raccourcis de début et de fin",
       "defaultsAndProfiles": "Paramètres de base et profils",
       "postProcessingSetup": "Configurer le post-traitement",
       "danywhereServer": "Un serveur DanyWhere",
       "history": "Historique",
       "speechModels": "Modèles vocaux et listes de mots",
       "wordLists": "Listes de mots",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Flux de travail"
     },
     "unavailable": "Cette version de DanyWhere ne contient pas le manuel."
   },
@@ -337,13 +337,13 @@
       "tapAgain": "Appuyez à nouveau brièvement sur <keys/> quand vous avez terminé.",
       "watch": "Regardez la note.",
       "changeKeys": "Modifier votre raccourci, {{keys}}",
-      "doneHold": "Tope là ! Ça, c'était en maintenant.",
+      "doneHold": "Topez là ! Ça, c'était en maintenant.",
       "doneHoldNext": "Place à la méthode mains libres.",
-      "doneTap": "Tope là ! Ça, c'était en appuyant brièvement.",
+      "doneTap": "Topez là ! Ça, c'était en appuyant brièvement.",
       "doneTapNext": "Essayez maintenant de les maintenir enfoncées pendant que vous parlez.",
       "doneTapOnlyNext": "Ici, on appuie brièvement. Encore une fois et c’est terminé.",
-      "giveFive": "Bien joué ! Tope là",
-      "highFive": "Tope là",
+      "giveFive": "Bien joué ! Topez là",
+      "highFive": "Topez là",
       "slowLine": "{{name}} a mis {{wait}} sur cet ordinateur. <faster>Essayer un modèle plus rapide</faster>",
       "nothingTyped": "Hmm, rien n'est arrivé.",
       "nothingTypedSub": "Cliquez d'abord dans la note, puis réessayez.",
@@ -408,8 +408,8 @@
       "howNoSetup": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau, ou maintenez-le pendant que vous parlez, pour insérer vos mots tels quels. Pour que votre texte soit amélioré, configurez le post-traitement dans les Réglages.",
       "howTap": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour insérer vos mots tels quels.",
       "howOld": "Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
-      "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres",
-      "highFiveLabel": "Tope là",
+      "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres, et ce que font vos touches sous {{workflow}}",
+      "highFiveLabel": "Topez là",
       "atLogin": "Lancer DanyWhere à l'ouverture de ma session",
       "finish": "Terminé",
       "panel": {
@@ -612,9 +612,6 @@
     "right": "{{key}} droite"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Paramètres de {{model}}"
-    },
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Rechercher des langues...",
         "noResults": "Aucune langue trouvée",
         "auto": "Automatique",
-        "autoUnavailable": {
-          "title": "Automatique est désactivé",
-          "oneLanguage": "Une seule de vos langues fonctionne avec ce modèle",
-          "undetectable": "Indisponible avec {{languages}}",
-          "noMatch": "Aucune de vos langues ne fonctionne avec ce modèle",
-          "serverTellsLanguage": "Le serveur indique votre langue à ce modèle : seul, il confond les langues"
-        },
         "detectorMissingTitle": "Automatique nécessite un téléchargement séparé",
         "detectorMissing": "Ce modèle ne peut pas savoir quelle langue vous parlez. Automatique a besoin d'un petit détecteur de langue pour le déterminer",
         "stopDetectorDownload": "Arrêter le téléchargement du détecteur de langue"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Aussi raccourci d'instruction",
       "add": "Ajouter un raccourci de début",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de début",
-      "delete": "Supprimer le raccourci de début {{shortcut}}",
       "lastOne": "Un raccourci de début ou de maintien doit rester, pour qu'un enregistrement puisse toujours être démarré.",
       "notTaken": {
         "systemShortcuts": "Non pris ici : sans Ctrl, Alt ou ⌘/Win, les raccourcis système par lesquels DanyWhere écoute ici retireraient cette touche à la saisie. Ajoutez-en une.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Raccourcis de maintien",
-      "description": "Maintenez pour enregistrer. Le relâchement termine l'enregistrement de cette façon : ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
-      "summary": "Maintenez pour enregistrer ; le relâchement termine l'enregistrement.",
-      "shortcutHint": "Maintenir cette combinaison enregistre ; la relâcher termine l'enregistrement de cette façon.",
       "alsoStart": "Aussi raccourci de début : un appui bref démarre un enregistrement qui continue.",
       "holdOnly": "Raccourci de maintien uniquement : un appui bref n'insère rien, et rien de lui ne quitte cet ordinateur.",
-      "holdOnlyTapThrough": "Raccourci de maintien uniquement : le microphone s'allume dès que vous appuyez. Si vous appuyez seulement brièvement, la touche va à l'app au premier plan, et ce qui a été capté est aussitôt supprimé, jamais conservé ni envoyé. Si vous la maintenez pendant le délai de maintien, la dictée commence.",
       "alsoInstruction": "Aussi raccourci d'instruction : pendant un enregistrement, il passe à l'instruction.",
       "add": "Ajouter un raccourci de maintien",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de maintien",
       "refName": "Raccourci de maintien {{name}}",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis de maintien : {{error}}",
         "needsShortcut": "Chaque raccourci de maintien a besoin d'une combinaison de touches.",
         "shortcutTwice": "Deux raccourcis de maintien ne peuvent pas partager une combinaison."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Raccourcis d'instruction",
       "description": "Pendant un enregistrement, un raccourci d'instruction passe du texte à une instruction : ce que vous dites ensuite n'est pas inséré, mais indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». Un appui bref, et un raccourci de fin envoie la dictée ; maintenez-le, et le relâchement envoie la dictée comme réglé ici. Une telle dictée est toujours post-traitée.",
-      "summary": "Pendant un enregistrement, passe du texte à une instruction parlée pour le post-traitement.",
-      "shortcutHint": "Pendant un enregistrement, appuyer sur cette combinaison passe du texte à l'instruction. Elle n'est prise que pendant l'enregistrement.",
       "onlyWhileRecording": "Prise uniquement pendant un enregistrement.",
-      "sameAsStartOrHold": "Même combinaison qu'un raccourci de début ou de maintien : sans enregistrement, elle en démarre un ; pendant un enregistrement, elle passe à l'instruction.",
-      "linuxNotTaken": "Non pris sous Linux : aucun raccourci de début ou de maintien n'a cette combinaison.",
-      "notTakenNever": "Le post-traitement est réglé sur « {{mode}} » : les raccourcis d'instruction ne sont pas pris. Choisissez un autre réglage sous « Quand » sur la page Post-traitement.",
-      "notSetUp": "Le post-traitement n'est pas encore configuré : après un raccourci d'instruction, le texte est inséré tel qu'il a été entendu, sans l'instruction, et une notification propose de le configurer.",
-      "linuxNote": "Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement : un raccourci d'instruction y a donc besoin de la combinaison d'un raccourci de début ou de maintien. Pressé pendant un enregistrement, celui-ci passe à l'instruction.",
       "add": "Ajouter un raccourci d'instruction",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci d'instruction",
       "refName": "Raccourci d'instruction {{name}}",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis d'instruction : {{error}}",
         "needsShortcut": "Chaque raccourci d'instruction a besoin d'une combinaison de touches.",
         "needsStartOrHold": "Sous Linux, un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien.",
         "shortcutTwice": "Deux raccourcis d'instruction ne peuvent pas partager une combinaison."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Raccourcis de fin",
-      "description": "Comment un enregistrement se termine et ce qui suit. Chaque raccourci de fin a sa propre combinaison de touches, prise uniquement pendant l'enregistrement, et indique ce qui est ajouté et si les dictées précédentes sont envoyées comme contexte. Un raccourci de fin peut avoir la combinaison d'un raccourci de début ou de maintien : un appui bref sur celle-ci pendant un enregistrement termine alors de cette façon. Avec « Post-traiter » coché, une dictée qui se termine de cette façon est post-traitée tant que le post-traitement est réglé sur « Sur demande ».",
-      "summary": "Comment un enregistrement se termine et ce qui suit.",
       "name": "Nom",
-      "shortcutHint": "Appuyer sur cette combinaison pendant un enregistrement le termine de cette façon. Elle n'est prise que pendant l'enregistrement.",
       "sameAsStart": "Même combinaison qu'un raccourci de début : un nouvel appui bref pendant un enregistrement le termine de cette façon.",
       "sameAsHold": "Même combinaison qu'un raccourci de maintien : un appui bref pendant un enregistrement le termine de cette façon.",
       "insertsThroughService": "Insère via le service macOS : l'app insère elle-même le texte, remplace une sélection et n'envoie ensuite aucune touche.",
       "insertsThroughInputSource": "Insère via la méthode de saisie DanyWhere.",
       "waitsForInsertLast": "Le texte attend « {{pasteLast}} ».",
-      "append": "Ajouter à la fin",
       "appendDescription": "Ajouté à une dictée qui se termine de cette façon: le texte, puis la touche que vous choisissez. Dans le texte, \\s est une espace, \\n un saut de ligne, \\t une tabulation et \\\\ une barre oblique inverse ; tout le reste est ajouté tel qu'écrit. La touche n'est envoyée que lorsque le texte est collé.",
       "postProcess": "Post-traiter",
-      "postProcessHint": "Une dictée qui se termine de cette façon est post-traitée, comme après un raccourci d'instruction. Cela compte tant que le post-traitement est réglé sur « Sur demande ».",
       "postProcessNever": "Le post-traitement est réglé ici sur « Jamais » : rien n'est envoyé à un fournisseur.",
       "postProcessAlways": "Le post-traitement est réglé ici sur « Toujours » : chaque dictée est post-traitée.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Insérer",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Seulement les prompts du profil",
-        "missing": "Prompt manquant",
-        "hint": "S'ajoute aux prompts du profil, à la place d'une instruction dite ; là où ils se contredisent, il l'emporte. En choisir un coche « Post-traiter »."
-      },
       "sendContext": "Envoyer le contexte",
-      "contextShort": "Contexte",
-      "sendCollectedContext": "Envoyer les morceaux",
-      "sendCollectedContextHint": "Vos morceaux du contexte sont envoyés aussi. Cela ne compte que si la dictée est post-traitée. Les morceaux du texte sont insérés avec la prochaine dictée, coché ou non.",
-      "contextAfterInstruction": "Les deux ne comptent qu'après un raccourci d'instruction, qui demande le post-traitement.",
-      "contextOnlyWithPostProcessing": "Le contexte n'est envoyé que si la dictée est post-traitée. Cochez Post-traiter pour l'envoyer.",
       "sendContextHint": "Les dictées précédentes de la même fenêtre ou de la même app sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
-      "add": "Ajouter un raccourci de fin",
       "addPressKeys": "Appuyez sur la combinaison du nouveau raccourci de fin",
-      "delete": "Supprimer {{name}}",
       "lastOne": "Un raccourci de fin doit rester, pour qu'un enregistrement puisse toujours être terminé.",
       "held": "{{shortcut}} maintenu",
       "refName": "Raccourci de fin {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
-      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer. Pour le raccourci de fin d'une nouvelle installation, la notification n'apparaît que la première fois.",
-      "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
-        "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",
         "needsShortcut": "Chaque raccourci de fin a besoin d'une combinaison de touches.",
         "shortcutTwice": "Deux raccourcis de fin ne peuvent pas partager un raccourci.",
         "last": "Le dernier raccourci de fin ne peut pas être supprimé : un enregistrement doit toujours pouvoir être terminé.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Langues"
+      "title": "Langues",
+      "detector": {
+        "title": "Détecteur de langue",
+        "description": "Auto en a besoin pour savoir laquelle de vos langues vous parlez, avec un modèle qui ne reconnaît pas la langue lui-même et lorsque Auto est limité à vos langues. Le téléchargement d’un modèle l’apporte aussi.",
+        "download": "Télécharger",
+        "downloadLabel": "Télécharger le détecteur de langue"
+      }
     },
     "sound": {
       "title": "Son",
@@ -1087,10 +1048,6 @@
         "transcription": "Transcription",
         "history": "Historique",
         "experimental": "Expérimental"
-      },
-      "experimentalToggle": {
-        "label": "Fonctionnalités Expérimentales",
-        "description": "Activer les fonctionnalités expérimentales encore en développement."
       },
       "lazyStreamClose": {
         "label": "Garder le micro ouvert entre les transcriptions",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou qui se termine par un raccourci de fin ou de maintien dont « Post-traiter » est coché. Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
           "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
           "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou la terminez avec un raccourci dont « Post-traiter » est coché.",
+          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
           "always": "Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Rien à supprimer avec ces choix.",
         "failed": "Ça n'a pas marché. Réessayez.",
         "honest": "Tout est supprimé de DanyWhere. Les sauvegardes de cet ordinateur peuvent encore le contenir.",
+        "setAside": "Sont aussi supprimés : des fichiers d'historique plus anciens, illisibles ({{files}}).",
         "done": "Supprimé : {{entries}}.",
         "doneRecordings": "Enregistrements supprimés pour {{entries}}.",
         "undo": "Annuler",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Gestion du clavier",
-        "description": "Choisissez le système des raccourcis clavier.",
+        "description": "Comment DanyWhere entend ses raccourcis. Raccourcis du système les enregistre auprès du système. Lire le clavier directement voit chaque touche que vous pressez ; il lui faut l'Accessibilité sur macOS et le groupe input sur Linux. Aucune, sur Linux seulement, n'enregistre aucune touche : votre bureau lance une dictée avec danywhere --toggle-transcription. Un raccourci de démarrage ou de maintien demande Ctrl, Alt ou ⌘/Win, sauf avec Lire le clavier directement sur macOS, où l'un comme l'autre peut être une seule touche. Au changement, les raccourcis que le nouveau choix n'accepte pas reviennent à leurs touches d'usine ou restent sans touches.",
         "options": {
           "systemShortcuts": "Raccourcis du système",
           "readKeyboard": "Lire le clavier directement",
@@ -2483,7 +2441,7 @@
       "forwardTypedKeys": {
         "title": "Renvoyer les touches tapées",
         "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte et ce qu'ajoute le raccourci qui la termine, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez. Activé par défaut.",
-        "windowsLimits": "Sous Windows, les touches tapées dans un champ de mot de passe, dans un programme lancé en tant qu'administrateur, sur l'écran de verrouillage ou dans une invite du Contrôle de compte d'utilisateur arrivent tout de suite dans l'application. De même pour les touches tapées dans un terminal, un bureau à distance ou une machine virtuelle, et pour la touche Windows et ce que tu tapes avec elle.",
+        "windowsLimits": "Sous Windows, les touches tapées dans un champ de mot de passe, dans un programme lancé en tant qu'administrateur, sur l'écran de verrouillage ou dans une invite du Contrôle de compte d'utilisateur arrivent tout de suite dans l'application. De même pour les touches tapées dans un terminal, un bureau à distance ou une machine virtuelle, et pour la touche Windows et ce que vous tapez avec elle.",
         "unavailable": {
           "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
           "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Morceaux",
-      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Si cette dictée est post-traitée, il va aussi au fournisseur. Les morceaux n'expirent jamais et restent après un redémarrage. Une fois inséré, un morceau de texte reste, mais désactivé : seule une instruction parlée sans dictée le reprend, jusqu'à ce que vous l'activiez, ajoutiez un nouveau texte ou le retiriez.",
+      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont la fin emporte les morceaux de contexte (« Emporter les morceaux de contexte » dans le flux de travail, activé par défaut), vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Si cette dictée est post-traitée, il va aussi au fournisseur. Les morceaux n'expirent jamais et restent après un redémarrage. Une fois inséré, un morceau de texte reste, mais désactivé : seule une instruction parlée sans dictée le reprend, jusqu'à ce que vous l'activiez, ajoutiez un nouveau texte ou le retiriez.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
       "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter au contexte n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
@@ -2742,7 +2700,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font tes touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Clique sur une boîte ou un cercle pour le modifier ; chaque modification est enregistrée aussitôt.",
+      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Cliquez sur une boîte ou un cercle pour le modifier ; chaque modification est enregistrée aussitôt.",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "failed": "Le schéma n'a pas pu être dessiné.",
@@ -2814,7 +2772,8 @@
           "disabled": "désactiver le contexte",
           "removed": "supprimer le contexte",
           "kept": "laisser le contexte actif"
-        }
+        },
+        "ownValue": "{{name}} : {{value}}"
       },
       "picture": {
         "label": "Schéma du flux de travail. Le même contenu suit sous forme de liste.",
@@ -2822,7 +2781,7 @@
         "larger": "Plus grand",
         "fit": "Ajuster à la largeur",
         "percent": "{{percent}} %",
-        "help": "Glisse ou fais défiler pour te déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+        "help": "Faites glisser ou défiler pour vous déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
       },
       "list": {
         "title": "En liste",
@@ -2874,10 +2833,10 @@
       },
       "edit": {
         "heading": "Modifier le flux de travail",
-        "help": "Clique sur une boîte pour changer sa touche, son événement ou sa destination, ou sur un cercle pour y ajouter une sortie ; la liste ci-dessous offre la même chose avec des boutons. Chaque modification est enregistrée aussitôt ; Annuler la reprend. Les étapes d'une boîte ne peuvent pas encore être modifiées ici.",
+        "help": "Cliquez sur une boîte pour changer sa touche, son événement, sa destination et ses étapes, ou sur un cercle pour y ajouter une sortie ; la liste ci-dessous offre la même chose avec des boutons. Chaque modification est enregistrée aussitôt ; Annuler la reprend. Les valeurs par défaut du workflow se trouvent sous l'image.",
         "undo": "Annuler",
         "startOver": "Schéma de départ",
-        "startOverAsk": "Revenir au flux de travail d'usine ? Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent à ceux d'usine, tout comme tes modifications ici.",
+        "startOverAsk": "Revenir au flux de travail d'usine ? Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent à ceux d'usine, tout comme vos modifications ici.",
         "startOverYes": "Revenir à l'usine",
         "startOverProfileAsk": "Revenir au workflow des réglages par défaut ? Les raccourcis propres à ce profil ou désactivés dans celui-ci disparaissent pour de bon, et l'annulation ne peut pas les rétablir : {{n}} au total.",
         "startOverProfileYes": "Revenir aux réglages par défaut",
@@ -2889,12 +2848,12 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoute plutôt une sortie depuis son cercle.",
+        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son cercle.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
         "chooseBackKey": "Choisir la touche de retour",
-        "pressKeys": "Appuie sur les touches …",
+        "pressKeys": "Appuyez sur les touches …",
         "noKeyYet": "Aucune touche choisie pour l'instant",
         "noBackKeyYet": "Touche de retour au repos : aucune choisie pour l'instant",
         "backKey": "Touche de retour au repos : {{keys}}",
@@ -2914,7 +2873,7 @@
         "newCircle": "un nouveau cercle",
         "pickTarget": "Choisir dans le schéma",
         "stopPicking": "Arrêter de choisir",
-        "picking": "Clique sur le cercle où elle doit mener ; pour {{rest}}, utilise la liste à côté.",
+        "picking": "Cliquez sur le cercle où elle doit mener ; pour {{rest}}, utilisez la liste à côté.",
         "remove": "Supprimer la sortie",
         "add": "Ajouter une sortie",
         "addConfirm": "Ajouter",
@@ -2937,8 +2896,10 @@
           "unchanged": "Rien n'a changé.",
           "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
           "undone": "Annulé.",
-          "startedOver": "Le schéma de départ est de retour."
-        }
+          "startedOver": "Le schéma de départ est de retour.",
+          "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée."
+        },
+        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -2953,7 +2914,7 @@
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche."
         },
-        "unnamed": "Non enregistré : une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes (choisis-la sous « Fait »).",
+        "unnamed": "Non enregistré : une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes (choisissez-la sous « Fait »).",
         "keyNotTaken": "Non enregistré : la gestion du clavier utilisée ne peut pas enregistrer cette touche sur cet ordinateur.",
         "keyOfShortcut": "Non enregistré : cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "keyOfProfileShortcut": "Non enregistré : dans le profil « {{profile}} », qui suit ce flux de travail, cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Cette fin part aussi d'autres cercles, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
-      "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci"
+      "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",
+      "defaults": {
+        "title": "Valeurs par défaut du workflow",
+        "intro": "Ce avec quoi chaque étape travaille là où sa boîte ne dit pas autre chose. Ce sont les mêmes valeurs que sur les autres pages : un changement ici se voit aussi là-bas.",
+        "mode": "Afficher",
+        "onlyDiffering": "seulement ce qui diffère",
+        "everything": "tout à la fois",
+        "tabs": {
+          "recording": "Enregistrement",
+          "recognize": "Reconnaissance",
+          "postProcess": "Post-traitement",
+          "insert": "Insertion",
+          "pieces": "Morceaux",
+          "time": "Durée"
+        },
+        "tabIntro": {
+          "recording": "Avec quoi « démarrer l'enregistrement » enregistre, et ce que vous voyez et entendez pendant ce temps.",
+          "recognize": "Avec quoi « reconnaître » transforme l'enregistrement en texte.",
+          "postProcess": "Avec quoi « post-traiter » confie le texte à un modèle de langage.",
+          "insert": "Comment « insérer » met le texte dans l'application au premier plan.",
+          "pieces": "Ce qui arrive à vos morceaux, une fois pour tout le workflow. Une sortie peut différer ; sa boîte le dit alors.",
+          "time": "Quand un appui devient un maintien. Une sortie « … maintenu » peut différer."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} différents de l'usine",
+        "tabDiffering_one": "{{tab}}, {{count}} différent de l'usine",
+        "tabDiffering_two": "{{tab}}, {{count}} différents de l'usine",
+        "tabDiffering_few": "{{tab}}, {{count}} différents de l'usine",
+        "tabDiffering_many": "{{tab}}, {{count}} différents de l'usine",
+        "tabDiffering_other": "{{tab}}, {{count}} différents de l'usine",
+        "summary_zero": "{{count}} valeurs, {{differ}} différentes de l'usine",
+        "summary_one": "{{count}} valeur, {{differ}} différente de l'usine",
+        "summary_two": "{{count}} valeurs, {{differ}} différentes de l'usine",
+        "summary_few": "{{count}} valeurs, {{differ}} différentes de l'usine",
+        "summary_many": "{{count}} valeurs, {{differ}} différentes de l'usine",
+        "summary_other": "{{count}} valeurs, {{differ}} différentes de l'usine",
+        "differs": "Différentes de l'usine ({{count}})",
+        "nothingDiffers": "Rien. Tout est tel que livré d'usine.",
+        "showRest_zero": "Afficher les {{count}} autres valeurs (comme d'usine)",
+        "showRest_one": "Afficher l'autre valeur (comme d'usine)",
+        "showRest_two": "Afficher les {{count}} autres valeurs (comme d'usine)",
+        "showRest_few": "Afficher les {{count}} autres valeurs (comme d'usine)",
+        "showRest_many": "Afficher les {{count}} autres valeurs (comme d'usine)",
+        "showRest_other": "Afficher les {{count}} autres valeurs (comme d'usine)",
+        "hideRest_zero": "Masquer les {{count}} valeurs comme d'usine",
+        "hideRest_one": "Masquer la valeur comme d'usine",
+        "hideRest_two": "Masquer les {{count}} valeurs comme d'usine",
+        "hideRest_few": "Masquer les {{count}} valeurs comme d'usine",
+        "hideRest_many": "Masquer les {{count}} valeurs comme d'usine",
+        "hideRest_other": "Masquer les {{count}} valeurs comme d'usine",
+        "change": "Modifier",
+        "changeOf": "Modifier {{name}}",
+        "close": "Fermer",
+        "factory": "D'usine",
+        "factoryOf": "{{name}} : d'usine",
+        "fromFactory": "d'usine : {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Listes de mots",
+          "earlierDictations": "Envoyer le contexte",
+          "textAlong": "Emporter les morceaux de texte",
+          "textAfter": "Morceaux de texte ensuite",
+          "contextAlong": "Emporter les morceaux de contexte",
+          "contextAfter": "Morceaux de contexte ensuite",
+          "holdMs": "Seuil de maintien"
+        },
+        "after": {
+          "disabled": "désactiver",
+          "removed": "supprimer",
+          "kept": "laisser actifs"
+        },
+        "hints": {
+          "profileWords": "Mots que seul ce profil ajoute, avant les listes de mots. Les mots propres à un contexte vont ici, ceux dont vous avez besoin partout, dans les listes de mots des paramètres de base.",
+          "activeWordList": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et les listes de mots, qui s'appliquent toujours. Vous la changez dans le menu de la barre d'état.",
+          "earlierDictations": "Les dictées précédentes de la même fenêtre ou de la même application accompagnent la dictée comme contexte. Cela ne compte que si la dictée est post-traitée.",
+          "textAlong": "Les morceaux du texte vont dans le même texte que la dictée, à l'endroit où vous parliez quand vous les avez ajoutés, post-traité ou non.",
+          "textAfter": "Ce qui arrive aux morceaux emportés une fois le texte inséré.",
+          "contextAlong": "Vos morceaux du contexte accompagnent la dictée. Cela ne compte que si la dictée est post-traitée.",
+          "contextAfter": "Ce qui arrive aux morceaux du contexte qui ont accompagné le post-traitement, une fois qu'il a donné une réponse.",
+          "holdMs": "Combien de temps (en millisecondes) un raccourci de maintien doit rester enfoncé pour compter comme maintenu. Maintenue moins longtemps, une combinaison qui est aussi un raccourci de début compte comme un appui bref, et un raccourci de maintien seul abandonne l'enregistrement."
+        },
+        "why": {
+          "audioFeedback": "N'a d'effet que lorsque « Signal sonore » est activé.",
+          "noOverlay": "Sans overlay (« Aucune »), il n'y a pas de position.",
+          "liveOverlay": "N'a d'effet qu'avec l'overlay « Live ».",
+          "autoLanguage": "N'a d'effet que lorsque « Langue » est sur « Automatique ».",
+          "noTranslation": "Le modèle vocal choisi ne traduit pas.",
+          "chinese": "N'a d'effet que si le chinois fait partie des « Langues préférées ».",
+          "noWordList": "N'existe que lorsqu'il y a une liste supplémentaire.",
+          "noWords": "Sans mots dans les listes de mots, il n'y a pas de noms à vérifier.",
+          "fillerWords": "N'a d'effet que lorsque « Supprimer les mots de remplissage » est activé.",
+          "sendContext": "N'a d'effet que lorsque « Envoyer le contexte » est activé.",
+          "direct": "N'a d'effet qu'avec la méthode de collage « Direct ».",
+          "externalScript": "N'a d'effet qu'avec la méthode de collage « Script externe ».",
+          "textAlong": "Sans « Emporter les morceaux de texte », il n'y a rien à faire ensuite.",
+          "contextAlong": "Sans « Emporter les morceaux de contexte », il n'y a rien à faire ensuite."
+        }
+      },
+      "box": {
+        "stepsTitle": "Étapes, dans leur ordre",
+        "stepLabel": "Étape {{n}} : {{step}}",
+        "noSteps": "Cette sortie ne fait que mener plus loin ; elle n'a pas d'étapes.",
+        "always": "toujours incluse",
+        "asDefaults": "Comme les valeurs par défaut.",
+        "ownValue": "{{name}} : {{value}}",
+        "backToDefault": "Par défaut",
+        "backToDefaultOf": "{{name}} : revenir à la valeur par défaut",
+        "defaultIs": "Par défaut : {{value}}",
+        "deviateIn": "Différer pour",
+        "deviatePlaceholder": "Valeur qui doit différer ici",
+        "remove": "Supprimer",
+        "removeStep": "Supprimer « {{step}} »",
+        "up": "Monter « {{step}} »",
+        "down": "Descendre « {{step}} »",
+        "add": "Ajouter",
+        "addStep": "Ajouter une étape",
+        "text": "Texte",
+        "keyOf": "Touche : {{key}}",
+        "changeStepKey": "Changer la touche",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt manquant",
+        "allWays_zero": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "allWays_one": "Cela vaut pour cette fin, où qu'on y arrive.",
+        "allWays_two": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "allWays_few": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "allWays_many": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "allWays_other": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "piecesTitle": "Morceaux à cette sortie",
+        "piecesAsDefaults": "Comme les valeurs par défaut du workflow.",
+        "asWorkflow": "comme les valeurs par défaut du workflow",
+        "on": "activé",
+        "off": "désactivé",
+        "actions": {
+          "start_recording": "démarrer l'enregistrement",
+          "start_secret": "micro activé",
+          "reveal_recording": "afficher l'enregistrement",
+          "discard_recording": "micro désactivé",
+          "pass_key": "laisser passer la touche",
+          "stop_recording": "achever",
+          "recognize": "reconnaître",
+          "start_instruction": "vers l'instruction",
+          "post_process": "post-traiter",
+          "post_process_with_instruction": "post-traiter avec l'instruction",
+          "history": "dans l'historique",
+          "insert": "insérer",
+          "clipboard": "dans le presse-papiers",
+          "type_text": "ajouter un texte",
+          "send_key": "appuyer sur une touche"
+        },
+        "does": {
+          "start_recording": "Micro activé, l'overlay montre l'enregistrement, le son de début est joué.",
+          "start_secret": "Micro activé ; l'overlay ne montre encore rien.",
+          "reveal_recording": "L'overlay montre l'enregistrement.",
+          "discard_recording": "L'enregistrement n'existe plus : rien de reconnu, rien dans l'historique.",
+          "pass_key": "La touche continue vers l'application au premier plan.",
+          "stop_recording": "Micro désactivé.",
+          "recognize": "La parole devient du texte.",
+          "start_instruction": "À partir d'ici, l'enregistrement est l'instruction parlée.",
+          "post_process": "Tout le texte, tous les morceaux de texte avec la dictée dans leur ordre, est envoyé au modèle de langage.",
+          "post_process_with_instruction": "Tout le texte va au modèle de langage avec l'instruction parlée.",
+          "history": "Une entrée dans l'historique.",
+          "insert": "Tout le texte dans l'application au premier plan.",
+          "clipboard": "Tout le texte dans le presse-papiers.",
+          "type_text": "Un texte ajouté.",
+          "send_key": "Un appui de touche vers l'application au premier plan."
+        }
+      },
+      "templates": {
+        "heading": "Partir d'un modèle",
+        "intro": "Chaque modèle est un flux de travail complet avec les touches de ce système ; le post-traitement est alors « {{onRequest}} ». Les valeurs par défaut du flux de travail restent telles quelles.",
+        "names": {
+          "one_key_as_spoken": "Une touche à toucher ou à maintenir, inséré tel que dicté ; une instruction post-traite",
+          "one_key_tap_post_processes": "Une touche : touchée, elle post-traite ; maintenue, elle insère tel que dicté (réglage d'usine)",
+          "separate_keys": "Une touche à toucher et une autre à maintenir, inséré tel que dicté ; une instruction post-traite"
+        },
+        "ask": "Créer le flux de travail à partir de « {{name}} » ? Ses touches et les modifications faites ici sont remplacées ; « Annuler » vous les rend.",
+        "yes": "Utiliser le modèle",
+        "failed": "Le modèle n'a pas pu être utilisé."
+      }
     }
   },
   "footer": {
@@ -3170,10 +3315,10 @@
     "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
     "wordListCheckFailedTitle": "Échec de la vérification des noms",
     "wordListCheckFailed": {
-      "provider": "La vérification des listes de mots n'a pas eu lieu : le fournisseur l'a refusée ou n'a pas pu être joint. Ton texte a été inséré sans la vérification. Vérifie le fournisseur et la clé sous Post-traitement.",
-      "timeout": "La vérification des listes de mots a pris trop de temps. Ton texte a été inséré sans la vérification. Un modèle plus rapide ou une limite de temps plus longue aide.",
-      "unreadable": "La vérification des listes de mots a reçu une réponse que DanyWhere n'a pas pu lire. Ton texte a été inséré sans la vérification.",
-      "server": "La vérification des listes de mots n'a pas eu lieu : le serveur l'a refusée ou n'a pas répondu. Ton texte a été inséré sans la vérification."
+      "provider": "La vérification des listes de mots n'a pas eu lieu : le fournisseur l'a refusée ou n'a pas pu être joint. Votre texte a été inséré sans la vérification. Vérifiez le fournisseur et la clé sous Post-traitement.",
+      "timeout": "La vérification des listes de mots a pris trop de temps. Votre texte a été inséré sans la vérification. Un modèle plus rapide ou une limite de temps plus longue aide.",
+      "unreadable": "La vérification des listes de mots a reçu une réponse que DanyWhere n'a pas pu lire. Votre texte a été inséré sans la vérification.",
+      "server": "La vérification des listes de mots n'a pas eu lieu : le serveur l'a refusée ou n'a pas répondu. Votre texte a été inséré sans la vérification."
     },
     "fileTranscriptionFailedTitle": "Échec de la transcription du fichier",
     "transcriptionFailedTitle": "Échec de la transcription",

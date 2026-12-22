@@ -256,6 +256,8 @@ impl ServerChat<'_> {
             effort: None,
             extra_fields: serde_json::Map::new(),
             answer_limit,
+            // No effort and nothing switched off: nothing to remember.
+            effort_memory: Default::default(),
         }
     }
 

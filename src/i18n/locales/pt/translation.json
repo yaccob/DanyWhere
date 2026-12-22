@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Abrir o manual: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Atalhos de início e de fim",
       "defaultsAndProfiles": "Configurações básicas e perfis",
       "postProcessingSetup": "Configurar o pós-processamento",
       "danywhereServer": "Um servidor DanyWhere",
       "history": "Histórico",
       "speechModels": "Modelos de voz e listas de palavras",
       "wordLists": "Listas de Palavras",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Fluxo de trabalho"
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "Em qualquer app, toque em <keys/>, fale e toque de novo, ou mantenha pressionado enquanto fala, para inserir suas palavras como estão. Para que seu texto seja melhorado, configure o Pós-Processamento nas Configurações.",
       "howTap": "Em qualquer app, toque em <keys/>, fale e toque de novo para inserir suas palavras como estão.",
       "howOld": "Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
-      "hint": "Você pode alterar isso depois nos Ajustes",
+      "hint": "Você pode alterar isso depois nos Ajustes, e o que suas teclas fazem em {{workflow}}",
       "highFiveLabel": "Toca aqui",
       "atLogin": "Abrir o DanyWhere quando eu entrar",
       "finish": "Concluído",
@@ -612,9 +612,6 @@
     "right": "{{key}} direito"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Configurações de {{model}}"
-    },
     "general": {
       "title": "Geral",
       "startShortcuts": "Atalhos de Início",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Buscar idiomas...",
         "noResults": "Nenhum idioma encontrado",
         "auto": "Automático",
-        "autoUnavailable": {
-          "title": "Automático está desativado",
-          "oneLanguage": "Apenas um dos seus idiomas funciona com este modelo",
-          "undetectable": "Indisponível com {{languages}}",
-          "noMatch": "Nenhum dos seus idiomas funciona com este modelo",
-          "serverTellsLanguage": "O servidor indica a este modelo o seu idioma: sozinho, ele confunde idiomas"
-        },
         "detectorMissingTitle": "Automático precisa de um download separado",
         "detectorMissing": "Este modelo não consegue identificar o idioma que você está falando. O Automático precisa de um pequeno detector de idioma para descobrir",
         "stopDetectorDownload": "Parar o download do detector de idioma"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Também atalho de instrução",
       "add": "Adicionar atalho de início",
       "addPressKeys": "Pressione a combinação para o novo atalho de início",
-      "delete": "Excluir o atalho de início {{shortcut}}",
       "lastOne": "Tem de ficar um atalho de início ou de segurar, para que uma gravação possa sempre ser iniciada.",
       "notTaken": {
         "systemShortcuts": "Não ocupado aqui: sem Ctrl, Alt ou ⌘/Win, os atalhos do sistema pelos quais o DanyWhere escuta aqui tirariam esta tecla da digitação. Adicione uma delas.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Atalhos de Segurar",
-      "description": "Segure para gravar. Soltar termina a gravação desta forma: o que é acrescentado e se os ditados anteriores são enviados como contexto. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
-      "summary": "Segure para gravar; soltar termina a gravação.",
-      "shortcutHint": "Segurar esta combinação grava; soltá-la termina a gravação desta forma.",
       "alsoStart": "Também atalho de início: um toque breve inicia uma gravação que continua.",
       "holdOnly": "Só atalho de segurar: um toque breve não insere nada, e nada dele sai deste computador.",
-      "holdOnlyTapThrough": "Só atalho de segurar: o microfone liga assim que você o pressiona. Se você só tocar a tecla, ela vai para o app em primeiro plano, e o que foi gravado é descartado na hora, sem nunca ser salvo nem enviado. Se você segurar pelo tempo de segurar, o ditado começa.",
       "alsoInstruction": "Também atalho de instrução: durante uma gravação, muda para a instrução.",
       "add": "Adicionar atalho de segurar",
       "addPressKeys": "Pressione a combinação para o novo atalho de segurar",
       "refName": "Atalho de segurar {{name}}",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de segurar: {{error}}",
         "needsShortcut": "Cada atalho de segurar precisa de uma combinação de teclas.",
         "shortcutTwice": "Dois atalhos de segurar não podem compartilhar uma combinação."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Atalhos de Instrução",
       "description": "Durante uma gravação, um atalho de instrução muda do texto para uma instrução: o que disser a seguir não é inserido, mas diz ao pós-processamento o que fazer com o texto, por exemplo “traduza isto para o polonês”. Toque nele, e um atalho de fim envia o ditado; segure-o, e soltá-lo envia o ditado como definido aqui. Um ditado assim é sempre pós-processado.",
-      "summary": "Durante uma gravação, muda do texto para uma instrução falada para o pós-processamento.",
-      "shortcutHint": "Durante uma gravação, pressionar esta combinação muda do texto para a instrução. Só fica ocupada durante a gravação.",
       "onlyWhileRecording": "Ocupada só durante uma gravação.",
-      "sameAsStartOrHold": "A mesma combinação que um atalho de início ou de segurar: sem gravação, inicia uma; durante uma gravação, muda para a instrução.",
-      "linuxNotTaken": "Não fica ocupado no Linux: nenhum atalho de início ou de segurar tem esta combinação.",
-      "notTakenNever": "O pós-processamento está definido como “{{mode}}”: os atalhos de instrução não ficam ocupados. Escolha outra opção em “Quando”, na página Pós-Processamento.",
-      "notSetUp": "O pós-processamento ainda não está configurado: depois de um atalho de instrução, o texto é inserido como foi ouvido, sem a instrução, e um aviso oferece configurá-lo.",
-      "linuxNote": "No Linux, o DanyWhere não consegue ocupar uma combinação só durante uma gravação, por isso um atalho de instrução precisa da combinação de um atalho de início ou de segurar: pressionado durante uma gravação, ele muda para a instrução.",
       "add": "Adicionar atalho de instrução",
       "addPressKeys": "Pressione a combinação para o novo atalho de instrução",
       "refName": "Atalho de instrução {{name}}",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de instrução: {{error}}",
         "needsShortcut": "Cada atalho de instrução precisa de uma combinação de teclas.",
         "needsStartOrHold": "No Linux, um atalho de instrução precisa da combinação de um atalho de início ou de segurar.",
         "shortcutTwice": "Dois atalhos de instrução não podem compartilhar uma combinação."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Atalhos de fim",
-      "description": "Como uma gravação termina e o que se segue. Cada atalho de fim tem a sua própria combinação de teclas, ocupada só durante a gravação, e define o que é acrescentado e se os ditados anteriores são enviados como contexto. Um atalho de fim pode ter a combinação de um atalho de início ou de segurar: tocar nela durante uma gravação termina então desta forma. Com “Pós-processar” marcado, um ditado que termina desta forma é pós-processado enquanto o pós-processamento estiver em “Quando solicitado”.",
-      "summary": "Como uma gravação termina e o que se segue.",
       "name": "Nome",
-      "shortcutHint": "Pressionar esta combinação durante uma gravação termina-a desta forma. Só fica ocupada durante a gravação.",
       "sameAsStart": "A mesma combinação que um atalho de início: tocar nela de novo durante uma gravação termina-a desta forma.",
       "sameAsHold": "A mesma combinação que um atalho de segurar: tocar nela durante uma gravação termina-a desta forma.",
       "insertsThroughService": "Insere pelo serviço do macOS: o app insere o texto sozinho, substitui uma seleção e depois não envia nenhum toque de tecla.",
       "insertsThroughInputSource": "Insere pelo layout de teclado DanyWhere.",
       "waitsForInsertLast": "O texto aguarda “{{pasteLast}}”.",
-      "append": "Acrescentar",
       "appendDescription": "Acrescentado a um ditado que termina desta forma: o texto e depois a tecla que escolher. No texto, \\s é um espaço, \\n uma nova linha, \\t uma tabulação e \\\\ uma barra invertida; todo o resto é acrescentado como está escrito. A tecla só é enviada quando o texto é colado.",
       "postProcess": "Pós-processar",
-      "postProcessHint": "Um ditado que termina desta forma é pós-processado, como depois de um atalho de instrução. Vale enquanto o pós-processamento estiver em “Quando solicitado”.",
       "postProcessNever": "Aqui o pós-processamento está em “Nunca”, então nada é enviado a um provedor.",
       "postProcessAlways": "Aqui o pós-processamento está em “Sempre”, então cada ditado é pós-processado.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Inserir",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Só os prompts do perfil",
-        "missing": "Prompt ausente",
-        "hint": "É somado aos prompts do perfil, no lugar de uma instrução falada; onde se contradizem, este prevalece. Escolher um marca “Pós-processar”."
-      },
       "sendContext": "Enviar contexto",
-      "contextShort": "Contexto",
-      "sendCollectedContext": "Enviar peças",
-      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com o próximo ditado, marcado ou não.",
-      "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
-      "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
-      "add": "Adicionar atalho de fim",
       "addPressKeys": "Pressione a combinação para o novo atalho de fim",
-      "delete": "Excluir {{name}}",
       "lastOne": "Tem de ficar um atalho de fim, para que uma gravação possa sempre ser terminada.",
       "held": "{{shortcut}} mantido pressionado",
       "refName": "Atalho de fim {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Enviar Shift+Enter"
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
-      "notSetUp": "O pós-processamento ainda não está configurado: um atalho de fim com “Pós-processar” marcado insere o texto como foi ouvido, e um aviso oferece configurá-lo. No atalho de fim que vem com uma instalação nova, o aviso aparece só na primeira vez.",
-      "linuxNotTaken": "Não funciona no Linux: esta combinação não fica ocupada durante uma gravação, e nenhum atalho de início ou de segurar a tem.",
       "errors": {
-        "save": "Não foi possível salvar os atalhos de fim: {{error}}",
         "needsShortcut": "Cada atalho de fim precisa de uma combinação de teclas.",
         "shortcutTwice": "Dois atalhos de fim não podem compartilhar um atalho.",
         "last": "O último atalho de fim não pode ser removido: deve ser sempre possível terminar uma gravação.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Idiomas"
+      "title": "Idiomas",
+      "detector": {
+        "title": "Detector de idioma",
+        "description": "O Auto precisa dele para saber qual dos seus idiomas você está falando, com um modelo que não reconhece o idioma sozinho e quando o Auto está limitado aos seus idiomas. O download de um modelo o traz junto.",
+        "download": "Baixar",
+        "downloadLabel": "Baixar o detector de idioma"
+      }
     },
     "sound": {
       "title": "Som",
@@ -1087,10 +1048,6 @@
         "transcription": "Transcrição",
         "history": "Histórico",
         "experimental": "Experimental"
-      },
-      "experimentalToggle": {
-        "label": "Recursos Experimentais",
-        "description": "Ativar recursos experimentais que ainda estão em desenvolvimento."
       },
       "lazyStreamClose": {
         "label": "Manter microfone aberto entre transcrições",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
-        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou que termina com um atalho de fim ou de segurar que tem “Pós-processar” marcado. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
           "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
         },
         "serverHints": {
           "never": "O servidor não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou o termina com um atalho que tem “Pós-processar” marcado.",
+          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
           "always": "O servidor pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Não há nada para excluir com essas escolhas.",
         "failed": "Não funcionou. Tente de novo.",
         "honest": "Tudo é excluído do DanyWhere. Backups deste computador ainda podem conter esses dados.",
+        "setAside": "Também são excluídos: arquivos de histórico mais antigos que não puderam ser lidos ({{files}}).",
         "done": "Excluídas: {{entries}}.",
         "doneRecordings": "Gravações excluídas de {{entries}}.",
         "undo": "Desfazer",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementação do Teclado",
-        "description": "Escolha o sistema responsável pelos atalhos de teclado.",
+        "description": "Como o DanyWhere ouve os seus atalhos. Atalhos do sistema os registra no sistema. Ler o teclado diretamente vê cada tecla que você pressiona; precisa de Acessibilidade no macOS e do grupo input no Linux. Nenhuma, só no Linux, não registra teclas: o seu ambiente de trabalho inicia um ditado com danywhere --toggle-transcription. Um atalho de início ou de segurar precisa de Ctrl, Alt ou ⌘/Win, exceto com Ler o teclado diretamente no macOS, onde qualquer um dos dois pode ser uma só tecla. Ao trocar, os atalhos que a nova opção não aceita voltam às teclas de fábrica ou ficam sem teclas.",
         "options": {
           "systemShortcuts": "Atalhos do sistema",
           "readKeyboard": "Ler o teclado diretamente",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar. Depois de entrar, uma peça de texto fica, mas desativada: só uma instrução falada sem ditado trabalha nela de novo, até você ativá-la, adicionar texto novo ou removê-la.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo fim leve as peças de contexto (“Levar peças de contexto” no fluxo de trabalho, ativado de fábrica), ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar. Depois de entrar, uma peça de texto fica, mas desativada: só uma instrução falada sem ditado trabalha nela de novo, até você ativá-la, adicionar texto novo ou removê-la.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
@@ -2814,7 +2772,8 @@
           "disabled": "desativar o contexto",
           "removed": "remover o contexto",
           "kept": "deixar o contexto ativo"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagrama do fluxo de trabalho. O mesmo conteúdo segue em forma de lista.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Alterar o fluxo de trabalho",
-        "help": "Clique em uma caixa para alterar a tecla, o evento ou para onde ela leva, ou em um círculo para adicionar uma saída a partir dele; a lista abaixo oferece o mesmo em botões. Cada alteração é salva na hora; Desfazer a desfaz. Os passos de uma caixa ainda não podem ser alterados aqui.",
+        "help": "Clique em uma caixa para alterar a tecla, o evento, para onde ela leva e os passos dela, ou em um círculo para adicionar uma saída a partir dele; a lista abaixo oferece o mesmo em botões. Cada alteração é salva na hora; Desfazer a desfaz. Os valores padrão do fluxo de trabalho ficam abaixo da imagem.",
         "undo": "Desfazer",
         "startOver": "Diagrama inicial",
         "startOverAsk": "Voltar ao fluxo de trabalho de fábrica? Os atalhos de início, de segurar, de fim e de instrução das configurações básicas voltam aos de fábrica, e suas alterações aqui também.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Nada mudou.",
           "removedWith": "Salvo. O que só podia ser alcançado por aqui foi junto; Desfazer traz de volta.",
           "undone": "Desfeito.",
-          "startedOver": "O diagrama inicial voltou."
-        }
+          "startedOver": "O diagrama inicial voltou.",
+          "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada."
+        },
+        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta."
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Este fim também sai de outros círculos, e o fim da gravação executa os mesmos passos para todos. Altere-os da mesma forma."
       },
       "keyOfWorkflow": "Uma tecla do fluxo de trabalho já usa este atalho",
-      "keyOfWorkflowIn": "Uma tecla do fluxo de trabalho de “{{profile}}” já usa este atalho"
+      "keyOfWorkflowIn": "Uma tecla do fluxo de trabalho de “{{profile}}” já usa este atalho",
+      "defaults": {
+        "title": "Valores padrão do fluxo de trabalho",
+        "intro": "Com o que cada passo trabalha onde a sua caixa não diz outra coisa. São os mesmos valores das outras páginas: uma alteração aqui também aparece lá.",
+        "mode": "Mostrar",
+        "onlyDiffering": "só o que difere",
+        "everything": "tudo de uma vez",
+        "tabs": {
+          "recording": "Gravação",
+          "recognize": "Reconhecimento",
+          "postProcess": "Pós-processamento",
+          "insert": "Inserção",
+          "pieces": "Peças",
+          "time": "Tempo"
+        },
+        "tabIntro": {
+          "recording": "Com o que “iniciar a gravação” grava, e o que você vê e ouve enquanto isso.",
+          "recognize": "Com o que “reconhecer” transforma a gravação em texto.",
+          "postProcess": "Com o que “pós-processar” entrega o texto a um modelo de linguagem.",
+          "insert": "Como “inserir” coloca o texto no aplicativo da frente.",
+          "pieces": "O que acontece com as suas peças, uma vez para todo o fluxo de trabalho. Uma saída pode diferir; então a sua caixa diz isso.",
+          "time": "Quando uma pressão passa a ser um segurar. Uma saída “… segurar” pode diferir."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} diferentes dos de fábrica",
+        "tabDiffering_one": "{{tab}}, {{count}} diferente do de fábrica",
+        "tabDiffering_two": "{{tab}}, {{count}} diferentes dos de fábrica",
+        "tabDiffering_few": "{{tab}}, {{count}} diferentes dos de fábrica",
+        "tabDiffering_many": "{{tab}}, {{count}} diferentes dos de fábrica",
+        "tabDiffering_other": "{{tab}}, {{count}} diferentes dos de fábrica",
+        "summary_zero": "{{count}} valores, {{differ}} diferentes dos de fábrica",
+        "summary_one": "{{count}} valor, {{differ}} diferente do de fábrica",
+        "summary_two": "{{count}} valores, {{differ}} diferentes dos de fábrica",
+        "summary_few": "{{count}} valores, {{differ}} diferentes dos de fábrica",
+        "summary_many": "{{count}} valores, {{differ}} diferentes dos de fábrica",
+        "summary_other": "{{count}} valores, {{differ}} diferentes dos de fábrica",
+        "differs": "Diferentes dos de fábrica ({{count}})",
+        "nothingDiffers": "Nada. Tudo está como vem de fábrica.",
+        "showRest_zero": "Mostrar os outros {{count}} valores (como de fábrica)",
+        "showRest_one": "Mostrar o outro valor (como de fábrica)",
+        "showRest_two": "Mostrar os outros {{count}} valores (como de fábrica)",
+        "showRest_few": "Mostrar os outros {{count}} valores (como de fábrica)",
+        "showRest_many": "Mostrar os outros {{count}} valores (como de fábrica)",
+        "showRest_other": "Mostrar os outros {{count}} valores (como de fábrica)",
+        "hideRest_zero": "Ocultar os {{count}} valores como de fábrica",
+        "hideRest_one": "Ocultar o valor como de fábrica",
+        "hideRest_two": "Ocultar os {{count}} valores como de fábrica",
+        "hideRest_few": "Ocultar os {{count}} valores como de fábrica",
+        "hideRest_many": "Ocultar os {{count}} valores como de fábrica",
+        "hideRest_other": "Ocultar os {{count}} valores como de fábrica",
+        "change": "Alterar",
+        "changeOf": "Alterar {{name}}",
+        "close": "Fechar",
+        "factory": "De fábrica",
+        "factoryOf": "{{name}}: de fábrica",
+        "fromFactory": "de fábrica: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Listas de palavras",
+          "earlierDictations": "Enviar contexto",
+          "textAlong": "Levar peças de texto",
+          "textAfter": "Peças de texto depois",
+          "contextAlong": "Levar peças de contexto",
+          "contextAfter": "Peças de contexto depois",
+          "holdMs": "Limite de tempo de pressão"
+        },
+        "after": {
+          "disabled": "desativar",
+          "removed": "remover",
+          "kept": "deixar ativas"
+        },
+        "hints": {
+          "profileWords": "Palavras que só este perfil adiciona, antes das listas de palavras. Palavras para um contexto ficam aqui, palavras de que você precisa em todo lugar ficam nas listas de palavras das configurações básicas.",
+          "activeWordList": "As palavras dela vão primeiro para o modelo, antes das palavras adicionais e das listas de palavras, que sempre valem. Troque-a no menu da bandeja.",
+          "earlierDictations": "Os ditados anteriores da mesma janela ou do mesmo aplicativo vão junto como contexto. Só conta quando o ditado é pós-processado.",
+          "textAlong": "As peças do texto entram no mesmo texto que o ditado, no lugar onde você estava falando ao adicioná-las, com ou sem pós-processamento.",
+          "textAfter": "O que acontece com as peças levadas depois que o texto entrou.",
+          "contextAlong": "As suas peças no contexto vão junto. Só conta quando o ditado é pós-processado.",
+          "contextAfter": "O que acontece com as peças no contexto que foram com o pós-processamento, depois que ele deu uma resposta.",
+          "holdMs": "Por quanto tempo (em milissegundos) um atalho de segurar precisa ficar pressionado para contar como segurado. Se for segurado menos, uma combinação que também é atalho de início conta como toque, e um atalho só de segurar descarta a gravação."
+        },
+        "why": {
+          "audioFeedback": "Só tem efeito quando “Feedback de Áudio” está ativado.",
+          "noOverlay": "Sem sobreposição (“Nenhum”) não há posição.",
+          "liveOverlay": "Só tem efeito com a sobreposição “Ao vivo”.",
+          "autoLanguage": "Só tem efeito quando “Idioma” está em “Automático”.",
+          "noTranslation": "O modelo de fala escolhido não traduz.",
+          "chinese": "Só tem efeito quando o chinês está entre os “Idiomas preferidos”.",
+          "noWordList": "Só existe quando há uma lista adicional.",
+          "noWords": "Sem palavras nas listas de palavras não há nomes a verificar.",
+          "fillerWords": "Só tem efeito quando “Remover palavras de preenchimento” está ativado.",
+          "sendContext": "Só tem efeito quando “Enviar contexto” está ativado.",
+          "direct": "Só tem efeito com o método de colar “Direto”.",
+          "externalScript": "Só tem efeito com o método de colar “Script externo”.",
+          "textAlong": "Sem “Levar peças de texto” não há nada a fazer depois.",
+          "contextAlong": "Sem “Levar peças de contexto” não há nada a fazer depois."
+        }
+      },
+      "box": {
+        "stepsTitle": "Passos, na sua ordem",
+        "stepLabel": "Passo {{n}}: {{step}}",
+        "noSteps": "Esta saída só leva adiante; não tem passos.",
+        "always": "sempre faz parte dela",
+        "asDefaults": "Como os valores padrão.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Padrão",
+        "backToDefaultOf": "{{name}}: voltar ao padrão",
+        "defaultIs": "Padrão: {{value}}",
+        "deviateIn": "Divergir em",
+        "deviatePlaceholder": "Valor que deve divergir aqui",
+        "remove": "Remover",
+        "removeStep": "Remover “{{step}}”",
+        "up": "Mover “{{step}}” para cima",
+        "down": "Mover “{{step}}” para baixo",
+        "add": "Adicionar",
+        "addStep": "Adicionar um passo",
+        "text": "Texto",
+        "keyOf": "Tecla: {{key}}",
+        "changeStepKey": "Alterar a tecla",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt ausente",
+        "allWays_zero": "Isto vale para este fim em todos os {{count}} caminhos pelos quais se chega a ele.",
+        "allWays_one": "Isto vale para este fim, onde quer que se chegue a ele.",
+        "allWays_two": "Isto vale para este fim em todos os {{count}} caminhos pelos quais se chega a ele.",
+        "allWays_few": "Isto vale para este fim em todos os {{count}} caminhos pelos quais se chega a ele.",
+        "allWays_many": "Isto vale para este fim em todos os {{count}} caminhos pelos quais se chega a ele.",
+        "allWays_other": "Isto vale para este fim em todos os {{count}} caminhos pelos quais se chega a ele.",
+        "piecesTitle": "Peças nesta saída",
+        "piecesAsDefaults": "Como os valores padrão do fluxo de trabalho.",
+        "asWorkflow": "como os valores padrão do fluxo de trabalho",
+        "on": "ativado",
+        "off": "desativado",
+        "actions": {
+          "start_recording": "iniciar a gravação",
+          "start_secret": "microfone ligado",
+          "reveal_recording": "mostrar a gravação",
+          "discard_recording": "microfone desligado",
+          "pass_key": "deixar a tecla passar",
+          "stop_recording": "concluir",
+          "recognize": "reconhecer",
+          "start_instruction": "para a instrução",
+          "post_process": "pós-processar",
+          "post_process_with_instruction": "pós-processar com a instrução",
+          "history": "para o histórico",
+          "insert": "inserir",
+          "clipboard": "para a área de transferência",
+          "type_text": "acrescentar um texto",
+          "send_key": "pressionar uma tecla"
+        },
+        "does": {
+          "start_recording": "Microfone ligado, a sobreposição mostra a gravação, o som de início toca.",
+          "start_secret": "Microfone ligado; a sobreposição ainda não mostra nada.",
+          "reveal_recording": "A sobreposição mostra a gravação.",
+          "discard_recording": "A gravação some: nada reconhecido, nada no histórico.",
+          "pass_key": "A tecla segue para o aplicativo da frente.",
+          "stop_recording": "Microfone desligado.",
+          "recognize": "A fala vira texto.",
+          "start_instruction": "A partir daqui a gravação é a instrução falada.",
+          "post_process": "O texto inteiro, todas as peças de texto com o ditado na sua ordem, vai para o modelo de linguagem.",
+          "post_process_with_instruction": "O texto inteiro vai para o modelo de linguagem com a instrução falada.",
+          "history": "Uma entrada no histórico.",
+          "insert": "O texto inteiro no aplicativo da frente.",
+          "clipboard": "O texto inteiro para a área de transferência.",
+          "type_text": "Um texto acrescentado.",
+          "send_key": "Uma pressão de tecla para o aplicativo da frente."
+        }
+      },
+      "templates": {
+        "heading": "Começar com um modelo",
+        "intro": "Cada modelo é um fluxo de trabalho completo com as teclas deste sistema; o pós-processamento fica então em “{{onRequest}}”. Os padrões do fluxo de trabalho ficam como estão.",
+        "names": {
+          "one_key_as_spoken": "Uma tecla para tocar ou segurar, inserido como falado; uma instrução pós-processa",
+          "one_key_tap_post_processes": "Uma tecla: tocada, pós-processa; segurada, insere como falado (padrão de fábrica)",
+          "separate_keys": "Uma tecla para tocar e outra para segurar, inserido como falado; uma instrução pós-processa"
+        },
+        "ask": "Criar o fluxo de trabalho a partir de “{{name}}”? As teclas dele e as alterações feitas aqui são substituídas; “Desfazer” as traz de volta.",
+        "yes": "Usar modelo",
+        "failed": "Não foi possível usar o modelo."
+      }
     }
   },
   "footer": {

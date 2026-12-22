@@ -4,7 +4,7 @@
 // "Undo" couples it again, "Change the Default Instead" moves the value.
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
-import { DoneSound } from "@/components/settings/DoneSound";
+import { DoneSound } from "@/test/doneSoundSwitch";
 import { ProfileScopedPage } from "../ProfileScopedPage";
 import { DecoupleBar } from "./DecoupleBar";
 import { ScopedSetting } from "./ScopedSetting";

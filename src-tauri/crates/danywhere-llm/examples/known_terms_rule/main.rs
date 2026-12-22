@@ -63,6 +63,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use danywhere_core::llm_request::TERMS_RULE;
+use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
 use danywhere_core::settings::{get_default_settings, PostProcessProvider};
@@ -120,6 +121,8 @@ pub struct Config {
     pub terms: cases::Terms,
     pub prompt: Option<String>,
     pub effort: Option<String>,
+    /// What the endpoint refused while the run goes on, shared by its cases.
+    pub effort_memory: EffortMemory,
     pub price_in: Option<f64>,
     pub price_out: Option<f64>,
     pub answers: Option<PathBuf>,
@@ -155,6 +158,7 @@ impl Config {
             terms: cases::Terms::Near,
             prompt: Some(IMPROVE_TRANSCRIPTIONS.to_string()),
             effort: None,
+            effort_memory: EffortMemory::new(),
             price_in: None,
             price_out: None,
             answers: None,
@@ -243,6 +247,7 @@ struct Measured {
     model: String,
     rule: String,
     effort: Option<String>,
+    effort_memory: EffortMemory,
     /// The request carries the section `known_terms`.
     has_terms: bool,
     /// The request carries every term of the case's list (`--terms all`).
@@ -268,6 +273,7 @@ impl Measured {
             effort: self.effort.clone(),
             extra_fields: Default::default(),
             answer_limit,
+            effort_memory: self.effort_memory.clone(),
         }
     }
 
@@ -382,6 +388,7 @@ async fn ask_once(
         model: config.model.clone(),
         rule: wording.rule().to_string(),
         effort: config.effort.clone(),
+        effort_memory: config.effort_memory.clone(),
         has_terms: !terms.is_empty(),
         every_term: config.terms == cases::Terms::All,
     };

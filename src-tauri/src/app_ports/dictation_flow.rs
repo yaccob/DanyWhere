@@ -52,6 +52,7 @@ use danywhere_core::transcription_coordinator::FlowStep;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_platform::utils;
+use danywhere_platform::window_capture::CaptureSlot;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_transcription::transcription::TranscriptionManager;
 
@@ -260,11 +261,14 @@ impl PostProcess for AppPorts {
         let (app, session) = (self.app.clone(), self.session);
         let way_back: crate::actions::WayBack =
             Box::new(move || crate::dictation_place::fell_back(&app, session));
+        // DanyWhere: the app's ChatGPT session, for ChatGPT's plan.
+        let plan = crate::post_process_signin::app_side::plan_session(&self.app);
         async move {
             post_process_dictation(
                 server
                     .as_ref()
                     .map(crate::chosen_server::PostProcessServer::port),
+                plan.as_ref(),
                 &self.hm,
                 settings,
                 transcription,
@@ -292,9 +296,11 @@ impl CheckWordList for AppPorts {
         // it (`word_list_check::whom`), over the way its post-processing
         // takes; a run without a window has none.
         let server = crate::app_ports::word_list_check::server_for(&self.app, settings, asker);
+        // DanyWhere: the app's ChatGPT session, for ChatGPT's plan.
+        let plan = crate::post_process_signin::app_side::plan_session(&self.app);
         async move {
             danywhere_core::word_list_check::check_by(
-                &crate::app_ports::word_list_check::LlmProvider,
+                &crate::app_ports::word_list_check::LlmProvider::new(plan),
                 server
                     .as_ref()
                     .map(crate::chosen_server::PostProcessServer::port),
@@ -468,7 +474,9 @@ impl Deliver for AppPorts {
     }
 
     fn call_waiting(&self) -> bool {
-        danywhere_platform::insert_service::call_waiting()
+        self.app
+            .try_state::<danywhere_platform::insert_service::WaitSlot>()
+            .is_some_and(|slot| danywhere_platform::insert_service::call_waiting(&slot))
     }
 
     fn redo_for_app_in_front(
@@ -571,7 +579,11 @@ impl Deliver for AppPorts {
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
-        danywhere_platform::insert_service::deliver_to_waiting_call(text)
+        self.app
+            .try_state::<danywhere_platform::insert_service::WaitSlot>()
+            .is_some_and(|slot| {
+                danywhere_platform::insert_service::deliver_to_waiting_call(&slot, text)
+            })
     }
 
     fn field_waiting(&self) -> bool {
@@ -822,11 +834,16 @@ impl Session for AppPorts {
     }
 
     fn begin_window_capture(&self, settings: &AppSettings) {
-        danywhere_platform::window_capture::begin_capture(settings, self.session);
+        if let Some(slot) = self.app.try_state::<Arc<CaptureSlot>>() {
+            danywhere_platform::window_capture::begin_capture(&slot, settings, self.session);
+        }
     }
 
     fn take_window(&self) -> FrontCapture {
-        danywhere_platform::window_capture::take_capture(self.session)
+        self.app
+            .try_state::<Arc<CaptureSlot>>()
+            .map(|slot| danywhere_platform::window_capture::take_capture(&slot, self.session))
+            .unwrap_or_default()
     }
 
     fn spawn_paste(&self, run: Box<dyn FnOnce() + Send>) -> std::io::Result<()> {
@@ -892,12 +909,15 @@ impl Session for AppPorts {
 /// app's post-processing port; it needs no app. DanyWhere: `server` is the
 /// DanyWhere server the app holds a session with, which post-processes
 /// instead where the settings say so (`post_process_place`); `None`: none.
+/// `plan` is the app's ChatGPT session, for ChatGPT's plan (`None`: none).
 /// `way_back` is told when the profile's provider takes over from a server
 /// that didn't post-process (`actions::process_transcription_through`).
-// One argument more than Clippy likes: the way back's hook joins the seven.
+// Two arguments more than Clippy likes: the ChatGPT session and the way
+// back's hook join the seven.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn post_process_dictation(
     server: Option<&dyn ServerPostProcess>,
+    plan: Option<&crate::post_process_signin::session::PlanSession>,
     history: &HistoryManager,
     settings: &AppSettings,
     transcription: &str,
@@ -912,6 +932,7 @@ pub(crate) async fn post_process_dictation(
     let mut context_outcome = None;
     let mut processed = crate::actions::process_transcription_through(
         server,
+        plan,
         Some(history as &dyn danywhere_core::dictation_context::SentAsContext),
         settings,
         transcription,

@@ -97,11 +97,13 @@ check("every name is an English string without placeholders", () => {
 });
 
 check(
-  "start, hold and end shortcuts are on General, the old model is gone",
+  "start, hold and end shortcuts are on Workflow, the old model is gone",
   () => {
-    assert.equal(pageOfValue("start_keys"), "general");
-    assert.equal(pageOfValue("hold_keys"), "general");
-    assert.equal(pageOfValue("end_keys"), "general");
+    // The page Workflow sets a dictation's keys; General keeps the whole
+    // app's shortcuts beside Cancel.
+    assert.equal(pageOfValue("start_keys"), "workflow");
+    assert.equal(pageOfValue("hold_keys"), "workflow");
+    assert.equal(pageOfValue("end_keys"), "workflow");
     assert.equal(pageOfValue("bindings", "paste_last_transcript"), "general");
     assert.equal(pageOfValue("bindings"), "general");
     // The lists are large: under the defaults a deviating profile shows a
@@ -119,18 +121,18 @@ check(
 // profile that replaces the switch (qa 2026-11-26_1810, "Schnittstelle
 // Phase 2").
 check(
-  "instruction shortcuts are on General, the post-processing mode on Post Process",
+  "instruction shortcuts and the post-processing mode are on Workflow",
   () => {
-    assert.equal(pageOfValue("instruction_keys"), "general");
+    assert.equal(pageOfValue("instruction_keys"), "workflow");
     assert.equal(fieldInfo("instruction_keys")?.large, true);
     assert.equal(
       lookup(fieldInfo("instruction_keys")!.label),
       "Instruction Shortcuts",
     );
-    // DanyWhere (sidecar qa 2026-12-02_2350, V4): the mode and the time
-    // limit moved from Advanced to the top and the end of Post Process.
-    assert.equal(pageOfValue("post_process_mode"), "postprocessing");
-    assert.equal(pageOfValue("post_process_timeout_secs"), "postprocessing");
+    // The mode beside the workflow's picture, the time limit in the field
+    // of its defaults.
+    assert.equal(pageOfValue("post_process_mode"), "workflow");
+    assert.equal(pageOfValue("post_process_timeout_secs"), "workflow");
     // The name the switch had (docs/manual/STYLE.md, glossary).
     assert.equal(
       lookup(fieldInfo("post_process_mode")!.label),
@@ -146,7 +148,8 @@ check(
 
 check("fields by page", () => {
   assert.equal(pageOfValue("selected_model"), "models");
-  assert.ok(fieldsOnPage("advanced").includes("paste_method"));
+  assert.ok(fieldsOnPage("workflow").includes("paste_method"));
+  assert.ok(!fieldsOnPage("advanced").includes("paste_method"));
   assert.ok(fieldsOnPage("postprocessing").includes("post_process_models"));
   assert.ok(!fieldsOnPage("general").includes("paste_method"));
 });
@@ -183,9 +186,14 @@ check("page reset: whole fields, and entries placed apart one by one", () => {
     count: 0,
   });
   assert.deepEqual(resetPlan(own, "advanced"), {
-    fields: ["paste_method", "word_lists"],
+    fields: ["word_lists"],
     entries: [],
-    count: 3,
+    count: 2,
+  });
+  assert.deepEqual(resetPlan(own, "workflow"), {
+    fields: ["paste_method"],
+    entries: [],
+    count: 1,
   });
   assert.deepEqual(resetPlan(own, "models"), {
     fields: ["selected_model"],

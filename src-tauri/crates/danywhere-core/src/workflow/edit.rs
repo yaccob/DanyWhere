@@ -23,7 +23,14 @@
 //!   ([`Told::RemovedWith`]), and undo ([`Edit::Replace`] with the
 //!   workflow before) brings it back;
 //! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
-//!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]).
+//!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]);
+//! - the workflow's two defaults of its own (W11): whether earlier
+//!   dictations go along ([`Edit::SetEarlierDictations`]) and the rule for
+//!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
+//!   layer's values, which the page changes as every page does;
+//! - the steps and pieces of an end as one ([`Edit::SetStepsOfEnd`],
+//!   [`Edit::SetPiecesOfEnd`]), for every exit a dictation's end reads
+//!   alike ([`of_end`]), since the end reads one set of them.
 //!
 //! A change is refused where it brings an error the workflow didn't have
 //! (an error it had before stays the person's to mend, and a change that
@@ -116,6 +123,23 @@ pub enum Edit {
     SetHoldMs { ms: u64 },
     /// A time exit's own hold time; `None`: the workflow's.
     SetExitMs { exit: String, ms: Option<u64> },
+    /// The steps of the exit and of every exit a dictation's end reads
+    /// alike with it ([`of_end::exits_of_end`]): the same end out of
+    /// circles of the same phase. An exit that ends nothing gets them
+    /// alone, as [`Edit::SetSteps`].
+    SetStepsOfEnd { exit: String, steps: Vec<Step> },
+    /// Where the exit, and every exit of its end, differs from the
+    /// workflow's rule for the pieces.
+    SetPiecesOfEnd {
+        exit: String,
+        pieces: Option<PiecesOverride>,
+    },
+    /// The workflow's default of whether earlier dictations go along with
+    /// a post-processing ([`super::Defaults::earlier_dictations`]).
+    SetEarlierDictations { value: bool },
+    /// The workflow's default rule for the pieces
+    /// ([`super::Defaults::pieces`]), as the file writes it.
+    SetDefaultPieces { pieces: PiecesOverride },
     /// Several changes, checked as one.
     Several { edits: Vec<Edit> },
     /// The whole workflow (undo: the one before a change), with the
@@ -205,6 +229,7 @@ pub struct EditContext<'a> {
 /// same entry whatever the lists' numbering of their exits is later.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
+    let edit = &of_end::expand(workflow, edit, context.lists);
     let mut changed = workflow.clone();
     let mut news = HashMap::new();
     change(&mut changed, edit, &mut news)?;
@@ -750,6 +775,10 @@ fn change(
             }
             exit.ms = *ms;
         }
+        Edit::SetStepsOfEnd { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
+        Edit::SetPiecesOfEnd { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
+        Edit::SetEarlierDictations { value } => workflow.defaults.earlier_dictations = *value,
+        Edit::SetDefaultPieces { pieces } => workflow.defaults.pieces = pieces.clone(),
         Edit::Several { edits } => {
             for edit in edits {
                 change(workflow, edit, news)?;
@@ -877,6 +906,8 @@ fn prune(workflow: &mut Workflow) -> Vec<String> {
     });
     gone
 }
+
+pub mod of_end;
 
 #[cfg(test)]
 mod tests;

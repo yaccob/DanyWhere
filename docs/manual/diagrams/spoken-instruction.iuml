@@ -44,7 +44,7 @@ end fork
 ' a selected text goes along only as a piece (context_keys.rs).
 :$post;
 note right: $noteEmpty
-' The end's "Append", then delivery and History as for every dictation
+' What the end's steps append, then delivery and History as for every dictation
 ' (dictation_flow/mod.rs; history: spoken_instruction and its audio).
 :$deliver;
 stop

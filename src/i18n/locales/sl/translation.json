@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Odpri priročnik: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
       "postProcessingSetup": "Nastavitev naknadne obdelave",
       "danywhereServer": "Strežnik DanyWhere",
       "history": "Zgodovina",
       "speechModels": "Govorni modeli in seznami besed",
       "wordLists": "Seznami besed",
-      "prompts": "Pozivi"
+      "prompts": "Pozivi",
+      "workflow": "Potek dela"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova ali jih med govorjenjem pridržite, da se besede vstavijo takšne, kot so. Da se besedilo izboljša, v Nastavitvah nastavite naknadno obdelavo.",
       "howTap": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova, da se besede vstavijo takšne, kot so.",
       "howOld": "Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
-      "hint": "To lahko pozneje spremenite v nastavitvah",
+      "hint": "To lahko pozneje spremenite v nastavitvah, kaj počnejo vaše tipke, pa pod {{workflow}}",
       "highFiveLabel": "Petka",
       "atLogin": "Zaženi aplikacijo DanyWhere ob prijavi",
       "finish": "Končaj",
@@ -612,9 +612,6 @@
     "right": "Desni {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Nastavitve modela {{model}}"
-    },
     "general": {
       "title": "Splošno",
       "startShortcuts": "Bližnjice za začetek",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Iskanje jezikov...",
         "noResults": "Ni najdenih jezikov",
         "auto": "Samodejno",
-        "autoUnavailable": {
-          "title": "»Samodejno« je onemogočeno",
-          "oneLanguage": "S tem modelom deluje samo eden od vaših jezikov",
-          "undetectable": "Ni na voljo za: {{languages}}",
-          "noMatch": "Noben od vaših jezikov ne deluje s tem modelom",
-          "serverTellsLanguage": "Strežnik temu modelu pove vaš jezik: sam zamenjuje jezike"
-        },
         "detectorMissingTitle": "Za »Samodejno« je potreben ločen prenos",
         "detectorMissing": "Ta model ne zna ugotoviti, v katerem jeziku govorite. Za »Samodejno« je potreben majhen zaznavalnik jezika, ki to ugotovi",
         "stopDetectorDownload": "Ustavi prenos zaznavalnika jezika"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Tudi bližnjica za navodilo",
       "add": "Dodaj bližnjico za začetek",
       "addPressKeys": "Pritisnite kombinacijo tipk nove bližnjice za začetek",
-      "delete": "Izbriši bližnjico za začetek {{shortcut}}",
       "lastOne": "Ostati mora vsaj ena bližnjica za začetek ali držanje, da je snemanje vedno mogoče začeti.",
       "notTaken": {
         "systemShortcuts": "Tukaj ni zasedena: brez Ctrl, Alt ali ⌘/Win bi sistemske bližnjice, prek katerih DanyWhere tukaj posluša, to tipko vzele pisanju. Dodajte eno od njih.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Bližnjice za držanje",
-      "description": "Pridržite za snemanje. Ko spustite, se snemanje konča takole: kaj se pripne in ali se prejšnji nareki pošljejo zraven kot kontekst. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
-      "summary": "Pridržite za snemanje; ko spustite, se snemanje konča.",
-      "shortcutHint": "Med držanjem te kombinacije poteka snemanje; ko jo spustite, se snemanje konča takole.",
       "alsoStart": "Tudi bližnjica za začetek: kratek pritisk začne snemanje, ki se nadaljuje.",
       "holdOnly": "Samo bližnjica za držanje: kratek pritisk ne vstavi ničesar in nič od njega ne zapusti tega računalnika.",
-      "holdOnlyTapThrough": "Samo bližnjica za držanje: mikrofon se vklopi takoj, ko jo pritisnete. Če tipko le na kratko pritisnete, jo dobi aplikacija v ospredju, posneto pa se takoj zavrže in se nikoli ne shrani ali pošlje. Če jo držite čas držanja, se začne narekovanje.",
       "alsoInstruction": "Tudi bližnjica za navodilo: med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za držanje",
       "addPressKeys": "Pritisnite kombinacijo tipk nove bližnjice za držanje",
       "refName": "Bližnjica za držanje {{name}}",
       "errors": {
-        "save": "Bližnjic za držanje ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za držanje potrebuje kombinacijo tipk.",
         "shortcutTwice": "Dve bližnjici za držanje ne moreta imeti iste kombinacije."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Bližnjice za navodila",
       "description": "Med snemanjem bližnjica za navodilo preklopi z besedila na navodilo: kar poveste zatem, se ne vstavi, ampak naknadni obdelavi pove, kaj naj naredi z besedilom, na primer »prevedi to v poljščino«. Če jo pritisnete na kratko, narek odpošlje bližnjica za konec; če jo pridržite, ga ob spustu odpošlje tako, kot je nastavljeno tukaj. Tak narek se vedno naknadno obdela.",
-      "summary": "Med snemanjem preklopi z besedila na izgovorjeno navodilo za naknadno obdelavo.",
-      "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, preklopite z besedila na navodilo. Zasedena je samo med snemanjem.",
       "onlyWhileRecording": "Zasedena samo med snemanjem.",
-      "sameAsStartOrHold": "Ista kombinacija tipk kot bližnjica za začetek ali za držanje: zunaj snemanja začne snemanje, med snemanjem preklopi na navodilo.",
-      "linuxNotTaken": "V Linuxu ni zasedena: nobena bližnjica za začetek ali za držanje nima te kombinacije tipk.",
-      "notTakenNever": "Naknadna obdelava je nastavljena na »{{mode}}«: bližnjice za navodila niso zasedene. Na strani Naknadna obdelava pod »Kdaj« izberite drugo nastavitev.",
-      "notSetUp": "Naknadna obdelava še ni nastavljena: po bližnjici za navodilo se besedilo vstavi tako, kot je bilo slišano, brez navodila, obvestilo pa ponudi nastavitev.",
-      "linuxNote": "V Linuxu DanyWhere kombinacije tipk ne more zasesti samo med snemanjem, zato bližnjica za navodilo tam potrebuje kombinacijo tipk bližnjice za začetek ali za držanje: pritisnjena med snemanjem preklopi na navodilo.",
       "add": "Dodaj bližnjico za navodilo",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za navodilo",
       "refName": "Bližnjica za navodilo {{name}}",
       "errors": {
-        "save": "Bližnjic za navodila ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za navodilo potrebuje kombinacijo tipk.",
         "needsStartOrHold": "V Linuxu bližnjica za navodilo potrebuje kombinacijo tipk bližnjice za začetek ali za držanje.",
         "shortcutTwice": "Dve bližnjici za navodilo ne moreta imeti iste kombinacije tipk."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Bližnjice za konec",
-      "description": "Kako se snemanje konča in kaj sledi. Vsaka bližnjica za konec ima svojo kombinacijo tipk, ki je zasedena samo med snemanjem, in določa, kaj se doda na konec in ali se prejšnji nareki pošljejo zraven kot kontekst. Bližnjica za konec ima lahko kombinacijo bližnjice za začetek ali za držanje: če jo med snemanjem na kratko pritisnete, se snemanje tedaj konča na ta način. Če je označeno »Naknadno obdelaj«, se narek, ki se konča na ta način, naknadno obdela, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
-      "summary": "Kako se snemanje konča in kaj sledi.",
       "name": "Ime",
-      "shortcutHint": "Če to kombinacijo tipk pritisnete med snemanjem, se snemanje konča na ta način. Zasedena je samo med snemanjem.",
       "sameAsStart": "Ista kombinacija tipk kot bližnjica za začetek: če jo med snemanjem znova na kratko pritisnete, se snemanje konča na ta način.",
       "sameAsHold": "Ista kombinacija tipk kot bližnjica za držanje: če jo med snemanjem na kratko pritisnete, se snemanje konča na ta način.",
       "insertsThroughService": "Vstavi prek storitve macOS: aplikacija sama vstavi besedilo, zamenja označeno besedilo in potem ne pošlje pritiska tipke.",
       "insertsThroughInputSource": "Vstavi prek vira vnosa DanyWhere.",
       "waitsForInsertLast": "Besedilo čaka na »{{pasteLast}}«.",
-      "append": "Dodaj na konec",
       "appendDescription": "Doda se na konec nareka, ki se konča na ta način: besedilo, nato pritisk tipke, ki ga izberete. V besedilu je \\s presledek, \\n nova vrstica, \\t tabulator in \\\\ leva poševnica; vse drugo se doda tako, kot je zapisano. Pritisk tipke se pošlje samo, kadar se besedilo prilepi.",
       "postProcess": "Naknadno obdelaj",
-      "postProcessHint": "Narek, ki se konča na ta način, se naknadno obdela, kot po bližnjici za navodilo. To velja, dokler je naknadna obdelava nastavljena na »Na zahtevo«.",
       "postProcessNever": "Naknadna obdelava je tukaj nastavljena na »Nikoli«, zato nič ne gre k ponudniku.",
       "postProcessAlways": "Naknadna obdelava je tukaj nastavljena na »Vedno«, zato se vsak narek naknadno obdela.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Vstavi",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Poziv",
-        "profileOnly": "Samo pozivi profila",
-        "missing": "Poziv manjka",
-        "hint": "Doda se pozivom profila, namesto izgovorjenega navodila; kjer si nasprotujejo, prevlada ta. Izbira poziva obkljuka »Naknadno obdelaj«."
-      },
       "sendContext": "Pošlji kontekst",
-      "contextShort": "Kontekst",
-      "sendCollectedContext": "Pošlji koščke",
-      "sendCollectedContextHint": "Vaši koščki v kontekstu se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela. Koščki v besedilu se vstavijo z naslednjim narekom, označeno ali ne.",
-      "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
-      "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
-      "add": "Dodaj bližnjico za konec",
       "addPressKeys": "Pritisnite kombinacijo tipk za novo bližnjico za konec",
-      "delete": "Izbriši {{name}}",
       "lastOne": "Ena bližnjica za konec mora ostati, da je snemanje vedno mogoče končati.",
       "held": "{{shortcut}} (pridržano)",
       "refName": "Bližnjica za konec {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Pošlji Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
-      "notSetUp": "Naknadna obdelava še ni nastavljena: bližnjica za konec z označenim »Naknadno obdelaj« vstavi besedilo tako, kot je bilo slišano, obvestilo pa ponudi nastavitev. Pri bližnjici za konec, ki jo prinese nova namestitev, se obvestilo pokaže le prvič.",
-      "linuxNotTaken": "V Linuxu ne deluje: ta kombinacija med snemanjem ni zasedena in je nima nobena bližnjica za začetek ali za držanje.",
       "errors": {
-        "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
         "needsShortcut": "Vsaka bližnjica za konec potrebuje kombinacijo tipk.",
         "shortcutTwice": "Dve bližnjici za konec ne moreta imeti iste kombinacije tipk.",
         "last": "Zadnje bližnjice za konec ni mogoče odstraniti: snemanje mora biti vedno mogoče končati.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Jeziki"
+      "title": "Jeziki",
+      "detector": {
+        "title": "Zaznavalnik jezika",
+        "description": "Auto ga potrebuje, da prepozna, katerega od vaših jezikov govorite, pri modelu, ki jezika ne prepozna sam, in kjer je Auto omejen na vaše jezike. Prenos modela ga prinese s seboj.",
+        "download": "Prenesi",
+        "downloadLabel": "Prenesi zaznavalnik jezika"
+      }
     },
     "sound": {
       "title": "Zvok",
@@ -1087,10 +1048,6 @@
         "transcription": "Prepisovanje",
         "history": "Zgodovina",
         "experimental": "Poskusno"
-      },
-      "experimentalToggle": {
-        "label": "Poskusne funkcije",
-        "description": "Omogočite poskusne funkcije, ki so še v razvoju."
       },
       "lazyStreamClose": {
         "label": "Pusti mikrofon odprt med prepisi",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali ki se konča z bližnjico za konec ali za držanje, pri kateri je označeno »Naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
           "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
           "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali ga končate z bližnjico, pri kateri je označeno »Naknadno obdelaj«.",
+          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
           "always": "Strežnik naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "S to izbiro ni ničesar za izbrisati.",
         "failed": "Ni uspelo. Poskusi znova.",
         "honest": "Vse se izbriše iz DanyWhere. Varnostne kopije tega računalnika ga morda še vsebujejo.",
+        "setAside": "Izbrisane bodo tudi: starejše datoteke zgodovine, ki jih ni bilo mogoče prebrati ({{files}}).",
         "done": "Izbrisano: {{entries}}.",
         "doneRecordings": "Izbrisani posnetki: {{entries}}.",
         "undo": "Razveljavi",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Implementacija tipkovnice",
-        "description": "Izberite zaledje za bližnjice na tipkovnici.",
+        "description": "Kako DanyWhere zazna svoje bližnjice. Sistemske bližnjice jih prijavijo v sistemu. Neposredno branje tipkovnice vidi vsako tipko, ki jo pritisnete; na macOS potrebuje Dostopnost, na Linuxu pa skupino input. Brez, samo na Linuxu, ne prijavi nobene tipke: narekovanje zažene vaše namizje z ukazom danywhere --toggle-transcription. Bližnjica za začetek ali držanje potrebuje Ctrl, Alt ali ⌘/Win, razen pri neposrednem branju tipkovnice na macOS, kjer je lahko vsaka od njiju ena sama tipka. Ob zamenjavi se bližnjice, ki jih nova izbira ne sprejme, vrnejo na tovarniške tipke ali ostanejo brez tipk.",
         "options": {
           "systemShortcuts": "Sistemske bližnjice",
           "readKeyboard": "Neposredno branje tipkovnice",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Koščki",
-      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Ko se ta narek naknadno obdela, gre košček tudi k ponudniku. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu. Po vstavitvi košček besedila ostane, a je onemogočen: le izgovorjeno navodilo brez nareka znova dela z njim, dokler ga ne omogočite, dodate novega besedila ali ga odstranite.",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega konec vzame koščke konteksta s seboj (»Vzemi koščke konteksta s seboj« v poteku dela, privzeto vklopljeno), ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Ko se ta narek naknadno obdela, gre košček tudi k ponudniku. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu. Po vstavitvi košček besedila ostane, a je onemogočen: le izgovorjeno navodilo brez nareka znova dela z njim, dokler ga ne omogočite, dodate novega besedila ali ga odstranite.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
@@ -2814,7 +2772,8 @@
           "disabled": "onemogoči kontekst",
           "removed": "odstrani kontekst",
           "kept": "pusti kontekst aktiven"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagram poteka dela. Ista vsebina sledi kot seznam.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Spremeni potek dela",
-        "help": "Klikni okvir, da spremeniš njegovo tipko, dogodek ali kam vodi, ali krog, da dodaš izhod iz njega; spodnji seznam ima isto kot gumbe. Vsaka sprememba se shrani takoj; Razveljavi jo vzame nazaj. Katere korake okvir izvede, tu še ni mogoče spremeniti.",
+        "help": "Klikni okvir, da spremeniš njegovo tipko, dogodek, kam vodi in njegove korake, ali krog, da dodaš izhod iz njega; spodnji seznam ima isto kot gumbe. Vsaka sprememba se shrani takoj; Razveljavi jo vzame nazaj. Privzete vrednosti poteka dela so pod sliko.",
         "undo": "Razveljavi",
         "startOver": "Začetna slika",
         "startOverAsk": "Nazaj na tovarniški potek dela? Bližnjice za začetek, držanje, konec in navodilo v privzetih nastavitvah se vrnejo na tovarniške, prav tako tvoje spremembe tu.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Nič se ni spremenilo.",
           "removedWith": "Shranjeno. Kar je bilo dosegljivo le tako, je šlo zraven; Razveljavi to vrne.",
           "undone": "Razveljavljeno.",
-          "startedOver": "Začetna slika je nazaj."
-        }
+          "startedOver": "Začetna slika je nazaj.",
+          "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo."
+        },
+        "newCircleWaits": "Nov krog se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko za nazaj."
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Ta konec izhaja tudi iz drugih krogov, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
-      "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico"
+      "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico",
+      "defaults": {
+        "title": "Privzete vrednosti poteka dela",
+        "intro": "S čim dela vsak korak, kjer njegov okvir ne pravi drugače. To so enake vrednosti kot na drugih straneh: sprememba tukaj se vidi tudi tam.",
+        "mode": "Pokaži",
+        "onlyDiffering": "samo, kar se razlikuje",
+        "everything": "vse naenkrat",
+        "tabs": {
+          "recording": "Snemanje",
+          "recognize": "Razpoznavanje",
+          "postProcess": "Naknadna obdelava",
+          "insert": "Vstavljanje",
+          "pieces": "Koščki",
+          "time": "Čas"
+        },
+        "tabIntro": {
+          "recording": "S čim „začni snemanje“ snema in kaj medtem vidiš in slišiš.",
+          "recognize": "S čim „razpoznaj“ spremeni posnetek v besedilo.",
+          "postProcess": "S čim „naknadno obdelaj“ preda besedilo jezikovnemu modelu.",
+          "insert": "Kako „vstavi“ položi besedilo v aplikacijo v ospredju.",
+          "pieces": "Kaj se zgodi z tvojimi koščki, enkrat za ves potek dela. Izhod se lahko razlikuje; tedaj to pove njegov okvir.",
+          "time": "Kdaj pritisk postane držanje. Izhod „… držanje“ se lahko razlikuje."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} se razlikuje od tovarniških",
+        "tabDiffering_one": "{{tab}}, {{count}} se razlikuje od tovarniške",
+        "tabDiffering_two": "{{tab}}, {{count}} se razlikujeta od tovarniških",
+        "tabDiffering_few": "{{tab}}, {{count}} se razlikujejo od tovarniških",
+        "tabDiffering_many": "{{tab}}, {{count}} se razlikuje od tovarniških",
+        "tabDiffering_other": "{{tab}}, {{count}} se razlikuje od tovarniških",
+        "summary_zero": "{{count}} vrednosti, drugačnih od tovarniških: {{differ}}",
+        "summary_one": "{{count}} vrednost, drugačnih od tovarniških: {{differ}}",
+        "summary_two": "{{count}} vrednosti, drugačnih od tovarniških: {{differ}}",
+        "summary_few": "{{count}} vrednosti, drugačnih od tovarniških: {{differ}}",
+        "summary_many": "{{count}} vrednosti, drugačnih od tovarniških: {{differ}}",
+        "summary_other": "{{count}} vrednosti, drugačnih od tovarniških: {{differ}}",
+        "differs": "Razlikujejo se od tovarniških ({{count}})",
+        "nothingDiffers": "Nič. Vse je tako, kot pride iz tovarne.",
+        "showRest_zero": "Pokaži preostalih {{count}} vrednosti (kot iz tovarne)",
+        "showRest_one": "Pokaži preostalo {{count}} vrednost (kot iz tovarne)",
+        "showRest_two": "Pokaži preostali {{count}} vrednosti (kot iz tovarne)",
+        "showRest_few": "Pokaži preostale {{count}} vrednosti (kot iz tovarne)",
+        "showRest_many": "Pokaži preostalih {{count}} vrednosti (kot iz tovarne)",
+        "showRest_other": "Pokaži preostalih {{count}} vrednosti (kot iz tovarne)",
+        "hideRest_zero": "Skrij {{count}} vrednosti kot iz tovarne",
+        "hideRest_one": "Skrij {{count}} vrednost kot iz tovarne",
+        "hideRest_two": "Skrij {{count}} vrednosti kot iz tovarne",
+        "hideRest_few": "Skrij {{count}} vrednosti kot iz tovarne",
+        "hideRest_many": "Skrij {{count}} vrednosti kot iz tovarne",
+        "hideRest_other": "Skrij {{count}} vrednosti kot iz tovarne",
+        "change": "Spremeni",
+        "changeOf": "Spremeni: {{name}}",
+        "close": "Zapri",
+        "factory": "Tovarniško",
+        "factoryOf": "{{name}}: tovarniško",
+        "fromFactory": "tovarniško: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Seznami besed",
+          "earlierDictations": "Pošlji kontekst",
+          "textAlong": "Vzemi koščke besedila s seboj",
+          "textAfter": "Koščki besedila potem",
+          "contextAlong": "Vzemi koščke konteksta s seboj",
+          "contextAfter": "Koščki konteksta potem",
+          "holdMs": "Prag držanja"
+        },
+        "after": {
+          "disabled": "onemogoči",
+          "removed": "odstrani",
+          "kept": "pusti aktivne"
+        },
+        "hints": {
+          "profileWords": "Besede, ki jih doda samo ta profil, pred seznami besed. Besede za en kontekst sodijo sem, besede, ki jih potrebuješ povsod, pa v sezname besed v osnovnih nastavitvah.",
+          "activeWordList": "Njegove besede gredo modelu prve, pred dodatnimi besedami in seznami besed, ki veljajo vedno. Preklopiš ga v meniju v sistemski vrstici.",
+          "earlierDictations": "Prejšnja narekovanja iz istega okna ali iste aplikacije gredo zraven kot kontekst. Šteje samo, kadar se narekovanje naknadno obdela.",
+          "textAlong": "Koščki v besedilu pridejo v isto besedilo kot narekovanje, na mesto, kjer si govoril, ko si jih dodal, z naknadno obdelavo ali brez nje.",
+          "textAfter": "Kaj se zgodi s koščki, vzetimi s seboj, ko je besedilo vstavljeno.",
+          "contextAlong": "Tvoji koščki v kontekstu gredo zraven. Šteje samo, kadar se narekovanje naknadno obdela.",
+          "contextAfter": "Kaj se zgodi s koščki v kontekstu, ki so šli z naknadno obdelavo, ko je ta dala odgovor.",
+          "holdMs": "Kako dolgo (v milisekundah) mora ostati pritisnjena bližnjica za držanje, da šteje kot držanje. Pri krajšem držanju kombinacija, ki je tudi začetna bližnjica, šteje kot dotik, sama bližnjica za držanje pa posnetek zavrže."
+        },
+        "why": {
+          "audioFeedback": "Učinkuje samo, kadar je „Zvočni odziv“ vklopljen.",
+          "noOverlay": "Brez prekrivnega prikaza („Brez“) ni položaja.",
+          "liveOverlay": "Učinkuje samo s prekrivnim prikazom „V živo“.",
+          "autoLanguage": "Učinkuje samo, kadar je „Jezik“ nastavljen na „Samodejno“.",
+          "noTranslation": "Izbrani govorni model ne prevaja.",
+          "chinese": "Učinkuje samo, kadar je kitajščina med „Prednostni jeziki“.",
+          "noWordList": "Obstaja šele, ko je na voljo dodatni seznam.",
+          "noWords": "Brez besed v seznamih besed ni imen za preverjanje.",
+          "fillerWords": "Učinkuje samo, kadar je „Odstrani mašila“ vklopljeno.",
+          "sendContext": "Učinkuje samo, kadar je „Pošlji kontekst“ vklopljeno.",
+          "direct": "Učinkuje samo z načinom lepljenja „Neposredno“.",
+          "externalScript": "Učinkuje samo z načinom lepljenja „Zunanji skript“.",
+          "textAlong": "Brez „Vzemi koščke besedila s seboj“ potem ni kaj početi.",
+          "contextAlong": "Brez „Vzemi koščke konteksta s seboj“ potem ni kaj početi."
+        }
+      },
+      "box": {
+        "stepsTitle": "Koraki po vrsti",
+        "stepLabel": "Korak {{n}}: {{step}}",
+        "noSteps": "Ta izhod samo vodi naprej; nima korakov.",
+        "always": "vedno del njega",
+        "asDefaults": "Kot privzete vrednosti.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Privzeto",
+        "backToDefaultOf": "{{name}}: nazaj na privzeto",
+        "defaultIs": "Privzeto: {{value}}",
+        "deviateIn": "Odstopaj pri",
+        "deviatePlaceholder": "Vrednost, ki naj se tu razlikuje",
+        "remove": "Odstrani",
+        "removeStep": "Odstrani „{{step}}“",
+        "up": "Premakni „{{step}}“ navzgor",
+        "down": "Premakni „{{step}}“ navzdol",
+        "add": "Dodaj",
+        "addStep": "Dodaj korak",
+        "text": "Besedilo",
+        "keyOf": "Tipka: {{key}}",
+        "changeStepKey": "Spremeni tipko",
+        "prompt": "Poziv",
+        "promptMissing": "Poziv manjka",
+        "allWays_zero": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "allWays_one": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "allWays_two": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "allWays_few": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "allWays_many": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "allWays_other": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "piecesTitle": "Koščki pri tem izhodu",
+        "piecesAsDefaults": "Kot privzete vrednosti poteka dela.",
+        "asWorkflow": "kot privzete vrednosti poteka dela",
+        "on": "vklopljeno",
+        "off": "izklopljeno",
+        "actions": {
+          "start_recording": "začni snemanje",
+          "start_secret": "mikrofon vklopljen",
+          "reveal_recording": "pokaži snemanje",
+          "discard_recording": "mikrofon izklopljen",
+          "pass_key": "spusti tipko skozi",
+          "stop_recording": "dokončaj",
+          "recognize": "razpoznaj",
+          "start_instruction": "k navodilu",
+          "post_process": "naknadno obdelaj",
+          "post_process_with_instruction": "naknadno obdelaj z navodilom",
+          "history": "v zgodovino",
+          "insert": "vstavi",
+          "clipboard": "v odložišče",
+          "type_text": "dodaj besedilo",
+          "send_key": "pritisni tipko"
+        },
+        "does": {
+          "start_recording": "Mikrofon se vklopi, prekrivni prikaz kaže snemanje, zaigra zvok začetka.",
+          "start_secret": "Mikrofon se vklopi; prekrivni prikaz še ne kaže ničesar.",
+          "reveal_recording": "Prekrivni prikaz kaže snemanje.",
+          "discard_recording": "Posnetka ni več: nič razpoznano, nič v zgodovini.",
+          "pass_key": "Tipka gre naprej v aplikacijo v ospredju.",
+          "stop_recording": "Mikrofon se izklopi.",
+          "recognize": "Govor postane besedilo.",
+          "start_instruction": "Od tu naprej je posnetek govorjeno navodilo.",
+          "post_process": "Vse besedilo, vsi koščki besedila z narekovanjem v njihovem vrstnem redu, gre jezikovnemu modelu.",
+          "post_process_with_instruction": "Vse besedilo gre jezikovnemu modelu z govorjenim navodilom.",
+          "history": "Vnos v zgodovini.",
+          "insert": "Vse besedilo v aplikacijo v ospredju.",
+          "clipboard": "Vse besedilo v odložišče.",
+          "type_text": "Dodano besedilo.",
+          "send_key": "Pritisk tipke v aplikaciji v ospredju."
+        }
+      },
+      "templates": {
+        "heading": "Začni s predlogo",
+        "intro": "Vsaka predloga je cel potek dela s tipkami tega sistema; naknadna obdelava je potem „{{onRequest}}“. Privzete vrednosti poteka dela ostanejo, kot so.",
+        "names": {
+          "one_key_as_spoken": "Ena tipka za dotik ali držanje, vstavljeno, kot je izgovorjeno; navodilo naknadno obdela",
+          "one_key_tap_post_processes": "Ena tipka: ob dotiku naknadno obdela, ob držanju vstavi, kot je izgovorjeno (tovarniško)",
+          "separate_keys": "Ena tipka za dotik in druga za držanje, vstavljeno, kot je izgovorjeno; navodilo naknadno obdela"
+        },
+        "ask": "Naredim potek dela iz „{{name}}“? Njegove tipke in spremembe tukaj se zamenjajo; „Razveljavi“ jih vrne.",
+        "yes": "Uporabi predlogo",
+        "failed": "Predloge ni bilo mogoče uporabiti."
+      }
     }
   },
   "footer": {

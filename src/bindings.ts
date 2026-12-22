@@ -362,14 +362,6 @@ async changePostProcessModeSetting(mode: PostProcessMode) : Promise<Result<null,
     else return { status: "error", error: e  as any };
 }
 },
-async changeExperimentalEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_experimental_enabled_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changePostProcessBaseUrlSetting(providerId: string, baseUrl: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_post_process_base_url_setting", { providerId, baseUrl }) };
@@ -1012,7 +1004,8 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
 /**
  * Changes the keys the onboarding practises with ("Demo", "Try It") to
  * `shortcut`: the first start shortcut, the hold and the end shortcut on
- * its keys, in one change (`start_keys::practice_change`).
+ * its keys, in one change, and the workflow a person changed with them
+ * (`start_keys::practice_change`).
  */
 async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
     try {
@@ -1085,6 +1078,31 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 async startWorkflowOver(scope: Scope) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("start_workflow_over", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: makes the defaults' or a profile's workflow from a template
+ * (`danywhere_core::workflow::page::apply_template`), after the page asked;
+ * gives back what takes it back (`undo_workflow_template`).
+ */
+async applyWorkflowTemplate(scope: Scope, template: Template) : Promise<Result<JsonValue, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("apply_workflow_template", { scope, template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes a template back as `apply_workflow_template` handed it
+ * out (`danywhere_core::workflow::page::undo_template`).
+ */
+async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_workflow_template", { undo }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3175,7 +3193,7 @@ model_list_timeout_secs?: number; mute_while_recording?: boolean;
  * (`danywhere_audio::recorder::input_level`); off out of the box, since
  * every program shares that level.
  */
-raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -3701,7 +3719,13 @@ export type ClearCount = { entries: number; saved: number;
 /**
  * The newest of them, for [`ClearRequest::counted_up_to`].
  */
-newest: number | null }
+newest: number | null; 
+/**
+ * How many databases an earlier start set aside as unreadable
+ * (`history.unreadable-…`) a clearing of everything with ★ deletes too,
+ * which the question names; the count is the same for every request.
+ */
+set_aside: number }
 /**
  * A clearing as the question before it set it up.
  */
@@ -4170,7 +4194,29 @@ ms: number | null; to: number;
 /**
  * Its steps as the file has them, for an exit added to do the same.
  */
-steps: JsonValue }
+steps: JsonValue; 
+/**
+ * Where it differs from the workflow's rule for the pieces, as the
+ * file has it; null: nowhere.
+ */
+pieces: JsonValue; 
+/**
+ * The exits a dictation's end reads alike carry the same name here
+ * (`edit::of_end::end_groups`); none for an exit that ends nothing.
+ */
+end: string | null; 
+/**
+ * The phase of the circle it leaves: `idle`, `secret`, `text` or
+ * `instruction`.
+ */
+phase: string; 
+/**
+ * The entry of the lists whose name the dictation keeps for this end
+ * (History, a refusal naming the key): an end, hold or instruction
+ * shortcut, by the end it stands for; none for an exit that starts,
+ * cuts or ends otherwise.
+ */
+entry: ExitEntry | null }
 /**
  * What the settings page offers for a provider's model.
  */
@@ -4410,6 +4456,14 @@ word_replacements: WordReplacement[];
  * post-processed since. Left out when `None`.
  */
 context_outcome?: EntryContextOutcome | null }
+/**
+ * An entry of the four lists, by list and id.
+ */
+export type ExitEntry = { 
+/**
+ * `end_keys`, `hold_keys` or `instruction_keys`.
+ */
+list: string; id: string }
 /**
  * An exit whose pieces differ from the workflow's.
  */
@@ -6123,6 +6177,11 @@ own?: string[];
  */
 off?: string[] }
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
+/**
+ * One of the 44 values a step may hold its own of, with the actions whose
+ * steps may (`step_values::Parameter`).
+ */
+export type ParameterView = { name: string; actions: string[] }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
@@ -7940,6 +7999,10 @@ export type StreamWorkKind = "transcribing" | "polishing"
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
 /**
+ * One template, named after what it does.
+ */
+export type Template = "one_key_as_spoken" | "one_key_tap_post_processes" | "separate_keys"
+/**
  * What helps a term of the word list in a dictation as it would go now.
  */
 export type TermsHelp = 
@@ -8609,6 +8672,12 @@ export type WordList = { id: string; name: string; words?: string[] }
  */
 export type WordReplacement = { original: string; replacement: string }
 /**
+ * The workflow's defaults of its own (W11): whether earlier dictations go
+ * along, and what becomes of the pieces; the other 44 are the layer's
+ * values (`step_values::PARAMETERS`).
+ */
+export type WorkflowDefaultsView = { earlier_dictations: boolean; pieces: PiecesView }
+/**
  * The unfolded workflow.
  */
 export type WorkflowDiagram = { 
@@ -8652,7 +8721,16 @@ own_entries: number;
 /**
  * Its circles, rest (0) first.
  */
-circles: number[]; exits: EditableExit[] }
+circles: number[]; exits: EditableExit[]; 
+/**
+ * The workflow's defaults of its own as they are, and as the factory
+ * has them.
+ */
+defaults: WorkflowDefaultsView; factory: WorkflowDefaultsView; 
+/**
+ * The values a step may hold its own of.
+ */
+parameters: ParameterView[] }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */
@@ -8746,7 +8824,17 @@ export type WorkflowStep = {
 /**
  * The action's name in the file (`post_process`, `insert`, …).
  */
-action: string; prompt_id: string | null; earlier_dictations: boolean | null; text: string | null; key: string | null }
+action: string; prompt_id: string | null; earlier_dictations: boolean | null; text: string | null; key: string | null; 
+/**
+ * Its own values of the workflow's defaults (`Step::values`), by name
+ * in their order, each value as JSON text, so the picture says where
+ * a step differs (W11).
+ */
+values: WorkflowStepValue[] }
+/**
+ * One of a step's own values: the field's name and its value as JSON.
+ */
+export type WorkflowStepValue = { name: string; json: string }
 /**
  * One way out of a state.
  */

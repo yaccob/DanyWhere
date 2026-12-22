@@ -710,7 +710,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         append_trailing_space: false,
         app_language,
         theme: default_theme(),
-        experimental_enabled: false,
         lazy_stream_close: false,
         airpods_mode: false,
         keyboard_implementation: KeyboardImplementation::factory_on(platform),
@@ -769,5 +768,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         chatgpt_host_id: None,
         openrouter_connection: None,
         workflow: None,
+        local_models: Default::default(),
+        effort_memory: Default::default(),
     }
 }

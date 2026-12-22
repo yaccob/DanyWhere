@@ -1,8 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
   type JsonValue,
+  type Template,
   type WorkflowEditing,
   type PieceRuleView,
   type WorkflowHint,
@@ -10,27 +17,43 @@ import {
   type WorkflowView,
 } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { workflowColours } from "@/lib/workflowDiagram/appColours";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import type { T, ValueWords } from "@/lib/workflowDiagram/fromView";
+import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
 import { WorkflowPicture } from "./WorkflowPicture";
+import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
 import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 import { Button } from "../../ui/Button";
+import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
+import { DEFAULTS_ROWS, type DefaultsRow } from "./defaultsTable";
+import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
+import { WorkflowTemplates } from "./WorkflowTemplates";
 import {
   commandAsTyped,
   refusalSentence,
   toldSentence,
   type WorkflowEdit,
 } from "./workflowEdits";
+
+/** One entry of the page's undo: a change of the workflow handed back by
+ * `edit_workflow`, or what takes a template back. */
+type Undo = { edit: JsonValue } | { template: JsonValue };
+
+/** The key that starts a spoken instruction from rest in every template
+ * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
+const INSTRUCTION_FROM_REST = "ctrl+shift+i";
 
 const keysOf = (keys: string, os: OSType, t: T) =>
   formatKeyCombination(keys, os, t);
@@ -121,8 +144,8 @@ export const WorkflowSettings: React.FC = () => {
   } | null>(null);
   const [asking, setAsking] = useState(false);
   // Undo for the page's session, per layer: each entry the change that
-  // undoes one (`Done.undo`), newest last.
-  const [undos, setUndos] = useState<JsonValue[]>([]);
+  // undoes one (`Done.undo`), or what takes a template back, newest last.
+  const [undos, setUndos] = useState<Undo[]>([]);
   const [round, setRound] = useState(0);
   const busy = useRef(false);
   useEffect(() => {
@@ -203,7 +226,8 @@ export const WorkflowSettings: React.FC = () => {
           return false;
         }
         const { told, undo } = answer.data;
-        if (!undoing && undo != null) setUndos((before) => [...before, undo]);
+        if (!undoing && undo != null)
+          setUndos((before) => [...before, { edit: undo }]);
         setMessage({
           text: undoing
             ? t("settings.workflow.edit.told.undone")
@@ -228,7 +252,71 @@ export const WorkflowSettings: React.FC = () => {
   const undo = async () => {
     const last = undos[undos.length - 1];
     if (last === undefined) return;
-    if (await send(last, true)) setUndos((before) => before.slice(0, -1));
+    if ("template" in last) {
+      if (await takeTemplateBack(last.template))
+        setUndos((before) => before.slice(0, -1));
+      return;
+    }
+    if (await send(last.edit, true)) setUndos((before) => before.slice(0, -1));
+  };
+  /** Makes the layer's workflow from `template`, once the page asked. */
+  const applyTemplate = async (template: Template) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const answer = await commands.applyWorkflowTemplate(
+        JSON.parse(scopeKey),
+        template,
+      );
+      if (answer.status === "error") {
+        setMessage({
+          text: t("settings.workflow.templates.failed"),
+          refused: true,
+        });
+        return;
+      }
+      const undone = answer.data;
+      setUndos((before) => [...before, { template: undone }]);
+      setChosen(null);
+      setMessage({
+        text: t("settings.workflow.edit.told.templateApplied", {
+          keys: keysOf(INSTRUCTION_FROM_REST, os, t),
+        }),
+        refused: false,
+      });
+      setRound((r) => r + 1);
+    } catch {
+      setMessage({
+        text: t("settings.workflow.templates.failed"),
+        refused: true,
+      });
+    } finally {
+      busy.current = false;
+    }
+  };
+  /** Takes a template back; true where it went. */
+  const takeTemplateBack = async (undone: JsonValue): Promise<boolean> => {
+    if (busy.current) return false;
+    busy.current = true;
+    try {
+      const answer = await commands.undoWorkflowTemplate(undone);
+      if (answer.status === "error") {
+        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+        return false;
+      }
+      setChosen(null);
+      setMessage({
+        text: t("settings.workflow.edit.told.undone"),
+        refused: false,
+      });
+      setRound((r) => r + 1);
+      return true;
+    } catch {
+      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+      return false;
+    } finally {
+      busy.current = false;
+    }
   };
   const startOver = async () => {
     setAsking(false);
@@ -286,6 +374,42 @@ export const WorkflowSettings: React.FC = () => {
     }
   };
 
+  // A step's own values in the picture, named as the field of the
+  // defaults names them (W11).
+  const labels = useValueLabels();
+  const rowText = useRowText();
+  const storedSettings = useSettingsStore((state) => state.settings);
+  const valueWords = useMemo<ValueWords>(() => {
+    const values =
+      (storedSettings &&
+        scopeValues(
+          storedSettings as unknown as LayeredSettings,
+          JSON.parse(scopeKey),
+        )) ??
+      {};
+    const rowOf = (field: string): DefaultsRow =>
+      DEFAULTS_ROWS.find((row) => row.field === field && !row.workflow) ?? {
+        field,
+        tab: "recording",
+        kind: "page",
+      };
+    return {
+      name: (field) => {
+        const row = rowOf(field);
+        return row.ownLabel
+          ? t(`settings.workflow.defaults.labels.${row.ownLabel}`)
+          : labels.fieldLabel(field);
+      },
+      value: (field, json) => {
+        try {
+          return rowText(rowOf(field), JSON.parse(json), values);
+        } catch {
+          return json;
+        }
+      },
+    };
+  }, [storedSettings, scopeKey, labels, rowText, t]);
+
   useEffect(() => {
     if (!view) return;
     let current = true;
@@ -295,7 +419,14 @@ export const WorkflowSettings: React.FC = () => {
       .then((colours) => {
         if (colours.problems.length)
           console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
-        return drawView(view, os, t, dark ? colours.dark : colours.light, true);
+        return drawView(
+          view,
+          os,
+          t,
+          dark ? colours.dark : colours.light,
+          true,
+          valueWords,
+        );
       })
       .then((picture) => {
         if (current) {
@@ -309,7 +440,7 @@ export const WorkflowSettings: React.FC = () => {
     return () => {
       current = false;
     };
-  }, [view, os, t, dark]);
+  }, [view, os, t, dark, valueWords]);
 
   const notes: string[] = [];
   if (view) {
@@ -327,6 +458,13 @@ export const WorkflowSettings: React.FC = () => {
       <SettingsGroup
         title={t("settings.workflow.title")}
         description={t("settings.workflow.description")}
+        titleAction={
+          // DanyWhere: the manual's chapter on the page Workflow.
+          <ManualHelpButton
+            page={MANUAL_PAGES.workflow}
+            chapter={t("manual.chapters.workflow")}
+          />
+        }
       >
         <div className="px-4 py-3 space-y-3">
           {view === null && (
@@ -419,6 +557,9 @@ export const WorkflowSettings: React.FC = () => {
                   </Button>
                 </div>
               )}
+              {editing.editable && (
+                <WorkflowTemplates onApply={(tp) => void applyTemplate(tp)} />
+              )}
               {message && (
                 <p
                   role="status"
@@ -456,9 +597,20 @@ export const WorkflowSettings: React.FC = () => {
                     picking={picking}
                     onPicking={setPicking}
                     onEdit={onEdit}
+                    scope={scope}
                   />
                 </>
               )}
+            </div>
+          )}
+          {view && editing?.editable && (
+            <div className="border-t border-line pt-3">
+              <WorkflowDefaults
+                scope={scope}
+                editing={editing}
+                os={os}
+                onEdit={onEdit}
+              />
             </div>
           )}
           {view && (
@@ -497,6 +649,10 @@ export const WorkflowSettings: React.FC = () => {
           )}
         </div>
       </SettingsGroup>
+      {/* When a dictation is post-processed (on request, always, never):
+          the workflow's ends read it as the lists do, and the page Post
+          Process no longer has it. */}
+      <PostProcessWhen />
     </div>
   );
 };

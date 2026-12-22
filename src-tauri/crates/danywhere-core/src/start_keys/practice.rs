@@ -98,10 +98,47 @@ pub fn practice_change(
     crate::end_keys::check_end_keys(&mut after, implementation)?;
     still_starts(&before, &after, platform == KeyPlatform::Linux)?;
     crate::end_keys::still_ends(&before, &after)?;
-    settings.start_keys = after.start_keys;
-    settings.hold_keys = after.hold_keys;
-    settings.end_keys = after.end_keys;
+    let mut next = settings.clone();
+    next.start_keys = after.start_keys;
+    next.hold_keys = after.hold_keys;
+    next.end_keys = after.end_keys;
+    follow_in_workflow(&mut next, &old, shortcut, platform)?;
+    *settings = next;
     Ok(())
+}
+
+/// Moves the practised keys from `old` to `new` in every exit of the
+/// workflow the keys in use run, where a person changed it (a template, an
+/// exit added on the page "Workflow"): the lists can't say it, so it is
+/// renamed as the page renames a key (`workflow::Edit::RenameKey`, with
+/// every check of a change), and a workflow the lists make follows them
+/// by itself. Refused with the change's code, nothing changed.
+fn follow_in_workflow(
+    settings: &mut AppSettings,
+    old: &str,
+    new: &str,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let layer = match crate::profiles::active_profile(settings) {
+        Some(profile) if profile.own.contains(crate::workflow::stored::FIELD) => profile.id.clone(),
+        _ => crate::profiles::DEFAULT_PROFILE_ID.to_string(),
+    };
+    let changed = crate::workflow::stored::of_layer(settings, &layer)
+        .is_some_and(|stored| !crate::workflow::stored::lossless(stored));
+    if !changed || identical_press(old, new) {
+        return Ok(());
+    }
+    crate::workflow::stored::edit_layer(
+        settings,
+        &layer,
+        &crate::workflow::edit::Edit::RenameKey {
+            from: old.to_string(),
+            to: new.to_string(),
+        },
+        platform,
+    )
+    .map(|_| ())
+    .map_err(|refused| refused.code)
 }
 
 /// The system's answer about `shortcut` as the practised keys, asked

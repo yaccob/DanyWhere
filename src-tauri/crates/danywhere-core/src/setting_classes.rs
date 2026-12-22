@@ -55,6 +55,10 @@ pub enum AppPage {
     Storage,
     Accessibility,
     Debug,
+    /// DanyWhere: the page "Workflow": the hold time, which every workflow
+    /// keeps as its own (`Workflow::hold_ms`), made from this value where
+    /// the lists make one; on the Debug page until the workflows.
+    Workflow,
 }
 
 /// Application settings by page.
@@ -114,8 +118,7 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("forward_typed_keys", AppPage::Accessibility),
     ("debug_mode", AppPage::Debug),
     ("log_level", AppPage::Debug),
-    ("experimental_enabled", AppPage::Debug),
-    ("hold_threshold_ms", AppPage::Debug),
+    ("hold_threshold_ms", AppPage::Workflow),
     ("paste_delay_ms", AppPage::Debug),
     ("paste_delay_after_ms", AppPage::Debug),
     ("reliable_paste", AppPage::Debug),
@@ -385,6 +388,12 @@ mod tests {
                 "{field}"
             );
         }
+        // DanyWhere: the hold time stands on the page Workflow (an event
+        // of the picture), no longer on the Debug page.
+        assert_eq!(
+            classes_of("hold_threshold_ms", &values),
+            vec![SettingClass::App(AppPage::Workflow)]
+        );
         assert!(classes_of("not_a_setting", &values).is_empty());
         let mut twice = values.clone();
         twice.push("debug_mode".to_string());

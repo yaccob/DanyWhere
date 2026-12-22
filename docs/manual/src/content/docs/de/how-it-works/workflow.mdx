@@ -1,0 +1,123 @@
+---
+title: "Workflow"
+description: "In einem Diagramm sehen, was jede deiner Tasten während eines Diktats tut, mit einer Vorlage beginnen und eine Taste, ihre Schritte oder ihr Ziel ändern."
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Auf der Seite **Workflow** legst du fest, was deine Tasten während eines Diktats tun. Sie zeigt sie als ein Diagramm: welche Taste eine Aufnahme startet, was Antippen oder Halten danach bewirkt, wo eine gesprochene Anweisung beginnt und welche Taste alles beendet. Schau hinein, wenn eine Taste etwas tut, das du nicht erwartet hast, oder wenn eine Taste anders wirken soll. Dieses Kapitel zeigt, wie du das Diagramm liest, mit einer Vorlage beginnst und es änderst.
+
+## Wo du sie findest
+
+Die Seite steht unter **Grundeinstellungen › Workflow** und für jedes Profil an seinem eigenen Platz, etwa **Profileinstellungen › Terminal › Workflow**. Sie zeigt den Workflow der Tasten dieser Ebene. Wie Grundeinstellungen und Profile zusammenwirken, steht in [Grundeinstellungen und Profile](../defaults-and-profiles/).
+
+## So liest du das Diagramm
+
+Jeder **Kreis** ist ein Zustand: Der Kreis **0** ist die Ruhe, in der keine Aufnahme läuft, jeder andere Kreis hat eine eigene Nummer. Jeder **Kasten** auf einer Linie zwischen zwei Kreisen ist eine Taste, die sich bewegt, und darunter, was folgt. Die Linie führt zu dem Zustand, in dem du danach bist.
+
+Ein Kasten nennt seine Taste und was sie tut: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Darunter stehen die Schritte, einer pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Kasten ohne Schritte führt nur zum nächsten Kreis.
+
+Hier einige Kästen eines Macs mit den Tasten einer neuen Installation, so wie die Liste unter dem Diagramm sie zeigt:
+
+| Kreis    | Taste                     | Was geschieht                                                                              | Führt zu           |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------ |
+| Ruhe (0) | ⌃ Leertaste drücken       | Textaufnahme starten                                                                       | Kreis 1            |
+| Kreis 1  | ⌃ Leertaste loslassen     | Textaufnahme läuft weiter                                                                  | Kreis 4            |
+| Kreis 4  | ⌃ Leertaste drücken       | Textaufnahme abschließen, nachbearbeiten, mit früheren Diktaten, einfügen, Leerzeichen     | zurück in die Ruhe |
+| Kreis 1  | ⌃ Leertaste festhalten    | nichts                                                                                     | Kreis 3            |
+| Kreis 3  | ⌃ Leertaste loslassen     | Textaufnahme abschließen, einfügen, Leerzeichen                                            | zurück in die Ruhe |
+| Kreis 1  | ⇥ drücken                 | Textaufnahme abschließen, Anweisungsaufnahme starten                                       | Kreis 2            |
+
+Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd> an, und die Aufnahme läuft, bis du sie erneut antippst; dann wird nachbearbeitet und eingefügt. Hältst du sie stattdessen länger als die Haltezeit, fügt das Loslassen sofort ein. <kbd>⇥</kbd> während der Aufnahme startet die [gesprochene Anweisung](../spoken-instruction/). Unter Windows heißt die Taste <kbd>Strg+Leertaste</kbd>. Unter Linux beginnt das Diagramm mit zwei Tasten, <kbd>Strg+Alt+Leertaste</kbd> und <kbd>Strg+Alt+Umschalt+Leertaste</kbd>.
+
+Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du seine Größe. Du kannst es auch ziehen, scrollen und mit <kbd>Strg</kbd> und dem Mausrad oder durch Zusammenziehen auf dem Trackpad zoomen.
+
+## Was die Seite außerdem zeigt
+
+**Über dem Diagramm** sagt eine Zeile für den ganzen Workflow, ob Textbausteine und Kontext mitgehen und was danach aus ihnen wird, etwa **Textbausteine mitnehmen: ja · Textbausteine danach: deaktivieren**. Ein Kasten, bei dem es anders ist, sagt es selbst.
+
+**In der Ecke** des Diagramms steht die Taste, die eine Aufnahme abbricht, wo es eine gibt, etwa **esc: abbrechen**. Einen Kasten zeichnet das Diagramm für sie nicht.
+
+**Graue, gestrichelte Kästen** stehen für Tasten, die dieser Computer mit den jetzigen Einstellungen nicht anmeldet. Hier bewirken sie nichts; die Liste kennzeichnet sie mit **(geht hier nicht)**.
+
+**Unter dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Am Ende steht immer **Nicht gezeichnet: die Befehle von außen**: `--toggle-transcription` und `--toggle-post-process` auf der Kommandozeile starten in der Ruhe eine Textaufnahme und schließen jede Aufnahme ab, die zu sehen ist. Danach folgen die **Tasten für die ganze App**: Sie wirken in jedem Kreis und gehören zu keinem Workflow.
+
+**Als Liste** am Ende enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da.
+
+## Der Workflow der Grundeinstellungen und der eigene eines Profils
+
+Ein Profil ohne eigene Tasten folgt dem Workflow der Grundeinstellungen. Seine Seite sagt dann **Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.** Eine Änderung auf der Seite der Grundeinstellungen erreicht es mit.
+
+Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow. Das gilt ebenso, wenn es eigene Tasten hat oder neben dem Diagramm eine eigene Wahl unter **Nachbearbeitung**.
+
+## Mit einer Vorlage beginnen
+
+Du musst einen Workflow nicht Kasten für Kasten bauen. Unter **Mit einer Vorlage beginnen** bietet die Seite drei ganze Workflows an, jeden mit den Tasten dieses Computers:
+
+- **Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+- **Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)**, der Workflow einer neuen Installation
+- **Eine Taste zum Antippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+
+Jeder startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> (<kbd>Strg+Umschalt+I</kbd> unter Windows und Linux) eine [gesprochene Anweisung](../spoken-instruction/): tipp sie an und sprich, und tipp sie wieder an, um sie zu schicken; oder halt sie, während du sprichst.
+
+<Steps>
+
+1. Klick auf die Vorlage, die du willst. Die Seite fragt, ob sie den Workflow daraus machen soll, denn seine Tasten und deine Änderungen hier werden ersetzt.
+2. Klick auf **Vorlage verwenden**. **Nachbearbeitung** steht dann auf **Auf Wunsch**.
+3. Nicht, was du wolltest? **Rückgängig** bringt den Workflow zurück, den du hattest.
+
+</Steps>
+
+Die **Vorgaben des Workflows** unter dem Diagramm bleiben, wie sie sind.
+
+## Den Workflow ändern
+
+Jede Änderung wird sofort gespeichert; die Seite antwortet **Gespeichert.** oder sagt, warum sie die Änderung nicht gespeichert hat.
+
+<Steps>
+
+1. Klick auf einen Kasten im Diagramm oder auf **Ändern** in seiner Zeile der Liste. Darunter öffnet sich ein Bereich.
+2. Wähl, was du ändern willst: **Taste ändern** und die neuen Tasten drücken, ein anderes **Ereignis** wählen oder unter **Führt zu** einen anderen Kreis. Mit **Im Diagramm wählen** klickst du den Kreis stattdessen an. Ein Kasten auf der Haltezeit kann auch eine **Eigene Haltezeit (ms; leer: die des Workflows)** haben.
+3. Um den Kasten wegzunehmen, klick auf **Ausgang entfernen**.
+
+</Steps>
+
+Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder auf **Ausgang hinzufügen** und wähl ihn unter **Von**. Wähl Ereignis und Taste, wohin er führt, und unter **Bewirkt**, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
+
+**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Unter **Befehle von außen** wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn.
+
+Unter **Schritte, in ihrer Reihenfolge** im Feld änderst du, was ein Kasten tut: **Einen Schritt hinzufügen**, einen Schritt verschieben oder wegnehmen. Die Schritte, die jedes Ende ausmachen, bleiben grau. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat über seinen Schritten einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
+
+**Rückgängig** nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild** geht zum Anfang zurück:
+
+- In den **Grundeinstellungen** bringt es nach einer Rückfrage den Workflow der Werkseinstellung zurück. Auch die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen gehen auf die der Werkseinstellung zurück.
+- In einem **Profil** bringt es den Workflow der Grundeinstellungen zurück. Hat das Profil eigene Tasten oder welche ausgeschaltet, fragt es vorher: Sie gehen für immer verloren.
+
+**Ausgangsbild** lässt sich mit Rückgängig nicht zurücknehmen.
+
+:::note
+Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Läuft ein geänderter Workflow hier nicht, weil er einen Fehler hat oder mit anderen Einstellungen gemacht wurde, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
+:::
+
+## Die Vorgaben des Workflows
+
+Unter dem Diagramm stehen in **Vorgaben des Workflows** die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Unter **Abweichen bei** in seinem Feld gibst du dem Schritt einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
+
+Neben dem Diagramm wählst du **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht.
+
+## Unter Linux, unter Wayland und ohne Tasten
+
+Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt sie unter dem Diagramm, warum, und die Kästen und Kreise lassen sich nicht anklicken:
+
+- **Unter Wayland** vergibt der Desktop die Tastenkürzel. Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst. [DanyWhere unter Linux einrichten](../../troubleshooting/linux/) zeigt, wie, und einen anderen Weg.
+- Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme.
+
+:::caution[Linux]
+Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Die Seite sagt es auch.
+:::
+
+## Weiter
+
+Was Start-, Halte-, Anweisungs- und Endtasten sind und was eine neue Installation mitbringt, steht in [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/).

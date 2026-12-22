@@ -97,18 +97,8 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  // The group End Shortcuts with its one factory end, ⌃ Space tapped again,
-  // which post-processes (the chapter "Start, hold, instruction and end
-  // shortcuts").
-  { name: "end-shortcuts", groupTitleKey: "settings.endKeys.title" },
-  // The card Instruction Shortcuts with its one factory entry, ⇥ (the
-  // chapter "The spoken instruction").
-  {
-    name: "instruction-shortcuts",
-    groupTitleKey: "settings.instructionKeys.title",
-  },
   // A profile's own value: Terminal never post-processes. The mode is the
-  // first section, When, of the profile's page Post Process; its own value
+  // section When beside the diagram on the profile's page Workflow; its own value
   // shows the pill "Own value ↺" and the default's value.
   {
     name: "profile-own-values",
@@ -116,17 +106,17 @@ const SHOTS: Shot[] = [
     path: [
       { key: "sidebar.areas.profiles" },
       { name: "Terminal" },
-      { key: "sidebar.postProcessing" },
+      { key: "sidebar.workflow" },
     ],
     groupTitleKey: "settings.postProcessing.sections.when",
   },
   // A default with the profile that deviates from it: the section When of
-  // the defaults' page Post Process, and under it Terminal with its own
+  // the defaults' page Workflow, and under it Terminal with its own
   // buttons and reset.
   {
     name: "defaults-with-profiles",
     scene: "profiles",
-    path: [{ key: "sidebar.postProcessing" }],
+    path: [{ key: "sidebar.workflow" }],
     groupTitleKey: "settings.postProcessing.sections.when",
   },
   // The overview of the profile settings: the profiles with their
@@ -240,11 +230,13 @@ const openWindow = async (
     `/docs/manual/screenshots/app.html?lang=${language}&theme=${theme}` +
       (scene === "fresh" ? "" : `&scene=${scene}`),
   );
+  // The page General opens first; its groups' headings show once the
+  // settings are read (its rows of end shortcuts went to the page Workflow).
   await page.waitForFunction(
     ([lang, mode]) =>
       document.documentElement.lang === lang &&
       document.documentElement.dataset.theme === mode &&
-      document.querySelector('[id^="end-key-row-"]') !== null,
+      document.querySelector("h2") !== null,
     [language, theme],
   );
   await page.waitForLoadState("networkidle");

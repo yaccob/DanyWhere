@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Handbuch öffnen: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start- und Endtasten",
       "defaultsAndProfiles": "Grundeinstellungen und Profile",
       "postProcessingSetup": "Nachbearbeitung einrichten",
       "danywhereServer": "Ein DanyWhere Server",
       "history": "Verlauf",
       "speechModels": "Sprachmodelle und Wortlisten",
       "wordLists": "Wortlisten",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "Dieser Build von DanyWhere enthält kein Handbuch."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
       "howTap": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
       "howOld": "Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
-      "hint": "Du kannst das später in den Einstellungen ändern",
+      "hint": "Du kannst das später in den Einstellungen ändern, was deine Tasten tun, unter {{workflow}}",
       "highFiveLabel": "High Five",
       "atLogin": "DanyWhere beim Anmelden starten",
       "finish": "Fertig",
@@ -612,9 +612,6 @@
     "right": "{{key}} rechts"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}}-Einstellungen"
-    },
     "general": {
       "title": "Allgemein",
       "startShortcuts": "Starttasten",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Sprachen suchen...",
         "noResults": "Keine Sprachen gefunden",
         "auto": "Automatisch",
-        "autoUnavailable": {
-          "title": "Automatisch ist deaktiviert",
-          "oneLanguage": "Nur eine deiner Sprachen funktioniert mit diesem Modell",
-          "undetectable": "Nicht verfügbar mit {{languages}}",
-          "noMatch": "Keine deiner Sprachen funktioniert mit diesem Modell",
-          "serverTellsLanguage": "Der Server nennt diesem Modell deine Sprache: Allein verwechselt es Sprachen"
-        },
         "detectorMissingTitle": "Automatisch braucht einen separaten Download",
         "detectorMissing": "Dieses Modell erkennt nicht, welche Sprache du sprichst. Automatisch braucht eine kleine Spracherkennung, die das herausfindet",
         "stopDetectorDownload": "Download der Spracherkennung stoppen"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Auch Anweisungstaste",
       "add": "Starttaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Starttaste",
-      "delete": "Starttaste {{shortcut}} löschen",
       "lastOne": "Eine Start- oder Haltetaste muss bleiben, damit sich eine Aufnahme immer starten lässt.",
       "notTaken": {
         "systemShortcuts": "Hier nicht belegt: Ohne Strg, Alt oder ⌘/Win würden die System-Tastenkürzel, über die DanyWhere hier hört, diese Taste dem Schreiben wegnehmen. Füge eine davon hinzu.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Haltetasten",
-      "description": "Gedrückt halten nimmt auf. Das Loslassen beendet die Aufnahme so: was angehängt wird und ob frühere Diktate als Kontext mitgehen. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
-      "summary": "Gedrückt halten nimmt auf, Loslassen beendet die Aufnahme.",
-      "shortcutHint": "Gedrückt halten dieser Tastenkombination nimmt auf; das Loslassen beendet die Aufnahme so.",
       "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
       "holdOnly": "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
-      "holdOnlyTapThrough": "Nur Haltetaste: Das Mikrofon geht schon beim Drücken an. Tippst du die Taste nur kurz an, bekommt sie die App im Vordergrund, und das Aufgenommene wird sofort verworfen, nicht gespeichert und nicht verschickt. Hältst du sie bis zur Haltezeit, beginnt das Diktat.",
       "alsoInstruction": "Auch Anweisungstaste: Während einer Aufnahme schaltet sie zur Anweisung.",
       "add": "Haltetaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Haltetaste",
       "refName": "Haltetaste {{name}}",
       "errors": {
-        "save": "Die Haltetasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Haltetaste braucht eine Tastenkombination.",
         "shortcutTwice": "Zwei Haltetasten können nicht dieselbe Tastenkombination haben."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Anweisungstasten",
       "description": "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Antippen: Eine Endtaste schickt das Diktat ab. Halten: Das Loslassen schickt es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
-      "summary": "Schaltet während einer Aufnahme vom Text auf eine gesprochene Anweisung für die Nachbearbeitung um.",
-      "shortcutHint": "Während einer Aufnahme schaltet diese Tastenkombination vom Text zur Anweisung. Sie ist nur während einer Aufnahme belegt.",
       "onlyWhileRecording": "Nur während einer Aufnahme belegt.",
-      "sameAsStartOrHold": "Dieselbe Tastenkombination wie eine Start- oder Haltetaste: Ohne Aufnahme startet sie eine, während einer Aufnahme schaltet sie zur Anweisung.",
-      "linuxNotTaken": "Unter Linux nicht belegt: Keine Start- oder Haltetaste hat diese Tastenkombination.",
-      "notTakenNever": "Die Nachbearbeitung steht auf „{{mode}}“: Anweisungstasten sind nicht belegt. Wähle auf der Seite Nachbearbeitung unter „Wann“ eine andere Einstellung.",
-      "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Nach einer Anweisungstaste wird der Text so eingefügt, wie er gehört wurde, ohne die Anweisung, und ein Hinweis bietet an, sie einzurichten.",
-      "linuxNote": "Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Eine Anweisungstaste braucht dort deshalb die Tastenkombination einer Start- oder Haltetaste: Während einer Aufnahme gedrückt, schaltet diese zur Anweisung.",
       "add": "Anweisungstaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Anweisungstaste",
       "refName": "Anweisungstaste {{name}}",
       "errors": {
-        "save": "Die Anweisungstasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Anweisungstaste braucht eine Tastenkombination.",
         "needsStartOrHold": "Unter Linux braucht eine Anweisungstaste die Tastenkombination einer Start- oder Haltetaste.",
         "shortcutTwice": "Zwei Anweisungstasten können nicht dieselbe Tastenkombination haben."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Endtasten",
-      "description": "Wie eine Aufnahme endet und was folgt. Jede Endtaste hat eine eigene Tastenkombination, die nur während einer Aufnahme belegt ist, und legt fest, was angehängt wird und ob frühere Diktate als Kontext mitgehen. Eine Endtaste darf die Tastenkombination einer Start- oder Haltetaste haben: Antippen dieser Tastenkombination während einer Aufnahme beendet dann so. Mit „Nachbearbeiten“ wird ein Diktat, das so endet, nachbearbeitet, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
-      "summary": "Wie eine Aufnahme endet und was folgt.",
       "name": "Name",
-      "shortcutHint": "Diese Tastenkombination beendet eine laufende Aufnahme auf diese Weise. Sie ist nur während einer Aufnahme belegt.",
       "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
       "sameAsHold": "Dieselbe Tastenkombination wie eine Haltetaste: Antippen während einer Aufnahme beendet so.",
       "insertsThroughService": "Fügt über den macOS-Dienst ein: Die App fügt den Text selbst ein, ersetzt eine Markierung und sendet danach keinen Tastendruck.",
       "insertsThroughInputSource": "Fügt über die Eingabequelle DanyWhere ein.",
       "waitsForInsertLast": "Der Text wartet auf „{{pasteLast}}“.",
-      "append": "Anhängen",
       "appendDescription": "Wird an ein Diktat angehängt, das so endet: der Text, dann der gewählte Tastendruck. Im Text ist \\s ein Leerzeichen, \\n ein Zeilenumbruch, \\t ein Tabulator und \\\\ ein Backslash; alles andere wird angehängt, wie es dasteht. Der Tastendruck wird nur gesendet, wenn der Text eingefügt wird.",
       "postProcess": "Nachbearbeiten",
-      "postProcessHint": "Ein Diktat, das so endet, wird nachbearbeitet, wie nach einer Anweisungstaste. Das zählt, solange die Nachbearbeitung auf „Auf Wunsch“ steht.",
       "postProcessNever": "Die Nachbearbeitung steht hier auf „Nie“: Es geht nichts an einen Anbieter.",
       "postProcessAlways": "Die Nachbearbeitung steht hier auf „Immer“: Jedes Diktat wird nachbearbeitet.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Einfügen",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Nur die Prompts des Profils",
-        "missing": "Prompt fehlt",
-        "hint": "Kommt zu den Prompts des Profils, an der Stelle einer gesprochenen Anweisung; wo sie sich widersprechen, gewinnt er. Wer einen wählt, setzt „Nachbearbeiten“."
-      },
       "sendContext": "Kontext senden",
-      "contextShort": "Kontext",
-      "sendCollectedContext": "Bausteine mitsenden",
-      "sendCollectedContextHint": "Deine Bausteine im Kontext gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Bausteine im Text werden mit dem nächsten Diktat eingefügt, angehakt oder nicht.",
-      "contextAfterInstruction": "Beide wirken nur nach einer Anweisungstaste, die um Nachbearbeitung bittet.",
-      "contextOnlyWithPostProcessing": "Kontext geht nur mit, wenn das Diktat nachbearbeitet wird. Hake Nachbearbeiten an, um ihn zu senden.",
       "sendContextHint": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
-      "add": "Endtaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Endtaste",
-      "delete": "{{name}} löschen",
       "lastOne": "Eine Endtaste muss bleiben, damit sich eine Aufnahme immer beenden lässt.",
       "held": "{{shortcut}} gehalten",
       "refName": "Endtaste {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Shift-Enter senden"
       },
       "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
-      "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Eine Endtaste mit „Nachbearbeiten“ fügt den Text so ein, wie er gehört wurde, und ein Hinweis bietet an, sie einzurichten. Bei der Endtaste, die eine neue Installation mitbringt, kommt der Hinweis nur beim ersten Mal.",
-      "linuxNotTaken": "Wirkt unter Linux nicht: Diese Tastenkombination ist während einer Aufnahme nicht belegt, und keine Start- oder Haltetaste hat sie.",
       "errors": {
-        "save": "Die Endtasten konnten nicht gespeichert werden: {{error}}",
         "needsShortcut": "Jede Endtaste braucht eine Tastenkombination.",
         "shortcutTwice": "Zwei Endtasten können nicht dieselbe Tastenkombination haben.",
         "last": "Die letzte Endtaste kann nicht weg: Eine Aufnahme muss sich immer beenden lassen.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Sprachen"
+      "title": "Sprachen",
+      "detector": {
+        "title": "Spracherkenner",
+        "description": "Auto braucht ihn, um zu erkennen, welche deiner Sprachen du sprichst: bei einem Modell, das die Sprache nicht selbst erkennt, und wo Auto auf deine Sprachen beschränkt ist. Der Download eines Modells bringt ihn mit.",
+        "download": "Herunterladen",
+        "downloadLabel": "Den Spracherkenner herunterladen"
+      }
     },
     "sound": {
       "title": "Ton",
@@ -1087,10 +1048,6 @@
         "transcription": "Transkription",
         "history": "Verlauf",
         "experimental": "Experimentell"
-      },
-      "experimentalToggle": {
-        "label": "Experimentelle Funktionen",
-        "description": "Experimentelle Funktionen aktivieren, die sich noch in Entwicklung befinden."
       },
       "lazyStreamClose": {
         "label": "Mikrofon zwischen Transkriptionen offen halten",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Nachbearbeitung",
-        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
-        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
           "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
         },
         "serverHints": {
           "never": "Der Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
-          "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder es mit einer Taste beendest, bei der „Nachbearbeiten“ angehakt ist.",
+          "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
           "always": "Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Mit dieser Auswahl gibt es nichts zu löschen.",
         "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
         "honest": "Alles wird aus DanyWhere gelöscht. Sicherungen dieses Computers können es noch enthalten.",
+        "setAside": "Dazu gelöscht: ältere, nicht lesbare Verlaufsdateien ({{files}}).",
         "done": "{{entries}} gelöscht.",
         "doneRecordings": "Aufnahmen von {{entries}} gelöscht.",
         "undo": "Rückgängig",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Tastatur-Implementierung",
-        "description": "Wähle das Backend für Tastaturkürzel.",
+        "description": "Wie DanyWhere seine Tastenkombinationen hört. Tastenkombinationen des Systems meldet sie beim System an. Tastatur direkt lesen sieht jede Taste, die du drückst; das braucht auf macOS die Bedienungshilfen und auf Linux die Gruppe input. Keine, nur auf Linux, meldet keine Tasten an: Dein Desktop startet ein Diktat mit danywhere --toggle-transcription. Eine Start- oder Haltekombination braucht Strg, Alt oder ⌘/Win, außer mit Tastatur direkt lesen auf macOS, wo beide auf einer einzelnen Taste liegen dürfen. Beim Wechsel gehen Tastenkombinationen, die die neue Wahl nicht annimmt, auf ihre Werkstasten zurück oder bleiben ohne Tasten.",
         "options": {
           "systemShortcuts": "Tastenkombinationen des Systems",
           "readKeyboard": "Tastatur direkt lesen",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Bausteine",
-      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Wird dieses Diktat nachbearbeitet, geht er auch an den Anbieter. Bausteine verfallen nicht und bleiben über einen Neustart erhalten. Ein Textbaustein bleibt nach dem Einfügen deaktiviert liegen: Nur eine gesprochene Anweisung ohne Diktat arbeitet dann noch einmal damit, bis du ihn aktivierst, neuen Text hinzufügst oder ihn entfernst.",
+      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Ende Kontextbausteine mitnimmt („Kontextbausteine mitnehmen“ im Workflow, ab Werk an), an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Wird dieses Diktat nachbearbeitet, geht er auch an den Anbieter. Bausteine verfallen nicht und bleiben über einen Neustart erhalten. Ein Textbaustein bleibt nach dem Einfügen deaktiviert liegen: Nur eine gesprochene Anweisung ohne Diktat arbeitet dann noch einmal damit, bis du ihn aktivierst, neuen Text hinzufügst oder ihn entfernst.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
       "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
@@ -2814,7 +2772,8 @@
           "disabled": "Kontext deaktivieren",
           "removed": "Kontext löschen",
           "kept": "Kontext aktiv lassen"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagramm des Workflows. Derselbe Inhalt folgt als Liste.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Workflow ändern",
-        "help": "Klick auf einen Kasten, um seine Taste, sein Ereignis oder sein Ziel zu ändern, oder auf einen Kreis, um einen Ausgang von dort hinzuzufügen; die Liste darunter bietet dasselbe als Schaltflächen. Jede Änderung wird sofort gespeichert; „Rückgängig“ nimmt sie zurück. Welche Schritte ein Kasten ausführt, lässt sich hier noch nicht ändern.",
+        "help": "Klicke einen Kasten an, um seine Taste, sein Ereignis, sein Ziel und seine Schritte zu ändern, oder einen Kreis, um von ihm aus einen Ausgang hinzuzufügen; die Liste darunter hat dasselbe als Schaltflächen. Jede Änderung wird sofort gespeichert; Rückgängig nimmt sie zurück. Die Vorgaben des Workflows stehen unter dem Bild.",
         "undo": "Rückgängig",
         "startOver": "Ausgangsbild",
         "startOverAsk": "Zurück zum Workflow der Werkseinstellung? Die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen werden auf die der Werkseinstellung zurückgesetzt, ebenso deine Änderungen hier.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Nichts geändert.",
           "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
           "undone": "Rückgängig gemacht.",
-          "startedOver": "Das Ausgangsbild ist wieder da."
-        }
+          "startedOver": "Das Ausgangsbild ist wieder da.",
+          "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung."
+        },
+        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück."
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Dieses Ende geht auch von anderen Kreisen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
-      "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon"
+      "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",
+      "defaults": {
+        "title": "Vorgaben des Workflows",
+        "intro": "Womit jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt. Es sind dieselben Werte wie auf den anderen Seiten: Was du hier änderst, steht dort auch.",
+        "mode": "Zeigen",
+        "onlyDiffering": "nur was abweicht",
+        "everything": "alles auf einmal",
+        "tabs": {
+          "recording": "Aufnahme",
+          "recognize": "Erkennen",
+          "postProcess": "Bearbeiten",
+          "insert": "Einfügen",
+          "pieces": "Bausteine",
+          "time": "Zeit"
+        },
+        "tabIntro": {
+          "recording": "Womit „Aufnahme starten“ aufnimmt und was man dabei sieht und hört.",
+          "recognize": "Womit „erkennen“ aus der Aufnahme Text macht.",
+          "postProcess": "Womit „nachbearbeiten“ den Text an ein Sprachmodell gibt.",
+          "insert": "Wie „einfügen“ den Text in die App vorne bringt.",
+          "pieces": "Was mit deinen Bausteinen geschieht, einmal für den ganzen Workflow. Ein Ausgang kann abweichen; dann steht es in seinem Kasten.",
+          "time": "Wann aus einem Druck ein Festhalten wird. Ein Ausgang „… festhalten“ kann abweichen."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} abweichend",
+        "tabDiffering_one": "{{tab}}, {{count}} abweichend",
+        "tabDiffering_two": "{{tab}}, {{count}} abweichend",
+        "tabDiffering_few": "{{tab}}, {{count}} abweichend",
+        "tabDiffering_many": "{{tab}}, {{count}} abweichend",
+        "tabDiffering_other": "{{tab}}, {{count}} abweichend",
+        "summary_zero": "{{count}} Werte, {{differ}} anders als ab Werk",
+        "summary_one": "{{count}} Wert, {{differ}} anders als ab Werk",
+        "summary_two": "{{count}} Werte, {{differ}} anders als ab Werk",
+        "summary_few": "{{count}} Werte, {{differ}} anders als ab Werk",
+        "summary_many": "{{count}} Werte, {{differ}} anders als ab Werk",
+        "summary_other": "{{count}} Werte, {{differ}} anders als ab Werk",
+        "differs": "Anders als ab Werk ({{count}})",
+        "nothingDiffers": "Nichts. Alles steht so, wie es ab Werk kommt.",
+        "showRest_zero": "Die übrigen {{count}} Werte zeigen (wie ab Werk)",
+        "showRest_one": "Den übrigen Wert zeigen (wie ab Werk)",
+        "showRest_two": "Die übrigen {{count}} Werte zeigen (wie ab Werk)",
+        "showRest_few": "Die übrigen {{count}} Werte zeigen (wie ab Werk)",
+        "showRest_many": "Die übrigen {{count}} Werte zeigen (wie ab Werk)",
+        "showRest_other": "Die übrigen {{count}} Werte zeigen (wie ab Werk)",
+        "hideRest_zero": "Die {{count}} Werte wie ab Werk ausblenden",
+        "hideRest_one": "Den Wert wie ab Werk ausblenden",
+        "hideRest_two": "Die {{count}} Werte wie ab Werk ausblenden",
+        "hideRest_few": "Die {{count}} Werte wie ab Werk ausblenden",
+        "hideRest_many": "Die {{count}} Werte wie ab Werk ausblenden",
+        "hideRest_other": "Die {{count}} Werte wie ab Werk ausblenden",
+        "change": "Ändern",
+        "changeOf": "{{name}} ändern",
+        "close": "Schließen",
+        "factory": "Ab Werk",
+        "factoryOf": "{{name}}: ab Werk",
+        "fromFactory": "ab Werk: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "Min.",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Wortlisten",
+          "earlierDictations": "Kontext senden",
+          "textAlong": "Textbausteine mitnehmen",
+          "textAfter": "Textbausteine danach",
+          "contextAlong": "Kontextbausteine mitnehmen",
+          "contextAfter": "Kontextbausteine danach",
+          "holdMs": "Halte-Schwellenwert"
+        },
+        "after": {
+          "disabled": "deaktivieren",
+          "removed": "löschen",
+          "kept": "aktiv lassen"
+        },
+        "hints": {
+          "profileWords": "Wörter, die nur dieses Profil hinzufügt, vor den Wortlisten. Wörter für einen Zusammenhang gehören hierher, Wörter, die du überall brauchst, in die Wortlisten der Grundeinstellungen.",
+          "activeWordList": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und den Wortlisten, die immer gelten. Umschalten im Tray-Menü.",
+          "earlierDictations": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+          "textAlong": "Die Bausteine im Text gehen mit dem Diktat in denselben Text, an die Stelle, an der du beim Hinzufügen gesprochen hast, ob nachbearbeitet wird oder nicht.",
+          "textAfter": "Was mit den mitgenommenen Bausteinen geschieht, wenn der Text hineinging.",
+          "contextAlong": "Deine Bausteine im Kontext gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+          "contextAfter": "Was mit den Bausteinen im Kontext geschieht, die mit der Nachbearbeitung mitgingen, wenn sie eine Antwort gab.",
+          "holdMs": "Wie lange (in Millisekunden) eine Haltetaste gedrückt bleiben muss, damit das als Halten zählt. Bleibt sie kürzer gedrückt, zählt eine Tastenkombination, die auch Starttaste ist, als Antippen, und eine reine Haltetaste verwirft die Aufnahme."
+        },
+        "why": {
+          "audioFeedback": "Wirkt nur, wenn „Audio-Feedback“ an ist.",
+          "noOverlay": "Ohne Overlay („Keine“) gibt es keine Lage.",
+          "liveOverlay": "Wirkt nur mit dem Overlay „Live“.",
+          "autoLanguage": "Wirkt nur, wenn „Sprache“ auf „Automatisch“ steht.",
+          "noTranslation": "Das gewählte Sprachmodell übersetzt nicht.",
+          "chinese": "Wirkt nur, wenn Chinesisch unter „Bevorzugte Sprachen“ steht.",
+          "noWordList": "Gibt es erst, wenn es eine zusätzliche Liste gibt.",
+          "noWords": "Ohne Wörter in den Wortlisten gibt es keine Namen zu prüfen.",
+          "fillerWords": "Wirkt nur, wenn „Füllwörter entfernen“ an ist.",
+          "sendContext": "Wirkt nur, wenn „Kontext senden“ an ist.",
+          "direct": "Wirkt nur mit der Einfügemethode „Direkt“.",
+          "externalScript": "Wirkt nur mit der Einfügemethode „Externes Skript“.",
+          "textAlong": "Ohne „Textbausteine mitnehmen“ gibt es danach nichts zu tun.",
+          "contextAlong": "Ohne „Kontextbausteine mitnehmen“ gibt es danach nichts zu tun."
+        }
+      },
+      "box": {
+        "stepsTitle": "Schritte, in ihrer Reihenfolge",
+        "stepLabel": "Schritt {{n}}: {{step}}",
+        "noSteps": "Dieser Ausgang führt nur weiter; er hat keine Schritte.",
+        "always": "immer dabei",
+        "asDefaults": "Wie die Vorgaben.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Vorgabe",
+        "backToDefaultOf": "{{name}}: zurück zur Vorgabe",
+        "defaultIs": "Vorgabe: {{value}}",
+        "deviateIn": "Abweichen bei",
+        "deviatePlaceholder": "Wert, der hier abweichen soll",
+        "remove": "Entfernen",
+        "removeStep": "„{{step}}“ entfernen",
+        "up": "„{{step}}“ nach oben",
+        "down": "„{{step}}“ nach unten",
+        "add": "Hinzufügen",
+        "addStep": "Einen Schritt hinzufügen",
+        "text": "Text",
+        "keyOf": "Taste: {{key}}",
+        "changeStepKey": "Taste ändern",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt fehlt",
+        "allWays_zero": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "allWays_one": "Das gilt für dieses Ende, wo immer es erreicht wird.",
+        "allWays_two": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "allWays_few": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "allWays_many": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "allWays_other": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "piecesTitle": "Bausteine an diesem Ausgang",
+        "piecesAsDefaults": "Wie die Vorgaben des Workflows.",
+        "asWorkflow": "wie die Vorgaben des Workflows",
+        "on": "an",
+        "off": "aus",
+        "actions": {
+          "start_recording": "Aufnahme starten",
+          "start_secret": "Mikrofon an",
+          "reveal_recording": "Aufnahme zeigen",
+          "discard_recording": "Mikrofon aus",
+          "pass_key": "Taste durchlassen",
+          "stop_recording": "beenden",
+          "recognize": "erkennen",
+          "start_instruction": "zur Anweisung",
+          "post_process": "nachbearbeiten",
+          "post_process_with_instruction": "mit der Anweisung nachbearbeiten",
+          "history": "In den Verlauf",
+          "insert": "einfügen",
+          "clipboard": "in die Zwischenablage",
+          "type_text": "Text anhängen",
+          "send_key": "Taste drücken"
+        },
+        "does": {
+          "start_recording": "Mikrofon an, das Overlay zeigt die Aufnahme, der Startton spielt.",
+          "start_secret": "Mikrofon an; das Overlay zeigt noch nichts.",
+          "reveal_recording": "Das Overlay zeigt die Aufnahme.",
+          "discard_recording": "Die Aufnahme ist weg: nichts erkannt, nichts im Verlauf.",
+          "pass_key": "Die Taste geht weiter an die App vorne.",
+          "stop_recording": "Mikrofon aus.",
+          "recognize": "Sprache wird Text.",
+          "start_instruction": "Von hier an ist die Aufnahme die gesprochene Anweisung.",
+          "post_process": "Der ganze Text, alle Textbausteine samt Diktat in ihrer Reihenfolge, geht an das Sprachmodell.",
+          "post_process_with_instruction": "Der ganze Text geht mit der gesprochenen Anweisung an das Sprachmodell.",
+          "history": "Ein Eintrag im Verlauf.",
+          "insert": "Der ganze Text in die App vorne.",
+          "clipboard": "Der ganze Text in die Zwischenablage.",
+          "type_text": "Ein angehängter Text.",
+          "send_key": "Ein Tastendruck an die App vorne."
+        }
+      },
+      "templates": {
+        "heading": "Mit einer Vorlage beginnen",
+        "intro": "Jede Vorlage ist ein ganzer Workflow mit den Tasten dieses Systems; die Nachbearbeitung steht dann auf „{{onRequest}}“. Die Vorgaben des Workflows bleiben, wie sie sind.",
+        "names": {
+          "one_key_as_spoken": "Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach",
+          "one_key_tap_post_processes": "Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)",
+          "separate_keys": "Eine Taste zum Antippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach"
+        },
+        "ask": "Den Workflow aus „{{name}}“ machen? Seine Tasten und die Änderungen hier werden ersetzt; „Rückgängig“ bringt sie zurück.",
+        "yes": "Vorlage verwenden",
+        "failed": "Die Vorlage konnte nicht verwendet werden."
+      }
     }
   },
   "footer": {

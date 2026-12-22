@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Open the manual: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start and End Shortcuts",
       "defaultsAndProfiles": "Defaults and Profiles",
       "postProcessingSetup": "Setting Up Post-Processing",
       "danywhereServer": "A DanyWhere Server",
       "history": "History",
       "speechModels": "Speech Models and Word Lists",
       "wordLists": "Word Lists",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "This build of DanyWhere has no manual."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "In any app, tap <keys/>, talk and tap again, or hold it while you talk, to insert your words as they are. To have your text improved, set up post-processing in Settings.",
       "howTap": "In any app, tap <keys/>, talk and tap again to insert your words as they are.",
       "howOld": "Hold or tap <keys/> in any app to talk.",
-      "hint": "You can change these later in Settings",
+      "hint": "You can change these later in Settings, what your keys do under {{workflow}}",
       "highFiveLabel": "High five",
       "atLogin": "Start DanyWhere when I log in",
       "finish": "Done",
@@ -612,9 +612,6 @@
     "right": "Right {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}} Settings"
-    },
     "general": {
       "title": "General",
       "startShortcuts": "Start Shortcuts",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Search languages...",
         "noResults": "No languages found",
         "auto": "Auto",
-        "autoUnavailable": {
-          "title": "Auto is disabled",
-          "oneLanguage": "Only one of your languages works with this model",
-          "undetectable": "Not available with {{languages}}",
-          "noMatch": "None of your languages work with this model",
-          "serverTellsLanguage": "The server tells this model your language: on its own it mistakes one language for another"
-        },
         "detectorMissingTitle": "Auto needs a separate download",
         "detectorMissing": "This model can't tell which language you're speaking. Auto needs a small language detector to figure it out",
         "stopDetectorDownload": "Stop downloading the language detector"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Also an instruction shortcut",
       "add": "Add Start Shortcut",
       "addPressKeys": "Press the combination for the new start shortcut",
-      "delete": "Delete start shortcut {{shortcut}}",
       "lastOne": "One start or hold shortcut must stay, so that a recording can always be started.",
       "notTaken": {
         "systemShortcuts": "Not taken here: without Ctrl, Alt or ⌘/Win, the system shortcuts DanyWhere listens through would take this key from typing. Add one of them.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Hold Shortcuts",
-      "description": "Hold to record. Releasing ends the recording this way: what is appended and whether earlier dictations go along as context. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
-      "summary": "Hold to record; releasing ends the recording.",
-      "shortcutHint": "Holding this combination records; releasing it ends the recording this way.",
       "alsoStart": "Also a start shortcut: a short tap starts a recording that keeps running.",
       "holdOnly": "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.",
-      "holdOnlyTapThrough": "Hold shortcut only: the microphone turns on as soon as you press it. If you only tap the key, it goes to the app in front, and what was recorded is discarded at once, never saved or sent. If you hold it for the hold time, dictation starts.",
       "alsoInstruction": "Also an instruction shortcut: during a recording it switches to the instruction.",
       "add": "Add Hold Shortcut",
       "addPressKeys": "Press the combination for the new hold shortcut",
       "refName": "Hold shortcut {{name}}",
       "errors": {
-        "save": "Couldn't save the hold shortcuts: {{error}}",
         "needsShortcut": "Every hold shortcut needs a key combination.",
         "shortcutTwice": "Two hold shortcuts can't share a combination."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Instruction Shortcuts",
       "description": "During a recording, an instruction shortcut switches from the text to an instruction: what you say next isn't inserted but tells post-processing what to do with the text, such as “translate this into Polish”. Tap it, and an end shortcut sends the dictation off; hold it, and releasing it sends the dictation off as set here. Such a dictation is always post-processed.",
-      "summary": "During a recording, switches from the text to a spoken instruction for post-processing.",
-      "shortcutHint": "During a recording, pressing this combination switches from the text to the instruction. It is taken only while recording.",
       "onlyWhileRecording": "Taken only during a recording.",
-      "sameAsStartOrHold": "Same combination as a start or hold shortcut: without a recording it starts one, during a recording it switches to the instruction.",
-      "linuxNotTaken": "Not taken on Linux: no start or hold shortcut has this combination.",
-      "notTakenNever": "Post-processing is set to “{{mode}}”: instruction shortcuts aren't taken. Choose another setting under “When” on the Post Process page.",
-      "notSetUp": "Nothing is set up for post-processing yet: after an instruction shortcut the text is inserted as heard, without the instruction, and a notice offers to set it up.",
-      "linuxNote": "On Linux, DanyWhere can't take a combination only during a recording, so an instruction shortcut needs the combination of a start or hold shortcut: pressed during a recording, that one switches to the instruction.",
       "add": "Add Instruction Shortcut",
       "addPressKeys": "Press the combination for the new instruction shortcut",
       "refName": "Instruction shortcut {{name}}",
       "errors": {
-        "save": "Couldn't save the instruction shortcuts: {{error}}",
         "needsShortcut": "Every instruction shortcut needs a key combination.",
         "needsStartOrHold": "On Linux an instruction shortcut needs the combination of a start or hold shortcut.",
         "shortcutTwice": "Two instruction shortcuts can't share a combination."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "End Shortcuts",
-      "description": "How a recording ends and what follows. Each end shortcut has a key combination of its own, taken only while recording, and says what is appended and whether earlier dictations go along as context. An end shortcut may have the combination of a start or hold shortcut: tapping it during a recording then ends this way. With Post-process ticked, a dictation that ends this way is post-processed while Post Processing is set to On Request.",
-      "summary": "How a recording ends and what follows.",
       "name": "Name",
-      "shortcutHint": "Pressing this combination during a recording ends it this way. It is taken only while recording.",
       "sameAsStart": "Same combination as a start shortcut: tapping it again during a recording ends this way.",
       "sameAsHold": "Same combination as a hold shortcut: tapping it during a recording ends this way.",
       "insertsThroughService": "Inserts through the macOS service: the app inserts the text itself, replaces a selection and sends no key press after it.",
       "insertsThroughInputSource": "Inserts through the DanyWhere input source.",
       "waitsForInsertLast": "The text waits for {{pasteLast}}.",
-      "append": "Append",
       "appendDescription": "Appended to a dictation that ends this way: the text, then the key press you choose. In the text, \\s is a space, \\n a new line, \\t a tab and \\\\ a backslash; everything else is appended as written. The key press is sent only when the text is pasted.",
       "postProcess": "Post-process",
-      "postProcessHint": "A dictation that ends this way is post-processed, as after an instruction shortcut. It counts while Post Processing is set to On Request.",
       "postProcessNever": "Post Processing is set to Never here, so nothing goes to a provider.",
       "postProcessAlways": "Post Processing is set to Always here, so every dictation is post-processed.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Insert",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Only the profile's prompts",
-        "missing": "Prompt missing",
-        "hint": "Goes beside the profile's prompts, in the place of a spoken instruction; where they disagree, it wins. Choosing one ticks Post-process."
-      },
       "sendContext": "Send Context",
-      "contextShort": "Context",
-      "sendCollectedContext": "Send Pieces",
-      "sendCollectedContextHint": "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with the next dictation, ticked or not.",
-      "contextAfterInstruction": "Both count only after an instruction shortcut, which asks for post-processing.",
-      "contextOnlyWithPostProcessing": "Context goes along only when the dictation is post-processed. Tick Post-process to send it.",
       "sendContextHint": "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
-      "add": "Add End Shortcut",
       "addPressKeys": "Press the combination for the new end shortcut",
-      "delete": "Delete {{name}}",
       "lastOne": "One end shortcut must stay, so that a recording can always be ended.",
       "held": "{{shortcut}} held",
       "refName": "End shortcut {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
-      "notSetUp": "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up. For the end shortcut a new installation comes with, the notice comes only the first time.",
-      "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
-        "save": "Couldn't save the end shortcuts: {{error}}",
         "needsShortcut": "Every end shortcut needs a key combination.",
         "shortcutTwice": "Two end shortcuts can't share a shortcut.",
         "last": "The last end shortcut can't go: a recording must always be possible to end.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Languages"
+      "title": "Languages",
+      "detector": {
+        "title": "Language Detector",
+        "description": "Auto needs it to tell which of your languages you speak, with a model that can't tell the language itself and where Auto is limited to your languages. A model's download brings it along.",
+        "download": "Download",
+        "downloadLabel": "Download the language detector"
+      }
     },
     "sound": {
       "title": "Sound",
@@ -1087,10 +1048,6 @@
         "transcription": "Transcription",
         "history": "History",
         "experimental": "Experimental"
-      },
-      "experimentalToggle": {
-        "label": "Experimental Features",
-        "description": "Enable experimental features that are still in development."
       },
       "lazyStreamClose": {
         "label": "Keep Mic Open Between Transcriptions",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Post Processing",
-        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
-        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or that ends with an end or hold shortcut that has Post-process ticked. Always: every dictation; an instruction shortcut adds an instruction.",
+        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
+        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
           "withInstructionKey": "On Request",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
-          "withInstructionKey": "A dictation goes to the provider when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.",
+          "withInstructionKey": "A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
           "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
         },
         "serverHints": {
           "never": "The server post-processes no dictation, and instruction shortcuts aren't taken.",
-          "withInstructionKey": "The server post-processes a dictation when you press an instruction shortcut in it, or end it with a shortcut that has Post-process ticked.",
+          "withInstructionKey": "The server post-processes a dictation when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
           "always": "The server post-processes every dictation; an instruction shortcut adds an instruction."
         }
       },
@@ -2309,6 +2266,7 @@
         "nothing": "Nothing to delete with these choices.",
         "failed": "That didn't work. Please try again.",
         "honest": "Everything is deleted from DanyWhere. Backups of this computer may still hold it.",
+        "setAside": "Also deleted: older History files that could not be read ({{files}}).",
         "done": "{{entries}} deleted.",
         "doneRecordings": "Recordings of {{entries}} deleted.",
         "undo": "Undo",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Keyboard Implementation",
-        "description": "Choose the keyboard shortcut backend.",
+        "description": "How DanyWhere hears its shortcuts. System shortcuts registers them with the system. Read the keyboard directly sees every key you press; it needs Accessibility on macOS and the group input on Linux. None, on Linux only, registers no keys: your desktop starts a dictation with danywhere --toggle-transcription. A start or hold shortcut needs Ctrl, Alt or ⌘/Win, except with Read the keyboard directly on macOS, where either may be a single key. When you switch, shortcuts the new choice can't take go back to their factory keys or are left without keys.",
         "options": {
           "systemShortcuts": "System shortcuts",
           "readKeyboard": "Read the keyboard directly",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Pieces",
-      "description": "A piece is a text you add from any app. A piece in the context goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not. When that dictation is post-processed, it goes to the provider too. Pieces never expire and stay across restarts. After it goes in, a text piece stays but is disabled: only a spoken instruction without a dictation works on it again, until you enable it, add new text or remove it.",
+      "description": "A piece is a text you add from any app. A piece in the context goes along with your dictations until you remove it: with every post-processed dictation whose end takes context pieces along (“Take context pieces along” in the workflow, on out of the box), to whatever provider the profile uses. A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not. When that dictation is post-processed, it goes to the provider too. Pieces never expire and stay across restarts. After it goes in, a text piece stays but is disabled: only a spoken instruction without a dictation works on it again, until you enable it, add new text or remove it.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
       "emptyWithoutKeys": "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
@@ -2814,7 +2772,8 @@
           "disabled": "disable context",
           "removed": "remove context",
           "kept": "leave context active"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagram of the workflow. The same content follows as a list.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Change the Workflow",
-        "help": "Click a box to change its key, its event or where it leads, or a circle to add an exit from it; the list below has the same as buttons. Every change is saved at once; Undo takes it back. Which steps a box does can't be changed here yet.",
+        "help": "Click a box to change its key, its event, where it leads and its steps, or a circle to add an exit from it; the list below has the same as buttons. Every change is saved at once; Undo takes it back. The workflow's defaults are below the picture.",
         "undo": "Undo",
         "startOver": "Starting Picture",
         "startOverAsk": "Back to the factory's workflow? The defaults' start, hold, end and instruction shortcuts go back to the factory's, and so do your changes here.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Nothing changed.",
           "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
           "undone": "Undone.",
-          "startedOver": "The starting picture is back."
-        }
+          "startedOver": "The starting picture is back.",
+          "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction."
+        },
+        "newCircleWaits": "The new circle is saved only together with its way back to rest: choose the key back first."
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "This end also leaves from other circles, and the recording's end carries out one set of steps for all of them. Change them alike."
       },
       "keyOfWorkflow": "A key of the workflow already uses this shortcut",
-      "keyOfWorkflowIn": "A key of the workflow of “{{profile}}” already uses this shortcut"
+      "keyOfWorkflowIn": "A key of the workflow of “{{profile}}” already uses this shortcut",
+      "defaults": {
+        "title": "Defaults of the Workflow",
+        "intro": "What every step works with wherever its box doesn't say otherwise. They are the same values as on the other pages: a change here shows there too.",
+        "mode": "Show",
+        "onlyDiffering": "only what differs",
+        "everything": "everything at once",
+        "tabs": {
+          "recording": "Recording",
+          "recognize": "Recognize",
+          "postProcess": "Post-Process",
+          "insert": "Insert",
+          "pieces": "Pieces",
+          "time": "Time"
+        },
+        "tabIntro": {
+          "recording": "What “start recording” records with, and what you see and hear meanwhile.",
+          "recognize": "What “recognize” turns the recording into text with.",
+          "postProcess": "What “post-process” hands the text to a language model with.",
+          "insert": "How “insert” puts the text into the app in front.",
+          "pieces": "What becomes of your pieces, once for the whole workflow. An exit may differ; its box then says so.",
+          "time": "When a press becomes a hold. An exit “… held” may differ."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} different from the factory",
+        "tabDiffering_one": "{{tab}}, {{count}} different from the factory",
+        "tabDiffering_two": "{{tab}}, {{count}} different from the factory",
+        "tabDiffering_few": "{{tab}}, {{count}} different from the factory",
+        "tabDiffering_many": "{{tab}}, {{count}} different from the factory",
+        "tabDiffering_other": "{{tab}}, {{count}} different from the factory",
+        "summary_zero": "{{count}} values, {{differ}} different from the factory",
+        "summary_one": "{{count}} value, {{differ}} different from the factory",
+        "summary_two": "{{count}} values, {{differ}} different from the factory",
+        "summary_few": "{{count}} values, {{differ}} different from the factory",
+        "summary_many": "{{count}} values, {{differ}} different from the factory",
+        "summary_other": "{{count}} values, {{differ}} different from the factory",
+        "differs": "Different from the factory ({{count}})",
+        "nothingDiffers": "Nothing. Everything is as it comes from the factory.",
+        "showRest_zero": "Show the other {{count}} values (as from the factory)",
+        "showRest_one": "Show the other value (as from the factory)",
+        "showRest_two": "Show the other {{count}} values (as from the factory)",
+        "showRest_few": "Show the other {{count}} values (as from the factory)",
+        "showRest_many": "Show the other {{count}} values (as from the factory)",
+        "showRest_other": "Show the other {{count}} values (as from the factory)",
+        "hideRest_zero": "Hide the {{count}} values as from the factory",
+        "hideRest_one": "Hide the value as from the factory",
+        "hideRest_two": "Hide the {{count}} values as from the factory",
+        "hideRest_few": "Hide the {{count}} values as from the factory",
+        "hideRest_many": "Hide the {{count}} values as from the factory",
+        "hideRest_other": "Hide the {{count}} values as from the factory",
+        "change": "Change",
+        "changeOf": "Change {{name}}",
+        "close": "Close",
+        "factory": "From the Factory",
+        "factoryOf": "{{name}}: from the factory",
+        "fromFactory": "from the factory: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Word Lists",
+          "earlierDictations": "Send Context",
+          "textAlong": "Take text pieces along",
+          "textAfter": "Text pieces afterwards",
+          "contextAlong": "Take context pieces along",
+          "contextAfter": "Context pieces afterwards",
+          "holdMs": "Hold Threshold"
+        },
+        "after": {
+          "disabled": "disable",
+          "removed": "remove",
+          "kept": "leave enabled"
+        },
+        "hints": {
+          "profileWords": "Words only this profile adds, before the word lists. Words for one context belong here, words you need everywhere in the word lists of the defaults.",
+          "activeWordList": "Its words go to the model first, before the additional words and the word lists, which always apply. Switch it in the tray menu.",
+          "earlierDictations": "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
+          "textAlong": "The pieces in the text go into the same text as the dictation, where you were speaking when you added them, post-processed or not.",
+          "textAfter": "What becomes of the pieces taken along once the text went in.",
+          "contextAlong": "Your pieces in the context go along. It counts only when the dictation is post-processed.",
+          "contextAfter": "What becomes of the pieces in the context that went along with post-processing, once it gave an answer.",
+          "holdMs": "How long (in milliseconds) a hold shortcut must stay down to count as held. Held shorter, a combination that is also a start shortcut counts as a tap, and a hold shortcut alone discards the recording."
+        },
+        "why": {
+          "audioFeedback": "Only has an effect when “Audio Feedback” is on.",
+          "noOverlay": "Without an overlay (“None”) there is no position.",
+          "liveOverlay": "Only has an effect with the overlay “Live”.",
+          "autoLanguage": "Only has an effect when “Language” is set to “Auto”.",
+          "noTranslation": "The chosen speech model doesn't translate.",
+          "chinese": "Only has an effect when Chinese is among the “Preferred Languages”.",
+          "noWordList": "Exists only once there is an additional list.",
+          "noWords": "Without words in the word lists there are no names to check.",
+          "fillerWords": "Only has an effect when “Remove Filler Words” is on.",
+          "sendContext": "Only has an effect when “Send Context” is on.",
+          "direct": "Only has an effect with the paste method “Direct”.",
+          "externalScript": "Only has an effect with the paste method “External Script”.",
+          "textAlong": "Without “Take text pieces along” there is nothing to do afterwards.",
+          "contextAlong": "Without “Take context pieces along” there is nothing to do afterwards."
+        }
+      },
+      "box": {
+        "stepsTitle": "Steps, in their order",
+        "stepLabel": "Step {{n}}: {{step}}",
+        "noSteps": "This exit only leads on; it has no steps.",
+        "always": "always part of it",
+        "asDefaults": "As the defaults.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Default",
+        "backToDefaultOf": "{{name}}: back to the default",
+        "defaultIs": "Default: {{value}}",
+        "deviateIn": "Deviate in",
+        "deviatePlaceholder": "Value that is to differ here",
+        "remove": "Remove",
+        "removeStep": "Remove “{{step}}”",
+        "up": "Move “{{step}}” up",
+        "down": "Move “{{step}}” down",
+        "add": "Add",
+        "addStep": "Add a step",
+        "text": "Text",
+        "keyOf": "Key: {{key}}",
+        "changeStepKey": "Change the key",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt missing",
+        "allWays_zero": "This holds for this end on all {{count}} ways it is reached.",
+        "allWays_one": "This holds for this end wherever it is reached.",
+        "allWays_two": "This holds for this end on all {{count}} ways it is reached.",
+        "allWays_few": "This holds for this end on all {{count}} ways it is reached.",
+        "allWays_many": "This holds for this end on all {{count}} ways it is reached.",
+        "allWays_other": "This holds for this end on all {{count}} ways it is reached.",
+        "piecesTitle": "Pieces at this exit",
+        "piecesAsDefaults": "As the defaults of the workflow.",
+        "asWorkflow": "as the workflow's defaults",
+        "on": "on",
+        "off": "off",
+        "actions": {
+          "start_recording": "start recording",
+          "start_secret": "microphone on",
+          "reveal_recording": "show recording",
+          "discard_recording": "microphone off",
+          "pass_key": "let the key through",
+          "stop_recording": "finish",
+          "recognize": "recognize",
+          "start_instruction": "to the instruction",
+          "post_process": "post-process",
+          "post_process_with_instruction": "post-process with the instruction",
+          "history": "into History",
+          "insert": "insert",
+          "clipboard": "to the clipboard",
+          "type_text": "append a text",
+          "send_key": "press a key"
+        },
+        "does": {
+          "start_recording": "Microphone on, the overlay shows the recording, the start sound plays.",
+          "start_secret": "Microphone on; the overlay shows nothing yet.",
+          "reveal_recording": "The overlay shows the recording.",
+          "discard_recording": "The recording is gone: nothing recognized, nothing in History.",
+          "pass_key": "The key goes on to the app in front.",
+          "stop_recording": "Microphone off.",
+          "recognize": "Speech becomes text.",
+          "start_instruction": "From here on the recording is the spoken instruction.",
+          "post_process": "The whole text, all text pieces with the dictation in their order, goes to the language model.",
+          "post_process_with_instruction": "The whole text goes to the language model with the spoken instruction.",
+          "history": "An entry in History.",
+          "insert": "The whole text into the app in front.",
+          "clipboard": "The whole text onto the clipboard.",
+          "type_text": "An appended text.",
+          "send_key": "A key press to the app in front."
+        }
+      },
+      "templates": {
+        "heading": "Start From a Template",
+        "intro": "Each template is a whole workflow with this system's keys; post-processing is then “{{onRequest}}”. The workflow's defaults stay as they are.",
+        "names": {
+          "one_key_as_spoken": "One key to tap or hold, inserted as spoken; an instruction post-processes",
+          "one_key_tap_post_processes": "One key: tapped, it post-processes; held, it inserts as spoken (as it comes)",
+          "separate_keys": "One key to tap and another to hold, inserted as spoken; an instruction post-processes"
+        },
+        "ask": "Make the workflow from “{{name}}”? Its keys and the changes made here are replaced; Undo brings them back.",
+        "yes": "Use Template",
+        "failed": "The template couldn't be used."
+      }
     }
   },
   "footer": {

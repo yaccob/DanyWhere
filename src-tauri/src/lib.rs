@@ -732,9 +732,6 @@ pub fn run(cli_args: CliArgs) {
     // settings before `setup`.
     #[cfg(not(target_os = "linux"))]
     danywhere_core::settings::set_system_facts(settings_store::system_facts_here(false));
-    // Whether a model of DanyWhere's own is on this computer, for the
-    // post-processing's readiness (the core names no engine; strand W4c).
-    danywhere_core::post_process_setup::set_local_model_check(app_setup_probe::local_model_check());
     // The hosts the system's proxy settings exempt are the platform's to
     // read, for the HTTP client's crate, which names no platform
     // (`danywhere_llm::http_route`); handed over before any request goes out.
@@ -788,7 +785,6 @@ pub fn run(cli_args: CliArgs) {
             commands::text_output::change_auto_submit_setting,
             commands::text_output::change_auto_submit_key_setting,
             commands::post_process_mode::change_post_process_mode_setting,
-            commands::app_settings::change_experimental_enabled_setting,
             commands::post_process_settings::change_post_process_base_url_setting,
             commands::post_process_settings::change_post_process_api_format_setting,
             commands::post_process_settings::change_post_process_api_key_setting,
@@ -860,6 +856,8 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::get_workflow_editing,
             commands::key_lists::edit_workflow,
             commands::key_lists::start_workflow_over,
+            commands::key_lists::apply_workflow_template,
+            commands::key_lists::undo_workflow_template,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
@@ -1139,6 +1137,8 @@ pub fn run(cli_args: CliArgs) {
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .manage(shortcut_work)
+        // DanyWhere: whether Escape is registered now (`shortcut::cancel`).
+        .manage(shortcut::cancel::CancelShortcut::new())
         // DanyWhere: the app's folders, resolved once before every other
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
@@ -1198,6 +1198,16 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     {
         builder = builder.plugin(tauri_nspanel::init());
+    }
+
+    // DanyWhere, Linux: what DanyWhere wrote on the primary selection and
+    // the arboard `Clipboard` that serves it, one for the life of the app,
+    // shared by the paste and "Add to Context" (`primary_selection`).
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.manage(Arc::new(
+            danywhere_platform::primary_selection::PrimarySelection::default(),
+        ));
     }
 
     // Single-instance forwards CLI args to an already-running Handy and exits.
@@ -1260,6 +1270,12 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the clipboard a paste puts back once the app in front
         // could pick up the dictation (`clipboard_restore`).
         .manage(danywhere_platform::platform_host::PendingRestore::default())
+        // DanyWhere: the window a recording was dictated into, from the
+        // capture's thread to the recording's end (`window_capture`), and the
+        // "Insert Last Dictation" service's call waiting for a dictation's
+        // text (`insert_service`): one each for the app, never a global.
+        .manage(Arc::new(danywhere_platform::window_capture::CaptureSlot::new()))
+        .manage(danywhere_platform::insert_service::WaitSlot::new())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
@@ -1528,12 +1544,12 @@ pub fn run(cli_args: CliArgs) {
             app.manage(post_process_signin::app_side::SignInApp(
                 std::sync::Arc::new(app_ports::AppSide::of(&app_handle)),
             ));
-            post_process_signin::session::install(
+            app.manage(post_process_signin::session::PlanSession::new(
                 std::sync::Arc::new(post_process_signin::app_side::AppSessionStore::new(
                     app_handle.clone(),
                 )),
                 post_process_signin::chatgpt::TOKEN.to_string(),
-            );
+            ));
             // DanyWhere: OpenRouter's tier asked again by itself, in a thread
             // of its own, first shortly after the start.
             post_process_signin::openrouter_tier::start(app_handle.clone());

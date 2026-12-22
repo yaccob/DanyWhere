@@ -1,0 +1,676 @@
+/**
+ * DanyWhere: the field of the workflow's defaults on the page "Workflow"
+ * (W11), on six tabs (`workflowDefaults.ts`). Each tab shows first what
+ * differs from the factory, with the factory's value beside it, "Change"
+ * and "From the Factory"; the rest on a click, or everything at once by the
+ * switch above. The layer's values are read and written as the other pages
+ * read and write them (`scopeValues`, `writeValue`, so the other pages show
+ * the same); the workflow's own defaults and its hold time go through
+ * `edit_workflow` like every other change of the workflow. A value without
+ * effect is grey and says why.
+ */
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import type { AudioDevice, WorkflowEditing } from "@/bindings";
+import { commands } from "@/bindings";
+import { LANGUAGES, languageName } from "@/lib/constants/languages";
+import { scopePage } from "@/lib/navigation";
+import { pageOfValue } from "@/lib/profileFields";
+import {
+  DEFAULTS_SCOPE,
+  sameValue,
+  scopeValues,
+  type LayeredSettings,
+  type Scope,
+} from "@/lib/profileScope";
+import { deviceLabel } from "@/lib/displayNames";
+import type { OSType } from "@/lib/utils/keyboard";
+import { useModelStore } from "@/stores/modelStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { Button } from "../../ui/Button";
+import { Dropdown } from "../../ui/Dropdown";
+import { Switch } from "../../ui/Switch";
+import { useOpenLocation } from "../profiles/scope/SettingsScope";
+import { writeValue } from "../profiles/scope/profileWriter";
+import { useValueLabels } from "../profiles/scope/useValueLabels";
+import {
+  DEFAULTS_TABS,
+  PIECE_AFTER,
+  greyReason,
+  rowsOn,
+  type DefaultsRow,
+  type DefaultsTab,
+} from "./defaultsTable";
+import type { WorkflowEdit } from "./workflowEdits";
+
+export type Values = Record<string, unknown>;
+
+interface Props {
+  scope: Scope;
+  editing: WorkflowEditing;
+  os: OSType;
+  /** Makes a change of the workflow; true where it went in. */
+  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+}
+
+export const K = "settings.workflow.defaults";
+
+/** The workflow's own values of `defaults` and its hold time, by the
+ * rows' names. */
+const workflowValues = (
+  defaults: WorkflowEditing["defaults"],
+  holdMs: number,
+): Values => ({
+  earlier_dictations: defaults.earlier_dictations,
+  text_along: defaults.pieces.text.along,
+  text_after: defaults.pieces.text.after,
+  context_along: defaults.pieces.context.along,
+  context_after: defaults.pieces.context.after,
+  hold_ms: holdMs,
+});
+
+/** The fixed choices of a field, as stored. */
+const FIXED: Record<string, readonly unknown[]> = {
+  sound_theme: ["marimba", "pop", "custom"],
+  overlay_style: ["none", "minimal", "live"],
+  overlay_position: ["top", "bottom"],
+  language_detection: ["when_needed", "always"],
+  chinese_script: [
+    "as_transcribed",
+    "simplified",
+    "traditional_tw",
+    "traditional_hk",
+  ],
+  context_scope: ["window", "app"],
+  typing_tool: ["auto", "wtype", "kwtype", "dotool", "ydotool", "xdotool"],
+  clipboard_handling: ["dont_modify", "copy_to_clipboard"],
+  text_after: PIECE_AFTER,
+  context_after: PIECE_AFTER,
+};
+
+/** The paste methods `os` offers, as the page Advanced offers them. */
+const pasteMethods = (os: OSType): string[] => [
+  "ctrl_v",
+  ...(os === "macos" ? [] : ["direct"]),
+  "none",
+  ...(os === "macos" ? [] : ["ctrl_shift_v", "shift_insert"]),
+  ...(os === "linux" ? ["external_script"] : []),
+];
+
+/** A value of a row in words: a number with its unit, the workflow's own
+ * values by their names, the layer's as the other pages name them. */
+export const useRowText = () => {
+  const { t, i18n } = useTranslation();
+  const labels = useValueLabels();
+  return useCallback(
+    (row: DefaultsRow, value: unknown, values: Values): string => {
+      if (row.kind === "number" && typeof value === "number") {
+        const shown = +(value * (row.number?.scale ?? 1)).toFixed(3);
+        const unit = row.number?.unit;
+        return unit
+          ? t(`${K}.withUnit`, {
+              value: shown.toLocaleString(i18n.language),
+              unit: t(`${K}.units.${unit}`),
+            })
+          : shown.toLocaleString(i18n.language);
+      }
+      if (row.workflow) {
+        if (typeof value === "boolean")
+          return t(`settings.profileView.value.${value ? "on" : "off"}`);
+        return t(`${K}.after.${String(value)}`);
+      }
+      return labels.valueLabel(row.field, value, values);
+    },
+    [t, i18n.language, labels],
+  );
+};
+
+export const WorkflowDefaults: React.FC<Props> = ({
+  scope,
+  editing,
+  os,
+  onEdit,
+}) => {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const labels = useValueLabels();
+  const rowText = useRowText();
+  const openLocation = useOpenLocation();
+  const settings = useSettingsStore((s) => s.settings);
+  const factorySettings = useSettingsStore((s) => s.defaultSettings);
+  const models = useModelStore((s) => s.models);
+  const [tab, setTab] = useState<DefaultsTab>("recording");
+  const [all, setAll] = useState(false);
+  const [restShown, setRestShown] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const values: Values = useMemo(() => {
+    const layer =
+      (settings &&
+        scopeValues(settings as unknown as LayeredSettings, scope)) ??
+      {};
+    const model = models.find((m) => m.id === layer.selected_model);
+    return {
+      ...layer,
+      ...workflowValues(editing.defaults, editing.hold_ms),
+      model_translates: model?.supports_translation ?? false,
+    };
+  }, [settings, scope, editing, models]);
+  const factory: Values = useMemo(
+    () => ({
+      ...((factorySettings &&
+        scopeValues(
+          factorySettings as unknown as LayeredSettings,
+          DEFAULTS_SCOPE,
+        )) ??
+        {}),
+      ...workflowValues(
+        editing.factory,
+        factorySettings?.hold_threshold_ms ?? editing.hold_ms,
+      ),
+    }),
+    [factorySettings, editing],
+  );
+
+  const rows = rowsOn(os);
+  const differs = (row: DefaultsRow) =>
+    !sameValue(values[row.field], factory[row.field]);
+  const rowsOf = (of: DefaultsTab) => rows.filter((row) => row.tab === of);
+  const differing = (of: DefaultsTab) => rowsOf(of).filter(differs);
+
+  // Leaving a tab closes what was open in it.
+  useEffect(() => {
+    setRestShown(false);
+    setOpen(null);
+  }, [tab]);
+
+  const label = (row: DefaultsRow) =>
+    row.ownLabel
+      ? t(`${K}.labels.${row.ownLabel}`)
+      : labels.fieldLabel(row.field);
+
+  const text = (row: DefaultsRow, value: unknown) =>
+    rowText(row, value, values);
+
+  const write = (row: DefaultsRow, value: unknown) => {
+    if (!row.workflow) {
+      void writeValue(scope, row.field, value);
+      return;
+    }
+    const pieces = {
+      text: {
+        along: values.text_along as boolean,
+        after: values.text_after as string,
+      },
+      context: {
+        along: values.context_along as boolean,
+        after: values.context_after as string,
+      },
+    };
+    switch (row.workflow) {
+      case "earlier_dictations":
+        void onEdit({ op: "set_earlier_dictations", value: value as boolean });
+        return;
+      case "hold_ms":
+        void onEdit({ op: "set_hold_ms", ms: value as number });
+        return;
+      case "text_along":
+        pieces.text.along = value as boolean;
+        break;
+      case "text_after":
+        pieces.text.after = value as string;
+        break;
+      case "context_along":
+        pieces.context.along = value as boolean;
+        break;
+      case "context_after":
+        pieces.context.after = value as string;
+        break;
+    }
+    void onEdit({ op: "set_default_pieces", pieces });
+  };
+
+  const onTabKey = (event: React.KeyboardEvent) => {
+    const at = DEFAULTS_TABS.indexOf(tab);
+    const to =
+      event.key === "ArrowRight"
+        ? (at + 1) % DEFAULTS_TABS.length
+        : event.key === "ArrowLeft"
+          ? (at + DEFAULTS_TABS.length - 1) % DEFAULTS_TABS.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? DEFAULTS_TABS.length - 1
+              : null;
+    if (to === null) return;
+    event.preventDefault();
+    const next = DEFAULTS_TABS[to];
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  const rowView = (row: DefaultsRow) => (
+    <ValueRow
+      key={row.field}
+      row={row}
+      label={label(row)}
+      value={values[row.field]}
+      factory={factory[row.field]}
+      differs={differs(row)}
+      grey={greyReason(row, values)}
+      text={(value) => text(row, value)}
+      open={open === row.field}
+      onOpen={(opened) => setOpen(opened ? row.field : null)}
+      onWrite={(value) => write(row, value)}
+      onPage={
+        openLocation
+          ? () => openLocation(scopePage(scope, pageOfValue(row.field)))
+          : null
+      }
+      choices={choicesOf(row, values, os, models, i18n.language)}
+      hint={row.hint ? t(`${K}.hints.${row.hint}`) : null}
+    />
+  );
+
+  const inTab = rowsOf(tab);
+  const shownFirst = all ? inTab : inTab.filter(differs);
+  const rest = all ? [] : inTab.filter((row) => !differs(row));
+  const differCount = all ? inTab.filter(differs).length : shownFirst.length;
+
+  return (
+    <section
+      className="space-y-3 text-sm"
+      aria-labelledby={`${id}-title`}
+      data-testid="workflow-defaults"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`${id}-title`} className="font-semibold">
+          {t(`${K}.title`)}
+        </p>
+        <div
+          role="radiogroup"
+          aria-label={t(`${K}.mode`)}
+          className="flex gap-1"
+        >
+          {[false, true].map((everything) => (
+            <button
+              key={String(everything)}
+              type="button"
+              role="radio"
+              aria-checked={all === everything}
+              className={`px-2 py-1 rounded border border-line ${
+                all === everything ? "bg-brand/15 font-semibold" : ""
+              }`}
+              onClick={() => setAll(everything)}
+            >
+              {t(everything ? `${K}.everything` : `${K}.onlyDiffering`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-ink-2">{t(`${K}.intro`)}</p>
+      <div role="tablist" aria-label={t(`${K}.title`)} className="flex gap-1">
+        {DEFAULTS_TABS.map((name) => {
+          const n = differing(name).length;
+          const tabLabel = t(`${K}.tabs.${name}`);
+          return (
+            <button
+              key={name}
+              ref={(element) => {
+                tabRefs.current[name] = element;
+              }}
+              id={`${id}-tab-${name}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === name}
+              aria-controls={`${id}-panel`}
+              aria-label={
+                n
+                  ? t(`${K}.tabDiffering`, { tab: tabLabel, count: n })
+                  : undefined
+              }
+              tabIndex={tab === name ? 0 : -1}
+              className={`px-2 py-1 rounded-t border-b-2 ${
+                tab === name
+                  ? "border-brand font-semibold"
+                  : "border-transparent"
+              }`}
+              onClick={() => setTab(name)}
+              onKeyDown={onTabKey}
+            >
+              {n ? t(`${K}.tabCount`, { tab: tabLabel, count: n }) : tabLabel}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-tab-${tab}`}
+        className="space-y-2"
+      >
+        <p className="text-ink-2">{t(`${K}.tabIntro.${tab}`)}</p>
+        <p className="text-ink-3">
+          {t(`${K}.summary`, { count: inTab.length, differ: differCount })}
+        </p>
+        {!all && (
+          <>
+            <p className="font-semibold">
+              {t(`${K}.differs`, { count: shownFirst.length })}
+            </p>
+            {shownFirst.length === 0 && (
+              <p className="text-ink-2">{t(`${K}.nothingDiffers`)}</p>
+            )}
+          </>
+        )}
+        <ul className="space-y-2">{shownFirst.map(rowView)}</ul>
+        {rest.length > 0 && (
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={restShown}
+              onClick={() => setRestShown(!restShown)}
+            >
+              {t(restShown ? `${K}.hideRest` : `${K}.showRest`, {
+                count: rest.length,
+              })}
+            </Button>
+            {restShown && <ul className="space-y-2">{rest.map(rowView)}</ul>}
+          </>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/** One choice of a select: the value as stored, and its name. */
+interface Choice {
+  value: unknown;
+  label?: string;
+}
+
+/** The choices a select row offers now, beside the value it holds. */
+export const choicesOf = (
+  row: DefaultsRow,
+  values: Values,
+  os: OSType,
+  models: readonly { id: string; name: string; is_downloaded: boolean }[],
+  language: string,
+): Choice[] | null => {
+  if (row.kind !== "select") return null;
+  const fixed = FIXED[row.field];
+  if (fixed) return fixed.map((value) => ({ value }));
+  switch (row.field) {
+    case "paste_method":
+      return pasteMethods(os).map((value) => ({ value }));
+    case "selected_language":
+      return [
+        { value: "auto" },
+        ...LANGUAGES.map((l) => ({
+          value: l.code,
+          label: languageName(l.code, language),
+        })),
+      ];
+    case "selected_model":
+      return [
+        { value: "" },
+        ...models
+          .filter((m) => m.is_downloaded || m.id === values.selected_model)
+          .map((m) => ({ value: m.id, label: m.name })),
+      ];
+    case "active_word_list_id":
+      return [
+        { value: null },
+        ...((values.word_lists as { id: string }[] | undefined) ?? []).map(
+          (list) => ({ value: list.id }),
+        ),
+      ];
+    case "post_process_provider_id":
+      return (
+        (values.post_process_providers as { id: string }[] | undefined) ?? []
+      ).map((p) => ({ value: p.id }));
+    default:
+      // The devices, read when the control opens (`DeviceChoices`).
+      return [];
+  }
+};
+
+const DEVICE_FIELDS = new Set([
+  "selected_microphone",
+  "clamshell_microphone",
+  "selected_output_device",
+]);
+
+const ValueRow: React.FC<{
+  row: DefaultsRow;
+  label: string;
+  value: unknown;
+  factory: unknown;
+  differs: boolean;
+  grey: string | null;
+  text: (value: unknown) => string;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  onWrite: (value: unknown) => void;
+  onPage: (() => void) | null;
+  choices: Choice[] | null;
+  hint: string | null;
+}> = ({
+  row,
+  label,
+  value,
+  factory,
+  differs,
+  grey,
+  text,
+  open,
+  onOpen,
+  onWrite,
+  onPage,
+  choices,
+  hint,
+}) => {
+  const { t } = useTranslation();
+  const labelId = useId();
+  return (
+    <li
+      className={`rounded border border-line p-2 space-y-1 ${grey ? "opacity-60" : ""}`}
+      aria-disabled={grey ? true : undefined}
+      data-testid={`defaults-row-${row.field}`}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span id={labelId} className="font-medium">
+          {label}
+        </span>
+        <span>{text(value)}</span>
+        {differs && (
+          <span className="text-ink-3">
+            {t(`${K}.fromFactory`, { value: text(factory) })}
+          </span>
+        )}
+        <span className="flex-1" />
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-expanded={row.kind === "page" ? undefined : open}
+          aria-label={t(`${K}.changeOf`, { name: label })}
+          onClick={() => (row.kind === "page" ? onPage?.() : onOpen(!open))}
+          disabled={row.kind === "page" && !onPage}
+        >
+          {row.kind !== "page" && open ? t(`${K}.close`) : t(`${K}.change`)}
+        </Button>
+        {differs && (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={t(`${K}.factoryOf`, { name: label })}
+            onClick={() => onWrite(factory)}
+          >
+            {t(`${K}.factory`)}
+          </Button>
+        )}
+      </div>
+      {grey && <p className="text-ink-2">{t(`${K}.why.${grey}`)}</p>}
+      {hint && <p className="text-ink-3">{hint}</p>}
+      {open && row.kind !== "page" && (
+        <ValueControl
+          row={row}
+          label={label}
+          value={value}
+          choices={choices}
+          text={text}
+          onWrite={onWrite}
+        />
+      )}
+    </li>
+  );
+};
+
+/** The control that changes one value: a switch, a choice, a number or a
+ * text. */
+export const ValueControl: React.FC<{
+  row: DefaultsRow;
+  label: string;
+  value: unknown;
+  choices: Choice[] | null;
+  text: (value: unknown) => string;
+  onWrite: (value: unknown) => void;
+}> = ({ row, label, value, choices, text, onWrite }) => {
+  const { t } = useTranslation();
+  const scale = row.number?.scale ?? 1;
+  const shownOf = (v: unknown) =>
+    typeof v === "number" ? String(+(v * scale).toFixed(3)) : "";
+  const shownAtStart =
+    row.kind === "number"
+      ? shownOf(value)
+      : row.kind === "words"
+        ? (Array.isArray(value) ? value : []).join(", ")
+        : String(value ?? "");
+  const [typed, setTyped] = useState(shownAtStart);
+  // A field only entered and left writes nothing: only a text changed
+  // against the one shown is written, never the value rounded or held to
+  // the field's limits on its own.
+  const untouched = typed === shownAtStart;
+  const [devices, setDevices] = useState<AudioDevice[] | null>(null);
+  useEffect(() => {
+    if (!DEVICE_FIELDS.has(row.field)) return;
+    let current = true;
+    const read =
+      row.field === "selected_output_device"
+        ? commands.getAvailableOutputDevices()
+        : commands.getAvailableMicrophones();
+    void read
+      .then((answer) => {
+        if (current && answer.status === "ok") setDevices(answer.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [row.field]);
+
+  if (row.kind === "bool")
+    return (
+      <Switch
+        ariaLabel={label}
+        checked={value === true}
+        onChange={(checked) => onWrite(checked)}
+      />
+    );
+  if (row.kind === "number") {
+    const commit = () => {
+      if (untouched) return;
+      const shown = Number(typed);
+      if (typed.trim() === "" || !Number.isFinite(shown)) {
+        setTyped(shownOf(value));
+        return;
+      }
+      const { min, max } = row.number!;
+      const stored = +(Math.min(max, Math.max(min, shown)) / scale).toFixed(6);
+      if (stored !== value) onWrite(stored);
+    };
+    return (
+      <input
+        type="number"
+        aria-label={label}
+        min={row.number?.min}
+        max={row.number?.max}
+        step={row.number?.step}
+        className="w-28 px-2 py-1 rounded border border-line bg-transparent"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commit();
+        }}
+      />
+    );
+  }
+  if (row.kind === "text")
+    return (
+      <input
+        type="text"
+        aria-label={label}
+        className="w-full px-2 py-1 rounded border border-line bg-transparent"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => {
+          if (untouched) return;
+          const next = typed.trim() === "" ? null : typed;
+          if (next !== value) onWrite(next);
+        }}
+      />
+    );
+  if (row.kind === "words")
+    return (
+      <input
+        type="text"
+        aria-label={label}
+        className="w-full px-2 py-1 rounded border border-line bg-transparent"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => {
+          if (untouched) return;
+          // Emptied, it is a list without words: none is removed.
+          onWrite(
+            typed
+              .split(",")
+              .map((word) => word.trim())
+              .filter((word) => word !== ""),
+          );
+        }}
+      />
+    );
+  const options: Choice[] = DEVICE_FIELDS.has(row.field)
+    ? [
+        { value: "Default", label: deviceLabel("Default", t) },
+        ...(devices ?? [])
+          .filter((device) => device.name !== "Default")
+          .map((device) => ({ value: device.name, label: device.name })),
+      ]
+    : (choices ?? []);
+  // The value held stays a choice, also where it is none of them now.
+  if (!options.some((choice) => sameValue(choice.value, value)))
+    options.unshift({ value });
+  return (
+    <Dropdown
+      ariaLabel={label}
+      compact
+      options={options.map((choice) => ({
+        value: JSON.stringify(choice.value ?? null),
+        label: choice.label ?? text(choice.value),
+      }))}
+      selectedValue={JSON.stringify(value ?? null)}
+      onSelect={(chosen) => onWrite(JSON.parse(chosen))}
+    />
+  );
+};

@@ -12,6 +12,7 @@ use crate::settings::SystemFacts;
 use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod edit;
+mod template;
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [

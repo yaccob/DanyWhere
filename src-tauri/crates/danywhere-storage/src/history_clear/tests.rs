@@ -277,6 +277,7 @@ fn clearing_everything_leaves_nothing_readable_and_removes_the_files_set_aside()
             entries: 30,
             saved: 5,
             newest: Some(30),
+            set_aside: 1,
         }
     );
     let batch = h.history.hide_for_clearing(&all).unwrap().unwrap();
@@ -937,11 +938,38 @@ fn a_playback_copy_of_another_recording_with_the_same_beginning_stays() {
     );
 }
 
+/// Fills `h`'s History with `count` entries without files, in one
+/// transaction.
+fn entries_without_files(h: &Open, count: i64) {
+    let mut conn = h.history.get_connection().unwrap();
+    let tx = conn.transaction().unwrap();
+    let now = Utc::now().timestamp();
+    for n in 0..count {
+        tx.execute(
+            "INSERT INTO transcription_history
+                (file_name, timestamp, saved, title, transcription_text, post_processed_text, versions)
+             VALUES (?1, ?2, 0, 't', ?3, ?4, ?5)",
+            params![
+                format!("handy-{n}.opus"),
+                now - n * 60,
+                format!("A dictation of a few sentences, number {n}, long enough to fill some pages."),
+                format!("A dictation of a few sentences, number {n}, improved."),
+                serde_json::json!([{ "text": format!("text {n}"), "steps": [{ "by": "transcription" }] }]).to_string()
+            ],
+        )
+        .unwrap();
+    }
+    tx.commit().unwrap();
+}
+
 /// Measures clearing 20,000 entries while a dictation saves its entry at
 /// the same moment. Hiding is one transaction, so that the list and the
 /// search never show a clearing half done: a save that meets it waits for
-/// all of it, and then for a step or two of deleting ([`STEP`] entries)
-/// and SQLite's busy handler, which looks again at most every 100 ms. The
+/// all of it, and then for SQLite's busy handler, which looks again at
+/// most every 100 ms, and the step of deleting ([`STEP`] entries) under
+/// way, since the clearing lets a waiting save go before its next step
+/// (`write_turn`; [`a_save_that_waits_goes_before_the_clearing_s_next_step`]
+/// holds that by itself). The
 /// bound is twice the hiding's own time and a quarter of a second, rather
 /// than a fixed time, since a loaded machine stretches both alike (`clearing_twenty_thousand_entries_holds_a_dictation_up_briefly`
 /// failed on a Mac at a load of 16 with a fixed second: hidden after
@@ -949,27 +977,7 @@ fn a_playback_copy_of_another_recording_with_the_same_beginning_stays() {
 #[test]
 fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
     let h = open();
-    {
-        let mut conn = h.history.get_connection().unwrap();
-        let tx = conn.transaction().unwrap();
-        let now = Utc::now().timestamp();
-        for n in 0..20_000_i64 {
-            tx.execute(
-                "INSERT INTO transcription_history
-                    (file_name, timestamp, saved, title, transcription_text, post_processed_text, versions)
-                 VALUES (?1, ?2, 0, 't', ?3, ?4, ?5)",
-                params![
-                    format!("handy-{n}.opus"),
-                    now - n * 60,
-                    format!("A dictation of a few sentences, number {n}, long enough to fill some pages."),
-                    format!("A dictation of a few sentences, number {n}, improved."),
-                    serde_json::json!([{ "text": format!("text {n}"), "steps": [{ "by": "transcription" }] }]).to_string()
-                ],
-            )
-            .unwrap();
-        }
-        tx.commit().unwrap();
-    }
+    entries_without_files(&h, 20_000);
     let history = Arc::new(h.history);
     let clearing = {
         let history = history.clone();
@@ -1017,6 +1025,78 @@ fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
     );
     let conn = history.get_connection().unwrap();
     assert!(HistoryManager::entry_with_conn(&conn, entry.id).is_ok());
+}
+
+/// A dictation that saves its entry while a clearing deletes in steps gets
+/// the next turn: the clearing doesn't begin another step while the save
+/// waits. SQLite's busy handler looks again only every 100 ms after a
+/// while, and the clearing's next step follows its commit at once, so a
+/// save met the moment between two steps only by chance: where a step's
+/// commit takes longer than the files deleted between two steps (a Mac,
+/// whose commits flush), it waited for nearly the whole clearing. Counted
+/// in steps, not in time, so a loaded machine changes nothing. The save
+/// waits first for a write of another program, which lets go of the
+/// database once the clearing waits for it too.
+#[test]
+fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
+    let h = open();
+    entries_without_files(&h, 2_000);
+    let batch = h
+        .history
+        .hide_for_clearing(&request(ClearScope::All))
+        .unwrap()
+        .unwrap();
+    // What the clearing has left when the save's row goes in.
+    let mut other = h.history.get_connection().unwrap();
+    other
+        .execute_batch(
+            "CREATE TABLE left_at_save (n INTEGER);
+             CREATE TRIGGER left_at_save AFTER INSERT ON transcription_history BEGIN
+                 INSERT INTO left_at_save SELECT COUNT(*) FROM history_clear_entries;
+             END;",
+        )
+        .unwrap();
+    let held = other
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    let history = Arc::new(h.history);
+    let saving = {
+        let history = history.clone();
+        std::thread::spawn(move || {
+            history
+                .save_entry(
+                    "handy-new.opus".into(),
+                    "the dictation of now".into(),
+                    false,
+                    None,
+                    danywhere_core::history_entry::TranscribedWith {
+                        language: None,
+                        model: None,
+                        server: None,
+                    },
+                )
+                .unwrap()
+        })
+    };
+    // The save looks again every 100 ms by now.
+    std::thread::sleep(Duration::from_millis(400));
+    let clearing = {
+        let history = history.clone();
+        std::thread::spawn(move || history.finish_clearing(batch.batch).unwrap())
+    };
+    std::thread::sleep(Duration::from_millis(5));
+    held.commit().unwrap();
+    saving.join().unwrap();
+    let finished = clearing.join().unwrap();
+    assert_eq!(finished.deleted, 2_000);
+    let left: i64 = other
+        .query_row("SELECT n FROM left_at_save", [], |row| row.get(0))
+        .unwrap();
+    assert!(
+        left == 2_000,
+        "{} entries were deleted before the waiting save went in",
+        2_000 - left
+    );
 }
 
 fn pollster_block<F: std::future::Future>(future: F) -> F::Output {

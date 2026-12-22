@@ -218,6 +218,9 @@ pub struct HistoryManager {
     /// DanyWhere: whether a commit waits until the disk holds it (the
     /// app's History always; [`Self::open_without_flushes`] not).
     flushes: bool,
+    /// DanyWhere: the writes a person waits for, which go before a
+    /// clearing's next step (`history_clear::write_turn`).
+    pub(crate) write_turn: crate::history_clear::write_turn::WriteTurn,
 }
 
 /// A transcription's language as its two columns.
@@ -349,6 +352,7 @@ impl HistoryManager {
             opened: std::sync::OnceLock::new(),
             age_limit: std::sync::OnceLock::new(),
             flushes: true,
+            write_turn: Default::default(),
         }
     }
 
@@ -893,8 +897,11 @@ impl HistoryManager {
     pub(crate) fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.title = self.format_timestamp_title(entry.timestamp);
 
+        // DanyWhere: before a clearing's next step.
+        let turn = self.write_turn.wait();
         let conn = self.get_connection()?;
         entry.id = Self::insert_with_conn(&conn, &entry)?;
+        drop(turn);
 
         debug!("Saved history entry with id {}", entry.id);
 

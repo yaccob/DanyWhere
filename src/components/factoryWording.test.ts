@@ -47,22 +47,10 @@ check("it shows its label as a tooltip too", () => {
   assert.match(read("./ui/ResetButton.tsx"), /\btitle=\{title\}/);
 });
 
-// The sound picker names the custom theme in the interface's language, as
-// the page "Profile" does (soundThemeName).
-const soundPicker = read("./settings/SoundPicker.tsx");
-check("the sound picker translates the custom theme's name", () => {
-  assert.ok(soundPicker, "SoundPicker.tsx not found");
-  assert.match(soundPicker, /soundThemeName\("custom", t\)/);
-  assert.doesNotMatch(soundPicker, /SOUND_THEME_NAMES\.custom/);
-});
-
 const RESETTING = {
   slider: "./ui/Slider.tsx",
   shortcut: "./settings/ShortcutInput.tsx",
   microphone: "./settings/MicrophoneSelector.tsx",
-  clamshell: "./settings/ClamshellMicrophoneSelector.tsx",
-  language: "./settings/LanguageSelector.tsx",
-  output: "./settings/OutputDeviceSelector.tsx",
 };
 for (const [name, path] of Object.entries(RESETTING)) {
   const source = read(path);
@@ -77,8 +65,6 @@ for (const [name, path] of Object.entries(RESETTING)) {
 // ---- point 6 no. 2: the default device's name -------------------------------
 const DEVICE_LISTS = {
   microphone: "./settings/MicrophoneSelector.tsx",
-  clamshell: "./settings/ClamshellMicrophoneSelector.tsx",
-  output: "./settings/OutputDeviceSelector.tsx",
 };
 for (const [name, path] of Object.entries(DEVICE_LISTS)) {
   check(`${name}: the list shows each device by deviceLabel`, () =>
@@ -105,11 +91,6 @@ check("the info button's label is translated", () => {
   const source = read("./ui/InfoTooltip.tsx");
   assert.doesNotMatch(source, /"More information"/);
   assert.match(source, /t\("common\.moreInformation"\)/);
-});
-check("the sound preview's tooltip is translated", () => {
-  const source = read("./settings/SoundPicker.tsx");
-  assert.doesNotMatch(source, /Preview sound theme/);
-  assert.match(source, /t\("settings\.debug\.soundTheme\.preview"\)/);
 });
 check("the overlay's cancel button is translated", () => {
   const source = read("../overlay/RecordingOverlay.tsx");

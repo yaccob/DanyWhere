@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Kılavuzu aç: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Başlatma ve Bitirme Kısayolları",
       "defaultsAndProfiles": "Temel Ayarlar ve Profiller",
       "postProcessingSetup": "Son İşlemi Ayarlama",
       "danywhereServer": "DanyWhere Sunucusu",
       "history": "Geçmiş",
       "speechModels": "Konuşma Modelleri ve Kelime Listeleri",
       "wordLists": "Kelime Listeleri",
-      "prompts": "Promptlar"
+      "prompts": "Promptlar",
+      "workflow": "İş Akışı"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve yeniden dokunun ya da konuşurken basılı tutun; sözleriniz olduğu gibi eklensin. Metninizin iyileştirilmesi için Ayarlar'da son işlemi kurun.",
       "howTap": "Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve yeniden dokunun; sözleriniz olduğu gibi eklensin.",
       "howOld": "Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
-      "hint": "Bunları daha sonra Ayarlar'dan değiştirebilirsiniz",
+      "hint": "Bunları daha sonra Ayarlar'dan, tuşlarınızın ne yaptığını ise {{workflow}} bölümünden değiştirebilirsiniz",
       "highFiveLabel": "Çak bir beşlik",
       "atLogin": "Oturum açtığımda DanyWhere'yi başlat",
       "finish": "Bitti",
@@ -612,9 +612,6 @@
     "right": "sağ {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "{{model}} Ayarları"
-    },
     "general": {
       "title": "Genel",
       "startShortcuts": "Başlatma Kısayolları",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Dil ara...",
         "noResults": "Dil bulunamadı",
         "auto": "Otomatik",
-        "autoUnavailable": {
-          "title": "Otomatik devre dışı",
-          "oneLanguage": "Dillerinizden yalnızca biri bu modelle çalışıyor",
-          "undetectable": "{{languages}} ile kullanılamaz",
-          "noMatch": "Dillerinizden hiçbiri bu modelle çalışmıyor",
-          "serverTellsLanguage": "Sunucu bu modele dilinizi bildirir: model tek başına dilleri karıştırır"
-        },
         "detectorMissingTitle": "Otomatik için ayrı bir indirme gerekiyor",
         "detectorMissing": "Bu model hangi dili konuştuğunuzu anlayamıyor. Otomatik'in bunu anlamak için küçük bir dil algılayıcıya ihtiyacı var",
         "stopDetectorDownload": "Dil algılayıcının indirilmesini durdur"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Aynı zamanda bir talimat kısayolu",
       "add": "Başlatma Kısayolu Ekle",
       "addPressKeys": "Yeni başlatma kısayolu için tuş kombinasyonuna basın",
-      "delete": "{{shortcut}} başlatma kısayolunu sil",
       "lastOne": "Kaydın her zaman başlatılabilmesi için bir başlatma veya basılı tutma kısayolu kalmalıdır.",
       "notTaken": {
         "systemShortcuts": "Burada atanmadı: Ctrl, Alt veya ⌘/Win olmadan, DanyWhere'in burada dinlediği sistem kısayolları bu tuşu yazmadan alırdı. Bunlardan birini ekleyin.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Basılı Tutma Kısayolları",
-      "description": "Kaydetmek için basılı tutun. Bırakmak kaydı bu şekilde bitirir: neyin ekleneceği ve önceki diktelerin bağlam olarak gönderilip gönderilmeyeceği. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
-      "summary": "Kaydetmek için basılı tutun; bırakmak kaydı bitirir.",
-      "shortcutHint": "Bu kombinasyonu basılı tutmak kaydeder; bırakmak kaydı bu şekilde bitirir.",
       "alsoStart": "Aynı zamanda bir başlatma kısayolu: kısa bir dokunuş, devam eden bir kayıt başlatır.",
       "holdOnly": "Yalnızca basılı tutma kısayolu: kısa bir dokunuş hiçbir şey eklemez ve ondan hiçbir şey bu bilgisayardan çıkmaz.",
-      "holdOnlyTapThrough": "Yalnızca basılı tutma kısayolu: mikrofon, tuşa bastığınız anda açılır. Tuşa yalnızca kısa dokunursanız tuş öndeki uygulamaya gider ve kaydedilen ses hemen atılır, asla saklanmaz veya gönderilmez. Basılı tutma süresi kadar tutarsanız dikte başlar.",
       "alsoInstruction": "Aynı zamanda bir talimat kısayolu: kayıt sırasında talimata geçer.",
       "add": "Basılı Tutma Kısayolu Ekle",
       "addPressKeys": "Yeni basılı tutma kısayolu için tuş kombinasyonuna basın",
       "refName": "Basılı tutma kısayolu {{name}}",
       "errors": {
-        "save": "Basılı tutma kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her basılı tutma kısayolunun bir tuş kombinasyonu olmalı.",
         "shortcutTwice": "İki basılı tutma kısayolu aynı kombinasyonu paylaşamaz."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Talimat Kısayolları",
       "description": "Kayıt sırasında bir talimat kısayolu metinden talimata geçer: sonra söyledikleriniz eklenmez, son işleme metinle ne yapacağını söyler, örneğin “bunu Lehçeye çevir”. Ona dokunun, bir bitirme kısayolu dikteyi gönderir; basılı tutun, bıraktığınızda dikte burada ayarlandığı gibi gönderilir. Böyle bir dikte her zaman son işlemden geçer.",
-      "summary": "Kayıt sırasında metinden son işleme için sesli bir talimata geçer.",
-      "shortcutHint": "Kayıt sırasında bu kombinasyona basmak metinden talimata geçer. Yalnızca kayıt sırasında kullanılır.",
       "onlyWhileRecording": "Yalnızca kayıt sırasında kullanılır.",
-      "sameAsStartOrHold": "Bir başlatma veya basılı tutma kısayoluyla aynı kombinasyon: kayıt yokken bir kayıt başlatır, kayıt sırasında talimata geçer.",
-      "linuxNotTaken": "Linux'ta kullanılmaz: hiçbir başlatma veya basılı tutma kısayolu bu kombinasyona sahip değil.",
-      "notTakenNever": "Son işlem “{{mode}}” olarak ayarlı: talimat kısayolları kullanılmaz. Son İşlem sayfasında “Ne zaman” altında başka bir ayar seçin.",
-      "notSetUp": "Son işlem henüz ayarlanmadı: bir talimat kısayolundan sonra metin duyulduğu gibi, talimat olmadan eklenir ve bir bildirim son işlemi ayarlamayı önerir.",
-      "linuxNote": "Linux'ta DanyWhere bir tuş kombinasyonunu yalnızca kayıt sırasında kullanamaz; bu yüzden orada bir talimat kısayolunun bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olması gerekir: kayıt sırasında basıldığında talimata geçer.",
       "add": "Talimat Kısayolu Ekle",
       "addPressKeys": "Yeni talimat kısayolu için tuş kombinasyonuna basın",
       "refName": "Talimat kısayolu {{name}}",
       "errors": {
-        "save": "Talimat kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her talimat kısayolunun bir tuş kombinasyonu olmalı.",
         "needsStartOrHold": "Linux'ta bir talimat kısayolu, bir başlatma veya basılı tutma kısayoluyla aynı kombinasyona sahip olmalı.",
         "shortcutTwice": "İki talimat kısayolu aynı kombinasyonu paylaşamaz."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Bitirme Kısayolları",
-      "description": "Kaydın nasıl bittiği ve ardından ne olduğu. Her bitirme kısayolunun yalnızca kayıt sırasında kullanılan kendi tuş kombinasyonu vardır ve neyin ekleneceğini ve önceki diktelerin bağlam olarak gönderilip gönderilmeyeceğini belirler. Bir bitirme kısayolu, bir başlatma veya basılı tutma kısayolunun tuş kombinasyonuna sahip olabilir: kayıt sırasında ona dokunmak kaydı bu durumda bu şekilde bitirir. \"Son işle\" seçiliyken bu şekilde biten bir dikte, son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece son işlemden geçer.",
-      "summary": "Kaydın nasıl bittiği ve ardından ne olduğu.",
       "name": "Ad",
-      "shortcutHint": "Kayıt sırasında bu kombinasyona basmak kaydı bu şekilde bitirir. Yalnızca kayıt sırasında kullanılır.",
       "sameAsStart": "Bir başlatma kısayoluyla aynı kombinasyon: kayıt sırasında yeniden dokunmak kaydı bu şekilde bitirir.",
       "sameAsHold": "Bir basılı tutma kısayoluyla aynı kombinasyon: kayıt sırasında ona dokunmak kaydı bu şekilde bitirir.",
       "insertsThroughService": "macOS hizmeti üzerinden ekler: uygulama metni kendisi ekler, seçimi değiştirir ve ardından tuş basışı göndermez.",
       "insertsThroughInputSource": "DanyWhere giriş kaynağı üzerinden ekler.",
       "waitsForInsertLast": "Metin “{{pasteLast}}” komutunu bekler.",
-      "append": "Sona ekle",
       "appendDescription": "Bu şekilde biten bir diktenin sonuna eklenir: metin, ardından seçtiğiniz tuş. Metinde \\s boşluk, \\n yeni satır, \\t sekme ve \\\\ ters eğik çizgidir; geri kalan her şey yazıldığı gibi eklenir. Tuş yalnızca metin yapıştırıldığında gönderilir.",
       "postProcess": "Son işle",
-      "postProcessHint": "Bu şekilde biten bir dikte, bir talimat kısayolundan sonraki gibi son işlemden geçer. Son işlem \"İstek üzerine\" olarak ayarlı olduğu sürece geçerlidir.",
       "postProcessNever": "Son işlem burada \"Asla\" olarak ayarlı, bu yüzden hiçbir sağlayıcıya bir şey gönderilmez.",
       "postProcessAlways": "Son işlem burada \"Her zaman\" olarak ayarlı, bu yüzden her dikte son işlemden geçer.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Ekle",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Yalnızca profilin promptları",
-        "missing": "Prompt eksik",
-        "hint": "Profilin promptlarına eklenir ve sesli bir talimatın yerini alır; çeliştikleri yerde bu kazanır. Birini seçmek \"Son işle\" kutusunu işaretler."
-      },
       "sendContext": "Bağlam Gönder",
-      "contextShort": "Bağlam",
-      "sendCollectedContext": "Parçaları Gönder",
-      "sendCollectedContextHint": "Bağlamdaki parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir. Metindeki parçalar, işaretli olsun ya da olmasın, bir sonraki dikteyle eklenir.",
-      "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
-      "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
-      "add": "Bitirme Kısayolu Ekle",
       "addPressKeys": "Yeni bitirme kısayolu için tuş kombinasyonuna basın",
-      "delete": "{{name}} öğesini sil",
       "lastOne": "Kaydın her zaman bitirilebilmesi için bir bitirme kısayolu kalmalıdır.",
       "held": "{{shortcut}} basılı tutulunca",
       "refName": "Bitirme kısayolu {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Shift+Enter gönder"
       },
       "linuxNoShortcuts": "Linux'ta bitirme kısayollarının tuş kombinasyonları kayıt sırasında kullanılmaz. Orada kayıt, bir basılı tutma kısayolu bırakıldığında ya da tuş kombinasyonu bir bitirme kısayolunda da bulunan bir başlatma kısayoluna yeniden dokunulduğunda biter.",
-      "notSetUp": "Son işleme henüz ayarlanmadı: “Son işle” işaretli bir bitiş kısayolu metni duyulduğu gibi ekler ve bir bildirim bunu ayarlamayı önerir. Yeni bir kurulumla gelen bitiş kısayolunda bildirim yalnızca ilk seferde görünür.",
-      "linuxNotTaken": "Linux'ta çalışmaz: bu kombinasyon kayıt sırasında kullanılmaz ve hiçbir başlatma veya basılı tutma kısayolunda yoktur.",
       "errors": {
-        "save": "Bitirme kısayolları kaydedilemedi: {{error}}",
         "needsShortcut": "Her bitirme kısayolunun bir tuş kombinasyonu olmalı.",
         "shortcutTwice": "İki bitirme kısayolu aynı kısayolu paylaşamaz.",
         "last": "Son bitirme kısayolu kaldırılamaz: kayıt her zaman bitirilebilmelidir.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Diller"
+      "title": "Diller",
+      "detector": {
+        "title": "Dil algılayıcı",
+        "description": "Auto, dili kendisi tanıyamayan bir modelde ve Auto dillerinizle sınırlıyken hangi dilinizi konuştuğunuzu anlamak için buna ihtiyaç duyar. Bir modelin indirilmesi onu da getirir.",
+        "download": "İndir",
+        "downloadLabel": "Dil algılayıcıyı indir"
+      }
     },
     "sound": {
       "title": "Ses",
@@ -1087,10 +1048,6 @@
         "transcription": "Transkripsiyon",
         "history": "Geçmiş",
         "experimental": "Deneysel"
-      },
-      "experimentalToggle": {
-        "label": "Deneysel Özellikler",
-        "description": "Hala geliştirme aşamasında olan deneysel özellikleri etkinleştir."
       },
       "lazyStreamClose": {
         "label": "Transkripsiyonlar Arasında Mikrofonu Açık Tut",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya \"Son işle\" seçili bir bitirme ya da basılı tutma kısayoluyla biten dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sağlayıcıya gider.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sağlayıcıya gider.",
           "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
           "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya onu \"Son işle\" seçili bir kısayolla bitirdiğinizde sunucuda son işlemden geçer.",
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sunucuda son işlemden geçer.",
           "always": "Sunucu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Bu seçimlerle silinecek bir şey yok.",
         "failed": "Olmadı. Lütfen tekrar dene.",
         "honest": "Her şey DanyWhere'den silinir. Bu bilgisayarın yedekleri hâlâ içerebilir.",
+        "setAside": "Ayrıca silinir: okunamayan eski geçmiş dosyaları ({{files}}).",
         "done": "Silindi: {{entries}}.",
         "doneRecordings": "Ses kayıtları silindi: {{entries}}.",
         "undo": "Geri al",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Klavye Uygulaması",
-        "description": "Klavye kısayolları için kullanılacak altyapıyı seçin.",
+        "description": "DanyWhere'in kısayollarını nasıl duyduğu. Sistem Kısayolları onları sisteme kaydeder. Klavyeyi Doğrudan Oku bastığınız her tuşu görür; macOS'ta Erişilebilirlik, Linux'ta input grubu gerekir. Yok, yalnızca Linux'ta, hiçbir tuşu kaydetmez: dikteyi masaüstünüz danywhere --toggle-transcription ile başlatır. Başlatma veya basılı tutma kısayolu Ctrl, Alt veya ⌘/Win gerektirir; yalnızca macOS'ta Klavyeyi Doğrudan Oku ile her ikisi de tek bir tuş olabilir. Geçiş yaptığınızda yeni seçimin kabul etmediği kısayollar fabrika tuşlarına döner veya tuşsuz kalır.",
         "options": {
           "systemShortcuts": "Sistem Kısayolları",
           "readKeyboard": "Klavyeyi Doğrudan Oku",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında \"Bağlam parçalarını götür\", baştan açık), son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
@@ -2814,7 +2772,8 @@
           "disabled": "bağlamı devre dışı bırak",
           "removed": "bağlamı kaldır",
           "kept": "bağlamı etkin bırak"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "İş akışının şeması. Aynı içerik liste olarak devam eder.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "İş Akışını Değiştir",
-        "help": "Bir kutunun tuşunu, olayını veya nereye çıktığını değiştirmek için ona, bir daireden çıkış eklemek için de daireye tıkla; aşağıdaki liste aynısını düğmelerle sunar. Her değişiklik hemen kaydedilir; Geri Al onu geri alır. Bir kutunun hangi adımları yaptığı burada henüz değiştirilemez.",
+        "help": "Bir kutunun tuşunu, olayını, nereye çıktığını ve adımlarını değiştirmek için ona, bir daireden çıkış eklemek için de daireye tıklayın; aşağıdaki liste aynısını düğmelerle sunar. Her değişiklik hemen kaydedilir; Geri Al onu geri alır. İş akışının varsayılanları resmin altındadır.",
         "undo": "Geri Al",
         "startOver": "Başlangıç Şeması",
         "startOverAsk": "Fabrika iş akışına dönülsün mü? Temel ayarlardaki başlatma, basılı tutma, bitirme ve talimat kısayolları fabrikanınkine döner, buradaki değişikliklerin de öyle.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Hiçbir şey değişmedi.",
           "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
           "undone": "Geri alındı.",
-          "startedOver": "Başlangıç şeması geri geldi."
-        }
+          "startedOver": "Başlangıç şeması geri geldi.",
+          "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır."
+        },
+        "newCircleWaits": "Yeni daire, beklemeye dönüş yoluyla birlikte kaydedilir: önce geri dönüş tuşunu seçin."
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Bu bitiş başka dairelerden de çıkar ve kaydın sonu hepsi için aynı adımları uygular. Hepsini aynı şekilde değiştirin."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
-      "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor"
+      "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",
+      "defaults": {
+        "title": "İş Akışının Varsayılan Değerleri",
+        "intro": "Kutusu başka bir şey söylemediği yerde her adımın hangi değerlerle çalıştığı. Bunlar diğer sayfalardakiyle aynı değerlerdir: burada yapılan değişiklik orada da görünür.",
+        "mode": "Göster",
+        "onlyDiffering": "yalnızca farklı olanlar",
+        "everything": "hepsi bir arada",
+        "tabs": {
+          "recording": "Kayıt",
+          "recognize": "Tanıma",
+          "postProcess": "Son İşleme",
+          "insert": "Ekleme",
+          "pieces": "Parçalar",
+          "time": "Süre"
+        },
+        "tabIntro": {
+          "recording": "“Kaydı başlat” adımının neyle kayıt yaptığı ve bu sırada ne gördüğünüz ve duyduğunuz.",
+          "recognize": "“Tanı” adımının kaydı neyle metne çevirdiği.",
+          "postProcess": "“Son işle” adımının metni bir dil modeline neyle verdiği.",
+          "insert": "“Ekle” adımının metni öndeki uygulamaya nasıl koyduğu.",
+          "pieces": "Parçalarınıza ne olacağı, tüm iş akışı için bir kez. Bir çıkış farklı olabilir; bu durumda kutusu bunu söyler.",
+          "time": "Bir basışın ne zaman basılı tutmaya dönüştüğü. “… basılı tutma” çıkışı farklı olabilir."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, fabrikadan farklı {{count}}",
+        "tabDiffering_one": "{{tab}}, fabrikadan farklı {{count}}",
+        "tabDiffering_two": "{{tab}}, fabrikadan farklı {{count}}",
+        "tabDiffering_few": "{{tab}}, fabrikadan farklı {{count}}",
+        "tabDiffering_many": "{{tab}}, fabrikadan farklı {{count}}",
+        "tabDiffering_other": "{{tab}}, fabrikadan farklı {{count}}",
+        "summary_zero": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "summary_one": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "summary_two": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "summary_few": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "summary_many": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "summary_other": "{{count}} değer, {{differ}} tanesi fabrikadan farklı",
+        "differs": "Fabrikadan farklı ({{count}})",
+        "nothingDiffers": "Hiçbiri. Her şey fabrikadan geldiği gibi.",
+        "showRest_zero": "Diğer {{count}} değeri göster (fabrikadaki gibi)",
+        "showRest_one": "Diğer değeri göster (fabrikadaki gibi)",
+        "showRest_two": "Diğer {{count}} değeri göster (fabrikadaki gibi)",
+        "showRest_few": "Diğer {{count}} değeri göster (fabrikadaki gibi)",
+        "showRest_many": "Diğer {{count}} değeri göster (fabrikadaki gibi)",
+        "showRest_other": "Diğer {{count}} değeri göster (fabrikadaki gibi)",
+        "hideRest_zero": "Fabrikadaki gibi olan {{count}} değeri gizle",
+        "hideRest_one": "Fabrikadaki gibi olan değeri gizle",
+        "hideRest_two": "Fabrikadaki gibi olan {{count}} değeri gizle",
+        "hideRest_few": "Fabrikadaki gibi olan {{count}} değeri gizle",
+        "hideRest_many": "Fabrikadaki gibi olan {{count}} değeri gizle",
+        "hideRest_other": "Fabrikadaki gibi olan {{count}} değeri gizle",
+        "change": "Değiştir",
+        "changeOf": "{{name}} değiştir",
+        "close": "Kapat",
+        "factory": "Fabrikadan",
+        "factoryOf": "{{name}}: fabrikadan",
+        "fromFactory": "fabrikadan: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "dk",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Kelime listeleri",
+          "earlierDictations": "Bağlam Gönder",
+          "textAlong": "Metin parçalarını götür",
+          "textAfter": "Sonrasında metin parçaları",
+          "contextAlong": "Bağlam parçalarını götür",
+          "contextAfter": "Sonrasında bağlam parçaları",
+          "holdMs": "Basılı tutma eşiği"
+        },
+        "after": {
+          "disabled": "devre dışı bırak",
+          "removed": "kaldır",
+          "kept": "etkin bırak"
+        },
+        "hints": {
+          "profileWords": "Kelime listelerinden önce yalnızca bu profilin eklediği kelimeler. Tek bir bağlama ait kelimeler buraya, her yerde ihtiyaç duyduğunuz kelimeler temel ayarlardaki kelime listelerine aittir.",
+          "activeWordList": "Kelimeleri modele ilk olarak gider; ek kelimelerden ve her zaman geçerli olan kelime listelerinden önce. Tepsi menüsünden değiştirin.",
+          "earlierDictations": "Aynı pencereden veya aynı uygulamadan önceki dikteler bağlam olarak birlikte gider. Yalnızca dikte son işlendiğinde geçerlidir.",
+          "textAlong": "Metindeki parçalar, eklerken konuştuğunuz yerde dikteyle aynı metne girer; son işleme olsun ya da olmasın.",
+          "textAfter": "Metin girdikten sonra birlikte götürülen parçalara ne olacağı.",
+          "contextAlong": "Bağlamdaki parçalarınız birlikte gider. Yalnızca dikte son işlendiğinde geçerlidir.",
+          "contextAfter": "Son işlemeyle birlikte giden bağlamdaki parçalara, son işleme yanıt verdikten sonra ne olacağı.",
+          "holdMs": "Basılı tutma kısayolunun, basılı tutma sayılması için kaç milisaniye basılı kalması gerektiği. Daha kısa basılı tutulursa, aynı zamanda başlatma kısayolu olan bir kombinasyon dokunma sayılır, yalnızca basılı tutma kısayolu ise kaydı atar."
+        },
+        "why": {
+          "audioFeedback": "Yalnızca “Sesli Geri Bildirim” açıkken etkilidir.",
+          "noOverlay": "Ekran katmanı olmadan (“Yok”) konum yoktur.",
+          "liveOverlay": "Yalnızca “Canlı” ekran katmanıyla etkilidir.",
+          "autoLanguage": "Yalnızca “Dil” “Otomatik” olarak ayarlıyken etkilidir.",
+          "noTranslation": "Seçilen konuşma modeli çeviri yapmaz.",
+          "chinese": "Yalnızca Çince “Tercih Edilen Diller” arasındayken etkilidir.",
+          "noWordList": "Yalnızca bir ek liste olduğunda vardır.",
+          "noWords": "Kelime listelerinde kelime yoksa denetlenecek isim de yoktur.",
+          "fillerWords": "Yalnızca “Dolgu Sözcüklerini Kaldır” açıkken etkilidir.",
+          "sendContext": "Yalnızca “Bağlam Gönder” açıkken etkilidir.",
+          "direct": "Yalnızca “Doğrudan” yapıştırma yöntemiyle etkilidir.",
+          "externalScript": "Yalnızca “Harici Betik” yapıştırma yöntemiyle etkilidir.",
+          "textAlong": "“Metin parçalarını götür” olmadan sonrasında yapılacak bir şey yoktur.",
+          "contextAlong": "“Bağlam parçalarını götür” olmadan sonrasında yapılacak bir şey yoktur."
+        }
+      },
+      "box": {
+        "stepsTitle": "Adımlar, sıralarıyla",
+        "stepLabel": "Adım {{n}}: {{step}}",
+        "noSteps": "Bu çıkış yalnızca ileri götürür; adımı yoktur.",
+        "always": "her zaman parçası",
+        "asDefaults": "Varsayılanlar gibi.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Varsayılan",
+        "backToDefaultOf": "{{name}}: varsayılana dön",
+        "defaultIs": "Varsayılan: {{value}}",
+        "deviateIn": "Şurada farklılaştır",
+        "deviatePlaceholder": "Burada farklı olacak değer",
+        "remove": "Kaldır",
+        "removeStep": "“{{step}}” adımını kaldır",
+        "up": "“{{step}}” adımını yukarı taşı",
+        "down": "“{{step}}” adımını aşağı taşı",
+        "add": "Ekle",
+        "addStep": "Adım ekle",
+        "text": "Metin",
+        "keyOf": "Tuş: {{key}}",
+        "changeStepKey": "Tuşu değiştir",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt eksik",
+        "allWays_zero": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "allWays_one": "Bu, bu sona nereden ulaşılırsa ulaşılsın geçerlidir.",
+        "allWays_two": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "allWays_few": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "allWays_many": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "allWays_other": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "piecesTitle": "Bu çıkıştaki parçalar",
+        "piecesAsDefaults": "İş akışının varsayılanları gibi.",
+        "asWorkflow": "iş akışının varsayılanları gibi",
+        "on": "açık",
+        "off": "kapalı",
+        "actions": {
+          "start_recording": "kaydı başlat",
+          "start_secret": "mikrofon açık",
+          "reveal_recording": "kaydı göster",
+          "discard_recording": "mikrofon kapalı",
+          "pass_key": "tuşu geçir",
+          "stop_recording": "bitir",
+          "recognize": "tanı",
+          "start_instruction": "talimata",
+          "post_process": "son işle",
+          "post_process_with_instruction": "talimatla son işle",
+          "history": "geçmişe",
+          "insert": "ekle",
+          "clipboard": "panoya",
+          "type_text": "bir metin ekle",
+          "send_key": "bir tuşa bas"
+        },
+        "does": {
+          "start_recording": "Mikrofon açılır, ekran katmanı kaydı gösterir, başlangıç sesi çalar.",
+          "start_secret": "Mikrofon açılır; ekran katmanı henüz bir şey göstermez.",
+          "reveal_recording": "Ekran katmanı kaydı gösterir.",
+          "discard_recording": "Kayıt yok olur: hiçbir şey tanınmaz, geçmişte hiçbir şey olmaz.",
+          "pass_key": "Tuş öndeki uygulamaya iletilir.",
+          "stop_recording": "Mikrofon kapanır.",
+          "recognize": "Konuşma metne dönüşür.",
+          "start_instruction": "Buradan sonra kayıt, sesli talimattır.",
+          "post_process": "Metnin tamamı, tüm metin parçaları dikteyle birlikte sıralarıyla, dil modeline gider.",
+          "post_process_with_instruction": "Metnin tamamı sesli talimatla birlikte dil modeline gider.",
+          "history": "Geçmişte bir kayıt.",
+          "insert": "Metnin tamamı öndeki uygulamaya.",
+          "clipboard": "Metnin tamamı panoya.",
+          "type_text": "Eklenen bir metin.",
+          "send_key": "Öndeki uygulamaya bir tuş basışı."
+        }
+      },
+      "templates": {
+        "heading": "Bir şablonla başla",
+        "intro": "Her şablon, bu sistemin tuşlarıyla eksiksiz bir iş akışıdır; son işleme o zaman “{{onRequest}}” olur. İş akışının varsayılanları olduğu gibi kalır.",
+        "names": {
+          "one_key_as_spoken": "Dokunmak ya da basılı tutmak için tek tuş, söylendiği gibi eklenir; talimat son işler",
+          "one_key_tap_post_processes": "Tek tuş: dokunulunca son işler, basılı tutulunca söylendiği gibi ekler (fabrika ayarı)",
+          "separate_keys": "Dokunmak için bir tuş, basılı tutmak için başka bir tuş, söylendiği gibi eklenir; talimat son işler"
+        },
+        "ask": "İş akışı “{{name}}” şablonundan oluşturulsun mu? Tuşları ve burada yapılan değişiklikler değiştirilir; “Geri Al” onları geri getirir.",
+        "yes": "Şablonu kullan",
+        "failed": "Şablon kullanılamadı."
+      }
     }
   },
   "footer": {

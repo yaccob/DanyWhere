@@ -354,10 +354,6 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the log lines a thread holds while a press may be a key typed as such: a logger is asked about a line with nothing but the line, so only the thread can say whether it is held; no domain data",
   },
-  "src-tauri/crates/danywhere-core/src/post_process_effort.rs": {
-    max: 2,
-    why: "the efforts a provider refused and the model lists' entries, remembered for the process",
-  },
   "src-tauri/crates/danywhere-platform/src/window_capture.rs": {
     max: 3,
     why: "the apps that answered, the consent asks and the reasons logged, on macOS, for the process",
@@ -370,25 +366,13 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the paste that holds the clipboard, settled by the next one",
   },
-  "src-tauri/crates/danywhere-platform/src/primary_selection.rs": {
-    max: 1,
-    why: "arboard serves X11 selections only while one Clipboard lives, so one is kept for the process",
-  },
   "src-tauri/crates/danywhere-platform/src/selected_text/uia.rs": {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",
   },
-  "src-tauri/src/post_process_signin/session.rs": {
-    max: 2,
-    why: "one renewal of the ChatGPT session at a time, and the session store installed at the start",
-  },
   "src-tauri/src/shortcut/profile_sync.rs": {
     max: 1,
     why: "the shortcuts that follow the profile in front",
-  },
-  "src-tauri/src/shortcut/mod.rs": {
-    max: 1,
-    why: "whether the cancel shortcut is registered; it also serializes the passes",
   },
   "src-tauri/src/app_dictation_keys.rs": {
     max: 2,
@@ -413,17 +397,7 @@ export const MAX_FILE_LINES = 2000;
  *  rounded up to the next full 100. Each is split by responsibility the next
  *  time it is worked on (AGENTS.md rule 7); until then it may not grow past
  *  its ceiling. */
-export const FILE_SIZE_CEILINGS: Record<string, number> = {
-  "src-tauri/src/dictation_tests/flow.rs": 3000,
-  "src-tauri/crates/danywhere-core/src/transcription_coordinator/tests.rs": 2900,
-  "src-tauri/src/actions/tests.rs": 2800,
-  "src-tauri/crates/danywhere-core/src/profile_layers.rs": 2600,
-  "src-tauri/crates/danywhere-transcription/src/sharplight_client.rs": 2400,
-  "src-tauri/crates/danywhere-platform/src/insert_service.rs": 2300,
-  "src-tauri/crates/danywhere-transcription/src/speech_host.rs": 2200,
-  "src-tauri/crates/danywhere-core/src/start_keys.rs": 2200,
-  "src-tauri/crates/danywhere-core/src/post_process_setup.rs": 2100,
-};
+export const FILE_SIZE_CEILINGS: Record<string, number> = {};
 
 /** Everything the check reads its lists from; tests hand in their own. */
 export type Rules = {

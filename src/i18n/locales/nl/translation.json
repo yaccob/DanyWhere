@@ -91,14 +91,14 @@
   "manual": {
     "openChapter": "Handleiding openen: {{chapter}}",
     "chapters": {
-      "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
       "postProcessingSetup": "Naverwerking instellen",
       "danywhereServer": "Een DanyWhere-server",
       "history": "Geschiedenis",
       "speechModels": "Spraakmodellen en woordenlijsten",
       "wordLists": "Woordenlijsten",
-      "prompts": "Prompts"
+      "prompts": "Prompts",
+      "workflow": "Workflow"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },
@@ -408,7 +408,7 @@
       "howNoSetup": "Tik in elke app op <keys/>, praat en tik nog eens, of houd ze ingedrukt terwijl je praat, om je woorden in te voegen zoals ze zijn. Stel naverwerking in bij Instellingen om je tekst te laten verbeteren.",
       "howTap": "Tik in elke app op <keys/>, praat en tik nog eens om je woorden in te voegen zoals ze zijn.",
       "howOld": "Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
-      "hint": "Je kunt dit later wijzigen in de instellingen",
+      "hint": "Je kunt dit later wijzigen in de instellingen, wat je toetsen doen onder {{workflow}}",
       "highFiveLabel": "High five",
       "atLogin": "DanyWhere starten als ik inlog",
       "finish": "Klaar",
@@ -612,9 +612,6 @@
     "right": "rechter {{key}}"
   },
   "settings": {
-    "modelSettings": {
-      "title": "Instellingen voor {{model}}"
-    },
     "general": {
       "title": "Algemeen",
       "startShortcuts": "Startsneltoetsen",
@@ -687,13 +684,6 @@
         "searchPlaceholder": "Talen zoeken...",
         "noResults": "Geen talen gevonden",
         "auto": "Automatisch",
-        "autoUnavailable": {
-          "title": "Automatisch is uitgeschakeld",
-          "oneLanguage": "Maar één van je talen werkt met dit model",
-          "undetectable": "Niet beschikbaar met {{languages}}",
-          "noMatch": "Geen van je talen werkt met dit model",
-          "serverTellsLanguage": "De server geeft dit model je taal door: op zichzelf verwart het talen"
-        },
         "detectorMissingTitle": "Automatisch heeft een aparte download nodig",
         "detectorMissing": "Dit model kan niet bepalen welke taal je spreekt. Automatisch heeft een kleine taaldetector nodig om dat uit te zoeken",
         "stopDetectorDownload": "Downloaden van de taaldetector stoppen"
@@ -729,7 +719,6 @@
       "alsoInstruction": "Ook instructiesneltoets",
       "add": "Startsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe startsneltoets",
-      "delete": "Startsneltoets {{shortcut}} verwijderen",
       "lastOne": "Er moet één start- of vasthoudsneltoets blijven, zodat een opname altijd te starten is.",
       "notTaken": {
         "systemShortcuts": "Hier niet bezet: zonder Ctrl, Alt of ⌘/Win zouden de systeemsneltoetsen waarmee DanyWhere hier luistert deze toets van het typen afnemen. Voeg er een toe.",
@@ -751,18 +740,13 @@
     },
     "holdKeys": {
       "title": "Vasthoudsneltoetsen",
-      "description": "Houd ingedrukt om op te nemen. Loslaten beëindigt de opname op deze manier: wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
-      "summary": "Houd ingedrukt om op te nemen; loslaten beëindigt de opname.",
-      "shortcutHint": "Deze toetsencombinatie vasthouden neemt op; loslaten beëindigt de opname op deze manier.",
       "alsoStart": "Ook startsneltoets: kort tikken start een opname die blijft doorlopen.",
       "holdOnly": "Alleen vasthoudsneltoets: kort tikken voegt niets in, en niets ervan verlaat deze computer.",
-      "holdOnlyTapThrough": "Alleen vasthoudsneltoets: de microfoon gaat aan zodra je hem indrukt. Tik je de toets alleen aan, dan gaat die naar de app op de voorgrond en wordt wat er is opgenomen meteen weggegooid, nooit bewaard of verstuurd. Houd je hem vast tot de vasthoudtijd, dan begint het dicteren.",
       "alsoInstruction": "Ook instructiesneltoets: tijdens een opname schakelt die naar de instructie.",
       "add": "Vasthoudsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe vasthoudsneltoets",
       "refName": "Vasthoudsneltoets {{name}}",
       "errors": {
-        "save": "De vasthoudsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke vasthoudsneltoets heeft een toetsencombinatie nodig.",
         "shortcutTwice": "Twee vasthoudsneltoetsen kunnen geen toetsencombinatie delen."
       }
@@ -770,19 +754,11 @@
     "instructionKeys": {
       "title": "Instructiesneltoetsen",
       "description": "Tijdens een opname schakelt een instructiesneltoets van de tekst naar een instructie: wat je daarna zegt, wordt niet ingevoegd, maar vertelt de naverwerking wat ze met de tekst moet doen, bijvoorbeeld „vertaal dit naar het Pools”. Tik erop, en een eindsneltoets verstuurt het dictaat; houd hem ingedrukt, en loslaten verstuurt het dictaat zoals hier ingesteld. Zo'n dictaat wordt altijd nabewerkt.",
-      "summary": "Schakelt tijdens een opname van de tekst naar een gesproken instructie voor de naverwerking.",
-      "shortcutHint": "Tijdens een opname schakelt deze toetsencombinatie van de tekst naar de instructie. Ze is alleen bezet tijdens een opname.",
       "onlyWhileRecording": "Alleen bezet tijdens een opname.",
-      "sameAsStartOrHold": "Dezelfde toetsencombinatie als een start- of vasthoudsneltoets: zonder opname start ze er een, tijdens een opname schakelt ze naar de instructie.",
-      "linuxNotTaken": "Niet bezet op Linux: geen start- of vasthoudsneltoets heeft deze combinatie.",
-      "notTakenNever": "Naverwerking staat op „{{mode}}”: instructiesneltoetsen zijn niet bezet. Kies op de pagina Naverwerking onder „Wanneer” een andere instelling.",
-      "notSetUp": "De naverwerking is nog niet ingesteld: na een instructiesneltoets wordt de tekst ingevoegd zoals hij gehoord is, zonder de instructie, en een melding biedt aan om haar in te stellen.",
-      "linuxNote": "Op Linux kan DanyWhere een combinatie niet alleen tijdens een opname bezetten, dus heeft een instructiesneltoets daar de combinatie van een start- of vasthoudsneltoets nodig: tijdens een opname ingedrukt, schakelt die naar de instructie.",
       "add": "Instructiesneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe instructiesneltoets",
       "refName": "Instructiesneltoets {{name}}",
       "errors": {
-        "save": "De instructiesneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke instructiesneltoets heeft een toetsencombinatie nodig.",
         "needsStartOrHold": "Op Linux heeft een instructiesneltoets de combinatie van een start- of vasthoudsneltoets nodig.",
         "shortcutTwice": "Twee instructiesneltoetsen kunnen geen toetsencombinatie delen."
@@ -790,19 +766,14 @@
     },
     "endKeys": {
       "title": "Eindsneltoetsen",
-      "description": "Hoe een opname eindigt en wat er volgt. Elke eindsneltoets heeft een eigen toetsencombinatie, die alleen tijdens een opname bezet is, en bepaalt wat er wordt toegevoegd en of eerdere dictaten als context worden meegestuurd. Een eindsneltoets mag de toetsencombinatie van een start- of vasthoudsneltoets hebben: tikken op die toetsencombinatie tijdens een opname beëindigt de opname dan op deze manier. Met ‘Naverwerken’ aangevinkt wordt een dictaat dat zo eindigt naverwerkt, zolang naverwerking op ‘Op verzoek’ staat.",
-      "summary": "Hoe een opname eindigt en wat er volgt.",
       "name": "Naam",
-      "shortcutHint": "Op deze toetsencombinatie drukken tijdens een opname beëindigt die op deze manier. Ze is alleen bezet tijdens een opname.",
       "sameAsStart": "Dezelfde toetsencombinatie als een startsneltoets: opnieuw tikken tijdens een opname beëindigt die op deze manier.",
       "sameAsHold": "Dezelfde toetsencombinatie als een vasthoudsneltoets: tikken tijdens een opname beëindigt die op deze manier.",
       "insertsThroughService": "Voegt in via de macOS-dienst: de app voegt de tekst zelf in, vervangt een selectie en stuurt daarna geen toetsaanslag.",
       "insertsThroughInputSource": "Voegt in via de invoerbron DanyWhere.",
       "waitsForInsertLast": "De tekst wacht op „{{pasteLast}}”.",
-      "append": "Toevoegen",
       "appendDescription": "Wordt toegevoegd aan een dictaat dat zo eindigt: de tekst en daarna de toetsaanslag die je kiest. In de tekst is \\s een spatie, \\n een nieuwe regel, \\t een tab en \\\\ een backslash; al het andere wordt toegevoegd zoals het er staat. De toetsaanslag wordt alleen verstuurd als de tekst wordt geplakt.",
       "postProcess": "Naverwerken",
-      "postProcessHint": "Een dictaat dat zo eindigt, wordt naverwerkt, zoals na een instructiesneltoets. Dit telt zolang naverwerking op ‘Op verzoek’ staat.",
       "postProcessNever": "Naverwerking staat hier op ‘Nooit’, dus er gaat niets naar een aanbieder.",
       "postProcessAlways": "Naverwerking staat hier op ‘Altijd’, dus elk dictaat wordt naverwerkt.",
       "steps": {
@@ -813,22 +784,9 @@
         "insert": "Invoegen",
         "separator": " ▸ "
       },
-      "prompt": {
-        "label": "Prompt",
-        "profileOnly": "Alleen de prompts van het profiel",
-        "missing": "Prompt ontbreekt",
-        "hint": "Komt bij de prompts van het profiel, op de plaats van een gesproken instructie; waar ze elkaar tegenspreken, wint deze. Wie er een kiest, vinkt ‘Naverwerken’ aan."
-      },
       "sendContext": "Context meesturen",
-      "contextShort": "Context",
-      "sendCollectedContext": "Stukjes meesturen",
-      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in het volgende dictaat, aangevinkt of niet.",
-      "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
-      "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
-      "add": "Eindsneltoets toevoegen",
       "addPressKeys": "Druk op de toetsencombinatie voor de nieuwe eindsneltoets",
-      "delete": "{{name}} verwijderen",
       "lastOne": "Er moet één eindsneltoets blijven, zodat een opname altijd te beëindigen is.",
       "held": "{{shortcut}} vastgehouden",
       "refName": "Eindsneltoets {{name}}",
@@ -841,10 +799,7 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
-      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen. Bij de eindsneltoets van een nieuwe installatie komt de melding alleen de eerste keer.",
-      "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
-        "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",
         "needsShortcut": "Elke eindsneltoets heeft een toetsencombinatie nodig.",
         "shortcutTwice": "Twee eindsneltoetsen kunnen geen sneltoets delen.",
         "last": "De laatste eindsneltoets kan niet weg: een opname moet altijd te beëindigen zijn.",
@@ -1040,7 +995,13 @@
       }
     },
     "languages": {
-      "title": "Talen"
+      "title": "Talen",
+      "detector": {
+        "title": "Taaldetector",
+        "description": "Auto heeft hem nodig om te herkennen welke van je talen je spreekt, bij een model dat de taal niet zelf herkent en waar Auto beperkt is tot je talen. De download van een model brengt hem mee.",
+        "download": "Downloaden",
+        "downloadLabel": "De taaldetector downloaden"
+      }
     },
     "sound": {
       "title": "Geluid",
@@ -1087,10 +1048,6 @@
         "transcription": "Transcriptie",
         "history": "Geschiedenis",
         "experimental": "Experimenteel"
-      },
-      "experimentalToggle": {
-        "label": "Experimentele functies",
-        "description": "Schakel experimentele functies in die nog in ontwikkeling zijn."
       },
       "lazyStreamClose": {
         "label": "Microfoon openhouden tussen transcripties",
@@ -1615,8 +1572,8 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of dat eindigt met een eind- of vasthoudsneltoets waarbij ‘Naverwerken’ is aangevinkt. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1624,12 +1581,12 @@
         },
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
           "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
           "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of het beëindigt met een sneltoets waarbij ‘Naverwerken’ is aangevinkt.",
+          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
           "always": "De server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
         }
       },
@@ -2308,6 +2265,7 @@
         "nothing": "Met deze keuzes valt er niets te verwijderen.",
         "failed": "Dat is niet gelukt. Probeer het opnieuw.",
         "honest": "Alles wordt uit DanyWhere verwijderd. Back-ups van deze computer kunnen het nog bevatten.",
+        "setAside": "Ook verwijderd: oudere geschiedenisbestanden die niet te lezen waren ({{files}}).",
         "done": "Verwijderd: {{entries}}.",
         "doneRecordings": "Opnames verwijderd van {{entries}}.",
         "undo": "Ongedaan maken",
@@ -2455,7 +2413,7 @@
       },
       "keyboardImplementation": {
         "title": "Toetsenbord-implementatie",
-        "description": "Kies de backend voor sneltoetsen.",
+        "description": "Hoe DanyWhere zijn sneltoetsen hoort. Systeemsneltoetsen registreert ze bij het systeem. Toetsenbord direct uitlezen ziet elke toets die je indrukt; dat vraagt Toegankelijkheid op macOS en de groep input op Linux. Geen, alleen op Linux, registreert geen toetsen: je bureaublad start een dictaat met danywhere --toggle-transcription. Een start- of vasthoudsneltoets heeft Ctrl, Alt of ⌘/Win nodig, behalve met Toetsenbord direct uitlezen op macOS, waar beide één enkele toets mogen zijn. Bij het wisselen gaan sneltoetsen die de nieuwe keuze niet aanneemt terug naar hun fabriekstoetsen of blijven ze zonder toetsen.",
         "options": {
           "systemShortcuts": "Systeemsneltoetsen",
           "readKeyboard": "Toetsenbord direct uitlezen",
@@ -2684,7 +2642,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan het einde contextstukjes meeneemt (‘Contextstukjes meenemen’ in de workflow, standaard aan), naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
@@ -2814,7 +2772,8 @@
           "disabled": "context uitschakelen",
           "removed": "context verwijderen",
           "kept": "context actief laten"
-        }
+        },
+        "ownValue": "{{name}}: {{value}}"
       },
       "picture": {
         "label": "Diagram van de workflow. Dezelfde inhoud volgt als lijst.",
@@ -2874,7 +2833,7 @@
       },
       "edit": {
         "heading": "Workflow wijzigen",
-        "help": "Klik op een vak om de toets, de gebeurtenis of de bestemming te wijzigen, of op een cirkel om er een uitgang aan toe te voegen; de lijst hieronder biedt hetzelfde als knoppen. Elke wijziging wordt meteen opgeslagen; Ongedaan maken neemt haar terug. Welke stappen een vak uitvoert, kan hier nog niet worden gewijzigd.",
+        "help": "Klik op een vak om de toets, de gebeurtenis, de bestemming en de stappen te wijzigen, of op een cirkel om er een uitgang aan toe te voegen; de lijst hieronder biedt hetzelfde als knoppen. Elke wijziging wordt meteen opgeslagen; Ongedaan maken neemt haar terug. De standaardwaarden van de workflow staan onder de afbeelding.",
         "undo": "Ongedaan maken",
         "startOver": "Beginplaatje",
         "startOverAsk": "Terug naar de fabrieks-workflow? De start-, houd-, eind- en instructietoetsen van de basisinstellingen gaan terug naar die van de fabriek, en je wijzigingen hier ook.",
@@ -2937,8 +2896,10 @@
           "unchanged": "Niets gewijzigd.",
           "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
           "undone": "Ongedaan gemaakt.",
-          "startedOver": "Het beginplaatje is terug."
-        }
+          "startedOver": "Het beginplaatje is terug.",
+          "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie."
+        },
+        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug."
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -2969,7 +2930,191 @@
         "endStepsDiffer": "Dit einde vertrekt ook vanuit andere cirkels, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
-      "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al"
+      "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al",
+      "defaults": {
+        "title": "Standaardwaarden van de workflow",
+        "intro": "Waarmee elke stap werkt waar zijn vak niets anders zegt. Het zijn dezelfde waarden als op de andere pagina's: een wijziging hier zie je daar ook.",
+        "mode": "Tonen",
+        "onlyDiffering": "alleen wat afwijkt",
+        "everything": "alles tegelijk",
+        "tabs": {
+          "recording": "Opname",
+          "recognize": "Herkennen",
+          "postProcess": "Naverwerken",
+          "insert": "Invoegen",
+          "pieces": "Stukjes",
+          "time": "Tijd"
+        },
+        "tabIntro": {
+          "recording": "Waarmee “opname starten” opneemt, en wat je ondertussen ziet en hoort.",
+          "recognize": "Waarmee “herkennen” de opname in tekst omzet.",
+          "postProcess": "Waarmee “naverwerken” de tekst aan een taalmodel geeft.",
+          "insert": "Hoe “invoegen” de tekst in de app op de voorgrond zet.",
+          "pieces": "Wat er met je stukjes gebeurt, één keer voor de hele workflow. Een uitgang kan afwijken; dan zegt zijn vak dat.",
+          "time": "Wanneer een druk een vasthouden wordt. Een uitgang “… vasthouden” kan afwijken."
+        },
+        "tabCount": "{{tab}} ({{count}})",
+        "tabDiffering_zero": "{{tab}}, {{count}} anders dan af fabriek",
+        "tabDiffering_one": "{{tab}}, {{count}} anders dan af fabriek",
+        "tabDiffering_two": "{{tab}}, {{count}} anders dan af fabriek",
+        "tabDiffering_few": "{{tab}}, {{count}} anders dan af fabriek",
+        "tabDiffering_many": "{{tab}}, {{count}} anders dan af fabriek",
+        "tabDiffering_other": "{{tab}}, {{count}} anders dan af fabriek",
+        "summary_zero": "{{count}} waarden, {{differ}} anders dan af fabriek",
+        "summary_one": "{{count}} waarde, {{differ}} anders dan af fabriek",
+        "summary_two": "{{count}} waarden, {{differ}} anders dan af fabriek",
+        "summary_few": "{{count}} waarden, {{differ}} anders dan af fabriek",
+        "summary_many": "{{count}} waarden, {{differ}} anders dan af fabriek",
+        "summary_other": "{{count}} waarden, {{differ}} anders dan af fabriek",
+        "differs": "Anders dan af fabriek ({{count}})",
+        "nothingDiffers": "Niets. Alles staat zoals het af fabriek komt.",
+        "showRest_zero": "De andere {{count}} waarden tonen (zoals af fabriek)",
+        "showRest_one": "De andere waarde tonen (zoals af fabriek)",
+        "showRest_two": "De andere {{count}} waarden tonen (zoals af fabriek)",
+        "showRest_few": "De andere {{count}} waarden tonen (zoals af fabriek)",
+        "showRest_many": "De andere {{count}} waarden tonen (zoals af fabriek)",
+        "showRest_other": "De andere {{count}} waarden tonen (zoals af fabriek)",
+        "hideRest_zero": "De {{count}} waarden zoals af fabriek verbergen",
+        "hideRest_one": "De waarde zoals af fabriek verbergen",
+        "hideRest_two": "De {{count}} waarden zoals af fabriek verbergen",
+        "hideRest_few": "De {{count}} waarden zoals af fabriek verbergen",
+        "hideRest_many": "De {{count}} waarden zoals af fabriek verbergen",
+        "hideRest_other": "De {{count}} waarden zoals af fabriek verbergen",
+        "change": "Wijzigen",
+        "changeOf": "{{name}} wijzigen",
+        "close": "Sluiten",
+        "factory": "Af fabriek",
+        "factoryOf": "{{name}}: af fabriek",
+        "fromFactory": "af fabriek: {{value}}",
+        "withUnit": "{{value}} {{unit}}",
+        "units": {
+          "percent": "%",
+          "seconds": "s",
+          "minutes": "min",
+          "ms": "ms"
+        },
+        "labels": {
+          "customWords": "Woordenlijsten",
+          "earlierDictations": "Context meesturen",
+          "textAlong": "Tekststukjes meenemen",
+          "textAfter": "Tekststukjes daarna",
+          "contextAlong": "Contextstukjes meenemen",
+          "contextAfter": "Contextstukjes daarna",
+          "holdMs": "Vasthouddrempel"
+        },
+        "after": {
+          "disabled": "uitschakelen",
+          "removed": "verwijderen",
+          "kept": "actief laten"
+        },
+        "hints": {
+          "profileWords": "Woorden die alleen dit profiel toevoegt, vóór de woordenlijsten. Woorden voor één samenhang horen hier, woorden die je overal nodig hebt in de woordenlijsten van de basisinstellingen.",
+          "activeWordList": "Zijn woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijsten, die altijd gelden. Wissel hem in het traymenu.",
+          "earlierDictations": "Eerdere dictaten uit hetzelfde venster of dezelfde app gaan als context mee. Dit telt alleen als het dictaat wordt nabewerkt.",
+          "textAlong": "De stukjes in de tekst komen met het dictaat in dezelfde tekst, op de plek waar je sprak toen je ze toevoegde, nabewerkt of niet.",
+          "textAfter": "Wat er met de meegenomen stukjes gebeurt zodra de tekst erin is gegaan.",
+          "contextAlong": "Je stukjes in de context gaan mee. Dit telt alleen als het dictaat wordt nabewerkt.",
+          "contextAfter": "Wat er met de stukjes in de context gebeurt die met de nabewerking meegingen, zodra die een antwoord gaf.",
+          "holdMs": "Hoe lang (in milliseconden) een vasthoudtoets ingedrukt moet blijven om als vasthouden te tellen. Korter ingedrukt telt een combinatie die ook een starttoets is als tik, en een pure vasthoudtoets gooit de opname weg."
+        },
+        "why": {
+          "audioFeedback": "Werkt alleen als “Geluidsfeedback” aan staat.",
+          "noOverlay": "Zonder overlay (“Geen”) is er geen positie.",
+          "liveOverlay": "Werkt alleen met de overlay “Live”.",
+          "autoLanguage": "Werkt alleen als “Taal” op “Automatisch” staat.",
+          "noTranslation": "Het gekozen spraakmodel vertaalt niet.",
+          "chinese": "Werkt alleen als Chinees bij de “Voorkeurstalen” hoort.",
+          "noWordList": "Bestaat pas als er een extra lijst is.",
+          "noWords": "Zonder woorden in de woordenlijsten zijn er geen namen om te controleren.",
+          "fillerWords": "Werkt alleen als “Opvulwoorden verwijderen” aan staat.",
+          "sendContext": "Werkt alleen als “Context meesturen” aan staat.",
+          "direct": "Werkt alleen met de plakmethode “Direct”.",
+          "externalScript": "Werkt alleen met de plakmethode “Extern script”.",
+          "textAlong": "Zonder “Tekststukjes meenemen” valt er daarna niets te doen.",
+          "contextAlong": "Zonder “Contextstukjes meenemen” valt er daarna niets te doen."
+        }
+      },
+      "box": {
+        "stepsTitle": "Stappen, in hun volgorde",
+        "stepLabel": "Stap {{n}}: {{step}}",
+        "noSteps": "Deze uitgang leidt alleen verder; hij heeft geen stappen.",
+        "always": "altijd onderdeel ervan",
+        "asDefaults": "Zoals de standaardwaarden.",
+        "ownValue": "{{name}}: {{value}}",
+        "backToDefault": "Standaard",
+        "backToDefaultOf": "{{name}}: terug naar de standaardwaarde",
+        "defaultIs": "Standaard: {{value}}",
+        "deviateIn": "Afwijken bij",
+        "deviatePlaceholder": "Waarde die hier moet afwijken",
+        "remove": "Verwijderen",
+        "removeStep": "“{{step}}” verwijderen",
+        "up": "“{{step}}” omhoog",
+        "down": "“{{step}}” omlaag",
+        "add": "Toevoegen",
+        "addStep": "Een stap toevoegen",
+        "text": "Tekst",
+        "keyOf": "Toets: {{key}}",
+        "changeStepKey": "De toets wijzigen",
+        "prompt": "Prompt",
+        "promptMissing": "Prompt ontbreekt",
+        "allWays_zero": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
+        "allWays_one": "Dit geldt voor dit einde, waar het ook wordt bereikt.",
+        "allWays_two": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
+        "allWays_few": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
+        "allWays_many": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
+        "allWays_other": "Dit geldt voor dit einde op alle {{count}} wegen waarlangs het wordt bereikt.",
+        "piecesTitle": "Stukjes bij deze uitgang",
+        "piecesAsDefaults": "Zoals de standaardwaarden van de workflow.",
+        "asWorkflow": "zoals de standaardwaarden van de workflow",
+        "on": "aan",
+        "off": "uit",
+        "actions": {
+          "start_recording": "opname starten",
+          "start_secret": "microfoon aan",
+          "reveal_recording": "opname tonen",
+          "discard_recording": "microfoon uit",
+          "pass_key": "de toets doorlaten",
+          "stop_recording": "afronden",
+          "recognize": "herkennen",
+          "start_instruction": "naar de instructie",
+          "post_process": "naverwerken",
+          "post_process_with_instruction": "naverwerken met de instructie",
+          "history": "naar de geschiedenis",
+          "insert": "invoegen",
+          "clipboard": "naar het klembord",
+          "type_text": "een tekst toevoegen",
+          "send_key": "een toets indrukken"
+        },
+        "does": {
+          "start_recording": "Microfoon aan, de overlay toont de opname, het startgeluid klinkt.",
+          "start_secret": "Microfoon aan; de overlay toont nog niets.",
+          "reveal_recording": "De overlay toont de opname.",
+          "discard_recording": "De opname is weg: niets herkend, niets in de geschiedenis.",
+          "pass_key": "De toets gaat door naar de app op de voorgrond.",
+          "stop_recording": "Microfoon uit.",
+          "recognize": "Spraak wordt tekst.",
+          "start_instruction": "Vanaf hier is de opname de gesproken instructie.",
+          "post_process": "De hele tekst, alle tekststukjes met het dictaat in hun volgorde, gaat naar het taalmodel.",
+          "post_process_with_instruction": "De hele tekst gaat met de gesproken instructie naar het taalmodel.",
+          "history": "Een item in de geschiedenis.",
+          "insert": "De hele tekst in de app op de voorgrond.",
+          "clipboard": "De hele tekst op het klembord.",
+          "type_text": "Een toegevoegde tekst.",
+          "send_key": "Een toetsaanslag naar de app op de voorgrond."
+        }
+      },
+      "templates": {
+        "heading": "Beginnen met een sjabloon",
+        "intro": "Elk sjabloon is een hele workflow met de toetsen van dit systeem; naverwerken staat dan op ‘{{onRequest}}’. De standaardwaarden van de workflow blijven zoals ze zijn.",
+        "names": {
+          "one_key_as_spoken": "Eén toets om te tikken of vast te houden, ingevoegd zoals gesproken; een instructie verwerkt na",
+          "one_key_tap_post_processes": "Eén toets: getikt verwerkt hij na, vastgehouden voegt hij in zoals gesproken (fabrieksinstelling)",
+          "separate_keys": "Eén toets om te tikken en een andere om vast te houden, ingevoegd zoals gesproken; een instructie verwerkt na"
+        },
+        "ask": "De workflow maken van ‘{{name}}’? Zijn toetsen en de wijzigingen hier worden vervangen; ‘Ongedaan maken’ brengt ze terug.",
+        "yes": "Sjabloon gebruiken",
+        "failed": "Het sjabloon kon niet worden gebruikt."
+      }
     }
   },
   "footer": {
