@@ -370,6 +370,23 @@ fn invisible_borders(_window: &tauri::WebviewWindow) -> InvisibleBorders {
     InvisibleBorders::None
 }
 
+/// The window's outer place and size as the system tells them, or, for a
+/// window it hasn't laid out yet, its inner size and no place: on Linux GTK
+/// lays a window out as it first shows it, and until then tao reports an
+/// outer size of 0 × 0 at (0, 0) beside the inner size the window opens in.
+/// The system then places it as it shows it.
+fn outer_as_laid_out(
+    place: Option<PhysicalPosition<i32>>,
+    outer: PhysicalSize<u32>,
+    inner: PhysicalSize<u32>,
+) -> (Option<PhysicalPosition<i32>>, PhysicalSize<u32>) {
+    if outer.width < inner.width || outer.height < inner.height {
+        (None, inner)
+    } else {
+        (place, outer)
+    }
+}
+
 /// Fits the main window into the free part of a screen before it is shown
 /// (`danywhere_core::window_fit`): at the start, and when it comes back from
 /// the tray or the Dock. Nothing happens where the system tells no screens.
@@ -397,18 +414,19 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
         .iter()
         .map(|m| screen_in_space(m.work_area(), m.scale_factor(), PHYSICAL_SPACE))
         .collect();
+    let min = app
+        .try_state::<MainWindowMinSize>()
+        .map(|min| (min.0, min.1))
+        .unwrap_or(MAIN_WINDOW_MIN_SIZE);
+    let (place, outer) = outer_as_laid_out(window.outer_position().ok(), outer, inner);
     let now = window_in_space(
-        window.outer_position().ok(),
+        place,
         outer,
         inner,
         scale,
         PHYSICAL_SPACE,
         invisible_borders(window),
     );
-    let min = app
-        .try_state::<MainWindowMinSize>()
-        .map(|min| (min.0, min.1))
-        .unwrap_or(MAIN_WINDOW_MIN_SIZE);
     let fitting = fitting(now, min, &screens, primary);
     // Only the numbers of the window and the screens, which hold nothing of
     // the person's.
@@ -521,6 +539,47 @@ mod tests {
             opened((-160, -100), (16, 39), work_area(0, 0, 640, 480)),
             ((0.0, 0.0), (720.0, 600.0))
         );
+    }
+
+    #[test]
+    fn window_not_laid_out_yet_is_fitted_by_the_size_it_opens_in() {
+        // Linux before the first show: outside 0 × 0 at (0, 0), inside the
+        // size it opens in. On 900 × 640 it becomes that large, and the
+        // system places it.
+        for scale in [1.0, 2.0] {
+            let px = |points: f64| (points * scale) as u32;
+            let inner = PhysicalSize::new(
+                px(MAIN_WINDOW_OPENING_SIZE.0),
+                px(MAIN_WINDOW_OPENING_SIZE.1),
+            );
+            let (place, outer) = outer_as_laid_out(
+                Some(PhysicalPosition::new(0, 0)),
+                PhysicalSize::new(0, 0),
+                inner,
+            );
+            let now = window_in_space(place, outer, inner, scale, false, InvisibleBorders::None);
+            let free = work_area(0, 27, px(900.0), px(640.0));
+            let screens = [screen_in_space(&free, scale, false)];
+            assert_eq!(
+                fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+                Fitting {
+                    place: None,
+                    inner: Some((900.0, 640.0))
+                },
+                "at {scale}"
+            );
+        }
+    }
+
+    #[test]
+    fn window_laid_out_keeps_its_outer_place_and_size() {
+        let place = Some(PhysicalPosition::new(30, 40));
+        // Without a frame (macOS, Wayland) and with one (Windows, X11).
+        for (outer, inner) in [((720, 628), (720, 628)), ((976, 719), (960, 680))] {
+            let outer = PhysicalSize::new(outer.0, outer.1);
+            let inner = PhysicalSize::new(inner.0, inner.1);
+            assert_eq!(outer_as_laid_out(place, outer, inner), (place, outer));
+        }
     }
 
     #[test]
