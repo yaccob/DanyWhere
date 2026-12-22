@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "删除{{name}}？在重新设置之前，此电脑上的后处理将无法使用。"
       },
       "historyLink": "条目保留多久，请在“历史记录”页面设置。",
-      "historyLinkButton": "打开历史记录"
+      "historyLinkButton": "打开历史记录",
+      "reset": {
+        "title": "重置",
+        "description": "先创建备份，再将所有设置恢复为 DanyWhere 的初始状态。可以从备份还原。",
+        "button": "重置所有设置…",
+        "backup": "已保留 {{date}} 的设置备份。",
+        "restore": "还原设置",
+        "restoring": "正在还原 …",
+        "deleteBackup": "删除备份",
+        "question": {
+          "title": "重置所有设置？",
+          "text": "DanyWhere 将像新安装一样重新设置并重新启动。会先创建备份，你可以从中还原一切。",
+          "goes": "恢复为初始状态",
+          "goesList": "快捷键、配置文件、工作流、语音模型选择、麦克风、声音、悬浮窗、后处理、应用设置",
+          "stays": "保留",
+          "staysList": "API 密钥、服务器和登录、历史记录和录音及其限制（“{{storage}}”和“{{keep}}”）、模型、片段、词汇列表和你自己的提示词",
+          "earlierKept": "{{date}} 的备份会保留：还原会带回当时的设置。",
+          "cancel": "取消",
+          "confirm": "重置",
+          "working": "正在重置 …"
+        },
+        "deleteQuestion": {
+          "title": "删除备份？",
+          "text": "删除后将无法再还原 {{date}} 的设置。"
+        },
+        "restoreQuestion": {
+          "title": "还原设置？",
+          "text": "DanyWhere 将恢复 {{date}} 的设置并重新启动。",
+          "comesBack": "恢复为原来的样子",
+          "staysNow": "保持现在的样子",
+          "staysNowList": "API 密钥、服务器和登录、限制（“{{storage}}”和“{{keep}}”）、词汇列表和你自己的提示词，包括之后新增或修改的"
+        },
+        "failed": {
+          "busy": "仍有听写或更新正在进行。请在结束后再试。",
+          "backupNotWritten": "无法写入备份，因此没有重置任何内容。",
+          "noBackup": "没有可还原的备份。",
+          "notDeleted": "无法删除备份。"
+        }
+      }
     },
     "postProcessing": {
       "sections": {

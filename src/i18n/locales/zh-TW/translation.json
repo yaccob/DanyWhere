@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "要刪除 {{name}} 嗎？在重新設定之前，這台電腦上的後處理將無法使用。"
       },
       "historyLink": "項目保留多久，請在「歷史紀錄」頁面設定。",
-      "historyLinkButton": "開啟歷史紀錄"
+      "historyLinkButton": "開啟歷史紀錄",
+      "reset": {
+        "title": "重設",
+        "description": "先建立備份，再將所有設定恢復為 DanyWhere 的初始狀態。可以從備份還原。",
+        "button": "重設所有設定…",
+        "backup": "已保留 {{date}} 的設定備份。",
+        "restore": "還原設定",
+        "restoring": "正在還原 …",
+        "deleteBackup": "刪除備份",
+        "question": {
+          "title": "重設所有設定？",
+          "text": "DanyWhere 將像新安裝一樣重新設定並重新啟動。會先建立備份，你可以從中還原一切。",
+          "goes": "恢復為初始狀態",
+          "goesList": "快捷鍵、設定檔、工作流程、語音模型選擇、麥克風、聲音、浮動視窗、後處理、應用程式設定",
+          "stays": "保留",
+          "staysList": "API 金鑰、伺服器和登入、歷史紀錄和錄音及其限制（「{{storage}}」和「{{keep}}」）、模型、片段、詞彙清單和你自己的提示詞",
+          "earlierKept": "{{date}} 的備份會保留：還原會帶回當時的設定。",
+          "cancel": "取消",
+          "confirm": "重設",
+          "working": "正在重設 …"
+        },
+        "deleteQuestion": {
+          "title": "刪除備份？",
+          "text": "刪除後將無法再還原 {{date}} 的設定。"
+        },
+        "restoreQuestion": {
+          "title": "還原設定？",
+          "text": "DanyWhere 將恢復 {{date}} 的設定並重新啟動。",
+          "comesBack": "恢復為原來的樣子",
+          "staysNow": "保持現在的樣子",
+          "staysNowList": "API 金鑰、伺服器和登入、限制（「{{storage}}」和「{{keep}}」）、詞彙清單和你自己的提示詞，包括之後新增或修改的"
+        },
+        "failed": {
+          "busy": "仍有聽寫或更新正在進行。請在結束後再試。",
+          "backupNotWritten": "無法寫入備份，因此沒有重設任何內容。",
+          "noBackup": "沒有可還原的備份。",
+          "notDeleted": "無法刪除備份。"
+        }
+      }
     },
     "postProcessing": {
       "sections": {

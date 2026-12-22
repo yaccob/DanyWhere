@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Želite izbrisati {{name}}? Naknadna obdelava v tem računalniku ne bo delovala, dokler je znova ne nastavite."
       },
       "historyLink": "Kako dolgo ostanejo vnosi, nastavite na strani Zgodovina.",
-      "historyLinkButton": "Odpri Zgodovino"
+      "historyLinkButton": "Odpri Zgodovino",
+      "reset": {
+        "title": "Ponastavitev",
+        "description": "Vse nastavitve vrne v stanje, v kakršnem pride DanyWhere, po varnostni kopiji, ki jo lahko obnovite.",
+        "button": "Ponastavi vse nastavitve…",
+        "backup": "Shranjena je varnostna kopija nastavitev z dne {{date}}.",
+        "restore": "Obnovi nastavitve",
+        "restoring": "Obnavljanje …",
+        "deleteBackup": "Izbriši kopijo",
+        "question": {
+          "title": "Ponastaviti vse nastavitve?",
+          "text": "DanyWhere bo nastavljen kot nov in se bo znova zagnal. Najprej se naredi varnostna kopija, iz katere lahko vse obnovite.",
+          "goes": "Se vrne v tovarniško stanje",
+          "goesList": "Bližnjice, profili, potek dela, izbira govornega modela, mikrofon, zvoki, overlay, naknadna obdelava, nastavitve aplikacije",
+          "stays": "Ostane",
+          "staysList": "Ključi API, strežnik in prijave, zgodovina in posnetki z njunima omejitvama »{{storage}}« in »{{keep}}«, modeli, koščki, seznami besed in vaši lastni pozivi",
+          "earlierKept": "Kopija z dne {{date}} ostane: obnova vrne nastavitve iz tistega časa.",
+          "cancel": "Prekliči",
+          "confirm": "Ponastavi",
+          "working": "Ponastavljanje …"
+        },
+        "deleteQuestion": {
+          "title": "Izbrisati kopijo?",
+          "text": "Nastavitev z dne {{date}} potem ne bo več mogoče obnoviti."
+        },
+        "restoreQuestion": {
+          "title": "Obnoviti nastavitve?",
+          "text": "DanyWhere vrne nastavitve z dne {{date}} in se znova zažene.",
+          "comesBack": "Se vrne, kot je bilo",
+          "staysNow": "Ostane, kot je zdaj",
+          "staysNowList": "Ključi API, strežnik in prijave, omejitvi »{{storage}}« in »{{keep}}«, seznami besed in vaši lastni pozivi, tudi tisti, ki ste jih od takrat dodali ali spremenili"
+        },
+        "failed": {
+          "busy": "Narekovanje ali posodobitev še poteka. Poskusite znova, ko se konča.",
+          "backupNotWritten": "Varnostne kopije ni bilo mogoče zapisati, zato ni bilo nič ponastavljeno.",
+          "noBackup": "Ni varnostne kopije za obnovo.",
+          "notDeleted": "Varnostne kopije ni bilo mogoče izbrisati."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

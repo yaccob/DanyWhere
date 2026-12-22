@@ -153,6 +153,17 @@ Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas s
 
 </Steps>
 
+## Repartir de zéro : réinitialiser tous les réglages
+
+Quand tant de choses ont changé que plus rien ne marche comme il faut, **Paramètres de l'application › Stockage › Réinitialiser tous les réglages…** configure DanyWhere comme neuf. Avant de changer quoi que ce soit, il demande et nomme ce qui revient à l’état de livraison et ce qui reste :
+
+- **Revient :** vos raccourcis et votre flux de travail, chaque profil, le choix du modèle vocal, le micro, les sons, l’overlay, le post-traitement et les réglages de l’app. Le lancement à l’ouverture de session repasse à désactivé, sur macOS, Windows et Linux de la même façon.
+- **Reste :** vos clés d’API (une clé que seul un profil avait devient celle des réglages par défaut, avec l’adresse et le modèle que ce profil avait pour son fournisseur), le serveur avec son adresse et sa clé, vos connexions, l’historique avec ses enregistrements et ses deux limites telles que vous les avez réglées : **Espace pour les enregistrements** dans **Paramètres de l'application › Stockage** et **Conserver les entrées pendant** sur la page Historique. Ainsi que les modèles de cet ordinateur, les morceaux, vos listes de mots et les prompts que vous avez écrits vous-même.
+
+Une dictée en cours se termine d’abord, comme à la fermeture ; si elle travaille encore au bout de deux minutes, ou pendant l’installation d’une mise à jour, rien n’est réinitialisé et DanyWhere le dit. Puis DanyWhere garde une sauvegarde de tous les réglages, redémarre et recommence sa configuration. Si la sauvegarde ne peut pas être écrite, rien n’est réinitialisé. **Restaurer les réglages**, sur le premier écran de la configuration et dans **Paramètres de l'application › Stockage**, demande d’abord, puis ramène ce que la réinitialisation a changé, profils et raccourcis compris. Ce qui reste lors d’une réinitialisation reste tel qu’il est maintenant : le serveur, les connexions, les deux limites et chaque clé d’API, liste de mots et prompt à vous ajoutés ou modifiés depuis. La sauvegarde reste jusqu’à ce que vous la restauriez ou la supprimiez avec **Supprimer la sauvegarde** ; si vous réinitialisez deux fois, la première reste, et une restauration ramène les réglages d’avant la première réinitialisation.
+
+Pour retirer complètement DanyWhere après l’avoir désinstallé, supprimez son dossier de données, que nomme **Paramètres de l'application › Stockage**, et le dossier des journaux indiqué à côté.
+
 ## Ensuite
 
 Ce que les profils modifient le plus souvent, ce sont les fins d'une dictée. [Raccourcis de début, de maintien, d'instruction et de fin](../start-and-end-shortcuts/) montre ce que fait une fin et comment créer les vôtres.

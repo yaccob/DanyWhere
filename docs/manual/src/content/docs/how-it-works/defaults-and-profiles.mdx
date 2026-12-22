@@ -153,6 +153,17 @@ If the profile may post-process, so **Post Processing** isn't **Never**, and its
 
 </Steps>
 
+## Start over: reset every setting
+
+When so much is changed that nothing works as it should, **App Settings › Storage › Reset All Settings…** sets DanyWhere up as new. Before it changes anything it asks, and it names what goes back to how DanyWhere comes and what stays:
+
+- **Goes:** your shortcuts and workflow, every profile, the choice of speech model, the microphone, the sounds, the overlay, post-processing and the app's settings. Launch at login goes back to off on macOS, Windows and Linux alike.
+- **Stays:** your API keys (a key only a profile held becomes the Defaults' key, together with that profile's address and model for its provider), the server with its address and key, your sign-ins, the History with its recordings, and both of their limits as you set them: **Storage for Recordings** on **App Settings › Storage** and **Keep entries for** on the page History. Also the models on this computer, the pieces, your word lists and the prompts you wrote yourself.
+
+A dictation under way ends first, as at a Quit; if it is still at work after two minutes, or while an update is being installed, nothing is reset and DanyWhere says so. Then DanyWhere keeps a backup of every setting, restarts and begins its setup again. If the backup can't be written, nothing is reset. **Restore Settings**, on the setup's first screen and on **App Settings › Storage**, asks first and then brings back what the reset changed, profiles and shortcuts included. What stays through a reset stays as it is now: the server, the sign-ins, the two limits, and every API key, word list and prompt of your own that you added or changed since. The backup stays until you restore it or delete it with **Delete Backup**; if you reset twice, the first backup stays and a restore brings the settings of before the first reset.
+
+To remove DanyWhere completely after uninstalling it, delete its data folder, which **App Settings › Storage** names, and the log folder named beside it.
+
 ## Next
 
 The ends of a dictation are what profiles change most often. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows what an end does and how to add your own.

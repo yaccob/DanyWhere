@@ -1322,6 +1322,48 @@ async getServerOffer() : Promise<ServerOffer | null> {
     return await TAURI_INVOKE("get_server_offer");
 },
 /**
+ * The backup before a reset, while there is one.
+ */
+async getSettingsBackup() : Promise<SettingsBackup | null> {
+    return await TAURI_INVOKE("get_settings_backup");
+},
+/**
+ * Resets every setting after a backup, once a dictation under way ended,
+ * and starts DanyWhere again. Fails with a code (`busy`,
+ * `backup-not-written`) where nothing changed.
+ */
+async resetAllSettings() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reset_all_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Brings back the settings of before the reset and starts DanyWhere
+ * again. Fails with a code (`busy`, `no-backup`) where nothing changed.
+ */
+async restoreSettings() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes the backup before a reset.
+ */
+async deleteSettingsBackup() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_settings_backup") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: a key, a click or a scroll came in the settings window
  * (told at most every `replaced::WINDOW_USE_TOLD_EVERY`): a restart into
  * a package replaced on disk waits while somebody works in it.
@@ -7585,6 +7627,14 @@ export type ServerTextTo =
  * runs on this computer or nothing is asked.
  */
 { kind: "not_handed_on"; provider: Recipient | null }
+/**
+ * The backup a restore brings back.
+ */
+export type SettingsBackup = { 
+/**
+ * When it was made, in milliseconds since the Unix epoch.
+ */
+made_at_ms: number }
 /**
  * A setting changed; the windows read it again (`stores/settingsStore.ts`).
  */

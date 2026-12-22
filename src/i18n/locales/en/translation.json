@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Delete {{name}}? Post-processing on this computer stops until you set it up again."
       },
       "historyLink": "How long entries stay is set on the page History.",
-      "historyLinkButton": "Open History"
+      "historyLinkButton": "Open History",
+      "reset": {
+        "title": "Reset",
+        "description": "Sets every setting back to how DanyWhere comes, after a backup you can restore.",
+        "button": "Reset All Settings…",
+        "backup": "A backup of the settings from {{date}} is kept.",
+        "restore": "Restore Settings",
+        "restoring": "Restoring …",
+        "deleteBackup": "Delete Backup",
+        "question": {
+          "title": "Reset All Settings?",
+          "text": "DanyWhere will be set up as new and start again. A backup is made first, from which you can restore everything.",
+          "goes": "Goes back to how DanyWhere comes",
+          "goesList": "Shortcuts, profiles, workflow, choice of speech model, microphone, sounds, overlay, post-processing, app settings",
+          "stays": "Stays",
+          "staysList": "API keys, server and sign-ins, History and recordings with their limits “{{storage}}” and “{{keep}}”, models, pieces, word lists and your own prompts",
+          "earlierKept": "The backup from {{date}} stays: a restore brings the settings of then.",
+          "cancel": "Cancel",
+          "confirm": "Reset",
+          "working": "Resetting …"
+        },
+        "deleteQuestion": {
+          "title": "Delete the Backup?",
+          "text": "The settings from {{date}} can't be restored after that."
+        },
+        "restoreQuestion": {
+          "title": "Restore Settings?",
+          "text": "DanyWhere brings back the settings from {{date}} and starts again.",
+          "comesBack": "Comes back as it was",
+          "staysNow": "Stays as it is now",
+          "staysNowList": "API keys, server and sign-ins, the limits “{{storage}}” and “{{keep}}”, word lists and your own prompts, also those you added or changed since"
+        },
+        "failed": {
+          "busy": "A dictation or an update is still at work. Try again once it has ended.",
+          "backupNotWritten": "The backup couldn't be written, so nothing was reset.",
+          "noBackup": "There is no backup to restore.",
+          "notDeleted": "The backup couldn't be deleted."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

@@ -16,6 +16,7 @@ mod defaults;
 mod facts;
 mod log_line;
 mod migrations;
+pub mod reset;
 mod salvage;
 pub mod secrets;
 mod values;

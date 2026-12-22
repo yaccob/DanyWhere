@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Usunąć {{name}}? Postproces na tym komputerze przestanie działać, dopóki nie skonfigurujesz go ponownie."
       },
       "historyLink": "To, jak długo zostają wpisy, ustawisz na stronie Historia.",
-      "historyLinkButton": "Otwórz Historię"
+      "historyLinkButton": "Otwórz Historię",
+      "reset": {
+        "title": "Reset",
+        "description": "Przywraca wszystkie ustawienia do stanu, w jakim przychodzi DanyWhere, po kopii zapasowej, którą możesz przywrócić.",
+        "button": "Zresetuj wszystkie ustawienia…",
+        "backup": "Przechowywana jest kopia zapasowa ustawień z {{date}}.",
+        "restore": "Przywróć ustawienia",
+        "restoring": "Przywracanie …",
+        "deleteBackup": "Usuń kopię",
+        "question": {
+          "title": "Zresetować wszystkie ustawienia?",
+          "text": "DanyWhere zostanie skonfigurowany od nowa i uruchomi się ponownie. Najpierw powstaje kopia zapasowa, z której możesz wszystko przywrócić.",
+          "goes": "Wraca do stanu fabrycznego",
+          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, overlay, przetwarzanie końcowe, ustawienia aplikacji",
+          "stays": "Zostaje",
+          "staysList": "Klucze API, serwer i logowania, historia i nagrania z ich limitami „{{storage}}” i „{{keep}}”, modele, kawałki, listy słów i twoje własne prompty",
+          "earlierKept": "Kopia z {{date}} zostaje: przywrócenie przywraca ustawienia z tamtego czasu.",
+          "cancel": "Anuluj",
+          "confirm": "Zresetuj",
+          "working": "Resetowanie …"
+        },
+        "deleteQuestion": {
+          "title": "Usunąć kopię?",
+          "text": "Ustawień z {{date}} nie będzie już można przywrócić."
+        },
+        "restoreQuestion": {
+          "title": "Przywrócić ustawienia?",
+          "text": "DanyWhere przywraca ustawienia z {{date}} i uruchamia się ponownie.",
+          "comesBack": "Wraca do stanu sprzed",
+          "staysNow": "Zostaje tak, jak jest teraz",
+          "staysNowList": "Klucze API, serwer i logowania, limity „{{storage}}” i „{{keep}}”, listy słów i twoje własne prompty, także te dodane lub zmienione od tego czasu"
+        },
+        "failed": {
+          "busy": "Dyktowanie lub aktualizacja wciąż trwa. Spróbuj ponownie, gdy się skończy.",
+          "backupNotWritten": "Nie udało się zapisać kopii zapasowej, więc nic nie zostało zresetowane.",
+          "noBackup": "Nie ma kopii zapasowej do przywrócenia.",
+          "notDeleted": "Nie udało się usunąć kopii zapasowej."
+        }
+      }
     },
     "postProcessing": {
       "sections": {
