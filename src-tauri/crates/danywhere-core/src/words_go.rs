@@ -574,8 +574,11 @@ mod tests;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LineRecipient {
-    /// By this name: a provider's shown name, the host of an address of
-    /// one's own, another server's name.
+    /// A post-processing provider by its shown name, which a sentence puts
+    /// in the quotation marks of its language.
+    Provider { name: String },
+    /// By this name: the host of an address of one's own, another server's
+    /// name.
     Named { name: String },
     /// DanyWhere's own service.
     DanywhereService,
@@ -674,7 +677,7 @@ pub fn line_fallback(place: &DictationPlace, text: &TextGoes) -> Option<LineReci
 /// is named for the speech already (`speech_at_server`).
 fn line_recipient(to: &TextTo, speech_at_server: bool) -> Option<LineRecipient> {
     let name_of = |recipient: &Recipient| match line_name(recipient) {
-        LineRecipient::Named { name } => name,
+        LineRecipient::Provider { name } | LineRecipient::Named { name } => name,
         // Only DanyWhere's own service has no name of its own here.
         _ => String::new(),
     };
@@ -684,7 +687,7 @@ fn line_recipient(to: &TextTo, speech_at_server: bool) -> Option<LineRecipient> 
         TextTo::ServerOnTo { server, provider } => {
             let provider = name_of(provider);
             Some(match (speech_at_server, server) {
-                (true, _) => LineRecipient::Named { name: provider },
+                (true, _) => LineRecipient::Provider { name: provider },
                 (false, Recipient::DanywhereService { .. }) => {
                     LineRecipient::ViaDanywhereService { provider }
                 }
@@ -700,9 +703,8 @@ fn line_recipient(to: &TextTo, speech_at_server: bool) -> Option<LineRecipient> 
 /// How the line names `recipient`.
 fn line_name(recipient: &Recipient) -> LineRecipient {
     match recipient {
-        Recipient::Provider { name, .. } | Recipient::Server { name } => {
-            LineRecipient::Named { name: name.clone() }
-        }
+        Recipient::Provider { name, .. } => LineRecipient::Provider { name: name.clone() },
+        Recipient::Server { name } => LineRecipient::Named { name: name.clone() },
         Recipient::OwnAddress { host, .. } => LineRecipient::Named { name: host.clone() },
         Recipient::DanywhereService { .. } => LineRecipient::DanywhereService,
     }

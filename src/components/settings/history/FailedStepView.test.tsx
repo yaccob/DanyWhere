@@ -104,7 +104,7 @@ describe("a failed post-processing in History", () => {
       name: "Last failed post-processing",
     });
     expect(visibleText(line)).toBe(
-      "Failed: Post-processed with “Clean up” · OpenAI answered with HTTP status 500 · Profile “Mail” · after 0.4 s",
+      "Failed: Post-processed with “Clean up” · “OpenAI” answered with HTTP status 500 · Profile “Mail” · after 0.4 s",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -129,7 +129,7 @@ describe("a failed post-processing in History", () => {
       />,
     );
     expect(visibleText(document.body)).toBe(
-      "Failed: Post-processed with “Clean up” · trooper-frankfurt didn't answer within the time limit (30 s) · Profile “Mail” · after 0.03 s",
+      "Failed: Post-processed with “Clean up” · “trooper-frankfurt” didn't answer within the time limit (30 s) · Profile “Mail” · after 0.03 s",
     );
   });
 

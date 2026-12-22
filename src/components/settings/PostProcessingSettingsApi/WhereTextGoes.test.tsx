@@ -47,7 +47,7 @@ describe("where the text goes, below the choice of the provider", () => {
       provider("openai", "OpenAI", { kind: "country", code: "US" }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to OpenAI, United States, for post-processing.",
+      "Your dictations go to “OpenAI”, United States, for post-processing.",
     );
     expect(callsOf("getPostProcessGoes").map(([, id]) => id)).toEqual([
       "openai",
@@ -61,7 +61,7 @@ describe("where the text goes, below the choice of the provider", () => {
       provider("zai", "Z.AI", { kind: "country", code: "CN" }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to Z.AI, China, for post-processing.",
+      "Your dictations go to “Z.AI”, China, for post-processing.",
     );
   });
 
@@ -71,7 +71,7 @@ describe("where the text goes, below the choice of the provider", () => {
       provider("openrouter", "OpenRouter", { kind: "passes_on" }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
+      "Your dictations go to “OpenRouter” for post-processing. “OpenRouter” passes them on to other providers.",
     );
   });
 
@@ -84,7 +84,7 @@ describe("where the text goes, below the choice of the provider", () => {
       }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to AWS Bedrock (Mantle), United States, for post-processing.",
+      "Your dictations go to “AWS Bedrock (Mantle)”, United States, for post-processing.",
     );
   });
 
@@ -94,7 +94,7 @@ describe("where the text goes, below the choice of the provider", () => {
       provider("newcomer", "Newcomer", { kind: "unknown" }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to Newcomer for post-processing.",
+      "Your dictations go to “Newcomer” for post-processing.",
     );
   });
 
@@ -134,7 +134,7 @@ describe("where the text goes, below the choice of the provider", () => {
       provider("anthropic", "Anthropic", { kind: "country", code: "US" }),
     );
     expect(visibleText()).toBe(
-      "Deine Diktate gehen zum Nachbearbeiten an Anthropic, Vereinigte Staaten.",
+      "Deine Diktate gehen zum Nachbearbeiten an „Anthropic“, Vereinigte Staaten.",
     );
   });
 
@@ -205,7 +205,7 @@ describe("where the text goes, below the choice of the provider", () => {
       },
     });
     expect(visibleText()).toBe(
-      "DanyWhere's server (Germany) does the post-processing now. If it can't: OpenAI (United States).",
+      "DanyWhere's server (Germany) does the post-processing now. If it can't: “OpenAI” (United States).",
     );
   });
 
@@ -220,7 +220,7 @@ describe("where the text goes, below the choice of the provider", () => {
       not_now: null,
     });
     expect(visibleText()).toBe(
-      "Your dictations go to your server trooper-frankfurt, which hands them on to OpenAI (United States) for post-processing.",
+      "Your dictations go to your server trooper-frankfurt, which hands them on to “OpenAI” (United States) for post-processing.",
     );
   });
 
@@ -235,7 +235,7 @@ describe("where the text goes, below the choice of the provider", () => {
       not_now: null,
     });
     expect(visibleText()).toBe(
-      "Your dictations go to DanyWhere's server (Germany), which hands them on to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
+      "Your dictations go to DanyWhere's server (Germany), which hands them on to “OpenRouter” for post-processing. “OpenRouter” passes them on to other providers.",
     );
   });
 
@@ -287,7 +287,7 @@ describe("where the text goes, below the choice of the provider", () => {
     }));
     await renderFor("openai", OPENAI);
     expect(visibleText()).toBe(
-      "Your dictations go to OpenAI, United States, for post-processing. For the check of the names from your word lists, your dictations go to DanyWhere's server (Germany).",
+      "Your dictations go to “OpenAI”, United States, for post-processing. For the check of the names from your word lists, your dictations go to DanyWhere's server (Germany).",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -300,7 +300,7 @@ describe("where the text goes, below the choice of the provider", () => {
     }));
     await renderFor("openai", OPENAI);
     expect(visibleText()).toBe(
-      "Your dictations go to OpenAI, United States, for post-processing. For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to OpenAI (United States).",
+      "Your dictations go to “OpenAI”, United States, for post-processing. For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to “OpenAI” (United States).",
     );
   });
 
@@ -329,7 +329,7 @@ describe("where the text goes, below the choice of the provider", () => {
     );
     await renderFor("openai", OPENAI);
     expect(visibleText()).toBe(
-      "Your dictations go to OpenAI, United States, for post-processing.",
+      "Your dictations go to “OpenAI”, United States, for post-processing.",
     );
   });
 
@@ -537,7 +537,7 @@ describe("the country's name is the same on every system", () => {
         provider("zai", "Z.AI", { kind: "country", code: "CN" }),
       );
       expect(visibleText()).toBe(
-        "Your dictations go to Z.AI, China, for post-processing.",
+        "Your dictations go to “Z.AI”, China, for post-processing.",
       );
     } finally {
       (Intl as { DisplayNames: unknown }).DisplayNames = real;
@@ -559,7 +559,7 @@ describe("the country's name is the same on every system", () => {
         provider("openai", "OpenAI", { kind: "country", code: "US" }),
       );
       expect(visibleText()).toBe(
-        "Deine Diktate gehen zum Nachbearbeiten an OpenAI, Vereinigte Staaten.",
+        "Deine Diktate gehen zum Nachbearbeiten an „OpenAI“, Vereinigte Staaten.",
       );
     } finally {
       (Intl as { DisplayNames: unknown }).DisplayNames = real;

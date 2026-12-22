@@ -60,6 +60,7 @@ import {
 } from "lucide-react";
 import type { HistoryEntry } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
+import { providerInSentence } from "@/lib/displayNames";
 import { localModelName } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { instructionOf, type MadeWithEntry } from "./madeWith";
@@ -158,6 +159,11 @@ export const SentLine: React.FC<SentLineProps> = ({
   );
 
   const providerLabel = (id: string): string => labelOf(providers, id, t);
+  /** A provider's name as this line's sentences say it: in the language's
+   * quotation marks (user, 2026-12-22, "613: a"); the headings of "Show what
+   * was sent" name it alone, as `providerLabel`. */
+  const providerInLine = (id: string): string =>
+    providerInSentence(providerLabel(id), t);
   /** `name` as it goes into a sentence of this line that lists no items: a
    * run of its own where the language is written from right to left
    * (`ownRunIn`, told by a text of the language). */
@@ -192,7 +198,7 @@ export const SentLine: React.FC<SentLineProps> = ({
 
   /** A provider outside this computer with its model, as a row names it. */
   const providerWithModel = (id: string, model: string | null): string => {
-    const provider = providerLabel(id);
+    const provider = providerInLine(id);
     return model ? t(`${KEYS}.providerModel`, { provider, model }) : provider;
   };
 
@@ -220,7 +226,7 @@ export const SentLine: React.FC<SentLineProps> = ({
     }
     if (request.local && request.provider !== null) {
       return t(`${KEYS}.toLocalProvider`, {
-        provider: providerLabel(request.provider),
+        provider: providerInLine(request.provider),
         items,
       });
     }
@@ -250,7 +256,7 @@ export const SentLine: React.FC<SentLineProps> = ({
       keyWentToServer(server) && request.provider !== null
         ? [
             t(`${KEYS}.${server?.maybe ? "keyMaybeToServer" : "keyToServer"}`, {
-              provider: ownRunIn(items, providerLabel(request.provider)),
+              provider: ownRunIn(items, providerInLine(request.provider)),
             }),
           ]
         : [];
@@ -315,7 +321,7 @@ export const SentLine: React.FC<SentLineProps> = ({
       if (group.provider === null) {
         return t(`${KEYS}.asContextUnknown`, { times });
       }
-      const provider = providerLabel(group.provider);
+      const provider = providerInLine(group.provider);
       return group.local
         ? t(`${KEYS}.asContextLocal`, { times, provider })
         : t(`${KEYS}.asContext`, { times, provider });
@@ -325,7 +331,7 @@ export const SentLine: React.FC<SentLineProps> = ({
         return [asContextToServer(server.name)];
       }
       if (server?.role === "forwarded" && group.provider !== null) {
-        const provider = ownRun(providerLabel(group.provider));
+        const provider = ownRun(providerInLine(group.provider));
         return [
           server.name === null
             ? t(`${KEYS}.asContextViaServerUnnamed`, { times, provider })
@@ -417,7 +423,7 @@ export const SentLine: React.FC<SentLineProps> = ({
       server.reached !== "no" &&
       send.provider !== null
     ) {
-      const name = ownRun(providerLabel(send.provider));
+      const name = ownRun(providerInLine(send.provider));
       lines.push(
         server.reached === "maybe"
           ? t(`${KEYS}.keyMaybeToServer`, { provider: name })
@@ -616,7 +622,7 @@ export const SentLine: React.FC<SentLineProps> = ({
     if (server?.role !== "provider_instead" || request.provider === null) {
       return null;
     }
-    const provider = ownRun(providerLabel(request.provider));
+    const provider = ownRun(providerInLine(request.provider));
     return (
       <p className="italic">
         {server.name === null
