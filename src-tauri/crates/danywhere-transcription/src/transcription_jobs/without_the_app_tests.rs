@@ -4,6 +4,8 @@ use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::notice_board::testing::NoticeCall;
 use danywhere_core::settings::RecordingStorageLimit;
 use danywhere_core::surface::testing::SurfaceCall;
+use danywhere_storage::history::HistoryManager;
+use std::path::Path;
 use std::time::Instant;
 use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 
@@ -301,7 +303,7 @@ fn jobs_telling(
     let (transcription, fakes) = manager(&dir.join("app"));
     let work = danywhere_core::updates::install::AppWork::default();
     let jobs = TranscriptionJobManager::new(JobHost {
-        history: Arc::clone(&history),
+        history: history.clone(),
         transcription: Arc::new(transcription),
         settings: fakes.settings.clone(),
         events: sink,

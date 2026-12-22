@@ -17,6 +17,8 @@ use danywhere_core::notice_board::testing::NoticeCall;
 use danywhere_core::profiles::{ensure_profiles, profile_for_test, DEFAULT_PROFILE_ID};
 use danywhere_core::prompt_library::PromptOrderEntry;
 use danywhere_core::settings::{RecordingStorageLimit, SettingsFile};
+use danywhere_storage::history::HistoryManager;
+use std::path::Path;
 use std::time::Instant;
 use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 
@@ -279,7 +281,7 @@ fn built_ending(dir: &Path, settings: &AppSettings, post: Arc<Recorder>, end_id:
         .settings
         .write(serde_json::to_value(settings).unwrap());
     let jobs = TranscriptionJobManager::new(JobHost {
-        history: Arc::clone(&history),
+        history: history.clone(),
         transcription: Arc::new(transcription),
         settings: fakes.settings.clone(),
         events: events.clone(),

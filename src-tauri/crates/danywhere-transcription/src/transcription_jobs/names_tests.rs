@@ -24,6 +24,7 @@ use danywhere_core::word_list_check::testing::{
     check_settings, pair, way_cases, FakeProvider, WayCase, FIRST_CONFIRMED, HEARD, SERVICE,
 };
 use danywhere_core::word_list_check::{Asker, CheckAnswer, CheckNames};
+use danywhere_storage::history::HistoryManager;
 use std::sync::Weak;
 use std::time::Instant;
 use tempfile::TempDir;
@@ -257,7 +258,7 @@ fn built_on(
     .expect("save");
     let events = Arc::new(RecordingSink::default());
     let jobs = TranscriptionJobManager::new(JobHost {
-        history: Arc::clone(&history),
+        history: history.clone(),
         transcription: Arc::new(transcription),
         settings: fakes.settings.clone(),
         events: events.clone(),
