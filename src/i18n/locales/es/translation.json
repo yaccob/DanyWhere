@@ -1838,7 +1838,6 @@
           "waitingHint": "Termina en el navegador. Si antes tuviste que registrarte, pulsa «Abrir la página de nuevo».",
           "reopen": "Abrir la página de nuevo",
           "cancel": "Cancelar",
-          "failed": "No se pudo iniciar sesión: {{error}}",
           "timedOut": "El inicio de sesión esperó 30 minutos y ha caducado.",
           "denied": "No se permitió el acceso.",
           "notEligible": "Esta cuenta de ChatGPT no tiene una suscripción que DanyWhere pueda usar (Go, Plus, Pro o Business).",

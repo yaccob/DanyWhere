@@ -1838,7 +1838,6 @@
           "waitingHint": "请在浏览器中完成。如果你需要先注册，请点“重新打开页面”。",
           "reopen": "重新打开页面",
           "cancel": "取消",
-          "failed": "登录没有成功：{{error}}",
           "timedOut": "登录已等待 30 分钟，已过期。",
           "denied": "访问未获允许。",
           "notEligible": "此 ChatGPT 账号没有 DanyWhere 可以使用的套餐（Go、Plus、Pro 或 Business）。",

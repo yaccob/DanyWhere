@@ -330,8 +330,150 @@ async fn a_browser_that_cannot_open_leaves_no_sign_in() {
         WAIT,
     );
     let error = started.expect_err("no browser, no sign-in");
-    assert!(error.contains("no browser"), "{error}");
+    assert_eq!(error, SignInFailure::Failed);
     assert_eq!(sign_ins.in_progress(), None);
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn a_failed_start_returns_a_failure_code_and_logs_the_reason() {
+    danywhere_core::log_capture::start();
+    let before = danywhere_core::log_capture::mine_with_level().len();
+    let (host, mut events) = fake_host(None, true);
+    let sign_ins = SignIns::default();
+    let error = sign_ins
+        .start(
+            SignInProvider::Openrouter,
+            page(),
+            None,
+            host.clone(),
+            endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+            WAIT,
+        )
+        .expect_err("no browser, no sign-in");
+    assert_eq!(error, SignInFailure::Failed);
+    assert_eq!(serde_json::to_value(error).unwrap(), json!("failed"));
+    let lines = danywhere_core::log_capture::mine_with_level().split_off(before);
+    assert!(
+        lines
+            .iter()
+            .any(|(level, line)| *level == log::Level::Warn && line.contains("no browser")),
+        "expected a warning naming the reason, got: {lines:?}"
+    );
+    assert_eq!(sign_ins.in_progress(), None);
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn an_unreachable_start_returns_unreachable_and_logs_the_reason() {
+    danywhere_core::log_capture::start();
+    for (reason, marker) in [
+        (
+            "HTTP request failed (kind: connect, url: https://auth.openai.com/api/accounts/authorize): dns error",
+            "dns error",
+        ),
+        (
+            "HTTP request failed (kind: timeout, url: https://auth.openai.com/api/accounts/authorize): timed out",
+            "timed out",
+        ),
+    ] {
+        let before = danywhere_core::log_capture::mine_with_level().len();
+        let (host, mut events) = fake_host(None, false);
+        *host.identity_error.lock().unwrap() = Some(reason.to_string());
+        let sign_ins = SignIns::default();
+        let error = sign_ins
+            .start(
+                SignInProvider::Chatgpt,
+                page(),
+                None,
+                host.clone(),
+                endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                WAIT,
+            )
+            .expect_err("unreachable provider fails start");
+        assert_eq!(error, SignInFailure::Unreachable);
+        assert_eq!(serde_json::to_value(error).unwrap(), json!("unreachable"));
+        let lines = danywhere_core::log_capture::mine_with_level().split_off(before);
+        assert!(
+            lines
+                .iter()
+                .any(|(level, line)| *level == log::Level::Warn && line.contains(marker)),
+            "expected warning with {marker:?}, got: {lines:?}"
+        );
+        no_more_events(&mut events).await;
+    }
+}
+
+#[tokio::test]
+async fn a_refused_start_returns_refused_and_leaves_answer_words_out_of_the_log() {
+    danywhere_core::log_capture::start();
+    let before = danywhere_core::log_capture::mine_with_level().len();
+    let (host, mut events) = fake_host(None, false);
+    *host.identity_error.lock().unwrap() = Some(
+        r#"API request failed with status 503 Service Unavailable: {"error":{"message":"secret provider text"}}"#
+            .to_string(),
+    );
+    let sign_ins = SignIns::default();
+    let error = sign_ins
+        .start(
+            SignInProvider::Chatgpt,
+            page(),
+            None,
+            host.clone(),
+            endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+            WAIT,
+        )
+        .expect_err("refused start fails");
+    assert_eq!(error, SignInFailure::Refused);
+    assert_eq!(serde_json::to_value(error).unwrap(), json!("refused"));
+    let lines = danywhere_core::log_capture::mine_with_level().split_off(before);
+    assert!(
+        lines.iter().any(|(level, line)| *level == log::Level::Warn
+            && line.contains("503 Service Unavailable")
+            && !line.contains("secret provider text")),
+        "expected status without body words, got: {lines:?}"
+    );
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn a_failed_start_never_logs_keys_tokens_or_callback_parameters() {
+    danywhere_core::log_capture::start();
+    let before = danywhere_core::log_capture::mine_with_level().len();
+    let (host, mut events) = fake_host(None, false);
+    *host.open_error.lock().unwrap() = Some(
+        "failed to open https://openrouter.ai/auth?callback_url=http%3A%2F%2Flocalhost%3A43210%2Fcallback&state=secret_state_123 Bearer top-secret-token sk-or-v1-secretkey123456"
+            .to_string(),
+    );
+    let sign_ins = SignIns::default();
+    let error = sign_ins
+        .start(
+            SignInProvider::Openrouter,
+            page(),
+            None,
+            host.clone(),
+            endpoints("http://127.0.0.1:9", "http://127.0.0.1:9"),
+            WAIT,
+        )
+        .expect_err("browser failure");
+    assert_eq!(error, SignInFailure::Failed);
+    assert_eq!(serde_json::to_value(error).unwrap(), json!("failed"));
+    let lines = danywhere_core::log_capture::mine_with_level().split_off(before);
+    let logged = lines
+        .iter()
+        .find(|(level, line)| {
+            *level == log::Level::Warn && line.contains("https://openrouter.ai/auth")
+        })
+        .map(|(_, line)| line.as_str())
+        .unwrap_or_else(|| panic!("expected warning naming the host, got: {lines:?}"));
+    for secret in [
+        "43210",
+        "secret_state_123",
+        "top-secret-token",
+        "secretkey123456",
+    ] {
+        assert!(!logged.contains(secret), "leaked {secret:?} in {logged}");
+    }
     no_more_events(&mut events).await;
 }
 

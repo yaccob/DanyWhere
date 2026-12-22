@@ -1838,7 +1838,6 @@
           "waitingHint": "Gør det færdigt i browseren. Skulle du først oprette en konto, så tryk på »Åbn siden igen«.",
           "reopen": "Åbn siden igen",
           "cancel": "Annuller",
-          "failed": "Login lykkedes ikke: {{error}}",
           "timedOut": "Login ventede i 30 minutter og er udløbet.",
           "denied": "Adgang blev ikke tilladt.",
           "notEligible": "Denne ChatGPT-konto har intet abonnement, som DanyWhere kan bruge (Go, Plus, Pro eller Business).",

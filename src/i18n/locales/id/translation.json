@@ -1838,7 +1838,6 @@
           "waitingHint": "Selesaikan di browser. Jika Anda harus mendaftar dulu, tekan “Buka halaman lagi”.",
           "reopen": "Buka halaman lagi",
           "cancel": "Batal",
-          "failed": "Gagal masuk: {{error}}",
           "timedOut": "Proses masuk sudah menunggu 30 menit dan kedaluwarsa.",
           "denied": "Akses tidak diizinkan.",
           "notEligible": "Akun ChatGPT ini tidak punya langganan yang bisa dipakai DanyWhere (Go, Plus, Pro, atau Business).",

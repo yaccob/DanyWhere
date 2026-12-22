@@ -11,7 +11,7 @@
 //! the browser.
 
 use super::chatgpt::{self, ChatGptFlow, ChatGptSession};
-use super::completion::{complete, OpenRouterSignedIn};
+use super::completion::{complete, failure_code, OpenRouterSignedIn};
 use super::loopback::{self, KeptPorts, OldTabTexts, PendingSignIn, SignInError, TryEnded};
 use super::openrouter::{self, OpenRouterFlow};
 use super::SignInFlow;
@@ -197,8 +197,22 @@ impl SignIns {
     /// as before the setup asked): binds the loopback listener, opens the
     /// provider's page in the browser and waits for the callback in a
     /// thread of its own for at most `timeout`. A sign-in already in
-    /// progress ends without an event. Returns the page's URL.
+    /// progress ends without an event. Returns the page's URL, or a
+    /// [`SignInFailure`] code while logging the reason without secrets.
     pub(super) fn start(
+        &self,
+        provider: SignInProvider,
+        page: CallbackPage,
+        intent: Option<SignInIntent>,
+        host: Arc<dyn SignInHost>,
+        endpoints: Endpoints,
+        timeout: Duration,
+    ) -> Result<String, SignInFailure> {
+        self.start_inner(provider, page, intent, host, endpoints, timeout)
+            .map_err(|error| start_failure(provider, &error))
+    }
+
+    fn start_inner(
         &self,
         provider: SignInProvider,
         page: CallbackPage,
@@ -329,6 +343,70 @@ pub(super) fn failed(provider: SignInProvider, error: SignInFailure) -> SignInFi
         error: Some(error),
         free_tier: None,
     }
+}
+
+/// Logs why starting `provider`'s sign-in failed, without keys, tokens,
+/// URL query parameters or answer words, and returns the code for the
+/// frontend.
+fn start_failure(provider: SignInProvider, error: &str) -> SignInFailure {
+    let code = failure_code(error);
+    log::warn!(
+        "Cannot start the {provider:?} sign-in ({code:?}): {}",
+        start_error_for_the_log(error)
+    );
+    code
+}
+
+/// A start failure's reason as a log line may hold it: an HTTP error
+/// answer keeps its status without the body's words; any other reason
+/// drops URL queries and fragments (redirect port, state, nonce, PKCE
+/// challenge) as well as keys and tokens.
+fn start_error_for_the_log(error: &str) -> String {
+    let trimmed = error.trim();
+    if danywhere_core::post_process_failure::error_status(trimmed).is_some() {
+        return danywhere_core::log_without_words::error_without_words(trimmed);
+    }
+    let without_queries = strip_url_queries(trimmed);
+    danywhere_core::failed_step::without_keys(
+        &danywhere_core::post_process_failure::redact_secrets(&without_queries),
+    )
+}
+
+/// Removes `?query` and `#fragment` from every `http://` or `https://`
+/// URL in `text`, keeping the scheme, host, port and path.
+fn strip_url_queries(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(pos) = find_http_scheme(rest) {
+        out.push_str(&rest[..pos]);
+        let after_scheme = &rest[pos..];
+        let end = after_scheme
+            .find(|c: char| {
+                c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | ')' | ']' | ',' | ';')
+            })
+            .unwrap_or(after_scheme.len());
+        let url = &after_scheme[..end];
+        let cut = url.find(['?', '#']).unwrap_or(url.len());
+        out.push_str(&url[..cut]);
+        rest = &after_scheme[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn find_http_scheme(text: &str) -> Option<usize> {
+    text.char_indices().find_map(|(i, _)| {
+        let tail = &text[i..];
+        (starts_with_ascii_ignore_case(tail, "http://")
+            || starts_with_ascii_ignore_case(tail, "https://"))
+        .then_some(i)
+    })
+}
+
+fn starts_with_ascii_ignore_case(text: &str, prefix: &str) -> bool {
+    text.as_bytes()
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
 }
 
 /// The event's `error` for a wait that brought no code; what the provider
