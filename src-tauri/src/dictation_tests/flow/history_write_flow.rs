@@ -7,6 +7,7 @@
 //! either way.
 
 use super::*;
+use danywhere_core::history_entry::HistoryEntry;
 
 /// What saving the entry fails with in these tests.
 const DISK_FULL: &str = "database or disk is full";
