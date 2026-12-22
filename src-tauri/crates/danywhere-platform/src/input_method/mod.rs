@@ -15,6 +15,8 @@
 //! never applies and everything stays as before.
 
 #[cfg(any(target_os = "macos", test))]
+pub mod activation_round;
+#[cfg(any(target_os = "macos", test))]
 pub mod app_caches;
 #[cfg(target_os = "macos")]
 pub mod platform;

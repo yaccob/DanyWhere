@@ -7,6 +7,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::platform_host::Host;
+use crate::window_capture::OwnPlace;
 
 /// What the input method asks of macOS's input sources (a fake in tests).
 pub trait InputSources: Send + Sync {
@@ -107,19 +108,51 @@ impl InputSources for CarbonInputSources {
     }
 
     fn reconnect_focused_field(&self) -> bool {
-        let Some(front) = self
+        // DanyWhere's windows are put back where they lay once the
+        // activation went back (`activation_round`): taking it brings them
+        // in front of every other application's.
+        crate::input_method::activation_round::go_round(&MacRound { sources: self })
+    }
+}
+
+/// The activation round's steps on macOS.
+struct MacRound<'a> {
+    sources: &'a CarbonInputSources,
+}
+
+impl crate::input_method::activation_round::Round for MacRound<'_> {
+    fn own_places(&self) -> Vec<OwnPlace> {
+        // The window list is read here, off the main thread.
+        crate::window_capture::own_window_places()
+    }
+
+    fn take_from_front(&self) -> Option<i32> {
+        self.sources
             .on_main("activate DanyWhere", activation::take_from_front)
             .flatten()
-        else {
-            return false;
-        };
+    }
+
+    fn hold(&self) {
         // Off the main thread, so that it handles the activation meanwhile;
         // 120 ms brought the field back every time in the trial.
         std::thread::sleep(activation::HOLD);
-        self.on_main("give the activation back", move || {
-            activation::give_back(front)
-        })
-        .unwrap_or(false)
+    }
+
+    fn give_back(&self, pid: i32) -> bool {
+        self.sources
+            .on_main("give the activation back", move || {
+                activation::give_back(pid)
+            })
+            .unwrap_or(false)
+    }
+
+    fn put_back(&self, places: &[OwnPlace]) {
+        let places = places.to_vec();
+        let _ = self
+            .sources
+            .on_main("put DanyWhere's windows back", move || {
+                activation::put_back(&places)
+            });
     }
 }
 
@@ -127,13 +160,18 @@ impl InputSources for CarbonInputSources {
 /// ([`InputSources::reconnect_focused_field`]); main thread only. While its
 /// window is hidden DanyWhere is an accessory app (no Dock icon, no menu
 /// bar), so all that shows is the front window losing its focus for a
-/// moment.
+/// moment. A window of DanyWhere's that is on screen comes in front for
+/// that moment and goes back to where it lay afterwards (`put_back`).
 mod activation {
     use std::time::Duration;
 
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSWorkspace;
-    use objc2_app_kit::{NSApplication, NSApplicationActivationOptions, NSRunningApplication};
+    use objc2_app_kit::{
+        NSApplication, NSApplicationActivationOptions, NSRunningApplication, NSWindowOrderingMode,
+    };
+
+    use crate::window_capture::OwnPlace;
 
     /// How long DanyWhere keeps the activation.
     pub const HOLD: Duration = Duration::from_millis(120);
@@ -159,6 +197,38 @@ mod activation {
             return false;
         };
         app.activateWithOptions(NSApplicationActivationOptions::empty())
+    }
+
+    /// Orders each of DanyWhere's windows in `places` below the window it
+    /// lay below before the round (`orderWindow:relativeTo:` with
+    /// `NSWindowBelow`, which makes no window key), in their order, from
+    /// the back to the front. A window that is gone or no longer on screen
+    /// is left alone.
+    pub fn put_back(places: &[OwnPlace]) {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let windows = NSApplication::sharedApplication(mtm).windows();
+        for place in places {
+            let Some(window) = windows
+                .iter()
+                .find(|window| window.windowNumber() == place.own as isize)
+            else {
+                continue;
+            };
+            if !window.isVisible() {
+                continue;
+            }
+            window.orderWindow_relativeTo(NSWindowOrderingMode::Below, place.below as isize);
+            // The window it lay below may be gone by now (closed, or its
+            // application went to another Space): ordered relative to
+            // nothing, a window leaves the screen. Then it goes to the
+            // back of its level instead, as before the round it lay
+            // behind that window.
+            if !window.isVisible() {
+                window.orderBack(None);
+            }
+        }
     }
 }
 
