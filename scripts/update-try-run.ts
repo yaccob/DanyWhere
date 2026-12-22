@@ -18,6 +18,7 @@
 //        --old <package> --new <package> --out <folder>
 //        [--cells now,at_quit,…] [--small-cache <folder>]
 //        [--released <package> --released-version 0.11.0]
+//        [--within <minutes>]
 //
 // Each cell installs the older package afresh (the data folder stays, as a
 // person's would, but what a cell left in the update folder goes with it,
@@ -29,6 +30,14 @@
 // the system's temporary folder, and in every failure the older version
 // still starts. It writes `results.json` and `summary.md` into `--out`, with
 // the time each cell took. Exit 1 when a cell failed.
+//
+// `--within` limits the whole run: no command waits past it, and once it
+// is over the run writes `at-deadline.txt` (where it stood, every process,
+// the newest logs of Windows Installer, of the try-out's msiexec and of the
+// app) and ends with exit 1, so the workflow's step ends with a log before
+// its own limit. On GitHub each cell's begin is an annotation, and so is an
+// update whose Windows Installer log asked for a restart: the run's page
+// keeps them also where the runner is lost and its log with it.
 //
 // Where the newer version is to start by itself after installing (now,
 // next_start, cut_off_again, during_work), its `started` line says whether
@@ -82,7 +91,7 @@ import {
   statSync,
   writeFileSync,
 } from "fs";
-import { tmpdir } from "os";
+import { homedir, tmpdir } from "os";
 import { dirname, join, resolve, win32 } from "path";
 import { Database } from "bun:sqlite";
 import {
@@ -436,6 +445,8 @@ type Options = {
   smallCache: string | null;
   released: string | null;
   releasedVersion: string | null;
+  /** Minutes the whole run may take (`--within`); null for no limit. */
+  within: number | null;
 };
 
 const MINUTE = 60_000;
@@ -463,6 +474,193 @@ export function note(text: string) {
   appendFileSync(progressFile, `${time} ${text}\n`);
 }
 
+/** When the whole run has to end (`--within`), in ms of the clock; null
+ * for no limit of its own. Every command waits only until then, so the
+ * run's timer reaches its report (`reportAtDeadline`) before the
+ * workflow's step limit ends the step without one. */
+let deadline: number | null = null;
+
+export function endBy(at: number | null) {
+  deadline = at;
+}
+
+/** How long a command may run: 10 min, never past the run's limit, 5 s at
+ * least. */
+function commandLimit(): number {
+  if (deadline === null) return 10 * MINUTE;
+  return Math.max(5000, Math.min(10 * MINUTE, deadline - Date.now()));
+}
+
+/** A workflow command of GitHub that makes an annotation: it reaches the
+ * run's page as the step runs, apart from the step's log, which a runner
+ * lost on the way never uploads (the MSI's step, twice). */
+export function annotation(
+  level: "notice" | "warning" | "error",
+  title: string,
+  text: string,
+): string {
+  const data = (value: string) =>
+    value.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const property = (value: string) =>
+    data(value).replace(/:/g, "%3A").replace(/,/g, "%2C");
+  return `::${level} title=${property(title)}::${data(text)}`;
+}
+
+/** The annotations of one run: only on GitHub, and ten of a level at most,
+ * since GitHub keeps no more of a level per step. */
+export class Annotations {
+  private counts = { notice: 0, warning: 0, error: 0 };
+  constructor(
+    private readonly on: boolean,
+    private readonly write: (line: string) => void = console.log,
+  ) {}
+
+  private add(
+    level: "notice" | "warning" | "error",
+    title: string,
+    text: string,
+  ) {
+    if (!this.on || this.counts[level] >= 10) return;
+    this.counts[level] += 1;
+    this.write(annotation(level, title, text));
+  }
+
+  notice(title: string, text: string) {
+    this.add("notice", title, text);
+  }
+  warning(title: string, text: string) {
+    this.add("warning", title, text);
+  }
+  error(title: string, text: string) {
+    this.add("error", title, text);
+  }
+}
+
+const annotations = new Annotations(process.env.GITHUB_ACTIONS === "true");
+
+/** The line of a Windows Installer log that says the install asked for a
+ * restart: msiexec's exit 3010 (restart required) or 1641 (restart begun),
+ * a file in use left for the restart (1903, `ReplacedInUseFiles`), or the
+ * restart named outright; null where there is none. */
+export function restartAskedIn(log: string): string | null {
+  const asks = [
+    /\breturning (3010|1641)\b/,
+    /\b1903\..*reboot/i,
+    /requires a (system )?restart/i,
+    /initiated a (system )?restart/i,
+    /ReplacedInUseFiles = 1/,
+  ];
+  for (const line of log.split(/\r?\n/)) {
+    if (asks.some((ask) => ask.test(line))) return line.trim();
+  }
+  return null;
+}
+
+/** Where the app writes its log: Tauri's `app_log_dir` for the bundle
+ * identifier (src-tauri/tauri.conf.json). */
+export function appLogDir(
+  platform: string,
+  env: Record<string, string | undefined>,
+  home: string,
+): string {
+  const id = "com.yaccob.danywhere";
+  if (platform === "win32")
+    return win32.join(
+      env.LOCALAPPDATA ?? win32.join(home, "AppData", "Local"),
+      id,
+      "logs",
+    );
+  if (platform === "darwin") return join(home, "Library", "Logs", id);
+  return join(env.XDG_DATA_HOME ?? join(home, ".local", "share"), id, "logs");
+}
+
+/** The newest files of `dir` whose names `name` takes, newest first. */
+function newestIn(dir: string, name: RegExp, count: number): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((file) => name.test(file))
+    .map((file) => join(dir, file))
+    .filter((file) => {
+      try {
+        return statSync(file).isFile();
+      } catch {
+        return false;
+      }
+    })
+    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+    .slice(0, count);
+}
+
+function lastLines(file: string, count: number): string {
+  try {
+    return readFileSync(file, "utf8")
+      .split(/\r?\n/)
+      .slice(-count - 1)
+      .join("\n")
+      .trimEnd();
+  } catch (error) {
+    return `(unreadable: ${error})`;
+  }
+}
+
+/** Every process with its parent and command line, as far as the system
+ * says. */
+function processList(): string {
+  if (process.platform === "win32")
+    return sh(
+      [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.Name) $($_.CommandLine)" }',
+      ],
+      { quiet: true, poll: true },
+    ).output;
+  return sh(["ps", "-eo", "pid=,ppid=,etime=,args="], {
+    quiet: true,
+    poll: true,
+  }).output;
+}
+
+/** What the run leaves where it has to end before its work did: where it
+ * stood, what runs, and what Windows Installer, the try-out's msiexec and
+ * the app wrote last, in `<out>/at-deadline.txt`; gives the text. */
+export function reportAtDeadline(
+  out: string,
+  minutes: number,
+  dirs: { temp: string[]; appLogs: string | null },
+  processes = "",
+): string {
+  const parts = [
+    `no end within ${minutes} min; the run's state at ${new Date().toISOString()}`,
+  ];
+  const progress = join(out, "progress.log");
+  if (existsSync(progress))
+    parts.push(`--- the end of ${progress}:\n${lastLines(progress, 30)}`);
+  if (processes) parts.push(`--- the processes:\n${processes.trimEnd()}`);
+  for (const dir of dirs.temp) {
+    for (const file of newestIn(dir, /^MSI.*\.LOG$/i, 3)) {
+      const asked = restartAskedIn(lastLines(file, 100_000));
+      parts.push(
+        `--- ${file}${asked ? `, asked for a restart: ${asked}` : ""}:\n${lastLines(file, 40)}`,
+      );
+    }
+  }
+  const logs = join(out, "logs");
+  for (const file of [
+    ...newestIn(logs, /^msiexec-\d+\.log$/, 2),
+    ...newestIn(logs, /\.out$/, 2),
+  ])
+    parts.push(`--- ${file}:\n${lastLines(file, 30)}`);
+  if (dirs.appLogs)
+    for (const file of newestIn(dirs.appLogs, /\.log$/, 1))
+      parts.push(`--- ${file}:\n${lastLines(file, 40)}`);
+  const report = `${parts.join("\n")}\n`;
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "at-deadline.txt"), report);
+  return report;
+}
+
 export function sh(
   command: string[],
   options: {
@@ -478,7 +676,7 @@ export function sh(
   const done = spawnSync(command[0], command.slice(1), {
     env: { ...process.env, ...options.env },
     encoding: "utf8",
-    timeout: 10 * MINUTE,
+    timeout: commandLimit(),
   });
   const output = `${done.stdout ?? ""}${done.stderr ?? ""}`;
   noted(
@@ -986,6 +1184,75 @@ function danywhereProcesses(): string {
   return tailOf(listed, 5) === "(nothing)" ? "none" : tailOf(listed, 5);
 }
 
+/** The temporary folders Windows Installer writes its logs in (the
+ * policy the workflow sets, MSI*.LOG): the user's, and Windows' own. */
+function tempDirs(): string[] {
+  const dirs = [tmpdir()];
+  if (process.platform === "win32") {
+    if (process.env.LOCALAPPDATA)
+      dirs.push(win32.join(process.env.LOCALAPPDATA, "Temp"));
+    if (process.env.WINDIR) dirs.push(win32.join(process.env.WINDIR, "Temp"));
+  }
+  return [...new Set(dirs.map((dir) => dir.toLowerCase()))].map(
+    (lower) => dirs.find((dir) => dir.toLowerCase() === lower) as string,
+  );
+}
+
+/** Windows: the first line of a Windows Installer log written since
+ * `since` that asked for a restart, with its file's name; null where none
+ * did. Elsewhere null. */
+function restartAskedSince(since: number): string | null {
+  if (process.platform !== "win32") return null;
+  for (const dir of tempDirs()) {
+    for (const file of listing(dir)) {
+      if (!/^MSI.*\.LOG$/i.test(file)) continue;
+      const path = join(dir, file);
+      try {
+        if (statSync(path).mtimeMs < since) continue;
+        const asked = restartAskedIn(readFileSync(path, "utf8"));
+        if (asked) return `${file}: ${asked}`;
+      } catch {
+        // gone or held: the next look
+      }
+    }
+  }
+  return null;
+}
+
+/** The run's time limit came: keeps what runs and what was written last
+ * (`reportAtDeadline`), says so on the run's page, ends DanyWhere's
+ * processes (the cell's `pids` among them) and the run, so the workflow's next steps keep the logs. */
+async function atDeadline(
+  out: string,
+  minutes: number,
+  title: string,
+  pids: number[],
+) {
+  note(`no end within ${minutes} min`);
+  const report = reportAtDeadline(
+    out,
+    minutes,
+    {
+      temp: tempDirs(),
+      appLogs: appLogDir(process.platform, process.env, homedir()),
+    },
+    processList(),
+  );
+  console.log(report);
+  const stood =
+    report.match(/\d\d:\d\d:\d\d cell \S+ begins/g)?.pop() ?? "before a cell";
+  annotations.error(
+    title,
+    `no end within ${minutes} min, the last cell begun: ${stood}; its state in at-deadline.txt`,
+  );
+  try {
+    await killAll(pids);
+  } catch {
+    // the end comes all the same
+  }
+  process.exit(1);
+}
+
 /** Windows: waits until no installer the updater started runs any more,
  * five minutes at most, so the program isn't started half replaced. */
 async function installerDone(said: string[]) {
@@ -1120,9 +1387,22 @@ async function main(options: Options) {
   mkdirSync(logs, { recursive: true });
   progressTo(join(options.out, "progress.log"));
   note(`${options.kind}: ${cells.join(", ")}`);
+  const title = `update try-out: ${options.kind}`;
+  if (options.within !== null) {
+    const minutes = options.within;
+    endBy(Date.now() + minutes * MINUTE);
+    setTimeout(
+      () => void atDeadline(options.out, minutes, title, pids),
+      minutes * MINUTE,
+    );
+  }
 
   for (const cell of cells) {
     note(`cell ${cell} begins`);
+    annotations.notice(
+      title,
+      `cell ${cell} begins at ${new Date().toISOString().slice(11, 19)} UTC`,
+    );
     const said: string[] = [];
     const begun = Date.now();
     const door = new Door(join(options.out, "door", cell));
@@ -1260,6 +1540,14 @@ async function main(options: Options) {
             );
           }
           pids.push(line.pid);
+          const restart = restartAskedSince(begun);
+          if (restart) {
+            said.push(`the updater's install asked for a restart: ${restart}`);
+            annotations.warning(
+              title,
+              `cell ${cell}: the updater's install asked for a restart: ${restart}`,
+            );
+          }
           await Bun.sleep(3000);
           if (settingsBefore && settingsFile) {
             const lost = settingsKept(
@@ -1669,7 +1957,7 @@ if (import.meta.main) {
   const out = option("out");
   if (!kind || !KINDS.includes(kind) || !old || !new_ || !out) {
     console.error(
-      "Usage: bun scripts/update-try-run.ts --kind appimage|deb|app|nsis|msi --old <package> --new <package> --out <folder> [--cells now,at_quit,…] [--small-cache <folder>] [--released <package> --released-version <version>]",
+      "Usage: bun scripts/update-try-run.ts --kind appimage|deb|app|nsis|msi --old <package> --new <package> --out <folder> [--cells now,at_quit,…] [--small-cache <folder>] [--released <package> --released-version <version>] [--within <minutes>]",
     );
     process.exit(2);
   }
@@ -1683,6 +1971,12 @@ if (import.meta.main) {
     );
     process.exit(2);
   }
+  const withinSaid = option("within");
+  const within = withinSaid === null ? null : Number(withinSaid);
+  if (within !== null && !(within > 0)) {
+    console.error(`--within takes minutes, not ${withinSaid}`);
+    process.exit(2);
+  }
   main({
     kind,
     old,
@@ -1692,6 +1986,7 @@ if (import.meta.main) {
     smallCache: option("small-cache"),
     released: option("released"),
     releasedVersion: option("released-version"),
+    within: within ?? null,
   }).then(
     (ok) => process.exit(ok ? 0 : 1),
     (error) => {

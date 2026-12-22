@@ -49,6 +49,12 @@ import {
   msiexecCommand,
   progressTo,
   sh,
+  annotation,
+  Annotations,
+  restartAskedIn,
+  appLogDir,
+  endBy,
+  reportAtDeadline,
   type DoorLine,
 } from "./update-try-run";
 
@@ -731,5 +737,121 @@ await check("an msiexec of the try-out writes its own log", () => {
     ],
   );
 });
+
+await check(
+  "an annotation keeps its text on one line and its title apart",
+  () => {
+    assert.equal(
+      annotation("notice", "update try-out: msi, now", "50% done\r\nnext"),
+      "::notice title=update try-out%3A msi%2C now::50%25 done%0D%0Anext",
+    );
+  },
+);
+
+await check("annotations go out only on GitHub, ten of a level at most", () => {
+  const written: string[] = [];
+  const off = new Annotations(false, (line) => written.push(line));
+  off.notice("t", "nothing on a computer of one's own");
+  assert.deepEqual(written, []);
+  const on = new Annotations(true, (line) => written.push(line));
+  for (let i = 1; i <= 12; i++) on.notice("t", `cell ${i}`);
+  on.error("t", "the end");
+  assert.equal(written.length, 11);
+  assert.equal(written[9], "::notice title=t::cell 10");
+  assert.equal(written[10], "::error title=t::the end");
+});
+
+await check(
+  "a log of Windows Installer that asked for a restart is told",
+  () => {
+    const ok = [
+      "MSI (s) (A0:B4) [10:00:01:000]: Product: DanyWhere -- Installation completed successfully.",
+      "MSI (c) (C8:D0) [10:00:02:000]: MainEngineThread is returning 0",
+    ].join("\r\n");
+    assert.equal(restartAskedIn(ok), null);
+    for (const line of [
+      "MSI (c) (C8:D0) [10:00:02:000]: MainEngineThread is returning 3010",
+      "MSI (s) (A0:B4) [10:00:02:000]: MainEngineThread is returning 1641",
+      "Info 1903.Scheduling reboot operation: Deleting file C:\\Program Files\\DanyWhere\\danywhere.exe. Must reboot to complete operation.",
+      "MSI (s) (A0:B4) [10:00:01:000]: Windows Installer requires a system restart. Product Name: DanyWhere.",
+      "Property(S): ReplacedInUseFiles = 1",
+    ]) {
+      assert.equal(restartAskedIn(`${ok}\r\n${line}\r\nMore`), line);
+    }
+  },
+);
+
+await check("the app's log folder is Tauri's on each system", () => {
+  assert.equal(
+    appLogDir(
+      "win32",
+      { LOCALAPPDATA: "C:\\Users\\r\\AppData\\Local" },
+      "C:\\Users\\r",
+    ),
+    "C:\\Users\\r\\AppData\\Local\\com.yaccob.danywhere\\logs",
+  );
+  assert.equal(
+    appLogDir("darwin", {}, "/Users/r"),
+    "/Users/r/Library/Logs/com.yaccob.danywhere",
+  );
+  assert.equal(
+    appLogDir("linux", {}, "/home/r"),
+    "/home/r/.local/share/com.yaccob.danywhere/logs",
+  );
+  assert.equal(
+    appLogDir("linux", { XDG_DATA_HOME: "/d" }, "/home/r"),
+    "/d/com.yaccob.danywhere/logs",
+  );
+});
+
+await check("a command ends with the run's time limit", () => {
+  endBy(Date.now() + 1000);
+  const begun = Date.now();
+  try {
+    const done = sh(["sleep", "30"], { quiet: true });
+    assert.notEqual(done.status, 0);
+  } finally {
+    endBy(null);
+  }
+  assert.ok(Date.now() - begun < 15_000, `${Date.now() - begun} ms`);
+});
+
+await check(
+  "at the time limit the run keeps what runs and what was written last",
+  () => {
+    const out = mkdtempSync(join(tmpdir(), "update-try-run-test-"));
+    const temp = join(out, "temp");
+    const appLogs = join(out, "app-logs");
+    mkdirSync(join(out, "logs"), { recursive: true });
+    mkdirSync(temp);
+    mkdirSync(appLogs);
+    writeFileSync(
+      join(out, "progress.log"),
+      "10:00:00 cell now begins\n10:00:01 waits for start of 9.0.1, 240 s at most\n",
+    );
+    writeFileSync(
+      join(temp, "MSI1a2b.LOG"),
+      "line one\r\nMainEngineThread is returning 3010\r\n",
+    );
+    writeFileSync(join(temp, "other.txt"), "not a log of Windows Installer");
+    writeFileSync(join(out, "logs", "msiexec-1.log"), "our own msiexec\n");
+    writeFileSync(join(out, "logs", "now-1.out"), "the app's output\n");
+    writeFileSync(join(appLogs, "danywhere.log"), "the app's last line\n");
+    const report = reportAtDeadline(out, 20, { temp: [temp], appLogs });
+    for (const part of [
+      "no end within 20 min",
+      "waits for start of 9.0.1",
+      "MSI1a2b.LOG",
+      "asked for a restart: MainEngineThread is returning 3010",
+      "our own msiexec",
+      "the app's output",
+      "the app's last line",
+    ])
+      assert.ok(report.includes(part), `the report lacks ${part}:\n${report}`);
+    assert.ok(!report.includes("not a log of Windows Installer"));
+    assert.equal(readFileSync(join(out, "at-deadline.txt"), "utf8"), report);
+    rmSync(out, { recursive: true, force: true });
+  },
+);
 
 console.log(`update-try-run: ${passed} passed`);
