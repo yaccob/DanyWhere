@@ -5,7 +5,7 @@
     "updateLine": "Nova različica {{version}}: Kaj je novega? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} je na voljo",
     "updateAnnouncedBody": "Kliknite tukaj in si oglejte, kaj je novega.",
-    "copyLastTranscript": "Kopiraj zadnji prepis",
+    "openHistory": "Odpri zgodovino",
     "unloadModel": "Sprosti model",
     "model": "Model",
     "quit": "Končaj",

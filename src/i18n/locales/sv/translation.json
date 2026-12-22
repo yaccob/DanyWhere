@@ -5,7 +5,7 @@
     "updateLine": "Ny version {{version}}: Vad är nytt? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} finns nu",
     "updateAnnouncedBody": "Klicka här för att se vad som är nytt.",
-    "copyLastTranscript": "Kopiera senaste transkriptionen",
+    "openHistory": "Öppna historik",
     "unloadModel": "Avlasta modell",
     "model": "Modell",
     "quit": "Avsluta",

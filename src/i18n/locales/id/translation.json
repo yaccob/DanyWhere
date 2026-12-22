@@ -5,7 +5,7 @@
     "updateLine": "Versi baru {{version}}: Apa yang baru? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} sudah tersedia",
     "updateAnnouncedBody": "Klik di sini untuk melihat apa yang baru.",
-    "copyLastTranscript": "Salin Transkripsi Terakhir",
+    "openHistory": "Buka Riwayat",
     "unloadModel": "Keluarkan Model dari Memori",
     "model": "Model",
     "quit": "Keluar",

@@ -5,7 +5,7 @@
     "updateLine": "新しいバージョン {{version}}：新機能を見る…",
     "updateAnnouncedTitle": "DanyWhere {{version}} が利用可能です",
     "updateAnnouncedBody": "クリックすると新機能を確認できます。",
-    "copyLastTranscript": "最新の文字起こしをコピー",
+    "openHistory": "履歴を開く",
     "unloadModel": "モデルをアンロード",
     "model": "モデル",
     "quit": "終了",

@@ -480,7 +480,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     }
                 );
                 if opens_window {
-                    app_ports::main_window::show_main_window(tray.app_handle());
+                    tray::icon_clicked(tray.app_handle());
                     // DanyWhere: where the click on an update's
                     // notification didn't come, its news open now.
                     app_ports::update_announce::app_opened(tray.app_handle());
@@ -494,27 +494,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     let tray = tray_builder
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "settings" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            "secure_input_warning" => {
-                // Full explanation lives in the settings-window banner
-                app_ports::main_window::show_main_window(app);
-            }
-            "notice" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            // DanyWhere: the line about the DanyWhere server opens the
-            // window on its page, where the reason and the settings are.
-            "server" => {
-                app_ports::main_window::show_main_window(app);
-                app_events::EventSinkExt::send(
-                    app,
-                    danywhere_core::events::CoreEvent::ShowSettingsPage(
-                        danywhere_core::events::SettingsPage::Server,
-                    ),
-                );
-            }
+            // DanyWhere: the lines that open the window: "Open History",
+            // "Settings…" and the line about where a dictation goes at
+            // their pages, a warning and a notice at whatever it shows
+            // (`danywhere_core::tray_menu`).
+            id if tray::opened_main_window(app, id) => {}
             // DanyWhere: looking by hand always works, also with the
             // setting `never` (A232); only a copy whose updates are locked
             // has no such line.
@@ -528,15 +512,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             // what is new (`app_ports::update_announce`).
             "update_news" => {
                 app_ports::update_announce::open_shown_news(app);
-            }
-            // DanyWhere: the same as the shortcut of that name, with what
-            // the end shortcut appends, the sound and the notice; during a
-            // dictation it ends it onto the clipboard.
-            "copy_last_transcript" => {
-                crate::app_dictation_keys::copy_last_transcript(
-                    app,
-                    crate::actions::current_recording_session(app),
-                );
             }
             // DanyWhere: the collected pieces' items
             // (`tray::collected_menu`).

@@ -5,7 +5,7 @@
     "updateLine": "Versió nova {{version}}: Què hi ha de nou? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} ja és aquí",
     "updateAnnouncedBody": "Fes clic aquí per veure què hi ha de nou.",
-    "copyLastTranscript": "Copia l'última transcripció",
+    "openHistory": "Obre l'Historial",
     "unloadModel": "Allibera el model de la memòria",
     "model": "Model",
     "quit": "Surt",

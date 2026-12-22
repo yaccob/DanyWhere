@@ -5,7 +5,7 @@
     "updateLine": "Новая версия {{version}}: Что нового? …",
     "updateAnnouncedTitle": "Вышла DanyWhere {{version}}",
     "updateAnnouncedBody": "Нажмите здесь, чтобы узнать, что нового.",
-    "copyLastTranscript": "Скопировать последнюю транскрипцию",
+    "openHistory": "Открыть историю",
     "unloadModel": "Выгрузить модель",
     "model": "Модель",
     "quit": "Выход",

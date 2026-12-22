@@ -5,7 +5,7 @@
     "updateLine": "إصدار جديد {{version}}: ما الجديد؟ …",
     "updateAnnouncedTitle": "DanyWhere {{version}} متاح الآن",
     "updateAnnouncedBody": "انقر هنا لترى ما الجديد.",
-    "copyLastTranscript": "نسخ آخر نص تم تفريغه",
+    "openHistory": "فتح السجل",
     "unloadModel": "تفريغ النموذج",
     "model": "النموذج",
     "quit": "إنهاء",

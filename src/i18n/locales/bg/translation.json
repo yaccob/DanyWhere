@@ -5,7 +5,7 @@
     "updateLine": "Нова версия {{version}}: Какво ново? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} е налична",
     "updateAnnouncedBody": "Щракнете тук, за да видите какво ново.",
-    "copyLastTranscript": "Копиране на последния транскрипт",
+    "openHistory": "Отваряне на историята",
     "unloadModel": "Разтоварване на модела",
     "model": "Модел",
     "quit": "Изход",

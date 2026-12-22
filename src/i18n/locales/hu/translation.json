@@ -5,7 +5,7 @@
     "updateLine": "Új verzió: {{version}} – Mi újság? …",
     "updateAnnouncedTitle": "Megjelent a DanyWhere {{version}}",
     "updateAnnouncedBody": "Kattintson ide, és nézze meg, mi az új.",
-    "copyLastTranscript": "Utolsó átirat másolása",
+    "openHistory": "Előzmények megnyitása",
     "unloadModel": "Modell kiürítése",
     "model": "Modell",
     "quit": "Kilépés",

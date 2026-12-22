@@ -5,7 +5,7 @@
     "updateLine": "Nouvelle version {{version}} : Quoi de neuf ? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} est disponible",
     "updateAnnouncedBody": "Cliquez ici pour voir les nouveautés.",
-    "copyLastTranscript": "Copier la dernière transcription",
+    "openHistory": "Ouvrir l'historique",
     "unloadModel": "Décharger le modèle",
     "model": "Modèle",
     "quit": "Quitter",

@@ -1,5 +1,5 @@
-//! DanyWhere: a text the person asked to have on the clipboard ("Copy Last
-//! Transcript" from its shortcut or the tray, a dictation that goes on the
+//! DanyWhere: a text the person asked to have on the clipboard ("End
+//! Without Inserting" outside a dictation, a dictation that goes on the
 //! clipboard instead of being pasted, History's copy buttons, the copy of
 //! the log).
 //!

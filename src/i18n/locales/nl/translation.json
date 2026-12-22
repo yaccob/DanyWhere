@@ -5,7 +5,7 @@
     "updateLine": "Nieuwe versie {{version}}: Wat is er nieuw? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} is er",
     "updateAnnouncedBody": "Klik hier om te zien wat er nieuw is.",
-    "copyLastTranscript": "Laatste transcriptie kopiëren",
+    "openHistory": "Geschiedenis openen",
     "unloadModel": "Model ontladen",
     "model": "Model",
     "quit": "Afsluiten",
