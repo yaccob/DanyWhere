@@ -9,8 +9,10 @@
 //!   taken and its spoken instruction once heard. A quit, a crash or an
 //!   update's restart before the entry leaves it for the next start, which
 //!   makes the recording's entry from it
-//!   (`HistoryManager::keep_recordings_without_entry`). It goes when the
-//!   entry is saved and when the dictation is cancelled.
+//!   (`HistoryManager::keep_recordings_without_entry`). An entry that
+//!   couldn't be saved goes into it as a whole ([`DictationNote::unsaved`]),
+//!   and the next start saves that one. It goes when the entry is saved and
+//!   when the dictation is cancelled.
 //! - in memory, the [`DictationInProgress`] the flow tells through the port
 //!   `ports::InProgress`: History's page shows it as its newest row until
 //!   the entry takes its place. The app keeps the last one told in an
@@ -28,11 +30,12 @@ use specta::Type;
 use crate::dictation_context::{CapturedApp, FrontCapture};
 use crate::dictation_record::DictationRecord;
 use crate::dictation_snapshot::DictationSnapshot;
+use crate::history_entry::HistoryEntry;
 
 /// What is known of a dictation whose entry isn't saved yet, as the note
 /// beside its recording keeps it (JSON, named fields). Every field may be
 /// missing from a note that is read: it counts as not known.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DictationNote {
     /// What was recognized, once it was, as the entry would keep it;
     /// `None` before, and when nothing was heard.
@@ -65,6 +68,25 @@ pub struct DictationNote {
     /// (`word_list_check::request_kept`); `None` without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word_check: Option<crate::failed_request::FailedRequest>,
+    /// The entry as it was to be saved, where History couldn't save it: with
+    /// its post-processed version and the prompt's name, its language and
+    /// its speech model, which the fields above don't know. `None` before
+    /// that, and where it can't be read (another version's form of an
+    /// entry), which leaves the rest of the note.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "entry_or_none"
+    )]
+    pub unsaved: Option<Box<HistoryEntry>>,
+}
+
+/// An entry in the form this version knows, else none.
+fn entry_or_none<'de, D: serde::Deserializer<'de>>(
+    note: D,
+) -> Result<Option<Box<HistoryEntry>>, D::Error> {
+    let value = serde_json::Value::deserialize(note)?;
+    Ok(serde_json::from_value(value).ok())
 }
 
 /// The window a dictation ended in, as its note keeps it: the fields of
@@ -118,6 +140,7 @@ impl DictationNote {
                     || crate::sharplight_server::sharplight_in_use(&snapshot.settings).is_some(),
             ),
             word_check: None,
+            unsaved: None,
         }
     }
 

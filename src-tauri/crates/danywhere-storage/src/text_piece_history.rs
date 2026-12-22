@@ -192,7 +192,9 @@ impl HistoryManager {
             return Ok(());
         }
         let mut conn = self.get_connection()?;
+        let turn = self.write_turn.wait();
         record_entry_text_pieces(&mut conn, id, pieces)?;
+        drop(turn);
         // The window shows the entry's parts once they are there.
         match HistoryManager::entry_with_conn(&conn, id) {
             Ok(entry) => self.emit_entry(&entry),

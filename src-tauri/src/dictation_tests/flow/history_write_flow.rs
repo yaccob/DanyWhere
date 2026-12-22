@@ -189,3 +189,69 @@ fn a_dictation_saved_as_usual_warns_of_nothing() {
         );
     }
 }
+
+/// The database refuses the entry of a post-processed dictation, as one
+/// another program holds does: the next start saves it with its
+/// post-processed version, its prompt's name, its language and its model,
+/// as the dictation would have.
+#[test]
+fn the_next_start_saves_an_entry_that_could_not_be_saved_with_all_it_had() {
+    let run = |refused: bool| {
+        let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let settings = with_end(post_process_settings(&url), POST_PROCESS_ID, "", false);
+        let ports = FakePorts::new(Script::default());
+        let sql = |sql: &str| {
+            let conn = ports.history().get_connection().expect("connection");
+            conn.execute_batch(sql).expect("the trigger");
+        };
+        if refused {
+            sql(
+                "CREATE TRIGGER refused BEFORE INSERT ON transcription_history BEGIN
+                     SELECT RAISE(ABORT, 'database is locked');
+                 END;",
+            );
+        }
+        finish(&ports, snapshot_of(settings, None, post_processing()));
+        if refused {
+            assert!(ports.entries().is_empty(), "the entry was refused");
+            sql("DROP TRIGGER refused;");
+        }
+        // The next start, in another second than the recording's.
+        std::thread::sleep(Duration::from_millis(1_100));
+        let data_dir = ports.history().recordings_dir().parent().expect("a folder");
+        let made = danywhere_storage::history::HistoryManager::open_without_flushes(
+            data_dir,
+            std::sync::Arc::new(danywhere_core::events::testing::RecordingSink::default()),
+            std::sync::Arc::new(|| danywhere_core::settings::RecordingStorageLimit::Unlimited),
+        )
+        .expect("the next start")
+        .keep_recordings_without_entry()
+        .expect("the recordings without an entry");
+        assert_eq!(made.len(), usize::from(refused));
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1);
+        entries.into_iter().next().expect("the entry")
+    };
+    // What of an entry doesn't depend on when it was made.
+    let kept = |entry: &HistoryEntry| {
+        let steps: Vec<_> = entry
+            .versions
+            .iter()
+            .flat_map(|version| version.steps.iter())
+            .map(|step| (step.by, step.prompt_name.clone(), step.model.clone()))
+            .collect();
+        (
+            entry.transcription_text.clone(),
+            entry.post_processed_text.clone(),
+            entry.post_process_prompt.clone(),
+            entry.language.clone(),
+            entry.language_source,
+            entry.transcription_model.clone(),
+            entry.dictation.clone(),
+            steps,
+        )
+    };
+    let saved = run(false);
+    assert_eq!(saved.post_processed_text.as_deref(), Some("polished"));
+    assert_eq!(kept(&run(true)), kept(&saved));
+}

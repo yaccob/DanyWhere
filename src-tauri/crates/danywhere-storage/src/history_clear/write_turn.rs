@@ -1,13 +1,17 @@
-//! A dictation's save before a clearing's next step. A clearing deletes in
-//! steps of a transaction each, and begins the next one right after the
-//! last one's commit; a save that met a step waits in SQLite's busy
-//! handler, which after a while looks again only every 100 ms, and so met
-//! the moment between two steps only by chance. Where a step's commit
-//! takes longer than what the clearing does between two (a Mac, whose
-//! commits flush), the save waited for nearly the whole clearing. So a
-//! write that a person waits for says that it waits ([`WriteTurn::wait`]),
-//! and the clearing lets it go first before each step
-//! ([`WriteTurn::let_waiting_go_first`]).
+//! A dictation's writes and a clearing's steps take turns. A clearing
+//! writes in steps of a transaction each (hiding its entries, each page of
+//! rows deleted, bringing them back, the `VACUUM`), and such a step may
+//! hold History's database longer than SQLite waits for a lock: hiding
+//! 20,000 entries is one transaction and took up to 8.4 s on a loaded Mac,
+//! while a connection gives up after 5 s of sleeping
+//! (`sqlite3_busy_timeout`, rusqlite's default) with "database is locked",
+//! and the dictation's entry was not saved. SQLite's busy handler also
+//! looks again only every 100 ms after a while, and so met the moment
+//! between two steps only by chance. So neither side leaves the other to
+//! SQLite: a write a person waits for waits here until no step runs
+//! ([`WriteTurn::wait`]), as long as the step takes, and a step begins only
+//! once no such write waits or runs ([`WriteTurn::begin_step`]). SQLite's
+//! own wait is for other programs and for History's other writes.
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -18,59 +22,117 @@ use log::warn;
 /// that waits longer has a problem of its own, and the clearing goes on.
 const GO_FIRST_AT_MOST: Duration = Duration::from_secs(10);
 
-/// How many writes wait for History's database now.
+/// The longest a write waits for a clearing's step under way: far longer
+/// than any step measured, since what gives up here may lose a
+/// dictation's entry; past it the disk hangs, and SQLite's own wait
+/// decides.
+const STEP_AT_MOST: Duration = Duration::from_secs(60);
+
+/// Who writes to History's database now, as far as the two sides need it.
+#[derive(Default)]
+struct Turns {
+    /// The writes that wait for their turn or are under way.
+    writes: usize,
+    /// The clearings' steps under way: one, unless one gave up waiting.
+    steps: usize,
+}
+
+/// The turns of a dictation's writes and the clearings' steps.
 #[derive(Default)]
 pub(crate) struct WriteTurn {
-    waiting: Mutex<usize>,
+    turns: Mutex<Turns>,
     changed: Condvar,
 }
 
 /// A write waiting or under way, until it is dropped.
+#[must_use = "the write's turn ends when this is dropped"]
 pub(crate) struct Waiting<'a>(&'a WriteTurn);
 
+/// A clearing's step under way, until it is dropped.
+#[must_use = "the step's turn ends when this is dropped"]
+pub(crate) struct Step<'a>(&'a WriteTurn);
+
 impl WriteTurn {
-    fn count(&self) -> MutexGuard<'_, usize> {
-        self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
+    fn turns(&self) -> MutexGuard<'_, Turns> {
+        self.turns.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Notes a write until the guard is dropped. Never held across a
-    /// clearing of the same thread, which would wait for it.
+    /// Notes a write until the guard is dropped, and comes back once no
+    /// clearing's step runs, after [`STEP_AT_MOST`] at most. Never held
+    /// across a clearing of the same thread, which would wait for it, nor
+    /// while anybody is told.
     pub(crate) fn wait(&self) -> Waiting<'_> {
-        *self.count() += 1;
-        Waiting(self)
+        self.wait_within(STEP_AT_MOST).0
     }
 
-    /// Waits until no write waits, [`GO_FIRST_AT_MOST`] at most; called by
-    /// a clearing while it holds no lock of the database.
-    pub(crate) fn let_waiting_go_first(&self) {
-        self.let_waiting_go_first_within(GO_FIRST_AT_MOST);
-    }
-
-    fn let_waiting_go_first_within(&self, limit: Duration) -> bool {
+    /// [`Self::wait`] with its limit; whether no step runs any more.
+    fn wait_within(&self, limit: Duration) -> (Waiting<'_>, bool) {
         let started = Instant::now();
-        let (count, timeout) = self
+        let mut turns = self.turns();
+        turns.writes += 1;
+        let (turns, _) = self
             .changed
-            .wait_timeout_while(self.count(), limit, |waiting| *waiting > 0)
+            .wait_timeout_while(turns, limit, |turns| turns.steps > 0)
             .unwrap_or_else(PoisonError::into_inner);
-        if timeout.timed_out() && *count > 0 {
+        let free = turns.steps == 0;
+        drop(turns);
+        if !free {
             warn!(
-                "History's clearing went on after {:?} beside {} write(s) still waiting",
-                started.elapsed(),
-                *count
+                "A write to History went on after {:?} beside a clearing's step still under way",
+                started.elapsed()
             );
-            return false;
         }
-        true
+        (Waiting(self), free)
+    }
+
+    /// Notes a clearing's step until the guard is dropped, right after its
+    /// transaction, and comes back once no write waits and no other step
+    /// runs, after [`GO_FIRST_AT_MOST`] at most; called by a clearing while
+    /// it holds no lock of the database.
+    pub(crate) fn begin_step(&self) -> Step<'_> {
+        self.begin_step_within(GO_FIRST_AT_MOST).0
+    }
+
+    /// [`Self::begin_step`] with its limit; whether the step has the turn
+    /// alone.
+    fn begin_step_within(&self, limit: Duration) -> (Step<'_>, bool) {
+        let started = Instant::now();
+        let (mut turns, _) = self
+            .changed
+            .wait_timeout_while(self.turns(), limit, |turns| {
+                turns.writes > 0 || turns.steps > 0
+            })
+            .unwrap_or_else(PoisonError::into_inner);
+        let (writes, steps) = (turns.writes, turns.steps);
+        turns.steps += 1;
+        drop(turns);
+        let alone = writes == 0 && steps == 0;
+        if !alone {
+            warn!(
+                "History's clearing went on after {:?} beside {writes} write(s) still waiting \
+                 and {steps} other step(s)",
+                started.elapsed()
+            );
+        }
+        (Step(self), alone)
     }
 }
 
 impl Drop for Waiting<'_> {
     fn drop(&mut self) {
-        let mut count = self.0.count();
-        *count = count.saturating_sub(1);
-        if *count == 0 {
-            self.0.changed.notify_all();
-        }
+        let mut turns = self.0.turns();
+        turns.writes = turns.writes.saturating_sub(1);
+        drop(turns);
+        self.0.changed.notify_all();
+    }
+}
+
+impl Drop for Step<'_> {
+    fn drop(&mut self) {
+        let mut turns = self.0.turns();
+        turns.steps = turns.steps.saturating_sub(1);
+        drop(turns);
+        self.0.changed.notify_all();
     }
 }
 
@@ -83,7 +145,8 @@ mod tests {
     fn nothing_waiting_lets_the_clearing_go_on_at_once() {
         let turn = WriteTurn::default();
         let started = Instant::now();
-        assert!(turn.let_waiting_go_first_within(Duration::from_secs(5)));
+        let (_step, alone) = turn.begin_step_within(Duration::from_secs(5));
+        assert!(alone);
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 
@@ -97,7 +160,7 @@ mod tests {
         let clearing = {
             let (turn, done) = (turn.clone(), done.clone());
             std::thread::spawn(move || {
-                let all_gone = turn.let_waiting_go_first_within(Duration::from_secs(30));
+                let (_step, all_gone) = turn.begin_step_within(Duration::from_secs(30));
                 (all_gone, done.load(Ordering::SeqCst))
             })
         };
@@ -119,6 +182,58 @@ mod tests {
     fn a_write_that_never_ends_holds_the_clearing_up_only_so_long() {
         let turn = WriteTurn::default();
         let _stuck = turn.wait();
-        assert!(!turn.let_waiting_go_first_within(Duration::from_millis(50)));
+        let (_step, alone) = turn.begin_step_within(Duration::from_millis(50));
+        assert!(!alone);
+    }
+
+    #[test]
+    fn a_write_waits_until_the_step_under_way_is_over() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let turn = Arc::new(WriteTurn::default());
+        let over = Arc::new(AtomicBool::new(false));
+        let step = turn.begin_step();
+        let write = {
+            let (turn, over) = (turn.clone(), over.clone());
+            std::thread::spawn(move || {
+                let (_turn, free) = turn.wait_within(Duration::from_secs(30));
+                (free, over.load(Ordering::SeqCst))
+            })
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        over.store(true, Ordering::SeqCst);
+        drop(step);
+        assert_eq!(write.join().unwrap(), (true, true), "went on beside a step");
+    }
+
+    #[test]
+    fn a_step_that_never_ends_holds_a_write_up_only_so_long() {
+        let turn = WriteTurn::default();
+        let _stuck = turn.begin_step();
+        let (_write, free) = turn.wait_within(Duration::from_millis(50));
+        assert!(!free);
+    }
+
+    #[test]
+    fn a_second_clearing_s_step_waits_for_the_first_one_s() {
+        let turn = WriteTurn::default();
+        let first = turn.begin_step();
+        let (second, alone) = turn.begin_step_within(Duration::from_millis(50));
+        assert!(!alone);
+        drop(first);
+        // One that gave up waiting still counts until it is over.
+        let (write, free) = turn.wait_within(Duration::from_millis(50));
+        assert!(!free);
+        drop(write);
+        drop(second);
+        let (_write, free) = turn.wait_within(Duration::from_millis(50));
+        assert!(free);
+    }
+
+    #[test]
+    fn two_writes_at_once_never_wait_for_each_other() {
+        let turn = WriteTurn::default();
+        let _first = turn.wait();
+        let (_second, free) = turn.wait_within(Duration::from_millis(50));
+        assert!(free);
     }
 }
