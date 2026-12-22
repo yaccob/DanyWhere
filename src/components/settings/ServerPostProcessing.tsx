@@ -14,7 +14,7 @@ import {
   nameCheckSentence,
   serverSentences,
 } from "@/lib/whereTextGoes";
-import { providerName } from "@/lib/displayNames";
+import { providerInSentence, providerName } from "@/lib/displayNames";
 import { serverModelName } from "@/lib/postProcessSetup/serverModel";
 import { useLocalModelList } from "@/stores/localModelStore";
 import { Dropdown, type DropdownOption } from "../ui/Dropdown";
@@ -106,7 +106,9 @@ const lineFor = (
     if (state.post_process_forwards.length > 0) {
       sentences.push(
         t(`${TEXTS}.offersForwards`, {
-          providers: state.post_process_forwards.map(nameOfProvider).join(", "),
+          providers: state.post_process_forwards
+            .map((id) => providerInSentence(nameOfProvider(id), t))
+            .join(", "),
         }),
       );
     }

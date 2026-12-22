@@ -5,6 +5,7 @@ import type {
   ServerHands,
   TextTo,
 } from "@/bindings";
+import { providerInSentence } from "@/lib/displayNames";
 
 /**
  * DanyWhere: the sentences that say who gets a dictation's text outside
@@ -38,7 +39,9 @@ export const countryName = (code: string, language: string): string => {
   }
 };
 
-/** `recipient`'s name, and the code of its country where it is known. */
+/** `recipient`'s name as a sentence says it, and the code of its country
+ * where it is known: a provider's in the language's quotation marks, a
+ * host's, a server's and DanyWhere's server's as they are. */
 const nameAndCountry = (
   recipient: Recipient,
   t: TFunction,
@@ -46,7 +49,7 @@ const nameAndCountry = (
   switch (recipient.kind) {
     case "provider":
       return [
-        recipient.name,
+        providerInSentence(recipient.name, t),
         recipient.seat.kind === "country" ? recipient.seat.code : null,
       ];
     case "own_address":
@@ -58,8 +61,9 @@ const nameAndCountry = (
   }
 };
 
-/** How the sentences name `recipient`: its name, with its country where
- * it is known ("OpenAI, United States"). */
+/** How the sentences name `recipient`: its name, a provider's in
+ * quotation marks, with its country where it is known ("“OpenAI” (United
+ * States)"). */
 export const recipientPhrase = (
   recipient: Recipient,
   t: TFunction,
@@ -79,7 +83,11 @@ export const recipientPhrase = (
 const beyond = (recipient: Recipient, t: TFunction): string[] => {
   if (recipient.kind !== "provider") return [];
   return recipient.seat.kind === "passes_on"
-    ? [t(`${GOES_TO}.passesOn`, { provider: recipient.name })]
+    ? [
+        t(`${GOES_TO}.passesOn`, {
+          provider: providerInSentence(recipient.name, t),
+        }),
+      ]
     : [];
 };
 

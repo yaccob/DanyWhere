@@ -1037,6 +1037,12 @@ mod line {
         }
     }
 
+    fn provider(name: &str) -> LineRecipient {
+        LineRecipient::Provider {
+            name: name.to_string(),
+        }
+    }
+
     fn other_server() -> Recipient {
         Recipient::Server {
             name: "trooper-frankfurt".to_string(),
@@ -1051,13 +1057,13 @@ mod line {
                 "speech here, text to OpenAI",
                 local(),
                 from_here(openai_recipient()),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "speech here, the names' check at OpenAI",
                 local(),
                 checks(openai_recipient()),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "post-processing and the check at OpenAI: once",
@@ -1071,7 +1077,7 @@ mod line {
                     }),
                     ..Default::default()
                 },
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "speech and text at the service: one name",
@@ -1093,7 +1099,7 @@ mod line {
                 "speech at the service, text to OpenAI from here",
                 DictationPlace::DanywhereServer,
                 from_here(openai_recipient()),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "speech at the service, which hands the text on",
@@ -1102,7 +1108,7 @@ mod line {
                     server: service(),
                     provider: openai_recipient(),
                 }),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "speech here, text to the service",
@@ -1146,7 +1152,7 @@ mod line {
                     }),
                     ..Default::default()
                 },
-                vec![LineRecipient::DanywhereService, named("OpenAI")],
+                vec![LineRecipient::DanywhereService, provider("OpenAI")],
             ),
             (
                 "speech at the service, the check there too: one name",
@@ -1196,7 +1202,7 @@ mod line {
                 local(),
                 on_request(from_here(openai_recipient())),
                 vec![LineRecipient::OnRequest {
-                    to: Box::new(named("OpenAI")),
+                    to: Box::new(provider("OpenAI")),
                 }],
             ),
             (
@@ -1211,7 +1217,7 @@ mod line {
                     }),
                     ..Default::default()
                 }),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 "speech here, the service's model and the way back: the service alone",
@@ -1237,7 +1243,7 @@ mod line {
                     model: "Parakeet Ultra".to_string(),
                 },
                 from_here(openai_recipient()),
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
         ];
         let mut failed = Vec::new();
@@ -1396,7 +1402,7 @@ fn words_go_every_place_says_the_same() {
     let line_name = |recipient: &LineRecipient| -> String {
         fn of(recipient: &LineRecipient) -> String {
             match recipient {
-                LineRecipient::Named { name } => name.clone(),
+                LineRecipient::Provider { name } | LineRecipient::Named { name } => name.clone(),
                 LineRecipient::DanywhereService => "DanyWhere's server".to_string(),
                 LineRecipient::ViaDanywhereService { provider } => {
                     format!("{provider} via DanyWhere's server")
@@ -1891,7 +1897,7 @@ fn with_the_server_out_of_reach_the_line_names_the_way_back_too() {
     };
     let both = vec![
         LineRecipient::DanywhereService,
-        LineRecipient::Named {
+        LineRecipient::Provider {
             name: "OpenAI".to_string(),
         },
     ];

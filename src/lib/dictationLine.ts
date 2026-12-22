@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { DictationPlace, LineRecipient } from "@/bindings";
+import { providerInSentence } from "@/lib/displayNames";
 import { reasonLabel } from "@/lib/serverNeeded";
 
 /*
@@ -11,12 +12,16 @@ import { reasonLabel } from "@/lib/serverNeeded";
  * they never say it apart.
  */
 
-/** How the line names one who gets the text. */
+/** How the line names one who gets the text: a provider in the
+ * language's quotation marks (`tray.providerInSentence`, and
+ * `tray.viaServer` carries them itself), anybody else by the name alone. */
 export const recipientText = (
   recipient: LineRecipient,
   t: TFunction,
 ): string => {
   switch (recipient.kind) {
+    case "provider":
+      return providerInSentence(recipient.name, t);
     case "named":
       return recipient.name;
     case "danywhere_service":

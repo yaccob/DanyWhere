@@ -135,7 +135,7 @@ describe("the line Sent", () => {
       }),
     );
     expect(visibleText(document.body)).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, prompt, spoken instruction, and 5 earlier dictations",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, prompt, spoken instruction, and 5 earlier dictations",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -147,7 +147,7 @@ describe("the line Sent", () => {
       }),
     );
     expect(visibleText(document.body)).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, 1 piece of text, prompt, spoken instruction, and 5 earlier dictations",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, 1 piece of text, prompt, spoken instruction, and 5 earlier dictations",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -171,7 +171,7 @@ describe("the line Sent", () => {
       }),
     );
     expect(visibleText(document.body)).toContain(
-      "Sent to Anthropic (claude-fable-5-2): dictation, 2 prompts, your instruction, and selected text",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation, 2 prompts, your instruction, and selected text",
     );
   });
 
@@ -216,7 +216,7 @@ describe("the line Sent", () => {
       }),
     );
     expect(visibleText(document.body)).toContain(
-      "To Apple Intelligence, stayed on this computer: dictation and prompt",
+      "To “Apple Intelligence”, stayed on this computer: dictation and prompt",
     );
   });
 
@@ -238,10 +238,10 @@ describe("the line Sent", () => {
     );
     const text = visibleText(document.body);
     expect(text).toContain(
-      "Version 2: Sent to Anthropic (claude-fable-5-2): dictation, prompt, and 5 earlier dictations",
+      "Version 2: Sent to “Anthropic” (claude-fable-5-2): dictation, prompt, and 5 earlier dictations",
     );
     expect(text).toContain(
-      "Version 3: Sent to OpenRouter (baidu/ernie-5.5-flash): dictation and prompt",
+      "Version 3: Sent to “OpenRouter” (baidu/ernie-5.5-flash): dictation and prompt",
     );
   });
 });
@@ -267,7 +267,7 @@ describe("sent as context of later dictations", () => {
     ]);
     const times = [AT - 120, AT].map((at) => timeOfDay(at, "en"));
     expect(visibleText(document.body)).toContain(
-      `Sent as context of ${times[0]} and ${times[1]} to Anthropic`,
+      `Sent as context of ${times[0]} and ${times[1]} to “Anthropic”`,
     );
     // Only its own requests are shown; it made none.
     expect(toggle() === null).toBe(true);
@@ -308,7 +308,7 @@ describe("sent as context of later dictations", () => {
       ]);
       const text = visibleText(document.body);
       expect(text).toContain(
-        `Sent as context of ${timeOfDay(AT, "en")} to Anthropic`,
+        `Sent as context of ${timeOfDay(AT, "en")} to “Anthropic”`,
       );
       expect(text).not.toContain("stayed on this computer");
       unmount();
@@ -318,7 +318,7 @@ describe("sent as context of later dictations", () => {
   test("as context of a model on this computer it stayed here", () => {
     line(entry(1855), [later(1856, 0, "local")]);
     expect(visibleText(document.body)).toContain(
-      `Given as context of ${timeOfDay(AT, "en")} to DanyWhere (local), stayed on this computer`,
+      `Given as context of ${timeOfDay(AT, "en")} to “DanyWhere (local)”, stayed on this computer`,
     );
   });
 
@@ -442,7 +442,7 @@ describe("in the user's language", () => {
       }),
     );
     expect(visibleText(document.body)).toContain(
-      "Gesendet an Anthropic (claude-fable-5-2): Diktat, Prompt, gesprochene Anweisung und 5 frühere Diktate",
+      "Gesendet an „Anthropic“ (claude-fable-5-2): Diktat, Prompt, gesprochene Anweisung und 5 frühere Diktate",
     );
     await press(
       screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
@@ -530,7 +530,7 @@ describe("a recording a DanyWhere server got", () => {
     line(entry(1864, { versions: [heardWith(RAN), polished] }));
     const text = visibleText(document.body);
     expect(text).toContain("Sent to the server trooper-frankfurt: recording");
-    expect(text).toContain("Sent to Anthropic (claude-fable-5-2): dictation");
+    expect(text).toContain("Sent to “Anthropic” (claude-fable-5-2): dictation");
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
@@ -695,11 +695,11 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     line(byProvider(RAN));
     const text = visibleText(document.body);
     expect(text).toContain(
-      "Sent to the server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
     );
     // One row says both, and no row of the provider's own follows it (the
     // row under it is the profile's API key's, see below).
-    expect(text).not.toContain("Sent to Anthropic");
+    expect(text).not.toContain("Sent to “Anthropic”");
     expect(
       Array.from(document.querySelectorAll("li")).filter((row) =>
         visibleText(row).startsWith("Sent to"),
@@ -711,7 +711,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
   test("handed on by a server whose name isn't known", () => {
     line(byProvider({ part: "ran", sent: true }));
     expect(visibleText(document.body)).toContain(
-      "Sent to the server and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to the server and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
     );
   });
 
@@ -722,7 +722,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     );
     expect(rows).toEqual([
       "Sent to the server trooper-frankfurt: dictation and prompt",
-      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -737,7 +737,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
         visibleText(row).trim(),
       );
       expect(rows).toEqual([
-        "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+        "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
       ]);
       unmount();
     }
@@ -816,11 +816,11 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       visibleText(row).trim(),
     );
     expect(rows).toEqual([
-      "Version 2: Sent to the server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Version 2: Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
       // The profile's API key went along (see the tests below).
-      "Version 2: The profile's API key for Anthropic went to the server with it.",
+      "Version 2: The profile's API key for “Anthropic” went to the server with it.",
       "Version 3: Sent to the server trooper-frankfurt: dictation and prompt",
-      "Version 3: Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Version 3: Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     ]);
   });
 
@@ -858,7 +858,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       visibleText(row).trim(),
     );
     expect(rows).toEqual([
-      "Sent to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     ]);
   });
 
@@ -874,7 +874,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     unmount();
     line(byProvider(RAN));
     expect(visibleText(document.body)).toContain(
-      "Gesendet an den Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
+      "Gesendet an den Server trooper-frankfurt und über ihn an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -950,11 +950,12 @@ const shows = (text: string): boolean =>
 // server got only since that is kept (the tests on the way back below); one
 // from before says nothing of a key.
 describe("the profile's API key at a DanyWhere server", () => {
-  const KEY = "The profile's API key for Anthropic went to the server with it.";
+  const KEY =
+    "The profile's API key for “Anthropic” went to the server with it.";
   const VIA =
-    "Sent to the server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt";
+    "Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt";
   const TO_PROVIDER =
-    "Sent to Anthropic (claude-fable-5-2): dictation and prompt";
+    "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt";
 
   test("handed on: a row of its own under it says the key went to the server", () => {
     line(dictation(1880, providerStep(SERVER_RAN)));
@@ -965,7 +966,7 @@ describe("the profile's API key at a DanyWhere server", () => {
   test("handed on by a server whose name isn't known: the same sentence", () => {
     line(dictation(1881, providerStep({ part: "ran", sent: true })));
     expect(rowTexts()).toEqual([
-      "Sent to the server and through it to Anthropic (claude-fable-5-2): dictation and prompt",
+      "Sent to the server and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
       KEY,
     ]);
   });
@@ -981,7 +982,7 @@ describe("the profile's API key at a DanyWhere server", () => {
       ),
     );
     expect(rowTexts()[1]).toBe(
-      "The profile's API key for OpenRouter went to the server with it.",
+      "The profile's API key for “OpenRouter” went to the server with it.",
     );
   });
 
@@ -1035,8 +1036,8 @@ describe("the profile's API key at a DanyWhere server", () => {
     await switchTestLanguage("de");
     line(dictation(1887, providerStep(SERVER_RAN)));
     expect(rowTexts()).toEqual([
-      "Gesendet an den Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
-      "Der API-Schlüssel des Profils für Anthropic ging mit an den Server.",
+      "Gesendet an den Server trooper-frankfurt und über ihn an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
+      "Der API-Schlüssel des Profils für „Anthropic“ ging mit an den Server.",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -1052,11 +1053,12 @@ describe("the profile's API key on the way back", () => {
   const WITH_KEY: ServerOfStep = { ...SERVER_FAILED, with_key: true };
   const TO_SERVER =
     "Sent to the server trooper-frankfurt: dictation and prompt";
-  const KEY = "The profile's API key for Anthropic went to the server with it.";
+  const KEY =
+    "The profile's API key for “Anthropic” went to the server with it.";
   const TO_PROVIDER =
-    "Sent to Anthropic (claude-fable-5-2): dictation and prompt";
+    "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt";
   const VIA =
-    "Sent to the server trooper-frankfurt and through it to Anthropic (claude-fable-5-2): dictation and prompt";
+    "Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt";
 
   test("the server got a job to hand on and didn't get it done: the key's row under the server's, before the provider's", () => {
     for (const server of [
@@ -1101,8 +1103,8 @@ describe("the profile's API key on the way back", () => {
     );
     expect(rowTexts()).toEqual([
       TO_SERVER,
-      "The profile's API key for OpenRouter went to the server with it.",
-      "Sent to OpenRouter (baidu/ernie-5.5-flash): dictation and prompt",
+      "The profile's API key for “OpenRouter” went to the server with it.",
+      "Sent to “OpenRouter” (baidu/ernie-5.5-flash): dictation and prompt",
     ]);
   });
 
@@ -1180,7 +1182,7 @@ describe("the profile's API key on the way back", () => {
     await press(toggle() as HTMLElement);
     const text = visibleText(document.body);
     expect(text).toContain(
-      "The server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.",
+      "The server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to “Anthropic”.",
     );
     // The key is named once, in the row above; the request shows as stored.
     expect(text.split(KEY).length - 1).toBe(1);
@@ -1212,7 +1214,7 @@ describe("the profile's API key on the way back", () => {
     // With the key and without it, the dictations went the same way.
     expect(rowTexts()).toEqual([
       `Sent as context of ${at(-2)} and ${at(0)} to the server trooper-frankfurt`,
-      `Sent as context of ${at(-2)} and ${at(0)} to Anthropic`,
+      `Sent as context of ${at(-2)} and ${at(0)} to “Anthropic”`,
     ]);
     expect(shows("API key")).toBe(false);
   });
@@ -1222,8 +1224,8 @@ describe("the profile's API key on the way back", () => {
     line(dictation(1908, providerStep(WITH_KEY)));
     expect(rowTexts()).toEqual([
       "Gesendet an den Server trooper-frankfurt: Diktat und Prompt",
-      "Der API-Schlüssel des Profils für Anthropic ging mit an den Server.",
-      "Gesendet an Anthropic (claude-fable-5-2): Diktat und Prompt",
+      "Der API-Schlüssel des Profils für „Anthropic“ ging mit an den Server.",
+      "Gesendet an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -1252,7 +1254,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
   const at = (minutes = 0, language = "en") =>
     timeOfDay(AT + minutes * 60, language);
   const TO_SERVER = `Sent as context of ${at()} to the server trooper-frankfurt`;
-  const TO_PROVIDER = `Sent as context of ${at()} to Anthropic`;
+  const TO_PROVIDER = `Sent as context of ${at()} to “Anthropic”`;
 
   test("a model of the server's own: to the server, and to no provider", () => {
     line(entry(1855), [laterWith(1856, 0, ownModelStep())]);
@@ -1270,7 +1272,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
 
   test("handed on: to the server and through it to the provider", () => {
     line(entry(1855), [laterWith(1856, 0, providerStep(SERVER_RAN))]);
-    expect(rowTexts()).toEqual([`${TO_SERVER} and through it to Anthropic`]);
+    expect(rowTexts()).toEqual([`${TO_SERVER} and through it to “Anthropic”`]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
@@ -1279,7 +1281,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
       laterWith(1856, 0, providerStep({ part: "ran", sent: true })),
     ]);
     expect(rowTexts()).toEqual([
-      `Sent as context of ${at()} to the server and through it to Anthropic`,
+      `Sent as context of ${at()} to the server and through it to “Anthropic”`,
     ]);
   });
 
@@ -1327,7 +1329,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
     ]);
     expect(rowTexts()).toEqual([
       TO_SERVER,
-      `Given as context of ${at()} to DanyWhere (local), stayed on this computer`,
+      `Given as context of ${at()} to “DanyWhere (local)”, stayed on this computer`,
     ]);
     // The upload sign, not the laptop: the server got it.
     expect(document.querySelector("svg[class*='cloud-upload']") !== null).toBe(
@@ -1352,8 +1354,8 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
       laterWith(1858, 3, providerStep(undefined)),
     ]);
     expect(rowTexts()).toEqual([
-      `Sent as context of ${at(-2)} and ${at()} to the server trooper-frankfurt and through it to Anthropic`,
-      `Sent as context of ${at(3)} to Anthropic`,
+      `Sent as context of ${at(-2)} and ${at()} to the server trooper-frankfurt and through it to “Anthropic”`,
+      `Sent as context of ${at(3)} to “Anthropic”`,
     ]);
   });
 
@@ -1368,7 +1370,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
     unmount();
     line(entry(1855), [laterWith(1856, 0, providerStep(SERVER_RAN))]);
     expect(rowTexts()).toEqual([
-      `Gesendet als Kontext von ${time} an den Server trooper-frankfurt und über ihn an Anthropic`,
+      `Gesendet als Kontext von ${time} an den Server trooper-frankfurt und über ihn an „Anthropic“`,
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -1381,7 +1383,7 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
 describe("Show what was sent, where a DanyWhere server got it first", () => {
   const FIRST = "got the same contents first";
   const NOTE =
-    "The server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.";
+    "The server trooper-frankfurt got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to “Anthropic”.";
 
   test("the server didn't get it done: a note over the request to the provider", async () => {
     line(dictation(1890, providerStep(SERVER_FAILED)));
@@ -1424,7 +1426,7 @@ describe("Show what was sent, where a DanyWhere server got it first", () => {
     line(dictation(1892, providerStep({ part: "failed", sent: true })));
     await press(toggle() as HTMLElement);
     expect(visibleText(document.body)).toContain(
-      "The server got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to Anthropic.",
+      "The server got the same contents first and didn't post-process them. What it got wasn't kept; this is the request to “Anthropic”.",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });
@@ -1438,7 +1440,7 @@ describe("Show what was sent, where a DanyWhere server got it first", () => {
     );
     await press(toggle() as HTMLElement);
     expect(visibleText(document.body)).toContain(
-      "What it got wasn't kept; this is the request to DanyWhere (local).",
+      "What it got wasn't kept; this is the request to “DanyWhere (local)”.",
     );
   });
 
@@ -1503,8 +1505,53 @@ describe("Show what was sent, where a DanyWhere server got it first", () => {
       screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
     );
     expect(visibleText(document.body)).toContain(
-      "Der Server trooper-frankfurt bekam zuerst dieselben Inhalte und hat sie nicht nachbearbeitet. Was er bekam, wurde nicht aufbewahrt; dies ist die Anfrage an Anthropic.",
+      "Der Server trooper-frankfurt bekam zuerst dieselben Inhalte und hat sie nicht nachbearbeitet. Was er bekam, wurde nicht aufbewahrt; dies ist die Anfrage an „Anthropic“.",
     );
     expect(rawTextIn(document.body)).toEqual([]);
+  });
+});
+
+// DanyWhere (user, 2026-12-22, "613: a"): a provider's name stands in the
+// language's quotation marks wherever a sentence names it, so a provider
+// one entered oneself reads as a name and not as part of the sentence; the
+// heading of a request in "Show what was sent" names it alone.
+describe("a provider's name in the line's sentences", () => {
+  const custom = () =>
+    render(
+      <SentLine
+        entry={entry(1860, {
+          versions: [
+            transcription,
+            processed({ provider: "custom", model: "my-model" }),
+          ],
+          spoken_instruction: "nichts verstanden",
+        })}
+        contextUsers={[]}
+        providers={[...PROVIDERS, { id: "custom", label: "Custom" }]}
+      />,
+    );
+
+  test("the custom provider in quotation marks, in English", () => {
+    custom();
+    expect(visibleText(document.body)).toContain(
+      "Sent to “Custom” (my-model): dictation",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("the custom provider in German quotation marks, by its German name", async () => {
+    await switchTestLanguage("de");
+    custom();
+    expect(visibleText(document.body)).toContain(
+      "Gesendet an „Eigener Anbieter“ (my-model):",
+    );
+  });
+
+  test("the heading of what was sent names it without the marks", async () => {
+    custom();
+    await press(toggle()!);
+    const shown = visibleText(document.body);
+    expect(shown).toContain("· Custom ·");
+    expect(shown).not.toContain("· “Custom” ·");
   });
 });

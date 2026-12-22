@@ -154,7 +154,7 @@ describe("onboarding: Improve your texts", () => {
 
   test("once set up, Continue", async () => {
     await renderAt("postProcessSetup", ready());
-    expect(visibleText()).toContain("Connected to OpenRouter");
+    expect(visibleText()).toContain("Connected to “OpenRouter”");
     expectSame(button("Later"), null);
     await press(button("Continue")!);
     expect(step()).toBe("done");

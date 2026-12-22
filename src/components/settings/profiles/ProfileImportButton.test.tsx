@@ -157,7 +157,7 @@ describe("importing a profile file", () => {
   test("a file with a key asks for its password in the same dialog", async () => {
     await pickFile(preview({ has_api_key: true, provider_id: "openai" }));
 
-    expect(visibleText()).toContain("API key for OpenAI");
+    expect(visibleText()).toContain("API key for “OpenAI”");
     await press(importButton());
     expect(imports()).toBe(0);
     expect(screen.getByRole("alert").textContent).toBe("Enter a password.");
