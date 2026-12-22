@@ -36,20 +36,19 @@ const FAILURE_TEXTS: Record<Exclude<SignInFailure, "cancelled">, string> = {
 const isFailureCode = (error: string): error is keyof typeof FAILURE_TEXTS =>
   Object.prototype.hasOwnProperty.call(FAILURE_TEXTS, error);
 
-/** What a failed sign-in's `error` means to the user: a code from the
- * finished event, or what a start that failed reports. */
+/** What a failed sign-in's `error` means to the user: a code from starting
+ * or ending the sign-in; anything else falls back to `didNotWork`. */
 const failureText = (
   t: Translate,
   provider: SignInProvider,
-  error: string | null,
+  error: SignInFailure | null,
 ) => {
   if (error && isFailureCode(error)) {
     return t(`${KEY}.${FAILURE_TEXTS[error]}`, {
       provider: PROVIDER_NAME[provider],
     });
   }
-  if (!error || error === "cancelled") return t(`${KEY}.didNotWork`);
-  return t(`${KEY}.failed`, { error });
+  return t(`${KEY}.didNotWork`);
 };
 
 interface SignInButtonProps {

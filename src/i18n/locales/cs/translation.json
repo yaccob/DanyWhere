@@ -1838,7 +1838,6 @@
           "waitingHint": "Dokončete to v prohlížeči. Pokud jste se nejdřív museli zaregistrovat, stiskněte „Otevřít stránku znovu“.",
           "reopen": "Otevřít stránku znovu",
           "cancel": "Zrušit",
-          "failed": "Přihlášení se nezdařilo: {{error}}",
           "timedOut": "Přihlášení čekalo 30 minut a vypršelo.",
           "denied": "Přístup nebyl povolen.",
           "notEligible": "Tento účet ChatGPT nemá předplatné, které může DanyWhere použít (Go, Plus, Pro nebo Business).",

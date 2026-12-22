@@ -1838,7 +1838,6 @@
           "waitingHint": "Conclua no navegador. Se você precisou criar uma conta antes, clique em “Abrir a página de novo”.",
           "reopen": "Abrir a página de novo",
           "cancel": "Cancelar",
-          "failed": "Não foi possível entrar: {{error}}",
           "timedOut": "O login esperou 30 minutos e expirou.",
           "denied": "O acesso não foi permitido.",
           "notEligible": "Esta conta do ChatGPT não tem uma assinatura que o DanyWhere possa usar (Go, Plus, Pro ou Business).",

@@ -25,7 +25,7 @@ use super::sign_ins::{
 };
 use super::token_client::token_client;
 use super::vault;
-use danywhere_core::events::{SignInFinished, SignInProvider};
+use danywhere_core::events::{SignInFailure, SignInFinished, SignInProvider};
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::post_process_setup::{FailureDto, OpenRouterConnection};
 use danywhere_core::settings::AppSettings;
@@ -306,7 +306,7 @@ pub(crate) fn start_sign_in(
     provider: SignInProvider,
     page: CallbackPage,
     intent: Option<SignInIntent>,
-) -> Result<SignInStarted, String> {
+) -> Result<SignInStarted, SignInFailure> {
     let auth_url = sign_ins.start(
         provider,
         page,

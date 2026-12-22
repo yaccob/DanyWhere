@@ -1838,7 +1838,6 @@
           "waitingHint": "브라우저에서 마무리하세요. 먼저 가입해야 했다면 ‘페이지 다시 열기’를 누르세요.",
           "reopen": "페이지 다시 열기",
           "cancel": "취소",
-          "failed": "로그인하지 못했습니다: {{error}}",
           "timedOut": "로그인을 30분 동안 기다려 만료되었습니다.",
           "denied": "접근이 허용되지 않았습니다.",
           "notEligible": "이 ChatGPT 계정에는 DanyWhere가 쓸 수 있는 플랜(Go, Plus, Pro 또는 Business)이 없습니다.",

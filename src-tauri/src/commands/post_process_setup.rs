@@ -9,7 +9,7 @@ use crate::app_setup_probe::NetworkProbe;
 use crate::post_process_signin::app_side as sign_in;
 use crate::post_process_signin::chatgpt_account::DisconnectOutcome;
 use crate::post_process_signin::sign_ins::{CallbackPage, SignInIntent, SignInStarted, SignIns};
-use danywhere_core::events::SignInProvider;
+use danywhere_core::events::{SignInFailure, SignInProvider};
 use danywhere_core::post_process_setup::{
     apply_setup_choice, check_key, run_sample, status, FailureDto, KeyCheck, OpenRouterConnection,
     PostProcessSetupState, SampleResult, SetupAnswers, SetupChoice, SetupStatus,
@@ -110,7 +110,7 @@ pub fn start_post_process_sign_in(
     provider: SignInProvider,
     page: CallbackPage,
     intent: Option<SignInIntent>,
-) -> Result<SignInStarted, String> {
+) -> Result<SignInStarted, SignInFailure> {
     sign_in::start_sign_in(app, sign_ins, provider, page, intent)
 }
 

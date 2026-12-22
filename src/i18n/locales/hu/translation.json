@@ -1838,7 +1838,6 @@
           "waitingHint": "Fejezze be a böngészőben. Ha előbb regisztrálnia kellett, nyomja meg az „Oldal újbóli megnyitása” gombot.",
           "reopen": "Oldal újbóli megnyitása",
           "cancel": "Mégsem",
-          "failed": "A bejelentkezés nem sikerült: {{error}}",
           "timedOut": "A bejelentkezés 30 percig várt, és lejárt.",
           "denied": "A hozzáférést nem engedélyezték.",
           "notEligible": "Ehhez a ChatGPT-fiókhoz nem tartozik olyan előfizetés, amelyet a DanyWhere használni tud (Go, Plus, Pro vagy Business).",

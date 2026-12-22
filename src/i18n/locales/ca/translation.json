@@ -1838,7 +1838,6 @@
           "waitingHint": "Acabeu-ho al navegador. Si primer us heu hagut de registrar, premeu «Torna a obrir la pàgina».",
           "reopen": "Torna a obrir la pàgina",
           "cancel": "Cancel·la",
-          "failed": "L'inici de sessió no ha funcionat: {{error}}",
           "timedOut": "L'inici de sessió ha esperat 30 minuts i ha caducat.",
           "denied": "No s'ha permès l'accés.",
           "notEligible": "Aquest compte de ChatGPT no té cap subscripció que DanyWhere pugui fer servir (Go, Plus, Pro o Business).",
