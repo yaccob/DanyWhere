@@ -113,8 +113,8 @@ describe("➤ of several runs at once", () => {
     expect(plane()!.querySelector(".splane-more")!.textContent).toBe("+1");
     expect(visibleText()).toBe("OpenAI +1");
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The text goes to OpenAI (United States) for post-processing. " +
-        "The text goes to Anthropic (United States) for post-processing.",
+      "The text goes to “OpenAI” (United States) for post-processing. " +
+        "The text goes to “Anthropic” (United States) for post-processing.",
     );
     expect(document.querySelectorAll(".splane")).toHaveLength(1);
     expect(rawTextIn()).toEqual([]);
@@ -178,7 +178,7 @@ describe("➤, where the dictation's text goes", () => {
     expect(plane()!.getAttribute("role")).toBe("img");
     expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The text goes to OpenAI (United States) for post-processing.",
+      "The text goes to “OpenAI” (United States) for post-processing.",
     );
     expect(plane()!.getAttribute("title")).toBe(
       plane()!.getAttribute("aria-label"),
@@ -198,7 +198,7 @@ describe("➤, where the dictation's text goes", () => {
       along: null,
     });
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The text may go to OpenAI (United States) to check the names in your word lists.",
+      "The text may go to “OpenAI” (United States) to check the names in your word lists.",
     );
   });
 
@@ -214,7 +214,7 @@ describe("➤, where the dictation's text goes", () => {
     });
     expect(plane()!.querySelector(".splane-name")!.textContent).toBe("OpenAI");
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The text goes to OpenAI (United States) for post-processing. It goes by way of DanyWhere's server (Germany).",
+      "The text goes to “OpenAI” (United States) for post-processing. It goes by way of DanyWhere's server (Germany).",
     );
   });
 
@@ -247,7 +247,7 @@ describe("➤, where the dictation's text goes", () => {
       along: { to: OPENAI, via: null },
     });
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The server didn't post-process, so this computer asks the profile's provider. The text goes to OpenAI (United States) for post-processing.",
+      "The server didn't post-process, so this computer asks the profile's provider. The text goes to “OpenAI” (United States) for post-processing.",
     );
   });
 
@@ -313,7 +313,7 @@ describe("➤, where the dictation's text goes", () => {
     );
     expectSame(cloud()!.nextElementSibling, plane());
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "הטקסט נשלח אל OpenAI (ארצות הברית) לעיבוד משלים.",
+      "הטקסט נשלח אל „OpenAI” (ארצות הברית) לעיבוד משלים.",
     );
   });
 
@@ -321,7 +321,7 @@ describe("➤, where the dictation's text goes", () => {
     await switchTestLanguage("de");
     await recording(null, toOpenAi);
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "Der Text geht zur Nachbearbeitung an OpenAI (Vereinigte Staaten).",
+      "Der Text geht zur Nachbearbeitung an „OpenAI“ (Vereinigte Staaten).",
     );
   });
 
@@ -381,7 +381,7 @@ describe("what goes along names the receiver", () => {
     await recording(null, toOpenAi);
     await send("overlayDictationContext", true);
     expect(bubble()!.getAttribute("aria-label")).toBe(
-      "Earlier dictations go along as context. Receiver: OpenAI (United States).",
+      "Earlier dictations go along as context. Receiver: “OpenAI” (United States).",
     );
     await told(null, NOTHING);
     expect(bubble()!.getAttribute("aria-label")).toBe(
@@ -397,7 +397,7 @@ describe("what goes along names the receiver", () => {
     });
     const clip = () => document.querySelector<HTMLElement>(".sclip")!;
     expect(clip().getAttribute("aria-label")).toBe(
-      "Context: 2 pieces (1.2K characters) go along. Receiver: OpenAI (United States).",
+      "Context: 2 pieces (1.2K characters) go along. Receiver: “OpenAI” (United States).",
     );
     await send("dictationPiecesChanged", {
       shown: { text: null, context: { pieces: 2, chars: 1234, goes: false } },

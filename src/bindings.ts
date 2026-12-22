@@ -1662,6 +1662,14 @@ async changeWordListLlmCheckSetting(enabled: boolean) : Promise<Result<null, str
 async getWordListCheckAsks(scope: Scope) : Promise<CheckAsks> {
     return await TAURI_INVOKE("get_word_list_check_asks", { scope });
 },
+/**
+ * DanyWhere: whether the recognition of a dictation in `scope` gets the
+ * word lists now (`danywhere_core::word_list_recognition`), for the page
+ * Word Lists' hint; `None` where nothing transcribes a dictation now.
+ */
+async getWordListRecognition(scope: Scope) : Promise<WordListRecognition | null> {
+    return await TAURI_INVOKE("get_word_list_recognition", { scope });
+},
 async changeChineseScriptSetting(script: ChineseScript) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_chinese_script_setting", { script }) };
@@ -5304,8 +5312,13 @@ app_binding: string }
  */
 export type LineRecipient = 
 /**
- * By this name: a provider's shown name, the host of an address of
- * one's own, another server's name.
+ * A post-processing provider by its shown name, which a sentence puts
+ * in the quotation marks of its language.
+ */
+{ kind: "provider"; name: string } | 
+/**
+ * By this name: the host of an address of one's own, another server's
+ * name.
  */
 { kind: "named"; name: string } | 
 /**
@@ -6689,6 +6702,15 @@ export type Recipient =
  * known.
  */
 { kind: "server"; name: string }
+/**
+ * Whether the recognition gets the word lists.
+ */
+export type RecognitionGets = "yes" | "no" | 
+/**
+ * Nothing says: a Sharplight server whose map isn't known now or
+ * doesn't name the model.
+ */
+"unknown"
 /**
  * How and where a dictation's text went, word for word.
  */
@@ -8716,6 +8738,20 @@ export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_ac
  * list.
  */
 export type WordList = { id: string; name: string; words?: string[] }
+/**
+ * What the page Word Lists says about the recognition of a dictation in
+ * its scope.
+ */
+export type WordListRecognition = { gets: RecognitionGets; by: WordListRecognizer; 
+/**
+ * Whether the scope has words in its word lists that a dictation would
+ * hand on (`word_lists::merged_vocabulary`).
+ */
+has_words: boolean }
+/**
+ * Who recognizes the dictation, as far as the word lists go.
+ */
+export type WordListRecognizer = "this_computer" | "sharplight_server" | "danywhere_server"
 /**
  * A word the word list replaced in a transcription (see
  * `apply_custom_words_with_replacements`).

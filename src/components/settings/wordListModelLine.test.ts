@@ -17,8 +17,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AppSettings } from "../../bindings";
+import type { AppSettings, WordListRecognition } from "../../bindings";
 import {
+  checkOffered,
   postProcessingGetsWordLists,
   wordListCheckSetup,
   wordListModelLine,
@@ -45,10 +46,18 @@ const LISTS = "settings.advanced.wordLists";
 const TURBO = { name: "Whisper Turbo", supports_vocabulary: true };
 const CANARY = { name: "Canary 1B v2", supports_vocabulary: false };
 
+/** The backend's answer (`get_word_list_recognition`). */
+const answer = (
+  gets: WordListRecognition["gets"],
+  by: WordListRecognition["by"] = "this_computer",
+  has_words = true,
+): WordListRecognition => ({ gets, by, has_words });
+const NO = answer("no");
+
 // --- the line ------------------------------------------------------------
 check("a model with vocabulary uses the word lists", () => {
   for (const ready of [true, false]) {
-    assert.deepEqual(wordListModelLine(TURBO, ready), {
+    assert.deepEqual(wordListModelLine(TURBO, null, ready), {
       key: `${LISTS}.modelUses`,
       model: "Whisper Turbo",
       state: "vocabulary",
@@ -59,7 +68,7 @@ check("a model with vocabulary uses the word lists", () => {
 check(
   "without vocabulary but with a provider, post-processing gets them",
   () => {
-    assert.deepEqual(wordListModelLine(CANARY, true), {
+    assert.deepEqual(wordListModelLine(CANARY, NO, true), {
       key: `${LISTS}.modelIgnores`,
       model: "Canary 1B v2",
       state: "postProcessing",
@@ -68,7 +77,7 @@ check(
 );
 
 check("without vocabulary and without a provider, they have no effect", () => {
-  assert.deepEqual(wordListModelLine(CANARY, false), {
+  assert.deepEqual(wordListModelLine(CANARY, NO, false), {
     key: `${LISTS}.modelIgnoresNoPostProcess`,
     model: "Canary 1B v2",
     state: "noEffect",
@@ -76,8 +85,101 @@ check("without vocabulary and without a provider, they have no effect", () => {
 });
 
 check("without a model there is no line", () => {
-  assert.equal(wordListModelLine(undefined, true), null);
-  assert.equal(wordListModelLine(undefined, false), null);
+  assert.equal(wordListModelLine(undefined, NO, true), null);
+  assert.equal(wordListModelLine(undefined, null, false), null);
+});
+
+// --- by the backend's answer for the scope's way (user, 2026-12-22) -------
+// The line follows what the recognition gets on the way a dictation takes
+// now, not the model's word on this computer alone, and warns only where
+// there are words to lose.
+check("a model that takes them here gets none on a DanyWhere server", () => {
+  assert.deepEqual(
+    wordListModelLine(TURBO, answer("no", "danywhere_server"), true),
+    {
+      key: `${LISTS}.modelIgnores`,
+      model: "Whisper Turbo",
+      state: "postProcessing",
+    },
+  );
+});
+
+check("a model the Sharplight server gives them to uses them", () => {
+  assert.deepEqual(
+    wordListModelLine(CANARY, answer("yes", "sharplight_server"), false),
+    {
+      key: `${LISTS}.modelUses`,
+      model: "Canary 1B v2",
+      state: "vocabulary",
+    },
+  );
+});
+
+check("without words there is no warning", () => {
+  for (const ready of [true, false]) {
+    assert.equal(
+      wordListModelLine(CANARY, answer("no", "this_computer", false), ready),
+      null,
+    );
+    assert.equal(
+      wordListModelLine(
+        CANARY,
+        answer("unknown", "sharplight_server", false),
+        ready,
+      ),
+      null,
+    );
+  }
+  // The line that it uses them stays: nothing to warn of.
+  assert.equal(
+    wordListModelLine(TURBO, answer("yes", "this_computer", false), false)
+      ?.state,
+    "vocabulary",
+  );
+});
+
+check("where nothing says, the line says it isn't known", () => {
+  assert.deepEqual(
+    wordListModelLine(TURBO, answer("unknown", "sharplight_server"), true),
+    {
+      key: `${LISTS}.modelUnknown`,
+      model: "Whisper Turbo",
+      state: "unknown",
+    },
+  );
+});
+
+check(
+  "without the backend's answer no warning, only the model's own word",
+  () => {
+    assert.equal(wordListModelLine(CANARY, null, true), null);
+    assert.equal(wordListModelLine(TURBO, null, true)?.state, "vocabulary");
+  },
+);
+
+check("the check is offered wherever the recognition doesn't get them", () => {
+  assert.equal(checkOffered(CANARY, NO), true);
+  assert.equal(checkOffered(TURBO, answer("no", "danywhere_server")), true);
+  assert.equal(
+    checkOffered(TURBO, answer("unknown", "sharplight_server")),
+    true,
+  );
+  assert.equal(checkOffered(CANARY, answer("yes", "sharplight_server")), false);
+  // Also without words: it can be switched on before the first entry.
+  assert.equal(
+    checkOffered(CANARY, answer("no", "this_computer", false)),
+    true,
+  );
+  // Without the answer, by the model's own word.
+  assert.equal(checkOffered(CANARY, null), true);
+  assert.equal(checkOffered(TURBO, null), false);
+  assert.equal(checkOffered(undefined, NO), false);
+});
+
+check("every locale has the line for an answer nobody knows", () => {
+  assert.ok(
+    typeof english.settings.advanced.wordLists.modelUnknown === "string",
+  );
 });
 
 // --- when the LLM check can run --------------------------------------------

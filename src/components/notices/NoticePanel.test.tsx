@@ -41,7 +41,7 @@ describe("a failed post-processing's notice", () => {
     const text = visibleText();
     expect(text).toContain("Without Post-Processing");
     expect(text).toContain(
-      "Post Process didn't finish, so the transcript is unchanged. Custom doesn't have the model “gemma4-12b-qat”.",
+      "Post Process didn't finish, so the transcript is unchanged. “Custom” doesn't have the model “gemma4-12b-qat”.",
     );
     // It says nothing of where the text went: with pasting off, or without
     // Accessibility, the transcript is not pasted.
@@ -56,7 +56,7 @@ describe("a failed post-processing's notice", () => {
   test("of a file and of a History entry names it too", async () => {
     await showToast(notice("FilePostProcessFailed", "file", MODEL_NOT_FOUND));
     expect(visibleText()).toContain(
-      "Post Process didn't finish, so the transcript was saved as is. Custom doesn't have the model “gemma4-12b-qat”.",
+      "Post Process didn't finish, so the transcript was saved as is. “Custom” doesn't have the model “gemma4-12b-qat”.",
     );
     expect(visibleText()).not.toContain("model-not-found");
 
@@ -65,7 +65,7 @@ describe("a failed post-processing's notice", () => {
       useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
     });
     expect(visibleText()).toContain(
-      "Post Process didn't finish, so the entry stays as it was. Custom doesn't have the model “gemma4-12b-qat”.",
+      "Post Process didn't finish, so the entry stays as it was. “Custom” doesn't have the model “gemma4-12b-qat”.",
     );
     expect(visibleText()).not.toContain("model-not-found");
     expect(rawTextIn()).toEqual([]);

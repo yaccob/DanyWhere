@@ -3,7 +3,7 @@
 // backup it keeps offers "Restore Settings" and "Delete Backup", there and
 // on the first setup's first screen.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { StorageSettings } from "./StorageSettings";
 import { Welcome } from "../../onboarding/screens/Welcome";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -167,6 +167,48 @@ describe("The first setup's first screen", () => {
     }).format(new Date(MADE_AT));
     await restoreAfterQuestion(date);
     expect(visibleText()).toContain("There is no backup to restore.");
+  });
+
+  /** Renders the screen with the timers it sets while it mounts held back
+   * (its language field's first focus, 50 ms later), so a test decides
+   * whether they run before or after what it does next. */
+  const renderWelcomeHoldingTimers = async () => {
+    const realSetTimeout = globalThis.setTimeout;
+    const held: (() => void)[] = [];
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      if (!ms) return realSetTimeout(run, ms);
+      held.push(run);
+      return 0;
+    }) as typeof setTimeout;
+    try {
+      await renderWelcome(MADE_AT);
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+    }
+    return () =>
+      act(() => {
+        for (const run of held.splice(0)) run();
+      });
+  };
+
+  test("its language field takes the first focus while nothing else has it", async () => {
+    const runHeld = await renderWelcomeHoldingTimers();
+    await runHeld();
+    expect(
+      document.activeElement ===
+        screen.queryByRole("textbox", { name: "Search languages" }),
+    ).toBe(true);
+  });
+
+  // The field's first focus comes 50 ms after the screen, the question's on
+  // the next frame: whichever comes first, the focus stays on Cancel.
+  test("the field's first focus never takes the focus from the question", async () => {
+    const runHeld = await renderWelcomeHoldingTimers();
+    await press(button("Restore Settings")!);
+    await settle();
+    expect(document.activeElement === button("Cancel")).toBe(true);
+    await runHeld();
+    expect(document.activeElement === button("Cancel")).toBe(true);
   });
 
   test("offers nothing without a backup", async () => {

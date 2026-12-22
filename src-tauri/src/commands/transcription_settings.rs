@@ -197,6 +197,18 @@ pub fn get_word_list_check_asks(
     crate::app_ports::word_list_check::asks_in(&app, &scope)
 }
 
+/// DanyWhere: whether the recognition of a dictation in `scope` gets the
+/// word lists now (`danywhere_core::word_list_recognition`), for the page
+/// Word Lists' hint; `None` where nothing transcribes a dictation now.
+#[tauri::command]
+#[specta::specta]
+pub fn get_word_list_recognition(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Option<danywhere_core::word_list_recognition::WordListRecognition> {
+    crate::app_ports::first_terms::word_list_recognition_in(&app, &scope)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {

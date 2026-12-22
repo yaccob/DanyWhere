@@ -40,23 +40,38 @@ pub(super) fn place_label(
             .replace("{{server}}", server)
     };
     let on_request = |to: &str| text(&own.on_request, &english.on_request).replace("{{to}}", to);
-    fn named(
-        recipient: &LineRecipient,
-        service: &str,
-        via: &dyn Fn(&str, &str) -> String,
-        on_request: &dyn Fn(&str) -> String,
-    ) -> String {
+    // A provider's name stands in the language's quotation marks (user,
+    // 2026-12-22, "613: a"), as the footer says it (`providerInSentence`);
+    // `tray.viaServer` carries them itself. A host or a server stays bare.
+    let quoted = |provider: &str| {
+        text(&own.provider_in_sentence, &english.provider_in_sentence)
+            .replace("{{provider}}", provider)
+    };
+    struct Words<'a> {
+        service: &'a str,
+        via: &'a dyn Fn(&str, &str) -> String,
+        on_request: &'a dyn Fn(&str) -> String,
+        quoted: &'a dyn Fn(&str) -> String,
+    }
+    fn named(recipient: &LineRecipient, words: &Words) -> String {
         match recipient {
+            LineRecipient::Provider { name } => (words.quoted)(name),
             LineRecipient::Named { name } => name.clone(),
-            LineRecipient::DanywhereService => service.to_string(),
-            LineRecipient::ViaDanywhereService { provider } => via(provider, service),
-            LineRecipient::ViaServer { provider, server } => via(provider, server),
-            LineRecipient::OnRequest { to } => on_request(&named(to, service, via, on_request)),
+            LineRecipient::DanywhereService => words.service.to_string(),
+            LineRecipient::ViaDanywhereService { provider } => (words.via)(provider, words.service),
+            LineRecipient::ViaServer { provider, server } => (words.via)(provider, server),
+            LineRecipient::OnRequest { to } => (words.on_request)(&named(to, words)),
         }
     }
+    let words = Words {
+        service: &service,
+        via: &via,
+        on_request: &on_request,
+        quoted: &quoted,
+    };
     let to = text_to
         .iter()
-        .map(|recipient| named(recipient, &service, &via, &on_request))
+        .map(|recipient| named(recipient, &words))
         .collect::<Vec<_>>()
         .join(", ");
     match place {
@@ -293,6 +308,12 @@ mod tests {
         }
     }
 
+    fn provider(name: &str) -> LineRecipient {
+        LineRecipient::Provider {
+            name: name.to_string(),
+        }
+    }
+
     fn local() -> DictationPlace {
         DictationPlace::Local {
             model: MODEL.to_string(),
@@ -311,9 +332,9 @@ mod tests {
     fn every_kind() -> Vec<(DictationPlace, Vec<LineRecipient>)> {
         vec![
             (local(), vec![]),
-            (local(), vec![named("OpenAI")]),
+            (local(), vec![provider("OpenAI")]),
             (DictationPlace::DanywhereServer, vec![]),
-            (DictationPlace::DanywhereServer, vec![named("OpenAI")]),
+            (DictationPlace::DanywhereServer, vec![provider("OpenAI")]),
             (local(), vec![LineRecipient::DanywhereService]),
             (
                 local(),
@@ -330,7 +351,7 @@ mod tests {
             ),
             (
                 local(),
-                vec![LineRecipient::DanywhereService, named("OpenAI")],
+                vec![LineRecipient::DanywhereService, provider("OpenAI")],
             ),
             (
                 DictationPlace::Server {
@@ -338,17 +359,17 @@ mod tests {
                 },
                 vec![named("llm.example.org")],
             ),
-            (down(), vec![named("OpenAI")]),
+            (down(), vec![provider("OpenAI")]),
             (
                 DictationPlace::NoServerNoFiles {
                     model: MODEL.to_string(),
                 },
-                vec![named("OpenAI")],
+                vec![provider("OpenAI")],
             ),
             (
                 local(),
                 vec![LineRecipient::OnRequest {
-                    to: Box::new(named("OpenAI")),
+                    to: Box::new(provider("OpenAI")),
                 }],
             ),
         ]
@@ -364,17 +385,17 @@ mod tests {
             said,
             [
                 "Dictation on this computer (model Parakeet Ultra)",
-                "Speech on this computer (model Parakeet Ultra) · text to OpenAI",
+                "Speech on this computer (model Parakeet Ultra) · text to “OpenAI”",
                 "Dictation via DanyWhere's server",
-                "Dictation via DanyWhere's server · text to OpenAI",
+                "Dictation via DanyWhere's server · text to “OpenAI”",
                 "Speech on this computer (model Parakeet Ultra) · text to DanyWhere's server",
-                "Speech on this computer (model Parakeet Ultra) · text to OpenAI via DanyWhere's server",
-                "Speech on this computer (model Parakeet Ultra) · text to Anthropic via Studio",
-                "Speech on this computer (model Parakeet Ultra) · text to DanyWhere's server, OpenAI",
+                "Speech on this computer (model Parakeet Ultra) · text to “OpenAI” via DanyWhere's server",
+                "Speech on this computer (model Parakeet Ultra) · text to “Anthropic” via Studio",
+                "Speech on this computer (model Parakeet Ultra) · text to DanyWhere's server, “OpenAI”",
                 "Server Studio transcribes · text to llm.example.org",
-                "⚠ Server can't be reached: speech on this computer (model Parakeet Ultra) · text to OpenAI",
-                "⚠ Parakeet Ultra isn't on this computer: dictations wait in History · text to OpenAI",
-                "Speech on this computer (model Parakeet Ultra) · text to OpenAI on request",
+                "⚠ Server can't be reached: speech on this computer (model Parakeet Ultra) · text to “OpenAI”",
+                "⚠ Parakeet Ultra isn't on this computer: dictations wait in History · text to “OpenAI”",
+                "Speech on this computer (model Parakeet Ultra) · text to “OpenAI” on request",
             ]
         );
     }
@@ -389,17 +410,17 @@ mod tests {
             said,
             [
                 "Diktat auf diesem Computer (Modell Parakeet Ultra)",
-                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an „OpenAI“",
                 "Diktat über den Server von DanyWhere",
-                "Diktat über den Server von DanyWhere · Text an OpenAI",
+                "Diktat über den Server von DanyWhere · Text an „OpenAI“",
                 "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an den Server von DanyWhere",
-                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI über den Server von DanyWhere",
-                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an Anthropic über Studio",
-                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an den Server von DanyWhere, OpenAI",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an „OpenAI“ über den Server von DanyWhere",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an „Anthropic“ über Studio",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an den Server von DanyWhere, „OpenAI“",
                 "Server Studio transkribiert · Text an llm.example.org",
-                "⚠ Server nicht erreichbar: Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI",
-                "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf · Text an OpenAI",
-                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an OpenAI auf Wunsch",
+                "⚠ Server nicht erreichbar: Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an „OpenAI“",
+                "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf · Text an „OpenAI“",
+                "Sprache auf diesem Computer (Modell Parakeet Ultra) · Text an „OpenAI“ auf Wunsch",
             ]
         );
     }
@@ -424,7 +445,9 @@ mod tests {
                         other => other,
                     };
                     let name = match recipient {
-                        LineRecipient::Named { name } => name.as_str(),
+                        LineRecipient::Provider { name } | LineRecipient::Named { name } => {
+                            name.as_str()
+                        }
                         // Taken off above.
                         LineRecipient::OnRequest { .. } => "",
                         LineRecipient::DanywhereService => "DanyWhere",

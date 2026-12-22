@@ -7,11 +7,14 @@
 // v3 Turbo, which takes them, and without a provider a way to set one up.
 // Whom the check asks the backend's rule says (`get_word_list_check_asks`):
 // the scope's provider, or the language model of the server in use (user,
-// 2026-12-15); each test answers for it.
+// 2026-12-15); each test answers for it. Whether the recognition gets the
+// word lists on the way a dictation takes now the backend says too
+// (`get_word_list_recognition`, user, 2026-12-22); unless a test answers
+// otherwise, as this computer would for the page's model, with words.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, screen } from "@testing-library/react";
 import React, { useState } from "react";
-import type { CheckAsks, ModelInfo } from "@/bindings";
+import type { CheckAsks, ModelInfo, WordListRecognition } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
 import { SettingsPage } from "../SettingsPage";
 import { useModelStore } from "@/stores/modelStore";
@@ -53,18 +56,18 @@ const NOT_READY = { ...READY, post_process_models: {} };
 const LINE_USES =
   "Whisper Large v3 Turbo uses the word lists while it recognizes speech.";
 const LINE_WITH_LLM =
-  "Canary 1B v2 doesn't use word lists itself. They work in dictations with post-processing, where the LLM gets them as known terms.";
+  "Canary 1B v2 doesn't get the word lists while it recognizes speech. They help only afterwards: in dictations with post-processing the LLM gets them as known terms, and in those without, the name check below corrects names where it's on.";
 const LINE_NO_EFFECT =
-  "Canary 1B v2 doesn't use word lists itself, and without post-processing they have no effect.";
+  "Canary 1B v2 doesn't get the word lists while it recognizes speech, and without post-processing they have no effect.";
 const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
 const SWITCH_ABOUT =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to OpenAI.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to “OpenAI”.";
 const NEEDS_PROVIDER =
   "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.";
 const ABOUT_OWN_SERVER =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of DanyWhere's server.";
 const ABOUT_OFFICE =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of Office.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of Office.";
 
 /** What the backend's rule answers: the provider, a server, or why
  * nobody. */
@@ -85,7 +88,7 @@ const ASKS_NOBODY: CheckAsks = { kind: "missing" };
 const NOT_WHILE_NEVER =
   "Not while post-processing is set to “Never”: then nothing goes to a provider.";
 const NOT_WITH_APPLE =
-  "Not with Apple Intelligence: needs another post-processing provider with a model.";
+  "Not with “Apple Intelligence”: needs another post-processing provider with a model.";
 const SET_UP = "Set Up Post-Processing";
 const TO_TURBO = "Switch to Whisper Large v3 Turbo";
 const TURBO_NOTE =
@@ -117,15 +120,40 @@ const WORK_ADVANCED: NavLocation = {
   page: "advanced",
 };
 
+/** What this computer answers for the page's model, with words: the
+ * backend's word for a model whose files are here and no server in use. */
+const answerHere = (
+  spec: SettingsSpec,
+  models: ModelInfo[],
+  start: NavLocation,
+): WordListRecognition | null => {
+  const profile =
+    start.kind === "profile"
+      ? spec.profiles?.find((p) => p.id === start.profileId)
+      : undefined;
+  const id = profile?.own?.includes("selected_model")
+    ? profile.values?.selected_model
+    : spec.defaults?.selected_model;
+  const model = models.find((m) => m.id === id);
+  if (!model) return null;
+  return {
+    gets: model.supports_vocabulary ? "yes" : "no",
+    by: "this_computer",
+    has_words: true,
+  };
+};
+
 /** The Advanced page at `start` with these settings and speech models. */
 const openAdvanced = async (
   spec: SettingsSpec,
   models: ModelInfo[] = [CANARY, TURBO],
   start: NavLocation = DEFAULTS_ADVANCED,
   asks: CheckAsks = ASKS_NOBODY,
+  recognition: WordListRecognition | null = answerHere(spec, models, start),
 ) => {
   useModelStore.setState({ models, initialized: true });
   mockCommand("getWordListCheckAsks", () => asks);
+  mockCommand("getWordListRecognition", () => recognition);
   mockCommand("getAvailableModels", () => ok(models));
   await renderPage(<Window start={start} />, {
     settings: settingsWith(spec),
@@ -447,7 +475,7 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(llmSwitch()?.disabled).toBe(false);
     expect(text).toContain(
-      "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to Office, which passes it on to OpenAI with the profile's API key.",
+      "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
     );
     expect(text).not.toContain(ABOUT_OFFICE);
     expect(rawTextIn()).toEqual([]);
@@ -472,7 +500,7 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(llmSwitch()?.disabled).toBe(true);
     expect(text).toContain(
-      "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then OpenAI checks them.",
+      "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then “OpenAI” checks them.",
     );
     expect(text).not.toContain(NEEDS_PROVIDER);
     expect(rawTextIn()).toEqual([]);
@@ -508,7 +536,7 @@ describe("the check over the server's language model", () => {
     );
 
     expect(visibleText()).toContain(
-      "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
+      "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -675,7 +703,7 @@ describe("in German", () => {
 
     const text = visibleText();
     expect(text).toContain(
-      "Canary 1B v2 nutzt Wortlisten nicht selbst, und ohne Nachbearbeitung wirken sie nicht.",
+      "Canary 1B v2 bekommt die Wortlisten beim Erkennen nicht, und ohne Nachbearbeitung wirken sie nicht.",
     );
     expect(text).toContain(
       "Namen mit dem LLM prüfen, auch ohne Nachbearbeitung",
@@ -686,6 +714,137 @@ describe("in German", () => {
     expect(button("Nachbearbeitung einrichten")).not.toBeNull();
     expect(button("Zu Whisper Large v3 Turbo wechseln")).not.toBeNull();
     expect(text).not.toContain(SET_UP);
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere (user, 2026-12-22): the hint follows what the recognition gets
+// on the way a dictation takes now (`get_word_list_recognition`), not the
+// model's word on this computer alone, and warns only where the scope has
+// words to lose.
+describe("by what the recognition gets on its way", () => {
+  const TURBO_ON_SERVER =
+    "Whisper Large v3 Turbo doesn't get the word lists while it recognizes speech. They help only afterwards: in dictations with post-processing the LLM gets them as known terms, and in those without, the name check below corrects names where it's on.";
+  const CANARY_USES =
+    "Canary 1B v2 uses the word lists while it recognizes speech.";
+  const UNKNOWN =
+    "Whether Canary 1B v2 gets the word lists while it recognizes speech isn't known: the server doesn't say.";
+
+  test("without words no warning, but the check can be switched on", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+      { gets: "no", by: "this_computer", has_words: false },
+    );
+
+    const text = visibleText();
+    expect(text).not.toContain(LINE_WITH_LLM);
+    expect(text).not.toContain(LINE_NO_EFFECT);
+    expectSame(button(TO_TURBO), null);
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("Whisper on a DanyWhere server gets none: the hint, no switch to Whisper", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: TURBO_ID, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+      { gets: "no", by: "danywhere_server", has_words: true },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(TURBO_ON_SERVER);
+    expect(text).not.toContain(LINE_USES);
+    expectSame(button(TO_TURBO), null);
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a model the Sharplight server gives them to uses them: no hint, no check", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_SERVICE,
+      { gets: "yes", by: "sharplight_server", has_words: true },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(CANARY_USES);
+    expect(text).not.toContain(LINE_NO_EFFECT);
+    expectSame(llmSwitch(), null);
+    expectSame(button(TO_TURBO), null);
+    expectSame(button(SET_UP), null);
+  });
+
+  test("where the server doesn't say: that it isn't known, no buttons, the check on offer", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_SERVICE,
+      { gets: "unknown", by: "sharplight_server", has_words: true },
+    );
+
+    const text = visibleText();
+    expect(text).toContain(UNKNOWN);
+    expectSame(button(TO_TURBO), null);
+    expectSame(button(SET_UP), null);
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("without a provider but with a server for the check, the lists have an effect", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_SERVICE,
+    );
+
+    const text = visibleText();
+    expect(text).toContain(LINE_WITH_LLM);
+    expect(text).not.toContain(LINE_NO_EFFECT);
+  });
+
+  test("asks for the page's scope", async () => {
+    await openAdvanced(
+      {
+        defaults: { selected_model: TURBO_ID, ...NOT_READY },
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["selected_model"],
+            values: { selected_model: CANARY.id },
+          },
+        ],
+      },
+      [CANARY, TURBO],
+      WORK_ADVANCED,
+    );
+
+    expect(callsOf("getWordListRecognition").slice(-1)[0]).toEqual([
+      { kind: "profile", id: WORK },
+    ]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+      { gets: "unknown", by: "sharplight_server", has_words: true },
+    );
+    expect(visibleText()).toContain(
+      "Ob Canary 1B v2 die Wortlisten beim Erkennen bekommt, ist nicht bekannt: Der Server sagt es nicht.",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 });

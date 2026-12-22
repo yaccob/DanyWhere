@@ -454,7 +454,7 @@ export const WorkflowSettings: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl w-full mx-auto space-y-6">
+    <div className="w-full space-y-6">
       <SettingsGroup
         title={t("settings.workflow.title")}
         description={t("settings.workflow.description")}
