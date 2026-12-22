@@ -14,7 +14,7 @@
     "language": "Langue",
     "autoLanguage": "Automatique",
     "otherLanguages": "Autres langues",
-    "wordList": "Liste de mots",
+    "wordList": "Listes de mots",
     "onlyGlobalWordList": "Aucune liste supplémentaire",
     "profile": "Profil",
     "defaultSettings": "Réglages de base",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, bien écrits par le modèle vocal",
         "termsCheck": "{{count}}, corrigés quand votre texte est vérifié",
         "termsNothing": "{{count}}, sans aide avec ce modèle vocal",
-        "openTermsRecognition": "Noms et termes : {{count}}, bien écrits par le modèle vocal. Terminer et ouvrir la liste de mots",
-        "openTermsCheck": "Noms et termes : {{count}}, corrigés quand votre texte est vérifié. Terminer et ouvrir la liste de mots",
-        "openTermsNothing": "Noms et termes : {{count}}, sans aide avec ce modèle vocal. Terminer et ouvrir la liste de mots"
+        "openTermsRecognition": "Noms et termes : {{count}}, bien écrits par le modèle vocal. Terminer et ouvrir les listes de mots",
+        "openTermsCheck": "Noms et termes : {{count}}, corrigés quand votre texte est vérifié. Terminer et ouvrir les listes de mots",
+        "openTermsNothing": "Noms et termes : {{count}}, sans aide avec ce modèle vocal. Terminer et ouvrir les listes de mots"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} ne reçoit pas les listes de mots pendant la reconnaissance vocale, et sans post-traitement elles n'ont aucun effet.",
         "modelUnknown": "On ne sait pas si {{model}} reçoit les listes de mots pendant la reconnaissance vocale, car le serveur ne l'indique pas.",
         "llmCheckTitle": "Vérifier les noms avec le LLM, même sans post-traitement",
-        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée à « {{provider}} ».",
-        "llmCheckDescriptionServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée au modèle de langage de {{server}}.",
-        "llmCheckDescriptionOwnServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée au modèle de langage du serveur de DanyWhere.",
-        "llmCheckDescriptionServerForward": "Seulement dans les dictées contenant un mot qui ressemble à une entrée d'une liste de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à « {{provider}} » avec la clé API du profil.",
+        "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à « {{provider}} ».",
+        "llmCheckDescriptionServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée au modèle de langage de {{server}}.",
+        "llmCheckDescriptionOwnServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée au modèle de langage du serveur de DanyWhere.",
+        "llmCheckDescriptionServerForward": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à « {{provider}} » avec la clé API du profil.",
         "llmCheckNeedsModel": "Nécessite un fournisseur de post-traitement avec un modèle, ou un serveur avec un modèle de langage qui transcrit vos dictées.",
         "llmCheckServerTooOld": "Pas maintenant : {{server}} tourne dans une ancienne version qui ne sait pas vérifier les noms, et là où le serveur ne post-traite pas, vous gardez le texte tel que dicté. Mettez le serveur à jour, ou sur la page {{page}} réglez « {{fallback}} » sur « {{choice}} » : « {{provider}} » les vérifie alors.",
         "llmCheckNever": "Pas tant que le post-traitement est réglé sur « {{mode}} » : rien n'est alors envoyé à un fournisseur.",

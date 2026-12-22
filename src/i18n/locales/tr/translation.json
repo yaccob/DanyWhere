@@ -14,7 +14,7 @@
     "language": "Dil",
     "autoLanguage": "Otomatik",
     "otherLanguages": "Diğer Diller",
-    "wordList": "Kelime Listesi",
+    "wordList": "Kelime Listeleri",
     "onlyGlobalWordList": "Ek Liste Yok",
     "profile": "Profil",
     "defaultSettings": "Temel ayarlar",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, konuşma modeli tarafından doğru yazılır",
         "termsCheck": "{{count}}, metniniz kontrol edilirken düzeltilir",
         "termsNothing": "{{count}}, bu konuşma modeliyle yardım yok",
-        "openTermsRecognition": "Adlar ve terimler: {{count}}, konuşma modeli tarafından doğru yazılır. Bitirin ve kelime listesini açın",
-        "openTermsCheck": "Adlar ve terimler: {{count}}, metniniz kontrol edilirken düzeltilir. Bitirin ve kelime listesini açın",
-        "openTermsNothing": "Adlar ve terimler: {{count}}, bu konuşma modeliyle yardım yok. Bitirin ve kelime listesini açın"
+        "openTermsRecognition": "Adlar ve terimler: {{count}}, konuşma modeli tarafından doğru yazılır. Bitirin ve kelime listelerini açın",
+        "openTermsCheck": "Adlar ve terimler: {{count}}, metniniz kontrol edilirken düzeltilir. Bitirin ve kelime listelerini açın",
+        "openTermsNothing": "Adlar ve terimler: {{count}}, bu konuşma modeliyle yardım yok. Bitirin ve kelime listelerini açın"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} konuşmayı tanırken kelime listelerini almaz ve son işlem olmadan hiçbir etkileri olmaz.",
         "modelUnknown": "{{model}} modelinin konuşmayı tanırken kelime listelerini alıp almadığı bilinmiyor: sunucu bunu belirtmiyor.",
         "llmCheckTitle": "Adları LLM ile denetle, son işlem olmadan da",
-        "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman “{{provider}}” sağlayıcısına gider.",
-        "llmCheckDescriptionServer": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusunun dil modeline gider.",
-        "llmCheckDescriptionOwnServer": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
-        "llmCheckDescriptionServerForward": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu profilin API anahtarıyla “{{provider}}” sağlayıcısına iletir.",
+        "llmCheckDescription": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman “{{provider}}” sağlayıcısına gider.",
+        "llmCheckDescriptionServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusunun dil modeline gider.",
+        "llmCheckDescriptionOwnServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
+        "llmCheckDescriptionServerForward": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu profilin API anahtarıyla “{{provider}}” sağlayıcısına iletir.",
         "llmCheckNeedsModel": "Modeli seçilmiş bir son işlem sağlayıcısı ya da diktelerinizi yazan, dil modeli olan bir sunucu gerekir.",
         "llmCheckServerTooOld": "Şu an değil: {{server}} adları denetleyemeyen eski bir sürümle çalışıyor ve sunucunun son işlem yapmadığı yerde metni dikte edildiği gibi tutuyorsunuz. Sunucuyu güncelleyin ya da {{page}} sayfasında “{{fallback}}” ayarını “{{choice}}” yapın: o zaman “{{provider}}” bunları denetler.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
@@ -3355,10 +3355,10 @@
     "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
     "wordListCheckFailedTitle": "İsim Denetimi Başarısız",
     "wordListCheckFailed": {
-      "provider": "Kelime listesi denetimi çalışmadı: sağlayıcı reddetti veya ulaşılamadı. Metnin denetimsiz eklendi. Son İşlem altında sağlayıcıyı ve anahtarı kontrol et.",
-      "timeout": "Kelime listesi denetimi çok uzun sürdü. Metnin denetimsiz eklendi. Daha hızlı bir model veya daha uzun bir süre sınırı yardımcı olur.",
-      "unreadable": "Kelime listesi denetimi, DanyWhere'in okuyamadığı bir yanıt aldı. Metnin denetimsiz eklendi.",
-      "server": "Kelime listesi denetimi çalışmadı: sunucu reddetti veya yanıt vermedi. Metnin denetimsiz eklendi."
+      "provider": "Kelime listelerinin denetimi çalışmadı: sağlayıcı reddetti veya ulaşılamadı. Metnin denetimsiz eklendi. Son İşlem altında sağlayıcıyı ve anahtarı kontrol et.",
+      "timeout": "Kelime listelerinin denetimi çok uzun sürdü. Metnin denetimsiz eklendi. Daha hızlı bir model veya daha uzun bir süre sınırı yardımcı olur.",
+      "unreadable": "Kelime listelerinin denetimi, DanyWhere'in okuyamadığı bir yanıt aldı. Metnin denetimsiz eklendi.",
+      "server": "Kelime listelerinin denetimi çalışmadı: sunucu reddetti veya yanıt vermedi. Metnin denetimsiz eklendi."
     },
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",

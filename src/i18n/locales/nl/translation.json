@@ -14,7 +14,7 @@
     "language": "Taal",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Andere talen",
-    "wordList": "Woordenlijst",
+    "wordList": "Woordenlijsten",
     "onlyGlobalWordList": "Geen extra lijst",
     "profile": "Profiel",
     "defaultSettings": "Basisinstellingen",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, goed geschreven door het spraakmodel",
         "termsCheck": "{{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd",
         "termsNothing": "{{count}}, geen hulp met dit spraakmodel",
-        "openTermsRecognition": "Namen en termen: {{count}}, goed geschreven door het spraakmodel. Afronden en de woordenlijst openen",
-        "openTermsCheck": "Namen en termen: {{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd. Afronden en de woordenlijst openen",
-        "openTermsNothing": "Namen en termen: {{count}}, geen hulp met dit spraakmodel. Afronden en de woordenlijst openen"
+        "openTermsRecognition": "Namen en termen: {{count}}, goed geschreven door het spraakmodel. Afronden en de woordenlijsten openen",
+        "openTermsCheck": "Namen en termen: {{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd. Afronden en de woordenlijsten openen",
+        "openTermsNothing": "Namen en termen: {{count}}, geen hulp met dit spraakmodel. Afronden en de woordenlijsten openen"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} krijgt de woordenlijsten niet terwijl het spraak herkent, en zonder naverwerking hebben ze geen effect.",
         "modelUnknown": "Het is niet bekend of {{model}} de woordenlijsten krijgt terwijl het spraak herkent: de server zegt het niet.",
         "llmCheckTitle": "Namen controleren met de LLM, ook zonder naverwerking",
-        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar „{{provider}}”.",
-        "llmCheckDescriptionServer": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar het taalmodel van {{server}}.",
-        "llmCheckDescriptionOwnServer": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar het taalmodel van de server van DanyWhere.",
-        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar {{server}}, die het met de API-sleutel van het profiel doorgeeft aan „{{provider}}”.",
+        "llmCheckDescription": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar „{{provider}}”.",
+        "llmCheckDescriptionServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van {{server}}.",
+        "llmCheckDescriptionOwnServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van de server van DanyWhere.",
+        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met de API-sleutel van het profiel doorgeeft aan „{{provider}}”.",
         "llmCheckNeedsModel": "Vereist een aanbieder voor naverwerking met een model, of een server met een taalmodel die je dictaten uitschrijft.",
         "llmCheckServerTooOld": "Nu niet: {{server}} draait een oudere versie die geen namen kan controleren, en waar de server niet naverwerkt houd je de tekst zoals gedicteerd. Werk de server bij, of zet op de pagina {{page}} “{{fallback}}” op “{{choice}}”: dan controleert „{{provider}}” ze.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",

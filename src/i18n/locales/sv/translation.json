@@ -14,7 +14,7 @@
     "language": "Språk",
     "autoLanguage": "Automatiskt",
     "otherLanguages": "Andra språk",
-    "wordList": "Ordlista",
+    "wordList": "Ordlistor",
     "onlyGlobalWordList": "Ingen extra lista",
     "profile": "Profil",
     "defaultSettings": "Grundinställningar",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, rätt stavade av talmodellen",
         "termsCheck": "{{count}}, rättas när din text kontrolleras",
         "termsNothing": "{{count}}, ingen hjälp med den här talmodellen",
-        "openTermsRecognition": "Namn och termer: {{count}}, rätt stavade av talmodellen. Slutför och öppna ordlistan",
-        "openTermsCheck": "Namn och termer: {{count}}, rättas när din text kontrolleras. Slutför och öppna ordlistan",
-        "openTermsNothing": "Namn och termer: {{count}}, ingen hjälp med den här talmodellen. Slutför och öppna ordlistan"
+        "openTermsRecognition": "Namn och termer: {{count}}, rätt stavade av talmodellen. Slutför och öppna ordlistorna",
+        "openTermsCheck": "Namn och termer: {{count}}, rättas när din text kontrolleras. Slutför och öppna ordlistorna",
+        "openTermsNothing": "Namn och termer: {{count}}, ingen hjälp med den här talmodellen. Slutför och öppna ordlistorna"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} får inte ordlistorna medan den känner igen tal, och utan efterbearbetning har de ingen effekt.",
         "modelUnknown": "Det är inte känt om {{model}} får ordlistorna medan den känner igen tal: servern anger det inte.",
         "llmCheckTitle": "Kontrollera namn med LLM:en, även utan efterbearbetning",
-        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till ”{{provider}}”.",
-        "llmCheckDescriptionServer": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till språkmodellen på {{server}}.",
-        "llmCheckDescriptionOwnServer": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till språkmodellen på DanyWheres server.",
-        "llmCheckDescriptionServerForward": "Bara i dikteringar med ett ord som liknar en post i en ordlista. Hela dikteringen skickas då till {{server}}, som skickar den vidare till ”{{provider}}” med profilens API-nyckel.",
+        "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till ”{{provider}}”.",
+        "llmCheckDescriptionServer": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till språkmodellen på {{server}}.",
+        "llmCheckDescriptionOwnServer": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till språkmodellen på DanyWheres server.",
+        "llmCheckDescriptionServerForward": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till {{server}}, som skickar den vidare till ”{{provider}}” med profilens API-nyckel.",
         "llmCheckNeedsModel": "Kräver en leverantör för efterbearbetning med en modell, eller en server med en språkmodell som skriver dina dikteringar.",
         "llmCheckServerTooOld": "Inte nu: {{server}} kör en äldre version som inte kan kontrollera namn, och där servern inte efterbearbetar behåller du texten som den dikterades. Uppdatera servern, eller ställ på sidan {{page}} in ”{{fallback}}” på ”{{choice}}”: då kontrollerar ”{{provider}}” dem.",
         "llmCheckNever": "Inte så länge efterbearbetning är inställd på ”{{mode}}”: då skickas inget till en leverantör.",

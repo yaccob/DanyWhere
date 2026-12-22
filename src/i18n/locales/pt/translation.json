@@ -14,7 +14,7 @@
     "language": "Idioma",
     "autoLanguage": "Automático",
     "otherLanguages": "Outros idiomas",
-    "wordList": "Lista de Palavras",
+    "wordList": "Listas de Palavras",
     "onlyGlobalWordList": "Sem Lista Adicional",
     "profile": "Perfil",
     "defaultSettings": "Configurações básicas",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, escritos certo pelo modelo de fala",
         "termsCheck": "{{count}}, corrigidos quando seu texto é conferido",
         "termsNothing": "{{count}}, sem ajuda com este modelo de fala",
-        "openTermsRecognition": "Nomes e termos: {{count}}, escritos certo pelo modelo de fala. Concluir e abrir a lista de palavras",
-        "openTermsCheck": "Nomes e termos: {{count}}, corrigidos quando seu texto é conferido. Concluir e abrir a lista de palavras",
-        "openTermsNothing": "Nomes e termos: {{count}}, sem ajuda com este modelo de fala. Concluir e abrir a lista de palavras"
+        "openTermsRecognition": "Nomes e termos: {{count}}, escritos certo pelo modelo de fala. Concluir e abrir as listas de palavras",
+        "openTermsCheck": "Nomes e termos: {{count}}, corrigidos quando seu texto é conferido. Concluir e abrir as listas de palavras",
+        "openTermsNothing": "Nomes e termos: {{count}}, sem ajuda com este modelo de fala. Concluir e abrir as listas de palavras"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} não recebe as listas de palavras enquanto reconhece a fala, e sem pós-processamento elas não têm efeito.",
         "modelUnknown": "Não se sabe se {{model}} recebe as listas de palavras enquanto reconhece a fala: o servidor não informa.",
         "llmCheckTitle": "Verificar nomes com o LLM, também sem pós-processamento",
-        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o provedor de pós-processamento: “{{provider}}”.",
-        "llmCheckDescriptionServer": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o modelo de linguagem de {{server}}.",
-        "llmCheckDescriptionOwnServer": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o modelo de linguagem do servidor do DanyWhere.",
-        "llmCheckDescriptionServerForward": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para {{server}}, que o passa a “{{provider}}” com a chave da API do perfil.",
+        "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o provedor de pós-processamento: “{{provider}}”.",
+        "llmCheckDescriptionServer": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o modelo de linguagem de {{server}}.",
+        "llmCheckDescriptionOwnServer": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o modelo de linguagem do servidor do DanyWhere.",
+        "llmCheckDescriptionServerForward": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para {{server}}, que o passa a “{{provider}}” com a chave da API do perfil.",
         "llmCheckNeedsModel": "Precisa de um provedor de pós-processamento com um modelo, ou de um servidor com um modelo de linguagem que escreve seus ditados.",
         "llmCheckServerTooOld": "Agora não: {{server}} roda uma versão antiga que não consegue verificar nomes, e quando o servidor não faz o pós-processamento você mantém o texto como ditado. Atualize o servidor, ou na página {{page}} defina “{{fallback}}” como “{{choice}}”: então “{{provider}}” os verifica.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",

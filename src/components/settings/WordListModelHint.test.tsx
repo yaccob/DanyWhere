@@ -61,13 +61,13 @@ const LINE_NO_EFFECT =
   "Canary 1B v2 doesn't get the word lists while it recognizes speech, and without post-processing they have no effect.";
 const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
 const SWITCH_ABOUT =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to “OpenAI”.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to “OpenAI”.";
 const NEEDS_PROVIDER =
   "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.";
 const ABOUT_OWN_SERVER =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of DanyWhere's server.";
 const ABOUT_OFFICE =
-  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of Office.";
+  "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of Office.";
 
 /** What the backend's rule answers: the provider, a server, or why
  * nobody. */
@@ -475,7 +475,7 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(llmSwitch()?.disabled).toBe(false);
     expect(text).toContain(
-      "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
+      "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
     );
     expect(text).not.toContain(ABOUT_OFFICE);
     expect(rawTextIn()).toEqual([]);
@@ -536,7 +536,7 @@ describe("the check over the server's language model", () => {
     );
 
     expect(visibleText()).toContain(
-      "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
+      "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
     );
     expect(rawTextIn()).toEqual([]);
   });

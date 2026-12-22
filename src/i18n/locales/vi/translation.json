@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, được mô hình giọng nói viết đúng",
         "termsCheck": "{{count}}, được sửa khi văn bản của bạn được kiểm tra",
         "termsNothing": "{{count}}, không được hỗ trợ với mô hình giọng nói này",
-        "openTermsRecognition": "Tên và thuật ngữ: {{count}}, được mô hình giọng nói viết đúng. Hoàn tất và mở danh sách từ",
-        "openTermsCheck": "Tên và thuật ngữ: {{count}}, được sửa khi văn bản của bạn được kiểm tra. Hoàn tất và mở danh sách từ",
-        "openTermsNothing": "Tên và thuật ngữ: {{count}}, không được hỗ trợ với mô hình giọng nói này. Hoàn tất và mở danh sách từ"
+        "openTermsRecognition": "Tên và thuật ngữ: {{count}}, được mô hình giọng nói viết đúng. Hoàn tất và mở các danh sách từ",
+        "openTermsCheck": "Tên và thuật ngữ: {{count}}, được sửa khi văn bản của bạn được kiểm tra. Hoàn tất và mở các danh sách từ",
+        "openTermsNothing": "Tên và thuật ngữ: {{count}}, không được hỗ trợ với mô hình giọng nói này. Hoàn tất và mở các danh sách từ"
       }
     },
     "linux": {
@@ -1315,10 +1315,10 @@
         "modelIgnoresNoPostProcess": "{{model}} không nhận danh sách từ khi nhận dạng giọng nói, và nếu không có xử lý sau thì chúng không có tác dụng.",
         "modelUnknown": "Không rõ {{model}} có nhận danh sách từ khi nhận dạng giọng nói hay không: máy chủ không cho biết.",
         "llmCheckTitle": "Kiểm tra tên bằng LLM, cả khi không xử lý sau",
-        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến “{{provider}}”.",
-        "llmCheckDescriptionServer": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến mô hình ngôn ngữ của {{server}}.",
-        "llmCheckDescriptionOwnServer": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến mô hình ngôn ngữ của máy chủ DanyWhere.",
-        "llmCheckDescriptionServerForward": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến {{server}}, máy chủ này chuyển nó tiếp cho “{{provider}}” cùng khóa API của hồ sơ.",
+        "llmCheckDescription": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong các danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến “{{provider}}”.",
+        "llmCheckDescriptionServer": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong các danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến mô hình ngôn ngữ của {{server}}.",
+        "llmCheckDescriptionOwnServer": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong các danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến mô hình ngôn ngữ của máy chủ DanyWhere.",
+        "llmCheckDescriptionServerForward": "Chỉ trong các lần đọc chính tả có một từ giống một mục trong các danh sách từ. Khi đó toàn bộ lần đọc chính tả được gửi đến {{server}}, máy chủ này chuyển nó tiếp cho “{{provider}}” cùng khóa API của hồ sơ.",
         "llmCheckNeedsModel": "Cần một nhà cung cấp xử lý sau có mô hình, hoặc một máy chủ có mô hình ngôn ngữ viết các lần đọc chính tả của bạn.",
         "llmCheckServerTooOld": "Hiện chưa được: {{server}} chạy phiên bản cũ không kiểm tra được tên, và khi máy chủ không xử lý sau bạn giữ văn bản như đã đọc. Hãy cập nhật máy chủ, hoặc trên trang {{page}} đặt “{{fallback}}” thành “{{choice}}”: khi đó “{{provider}}” sẽ kiểm tra chúng.",
         "llmCheckNever": "Không dùng được khi xử lý sau đang đặt là “{{mode}}”: lúc đó không có gì được gửi đến nhà cung cấp.",
@@ -3355,10 +3355,10 @@
     "serverDidNotPostProcess": "Máy chủ không trả lời hoặc không làm được, nên nhà cung cấp được đặt trong hồ sơ đã xử lý sau từ máy tính này.",
     "wordListCheckFailedTitle": "Kiểm tra tên thất bại",
     "wordListCheckFailed": {
-      "provider": "Việc kiểm tra danh sách từ đã không chạy: nhà cung cấp từ chối hoặc không thể kết nối. Văn bản của bạn đã được chèn mà không kiểm tra. Hãy kiểm tra nhà cung cấp và khóa trong Xử lý sau.",
-      "timeout": "Việc kiểm tra danh sách từ mất quá nhiều thời gian. Văn bản của bạn đã được chèn mà không kiểm tra. Một mô hình nhanh hơn hoặc giới hạn thời gian dài hơn sẽ giúp ích.",
-      "unreadable": "Việc kiểm tra danh sách từ nhận được phản hồi mà DanyWhere không đọc được. Văn bản của bạn đã được chèn mà không kiểm tra.",
-      "server": "Việc kiểm tra danh sách từ đã không chạy: máy chủ từ chối hoặc không trả lời. Văn bản của bạn đã được chèn mà không kiểm tra."
+      "provider": "Việc kiểm tra các danh sách từ đã không chạy: nhà cung cấp từ chối hoặc không thể kết nối. Văn bản của bạn đã được chèn mà không kiểm tra. Hãy kiểm tra nhà cung cấp và khóa trong Xử lý sau.",
+      "timeout": "Việc kiểm tra các danh sách từ mất quá nhiều thời gian. Văn bản của bạn đã được chèn mà không kiểm tra. Một mô hình nhanh hơn hoặc giới hạn thời gian dài hơn sẽ giúp ích.",
+      "unreadable": "Việc kiểm tra các danh sách từ nhận được phản hồi mà DanyWhere không đọc được. Văn bản của bạn đã được chèn mà không kiểm tra.",
+      "server": "Việc kiểm tra các danh sách từ đã không chạy: máy chủ từ chối hoặc không trả lời. Văn bản của bạn đã được chèn mà không kiểm tra."
     },
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại",
