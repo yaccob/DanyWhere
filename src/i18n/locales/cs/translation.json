@@ -78,6 +78,7 @@
     "debug": "Ladění",
     "about": "O aplikaci",
     "areas": {
+      "settings": "Nastavení",
       "defaults": "Základní nastavení",
       "profiles": "Nastavení profilů",
       "application": "Nastavení aplikace"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Spouštět skrytě",
         "description": "Spustit do systémové lišty bez otevření okna."
+      },
+      "startPage": {
+        "label": "Zobrazit po spuštění DanyWhere",
+        "description": "Stránka, kterou okno zobrazí po novém spuštění DanyWhere, například po jeho ukončení nebo po restartu počítače. Zavřením okna se DanyWhere neukončí: když se okno vrátí, vždy zobrazí stránku, kterou zobrazovalo naposledy.",
+        "lastShown": "Naposledy zobrazená stránka"
       },
       "autostart": {
         "label": "Spouštět při startu",

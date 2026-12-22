@@ -73,7 +73,7 @@ interface Shot {
   scene?: Scene;
   /** The sidebar rows clicked one after the other to reach the page, each
    * the first with its label below the one before (a profile's page below
-   * the profile); none for Defaults › General, where the window opens
+   * the profile); none for History, where the window opens
    * (`START_LOCATION`). */
   path?: NavStep[];
   /** The settings group shown, by its title's translation key. */
@@ -230,8 +230,7 @@ const openWindow = async (
     `/docs/manual/screenshots/app.html?lang=${language}&theme=${theme}` +
       (scene === "fresh" ? "" : `&scene=${scene}`),
   );
-  // The page General opens first; its groups' headings show once the
-  // settings are read (its rows of end shortcuts went to the page Workflow).
+  // History opens first; its heading shows once the settings are read.
   await page.waitForFunction(
     ([lang, mode]) =>
       document.documentElement.lang === lang &&

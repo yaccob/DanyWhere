@@ -78,6 +78,7 @@
     "debug": "Gỡ lỗi",
     "about": "Giới thiệu",
     "areas": {
+      "settings": "Cài đặt",
       "defaults": "Cài đặt cơ bản",
       "profiles": "Cài đặt hồ sơ",
       "application": "Cài đặt ứng dụng"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Khởi động ẩn",
         "description": "Khởi động vào khay hệ thống mà không mở cửa sổ."
+      },
+      "startPage": {
+        "label": "Hiển thị khi DanyWhere khởi động",
+        "description": "Trang mà cửa sổ hiển thị sau khi DanyWhere khởi động lại từ đầu, ví dụ sau khi thoát ứng dụng hoặc khởi động lại máy tính. Đóng cửa sổ không thoát DanyWhere: khi cửa sổ quay lại, nó luôn hiển thị trang đã hiển thị gần nhất.",
+        "lastShown": "Trang được hiển thị gần nhất"
       },
       "autostart": {
         "label": "Khởi động cùng hệ thống",

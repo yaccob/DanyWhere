@@ -78,6 +78,7 @@
     "debug": "Hibakeresés",
     "about": "Névjegy",
     "areas": {
+      "settings": "Beállítások",
       "defaults": "Alapbeállítások",
       "profiles": "Profilbeállítások",
       "application": "Programbeállítások"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."
+      },
+      "startPage": {
+        "label": "A DanyWhere indulásakor megjelenik",
+        "description": "Az az oldal, amelyet az ablak a DanyWhere új indítása után mutat, például kilépés vagy a számítógép újraindítása után. Az ablak bezárása nem lépteti ki a DanyWhere-t: amikor az ablak visszatér, mindig azt az oldalt mutatja, amelyet utoljára mutatott.",
+        "lastShown": "Az utoljára mutatott oldal"
       },
       "autostart": {
         "label": "Indítás bejelentkezéskor",

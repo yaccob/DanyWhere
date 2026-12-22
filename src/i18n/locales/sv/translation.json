@@ -78,6 +78,7 @@
     "debug": "Felsökning",
     "about": "Om",
     "areas": {
+      "settings": "Inställningar",
       "defaults": "Grundinställningar",
       "profiles": "Profilinställningar",
       "application": "Programinställningar"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Starta dold",
         "description": "Starta i systemfältet utan att öppna fönstret."
+      },
+      "startPage": {
+        "label": "Visa när DanyWhere startar",
+        "description": "Sidan som fönstret visar när DanyWhere har startats på nytt, till exempel efter att det avslutats eller datorn startats om. Att stänga fönstret avslutar inte DanyWhere: när fönstret kommer tillbaka visar det alltid sidan som det visade senast.",
+        "lastShown": "Sidan som visades senast"
       },
       "autostart": {
         "label": "Starta vid uppstart",

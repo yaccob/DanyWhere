@@ -1,6 +1,7 @@
-// DanyWhere: the settings window on a small screen. On 1024 × 768 with a
-// taskbar of 48, the main window gets 736 × 639 outside and 720 × 600 inside
-// (`src-tauri/crates/danywhere-core/src/window_fit.rs`); its smallest size.
+// DanyWhere: the main window at its smallest size, 720 × 600 inside
+// (`MAIN_WINDOW_MIN_SIZE` in `src-tauri/src/app_ports/main_window.rs`), which
+// a small screen makes it (`src-tauri/crates/danywhere-core/src/window_fit.rs`)
+// and the person may make it.
 // Every entry of the sidebar and every setting of a long page must be
 // reachable there.
 //
@@ -20,7 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
 
-/** The window's inner size on 1024 × 768 with a taskbar, in CSS pixels. */
+/** The window's smallest inner size, in CSS pixels. */
 const INNER = { width: 720, height: 600 };
 
 /** happy-dom's own handle on the window, whose size it sets. */

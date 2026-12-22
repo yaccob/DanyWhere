@@ -7,8 +7,13 @@ use crate::cli::CliArgs;
 use danywhere_core::window_fit::{self, Rect, Screen};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
-/// Main window's opening and minimum page size, in logical pixels.
-pub const MAIN_WINDOW_SIZE: (f64, f64) = (720.0, 600.0);
+/// Main window's opening page size, in logical pixels: room for History
+/// beside the sidebar. A screen too small for it gets a smaller window
+/// (`fit_main_window`), never below [`MAIN_WINDOW_MIN_SIZE`].
+pub const MAIN_WINDOW_OPENING_SIZE: (f64, f64) = (960.0, 680.0);
+
+/// Main window's minimum page size, in logical pixels.
+pub const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (720.0, 600.0);
 
 /// Title bar height in logical pixels (macOS draws it inside the inner size).
 /// Call on the main thread.
@@ -403,7 +408,7 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
     let min = app
         .try_state::<MainWindowMinSize>()
         .map(|min| (min.0, min.1))
-        .unwrap_or(MAIN_WINDOW_SIZE);
+        .unwrap_or(MAIN_WINDOW_MIN_SIZE);
     let fitting = fitting(now, min, &screens, primary);
     // Only the numbers of the window and the screens, which hold nothing of
     // the person's.
@@ -456,6 +461,68 @@ mod tests {
         }
     }
 
+    /// The window as it opens, at `place`, with `frame` around its page on a
+    /// screen of 100 %, fitted into `free`: its outer place and its page's
+    /// size as they are then.
+    fn opened(
+        place: (i32, i32),
+        frame: (u32, u32),
+        free: PhysicalRect<i32, u32>,
+    ) -> ((f64, f64), (f64, f64)) {
+        let (width, height) = MAIN_WINDOW_OPENING_SIZE;
+        let now = window_in_space(
+            Some(PhysicalPosition::new(place.0, place.1)),
+            PhysicalSize::new(width as u32 + frame.0, height as u32 + frame.1),
+            PhysicalSize::new(width as u32, height as u32),
+            1.0,
+            true,
+            InvisibleBorders::None,
+        );
+        let screens = [screen_in_space(&free, 1.0, true)];
+        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
+        (
+            fitting
+                .place
+                .unwrap_or((f64::from(place.0), f64::from(place.1))),
+            fitting.inner.unwrap_or(MAIN_WINDOW_OPENING_SIZE),
+        )
+    }
+
+    #[test]
+    fn window_opens_larger_than_its_smallest_size() {
+        assert_eq!(MAIN_WINDOW_OPENING_SIZE, (960.0, 680.0));
+        assert_eq!(MAIN_WINDOW_MIN_SIZE, (720.0, 600.0));
+    }
+
+    #[test]
+    fn window_opens_in_its_full_size_where_the_screen_has_the_room() {
+        // 1366 × 768 with a taskbar of 48: 976 × 719 with its frame, moved up
+        // above the taskbar.
+        assert_eq!(
+            opened((195, 24), (16, 39), work_area(0, 0, 1366, 720)),
+            ((195.0, 1.0), (960.0, 680.0))
+        );
+    }
+
+    #[test]
+    fn window_opens_smaller_on_a_small_screen_never_below_its_smallest_size() {
+        // 1024 × 700 free: as high as the free part, as wide as it opens.
+        assert_eq!(
+            opened((24, 0), (16, 39), work_area(0, 0, 1024, 700)),
+            ((24.0, 0.0), (960.0, 661.0))
+        );
+        // 800 × 640 free: as wide and as high as the free part.
+        assert_eq!(
+            opened((0, 0), (16, 39), work_area(0, 0, 800, 640)),
+            ((0.0, 0.0), (784.0, 601.0))
+        );
+        // 640 × 480 free: the smallest size, its upper left corner showing.
+        assert_eq!(
+            opened((-160, -100), (16, 39), work_area(0, 0, 640, 480)),
+            ((0.0, 0.0), (720.0, 600.0))
+        );
+    }
+
     #[test]
     fn window_report_from_windows_is_moved_above_the_taskbar_and_not_resized() {
         // Windows at 1024 × 768, 100 %: the window from x 130, y 129 to x 866,
@@ -469,7 +536,7 @@ mod tests {
             true,
             InvisibleBorders::None,
         );
-        let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
+        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
         assert_eq!(
             fitting,
             Fitting {
@@ -491,7 +558,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: None
@@ -538,7 +605,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(now.frame_logical, (16.0, 39.333333333333336));
-        let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
+        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
         // Its smallest outer height there is (600 + 39⅓) × 1.5 = 959 > 720:
         // the corner shows, the height is the smallest.
         assert_eq!(fitting.place, Some((100.0, 0.0)));
@@ -560,7 +627,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: Some((1024.0, 768.0))
@@ -579,7 +646,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &[], 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &[], 0),
             Fitting {
                 place: None,
                 inner: None
@@ -629,14 +696,14 @@ mod tests {
             1.0,
             Some([0, 0, 960, 1032]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
     fn window_at_the_left_edge_at_100_percent_is_not_touched() {
         let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
         let now = windows_window((-7, 50, 736, 639), (720, 600), 1.0, Some([0, 50, 722, 682]));
-        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -651,7 +718,7 @@ mod tests {
             Some([137, 129, 859, 761]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((130.0, 88.0)),
                 inner: None
@@ -669,7 +736,7 @@ mod tests {
             1.5,
             Some([0, 0, 960, 1008]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -681,7 +748,7 @@ mod tests {
             1.5,
             Some([0, 20, 1082, 967]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -694,7 +761,7 @@ mod tests {
             Some([211, 150, 1293, 1097]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((200.0, 61.0)),
                 inner: None
@@ -714,7 +781,7 @@ mod tests {
             Some([107, 0, 993, 893]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: Some((884.0, 688.0))
@@ -728,7 +795,7 @@ mod tests {
         // width, left, right and below: the overhang of a snapped window.
         let screens = [screen_in_space(&work_area(0, 0, 1920, 1032), 1.0, true)];
         let now = windows_window((-7, 0, 974, 1039), (958, 1000), 1.0, None);
-        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -736,7 +803,7 @@ mod tests {
         let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
         let now = windows_window((130, 129, 736, 639), (720, 600), 1.0, None);
         assert_eq!(
-            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((130.0, 89.0)),
                 inner: None

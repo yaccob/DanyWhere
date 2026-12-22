@@ -78,6 +78,7 @@
     "debug": "디버그",
     "about": "정보",
     "areas": {
+      "settings": "설정",
       "defaults": "기본 설정",
       "profiles": "프로필 설정",
       "application": "애플리케이션 설정"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "숨김으로 시작",
         "description": "창을 열지 않고 시스템 트레이에서 실행합니다."
+      },
+      "startPage": {
+        "label": "DanyWhere 시작 시 표시",
+        "description": "DanyWhere를 종료한 뒤나 컴퓨터를 다시 시작한 뒤처럼 DanyWhere가 새로 시작될 때 창에 표시되는 페이지입니다. 창을 닫아도 DanyWhere는 종료되지 않습니다. 창을 다시 열면 항상 마지막으로 표시했던 페이지가 표시됩니다.",
+        "lastShown": "마지막으로 표시한 페이지"
       },
       "autostart": {
         "label": "시작 시 실행",
