@@ -83,7 +83,10 @@
 //!    carries ([`crate::llm_request::is_id`]), one of them a name. A path
 //!    that stands in what the model was given (the dictation, the
 //!    instruction, a text part or a piece), in any case, is an answer, and
-//!    so is a path with another name ("/home/jakob") or a sentence after it.
+//!    so is one each of whose names is a word given there, since a path is
+//!    mostly spoken as words ("Schreib Slash Text" gives "/text"; its
+//!    numbers and ids need not be said, and "Partner" says no "part"), and
+//!    a path with another name ("/home/jakob") or a sentence after it.
 //!
 //! "The material" a length counts is the dictation, or when nothing was
 //! dictated the text parts, else the collected pieces, on which the
@@ -238,7 +241,7 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
         return Err(Implausible::NoTextWord);
     }
     let given = Given::of(material);
-    if is_a_request_path(&reply) && !given.has_raw(&reply) {
+    if is_a_request_path(&reply) && !given.has_raw(&reply) && !given.has_path_names(&reply) {
         return Err(Implausible::RequestPath);
     }
     let normal = normalized(&reply);
@@ -473,11 +476,7 @@ fn is_one_request_path(path: &str) -> bool {
         return false;
     };
     let steps: Vec<&str> = rest.split('/').filter(|step| !step.is_empty()).collect();
-    let is_name = |step: &str| {
-        REQUEST_NAMES
-            .iter()
-            .any(|name| name.eq_ignore_ascii_case(step))
-    };
+    let is_name = |step: &str| is_request_name(step);
     let is_number_or_id = |step: &str| {
         step.bytes().all(|byte| byte.is_ascii_digit()) || crate::llm_request::is_id(step)
     };
@@ -486,6 +485,13 @@ fn is_one_request_path(path: &str) -> bool {
         && steps
             .iter()
             .all(|step| is_name(step) || is_number_or_id(step))
+}
+
+/// Whether `step` is one of [`REQUEST_NAMES`], in any case.
+fn is_request_name(step: &str) -> bool {
+    REQUEST_NAMES
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(step))
 }
 
 /// Rule 2: the whole answer is a placeholder, or says it is one.
@@ -636,6 +642,18 @@ impl Given {
         path_lines(reply).all(|path| {
             let path = path.to_lowercase();
             self.raw.iter().any(|text| text.contains(&path))
+        })
+    }
+
+    /// Whether every path of `reply` ([`is_a_request_path`]) has each of
+    /// its names ([`REQUEST_NAMES`]) among the words given: a path spoken
+    /// as words ("Slash Text"), which post-processing writes as a path.
+    /// Its numbers and ids need not be said.
+    fn has_path_names(&self, reply: &str) -> bool {
+        path_lines(reply).all(|path| {
+            path.split('/')
+                .filter(|step| is_request_name(step))
+                .all(|name| self.has_word(&name.to_ascii_lowercase()))
         })
     }
 
