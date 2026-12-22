@@ -14,7 +14,7 @@
     "language": "Idioma",
     "autoLanguage": "Automático",
     "otherLanguages": "Otros idiomas",
-    "wordList": "Lista de palabras",
+    "wordList": "Listas de palabras",
     "onlyGlobalWordList": "Ninguna lista adicional",
     "profile": "Perfil",
     "defaultSettings": "Ajustes básicos",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, escritos bien por el modelo de voz",
         "termsCheck": "{{count}}, corregidos al revisar tu texto",
         "termsNothing": "{{count}}, sin ayuda con este modelo de voz",
-        "openTermsRecognition": "Nombres y términos: {{count}}, escritos bien por el modelo de voz. Terminar y abrir la lista de palabras",
-        "openTermsCheck": "Nombres y términos: {{count}}, corregidos al revisar tu texto. Terminar y abrir la lista de palabras",
-        "openTermsNothing": "Nombres y términos: {{count}}, sin ayuda con este modelo de voz. Terminar y abrir la lista de palabras"
+        "openTermsRecognition": "Nombres y términos: {{count}}, escritos bien por el modelo de voz. Terminar y abrir las listas de palabras",
+        "openTermsCheck": "Nombres y términos: {{count}}, corregidos al revisar tu texto. Terminar y abrir las listas de palabras",
+        "openTermsNothing": "Nombres y términos: {{count}}, sin ayuda con este modelo de voz. Terminar y abrir las listas de palabras"
       }
     },
     "linux": {
@@ -1314,10 +1314,10 @@
         "modelIgnores": "{{model}} no usa las listas de palabras por sí mismo. Funcionan en dictados con post proceso, donde el LLM las recibe como términos conocidos.",
         "modelIgnoresNoPostProcess": "{{model}} no usa las listas de palabras por sí mismo, y sin post proceso no tienen efecto.",
         "llmCheckTitle": "Comprobar nombres con el LLM, también sin post proceso",
-        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces a «{{provider}}».",
-        "llmCheckDescriptionServer": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces al modelo de lenguaje de {{server}}.",
-        "llmCheckDescriptionOwnServer": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces al modelo de lenguaje del servidor de DanyWhere.",
-        "llmCheckDescriptionServerForward": "Solo en dictados con una palabra que se parece a una entrada de una lista de palabras. El dictado completo se envía entonces a {{server}}, que lo pasa a «{{provider}}» con la clave API del perfil.",
+        "llmCheckDescription": "Solo en dictados con una palabra que se parece a una entrada de tus listas de palabras. El dictado completo se envía entonces a «{{provider}}».",
+        "llmCheckDescriptionServer": "Solo en dictados con una palabra que se parece a una entrada de tus listas de palabras. El dictado completo se envía entonces al modelo de lenguaje de {{server}}.",
+        "llmCheckDescriptionOwnServer": "Solo en dictados con una palabra que se parece a una entrada de tus listas de palabras. El dictado completo se envía entonces al modelo de lenguaje del servidor de DanyWhere.",
+        "llmCheckDescriptionServerForward": "Solo en dictados con una palabra que se parece a una entrada de tus listas de palabras. El dictado completo se envía entonces a {{server}}, que lo pasa a «{{provider}}» con la clave API del perfil.",
         "llmCheckNeedsModel": "Necesita un proveedor de post proceso con un modelo, o un servidor con un modelo de lenguaje que escriba tus dictados.",
         "llmCheckServerTooOld": "Ahora no: {{server}} usa una versión antigua que no puede comprobar nombres, y donde el servidor no hace el posprocesamiento conservas el texto tal como lo dictaste. Actualiza el servidor, o en la página {{page}} pon «{{fallback}}» en «{{choice}}»: entonces «{{provider}}» los comprueba.",
         "llmCheckNever": "No mientras el posprocesamiento esté en «{{mode}}»: entonces no se envía nada a ningún proveedor.",

@@ -14,7 +14,7 @@
     "language": "Language",
     "autoLanguage": "Auto",
     "otherLanguages": "Other Languages",
-    "wordList": "Word List",
+    "wordList": "Word Lists",
     "onlyGlobalWordList": "No Additional List",
     "profile": "Profile",
     "defaultSettings": "Defaults",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, spelled right by the speech model",
         "termsCheck": "{{count}}, corrected when your text is checked",
         "termsNothing": "{{count}}, no help with this speech model",
-        "openTermsRecognition": "Names and terms: {{count}}, spelled right by the speech model. Finish and open the word list",
-        "openTermsCheck": "Names and terms: {{count}}, corrected when your text is checked. Finish and open the word list",
-        "openTermsNothing": "Names and terms: {{count}}, no help with this speech model. Finish and open the word list"
+        "openTermsRecognition": "Names and terms: {{count}}, spelled right by the speech model. Finish and open the word lists",
+        "openTermsCheck": "Names and terms: {{count}}, corrected when your text is checked. Finish and open the word lists",
+        "openTermsNothing": "Names and terms: {{count}}, no help with this speech model. Finish and open the word lists"
       }
     },
     "linux": {
@@ -1314,10 +1314,10 @@
         "modelIgnores": "{{model}} doesn't use word lists itself. They work in dictations with post-processing, where the LLM gets them as known terms.",
         "modelIgnoresNoPostProcess": "{{model}} doesn't use word lists itself, and without post-processing they have no effect.",
         "llmCheckTitle": "Check Names with the LLM, Also Without Post-Processing",
-        "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to “{{provider}}”.",
-        "llmCheckDescriptionServer": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of {{server}}.",
-        "llmCheckDescriptionOwnServer": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.",
-        "llmCheckDescriptionServerForward": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to {{server}}, which passes it on to “{{provider}}” with the profile's API key.",
+        "llmCheckDescription": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to “{{provider}}”.",
+        "llmCheckDescriptionServer": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of {{server}}.",
+        "llmCheckDescriptionOwnServer": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of DanyWhere's server.",
+        "llmCheckDescriptionServerForward": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to {{server}}, which passes it on to “{{provider}}” with the profile's API key.",
         "llmCheckNeedsModel": "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.",
         "llmCheckServerTooOld": "Not now: {{server}} runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page {{page}} set “{{fallback}}” to “{{choice}}”: then “{{provider}}” checks them.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",

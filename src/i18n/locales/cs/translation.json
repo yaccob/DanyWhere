@@ -14,7 +14,7 @@
     "language": "Jazyk",
     "autoLanguage": "Automaticky",
     "otherLanguages": "Další jazyky",
-    "wordList": "Seznam slov",
+    "wordList": "Seznamy slov",
     "onlyGlobalWordList": "Žádný doplňkový seznam",
     "profile": "Profil",
     "defaultSettings": "Základní nastavení",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, správně je píše model řeči",
         "termsCheck": "{{count}}, opraví se při kontrole vašeho textu",
         "termsNothing": "{{count}}, bez pomoci s tímto modelem řeči",
-        "openTermsRecognition": "Jména a výrazy: {{count}}, správně je píše model řeči. Dokončit a otevřít seznam slov",
-        "openTermsCheck": "Jména a výrazy: {{count}}, opraví se při kontrole vašeho textu. Dokončit a otevřít seznam slov",
-        "openTermsNothing": "Jména a výrazy: {{count}}, bez pomoci s tímto modelem řeči. Dokončit a otevřít seznam slov"
+        "openTermsRecognition": "Jména a výrazy: {{count}}, správně je píše model řeči. Dokončit a otevřít seznamy slov",
+        "openTermsCheck": "Jména a výrazy: {{count}}, opraví se při kontrole vašeho textu. Dokončit a otevřít seznamy slov",
+        "openTermsNothing": "Jména a výrazy: {{count}}, bez pomoci s tímto modelem řeči. Dokončit a otevřít seznamy slov"
       }
     },
     "linux": {
@@ -1314,10 +1314,10 @@
         "modelIgnores": "{{model}} seznamy slov sám nepoužívá. Fungují v diktátech s následným zpracováním, kde je LLM dostane jako známé pojmy.",
         "modelIgnoresNoPostProcess": "{{model}} seznamy slov sám nepoužívá a bez následného zpracování nemají žádný účinek.",
         "llmCheckTitle": "Kontrolovat jména pomocí LLM, i bez následného zpracování",
-        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k „{{provider}}“.",
-        "llmCheckDescriptionServer": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k jazykovému modelu serveru {{server}}.",
-        "llmCheckDescriptionOwnServer": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje k jazykovému modelu serveru DanyWhere.",
-        "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce seznamu slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem profilu předá poskytovateli „{{provider}}“.",
+        "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k „{{provider}}“.",
+        "llmCheckDescriptionServer": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k jazykovému modelu serveru {{server}}.",
+        "llmCheckDescriptionOwnServer": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k jazykovému modelu serveru DanyWhere.",
+        "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem profilu předá poskytovateli „{{provider}}“.",
         "llmCheckNeedsModel": "Vyžaduje poskytovatele následného zpracování s modelem, nebo server s jazykovým modelem, který přepisuje vaše diktáty.",
         "llmCheckServerTooOld": "Teď ne: {{server}} běží ve starší verzi, která neumí kontrolovat jména, a kde server nezpracuje text, ponecháváte text tak, jak byl nadiktován. Aktualizujte server, nebo na stránce {{page}} nastavte „{{fallback}}“ na „{{choice}}“: pak je zkontroluje „{{provider}}“.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",

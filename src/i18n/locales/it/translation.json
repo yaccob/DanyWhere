@@ -14,7 +14,7 @@
     "language": "Lingua",
     "autoLanguage": "Automatico",
     "otherLanguages": "Altre lingue",
-    "wordList": "Elenco di parole",
+    "wordList": "Elenchi di parole",
     "onlyGlobalWordList": "Nessun elenco aggiuntivo",
     "profile": "Profilo",
     "defaultSettings": "Impostazioni di base",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, scritti bene dal modello vocale",
         "termsCheck": "{{count}}, corretti quando il tuo testo viene controllato",
         "termsNothing": "{{count}}, nessun aiuto con questo modello vocale",
-        "openTermsRecognition": "Nomi e termini: {{count}}, scritti bene dal modello vocale. Termina e apri l’elenco di parole",
-        "openTermsCheck": "Nomi e termini: {{count}}, corretti quando il tuo testo viene controllato. Termina e apri l’elenco di parole",
-        "openTermsNothing": "Nomi e termini: {{count}}, nessun aiuto con questo modello vocale. Termina e apri l’elenco di parole"
+        "openTermsRecognition": "Nomi e termini: {{count}}, scritti bene dal modello vocale. Termina e apri gli elenchi di parole",
+        "openTermsCheck": "Nomi e termini: {{count}}, corretti quando il tuo testo viene controllato. Termina e apri gli elenchi di parole",
+        "openTermsNothing": "Nomi e termini: {{count}}, nessun aiuto con questo modello vocale. Termina e apri gli elenchi di parole"
       }
     },
     "linux": {
@@ -1314,10 +1314,10 @@
         "modelIgnores": "{{model}} non usa da sé gli elenchi di parole. Funzionano nelle dettature con post-elaborazione, dove l'LLM li riceve come termini noti.",
         "modelIgnoresNoPostProcess": "{{model}} non usa da sé gli elenchi di parole, e senza post-elaborazione non hanno effetto.",
         "llmCheckTitle": "Verifica i nomi con l'LLM, anche senza post-elaborazione",
-        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora a «{{provider}}».",
-        "llmCheckDescriptionServer": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora al modello linguistico di {{server}}.",
-        "llmCheckDescriptionOwnServer": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora al modello linguistico del server di DanyWhere.",
-        "llmCheckDescriptionServerForward": "Solo nelle dettature con una parola simile a una voce di un elenco di parole. L'intera dettatura va allora a {{server}}, che la passa a «{{provider}}» con la chiave API del profilo.",
+        "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a «{{provider}}».",
+        "llmCheckDescriptionServer": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora al modello linguistico di {{server}}.",
+        "llmCheckDescriptionOwnServer": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora al modello linguistico del server di DanyWhere.",
+        "llmCheckDescriptionServerForward": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a {{server}}, che la passa a «{{provider}}» con la chiave API del profilo.",
         "llmCheckNeedsModel": "Richiede un provider di post-elaborazione con un modello, o un server con un modello linguistico che trascrive le tue dettature.",
         "llmCheckServerTooOld": "Non ora: {{server}} usa una versione precedente che non sa controllare i nomi, e dove il server non esegue la post-elaborazione tieni il testo come dettato. Aggiorna il server, oppure nella pagina {{page}} imposta «{{fallback}}» su «{{choice}}»: allora li controlla «{{provider}}».",
         "llmCheckNever": "Non finché la post-elaborazione è impostata su «{{mode}}»: allora nulla va a un provider.",

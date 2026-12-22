@@ -14,7 +14,7 @@
     "language": "Sprache",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Weitere Sprachen",
-    "wordList": "Wortliste",
+    "wordList": "Wortlisten",
     "onlyGlobalWordList": "Keine zusätzliche Liste",
     "profile": "Profil",
     "defaultSettings": "Grundeinstellungen",
@@ -425,9 +425,9 @@
         "termsRecognition": "{{count}}, vom Sprachmodell richtig geschrieben",
         "termsCheck": "{{count}}, korrigiert, wenn dein Text geprüft wird",
         "termsNothing": "{{count}}, keine Hilfe mit diesem Sprachmodell",
-        "openTermsRecognition": "Namen und Begriffe: {{count}}, vom Sprachmodell richtig geschrieben. Einrichtung beenden und die Wortliste öffnen",
-        "openTermsCheck": "Namen und Begriffe: {{count}}, korrigiert, wenn dein Text geprüft wird. Einrichtung beenden und die Wortliste öffnen",
-        "openTermsNothing": "Namen und Begriffe: {{count}}, keine Hilfe mit diesem Sprachmodell. Einrichtung beenden und die Wortliste öffnen"
+        "openTermsRecognition": "Namen und Begriffe: {{count}}, vom Sprachmodell richtig geschrieben. Einrichtung beenden und die Wortlisten öffnen",
+        "openTermsCheck": "Namen und Begriffe: {{count}}, korrigiert, wenn dein Text geprüft wird. Einrichtung beenden und die Wortlisten öffnen",
+        "openTermsNothing": "Namen und Begriffe: {{count}}, keine Hilfe mit diesem Sprachmodell. Einrichtung beenden und die Wortlisten öffnen"
       }
     },
     "linux": {
@@ -1314,10 +1314,10 @@
         "modelIgnores": "{{model}} nutzt Wortlisten nicht selbst. Sie wirken in Diktaten mit Nachbearbeitung, wo das LLM sie als bekannte Begriffe bekommt.",
         "modelIgnoresNoPostProcess": "{{model}} nutzt Wortlisten nicht selbst, und ohne Nachbearbeitung wirken sie nicht.",
         "llmCheckTitle": "Namen mit dem LLM prüfen, auch ohne Nachbearbeitung",
-        "llmCheckDescription": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an „{{provider}}“.",
-        "llmCheckDescriptionServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell von {{server}}.",
-        "llmCheckDescriptionOwnServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
-        "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel des Profils an „{{provider}}“ weitergibt.",
+        "llmCheckDescription": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an „{{provider}}“.",
+        "llmCheckDescriptionServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell von {{server}}.",
+        "llmCheckDescriptionOwnServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
+        "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel des Profils an „{{provider}}“ weitergibt.",
         "llmCheckNeedsModel": "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
         "llmCheckServerTooOld": "Gerade nicht: {{server}} läuft in einer älteren Version, die keine Namen prüfen kann, und wo der Server nicht nachbearbeitet, behältst du den Text wie diktiert. Aktualisiere den Server, oder stell auf der Seite {{page}} „{{fallback}}“ auf „{{choice}}“: dann prüft „{{provider}}“ sie.",
         "llmCheckNever": "Nicht, solange die Nachbearbeitung auf „{{mode}}“ steht: Dann geht nichts an einen Anbieter.",
@@ -3354,10 +3354,10 @@
     "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "wordListCheckFailedTitle": "Namensprüfung fehlgeschlagen",
     "wordListCheckFailed": {
-      "provider": "Die Namensprüfung der Wortliste lief nicht: Der Anbieter hat sie abgelehnt oder war nicht erreichbar. Dein Text wurde ohne Prüfung eingefügt. Prüfe Anbieter und Schlüssel unter Nachbearbeitung.",
-      "timeout": "Die Namensprüfung der Wortliste dauerte zu lange. Dein Text wurde ohne Prüfung eingefügt. Ein schnelleres Modell oder ein längeres Zeitlimit hilft.",
-      "unreadable": "Die Namensprüfung der Wortliste bekam eine Antwort, die DanyWhere nicht lesen konnte. Dein Text wurde ohne Prüfung eingefügt.",
-      "server": "Die Namensprüfung der Wortliste lief nicht: Der Server hat sie abgelehnt oder nicht beantwortet. Dein Text wurde ohne Prüfung eingefügt."
+      "provider": "Die Namensprüfung der Wortlisten lief nicht: Der Anbieter hat sie abgelehnt oder war nicht erreichbar. Dein Text wurde ohne Prüfung eingefügt. Prüfe Anbieter und Schlüssel unter Nachbearbeitung.",
+      "timeout": "Die Namensprüfung der Wortlisten dauerte zu lange. Dein Text wurde ohne Prüfung eingefügt. Ein schnelleres Modell oder ein längeres Zeitlimit hilft.",
+      "unreadable": "Die Namensprüfung der Wortlisten bekam eine Antwort, die DanyWhere nicht lesen konnte. Dein Text wurde ohne Prüfung eingefügt.",
+      "server": "Die Namensprüfung der Wortlisten lief nicht: Der Server hat sie abgelehnt oder nicht beantwortet. Dein Text wurde ohne Prüfung eingefügt."
     },
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen",
