@@ -446,6 +446,43 @@ fn the_window_to_order_behind_is_on_the_layer_danywheres_window_is_on() {
     );
 }
 
+/// DanyWhere's own windows are put back below the nearest window of another
+/// application on their layer (0): never relative to the overlay (25), a
+/// floating panel (3) or an invisible window, and from the back to the
+/// front; an own window nothing lies in front of stays where it is.
+#[test]
+fn own_windows_are_put_back_below_the_nearest_visible_window_on_their_layer() {
+    let mut invisible = ListedWindow {
+        number: 9003,
+        ..listed(500, 0, 0.0, 900.0)
+    };
+    invisible.alpha = 0.0;
+    let windows = [
+        listed(77, 25, 0.0, 400.0),    // DanyWhere's overlay
+        listed(500, 0, 20.0, 900.0),   // the app in front's window
+        listed(500, 3, 1200.0, 260.0), // its floating panel
+        invisible,                     // an invisible window
+        listed(77, 0, 30.0, 720.0),    // DanyWhere's settings window
+        listed(600, 0, 40.0, 800.0),   // a third application's window
+        listed(77, 0, 50.0, 300.0),    // another window of DanyWhere's
+    ];
+    assert_eq!(
+        own_places_in(&windows, 77),
+        vec![
+            OwnPlace {
+                own: windows[6].number,
+                below: windows[5].number
+            },
+            OwnPlace {
+                own: windows[4].number,
+                below: windows[1].number
+            },
+        ]
+    );
+    let in_front = [listed(77, 0, 30.0, 720.0), listed(500, 0, 20.0, 900.0)];
+    assert_eq!(own_places_in(&in_front, 77), Vec::new());
+}
+
 #[test]
 fn an_app_without_a_window_on_screen_has_no_frame() {
     let windows = [listed(500, 0, 0.0, 900.0), listed(77, 25, 0.0, 30.0)];

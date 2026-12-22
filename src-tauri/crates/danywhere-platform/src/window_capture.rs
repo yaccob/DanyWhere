@@ -309,6 +309,77 @@ pub fn frontmost_window_number() -> Option<u32> {
     }
 }
 
+/// DanyWhere: where one of DanyWhere's own windows lies among the windows
+/// on screen: directly below `below`, the nearest window of another
+/// application in front of it on layer 0, both by the system's number
+/// (`kCGWindowNumber`), which `orderWindow:relativeTo:` takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OwnPlace {
+    pub own: u32,
+    pub below: u32,
+}
+
+/// DanyWhere: where DanyWhere's own windows on layer 0 lie now, from the
+/// backmost to the frontmost ([`OwnPlace`]); an own window that no other
+/// application's window lies in front of is left out. For putting them
+/// back after something brought them forward (the input method's
+/// activation round). Empty on Windows and Linux.
+pub fn own_window_places() -> Vec<OwnPlace> {
+    #[cfg(target_os = "macos")]
+    {
+        platform::own_window_places()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Vec::new()
+    }
+}
+
+/// The places of `own_pid`'s windows on layer 0 in `windows` (front to
+/// back), from the backmost to the frontmost, so that ordering each below
+/// its window in that order keeps their order among themselves too.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn own_places_in(windows: &[ListedWindow], own_pid: i32) -> Vec<OwnPlace> {
+    let mut nearest_above = None;
+    let mut places = Vec::new();
+    for window in windows.iter().filter(|window| window.layer == 0) {
+        if window.owner_pid == own_pid {
+            if let Some(below) = nearest_above {
+                places.push(OwnPlace {
+                    own: window.number,
+                    below,
+                });
+            }
+        } else if window.alpha > 0.0 {
+            nearest_above = Some(window.number);
+        }
+    }
+    places.reverse();
+    places
+}
+
+/// [`own_places_in`] for a stack of (number, pid) on layer 0, front to
+/// back, every window seen.
+#[cfg(test)]
+pub(crate) fn own_places_in_stack(stack: &[(u32, i32)], own_pid: i32) -> Vec<OwnPlace> {
+    let windows: Vec<ListedWindow> = stack
+        .iter()
+        .map(|(number, owner_pid)| ListedWindow {
+            number: *number,
+            owner_pid: *owner_pid,
+            layer: 0,
+            alpha: 1.0,
+            bounds: ScreenRect {
+                x: 0.0,
+                y: 0.0,
+                width: 400.0,
+                height: 300.0,
+            },
+        })
+        .collect();
+    own_places_in(&windows, own_pid)
+}
+
 /// DanyWhere: the mouse pointer, in the space of [`ScreenRect`], without
 /// Enigo, which needs Accessibility on macOS. `None` on Linux.
 pub fn cursor_location() -> Option<(f64, f64)> {
@@ -883,10 +954,10 @@ mod platform {
     use objc2_foundation::{NSBundle, NSString};
 
     use super::{
-        ask_for_title, frontmost_listed_of, frontmost_window_of, prime_front, status_from_os,
-        title_log, title_source, AccessibilityState, AutomationApp, AutomationStatus, ListedWindow,
-        ScreenRect, ScriptRun, TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED,
-        LOGGED_REASONS,
+        ask_for_title, frontmost_listed_of, frontmost_window_of, own_places_in, prime_front,
+        status_from_os, title_log, title_source, AccessibilityState, AutomationApp,
+        AutomationStatus, ListedWindow, OwnPlace, ScreenRect, ScriptRun, TitlePort, TitleSource,
+        WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
     };
     use crate::title_query::{self, Bundle, TitleQuery};
     use danywhere_core::dictation_context;
@@ -1074,6 +1145,10 @@ mod platform {
         // counts too; DanyWhere's own windows never.
         let pid = frontmost_pid().filter(|pid| *pid != std::process::id() as i32)?;
         frontmost_listed_of(&on_screen_windows(), pid).map(|window| window.number)
+    }
+
+    pub fn own_window_places() -> Vec<OwnPlace> {
+        own_places_in(&on_screen_windows(), std::process::id() as i32)
     }
 
     /// The windows on screen, front to back, without the desktop.
