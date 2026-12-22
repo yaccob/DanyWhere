@@ -43,6 +43,8 @@ pub(super) fn page() -> CallbackPage {
 
 pub(super) struct FakeHost {
     pub(super) open_fails: bool,
+    pub(super) open_error: Mutex<Option<String>>,
+    pub(super) identity_error: Mutex<Option<String>>,
     pub(super) opened: Mutex<Vec<String>>,
     pub(super) client_id: Mutex<Option<String>>,
     pub(super) host_id: Mutex<Option<String>>,
@@ -62,6 +64,8 @@ pub(super) fn fake_host(
     let (events, received) = unbounded_channel();
     let host = FakeHost {
         open_fails,
+        open_error: Mutex::new(None),
+        identity_error: Mutex::new(None),
         opened: Mutex::new(Vec::new()),
         client_id: Mutex::new(client_id.map(str::to_string)),
         host_id: Mutex::new(None),
@@ -77,6 +81,9 @@ pub(super) fn fake_host(
 
 impl SignInHost for FakeHost {
     fn open_url(&self, url: &str) -> Result<(), String> {
+        if let Some(error) = self.open_error.lock().unwrap().clone() {
+            return Err(error);
+        }
         if self.open_fails {
             return Err("no browser".to_string());
         }
@@ -86,6 +93,9 @@ impl SignInHost for FakeHost {
 
     fn chatgpt_identity(&self) -> Result<(Option<String>, String), String> {
         self.calls.lock().unwrap().push("identity");
+        if let Some(error) = self.identity_error.lock().unwrap().clone() {
+            return Err(error);
+        }
         let mut host_id = self.host_id.lock().unwrap();
         let id = host_id.get_or_insert_with(|| HOST_ID.to_string()).clone();
         Ok((self.client_id.lock().unwrap().clone(), id))
