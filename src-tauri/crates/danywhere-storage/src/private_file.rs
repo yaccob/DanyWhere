@@ -6,6 +6,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use chrono::NaiveDateTime;
 
@@ -142,15 +143,23 @@ pub(crate) fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
     options.open(path)
 }
 
+/// A temporary file of its own for each write of `path`
+/// (`.<name>.<process>.<write>.tmp`): two writers of the same file in one
+/// process (two `SettingsDisk`s of one path, one's writer thread beside the
+/// other's flush) never fill, rename or remove each other's.
 pub(crate) fn temporary_for(path: &Path) -> PathBuf {
+    static WRITES: AtomicU64 = AtomicU64::new(0);
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    folder_of(path).join(format!(".{name}.{}.tmp", std::process::id()))
+    let write = WRITES.fetch_add(1, Ordering::Relaxed);
+    folder_of(path).join(format!(".{name}.{}.{write}.tmp", std::process::id()))
 }
 
-/// Removes temporary files of earlier runs that ended while writing.
+/// Removes temporary files of earlier runs that ended while writing; never
+/// one of this process, which may be a write under way right now (a write
+/// that fails removes its own).
 pub(crate) fn remove_stale_temporaries(path: &Path) {
     let Some(name) = path
         .file_name()
@@ -159,12 +168,16 @@ pub(crate) fn remove_stale_temporaries(path: &Path) {
         return;
     };
     let prefix = format!(".{name}.");
+    let own = format!(".{name}.{}.", std::process::id());
     let Ok(entries) = std::fs::read_dir(folder_of(path)) else {
         return;
     };
     for entry in entries.flatten() {
         let entry_name = entry.file_name().to_string_lossy().into_owned();
-        if entry_name.starts_with(&prefix) && entry_name.ends_with(".tmp") {
+        if entry_name.starts_with(&prefix)
+            && entry_name.ends_with(".tmp")
+            && !entry_name.starts_with(&own)
+        {
             let _ = std::fs::remove_file(entry.path());
         }
     }
@@ -286,5 +299,108 @@ mod tests {
 
         assert!(!SystemRights.restrict(&file, Kind::File).unwrap());
         assert_eq!(mode_of(&file), 0o400);
+    }
+}
+
+/// Two writers of one file in one process (two `SettingsDisk`s of the same
+/// path, a writer thread and a flush) and a writer beside an opening that
+/// removes stale temporaries.
+#[cfg(test)]
+mod writers_tests {
+    use super::*;
+
+    const WRITES: usize = 300;
+
+    #[test]
+    fn each_write_has_a_temporary_file_of_its_own() {
+        let path = Path::new("folder").join("settings_store.json");
+        let (first, second) = (temporary_for(&path), temporary_for(&path));
+        assert_ne!(first, second);
+        let own = format!(".settings_store.json.{}.", std::process::id());
+        for temporary in [first, second] {
+            let name = temporary
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            assert!(name.starts_with(&own) && name.ends_with(".tmp"), "{name}");
+        }
+    }
+
+    /// Unix only: Windows may refuse two renames onto one file at the same
+    /// moment, whatever their temporary files are.
+    #[cfg(unix)]
+    #[test]
+    fn two_writers_of_one_file_in_one_process_never_fail() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("settings_store.json");
+        let writers: Vec<_> = [b"{\"a\":1}".as_slice(), b"{\"b\":2}".as_slice()]
+            .into_iter()
+            .map(|bytes| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    (0..WRITES)
+                        .filter_map(|_| write_atomically(&path, bytes).err())
+                        .map(|error| error.to_string())
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        let failures: Vec<String> = writers
+            .into_iter()
+            .flat_map(|writer| writer.join().unwrap())
+            .collect();
+        assert!(
+            failures.is_empty(),
+            "{} failed, the first: {:?}",
+            failures.len(),
+            failures.first()
+        );
+        let left = std::fs::read(&path).unwrap();
+        assert!(left == b"{\"a\":1}" || left == b"{\"b\":2}");
+    }
+
+    #[test]
+    fn removing_stale_temporaries_never_takes_a_write_of_this_process() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("settings_store.json");
+        let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let opener = {
+            let (path, done) = (path.clone(), done.clone());
+            std::thread::spawn(move || {
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    remove_stale_temporaries(&path);
+                }
+            })
+        };
+        let failures: Vec<String> = (0..WRITES)
+            .filter_map(|_| write_atomically(&path, b"{}").err())
+            .map(|error| error.to_string())
+            .collect();
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        opener.join().unwrap();
+        assert!(
+            failures.is_empty(),
+            "{} failed, the first: {:?}",
+            failures.len(),
+            failures.first()
+        );
+    }
+
+    /// What an earlier run left while writing still goes.
+    #[test]
+    fn a_temporary_of_an_earlier_run_is_removed() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("settings_store.json");
+        let earlier = dir.path().join(format!(
+            ".settings_store.json.{}.tmp",
+            std::process::id().wrapping_add(1)
+        ));
+        let older_form = dir.path().join(".settings_store.json.1.7.tmp");
+        std::fs::write(&earlier, b"{").unwrap();
+        std::fs::write(&older_form, b"{").unwrap();
+        remove_stale_temporaries(&path);
+        assert!(!earlier.exists());
+        assert!(!older_form.exists());
     }
 }
