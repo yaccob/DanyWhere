@@ -1431,4 +1431,111 @@ mod tests {
             },
         );
     }
+    // ---- A path into the request (the measurement of 2026-12-22) ----
+
+    /// The material of the two answers the measurement found: an invented
+    /// dictation, no instruction.
+    const MEASURED: &str =
+        "Ich habe mit Siobhan über den Vortrag gesprochen, sie schickt die Folien bis Freitag.";
+
+    fn path_rejected(reply: &str, material: Material<'_>) {
+        assert!(
+            check(reply, &material).is_err(),
+            "{reply:?} passed for {material:?}"
+        );
+    }
+
+    /// nvidia/nemotron-3.5-super-vl:free at OpenRouter answered two of 16
+    /// invented cases with a JSON pointer into the request's sections
+    /// instead of a text: no text, as the answer format is.
+    #[test]
+    fn a_path_into_the_request_is_no_text() {
+        for material in [
+            dictated(MEASURED),
+            dictated(PARAGRAPH),
+            dictated("Ja."),
+            rework(WITH_ERRORS, "korrigier die Fehler darin"),
+            Material {
+                transcript: "",
+                spoken_instruction: Some("Übersetze das bitte auf Englisch."),
+                alone: true,
+                context: None,
+            },
+        ] {
+            for reply in [
+                // The two answers measured.
+                "/part",
+                "/sections/measur/data/part/1",
+                // Alike: the request's names, its id, numbers.
+                "/parts/0",
+                "/section/text/data/part/2",
+                "/sections/000000/rule",
+                "/text",
+                "/context/piece/3",
+                "/known_terms/data",
+                "/Part",
+                "/part/",
+                "#/parts/0",
+                "  /part\n",
+                "`/part`",
+                "\"/part\"",
+                r#"{"parts":["/part"]}"#,
+                r#"{"transcription":"/sections/measur/data/part/1"}"#,
+                "/part/1\n\n/part/2",
+            ] {
+                path_rejected(reply, material);
+            }
+        }
+    }
+
+    /// A real text that begins with "/" goes in: a path of other names, a
+    /// path the material has, a sentence after a path, a number alone or
+    /// an id-like name alone.
+    #[test]
+    fn a_text_that_begins_with_a_slash_goes_in() {
+        for reply in [
+            "/home/jakob/notes",
+            "/usr/local/bin",
+            "/sections/foo",
+            "/abcdef",
+            "/1",
+            "/part ist erledigt.",
+            "/part und /text",
+            "/data/projekt/text",
+        ] {
+            passes(reply, dictated(PARAGRAPH));
+        }
+        // The path stands in what the model was given.
+        passes("/part", dictated("Der Ordner heißt /part im Projekt"));
+        passes("/data/part/1", dictated("Leg es unter /DATA/part/1 ab"));
+        passes(
+            "/data/part",
+            rework(PARAGRAPH, "schreib nur den Pfad /data/part"),
+        );
+        passes(
+            "/text",
+            Material {
+                transcript: "",
+                spoken_instruction: Some("schreib /text"),
+                alone: true,
+                context: None,
+            },
+        );
+        let block = crate::dictation_context::ContextBlock {
+            pieces: vec![crate::collected_context::ContextPiece {
+                text: "Die Dateien liegen in /context/data.".to_string(),
+                app: Some("Terminal".to_string()),
+            }],
+            ..crate::dictation_context::ContextBlock::default()
+        };
+        passes(
+            "/context/data",
+            Material {
+                transcript: "",
+                spoken_instruction: Some("wo liegen die Dateien"),
+                alone: false,
+                context: Some(&block),
+            },
+        );
+    }
 }
