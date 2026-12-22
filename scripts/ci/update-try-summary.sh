@@ -37,6 +37,16 @@ for file in "$results"/*/progress.log; do
   echo '```'
   echo
 done
+# A run that reached its own time limit (--within): the head of what it kept then (at-deadline.txt).
+for file in "$results"/*/at-deadline.txt; do
+  [ -f "$file" ] || continue
+  echo "### $(basename "$(dirname "$file")"): its time limit; the head of at-deadline.txt"
+  echo
+  echo '```'
+  head -n 12 "$file"
+  echo '```'
+  echo
+done
 # The runner's state while the MSI installed (scripts/ci/update-try-watch.sh).
 if [ -f "$results/windows-watch.log" ]; then
   echo "### The runner while the MSI's step ran, its last lines"
