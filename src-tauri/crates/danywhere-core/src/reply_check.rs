@@ -1612,6 +1612,12 @@ mod tests {
                 path_rejected(reply, material);
             }
         }
+        // A word that only begins like a step is no step said.
+        path_rejected(
+            "/part",
+            dictated("Partner und Kinder sind herzlich willkommen."),
+        );
+        path_rejected("/data/part", dictated("Die Daten liegen im Ordner."));
     }
 
     /// A real text that begins with "/" goes in: a path of other names, a
@@ -1634,6 +1640,22 @@ mod tests {
         // The path stands in what the model was given.
         passes("/part", dictated("Der Ordner heißt /part im Projekt"));
         passes("/data/part/1", dictated("Leg es unter /DATA/part/1 ab"));
+        // A path spoken as words, which post-processing writes as a path:
+        // each of its names said, numbers and ids aside.
+        passes("/text", dictated("Schreib Slash Text"));
+        passes("/system/user", dictated("slash system slash user"));
+        passes(
+            "/data/part",
+            dictated("Schrägstrich data Schrägstrich part"),
+        );
+        passes("/part/1", dictated("Der Pfad ist Slash Part Slash eins."));
+        passes(
+            "/sections/a1b2c3/text",
+            rework(
+                "Slash Sections, dann die ID, dann Slash Text",
+                "schreib das als Pfad",
+            ),
+        );
         passes(
             "/data/part",
             rework(PARAGRAPH, "schreib nur den Pfad /data/part"),
