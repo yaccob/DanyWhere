@@ -795,6 +795,17 @@ struct Running {
     answers: Arc<Answers>,
 }
 
+impl Running {
+    /// Whether the helper process has ended for the engine: the system has
+    /// its end, or its output closed. A helper that ends closes its output a
+    /// moment before the system has the end of its process; nothing is read
+    /// from it after that, so it has ended from then on, whatever the system
+    /// says of its process yet.
+    fn has_ended(&mut self) -> bool {
+        !matches!(self.child.try_wait(), Ok(None)) || lock(&self.answers.heard).ended
+    }
+}
+
 impl Drop for Running {
     fn drop(&mut self) {
         // Nothing to say goodbye to: the helper only reads its model, and
@@ -985,12 +996,7 @@ impl SpeechEngine for HostEngine {
     fn load(&self, model: &Path) -> bool {
         let mut host = lock(&self.host);
         if let Some(running) = host.running.as_mut() {
-            // A helper that ends closes its output a moment before the
-            // system has the end of its process. Nothing is read from it
-            // after that, so it has ended for the engine from then on,
-            // whatever the system says of its process yet.
-            let ended =
-                !matches!(running.child.try_wait(), Ok(None)) || lock(&running.answers.heard).ended;
+            let ended = running.has_ended();
             let broken = lock(&self.health).broken == running.process;
             if ended || broken {
                 // A helper that ended (a crash, a kill) or couldn't load is
