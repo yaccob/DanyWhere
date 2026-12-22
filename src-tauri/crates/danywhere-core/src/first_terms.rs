@@ -26,6 +26,7 @@ use specta::Type;
 use crate::dictation_place::DictationPlace;
 use crate::settings::AppSettings;
 use crate::word_list_check::CheckAsks;
+use crate::word_list_recognition::{self, RecognitionGets, ServerFacts};
 
 /// At most this many terms come from the setup; more on the page Word
 /// Lists.
@@ -65,22 +66,21 @@ pub struct TermsWay {
 /// (`model_spec::vocabulary_by_architecture`); `server`, what the server's
 /// model does (a Sharplight server's `takes_prompt`; `None` or `false` for
 /// a DanyWhere server, whose protocol gives a run its language only).
-/// `None` where nothing transcribes a dictation now.
+/// `None` where nothing transcribes a dictation now. The one rule is
+/// `word_list_recognition::of`, an unknown answer counting as no.
 pub fn recognition_takes(
     place: Option<&DictationPlace>,
     here: bool,
     server: Option<bool>,
 ) -> Option<bool> {
-    match place? {
-        DictationPlace::Local { .. } | DictationPlace::LocalServerDown { .. } => Some(here),
-        DictationPlace::DanywhereServer | DictationPlace::Server { .. } => {
-            Some(server.unwrap_or(false))
-        }
-        DictationPlace::WaitsInHistory { .. }
-        | DictationPlace::NoServerNoFiles { .. }
-        | DictationPlace::NoServerDoesNotRunHere { .. }
-        | DictationPlace::ServerDoesNotOfferNoFiles { .. } => None,
-    }
+    let server = match server {
+        Some(takes_prompt) => ServerFacts::Sharplight {
+            takes_prompt: Some(takes_prompt),
+        },
+        None => ServerFacts::Danywhere,
+    };
+    word_list_recognition::of(place, here, server, true)
+        .map(|answer| answer.gets == RecognitionGets::Yes)
 }
 
 /// What the setup may promise for terms, from whether the dictation's
