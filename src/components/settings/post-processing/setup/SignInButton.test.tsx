@@ -241,12 +241,12 @@ describe("post-processing setup: when starting a sign-in fails", () => {
 
       const expectedEn =
         provider === "openrouter"
-          ? "Couldn't reach OpenRouter. Check the connection and try again."
-          : "Couldn't reach ChatGPT. Check the connection and try again.";
+          ? "Couldn't reach “OpenRouter”. Check the connection and try again."
+          : "Couldn't reach “ChatGPT”. Check the connection and try again.";
       const expectedDe =
         provider === "openrouter"
-          ? "OpenRouter war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal."
-          : "ChatGPT war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.";
+          ? "„OpenRouter“ war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal."
+          : "„ChatGPT“ war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.";
 
       expect(failureLine()).toBe(expectedEn);
       expect(rawTextIn()).toEqual([]);
@@ -279,14 +279,14 @@ describe("post-processing setup: when starting a sign-in fails", () => {
   test("refused start code shows refused in English and German", async () => {
     await startSignInWith("openrouter", async () => err("refused"));
 
-    expect(failureLine()).toBe("OpenRouter refused the sign-in. Try again.");
+    expect(failureLine()).toBe("“OpenRouter” refused the sign-in. Try again.");
     expect(rawTextIn()).toEqual([]);
 
     await switchTestLanguage("de");
     await settle();
 
     expect(failureLine()).toBe(
-      "OpenRouter hat die Anmeldung abgelehnt. Versuch es noch einmal.",
+      "„OpenRouter“ hat die Anmeldung abgelehnt. Versuch es noch einmal.",
     );
     expect(rawTextIn()).toEqual([]);
   });
