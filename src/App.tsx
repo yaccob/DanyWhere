@@ -420,7 +420,11 @@ function App() {
             <ErrorBoundary context="Update">
               <UpdateBarSlot />
             </ErrorBoundary>
-            <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
+            <div
+              ref={settingsScrollRef}
+              data-scrolls-page=""
+              className="flex-1 overflow-y-auto"
+            >
               {/* Models fills the window: its table scrolls, not the page.
                   The manual fills it edge to edge: its frame scrolls. */}
               <div
