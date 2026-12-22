@@ -1077,5 +1077,75 @@ mod tests {
                 "the ones before were ended on purpose"
             );
         }
+
+        #[test]
+        fn a_run_replaces_a_helper_whose_output_closed_before_its_process_has_ended() {
+            // The first helper loads, closes its output and stays: what a
+            // helper that ends looks like in the moment between the end of
+            // its output and the system having the end of its process. The
+            // second one, which the run must start, answers the run.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n{LOADED}\n\
+                 if [ \"$n\" = 1 ]; then\nexec >&-\n\
+                 else\n{}\n{}\nfi\n\
+                 {SWALLOW}",
+                read(load_bytes() + run_bytes(1)),
+                transcript(1, "Heute"),
+            );
+            let (_folder, engine) = loaded(&script);
+            assert!(
+                wait_until(|| {
+                    lock(&engine.host)
+                        .running
+                        .as_ref()
+                        .is_some_and(|running| lock(&running.answers.heard).ended)
+                }),
+                "the first helper closed its output"
+            );
+            assert!(
+                lock(&engine.host)
+                    .running
+                    .as_mut()
+                    .is_some_and(|running| matches!(running.child.try_wait(), Ok(None))),
+                "the first process still runs"
+            );
+            // Nothing is read from it any more, so the dictation starts a
+            // new process before sending the recording, instead of failing
+            // on the old one.
+            assert_eq!(a_run(&engine), text("Heute"));
+            assert_eq!(started(&engine), 2, "the run starts the helper again");
+            assert_eq!(failures(&engine), 0, "replacing it is no failure");
+        }
+
+        #[test]
+        fn a_load_replaces_a_helper_whose_output_closed_before_its_process_has_ended() {
+            // The first helper loads, closes its output and stays; the
+            // second one loads and stays open.
+            let script = format!(
+                "{COUNT_STARTS}\n{HELLO}\n{LOADED}\n\
+                 if [ \"$n\" = 1 ]; then\nexec >&-\nfi\n\
+                 {SWALLOW}"
+            );
+            let (_folder, engine) = loaded(&script);
+            assert!(
+                wait_until(|| {
+                    lock(&engine.host)
+                        .running
+                        .as_ref()
+                        .is_some_and(|running| lock(&running.answers.heard).ended)
+                }),
+                "the first helper closed its output"
+            );
+            assert!(
+                lock(&engine.host)
+                    .running
+                    .as_mut()
+                    .is_some_and(|running| matches!(running.child.try_wait(), Ok(None))),
+                "the first process still runs"
+            );
+            engine.load(&request(), LIMIT).expect("the next load works");
+            assert_eq!(started(&engine), 2, "the next load starts the helper again");
+            assert_eq!(failures(&engine), 0, "replacing it is no failure");
+        }
     }
 }
