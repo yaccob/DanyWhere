@@ -43,3 +43,15 @@ export const providerName = (
   const key = TRANSLATED_PROVIDERS.get(provider.id);
   return key ? t(key) : provider.label;
 };
+
+/** A post-processing provider's name as it stands in a sentence: in the
+ * quotation marks of the language, so that "Sent to Custom" doesn't read as
+ * a broken sentence (user, 2026-12-22, "613: a"). Only for a text whose
+ * placeholder isn't always a provider (a server, a host or DanyWhere's
+ * server stand there too) or carries more than the name; a text whose
+ * placeholder is always one carries the marks itself
+ * (`src/i18n/providerQuotes.test.ts`). A name that stands alone, in a list
+ * or a heading of its own, stays as it is. The tray's line takes the same
+ * text (`tray.providerInSentence`, `src-tauri/src/tray/place_line.rs`). */
+export const providerInSentence = (name: string, t: Translate): string =>
+  t("tray.providerInSentence", { provider: name });

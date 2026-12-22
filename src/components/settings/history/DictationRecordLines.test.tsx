@@ -157,7 +157,7 @@ describe("the post-processing line with the dictation's record", () => {
       }),
     });
     expect(visibleText(document.body)).toContain(
-      "Post-processing requested, without a result: Anthropic didn't answer within the time limit (30 s).",
+      "Post-processing requested, without a result: “Anthropic” didn't answer within the time limit (30 s).",
     );
     expect(rawTextIn(document.body)).toEqual([]);
   });

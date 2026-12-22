@@ -236,19 +236,19 @@ describe("the footer's dictation place line", () => {
 // (`src-tauri/src/tray/place_line.rs`).
 describe("the footer's line names whom the text goes to", () => {
   const local: Place = { kind: "local", model: MODEL };
-  const openai: LineRecipient = { kind: "named", name: "OpenAI" };
+  const openai: LineRecipient = { kind: "provider", name: "OpenAI" };
   const EVERY_KIND: [Place, LineRecipient[], string][] = [
     [local, [], "Dictation on this computer (model Parakeet V3)"],
     [
       local,
       [openai],
-      "Speech on this computer (model Parakeet V3) · text to OpenAI",
+      "Speech on this computer (model Parakeet V3) · text to “OpenAI”",
     ],
     [{ kind: "danywhere_server" }, [], "Dictation via DanyWhere's server"],
     [
       { kind: "danywhere_server" },
       [openai],
-      "Dictation via DanyWhere's server · text to OpenAI",
+      "Dictation via DanyWhere's server · text to “OpenAI”",
     ],
     [
       local,
@@ -258,17 +258,17 @@ describe("the footer's line names whom the text goes to", () => {
     [
       local,
       [{ kind: "via_danywhere_service", provider: "OpenAI" }],
-      "Speech on this computer (model Parakeet V3) · text to OpenAI via DanyWhere's server",
+      "Speech on this computer (model Parakeet V3) · text to “OpenAI” via DanyWhere's server",
     ],
     [
       local,
       [{ kind: "via_server", provider: "Anthropic", server: "Studio" }],
-      "Speech on this computer (model Parakeet V3) · text to Anthropic via Studio",
+      "Speech on this computer (model Parakeet V3) · text to “Anthropic” via Studio",
     ],
     [
       local,
       [{ kind: "danywhere_service" }, openai],
-      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server, OpenAI",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server, “OpenAI”",
     ],
     [
       { kind: "server", name: "Studio" },
@@ -278,17 +278,17 @@ describe("the footer's line names whom the text goes to", () => {
     [
       { kind: "local_server_down", model: MODEL, reason: "unreachable" },
       [openai],
-      "⚠ Server can't be reached: speech on this computer (model Parakeet V3) · text to OpenAI",
+      "⚠ Server can't be reached: speech on this computer (model Parakeet V3) · text to “OpenAI”",
     ],
     [
       { kind: "no_server_no_files", model: MODEL },
       [openai],
-      "⚠ Parakeet V3 isn't on this computer: dictations wait in History · text to OpenAI",
+      "⚠ Parakeet V3 isn't on this computer: dictations wait in History · text to “OpenAI”",
     ],
     [
       local,
       [{ kind: "on_request", to: openai }],
-      "Speech on this computer (model Parakeet V3) · text to OpenAI on request",
+      "Speech on this computer (model Parakeet V3) · text to “OpenAI” on request",
     ],
   ];
 
@@ -311,7 +311,7 @@ describe("the footer's line names whom the text goes to", () => {
     await switchTestLanguage("de");
     await renderWith(local, [openai]);
     expect(visibleText()).toBe(
-      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an OpenAI",
+      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an „OpenAI“",
     );
   });
 
@@ -319,7 +319,7 @@ describe("the footer's line names whom the text goes to", () => {
     await switchTestLanguage("de");
     await renderWith(local, [{ kind: "on_request", to: openai }]);
     expect(visibleText()).toBe(
-      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an OpenAI auf Wunsch",
+      "Sprache auf diesem Computer (Modell Parakeet V3) · Text an „OpenAI“ auf Wunsch",
     );
   });
 
@@ -336,7 +336,7 @@ describe("the footer's line names whom the text goes to", () => {
       });
     });
     expect(visibleText()).toBe(
-      "Speech on this computer (model Parakeet V3) · text to OpenAI",
+      "Speech on this computer (model Parakeet V3) · text to “OpenAI”",
     );
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
@@ -356,7 +356,7 @@ describe("the footer's line names whom the text goes to", () => {
 // at it adds the provider.
 describe("the footer's line and the way back", () => {
   const local: Place = { kind: "local", model: MODEL };
-  const openai: LineRecipient = { kind: "named", name: "OpenAI" };
+  const openai: LineRecipient = { kind: "provider", name: "OpenAI" };
 
   const renderWith = async (
     place: Place,
@@ -376,7 +376,7 @@ describe("the footer's line and the way back", () => {
     await renderWith({ kind: "danywhere_server" }, [], openai);
     expect(visibleText()).toBe("Dictation via DanyWhere's server");
     expect(pointing()).toBe(
-      "Dictation via DanyWhere's server. If it can't, OpenAI gets the text.",
+      "Dictation via DanyWhere's server. If it can't, “OpenAI” gets the text.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -387,7 +387,7 @@ describe("the footer's line and the way back", () => {
       "Speech on this computer (model Parakeet V3) · text to DanyWhere's server",
     );
     expect(pointing()).toBe(
-      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server. If it can't, OpenAI gets the text.",
+      "Speech on this computer (model Parakeet V3) · text to DanyWhere's server. If it can't, “OpenAI” gets the text.",
     );
   });
 
@@ -398,7 +398,7 @@ describe("the footer's line and the way back", () => {
       to: openai,
     });
     expect(pointing()).toBe(
-      "Diktat über den Server von DanyWhere. Wenn er es nicht kann, bekommt OpenAI auf Wunsch den Text.",
+      "Diktat über den Server von DanyWhere. Wenn er es nicht kann, bekommt „OpenAI“ auf Wunsch den Text.",
     );
   });
 
@@ -418,7 +418,7 @@ describe("the footer's line and the way back", () => {
     });
     expect(visibleText()).toBe("Dictation via DanyWhere's server");
     expect(pointing()).toBe(
-      "Dictation via DanyWhere's server. If it can't, OpenAI gets the text.",
+      "Dictation via DanyWhere's server. If it can't, “OpenAI” gets the text.",
     );
   });
 });

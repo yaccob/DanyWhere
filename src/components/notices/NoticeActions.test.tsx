@@ -64,7 +64,7 @@ describe("a post-processing notice with its next step", () => {
   test("free-daily-limit: the sentence, and Top up opens OpenRouter's credit", async () => {
     await showToast(failedWith("free-daily-limit", OPENROUTER));
     expect(visibleText()).toContain(
-      "The free dictations at OpenRouter are used up for today (50 a day); go on tomorrow, or top up once.",
+      "The free dictations at “OpenRouter” are used up for today (50 a day); go on tomorrow, or top up once.",
     );
     await press(button("Top up")!);
     expect(openedUrls()).toEqual(["https://openrouter.ai/settings/credits"]);
@@ -79,7 +79,7 @@ describe("a post-processing notice with its next step", () => {
   test("key-limit: Change limit opens the keys at OpenRouter", async () => {
     await showToast(failedWith("key-limit", OPENROUTER));
     expect(visibleText()).toContain(
-      "The key's spending limit at OpenRouter is reached; change it there.",
+      "The key's spending limit at “OpenRouter” is reached; change it there.",
     );
     await press(button("Change limit")!);
     expect(openedUrls()).toEqual(["https://openrouter.ai/settings/keys"]);
@@ -103,7 +103,7 @@ describe("a post-processing notice with its next step", () => {
   test("plan-limit: Manage usage opens ChatGPT's usage", async () => {
     await showToast(failedWith("plan-limit", CHATGPT));
     expect(visibleText()).toContain(
-      "Your plan's usage limit with ChatGPT is reached for now.",
+      "Your plan's usage limit with “ChatGPT” is reached for now.",
     );
     await press(button("Manage usage")!);
     expect(openedUrls()).toEqual(["https://chatgpt.com/settings/usage"]);
@@ -112,7 +112,7 @@ describe("a post-processing notice with its next step", () => {
   test("plan-not-eligible: Change setup opens the questions", async () => {
     await showToast(failedWith("plan-not-eligible", CHATGPT));
     expect(visibleText()).toContain(
-      "Your plan with ChatGPT doesn't include use in other apps.",
+      "Your plan with “ChatGPT” doesn't include use in other apps.",
     );
     await press(button("Change setup")!);
     expect(useNavigationRequest.getState().requested).toEqual(
@@ -124,7 +124,7 @@ describe("a post-processing notice with its next step", () => {
     signInStarts();
     await showToast(failedWith("sign-in-expired", CHATGPT));
     expect(visibleText()).toContain(
-      "The sign-in with ChatGPT has expired; sign in again.",
+      "The sign-in with “ChatGPT” has expired; sign in again.",
     );
     await press(button("Sign in again")!);
     expect(callsOf("startPostProcessSignIn")).toEqual([
@@ -196,7 +196,7 @@ describe("a post-processing notice with its next step", () => {
   test("no-sign-in at ChatGPT: the sentence, and Sign in again", async () => {
     signInStarts();
     await showToast(failedWith("no-sign-in", CHATGPT));
-    expect(visibleText()).toContain("You aren't signed in with ChatGPT.");
+    expect(visibleText()).toContain("You aren't signed in with “ChatGPT”.");
     expect(visibleText()).not.toContain("API key");
     await press(button("Sign in again")!);
     expect(callsOf("startPostProcessSignIn")).toEqual([
@@ -208,7 +208,7 @@ describe("a post-processing notice with its next step", () => {
   test("free-busy and rate-limited: a sentence, no action", async () => {
     await showToast(failedWith("free-busy", OPENROUTER));
     expect(visibleText()).toContain(
-      "The free models at OpenRouter are busy right now; try again in a moment.",
+      "The free models at “OpenRouter” are busy right now; try again in a moment.",
     );
     await act(async () => {
       const shown = failedWith("rate-limited", {
@@ -218,7 +218,7 @@ describe("a post-processing notice with its next step", () => {
       useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
     });
     expect(visibleText()).toContain(
-      "Groq limits how much may be sent per minute; wait a moment and dictate again.",
+      "“Groq” limits how much may be sent per minute; wait a moment and dictate again.",
     );
     expectSame(button("Top up"), null);
     expectSame(button("Set up"), null);

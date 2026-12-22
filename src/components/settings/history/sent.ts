@@ -57,7 +57,11 @@ import type {
   SentRequest,
   VersionStep,
 } from "@/bindings";
-import { providerName, type Translate } from "@/lib/displayNames";
+import {
+  providerInSentence,
+  providerName,
+  type Translate,
+} from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
 import { serverName, serverRole, type ServerRole } from "./computePlace";
 import { instructionOf } from "./madeWith";
@@ -760,7 +764,8 @@ const ownRequestKept = (record: DictationRecord | null): boolean =>
 
 /** DanyWhere: the tooltip of the cloud in a closed row: one line for each
  * server and for the providers, surely or perhaps, in `wentOut`'s words;
- * null where nothing went out ("no"). `label` names a provider by its id. */
+ * null where nothing went out ("no"). `label` names a provider by its id;
+ * the line puts it in quotation marks. */
 export const cloudTooltip = (
   summary: SentSummary,
   t: Translate,
@@ -779,7 +784,10 @@ export const cloudTooltip = (
       ? []
       : [
           t(`${KEYS}.${maybe ? "mayHaveLeftTo" : "leftTo"}`, {
-            providers: phraseList(language, ids.map(label)),
+            providers: phraseList(
+              language,
+              ids.map((id) => providerInSentence(label(id), t)),
+            ),
           }),
         ];
   const surely = summary.servers.filter(

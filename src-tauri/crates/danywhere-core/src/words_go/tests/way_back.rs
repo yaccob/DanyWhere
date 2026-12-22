@@ -12,7 +12,7 @@ fn words_go_the_line_leaves_the_way_back_to_the_sentence_when_pointing() {
     let local = || DictationPlace::Local {
         model: "Parakeet".to_string(),
     };
-    let openai_named = || LineRecipient::Named {
+    let openai_named = || LineRecipient::Provider {
         name: "OpenAI".to_string(),
     };
     let with_service = and_back_to(

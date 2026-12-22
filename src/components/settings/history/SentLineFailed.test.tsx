@@ -102,7 +102,7 @@ describe("the line Sent after a post-processing that gave no text", () => {
   test("a provider that refused the key got the dictation", () => {
     const text = lineOf([failedRequest({ provider: toAnthropic("yes") })]);
     expect(text).toContain(
-      "Sent to Anthropic (claude-fable-5-2), without a result: the dictation and what went with it",
+      "Sent to “Anthropic” (claude-fable-5-2), without a result: the dictation and what went with it",
     );
     expect(text).not.toContain(NOTHING);
     expect(rawTextIn(document.body)).toEqual([]);
@@ -111,7 +111,7 @@ describe("the line Sent after a post-processing that gave no text", () => {
   test("a request without an answer may have reached the provider", () => {
     const text = lineOf([failedRequest({ provider: toAnthropic("maybe") })]);
     expect(text).toContain(
-      "May have reached Anthropic (claude-fable-5-2); no answer came: the dictation and what went with it",
+      "May have reached “Anthropic” (claude-fable-5-2); no answer came: the dictation and what went with it",
     );
     expect(text).not.toContain(NOTHING);
   });
@@ -177,9 +177,9 @@ describe("the line Sent after a post-processing that gave no text", () => {
     expect(text).toContain(
       "Sent to the server trooper-frankfurt, without a result: the dictation and what went with it",
     );
-    expect(text).toContain("The server passed it on to OpenAI (gpt-5).");
+    expect(text).toContain("The server passed it on to “OpenAI” (gpt-5).");
     expect(text).toContain(
-      "The profile's API key for OpenAI went to the server with it.",
+      "The profile's API key for “OpenAI” went to the server with it.",
     );
   });
 
@@ -190,9 +190,9 @@ describe("the line Sent after a post-processing that gave no text", () => {
         provider: { id: "openai", reached: "maybe", through_server: true },
       }),
     ]);
-    expect(text).toContain("The server may have passed it on to OpenAI.");
+    expect(text).toContain("The server may have passed it on to “OpenAI”.");
     expect(text).toContain(
-      "The profile's API key for OpenAI may have gone to the server with it.",
+      "The profile's API key for “OpenAI” may have gone to the server with it.",
     );
   });
 
@@ -207,7 +207,7 @@ describe("the line Sent after a post-processing that gave no text", () => {
       "Sent to the server trooper-frankfurt, without a result",
     );
     expect(text).toContain(
-      "Sent to Anthropic (claude-fable-5-2), without a result",
+      "Sent to “Anthropic” (claude-fable-5-2), without a result",
     );
   });
 
@@ -217,10 +217,10 @@ describe("the line Sent after a post-processing that gave no text", () => {
       failedRequest({ from_history: true, provider: toAnthropic("maybe") }),
     ]);
     expect(text).toContain(
-      "Sent to Anthropic (claude-fable-5-2), without a result",
+      "Sent to “Anthropic” (claude-fable-5-2), without a result",
     );
     expect(text).toContain(
-      "From History: May have reached Anthropic (claude-fable-5-2); no answer came",
+      "From History: May have reached “Anthropic” (claude-fable-5-2); no answer came",
     );
   });
 
@@ -250,7 +250,7 @@ describe("entries from before", () => {
         provider: { id: "anthropic", reached: "yes" },
       }),
     ]);
-    expect(text).toContain("Sent to Anthropic, without a result");
+    expect(text).toContain("Sent to “Anthropic”, without a result");
     expect(text).not.toContain(NOTHING);
   });
 
@@ -369,7 +369,7 @@ describe("what may have gone out, and what nobody knows", () => {
       failedRequest({ kind: "word_check", provider: toAnthropic("yes") }),
     ]);
     expect(text).toContain(
-      "Sent to Anthropic (claude-fable-5-2) to check the word lists' names: dictation",
+      "Sent to “Anthropic” (claude-fable-5-2) to check the word lists' names: dictation",
     );
     expect(text).not.toContain(NOTHING);
     expect(rawTextIn(document.body)).toEqual([]);
@@ -380,7 +380,7 @@ describe("what may have gone out, and what nobody knows", () => {
       failedRequest({ kind: "word_check", provider: toAnthropic("maybe") }),
     ]);
     expect(text).toContain(
-      "Not certain, no answer came: Sent to Anthropic (claude-fable-5-2) to check the word lists' names: dictation",
+      "Not certain, no answer came: Sent to “Anthropic” (claude-fable-5-2) to check the word lists' names: dictation",
     );
   });
 
@@ -472,9 +472,9 @@ describe("what may have gone out, and what nobody knows", () => {
       "Not certain, no answer came: Sent to the server trooper-frankfurt:",
     );
     expect(text).toContain(
-      "The profile's API key for OpenAI may have gone to the server with it.",
+      "The profile's API key for “OpenAI” may have gone to the server with it.",
     );
-    expect(text).toContain("Sent to OpenAI (gpt-5):");
+    expect(text).toContain("Sent to “OpenAI” (gpt-5):");
   });
 
   test("an entry that may have gone as context says it isn't certain", () => {
@@ -735,9 +735,9 @@ describe("the line Sent after a check of the word lists' names over a server", (
     expect(text).toContain(
       "Sent to the server trooper-frankfurt to check the word lists' names: dictation",
     );
-    expect(text).toContain("The server passed it on to OpenAI (gpt-5).");
+    expect(text).toContain("The server passed it on to “OpenAI” (gpt-5).");
     expect(text).toContain(
-      "The profile's API key for OpenAI went to the server with it.",
+      "The profile's API key for “OpenAI” went to the server with it.",
     );
     expect(text).not.toContain(NOTHING);
   });
@@ -760,7 +760,7 @@ describe("the line Sent after a check of the word lists' names over a server", (
     );
     expect(text).not.toContain("passed it on");
     expect(text).toContain(
-      "The profile's API key for OpenAI went to the server with it.",
+      "The profile's API key for “OpenAI” went to the server with it.",
     );
   });
 

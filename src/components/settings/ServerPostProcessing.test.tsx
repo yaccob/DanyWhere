@@ -321,7 +321,7 @@ describe("Post-Processing on the Server: who post-processes", () => {
     models.unmount();
 
     await renderGroup(connected([], ["openai", "anthropic"]));
-    expect(theLine()).toBe(offersForwards("OpenAI, Anthropic"));
+    expect(theLine()).toBe(offersForwards("“OpenAI”, “Anthropic”"));
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([HERE, FORWARD]);
     await press(entry(WHO, FORWARD));
@@ -329,7 +329,7 @@ describe("Post-Processing on the Server: who post-processes", () => {
     expect(chosen(WHO).textContent).toContain(FORWARD);
     expect(chosen(FALLBACK).disabled).toBe(false);
     expect(theLine()).toBe(
-      `${offersForwards("OpenAI, Anthropic")} ${FORWARD_NOTE}`,
+      `${offersForwards("“OpenAI”, “Anthropic”")} ${FORWARD_NOTE}`,
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -337,7 +337,7 @@ describe("Post-Processing on the Server: who post-processes", () => {
   test("a server with models and providers offers both, and a provider the app doesn't know by the server's id", async () => {
     await renderGroup(connected([GEMMA], ["anthropic", UNKNOWN_PROVIDER]));
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} ${offersForwards(`Anthropic, ${UNKNOWN_PROVIDER}`)}`,
+      `${offersModels(GEMMA_NAME)} ${offersForwards(`“Anthropic”, “${UNKNOWN_PROVIDER}”`)}`,
     );
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([HERE, onServer(GEMMA_NAME), FORWARD]);
@@ -512,7 +512,7 @@ describe("Post-Processing on the Server: what the group says", () => {
 
     await group.hands(connected([GEMMA], ["openai"]));
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")}`,
+      `${offersModels(GEMMA_NAME)} ${offersForwards("“OpenAI”")}`,
     );
     await press(chosen(WHO));
     expect(offered(WHO)).toEqual([HERE, onServer(GEMMA_NAME), FORWARD]);
@@ -599,7 +599,7 @@ describe("Post-Processing on the Server: what the group says", () => {
       "Text einfügen, wie er diktiert wurde",
     );
     expect(theLine(who)).toBe(
-      `Der Server bearbeitet nach mit: ${GEMMA_NAME}. Der Server reicht weiter an: OpenAI, Anthropic. Das Diktat geht an den Server; kein anderer Anbieter bekommt es.`,
+      `Der Server bearbeitet nach mit: ${GEMMA_NAME}. Der Server reicht weiter an: „OpenAI“, „Anthropic“. Das Diktat geht an den Server; kein anderer Anbieter bekommt es.`,
     );
     await press(chosen(who));
     expect(offered(who)).toEqual([
@@ -620,7 +620,7 @@ describe("Post-Processing on the Server: what the group says", () => {
       server_post_processing: { kind: "forward" },
     });
     expect(theLine(who)).toBe(
-      "Der Server reicht weiter an: OpenAI. Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+      "Der Server reicht weiter an: „OpenAI“. Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
     );
     forwarding.unmount();
 
@@ -685,7 +685,7 @@ describe("Post-Processing on the Server: what the group says", () => {
       `服务器上的 ${GEMMA_NAME}`,
     );
     expect(theLine("后处理方")).toBe(
-      `服务器用以下模型后处理：${GEMMA_NAME}。服务器可转交给：OpenAI。听写内容会发送到服务器；其他提供商不会收到。`,
+      `服务器用以下模型后处理：${GEMMA_NAME}。服务器可转交给：“OpenAI”。听写内容会发送到服务器；其他提供商不会收到。`,
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -714,7 +714,7 @@ describe("Post-Processing on the Server: handing on held back without encryption
     mockCommand("getForwardHeldBack", async () => true);
     await renderGroup(connected([GEMMA], ["openai"]));
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")} ${HELD_BACK}`,
+      `${offersModels(GEMMA_NAME)} ${offersForwards("“OpenAI”")} ${HELD_BACK}`,
     );
     expect(callsOf("getForwardHeldBack").length > 0).toBe(true);
     expect(rawTextIn()).toEqual([]);
@@ -830,7 +830,7 @@ describe("Post-Processing on the Server: without a server in use", () => {
     const group = await renderGroup(connected([GEMMA], ["openai"]), MODEL);
     expect(chosen(WHO).disabled).toBe(false);
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")} ${MODEL_NOTE}`,
+      `${offersModels(GEMMA_NAME)} ${offersForwards("“OpenAI”")} ${MODEL_NOTE}`,
     );
 
     await group.hands(connected([GEMMA], ["openai"]), "off");
@@ -851,7 +851,7 @@ describe("Post-Processing on the Server: without a server in use", () => {
     expect(chosen(WHO).disabled).toBe(false);
     expect(chosen(FALLBACK).disabled).toBe(false);
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} ${offersForwards("OpenAI")} ${MODEL_NOTE}`,
+      `${offersModels(GEMMA_NAME)} ${offersForwards("“OpenAI”")} ${MODEL_NOTE}`,
     );
     expect(whoWrites()).toEqual([]);
   });
@@ -1082,7 +1082,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     seat: { kind: "country", code: "US" },
   };
   const FORWARDS_TO_OPENAI =
-    "The dictation and the profile's API key go to the server, which passes the dictation on to OpenAI (United States).";
+    "The dictation and the profile's API key go to the server, which passes the dictation on to “OpenAI” (United States).";
 
   test("handing on names the provider and its country, in place of the general note", async () => {
     mockCommand("getServerTextHands", async () => ({
@@ -1093,7 +1093,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
       server_post_processing: { kind: "forward" },
     });
     expect(theLine()).toBe(
-      `${offersForwards("OpenAI, Anthropic")} ${FORWARDS_TO_OPENAI}`,
+      `${offersForwards("“OpenAI”, “Anthropic”")} ${FORWARDS_TO_OPENAI}`,
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -1108,7 +1108,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
       server_post_processing_fallback: "profile_provider",
     });
     expect(theLine()).toBe(
-      `${offersModels(GEMMA_NAME)} If the server doesn't post-process, this computer sends the dictation to OpenAI (United States).`,
+      `${offersModels(GEMMA_NAME)} If the server doesn't post-process, this computer sends the dictation to “OpenAI” (United States).`,
     );
   });
 
@@ -1129,7 +1129,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
       server_post_processing: { kind: "forward" },
     });
     expect(theLine()).toBe(
-      `${offersForwards("OpenAI")} The server passes nothing on: this computer asks OpenRouter itself. OpenRouter passes them on to other providers.`,
+      `${offersForwards("“OpenAI”")} The server passes nothing on: this computer asks “OpenRouter” itself. “OpenRouter” passes them on to other providers.`,
     );
   });
 
@@ -1214,7 +1214,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     }));
     await renderGroup(null, { server_post_processing: { kind: "forward" } });
     expect(theLine()).toBe(
-      `${FORWARDS_TO_OPENAI} For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to OpenAI (United States).`,
+      `${FORWARDS_TO_OPENAI} For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to “OpenAI” (United States).`,
     );
     expect(callsOf("getNameCheckServer").length).toBeGreaterThan(0);
   });
@@ -1239,7 +1239,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     }));
     await renderGroup(null, { server_post_processing: { kind: "forward" } });
     expect(theLine("Nachbearbeitet von")).toBe(
-      "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an OpenAI (Vereinigte Staaten) weitergibt.",
+      "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an „OpenAI“ (Vereinigte Staaten) weitergibt.",
     );
   });
 });
