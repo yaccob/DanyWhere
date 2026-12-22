@@ -46,11 +46,15 @@ export const Welcome: React.FC<WelcomeProps> = ({ progress, onContinue }) => {
       });
     },
   });
+  // The language field's first focus, a moment after the screen shows; never
+  // over a focus placed meanwhile (a question this screen opened, such as
+  // "Restore Settings?", focuses its Cancel on the next frame).
   useEffect(() => {
-    const id = setTimeout(
-      () => picker.inputRef.current?.focus({ preventScroll: true }),
-      50,
-    );
+    const id = setTimeout(() => {
+      const focused = document.activeElement;
+      if (focused && focused !== document.body) return;
+      picker.inputRef.current?.focus({ preventScroll: true });
+    }, 50);
     return () => clearTimeout(id);
   }, []);
 
