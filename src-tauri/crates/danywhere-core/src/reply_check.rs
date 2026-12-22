@@ -73,13 +73,25 @@
 //!    where the instruction points to a text that isn't there. It is an
 //!    empty answer (`danywhere_llm::flow::checked`), checked first.
 //!
+//! 8. **A path into the request** ([`Implausible::RequestPath`]), on every
+//!    request: the whole answer, or each of its paragraphs, is a JSON
+//!    pointer into the request's sections ("/part",
+//!    "/sections/measur/data/part/1", as nvidia/nemotron-3.5-super-vl:free
+//!    answered two of 16 invented cases on 2026-12-22): it begins with "/"
+//!    (or "#/"), has no blank, and each of its steps is one of the request's
+//!    own names ([`REQUEST_NAMES`]), a number or an id as the request
+//!    carries ([`crate::llm_request::is_id`]), one of them a name. A path
+//!    that stands in what the model was given (the dictation, the
+//!    instruction, a text part or a piece), in any case, is an answer, and
+//!    so is a path with another name ("/home/jakob") or a sentence after it.
+//!
 //! "The material" a length counts is the dictation, or when nothing was
 //! dictated the text parts, else the collected pieces, on which the
 //! instruction works then (the selection an entry of a build before kept
 //! among them, [`Material::kept_selection`]); their words count as given
 //! for rule 2 too. A spoken instruction alone has none, so
-//! only rules 1, 2, 5, 6 and 7 apply to what it asks for, and a rework (an
-//! instruction with a text) is checked by rules 1, 2, 3, 5 and 6.
+//! only rules 1, 2, 5, 6, 7 and 8 apply to what it asks for, and a rework (an
+//! instruction with a text) is checked by rules 1, 2, 3, 5, 6 and 8.
 
 /// Material shorter than this, in words, makes a one-word answer, or one
 /// without letters, plausible ("Vielen Dank" → "Danke!", "Punkt" → ".").
@@ -169,7 +181,53 @@ pub enum Implausible {
     /// The word a request asks for where a spoken instruction alone points
     /// to a text that isn't there (`llm_request::NO_TEXT`): an empty answer.
     NoTextWord,
+    /// A path into the request's sections, such as "/part" (rule 8).
+    RequestPath,
 }
+
+/// The names a path into the request is made of (rule 8): its sections'
+/// names (`llm_request::names`, and `misheard` of an older app's job), its
+/// tags and attributes, the answer's schema and fields, and the messages
+/// it goes in. Compared without case.
+pub const REQUEST_NAMES: [&str; 37] = [
+    "instructions",
+    "known_terms",
+    "earlier_dictations",
+    "earlier",
+    "spoken_instruction",
+    "text",
+    "context",
+    "last_text",
+    "misheard",
+    "collected_context",
+    "transcript",
+    "transcription",
+    "sections",
+    "section",
+    "rule",
+    "rules",
+    "data",
+    "reminder",
+    "part",
+    "parts",
+    "piece",
+    "pieces",
+    "entry",
+    "entries",
+    "id",
+    "name",
+    "role",
+    "kind",
+    "from",
+    "number",
+    "items",
+    "properties",
+    "messages",
+    "message",
+    "content",
+    "system",
+    "user",
+];
 
 /// `reply`, a post-processing's answer to `material`, as it is to be
 /// inserted: unwrapped when it is the answer format as text; `Err` when it
@@ -180,6 +238,9 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
         return Err(Implausible::NoTextWord);
     }
     let given = Given::of(material);
+    if is_a_request_path(&reply) && !given.has_raw(&reply) {
+        return Err(Implausible::RequestPath);
+    }
     let normal = normalized(&reply);
     if is_placeholder(&reply, &normal) && !given.has_phrase(&normal) {
         return Err(Implausible::Placeholder);
@@ -388,6 +449,45 @@ fn normalized(text: &str) -> String {
     out.trim().to_string()
 }
 
+/// Rule 8: `reply` is, as a whole or paragraph by paragraph, a path into
+/// the request: "/" (or "#/") and steps of [`REQUEST_NAMES`], numbers and
+/// ids, at least one a name, without a blank; quotes or backticks around
+/// it change nothing.
+fn is_a_request_path(reply: &str) -> bool {
+    let mut paths = path_lines(reply).peekable();
+    paths.peek().is_some() && paths.all(is_one_request_path)
+}
+
+/// The lines of `reply` that hold anything, without blanks, quotes or
+/// backticks around them: the paths of rule 8.
+fn path_lines(reply: &str) -> impl Iterator<Item = &str> {
+    reply
+        .split('\n')
+        .map(|line| line.trim().trim_matches(|c| matches!(c, '"' | '\'' | '`')))
+        .filter(|line| !line.is_empty())
+}
+
+/// One path of [`is_a_request_path`].
+fn is_one_request_path(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix('/').or_else(|| path.strip_prefix("#/")) else {
+        return false;
+    };
+    let steps: Vec<&str> = rest.split('/').filter(|step| !step.is_empty()).collect();
+    let is_name = |step: &str| {
+        REQUEST_NAMES
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(step))
+    };
+    let is_number_or_id = |step: &str| {
+        step.bytes().all(|byte| byte.is_ascii_digit()) || crate::llm_request::is_id(step)
+    };
+    !steps.is_empty()
+        && steps.iter().any(|step| is_name(step))
+        && steps
+            .iter()
+            .all(|step| is_name(step) || is_number_or_id(step))
+}
+
 /// Rule 2: the whole answer is a placeholder, or says it is one.
 fn is_placeholder(reply: &str, normal: &str) -> bool {
     let bare = reply
@@ -455,6 +555,8 @@ struct Given {
     /// The dictation, the instruction, the text parts and the collected
     /// pieces (a kept selection among them), [`normalized`].
     phrases: String,
+    /// The same texts as they were given, in lower case (rule 8).
+    raw: Vec<String>,
     /// The words of the dictation, or when nothing was dictated of the
     /// text parts, else of the pieces: what an answer is made from.
     source_words: usize,
@@ -475,6 +577,19 @@ impl Given {
         let pieces: Vec<String> = block
             .into_iter()
             .flat_map(|block| block.pieces.iter().map(|piece| normalized(&piece.text)))
+            .collect();
+        let raw = [material.transcript]
+            .into_iter()
+            .chain(material.spoken_instruction)
+            .chain(block.into_iter().flat_map(|block| {
+                block
+                    .text_parts
+                    .iter()
+                    .map(|part| part.text.as_str())
+                    .chain(block.pieces.iter().map(|piece| piece.text.as_str()))
+            }))
+            .filter(|text| !text.is_empty())
+            .map(str::to_lowercase)
             .collect();
         let transcript = normalized(material.transcript);
         let instruction = material.spoken_instruction.map(normalized);
@@ -503,6 +618,7 @@ impl Given {
             .join(" ");
         Self {
             phrases: format!(" {phrases} "),
+            raw,
             source_words,
             instructed: crate::prompt_frame::spoken_instruction_text(material.spoken_instruction)
                 .is_some(),
@@ -512,6 +628,15 @@ impl Given {
     /// Whether `word` (lower case) is one of the words given.
     fn has_word(&self, word: &str) -> bool {
         self.phrases.contains(&format!(" {word} "))
+    }
+
+    /// Whether every path of `reply` ([`is_a_request_path`]) stands in a
+    /// text given as it is, without case.
+    fn has_raw(&self, reply: &str) -> bool {
+        path_lines(reply).all(|path| {
+            let path = path.to_lowercase();
+            self.raw.iter().any(|text| text.contains(&path))
+        })
     }
 
     /// Whether `normal` ([`normalized`]) stands in what was given; an empty
@@ -1439,9 +1564,10 @@ mod tests {
         "Ich habe mit Siobhan über den Vortrag gesprochen, sie schickt die Folien bis Freitag.";
 
     fn path_rejected(reply: &str, material: Material<'_>) {
-        assert!(
-            check(reply, &material).is_err(),
-            "{reply:?} passed for {material:?}"
+        assert_eq!(
+            rejected(reply, material),
+            Implausible::RequestPath,
+            "{reply:?}"
         );
     }
 
