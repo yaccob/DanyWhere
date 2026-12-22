@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "{{name}} verwijderen? De naverwerking op deze computer stopt tot je die opnieuw instelt."
       },
       "historyLink": "Hoe lang items blijven stel je in op de pagina Geschiedenis.",
-      "historyLinkButton": "Geschiedenis openen"
+      "historyLinkButton": "Geschiedenis openen",
+      "reset": {
+        "title": "Herstellen naar fabriek",
+        "description": "Zet alle instellingen terug zoals DanyWhere geleverd wordt, na een back-up die je kunt terugzetten.",
+        "button": "Alle instellingen resetten…",
+        "backup": "Er is een back-up van de instellingen van {{date}}.",
+        "restore": "Instellingen terugzetten",
+        "restoring": "Terugzetten …",
+        "deleteBackup": "Back-up verwijderen",
+        "question": {
+          "title": "Alle instellingen resetten?",
+          "text": "DanyWhere wordt als nieuw ingericht en start opnieuw. Eerst wordt een back-up gemaakt waarmee je alles kunt terugzetten.",
+          "goes": "Gaat terug naar de levering",
+          "goesList": "Sneltoetsen, profielen, workflow, keuze van het spraakmodel, microfoon, geluiden, overlay, nabewerking, app-instellingen",
+          "stays": "Blijft",
+          "staysList": "API-sleutels, server en aanmeldingen, geschiedenis en opnames met hun grenzen ‘{{storage}}’ en ‘{{keep}}’, modellen, stukjes, woordenlijsten en je eigen prompts",
+          "earlierKept": "De back-up van {{date}} blijft: terugzetten brengt de instellingen van toen.",
+          "cancel": "Annuleren",
+          "confirm": "Resetten",
+          "working": "Resetten …"
+        },
+        "deleteQuestion": {
+          "title": "Back-up verwijderen?",
+          "text": "De instellingen van {{date}} kunnen daarna niet meer worden teruggezet."
+        },
+        "restoreQuestion": {
+          "title": "Instellingen terugzetten?",
+          "text": "DanyWhere haalt de instellingen van {{date}} terug en start opnieuw.",
+          "comesBack": "Komt terug zoals het was",
+          "staysNow": "Blijft zoals het nu is",
+          "staysNowList": "API-sleutels, server en aanmeldingen, de grenzen ‘{{storage}}’ en ‘{{keep}}’, woordenlijsten en je eigen prompts, ook die je sindsdien hebt toegevoegd of gewijzigd"
+        },
+        "failed": {
+          "busy": "Er loopt nog een dictaat of een update. Probeer het opnieuw als het klaar is.",
+          "backupNotWritten": "De back-up kon niet worden geschreven, dus er is niets gereset.",
+          "noBackup": "Er is geen back-up om terug te zetten.",
+          "notDeleted": "De back-up kon niet worden verwijderd."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

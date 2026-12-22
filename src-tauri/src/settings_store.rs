@@ -252,6 +252,12 @@ impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSi
     }
 }
 
+/// The backup before "Reset All Settings", beside the settings file
+/// (`danywhere_storage::reset_backup`).
+pub fn reset_backup(app: &AppHandle) -> danywhere_storage::reset_backup::ResetBackupFile {
+    danywhere_storage::reset_backup::ResetBackupFile::beside(disk(app).path())
+}
+
 /// The app's settings ([`settings::load`] from its [`AppSettingsFile`]).
 pub fn get_settings(app: &AppHandle) -> AppSettings {
     settings::load(&AppSettingsFile(app))

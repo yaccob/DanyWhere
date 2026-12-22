@@ -29,7 +29,10 @@ use danywhere_core::dictation_flow::ports::HeardBefore;
 fn rules() -> Vec<(&'static str, Rule)> {
     let free = |below_sound_db| Rule {
         taps_after: rule(OwnSoundPlace::Instruction).taps_after,
-        judge: Judge::Free(Limits { below_sound_db }),
+        judge: Judge::Free(Limits {
+            below_sound_db,
+            over_floor: super::OVER_FLOOR,
+        }),
     };
     vec![
         (

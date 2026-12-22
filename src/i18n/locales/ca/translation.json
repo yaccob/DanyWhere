@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Voleu suprimir {{name}}? El postprocessament en aquest ordinador s'atura fins que el torneu a configurar."
       },
       "historyLink": "Quant de temps es queden les entrades s'ajusta a la pàgina Historial.",
-      "historyLinkButton": "Obre Historial"
+      "historyLinkButton": "Obre Historial",
+      "reset": {
+        "title": "Restableix",
+        "description": "Torna tots els ajustos a com ve DanyWhere, després d’una còpia de seguretat que pots restaurar.",
+        "button": "Restableix tots els ajustos…",
+        "backup": "Es conserva una còpia de seguretat dels ajustos del {{date}}.",
+        "restore": "Restaura els ajustos",
+        "restoring": "Restaurant …",
+        "deleteBackup": "Suprimeix la còpia",
+        "question": {
+          "title": "Vols restablir tots els ajustos?",
+          "text": "DanyWhere es configurarà com a nou i es reiniciarà. Abans es fa una còpia de seguretat des de la qual pots restaurar-ho tot.",
+          "goes": "Torna a com ve DanyWhere",
+          "goesList": "Dreceres, perfils, flux de treball, elecció del model de veu, micròfon, sons, overlay, postprocessament, ajustos de l’app",
+          "stays": "Es queda",
+          "staysList": "Claus d’API, servidor i inicis de sessió, historial i enregistraments amb els seus límits «{{storage}}» i «{{keep}}», models, peces, llistes de paraules i els teus propis prompts",
+          "earlierKept": "La còpia del {{date}} es queda: restaurar porta els ajustos d’aleshores.",
+          "cancel": "Cancel·la",
+          "confirm": "Restableix",
+          "working": "Restablint …"
+        },
+        "deleteQuestion": {
+          "title": "Vols suprimir la còpia?",
+          "text": "Després, els ajustos del {{date}} ja no es podran restaurar."
+        },
+        "restoreQuestion": {
+          "title": "Vols restaurar els ajustos?",
+          "text": "DanyWhere recupera els ajustos del {{date}} i es reinicia.",
+          "comesBack": "Torna com era",
+          "staysNow": "Es queda com és ara",
+          "staysNowList": "Claus d’API, servidor i inicis de sessió, els límits «{{storage}}» i «{{keep}}», llistes de paraules i els teus propis prompts, també els afegits o canviats des d’aleshores"
+        },
+        "failed": {
+          "busy": "Encara hi ha un dictat o una actualització en curs. Torna-ho a provar quan acabi.",
+          "backupNotWritten": "No s’ha pogut escriure la còpia de seguretat, així que no s’ha restablert res.",
+          "noBackup": "No hi ha cap còpia de seguretat per restaurar.",
+          "notDeleted": "No s’ha pogut suprimir la còpia de seguretat."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

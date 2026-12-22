@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Ta bort {{name}}? Efterbearbetningen på den här datorn slutar fungera tills du ställer in den igen."
       },
       "historyLink": "Hur länge poster finns kvar ställer du in på sidan Historik.",
-      "historyLinkButton": "Öppna Historik"
+      "historyLinkButton": "Öppna Historik",
+      "reset": {
+        "title": "Återställ",
+        "description": "Sätter tillbaka alla inställningar som DanyWhere levereras, efter en säkerhetskopia som du kan återställa.",
+        "button": "Återställ alla inställningar…",
+        "backup": "En säkerhetskopia av inställningarna från {{date}} finns kvar.",
+        "restore": "Återställ inställningar från kopian",
+        "restoring": "Återställer …",
+        "deleteBackup": "Radera säkerhetskopian",
+        "question": {
+          "title": "Återställa alla inställningar?",
+          "text": "DanyWhere ställs in som nytt och startar om. Först görs en säkerhetskopia som du kan återställa allt från.",
+          "goes": "Går tillbaka till fabriksläget",
+          "goesList": "Kortkommandon, profiler, arbetsflöde, val av talmodell, mikrofon, ljud, overlay, efterbearbetning, appinställningar",
+          "stays": "Stannar",
+          "staysList": "API-nycklar, server och inloggningar, historik och inspelningar med sina gränser ”{{storage}}” och ”{{keep}}”, modeller, bitar, ordlistor och dina egna prompter",
+          "earlierKept": "Säkerhetskopian från {{date}} stannar: en återställning ger inställningarna från då.",
+          "cancel": "Avbryt",
+          "confirm": "Återställ",
+          "working": "Återställer …"
+        },
+        "deleteQuestion": {
+          "title": "Radera säkerhetskopian?",
+          "text": "Inställningarna från {{date}} kan sedan inte längre återställas."
+        },
+        "restoreQuestion": {
+          "title": "Återställa inställningarna från kopian?",
+          "text": "DanyWhere hämtar tillbaka inställningarna från {{date}} och startar om.",
+          "comesBack": "Kommer tillbaka som det var",
+          "staysNow": "Stannar som det är nu",
+          "staysNowList": "API-nycklar, server och inloggningar, gränserna ”{{storage}}” och ”{{keep}}”, ordlistor och dina egna prompter, även de du har lagt till eller ändrat sedan dess"
+        },
+        "failed": {
+          "busy": "En diktering eller en uppdatering pågår fortfarande. Försök igen när den är klar.",
+          "backupNotWritten": "Säkerhetskopian kunde inte skrivas, så inget återställdes.",
+          "noBackup": "Det finns ingen säkerhetskopia att återställa.",
+          "notDeleted": "Säkerhetskopian kunde inte raderas."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

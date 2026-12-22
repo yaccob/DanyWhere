@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Excluir {{name}}? O pós-processamento neste computador para até você configurá-lo de novo."
       },
       "historyLink": "Por quanto tempo as entradas ficam é definido na página Histórico.",
-      "historyLinkButton": "Abrir Histórico"
+      "historyLinkButton": "Abrir Histórico",
+      "reset": {
+        "title": "Redefinir",
+        "description": "Volta todas as configurações ao que o DanyWhere traz de fábrica, depois de um backup que você pode restaurar.",
+        "button": "Redefinir todas as configurações…",
+        "backup": "Há um backup das configurações de {{date}}.",
+        "restore": "Restaurar configurações",
+        "restoring": "Restaurando …",
+        "deleteBackup": "Excluir backup",
+        "question": {
+          "title": "Redefinir todas as configurações?",
+          "text": "O DanyWhere será configurado como novo e reiniciará. Antes é feito um backup, a partir do qual você pode restaurar tudo.",
+          "goes": "Volta ao padrão de fábrica",
+          "goesList": "Atalhos, perfis, fluxo de trabalho, escolha do modelo de voz, microfone, sons, overlay, pós-processamento, configurações do app",
+          "stays": "Fica",
+          "staysList": "Chaves de API, servidor e logins, histórico e gravações com seus limites “{{storage}}” e “{{keep}}”, modelos, peças, listas de palavras e seus próprios prompts",
+          "earlierKept": "O backup de {{date}} fica: restaurar traz as configurações daquela época.",
+          "cancel": "Cancelar",
+          "confirm": "Redefinir",
+          "working": "Redefinindo …"
+        },
+        "deleteQuestion": {
+          "title": "Excluir o backup?",
+          "text": "Depois disso, as configurações de {{date}} não poderão mais ser restauradas."
+        },
+        "restoreQuestion": {
+          "title": "Restaurar as configurações?",
+          "text": "O DanyWhere traz de volta as configurações de {{date}} e reinicia.",
+          "comesBack": "Volta como era",
+          "staysNow": "Fica como está agora",
+          "staysNowList": "Chaves de API, servidor e logins, os limites “{{storage}}” e “{{keep}}”, listas de palavras e seus próprios prompts, também os adicionados ou alterados desde então"
+        },
+        "failed": {
+          "busy": "Um ditado ou uma atualização ainda está em andamento. Tente de novo quando terminar.",
+          "backupNotWritten": "Não foi possível gravar o backup, então nada foi redefinido.",
+          "noBackup": "Não há backup para restaurar.",
+          "notDeleted": "Não foi possível excluir o backup."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

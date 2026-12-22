@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "{{name}} löschen? Die Nachbearbeitung auf diesem Computer geht erst wieder, wenn du sie neu einrichtest."
       },
       "historyLink": "Wie lange Einträge bleiben, stellst du auf der Seite Verlauf ein.",
-      "historyLinkButton": "Verlauf öffnen"
+      "historyLinkButton": "Verlauf öffnen",
+      "reset": {
+        "title": "Zurücksetzen",
+        "description": "Setzt alle Einstellungen so zurück, wie DanyWhere kommt, nach einer Sicherung, die du wiederherstellen kannst.",
+        "button": "Alle Einstellungen zurücksetzen …",
+        "backup": "Eine Sicherung der Einstellungen vom {{date}} liegt bereit.",
+        "restore": "Einstellungen wiederherstellen",
+        "restoring": "Wird wiederhergestellt …",
+        "deleteBackup": "Sicherung löschen",
+        "question": {
+          "title": "Alle Einstellungen zurücksetzen?",
+          "text": "DanyWhere wird wie neu eingerichtet und startet danach neu. Vorher wird eine Sicherung angelegt, aus der du alles wiederherstellen kannst.",
+          "goes": "Geht zurück, wie DanyWhere kommt",
+          "goesList": "Tastenkürzel, Profile, Workflow, Wahl des Sprachmodells, Mikrofon, Töne, Overlay, Nachbearbeitung, App-Einstellungen",
+          "stays": "Bleibt",
+          "staysList": "API-Schlüssel, Server und Anmeldungen, Verlauf und Aufnahmen mit ihren Grenzen „{{storage}}“ und „{{keep}}“, Modelle, Bausteine, Wortlisten und deine eigenen Prompts",
+          "earlierKept": "Die Sicherung vom {{date}} bleibt: Wiederherstellen bringt die Einstellungen von damals.",
+          "cancel": "Abbrechen",
+          "confirm": "Zurücksetzen",
+          "working": "Wird zurückgesetzt …"
+        },
+        "deleteQuestion": {
+          "title": "Sicherung löschen?",
+          "text": "Die Einstellungen vom {{date}} lassen sich danach nicht mehr wiederherstellen."
+        },
+        "restoreQuestion": {
+          "title": "Einstellungen wiederherstellen?",
+          "text": "DanyWhere holt die Einstellungen vom {{date}} zurück und startet neu.",
+          "comesBack": "Kommt zurück, wie es war",
+          "staysNow": "Bleibt, wie es jetzt ist",
+          "staysNowList": "API-Schlüssel, Server und Anmeldungen, die Grenzen „{{storage}}“ und „{{keep}}“, Wortlisten und deine eigenen Prompts, auch die seither angelegten oder geänderten"
+        },
+        "failed": {
+          "busy": "Ein Diktat oder ein Update läuft noch. Versuch es noch einmal, wenn es zu Ende ist.",
+          "backupNotWritten": "Die Sicherung ließ sich nicht schreiben, deshalb wurde nichts zurückgesetzt.",
+          "noBackup": "Es gibt keine Sicherung zum Wiederherstellen.",
+          "notDeleted": "Die Sicherung ließ sich nicht löschen."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

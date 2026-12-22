@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Eliminare {{name}}? La post-elaborazione su questo computer si ferma finché non la configuri di nuovo."
       },
       "historyLink": "Per quanto tempo restano gli elementi si imposta nella pagina Cronologia.",
-      "historyLinkButton": "Apri Cronologia"
+      "historyLinkButton": "Apri Cronologia",
+      "reset": {
+        "title": "Ripristina",
+        "description": "Riporta tutte le impostazioni a come arriva DanyWhere, dopo un backup che puoi ripristinare.",
+        "button": "Ripristina tutte le impostazioni…",
+        "backup": "Un backup delle impostazioni del {{date}} è conservato.",
+        "restore": "Recupera impostazioni",
+        "restoring": "Recupero …",
+        "deleteBackup": "Elimina backup",
+        "question": {
+          "title": "Ripristinare tutte le impostazioni?",
+          "text": "DanyWhere verrà configurato come nuovo e si riavvierà. Prima viene fatto un backup da cui puoi recuperare tutto.",
+          "goes": "Torna a come arriva DanyWhere",
+          "goesList": "Scorciatoie, profili, flusso di lavoro, scelta del modello vocale, microfono, suoni, overlay, post-elaborazione, impostazioni dell’app",
+          "stays": "Resta",
+          "staysList": "Chiavi API, server e accessi, cronologia e registrazioni con i loro limiti «{{storage}}» e «{{keep}}», modelli, pezzi, elenchi di parole e i tuoi prompt",
+          "earlierKept": "Il backup del {{date}} resta: recuperarlo riporta le impostazioni di allora.",
+          "cancel": "Annulla",
+          "confirm": "Ripristina",
+          "working": "Ripristino …"
+        },
+        "deleteQuestion": {
+          "title": "Eliminare il backup?",
+          "text": "Dopo, le impostazioni del {{date}} non si potranno più recuperare."
+        },
+        "restoreQuestion": {
+          "title": "Recuperare le impostazioni?",
+          "text": "DanyWhere riporta le impostazioni del {{date}} e si riavvia.",
+          "comesBack": "Torna com’era",
+          "staysNow": "Resta com’è ora",
+          "staysNowList": "Chiavi API, server e accessi, i limiti «{{storage}}» e «{{keep}}», elenchi di parole e i tuoi prompt, anche quelli aggiunti o modificati da allora"
+        },
+        "failed": {
+          "busy": "Una dettatura o un aggiornamento è ancora in corso. Riprova quando sarà finito.",
+          "backupNotWritten": "Il backup non è stato scritto, quindi non è stato ripristinato nulla.",
+          "noBackup": "Non c’è nessun backup da recuperare.",
+          "notDeleted": "Il backup non è stato eliminato."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

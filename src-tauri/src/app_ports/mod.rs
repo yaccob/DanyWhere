@@ -29,6 +29,7 @@ pub(crate) mod platform;
 pub(crate) mod problem_report;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
+pub(crate) mod settings_reset;
 pub(crate) mod shortcut_startup;
 pub(crate) mod sign_in;
 pub(crate) mod system_languages;
