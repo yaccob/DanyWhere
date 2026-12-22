@@ -89,7 +89,7 @@ describe("With What, connected", () => {
     await renderWith();
 
     const text = visibleText();
-    expect(text).toContain("Connected to Anthropic");
+    expect(text).toContain("Connected to “Anthropic”");
     expect(text).toContain("claude-haiku-5-5");
     expect(button("Try it")).not.toBeNull();
     const change = button("Change …")!;
@@ -104,7 +104,7 @@ describe("With What, connected", () => {
   test("a way that picks its model says so in the line", async () => {
     answerStatus(ready());
     await renderWith();
-    expect(visibleText()).toContain("Connected to OpenRouter");
+    expect(visibleText()).toContain("Connected to “OpenRouter”");
     expect(visibleText()).toContain("DanyWhere picks the model.");
     expectSame(button("Credit"), null);
   });
@@ -194,7 +194,7 @@ describe("With What on a profile's page", () => {
       { kind: "profile", id: WORK },
     );
     expect(visibleText()).toContain(
-      "Your dictations go to Groq, United States, for post-processing.",
+      "Your dictations go to “Groq”, United States, for post-processing.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -284,7 +284,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
 
     const text = visibleText();
     expect(text).toContain(
-      "Anthropic steps in when the server doesn't post-process.",
+      "“Anthropic” steps in when the server doesn't post-process.",
     );
     expect(text).not.toContain("isn't asked to post-process");
     expect(rawTextIn()).toEqual([]);
@@ -299,7 +299,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
       await profilePage({ ...SERVER_MODEL, ...fallback });
       const text = visibleText();
       expect(text).toContain(
-        "Anthropic isn't asked to post-process dictations while the server post-processes.",
+        "“Anthropic” isn't asked to post-process dictations while the server post-processes.",
       );
       expect(text).not.toContain("steps in when the server");
       expect(rawTextIn()).toEqual([]);
@@ -346,7 +346,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
 
     const text = visibleText();
     expect(text).toContain(
-      "Groq steps in when the server doesn't post-process.",
+      "“Groq” steps in when the server doesn't post-process.",
     );
     expect(text).not.toContain("Anthropic steps in");
     expect(rawTextIn()).toEqual([]);
@@ -378,7 +378,7 @@ describe("With What on a profile's page, with a model of the DanyWhere server's 
     const text = visibleText();
     expect(text).toContain("Auf dem Server: Gemma 4 12B");
     expect(text).toContain(
-      "Anthropic springt ein, wenn der Server nicht nachbearbeitet.",
+      "„Anthropic“ springt ein, wenn der Server nicht nachbearbeitet.",
     );
     expect(rawTextIn()).toEqual([]);
   });

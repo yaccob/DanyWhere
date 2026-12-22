@@ -1803,7 +1803,7 @@ check(
     assert.equal(summary.wentOut, "yes");
     assert.equal(
       cloudOf(summary),
-      "settings.history.sent.leftTo(providers=[anthropic])",
+      "settings.history.sent.leftTo(providers=tray.providerInSentence(provider=[anthropic]))",
     );
   },
 );
@@ -1829,7 +1829,7 @@ check(
       cloudOf(summary),
       [
         "settings.history.sent.mayHaveLeftToServer(server=trooper-frankfurt)",
-        "settings.history.sent.mayHaveLeftTo(providers=[anthropic])",
+        "settings.history.sent.mayHaveLeftTo(providers=tray.providerInSentence(provider=[anthropic]))",
       ].join("\n"),
     );
   },
@@ -1857,8 +1857,8 @@ check("what surely went and what may have are said apart", () => {
   assert.equal(
     cloudOf(summary),
     [
-      "settings.history.sent.leftTo(providers=[anthropic])",
-      "settings.history.sent.mayHaveLeftTo(providers=[openai])",
+      "settings.history.sent.leftTo(providers=tray.providerInSentence(provider=[anthropic]))",
+      "settings.history.sent.mayHaveLeftTo(providers=tray.providerInSentence(provider=[openai]))",
     ].join("\n"),
   );
 });
@@ -1962,7 +1962,7 @@ check(
       cloudOf(context),
       [
         "settings.history.sent.mayHaveLeftToServer(server=trooper-frankfurt)",
-        "settings.history.sent.leftTo(providers=[anthropic])",
+        "settings.history.sent.leftTo(providers=tray.providerInSentence(provider=[anthropic]))",
       ].join("\n"),
     );
   },

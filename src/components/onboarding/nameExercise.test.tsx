@@ -517,7 +517,7 @@ describe("All set", () => {
 
     await press(
       button(
-        "Names and terms: 3, corrected when your text is checked. Finish and open the word list",
+        "Names and terms: 3, corrected when your text is checked. Finish and open the word lists",
       ),
     );
 
@@ -797,7 +797,7 @@ describe("the end of the setup", () => {
         termsOurs: ["Okonkwo", "Eilert", "Myokard"],
       });
       const page = await renderAt("done", way);
-      button(`Names and terms: 3, ${said}. Finish and open the word list`);
+      button(`Names and terms: 3, ${said}. Finish and open the word lists`);
       expect(visibleText()).toContain(`3, ${said}`);
       page.unmount();
     }

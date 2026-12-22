@@ -447,7 +447,7 @@ describe("post-processing setup: signing in through the browser", () => {
     await settle();
 
     const text = visibleText();
-    expect(text).toContain("Connected to OpenRouter");
+    expect(text).toContain("Connected to “OpenRouter”");
     expect(text).toContain("Free models, up to 50 dictations a day");
     expect(text).not.toContain("Waiting for the browser …");
     expect(callsOf("runPostProcessSample")).toEqual([[SAMPLE_TEXT]]);
@@ -584,7 +584,7 @@ describe("post-processing setup: after a failed sign-in", () => {
     await typeInto(screen.getByLabelText("Key from Anthropic"), "sk-ant-test");
     await press(button("Check")!);
 
-    expect(visibleText()).toContain("Connected to Anthropic");
+    expect(visibleText()).toContain("Connected to “Anthropic”");
   });
 
   test("Later still puts it off", async () => {
@@ -618,7 +618,7 @@ describe("post-processing setup: a sign-in the answers don't lead to", () => {
     await signInFromNotice();
 
     const text = visibleText();
-    expect(text).toContain("Sign-in with ChatGPT");
+    expect(text).toContain("Sign-in with “ChatGPT”");
     expect(text).toContain("Waiting for the browser …");
     expect(
       screen.getAllByRole("button", { name: "Open the page again" }),
@@ -724,7 +724,7 @@ describe("post-processing setup: a guided key", () => {
     ]);
     expect(callsOf("runPostProcessSample")).toEqual([[SAMPLE_TEXT]]);
     const after = visibleText();
-    expect(after).toContain("Connected to Anthropic");
+    expect(after).toContain("Connected to “Anthropic”");
     expect(after).toContain("Model: claude-haiku-5-5");
     expect(after).toContain("Result: “So I'll send you that tomorrow, okay?”");
     expect(lastAnswers()?.finished).toBe(true);
@@ -743,7 +743,7 @@ describe("post-processing setup: a guided key", () => {
     await typeInto(screen.getByLabelText("Key from Anthropic"), "sk-ant-slow");
     await press(button("Check")!);
     expect(visibleText()).toContain(
-      "Anthropic didn't answer within the time limit (30 s).",
+      "“Anthropic” didn't answer within the time limit (30 s).",
     );
     expect(visibleText()).not.toContain("{");
   });
@@ -753,7 +753,7 @@ describe("post-processing setup: a guided key", () => {
     mockCommand("checkPostProcessKey", async () => failed("key-refused"));
     await typeInto(screen.getByLabelText("Key from Anthropic"), "sk-ant-wrong");
     await press(button("Check")!);
-    expect(visibleText()).toContain("Anthropic refused the API key.");
+    expect(visibleText()).toContain("“Anthropic” refused the API key.");
     expect(callsOf("applyPostProcessChoice")).toEqual([]);
   });
 
@@ -777,7 +777,7 @@ describe("post-processing setup: where the text goes", () => {
     await press(radio(NONE));
     await press(radio(/^Free with Groq/));
     expect(visibleText()).toContain(
-      "Your dictations go to Groq, United States, for post-processing.",
+      "Your dictations go to “Groq”, United States, for post-processing.",
     );
     expect(callsOf("getPostProcessGoes").map(([, id]) => id)).toContain("groq");
   });
@@ -789,7 +789,7 @@ describe("post-processing setup: where the text goes", () => {
       subscription: "none",
     });
     expect(visibleText()).toContain(
-      "Your dictations go to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
+      "Your dictations go to “OpenRouter” for post-processing. “OpenRouter” passes them on to other providers.",
     );
   });
 
@@ -819,7 +819,7 @@ describe("post-processing setup: connected", () => {
     await openCard();
 
     const text = visibleText();
-    expect(text).toContain("Connected to OpenRouter");
+    expect(text).toContain("Connected to “OpenRouter”");
     expect(text).not.toContain(Q1);
     // Today's provider settings wait under Advanced.
     expect(text).not.toContain("API Key");
@@ -850,7 +850,9 @@ describe("post-processing setup: connected", () => {
     await press(button("Try it")!);
     const text = visibleText();
     expect(text).toContain("The sample didn't work.");
-    expect(text).toContain("The free models at OpenRouter are busy right now");
+    expect(text).toContain(
+      "The free models at “OpenRouter” are busy right now",
+    );
   });
 
   // The reason's own values come in the failure's detail (D, M4).
@@ -865,7 +867,7 @@ describe("post-processing setup: connected", () => {
     await renderSetup(ready());
     await press(button("Try it")!);
     const text = visibleText();
-    expect(text).toContain("OpenRouter answered with HTTP status 503.");
+    expect(text).toContain("“OpenRouter” answered with HTTP status 503.");
     expect(text).not.toContain("{");
   });
 
@@ -942,7 +944,7 @@ describe("post-processing setup: connected", () => {
     );
     await openCard();
     const text = visibleText();
-    expect(text).toContain("Connected to ChatGPT");
+    expect(text).toContain("Connected to “ChatGPT”");
     expect(text).toContain("Using ChatGPT plan");
     expect(text).toContain("Plan: Plus");
     await press(button("Manage usage")!);
@@ -1036,7 +1038,7 @@ describe("post-processing setup: connected", () => {
     await press(button("I've topped up")!);
     const text = visibleText();
     expect(text).toContain(
-      "Couldn't ask OpenRouter about the credit. OpenRouter couldn't be reached.",
+      "Couldn't ask OpenRouter about the credit. “OpenRouter” couldn't be reached.",
     );
     expect(text).not.toContain("OpenRouter doesn't show any credit yet.");
   });
@@ -1064,7 +1066,7 @@ describe("post-processing setup: connected", () => {
       }),
     );
     await openCard();
-    expect(visibleText()).toContain("Connected to Anthropic");
+    expect(visibleText()).toContain("Connected to “Anthropic”");
     await press(button("Disconnect")!);
     expect(callsOf("applyPostProcessChoice")).toEqual([]);
     expectSame(button("Disconnect"), null);
@@ -1116,7 +1118,7 @@ describe("post-processing setup: connected", () => {
     expect(radio(FREE).getAttribute("aria-checked")).toBe("true");
     expect(radio(NONE).getAttribute("aria-checked")).toBe("true");
     await press(button("Keep the current setup")!);
-    expect(visibleText()).toContain("Connected to OpenRouter");
+    expect(visibleText()).toContain("Connected to “OpenRouter”");
   });
 
   // Questions opened again and left without an answer don't stay open for
@@ -1136,7 +1138,7 @@ describe("post-processing setup: connected", () => {
       texts_may_go: "free_services",
       subscription: "none",
     });
-    expect(visibleText()).toContain("Connected to OpenRouter");
+    expect(visibleText()).toContain("Connected to “OpenRouter”");
     expect(visibleText()).not.toContain(Q1);
   });
 
@@ -1334,9 +1336,9 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     const text = visibleText();
     expect(text).toContain(ON_SERVER);
     expect(text).toContain(EVERY_PROFILE);
-    expect(text).toContain("Connected to OpenRouter");
+    expect(text).toContain("Connected to “OpenRouter”");
     expect(text.indexOf(ON_SERVER)).toBeLessThan(
-      text.indexOf("Connected to OpenRouter"),
+      text.indexOf("Connected to “OpenRouter”"),
     );
     expect(text).not.toContain(NO_PROVIDER);
     expect(text).not.toContain(Q1);
@@ -1372,7 +1374,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
         scope: DEFAULTS_SCOPE,
         acceptWrites: true,
       });
-      expect(visibleText()).not.toContain("Connected to Anthropic");
+      expect(visibleText()).not.toContain("Connected to “Anthropic”");
 
       await press(button("All providers …")!);
       // The backend's status once Anthropic's model and key are there.
@@ -1387,7 +1389,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
       await press(screen.getByRole("option", { name: "Anthropic" }));
 
       const text = visibleText();
-      expect([name, text.includes("Connected to Anthropic")]).toEqual([
+      expect([name, text.includes("Connected to “Anthropic”")]).toEqual([
         name,
         true,
       ]);
@@ -1437,7 +1439,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     for (const app of NO_SERVER_MODEL) {
       await renderWithServer(app, ready());
       const text = visibleText();
-      expect(text).toContain("Connected to OpenRouter");
+      expect(text).toContain("Connected to “OpenRouter”");
       expect(text).not.toContain("On the server");
       expect(has("Try it")).toBe(true);
       cleanup();
@@ -1492,9 +1494,10 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
   const WAY_BACK = {
     server_post_processing_fallback: "profile_provider" as const,
   };
-  const STEPS_IN = "OpenRouter steps in when the server doesn't post-process.";
+  const STEPS_IN =
+    "“OpenRouter” steps in when the server doesn't post-process.";
   const NOT_ASKED =
-    "OpenRouter isn't asked to post-process dictations while the server post-processes.";
+    "“OpenRouter” isn't asked to post-process dictations while the server post-processes.";
   const ANSWERS: SetupAnswers = {
     texts_may_go: "free_services",
     subscription: "none",
@@ -1515,9 +1518,9 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(times(STEPS_IN)).toBe(1);
     expect(text).not.toContain(NOT_ASKED);
     expect(text.indexOf(ON_SERVER)).toBeLessThan(
-      text.indexOf("Connected to OpenRouter"),
+      text.indexOf("Connected to “OpenRouter”"),
     );
-    expect(text.indexOf("Connected to OpenRouter")).toBeLessThan(
+    expect(text.indexOf("Connected to “OpenRouter”")).toBeLessThan(
       text.indexOf(STEPS_IN),
     );
     // Open as well, and what the card offers stays.
@@ -1568,7 +1571,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     expect(text).toContain("On the server: Ministral 3 14B");
     expect(text).toContain("On this computer: Gemma 4 12B");
     expect(text).toContain(
-      "Gemma 4 12B steps in when the server doesn't post-process.",
+      "“Gemma 4 12B” steps in when the server doesn't post-process.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -1587,7 +1590,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
   test("without a model of the server's in use, the provider's card says neither", async () => {
     for (const app of NO_SERVER_MODEL) {
       await renderWithServer({ ...app, ...WAY_BACK }, ready(), {}, ANSWERS);
-      expect(visibleText()).toContain("Connected to OpenRouter");
+      expect(visibleText()).toContain("Connected to “OpenRouter”");
       expect(visibleText()).not.toContain("steps in when the server");
       expect(visibleText()).not.toContain("isn't asked to post-process");
       await openCard();
@@ -1602,7 +1605,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
     await switchTestLanguage("de");
     await renderWithServer({ ...SERVER_MODEL, ...WAY_BACK }, ready());
     expect(visibleText()).toContain(
-      "OpenRouter springt ein, wenn der Server nicht nachbearbeitet.",
+      "„OpenRouter“ springt ein, wenn der Server nicht nachbearbeitet.",
     );
     expect(rawTextIn()).toEqual([]);
     cleanup();
@@ -1610,7 +1613,7 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
 
     await renderWithServer(SERVER_MODEL, ready());
     expect(visibleText()).toContain(
-      "OpenRouter wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.",
+      "„OpenRouter“ wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.",
     );
     expect(rawTextIn()).toEqual([]);
   });

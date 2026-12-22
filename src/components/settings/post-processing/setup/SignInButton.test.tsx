@@ -98,25 +98,25 @@ const FAILURES = {
   unreachable: [
     {
       provider: "openrouter",
-      en: "Couldn't reach OpenRouter. Check the connection and try again.",
-      de: "OpenRouter war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.",
+      en: "Couldn't reach “OpenRouter”. Check the connection and try again.",
+      de: "„OpenRouter“ war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.",
     },
     {
       provider: "chatgpt",
-      en: "Couldn't reach ChatGPT. Check the connection and try again.",
-      de: "ChatGPT war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.",
+      en: "Couldn't reach “ChatGPT”. Check the connection and try again.",
+      de: "„ChatGPT“ war nicht erreichbar. Prüf die Verbindung und versuch es noch einmal.",
     },
   ],
   refused: [
     {
       provider: "openrouter",
-      en: "OpenRouter refused the sign-in. Try again.",
-      de: "OpenRouter hat die Anmeldung abgelehnt. Versuch es noch einmal.",
+      en: "“OpenRouter” refused the sign-in. Try again.",
+      de: "„OpenRouter“ hat die Anmeldung abgelehnt. Versuch es noch einmal.",
     },
     {
       provider: "chatgpt",
-      en: "ChatGPT refused the sign-in. Try again.",
-      de: "ChatGPT hat die Anmeldung abgelehnt. Versuch es noch einmal.",
+      en: "“ChatGPT” refused the sign-in. Try again.",
+      de: "„ChatGPT“ hat die Anmeldung abgelehnt. Versuch es noch einmal.",
     },
   ],
   failed: [

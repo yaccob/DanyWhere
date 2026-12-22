@@ -118,6 +118,9 @@ fn an_earlier_backup_that_doesnt_read_is_set_aside_for_the_user_only_and_a_new_o
         let mode = std::fs::metadata(&aside[0]).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
     }
+    // The reset's write is on disk, and its writer gone, before the runs
+    // below open the file: one writer of it at a time, as in the app.
+    drop(disk);
     // The daily backups' thinning leaves it where it is.
     for _ in 0..12 {
         let disk = SettingsDisk::open(&path);

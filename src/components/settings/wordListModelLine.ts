@@ -2,6 +2,7 @@ import type {
   AppSettings,
   ModelInfo,
   PostProcessProvider,
+  WordListRecognition,
 } from "../../bindings";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "../../lib/providerLocation";
 import {
@@ -12,9 +13,14 @@ import { chosenProviderWithModel } from "./history/postProcessEntry";
 
 /** What the word lists do with the speech model in effect: it takes them
  * as vocabulary; or post-processing (and the LLM check) gets them; or,
- * with nobody to post-process (`postProcessingGetsWordLists`), they have
- * no effect. */
-export type WordListModelState = "vocabulary" | "postProcessing" | "noEffect";
+ * with nobody to post-process or check (`postProcessingGetsWordLists`),
+ * they have no effect; or nothing says whether the recognition gets them
+ * (a Sharplight server whose map doesn't name the model). */
+export type WordListModelState =
+  | "vocabulary"
+  | "postProcessing"
+  | "noEffect"
+  | "unknown";
 
 /** DanyWhere: the line on the word list pages about the speech model in
  * effect there: the translation key, the model's display name and what
@@ -26,7 +32,7 @@ export interface WordListModelLine {
 }
 
 /** The speech model as the line needs it: its display name and whether it
- * takes the word lists as vocabulary. */
+ * takes the word lists as vocabulary on this computer. */
 export type WordListModel = Pick<ModelInfo, "supports_vocabulary"> & {
   name: string;
 };
@@ -35,24 +41,52 @@ const LINE_KEYS: Record<WordListModelState, string> = {
   vocabulary: "settings.advanced.wordLists.modelUses",
   postProcessing: "settings.advanced.wordLists.modelIgnores",
   noEffect: "settings.advanced.wordLists.modelIgnoresNoPostProcess",
+  unknown: "settings.advanced.wordLists.modelUnknown",
 };
 
-/** Whether the model uses the word lists while it recognizes speech, or
- * leaves them to post-processing as known terms, which works only with
- * someone to post-process (`llmReady`, see `postProcessingGetsWordLists`);
- * no line without a model. */
+/** DanyWhere (user, 2026-12-22): whether the recognition of a dictation in
+ * the scope gets the word lists, by the backend's answer for the way it
+ * takes now (`recognition`, the command `get_word_list_recognition`: this
+ * computer by the model's architecture, a Sharplight server by its map, a
+ * DanyWhere server never); without an answer (not given yet, or nothing
+ * transcribes a dictation now) by the model's own word here. */
+const recognitionGets = (
+  model: WordListModel,
+  recognition: WordListRecognition | null,
+): WordListRecognition["gets"] =>
+  recognition?.gets ?? (model.supports_vocabulary ? "yes" : "no");
+
+/** Whether the recognition uses the word lists, or leaves them to
+ * post-processing as known terms and the LLM check, which work only with
+ * someone to ask (`llmReady`, see `postProcessingGetsWordLists`); no line
+ * without a model. A line that warns (they don't get there, or nobody
+ * knows) only where the scope has words (`has_words`) and the backend
+ * answered: the hint by what is known, never by a guess. */
 export const wordListModelLine = (
   model: WordListModel | undefined,
+  recognition: WordListRecognition | null,
   llmReady: boolean,
 ): WordListModelLine | null => {
   if (!model) return null;
-  const state: WordListModelState = model.supports_vocabulary
-    ? "vocabulary"
-    : llmReady
-      ? "postProcessing"
-      : "noEffect";
+  const gets = recognitionGets(model, recognition);
+  if (gets !== "yes" && !recognition?.has_words) return null;
+  const state: WordListModelState =
+    gets === "yes"
+      ? "vocabulary"
+      : gets === "unknown"
+        ? "unknown"
+        : llmReady
+          ? "postProcessing"
+          : "noEffect";
   return { key: LINE_KEYS[state], model: model.name, state };
 };
+
+/** Whether the page offers the LLM check: wherever the recognition isn't
+ * known to get the word lists, with words or still without. */
+export const checkOffered = (
+  model: WordListModel | undefined,
+  recognition: WordListRecognition | null,
+): boolean => !!model && recognitionGets(model, recognition) !== "yes";
 
 /** Whether the scope's post-processing provider is ready for the word
  * lists' terms, and which it is. Whom the LLM check of the word lists
