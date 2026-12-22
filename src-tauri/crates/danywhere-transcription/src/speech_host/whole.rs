@@ -137,7 +137,7 @@ impl HostEngine {
         request: &LoadRequest,
     ) -> Result<(&'a mut Running, bool), String> {
         if let Some(running) = host.running.as_mut() {
-            let ended = !matches!(running.child.try_wait(), Ok(None));
+            let ended = running.has_ended();
             let broken = lock(&self.health).broken == running.process;
             if ended || broken {
                 warn!("Speech host: the helper process ended or failed; starting it again");
