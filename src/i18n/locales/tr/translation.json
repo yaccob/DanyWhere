@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "{{name}} silinsin mi? Yeniden ayarlayana kadar bu bilgisayarda son işlem çalışmaz."
       },
       "historyLink": "Kayıtların ne kadar kalacağı Geçmiş sayfasında ayarlanır.",
-      "historyLinkButton": "Geçmişi aç"
+      "historyLinkButton": "Geçmişi aç",
+      "reset": {
+        "title": "Sıfırla",
+        "description": "Tüm ayarları DanyWhere'in geldiği hale döndürür, geri yükleyebileceğiniz bir yedekten sonra.",
+        "button": "Tüm Ayarları Sıfırla…",
+        "backup": "{{date}} tarihli ayarların bir yedeği saklanıyor.",
+        "restore": "Ayarları Geri Yükle",
+        "restoring": "Geri yükleniyor …",
+        "deleteBackup": "Yedeği Sil",
+        "question": {
+          "title": "Tüm ayarlar sıfırlansın mı?",
+          "text": "DanyWhere yeni gibi kurulacak ve yeniden başlayacak. Önce, her şeyi geri yükleyebileceğiniz bir yedek alınır.",
+          "goes": "Fabrika haline döner",
+          "goesList": "Kısayollar, profiller, iş akışı, konuşma modeli seçimi, mikrofon, sesler, overlay, son işleme, uygulama ayarları",
+          "stays": "Kalır",
+          "staysList": "API anahtarları, sunucu ve oturumlar, sınırlarıyla (“{{storage}}” ve “{{keep}}”) geçmiş ve kayıtlar, modeller, parçalar, kelime listeleri ve kendi promptlarınız",
+          "earlierKept": "{{date}} tarihli yedek kalır: geri yükleme o zamanki ayarları getirir.",
+          "cancel": "İptal",
+          "confirm": "Sıfırla",
+          "working": "Sıfırlanıyor …"
+        },
+        "deleteQuestion": {
+          "title": "Yedek silinsin mi?",
+          "text": "Bundan sonra {{date}} tarihli ayarlar geri yüklenemez."
+        },
+        "restoreQuestion": {
+          "title": "Ayarlar geri yüklensin mi?",
+          "text": "DanyWhere {{date}} tarihli ayarları geri getirir ve yeniden başlar.",
+          "comesBack": "Olduğu gibi geri gelir",
+          "staysNow": "Şimdiki haliyle kalır",
+          "staysNowList": "API anahtarları, sunucu ve oturumlar, “{{storage}}” ve “{{keep}}” sınırları, kelime listeleri ve kendi promptlarınız; o zamandan beri eklenen veya değiştirilenler de"
+        },
+        "failed": {
+          "busy": "Bir dikte ya da bir güncelleme hâlâ sürüyor. Bittiğinde yeniden deneyin.",
+          "backupNotWritten": "Yedek yazılamadı, bu yüzden hiçbir şey sıfırlanmadı.",
+          "noBackup": "Geri yüklenecek yedek yok.",
+          "notDeleted": "Yedek silinemedi."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

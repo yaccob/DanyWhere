@@ -20,6 +20,7 @@ pub mod profile_values;
 pub mod profiles;
 pub mod server_offer;
 pub mod server_sign_in;
+pub mod settings_reset;
 pub mod shortcuts;
 pub mod sound;
 pub mod system;

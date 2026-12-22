@@ -145,6 +145,9 @@ pub enum StartsHolder {
     Update,
     /// The restart into a package replaced on disk (`updates::replaced`).
     Replaced,
+    /// "Reset All Settings" or their restore, and the restart after it
+    /// (`settings::reset`).
+    Reset,
 }
 
 /// DanyWhere: the holders that hold now.
@@ -152,6 +155,7 @@ pub enum StartsHolder {
 pub struct StartsHolders {
     update: bool,
     replaced: bool,
+    reset: bool,
 }
 
 impl StartsHolders {
@@ -159,6 +163,7 @@ impl StartsHolders {
         match holder {
             StartsHolder::Update => &mut self.update,
             StartsHolder::Replaced => &mut self.replaced,
+            StartsHolder::Reset => &mut self.reset,
         }
     }
 
@@ -174,7 +179,17 @@ impl StartsHolders {
 
     /// Anybody holds.
     pub fn any(&self) -> bool {
-        self.update || self.replaced
+        self.update || self.replaced || self.reset
+    }
+
+    /// Whether `holder` may join the holds there are: a reset never
+    /// joins an update's install or a restart into a replaced package, and
+    /// neither joins a reset, so that no restart falls into another's work.
+    pub fn may_join(&self, holder: StartsHolder) -> bool {
+        match holder {
+            StartsHolder::Reset => !self.update && !self.replaced,
+            StartsHolder::Update | StartsHolder::Replaced => !self.reset,
+        }
     }
 }
 
@@ -221,9 +236,13 @@ impl PhaseBoard {
     }
 
     /// DanyWhere: the same for `holder`: it holds where no dictation is at
-    /// work, or where another holder holds already; whether it holds now.
+    /// work, or where another holder holds already that it may join
+    /// ([`StartsHolders::may_join`]); whether it holds now.
     pub fn hold_starts_if_idle_as(&self, holder: StartsHolder) -> bool {
         let mut published = self.published();
+        if !published.starts_held.may_join(holder) {
+            return false;
+        }
         if published.phase == DictationPhase::Idle || published.starts_held.any() {
             published.starts_held.hold(holder);
             return true;

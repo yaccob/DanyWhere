@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "¿Eliminar {{name}}? El post proceso en este ordenador se detiene hasta que vuelvas a configurarlo."
       },
       "historyLink": "El tiempo que se quedan las entradas se ajusta en la página Historial.",
-      "historyLinkButton": "Abrir Historial"
+      "historyLinkButton": "Abrir Historial",
+      "reset": {
+        "title": "Restablecer",
+        "description": "Devuelve todos los ajustes a como viene DanyWhere, tras una copia de seguridad que puedes restaurar.",
+        "button": "Restablecer todos los ajustes…",
+        "backup": "Se guarda una copia de seguridad de los ajustes del {{date}}.",
+        "restore": "Restaurar ajustes",
+        "restoring": "Restaurando …",
+        "deleteBackup": "Eliminar copia",
+        "question": {
+          "title": "¿Restablecer todos los ajustes?",
+          "text": "DanyWhere se configurará como nuevo y se reiniciará. Antes se hace una copia de seguridad desde la que puedes restaurarlo todo.",
+          "goes": "Vuelve a como viene DanyWhere",
+          "goesList": "Atajos, perfiles, flujo de trabajo, elección del modelo de voz, micrófono, sonidos, overlay, posprocesamiento, ajustes de la app",
+          "stays": "Se queda",
+          "staysList": "Claves de API, servidor e inicios de sesión, historial y grabaciones con sus límites «{{storage}}» y «{{keep}}», modelos, piezas, listas de palabras y tus propios prompts",
+          "earlierKept": "La copia del {{date}} se queda: restaurar trae los ajustes de entonces.",
+          "cancel": "Cancelar",
+          "confirm": "Restablecer",
+          "working": "Restableciendo …"
+        },
+        "deleteQuestion": {
+          "title": "¿Eliminar la copia?",
+          "text": "Después ya no se podrán restaurar los ajustes del {{date}}."
+        },
+        "restoreQuestion": {
+          "title": "¿Restaurar los ajustes?",
+          "text": "DanyWhere recupera los ajustes del {{date}} y se reinicia.",
+          "comesBack": "Vuelve como estaba",
+          "staysNow": "Se queda como está ahora",
+          "staysNowList": "Claves de API, servidor e inicios de sesión, los límites «{{storage}}» y «{{keep}}», listas de palabras y tus propios prompts, también los añadidos o cambiados desde entonces"
+        },
+        "failed": {
+          "busy": "Todavía hay un dictado o una actualización en curso. Inténtalo de nuevo cuando termine.",
+          "backupNotWritten": "No se pudo escribir la copia de seguridad, así que no se restableció nada.",
+          "noBackup": "No hay ninguna copia de seguridad que restaurar.",
+          "notDeleted": "No se pudo eliminar la copia de seguridad."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

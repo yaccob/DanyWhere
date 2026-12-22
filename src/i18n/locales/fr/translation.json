@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Supprimer {{name}} ? Le post-traitement sur cet ordinateur s'arrête jusqu'à ce que vous le configuriez à nouveau."
       },
       "historyLink": "La durée de conservation des entrées se règle sur la page Historique.",
-      "historyLinkButton": "Ouvrir l'historique"
+      "historyLinkButton": "Ouvrir l'historique",
+      "reset": {
+        "title": "Réinitialiser",
+        "description": "Remet tous les réglages tels que DanyWhere les livre, après une sauvegarde que vous pouvez restaurer.",
+        "button": "Réinitialiser tous les réglages…",
+        "backup": "Une sauvegarde des réglages du {{date}} est conservée.",
+        "restore": "Restaurer les réglages",
+        "restoring": "Restauration …",
+        "deleteBackup": "Supprimer la sauvegarde",
+        "question": {
+          "title": "Réinitialiser tous les réglages ?",
+          "text": "DanyWhere sera configuré comme neuf et redémarrera. Une sauvegarde est faite d’abord, à partir de laquelle vous pouvez tout restaurer.",
+          "goes": "Revient à l’état de livraison",
+          "goesList": "Raccourcis, profils, flux de travail, choix du modèle vocal, micro, sons, overlay, post-traitement, réglages de l’app",
+          "stays": "Reste",
+          "staysList": "Clés d’API, serveur et connexions, historique et enregistrements avec leurs limites « {{storage}} » et « {{keep}} », modèles, morceaux, listes de mots et vos propres prompts",
+          "earlierKept": "La sauvegarde du {{date}} reste : une restauration ramène les réglages d’alors.",
+          "cancel": "Annuler",
+          "confirm": "Réinitialiser",
+          "working": "Réinitialisation …"
+        },
+        "deleteQuestion": {
+          "title": "Supprimer la sauvegarde ?",
+          "text": "Les réglages du {{date}} ne pourront plus être restaurés ensuite."
+        },
+        "restoreQuestion": {
+          "title": "Restaurer les réglages ?",
+          "text": "DanyWhere rétablit les réglages du {{date}} et redémarre.",
+          "comesBack": "Revient tel quel",
+          "staysNow": "Reste tel qu’il est maintenant",
+          "staysNowList": "Clés d’API, serveur et connexions, les limites « {{storage}} » et « {{keep}} », listes de mots et vos propres prompts, y compris ceux ajoutés ou modifiés depuis"
+        },
+        "failed": {
+          "busy": "Une dictée ou une mise à jour est encore en cours. Réessayez quand elle sera terminée.",
+          "backupNotWritten": "La sauvegarde n’a pas pu être écrite, donc rien n’a été réinitialisé.",
+          "noBackup": "Il n’y a aucune sauvegarde à restaurer.",
+          "notDeleted": "La sauvegarde n’a pas pu être supprimée."
+        }
+      }
     },
     "postProcessing": {
       "sections": {

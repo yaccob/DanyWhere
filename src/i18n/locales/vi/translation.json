@@ -1389,7 +1389,45 @@
         "deleteAskInUse": "Xóa {{name}}? Xử lý sau trên máy tính này sẽ dừng cho đến khi bạn thiết lập lại."
       },
       "historyLink": "Thời gian giữ các mục được đặt ở trang Lịch sử.",
-      "historyLinkButton": "Mở Lịch sử"
+      "historyLinkButton": "Mở Lịch sử",
+      "reset": {
+        "title": "Đặt lại",
+        "description": "Đưa mọi cài đặt về như khi DanyWhere mới cài, sau một bản sao lưu bạn có thể khôi phục.",
+        "button": "Đặt lại mọi cài đặt…",
+        "backup": "Có một bản sao lưu cài đặt từ {{date}}.",
+        "restore": "Khôi phục cài đặt",
+        "restoring": "Đang khôi phục …",
+        "deleteBackup": "Xóa bản sao lưu",
+        "question": {
+          "title": "Đặt lại mọi cài đặt?",
+          "text": "DanyWhere sẽ được thiết lập như mới và khởi động lại. Trước đó một bản sao lưu được tạo, từ đó bạn có thể khôi phục mọi thứ.",
+          "goes": "Trở về mặc định",
+          "goesList": "Phím tắt, hồ sơ, quy trình, lựa chọn mô hình giọng nói, micrô, âm thanh, overlay, hậu xử lý, cài đặt ứng dụng",
+          "stays": "Giữ lại",
+          "staysList": "Khóa API, máy chủ và đăng nhập, lịch sử và bản ghi âm cùng giới hạn “{{storage}}” và “{{keep}}”, mô hình, các mẩu, danh sách từ và câu lệnh của riêng bạn",
+          "earlierKept": "Bản sao lưu từ {{date}} vẫn giữ: khôi phục sẽ mang lại cài đặt lúc đó.",
+          "cancel": "Hủy",
+          "confirm": "Đặt lại",
+          "working": "Đang đặt lại …"
+        },
+        "deleteQuestion": {
+          "title": "Xóa bản sao lưu?",
+          "text": "Sau đó không thể khôi phục cài đặt từ {{date}} nữa."
+        },
+        "restoreQuestion": {
+          "title": "Khôi phục cài đặt?",
+          "text": "DanyWhere đưa cài đặt từ {{date}} trở lại và khởi động lại.",
+          "comesBack": "Trở lại như trước",
+          "staysNow": "Giữ như hiện tại",
+          "staysNowList": "Khóa API, máy chủ và đăng nhập, giới hạn “{{storage}}” và “{{keep}}”, danh sách từ và câu lệnh của riêng bạn, kể cả những gì đã thêm hoặc đổi từ đó"
+        },
+        "failed": {
+          "busy": "Một lần đọc chính tả hoặc một bản cập nhật vẫn đang chạy. Hãy thử lại khi nó kết thúc.",
+          "backupNotWritten": "Không thể ghi bản sao lưu nên không có gì được đặt lại.",
+          "noBackup": "Không có bản sao lưu nào để khôi phục.",
+          "notDeleted": "Không thể xóa bản sao lưu."
+        }
+      }
     },
     "postProcessing": {
       "sections": {
