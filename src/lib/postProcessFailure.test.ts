@@ -84,48 +84,48 @@ const REASONS: [string, Record<string, unknown>, string][] = [
   [
     "no model",
     { reason: "no-model", providerId: "openai", provider: "OpenAI" },
-    "No model is selected for OpenAI.",
+    "No model is selected for “OpenAI”.",
   ],
   ["no prompt", { reason: "no-prompt", ...OPENAI }, "No prompt is active."],
   [
     "no API key",
     { reason: "no-api-key", ...OPENAI },
-    "OpenAI needs an API key, and none is set.",
+    "“OpenAI” needs an API key, and none is set.",
   ],
   [
     "a refused key",
     { reason: "key-refused", ...OPENAI },
-    "OpenAI refused the API key.",
+    "“OpenAI” refused the API key.",
   ],
   [
     "a used-up credit",
     { reason: "no-credit", ...OPENAI },
-    "Your credit with OpenAI has run out; top it up there.",
+    "Your credit with “OpenAI” has run out; top it up there.",
   ],
   [
     "a model the provider doesn't have",
     { reason: "model-not-found", ...CUSTOM },
-    "Custom doesn't have the model “gemma4-12b-qat”.",
+    "“Custom” doesn't have the model “gemma4-12b-qat”.",
   ],
   [
     "a provider that can't be reached",
     { reason: "unreachable", ...CUSTOM },
-    "Custom couldn't be reached.",
+    "“Custom” couldn't be reached.",
   ],
   [
     "no answer in time",
     { reason: "timeout", ...OPENAI, seconds: 60 },
-    "OpenAI didn't answer within the time limit (60 s).",
+    "“OpenAI” didn't answer within the time limit (60 s).",
   ],
   [
     "another status",
     { reason: "status", ...OPENAI, status: 503 },
-    "OpenAI answered with HTTP status 503.",
+    "“OpenAI” answered with HTTP status 503.",
   ],
   [
     "an empty answer",
     { reason: "empty-reply", ...OPENAI },
-    "OpenAI sent back no text.",
+    "“OpenAI” sent back no text.",
   ],
   [
     "a cut-off answer",
@@ -142,7 +142,7 @@ const REASONS: [string, Record<string, unknown>, string][] = [
   [
     "a provider not available here",
     { reason: "unavailable", ...APPLE },
-    "Apple Intelligence isn't available on this computer.",
+    "“Apple Intelligence” isn't available on this computer.",
   ],
   [
     "anything else",
@@ -211,7 +211,7 @@ check("the user's case, in full, under the dictation's explanation", () =>
       en("errors.postProcessFailed"),
       detail({ reason: "model-not-found", ...CUSTOM }),
     ),
-    "Post Process didn't finish, so the transcript is unchanged. Custom doesn't have the model “gemma4-12b-qat”.",
+    "Post Process didn't finish, so the transcript is unchanged. “Custom” doesn't have the model “gemma4-12b-qat”.",
   ),
 );
 
@@ -385,7 +385,7 @@ check("a dictation's failure says the transcript is unchanged", () =>
       en,
       detail({ reason: "unreachable", ...OPENAI }),
     ),
-    "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
+    "Post Process didn't finish, so the transcript is unchanged. “OpenAI” couldn't be reached.",
   ),
 );
 // DanyWhere: a dictation with text pieces whose post-processing failed
@@ -399,7 +399,7 @@ check("failed with text pieces: only what was spoken went in", () => {
   });
   assert.equal(
     dictationFailureExplanation(en, kept),
-    "Post Process didn't finish, so the text is only what you said, without the pieces of text. They stay collected for the next dictation. OpenAI couldn't be reached.",
+    "Post Process didn't finish, so the text is only what you said, without the pieces of text. They stay collected for the next dictation. “OpenAI” couldn't be reached.",
   );
   assert.equal(isPostProcessFailureDetail(kept), true);
 });
@@ -520,7 +520,7 @@ check("a failure with that profile names it after the reason", () =>
       "BASE",
       detail({ reason: "unreachable", ...OPENAI, profile: "Mail" }),
     ),
-    "BASE OpenAI couldn't be reached. Profile: “Mail”.",
+    "BASE “OpenAI” couldn't be reached. Profile: “Mail”.",
   ),
 );
 check("also where the reason isn't known", () =>
@@ -545,7 +545,7 @@ check("without a profile, as before", () =>
       "BASE",
       detail({ reason: "unreachable", ...OPENAI }),
     ),
-    "BASE OpenAI couldn't be reached.",
+    "BASE “OpenAI” couldn't be reached.",
   ),
 );
 
