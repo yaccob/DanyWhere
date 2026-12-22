@@ -590,6 +590,100 @@ describe("the picture in a small window", () => {
   });
 });
 
+// The page in a wide window: the diagram takes the width beside the
+// sidebar and the height down to the window's bottom (no column of a fixed
+// width, no share of the window's height).
+describe("the page in a wide window", () => {
+  /** Lays the page out as a window of `width` × `height` would: the area
+   * that scrolls the page is `height` high, the frame `width` wide and its
+   * top `top` below that area's top. happy-dom lays nothing out itself. */
+  const layOut = (width: number, height: number, top: number) => {
+    const frame = screen.getByTestId("workflow-picture");
+    let area: HTMLElement | null = frame.parentElement;
+    while (area && area.dataset.scrollsPage === undefined)
+      area = area.parentElement;
+    if (!area) throw new Error("no area that scrolls the page");
+    Object.defineProperty(area, "clientHeight", {
+      configurable: true,
+      value: height,
+    });
+    area.getBoundingClientRect = () => new DOMRect(0, 0, width, height);
+    frame.getBoundingClientRect = () => new DOMRect(200, top, width, 0);
+    Object.defineProperty(frame, "clientWidth", {
+      configurable: true,
+      value: width,
+    });
+    return { frame, area };
+  };
+
+  const showScrolling = async () => {
+    cleanup();
+    mockCommand("getWorkflowView", async () => ok(viewOf("users-keys")));
+    await renderPage(
+      <div data-scrolls-page="" style={{ overflowY: "auto" }}>
+        <WorkflowSettings />
+      </div>,
+      { settings },
+    );
+    await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
+  };
+
+  test("the page sets itself no column narrower than the window", async () => {
+    await show(viewOf("users-keys"));
+    const narrowing: string[] = [];
+    for (
+      let element: HTMLElement | null = screen.getByTestId("workflow-picture");
+      element && element !== document.body;
+      element = element.parentElement
+    )
+      for (const name of element.classList)
+        if (/^max-w-/.test(name) || /^max-h-/.test(name)) narrowing.push(name);
+    expect(narrowing).toEqual([]);
+  });
+
+  test("the diagram reaches down to the window's bottom and grows with it", async () => {
+    await showScrolling();
+    const { frame } = layOut(2200, 1200, 300);
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    const tall = parseFloat(frame.style.maxHeight);
+    expect(tall > 1200 * 0.7).toBe(true);
+    expect(tall <= 1200 - 300).toBe(true);
+    layOut(2200, 1600, 300);
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(parseFloat(frame.style.maxHeight) > tall).toBe(true);
+  });
+
+  test("a short window still shows the diagram, never cut to nothing", async () => {
+    await showScrolling();
+    const { frame } = layOut(700, 500, 450);
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    const high = parseFloat(frame.style.maxHeight);
+    expect(high >= 240).toBe(true);
+    expect(high <= 500).toBe(true);
+  });
+
+  test("fits the full width at first, and again as the window widens", async () => {
+    await showScrolling();
+    const frame = screen.getByTestId("workflow-picture");
+    const inner = frame.firstElementChild as HTMLElement;
+    layOut(900, 1000, 200);
+    await press(screen.getByRole("button", { name: "Fit Width" }));
+    const narrow = parseFloat(inner.style.width);
+    expect(Math.round(narrow)).toBe(900);
+    layOut(2200, 1000, 200);
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(Math.round(parseFloat(inner.style.width))).toBe(2200);
+  });
+});
+
 describe("every layer of every kept settings file", () => {
   test("draws without a problem", async () => {
     const t = i18n.getFixedT("en");
