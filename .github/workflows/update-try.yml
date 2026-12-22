@@ -348,32 +348,46 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # Its own time limit, so a hang ends here and the steps after it keep
-      # what it noted: the run's progress.log line by line, its whole output
-      # in msi-step.log, and the runner's state every 20 s in
-      # windows-watch.log.
+      # Each run its own limit (--within) inside the step's, so a hang ends
+      # with at-deadline.txt (where it stood, the processes, the last logs);
+      # each cell's begin, and a restart Windows comes to wait for
+      # (windows-watch.log every 20 s), is an annotation on the run's page,
+      # which a lost runner keeps (scripts/update-try-run.ts).
       - name: Try the MSI
         if: ${{ !cancelled() }}
-        timeout-minutes: 30
+        timeout-minutes: 27
         run: |
           set -euo pipefail
           out="$GITHUB_WORKSPACE/update-try"
           mkdir -p "$out"
-          bash scripts/ci/update-try-watch.sh "$out/windows-watch.log" 35 &
+          bash scripts/ci/update-try-watch.sh "$out/windows-watch.log" 27 &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
           # The NSIS copy goes first: two copies of DanyWhere would share one data folder.
           if [ -f "$LOCALAPPDATA/DanyWhere/uninstall.exe" ]; then "$LOCALAPPDATA/DanyWhere/uninstall.exe" /S || true; sleep 5; fi
           status=0
-          bun scripts/update-try-run.ts --kind msi \
+          bun scripts/update-try-run.ts --kind msi --within 22 \
             --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
             --released "$(ls "$RUNNER_TEMP/released-$RELEASED"/*.msi)" --released-version "$RELEASED" \
             --out "$out/msi" 2>&1 | tee -a "$out/msi-step.log" || status=1
-          bun scripts/update-try-run.ts --kind msi --cells from_released \
+          echo "| Try the MSI | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          exit "$status"
+
+      - name: Try the MSI from the older release
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/update-try"
+          bash scripts/ci/update-try-watch.sh "$out/windows-watch.log" 12 &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          status=0
+          bun scripts/update-try-run.ts --kind msi --cells from_released --within 8 \
             --old "$(ls "$RUNNER_TEMP"/old/*.msi)" --new "$(ls "$RUNNER_TEMP"/new/*.msi)" \
             --released "$(ls "$RUNNER_TEMP/released-$RELEASED_TOO"/*.msi)" --released-version "$RELEASED_TOO" \
             --out "$out/msi-from-$RELEASED_TOO" 2>&1 | tee -a "$out/msi-step.log" || status=1
-          echo "| Try the MSI | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
+          echo "| Try the MSI from $RELEASED_TOO | ${SECONDS} s |" | tee -a "$RUNNER_TEMP/times.md"
           exit "$status"
 
       - name: Gather Windows Installer's logs
@@ -384,6 +398,7 @@ jobs:
             if [ -d "$dir" ]; then find "$dir" -maxdepth 1 -iname 'MSI*.LOG' -exec cp {} update-try/windows-installer/ \; 2>/dev/null || true; fi
           done
           ls -l update-try/windows-installer || true
+          powershell -NoProfile -Command 'Get-CimInstance Win32_Process | Format-Table -AutoSize -Wrap ProcessId,ParentProcessId,Name,CommandLine | Out-String -Width 400' > update-try/windows-installer/processes.txt 2>&1 || true
 
       - name: Summary
         if: always()
