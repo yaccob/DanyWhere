@@ -1838,7 +1838,6 @@
           "waitingHint": "Schließ es im Browser ab. Musstest du dich erst registrieren, drück „Seite erneut öffnen“.",
           "reopen": "Seite erneut öffnen",
           "cancel": "Abbrechen",
-          "failed": "Die Anmeldung hat nicht geklappt: {{error}}",
           "timedOut": "Die Anmeldung hat 30 Minuten gewartet und ist abgelaufen.",
           "denied": "Der Zugriff wurde nicht erlaubt.",
           "notEligible": "Dieses ChatGPT-Konto hat kein Abo, das DanyWhere nutzen kann (Go, Plus, Pro oder Business).",

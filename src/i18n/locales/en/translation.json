@@ -1838,7 +1838,6 @@
           "waitingHint": "Finish in the browser. If you had to sign up first, press “Open the page again”.",
           "reopen": "Open the page again",
           "cancel": "Cancel",
-          "failed": "The sign-in didn't work: {{error}}",
           "timedOut": "The sign-in waited 30 minutes and has expired.",
           "denied": "Access wasn't allowed.",
           "notEligible": "This ChatGPT account has no plan that DanyWhere can use (Go, Plus, Pro or Business).",

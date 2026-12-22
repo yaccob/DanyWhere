@@ -1838,7 +1838,6 @@
           "waitingHint": "Rond het af in de browser. Moest je je eerst registreren, klik dan op „Pagina opnieuw openen”.",
           "reopen": "Pagina opnieuw openen",
           "cancel": "Annuleren",
-          "failed": "Het aanmelden is niet gelukt: {{error}}",
           "timedOut": "Het aanmelden heeft 30 minuten gewacht en is verlopen.",
           "denied": "De toegang is niet toegestaan.",
           "notEligible": "Dit ChatGPT-account heeft geen abonnement dat DanyWhere kan gebruiken (Go, Plus, Pro of Business).",

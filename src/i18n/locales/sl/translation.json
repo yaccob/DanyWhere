@@ -1838,7 +1838,6 @@
           "waitingHint": "Dokončajte v brskalniku. Če ste se morali najprej registrirati, pritisnite »Znova odpri stran«.",
           "reopen": "Znova odpri stran",
           "cancel": "Prekliči",
-          "failed": "Prijava ni uspela: {{error}}",
           "timedOut": "Prijava je čakala 30 minut in je potekla.",
           "denied": "Dostop ni bil dovoljen.",
           "notEligible": "Ta račun ChatGPT nima naročnine, ki jo lahko uporablja DanyWhere (Go, Plus, Pro ali Business).",

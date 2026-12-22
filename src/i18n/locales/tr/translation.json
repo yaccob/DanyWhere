@@ -1838,7 +1838,6 @@
           "waitingHint": "İşlemi tarayıcıda tamamlayın. Önce kaydolmanız gerektiyse “Sayfayı yeniden aç” düğmesine basın.",
           "reopen": "Sayfayı yeniden aç",
           "cancel": "İptal",
-          "failed": "Oturum açma başarısız oldu: {{error}}",
           "timedOut": "Oturum açma 30 dakika bekledi ve süresi doldu.",
           "denied": "Erişime izin verilmedi.",
           "notEligible": "Bu ChatGPT hesabında DanyWhere ile kullanılabilecek bir abonelik yok (Go, Plus, Pro veya Business).",
