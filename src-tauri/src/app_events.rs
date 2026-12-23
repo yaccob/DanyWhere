@@ -143,7 +143,13 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             error: finished.error,
             free_tier: finished.free_tier,
         }),
-        CoreEvent::ShowSettingsPage(page) => bus.put(ShowSettingsPage { page }),
+        CoreEvent::ShowSettingsPage {
+            page,
+            window_was_shown,
+        } => bus.put(ShowSettingsPage {
+            page,
+            window_was_shown,
+        }),
         CoreEvent::CollectedContextChanged(tallies) => bus.put(CollectedContextChanged {
             text: tallies.text,
             context: tallies.context,
@@ -381,18 +387,23 @@ pub struct NoticesChanged {
 /// DanyWhere: the main window is to show `page`, as a click on the tray's
 /// "Open History", "Settings…" or its line about the DanyWhere server asks
 /// for; the window listens and goes there
-/// (`src/stores/navigationRequestStore.ts`).
+/// (`src/stores/navigationRequestStore.ts`). `window_was_shown` says whether
+/// it was on the screen before the click, not hidden or minimized: what it
+/// shows then ("What's New" after an update) the person could have seen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ShowSettingsPage {
     pub page: SettingsPage,
+    pub window_was_shown: bool,
 }
 
 /// DanyWhere: the tray's "Look at It …" of a piece asks the window to show
 /// the page "Pieces" with that piece open
-/// (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
+/// (`src/stores/collectedPieceRequest.ts`). Its id only, never a text, and
+/// `window_was_shown` as [`ShowSettingsPage`] says it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ShowCollectedPiece {
     pub id: String,
+    pub window_was_shown: bool,
 }
 
 /// DanyWhere: where a dictation with the selected model is transcribed now
@@ -870,10 +881,18 @@ mod tests {
             (SettingsPage::About, "about"),
             (SettingsPage::ReportProblem, "report_problem"),
         ] {
-            assert_eq!(
-                wire(CoreEvent::ShowSettingsPage(page)),
-                ("show-settings-page", json!({ "page": name }))
-            );
+            for window_was_shown in [true, false] {
+                assert_eq!(
+                    wire(CoreEvent::ShowSettingsPage {
+                        page,
+                        window_was_shown,
+                    }),
+                    (
+                        "show-settings-page",
+                        json!({ "page": name, "window_was_shown": window_was_shown })
+                    )
+                );
+            }
         }
     }
 

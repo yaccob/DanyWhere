@@ -12,6 +12,7 @@ use danywhere_core::dictation_context::DictationContextSettings;
 use danywhere_core::history_box;
 use danywhere_core::history_box::HistoryBoxKind;
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_places::{ChosenApp, KnownApp, KnownWindow};
 use danywhere_core::history_search::{HistorySearchQuery, KnownProfile};
 use danywhere_core::history_versions::SaveVersionMode;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory};
@@ -187,6 +188,40 @@ pub async fn get_history_profiles(
     let history = Arc::clone(&history);
     danywhere_core::runtime::spawn_blocking(move || {
         danywhere_storage::history_query::history_profiles(&history)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The apps History's entries were dictated in, each once with how many
+/// entries it has, the one used last first: the list of the search field
+/// "App", read each time it opens.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_history_apps(
+    history: State<'_, Arc<HistoryManager>>,
+) -> Result<Vec<KnownApp>, String> {
+    let history = Arc::clone(&history);
+    danywhere_core::runtime::spawn_blocking(move || {
+        danywhere_storage::history_places::history_apps(&history)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The windows History's entries were dictated in and the files they were
+/// transcribed from, as [`get_history_apps`] gives the apps: the list of
+/// the search field for the title. `within`: only the windows of these
+/// apps; empty for every one.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_history_windows(
+    history: State<'_, Arc<HistoryManager>>,
+    within: Vec<ChosenApp>,
+) -> Result<Vec<KnownWindow>, String> {
+    let history = Arc::clone(&history);
+    danywhere_core::runtime::spawn_blocking(move || {
+        danywhere_storage::history_places::history_windows(&history, &within)
     })
     .await
     .map_err(|e| e.to_string())?

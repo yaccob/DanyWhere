@@ -51,8 +51,9 @@ export const registerNavigationYield = (
   };
 };
 
-/** Modal dialogs currently open over the page (`components/ui/Dialog.tsx`). */
-const openModalDialogs = (): Element[] =>
+/** Modal dialogs currently open over the page (`components/ui/Dialog.tsx`),
+ * the one in front last. */
+export const openModalDialogs = (): Element[] =>
   Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
 
 /** Asks the settings window to show `location`; whether it will. The one
@@ -62,8 +63,14 @@ const openModalDialogs = (): Element[] =>
  * is refused whenever any open modal dialog has not declared
  * `closeOnNavigation`, and nothing shows it later. Where every open modal
  * dialog declared `closeOnNavigation`, each is closed first and the page
- * opens in the same turn. */
-export const openLocation = (location: NavLocation): boolean => {
+ * opens in the same turn. Not where the window wasn't on the screen as the
+ * page was asked for (`windowWasShown`, which the backend says of a click
+ * outside the window): nobody has seen such a dialog then, so it stays, and
+ * the page changes behind it. */
+export const openLocation = (
+  location: NavLocation,
+  windowWasShown = true,
+): boolean => {
   const dialogs = openModalDialogs();
   const entries: YieldingDialog[] = [];
   for (const dialog of dialogs) {
@@ -71,10 +78,12 @@ export const openLocation = (location: NavLocation): boolean => {
     if (!entry) return false;
     entries.push(entry);
   }
-  for (const entry of entries) {
-    if (entry.closed) continue;
-    entry.closed = true;
-    entry.close();
+  if (windowWasShown) {
+    for (const entry of entries) {
+      if (entry.closed) continue;
+      entry.closed = true;
+      entry.close();
+    }
   }
   useNavigationRequest.getState().open(location);
   return true;
@@ -101,5 +110,5 @@ export const listenForPageRequests = (): Promise<() => void> =>
   events.showSettingsPage.listen(({ payload }) => {
     const location = PAGE_LOCATIONS[payload.page];
     // A page this window doesn't know (a newer backend) changes nothing.
-    if (location) openLocation(location);
+    if (location) openLocation(location, payload.window_was_shown);
   });

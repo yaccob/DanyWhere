@@ -22,7 +22,7 @@ import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SettingsScopeProvider } from "./scope/SettingsScope";
 import { DecoupleBar } from "./scope/DecoupleBar";
 import { ResetDialog } from "./scope/ResetDialog";
-import { runCoupling } from "./scope/profileWriter";
+import { plannedReset, runCoupling } from "./scope/profileWriter";
 import { useValueLabels } from "./scope/useValueLabels";
 
 interface ProfileScopedPageProps {
@@ -82,6 +82,15 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
 
   const reset = async () => {
     setBusy(true);
+    setAsking(false);
+    const planned = [
+      ...(plan.fields.length > 0
+        ? [plannedReset(profileId, plan.fields, undefined)]
+        : []),
+      ...plan.entries.map(({ field, entry }) =>
+        plannedReset(profileId, [field], entry),
+      ),
+    ];
     try {
       await runCoupling(async () => {
         if (plan.fields.length > 0) {
@@ -100,10 +109,9 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
           if (result.status === "error") return result;
         }
         return { status: "ok" as const, data: null };
-      });
+      }, planned);
     } finally {
       setBusy(false);
-      setAsking(false);
     }
   };
 
