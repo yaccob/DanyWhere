@@ -30,9 +30,10 @@ pub fn keep_failed_step(conn: &Connection, id: i64, step: &FailedStep) -> Result
 impl HistoryManager {
     /// See [`keep_failed_step`]; tells the frontend about the entry.
     pub fn keep_failed_step(&self, id: i64, step: &FailedStep) -> Result<()> {
-        let conn = self.get_connection()?;
-        keep_failed_step(&conn, id, step)?;
-        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            keep_failed_step(conn, id, step)?;
+            HistoryManager::entry_with_conn(conn, id)
+        })?;
         self.emit_entry(&entry);
         Ok(())
     }

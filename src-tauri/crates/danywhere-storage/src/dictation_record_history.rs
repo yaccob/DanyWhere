@@ -26,7 +26,7 @@
 //! none of the others.
 
 use anyhow::Result;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::history::HistoryManager;
 use danywhere_core::dictation_record::{DictationRecord, RecordedDelivery};
@@ -113,11 +113,14 @@ fn kept_before(failure: Option<&str>, timestamp: i64, server_was_set: bool) -> V
 pub fn add_failed_request(conn: &Connection, id: i64, request: &FailedRequest) -> Result<()> {
     let transaction =
         rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
-    let stored: Option<String> = transaction.query_row(
-        &format!("SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"),
-        params![id],
-        |row| row.get(0),
-    )?;
+    let stored: Option<String> = transaction
+        .query_row(
+            &format!("SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"),
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
     let mut requests = match stored.as_deref() {
         Some(json) => match serde_json::from_str::<Vec<FailedRequest>>(json) {
             Ok(requests) => requests,
@@ -228,29 +231,30 @@ pub fn record_entry_delivered(
 impl HistoryManager {
     /// See [`add_failed_request`]; tells the frontend about the entry.
     pub fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()> {
-        let conn = self.get_connection()?;
-        add_failed_request(&conn, id, request)?;
-        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            add_failed_request(conn, id, request)?;
+            HistoryManager::entry_with_conn(conn, id)
+        })?;
         self.emit_entry(&entry);
         Ok(())
     }
 
     /// See [`keep_server_needed`]; tells the frontend about the entry.
     pub fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
-        let conn = self.get_connection()?;
-        keep_server_needed(&conn, id, reason)?;
-        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            keep_server_needed(conn, id, reason)?;
+            HistoryManager::entry_with_conn(conn, id)
+        })?;
         self.emit_entry(&entry);
         Ok(())
     }
 
     /// See [`record_entry_delivered`]; tells the frontend about the entry.
     pub fn record_entry_delivered(&self, id: i64, delivered: &RecordedDelivery) -> Result<()> {
-        let conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        record_entry_delivered(&conn, id, delivered)?;
-        drop(turn);
-        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            record_entry_delivered(conn, id, delivered)?;
+            HistoryManager::entry_with_conn(conn, id)
+        })?;
         self.emit_entry(&entry);
         Ok(())
     }
@@ -263,7 +267,7 @@ impl HistoryManager {
         id: i64,
         delivered: &RecordedDelivery,
     ) -> Result<()> {
-        record_entry_delivered(&self.get_connection()?, id, delivered)
+        self.write(|conn| record_entry_delivered(conn, id, delivered))
     }
 }
 

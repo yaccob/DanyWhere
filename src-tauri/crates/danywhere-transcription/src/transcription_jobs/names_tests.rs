@@ -3,7 +3,8 @@
 //! check where it is wanted, and none for a post-processing, as a
 //! dictation treats them; a transcribed file gets no check. The jobs run
 //! without the app, over a real History and a transcription manager whose
-//! speech helper is a fake.
+//! speech helper is a fake. The same jobs beside a clearing of History are
+//! at the end.
 
 use super::*;
 use crate::transcription::testing::{manager_with_recognition, manager_with_server};
@@ -866,4 +867,37 @@ fn a_transcription_again_without_a_text_keeps_that_the_server_got_the_recording(
         );
         assert_eq!(kept[0].provider, None, "{answer:?}");
     }
+}
+
+/// A dictation transcribed again and a file transcribed while a clearing
+/// holds History's database for longer than SQLite waits for it (5 s,
+/// `history_clear::write_turn`), also on a machine that sleeps longer than
+/// asked: the job waits with what it stores, and its text is there.
+#[test]
+fn a_job_waits_until_a_clearing_lets_the_database_go() {
+    use danywhere_storage::history_clear::held::Held;
+    const HELD_FOR: Duration = Duration::from_secs(8);
+    thread::scope(|scope| {
+        for made in [DICTATION, Made::File] {
+            scope.spawn(move || {
+                let built = built(
+                    danywhere_core::settings::get_default_settings(),
+                    made,
+                    "new words",
+                    false,
+                    Post::asking(FakeProvider::silent()),
+                );
+                let clearing = built.history.hold_as_a_clearing(Held::Writes);
+                built.jobs.retry(built.entry_id);
+                // One that failed beside the hold needs no more of it.
+                let until = Instant::now() + HELD_FOR;
+                while built.jobs.at_work() && Instant::now() < until {
+                    thread::sleep(Duration::from_millis(20));
+                }
+                drop(clearing);
+                assert_eq!(built.states_until_done(), vec![Queued, Finished]);
+                assert_eq!(built.transcript(), "new words");
+            });
+        }
+    });
 }

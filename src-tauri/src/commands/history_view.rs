@@ -32,22 +32,38 @@ pub fn change_history_box_height_setting(
     Ok(())
 }
 
+/// Runs `change` of an entry on a thread for blocking work: it waits for a
+/// clearing's step under way, which may take seconds
+/// (`danywhere_storage::history_clear`), and neither the main thread nor one
+/// of the async runtime's ever does.
+pub(super) async fn change_entry<T: Send + 'static>(
+    history: &Arc<HistoryManager>,
+    change: impl FnOnce(&HistoryManager) -> anyhow::Result<T> + Send + 'static,
+) -> std::result::Result<T, String> {
+    let history = Arc::clone(history);
+    danywhere_core::runtime::spawn_blocking(move || change(&history))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
 /// Saves the user's `text`, an edit of version `base` of the entry:
 /// `replace` changes the top version (only the top), `new` puts a new
 /// version on top. Errors: `blank`, `not_top` (replacing a version below
 /// the top), `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn save_history_version(
+pub async fn save_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     base: u32,
     text: String,
     mode: SaveVersionMode,
 ) -> std::result::Result<HistoryEntry, String> {
-    history
-        .save_version(id, base, &text, mode)
-        .map_err(|e| e.to_string())
+    change_entry(&history, move |history| {
+        history.save_version(id, base, &text, mode)
+    })
+    .await
 }
 
 /// Deletes version `index` of the entry, without asking: any version, the
@@ -55,12 +71,12 @@ pub fn save_history_version(
 /// `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_history_version(
+pub async fn delete_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     index: u32,
 ) -> std::result::Result<HistoryEntry, String> {
-    history.delete_version(id, index).map_err(|e| e.to_string())
+    change_entry(&history, move |history| history.delete_version(id, index)).await
 }
 
 /// Moves version `from` of the entry to place `to` (counted from the
@@ -68,15 +84,13 @@ pub fn delete_history_version(
 /// `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn move_history_version(
+pub async fn move_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     from: u32,
     to: u32,
 ) -> std::result::Result<HistoryEntry, String> {
-    history
-        .move_version(id, from, to)
-        .map_err(|e| e.to_string())
+    change_entry(&history, move |history| history.move_version(id, from, to)).await
 }
 
 /// Saves the settings for context from earlier dictations. Errors: `invalid`
@@ -189,4 +203,87 @@ pub async fn history_entry_matches_search(
     query: HistorySearchQuery,
 ) -> Result<bool, String> {
     danywhere_storage::history_query::entry_matches_query(&history, id, &query)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commands::history::toggle_history_entry_saved;
+    use danywhere_core::history_entry::TranscribedWith;
+    use danywhere_storage::history_clear::held::Held;
+    use std::future::Future;
+    use std::pin::Pin;
+    use tauri::Manager;
+
+    /// What the History page changes about an entry waits for a clearing's
+    /// step without the thread that asked: it goes on meanwhile, and here it
+    /// is the one that ends the step. A change that waited on it would keep
+    /// it for a minute and fail then.
+    #[test]
+    fn a_change_of_an_entry_waits_for_a_clearing_beside_the_thread_that_asked() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let history = HistoryManager::open_without_flushes(
+            dir.path(),
+            Arc::new(danywhere_core::events::testing::RecordingSink::default()),
+            Arc::new(|| danywhere_core::settings::RecordingStorageLimit::Unlimited),
+        );
+        let history = Arc::new(history.expect("open history"));
+        let made_with = TranscribedWith::default();
+        let id = history
+            .save_entry(
+                "handy-1.opus".into(),
+                "words".into(),
+                false,
+                None,
+                made_with,
+            )
+            .expect("save")
+            .id;
+        let app = tauri::test::mock_builder()
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("the mock app");
+        app.manage(Arc::clone(&history));
+        let state = || app.state::<Arc<HistoryManager>>();
+
+        type Change<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + 'a>>;
+        let changes: [(&str, Change); 4] = [
+            (
+                "saved",
+                Box::pin(async {
+                    let text = "Words.".into();
+                    save_history_version(state(), id, 0, text, SaveVersionMode::New)
+                        .await
+                        .map(|_| ())
+                }),
+            ),
+            (
+                "moved",
+                Box::pin(async { move_history_version(state(), id, 0, 1).await.map(|_| ()) }),
+            ),
+            (
+                "deleted",
+                Box::pin(async { delete_history_version(state(), id, 0).await.map(|_| ()) }),
+            ),
+            (
+                "starred",
+                Box::pin(async { toggle_history_entry_saved(state(), id).await }),
+            ),
+        ];
+        let asking = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime of one thread");
+        for (name, change) in changes {
+            let clearing = history.hold_as_a_clearing(Held::Writes);
+            // The change first, then the end of the step it waits for.
+            let step_ends = async move { drop(clearing) };
+            let (changed, ()) = asking.block_on(futures_util::future::join(change, step_ends));
+            assert_eq!(changed, Ok(()), "{name}");
+        }
+        let entry = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+            .expect("read")
+            .expect("the entry");
+        assert_eq!(entry.versions.len(), 1);
+        assert_eq!(entry.versions[0].text, "words");
+        assert!(entry.saved);
+    }
 }

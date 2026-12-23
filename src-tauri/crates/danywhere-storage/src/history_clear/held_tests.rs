@@ -295,20 +295,31 @@ fn what_belongs_to_the_entry_is_stored_while_a_clearing_holds_the_database() {
             Ok(())
         }),
     ];
-    let failed: Vec<String> = std::thread::scope(|scope| {
+    assert_eq!(failed_beside_a_clearing(writes, |_, _| ()), NONE);
+}
+
+/// No write failed.
+const NONE: [String; 0] = [];
+
+/// Runs each of `writes` on an entry of a History of its own, made ready by
+/// `ready`, side by side, while a clearing of another entry holds the
+/// database; those that failed, with why.
+fn failed_beside_a_clearing<const N: usize>(
+    writes: [(
+        &str,
+        impl Fn(&HistoryManager, i64) -> Result<()> + Send + 'static,
+    ); N],
+    ready: fn(&HistoryManager, i64),
+) -> Vec<String> {
+    std::thread::scope(|scope| {
         let running = writes.map(|(name, write)| {
             scope.spawn(move || {
                 let dir = tempfile::tempdir().unwrap();
                 let history = Arc::new(open(dir.path()));
                 let old = save(&history, "handy-old.opus").unwrap();
                 let new = save(&history, "handy-new.opus").unwrap();
-                let clear_old = move |history: &HistoryManager| {
-                    let request = ClearRequest {
-                        scope: ClearScope::Entries { ids: vec![old] },
-                        ..all()
-                    };
-                    history.hide_for_clearing(&request).unwrap().unwrap();
-                };
+                ready(&history, new);
+                let clear_old = move |history: &HistoryManager| hide_entry(history, old);
                 write_while_held(history, clear_old, move |history| write(history, new))
                     .err()
                     .map(|e| format!("{name}: {e}"))
@@ -318,8 +329,15 @@ fn what_belongs_to_the_entry_is_stored_while_a_clearing_holds_the_database() {
             .into_iter()
             .filter_map(|run| run.join().unwrap())
             .collect()
-    });
-    assert_eq!(failed, Vec::<String>::new());
+    })
+}
+
+fn hide_entry(history: &HistoryManager, id: i64) {
+    let request = ClearRequest {
+        scope: ClearScope::Entries { ids: vec![id] },
+        ..all()
+    };
+    history.hide_for_clearing(&request).unwrap().unwrap();
 }
 
 /// A step that keeps reading from everybody else too, as a large one does
@@ -344,6 +362,8 @@ fn a_dictation_is_saved_after_a_step_beside_which_nothing_can_be_read() {
     outcome.expect("the save never ended").expect("not saved");
     assert_eq!(files(&history), ["handy-new.opus"]);
 }
+
+mod other_writes;
 
 /// Two dictations in one window, and what a third's post-processing asks
 /// History about them before its text goes in.

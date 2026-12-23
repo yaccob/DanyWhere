@@ -588,7 +588,10 @@ fn an_entry_that_fails_late_keeps_how_its_text_went() {
 
 /// Has every new entry of `ports`' History refused, as a full disk does.
 fn refuse_entries(ports: &FakePorts) {
-    let conn = ports.history().get_connection().expect("a connection");
+    let conn = ports
+        .history()
+        .connection_for_a_test()
+        .expect("a connection");
     conn.execute_batch(
         "CREATE TRIGGER refused BEFORE INSERT ON transcription_history
          BEGIN SELECT RAISE(ABORT, 'refused'); END;",

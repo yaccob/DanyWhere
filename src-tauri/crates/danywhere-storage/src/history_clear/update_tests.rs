@@ -45,7 +45,7 @@ fn earlier_history(dir: &Path) {
         Arc::new(|| settings::RecordingStorageLimit::Unlimited),
     )
     .unwrap();
-    let mut conn = history.get_connection().unwrap();
+    let mut conn = history.connection_for_a_test().unwrap();
     let tx = conn.transaction().unwrap();
     let now = Utc::now().timestamp();
     for n in 0..ENTRIES {

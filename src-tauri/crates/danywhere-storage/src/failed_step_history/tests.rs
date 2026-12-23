@@ -141,7 +141,7 @@ fn deleting_the_entry_deletes_its_failed_step() {
         std::sync::Arc::new(|| danywhere_core::settings::RecordingStorageLimit::Unlimited),
     )
     .expect("open");
-    let conn = history.get_connection().unwrap();
+    let conn = history.connection_for_a_test().unwrap();
     let id = insert(&conn, "geheimer Text, der gehen soll");
     let other = insert(&conn, "bleibt");
     keep_failed_step(
@@ -221,7 +221,7 @@ fn a_database_of_the_version_before_opens_and_loses_nothing() {
         std::sync::Arc::new(|| danywhere_core::settings::RecordingStorageLimit::Unlimited),
     )
     .expect("opens");
-    let conn = history.get_connection().unwrap();
+    let conn = history.connection_for_a_test().unwrap();
     let version: i32 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();

@@ -148,9 +148,7 @@ impl HistoryManager {
         if pieces.is_empty() {
             return Ok(());
         }
-        let mut conn = self.get_connection()?;
-        let _turn = self.write_turn.wait();
-        record_entry_pieces(&mut conn, id, pieces)
+        self.write(|conn| record_entry_pieces(conn, id, pieces))
     }
 
     /// See [`entry_pieces`].

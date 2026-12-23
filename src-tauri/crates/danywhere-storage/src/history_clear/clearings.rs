@@ -185,7 +185,7 @@ mod tests {
     }
 
     fn add(history: &HistoryManager, text: &str) -> i64 {
-        let conn = history.get_connection().unwrap();
+        let conn = history.connection_for_a_test().unwrap();
         conn.execute(
             "INSERT INTO transcription_history (file_name, timestamp, saved, title, transcription_text)
              VALUES ('', 1, 0, 't', ?1)",
