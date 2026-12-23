@@ -3045,6 +3045,7 @@
         "notRunning": "Ez a módosított munkafolyamat itt nem fut (hibás, vagy más beállításokkal készült); addig a listák gyorsbillentyűi futnak.",
         "linuxEnds": "Linuxon a DanyWhere felvétel közben az indító és tartó billentyűkön túl nem regisztrál saját billentyűket: egy másik billentyűre áttett befejezés ott csak indító vagy tartó billentyűn működik.",
         "failed": "A módosítás nem sikerült.",
+        "tooSoon": "Ez túl hamar jött az előző módosítás után, és nincs elmentve. Csináld meg újra.",
         "told": {
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",

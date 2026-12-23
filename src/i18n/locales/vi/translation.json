@@ -3045,6 +3045,7 @@
         "notRunning": "Quy trình đã thay đổi này không chạy ở đây (có lỗi, hoặc được tạo với cài đặt khác); các phím trong danh sách vẫn chạy cho đến khi nó chạy được.",
         "linuxEnds": "Trên Linux, DanyWhere không đăng ký phím riêng nào trong lúc ghi âm ngoài các phím bắt đầu và giữ: một phần kết thúc chuyển sang phím khác ở đó chỉ hoạt động trên phím bắt đầu hoặc phím giữ.",
         "failed": "Không thể thực hiện thay đổi.",
+        "tooSoon": "Việc này đến quá sớm sau thay đổi trước đó và chưa được lưu. Hãy làm lại.",
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",

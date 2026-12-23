@@ -580,7 +580,8 @@ export const ValueControl: React.FC<{
   value: unknown;
   choices: Choice[] | null;
   text: (value: unknown) => string;
-  onWrite: (value: unknown) => void;
+  /** Stores the value; false where it wasn't stored. */
+  onWrite: (value: unknown) => void | Promise<boolean>;
 }> = ({ row, label, value, choices, text, onWrite }) => {
   const { t } = useTranslation();
   const scale = row.number?.scale ?? 1;
@@ -597,6 +598,11 @@ export const ValueControl: React.FC<{
   // against the one shown is written, never the value rounded or held to
   // the field's limits on its own.
   const untouched = typed === shownAtStart;
+  /** Stores what was typed; not stored, the field shows what is. */
+  const store = (next: unknown) =>
+    void Promise.resolve(onWrite(next)).then((done) => {
+      if (done === false) put(shownAtStart);
+    });
   const [devices, setDevices] = useState<AudioDevice[] | null>(null);
   useEffect(() => {
     if (!DEVICE_FIELDS.has(row.field)) return;
@@ -634,7 +640,7 @@ export const ValueControl: React.FC<{
       }
       const { min, max } = row.number!;
       const stored = +(Math.min(max, Math.max(min, shown)) / scale).toFixed(6);
-      if (stored !== value) onWrite(stored);
+      if (stored !== value) store(stored);
     };
     return (
       <input
@@ -665,7 +671,7 @@ export const ValueControl: React.FC<{
           put(typed);
           if (untouched) return;
           const next = typed.trim() === "" ? null : typed;
-          if (next !== value) onWrite(next);
+          if (next !== value) store(next);
         }}
       />
     );
@@ -681,7 +687,7 @@ export const ValueControl: React.FC<{
           put(typed);
           if (untouched) return;
           // Emptied, it is a list without words: none is removed.
-          onWrite(
+          store(
             typed
               .split(",")
               .map((word) => word.trim())

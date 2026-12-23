@@ -3045,6 +3045,7 @@
         "notRunning": "This changed workflow doesn't run here (it has an error, or was made with other settings); the shortcuts of the lists run until it does.",
         "linuxEnds": "On Linux DanyWhere registers no keys of its own during a recording beyond the start and hold keys: an end moved to another key works there only on a start or hold key.",
         "failed": "The change couldn't be made.",
+        "tooSoon": "That came too soon after the change before it and isn't saved. Do it again.",
         "told": {
           "changed": "Saved.",
           "unchanged": "Nothing changed.",

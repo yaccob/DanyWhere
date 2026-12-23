@@ -3045,6 +3045,7 @@
         "notRunning": "Ce flux de travail modifié ne fonctionne pas ici (il contient une erreur ou a été fait avec d'autres réglages) ; les raccourcis des listes fonctionnent en attendant.",
         "linuxEnds": "Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien : une fin déplacée sur une autre touche n'y fonctionne que sur une touche de début ou de maintien.",
         "failed": "La modification n'a pas pu être faite.",
+        "tooSoon": "C'est arrivé trop tôt après la modification précédente et n'est pas enregistré. Recommencez.",
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",

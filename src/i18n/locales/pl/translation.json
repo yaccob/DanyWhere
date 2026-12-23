@@ -3045,6 +3045,7 @@
         "notRunning": "Ten zmieniony przepływ pracy tu nie działa (ma błąd albo powstał przy innych ustawieniach); do tego czasu działają klawisze z list.",
         "linuxEnds": "W Linuksie DanyWhere nie rejestruje podczas nagrywania własnych klawiszy poza klawiszami startu i przytrzymania: koniec przeniesiony na inny klawisz działa tam tylko na klawiszu startu lub przytrzymania.",
         "failed": "Nie udało się wprowadzić zmiany.",
+        "tooSoon": "To nastąpiło zbyt szybko po poprzedniej zmianie i nie zostało zapisane. Zrób to jeszcze raz.",
         "told": {
           "changed": "Zapisano.",
           "unchanged": "Nic się nie zmieniło.",

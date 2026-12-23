@@ -3045,6 +3045,7 @@
         "notRunning": "Deze gewijzigde workflow draait hier niet (hij bevat een fout of is met andere instellingen gemaakt); de toetsen van de lijsten werken totdat dat zo is.",
         "linuxEnds": "Op Linux registreert DanyWhere tijdens een opname geen eigen toetsen naast de start- en houdtoetsen: een eind dat naar een andere toets is verplaatst, werkt daar alleen op een start- of houdtoets.",
         "failed": "De wijziging kon niet worden doorgevoerd.",
+        "tooSoon": "Dat kwam te snel na de wijziging ervoor en is niet opgeslagen. Doe het nog een keer.",
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",

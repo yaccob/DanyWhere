@@ -3045,6 +3045,7 @@
         "notRunning": "Değiştirilen bu iş akışı burada çalışmıyor (bir hatası var ya da başka ayarlarla yapılmış); o zamana kadar listelerdeki kısayollar çalışır.",
         "linuxEnds": "Linux'ta DanyWhere kayıt sırasında başlatma ve basılı tutma tuşları dışında kendi tuşlarını kaydetmez: başka bir tuşa taşınan bir bitirme orada yalnızca bir başlatma ya da basılı tutma tuşunda çalışır.",
         "failed": "Değişiklik yapılamadı.",
+        "tooSoon": "Bu, önceki değişiklikten hemen sonra geldi ve kaydedilmedi. Bir daha yap.",
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",

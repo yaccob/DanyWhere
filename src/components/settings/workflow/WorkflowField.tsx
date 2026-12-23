@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cancelOnEscape } from "@/lib/escapeLayers";
+import { leaveField } from "@/lib/fieldSaves";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { Button } from "../../ui/Button";
 import { FloatingMenus } from "../../ui/Dropdown";
@@ -60,6 +61,8 @@ export const WorkflowField: React.FC<{
     let end = () => {};
     const listen = () => {
       end = cancelOnEscape(window, () => {
+        // What is typed is saved, as by every other way out of the field.
+        leaveField();
         escape.current();
         // It only ended a part: the next Escape is the field's again.
         if (inPicking) listen();

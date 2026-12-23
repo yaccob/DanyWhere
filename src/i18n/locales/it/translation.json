@@ -3045,6 +3045,7 @@
         "notRunning": "Questo flusso di lavoro modificato qui non è in esecuzione (ha un errore o è stato creato con altre impostazioni); finché non lo è, valgono i tasti degli elenchi.",
         "linuxEnds": "Su Linux DanyWhere non registra tasti propri durante una registrazione oltre ai tasti di avvio e di tenuta: una fine spostata su un altro tasto funziona lì solo su un tasto di avvio o di tenuta.",
         "failed": "La modifica non è stata possibile.",
+        "tooSoon": "È arrivato troppo presto dopo la modifica precedente e non è stato salvato. Fallo di nuovo.",
         "told": {
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",

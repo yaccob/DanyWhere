@@ -3045,6 +3045,7 @@
         "notRunning": "Este flujo de trabajo cambiado no se ejecuta aquí (tiene un error o se hizo con otros ajustes); hasta entonces se ejecutan los atajos de las listas.",
         "linuxEnds": "En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener: un fin movido a otra tecla solo funciona allí en una tecla de inicio o mantener.",
         "failed": "No se pudo hacer el cambio.",
+        "tooSoon": "Eso ha llegado demasiado pronto tras el cambio anterior y no se ha guardado. Hazlo otra vez.",
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",

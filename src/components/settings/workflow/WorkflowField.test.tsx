@@ -593,6 +593,50 @@ describe("the field at the box", () => {
     }
   });
 
+  test("Escape saves what is typed in it, as its cross does", async () => {
+    const escape = () =>
+      act(async () => {
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      });
+    const cross = () =>
+      act(async () => {
+        // A press elsewhere takes the cursor out of the text.
+        (document.activeElement as HTMLElement).blur();
+        fireEvent.click(inField().getByRole("button", { name: "Close" }));
+      });
+    const type = (input: HTMLElement, value: string) =>
+      act(async () => {
+        input.focus();
+        fireEvent.change(input, { target: { value } });
+      });
+    for (const close of [escape, cross]) {
+      view = structuredClone(VIEWS["factory-macos"]);
+      await show();
+      const asked = edits().length;
+      // The text a step types.
+      await click(tapped());
+      await press(inField().getByRole("button", { name: /space$/ }));
+      const text = inField().getByRole("textbox", { name: "Text" });
+      expect((text as HTMLInputElement).value).toBe(" ");
+      await type(text, " – sent");
+      const before = drawing();
+      await close();
+      expect(isClosed()).toBe(true);
+      const steps = (edits()[asked] as { steps?: { text?: string }[] }).steps!;
+      expect(steps[steps.length - 1].text).toBe(" – sent");
+      await drawnAgain(before);
+      // The box's own hold time.
+      await click(boxOf("hold ⌃ Space"));
+      await press(inField().getByRole("button", { name: "More" }));
+      await type(inField().getByRole("spinbutton"), "700");
+      await close();
+      expect(isClosed()).toBe(true);
+      expect(edits().slice(asked + 1)).toEqual([
+        { op: "set_exit_ms", exit: "x12", ms: 700 } as never,
+      ]);
+    }
+  });
+
   test("while it records a key Escape ends only that", async () => {
     await show();
     await click(tapped());
@@ -923,6 +967,93 @@ describe("choosing the target in the picture", () => {
   });
 });
 
+describe("a second change while the first is still being made", () => {
+  const tooSoon =
+    "That came too soon after the change before it and isn't saved. Do it again.";
+  /** Holds the answer to each change back until the test gives it. */
+  const slowly = () => {
+    const answers: (() => void)[] = [];
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      await new Promise<void>((resolve) => answers.push(resolve));
+      const before = structuredClone(view);
+      change(edit as Record<string, unknown>);
+      return ok({
+        told: { kind: "changed" as const },
+        undo: { op: "replace", workflow: before, entries: [] } as never,
+      });
+    });
+    return answers;
+  };
+  const remove = (step: string) =>
+    act(async () => {
+      fireEvent.click(
+        inField().getByRole("button", { name: `Remove “${step}”` }),
+      );
+    });
+
+  test("isn't made and says so, also once the first is saved; the page shows what is stored, and undo takes the first back", async () => {
+    await show();
+    const answers = slowly();
+    const first = drawing();
+    await click(tapped());
+    await remove("space");
+    await remove("insert");
+    expect(edits().length).toBe(1);
+    expect(message()).toBe(tooSoon);
+    expect(screen.getByTestId("workflow-message").className).toContain(
+      "text-error",
+    );
+    await act(async () => answers[0]());
+    expect(message()).toContain(`Saved. ${tooSoon}`);
+    await drawnAgain(first);
+    const after = [...TAPPED.slice(0, 5)];
+    expect(boxOf(...after) === undefined).toBe(false);
+    expect(inField().getAllByRole("button", { name: /^Remove “/ }).length).toBe(
+      2,
+    );
+    // Made again it goes in, and nothing is said of it any more.
+    await remove("insert");
+    await act(async () => answers[1]());
+    expect(message()).not.toContain(tooSoon);
+    expect(edits().length).toBe(2);
+    await waitFor(() =>
+      expect(boxOf(...after.slice(0, 4)) === undefined).toBe(false),
+    );
+    // Undo takes one back at a time.
+    for (const lines of [after, TAPPED]) {
+      await press(screen.getByRole("button", { name: "Undo" }));
+      await act(async () => answers[answers.length - 1]());
+      await waitFor(() => expect(boxOf(...lines) === undefined).toBe(false));
+    }
+    expect(drawing() === first).toBe(true);
+  });
+
+  test("below the diagram too, where it was made", async () => {
+    await show();
+    const answers = slowly();
+    await click(tapped());
+    await remove("space");
+    const hold = screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
+    const stored = hold.value;
+    await act(async () => {
+      hold.focus();
+      fireEvent.change(hold, { target: { value: "900" } });
+      hold.blur();
+    });
+    expect(edits().length).toBe(1);
+    // The field shows what is stored.
+    expect(hold.value).toBe(stored);
+    const below = () =>
+      screen
+        .getAllByTestId("workflow-message")
+        .filter((said) => !field()!.contains(said))
+        .map((said) => said.textContent);
+    expect(below()).toEqual([tooSoon]);
+    await act(async () => answers[0]());
+    expect(below()).toEqual([`Saved. ${tooSoon}`]);
+  });
+});
+
 describe("the picture stays where it is", () => {
   /** Moves the diagram and makes it larger, as somebody at work would. */
   const atWork = async () => {
@@ -1236,6 +1367,37 @@ describe("undo at the diagram", () => {
       expect(undone()).toBe(count + 1);
       await act(async () => {});
     }
+  });
+
+  test("clicked twice at once it takes two changes back, one after the other", async () => {
+    await show();
+    const first = drawing();
+    await click(tapped());
+    for (const step of ["space", "insert"]) {
+      const before = drawing();
+      await press(inField().getByRole("button", { name: `Remove “${step}”` }));
+      await drawnAgain(before);
+    }
+    // Each answer takes a while.
+    const answers: (() => void)[] = [];
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      await new Promise<void>((resolve) => answers.push(resolve));
+      change(edit as Record<string, unknown>);
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const undo = screen.getByRole("button", { name: "Undo" });
+    await act(async () => {
+      fireEvent.click(undo);
+      fireEvent.click(undo);
+    });
+    expect(answers.length).toBe(1);
+    const before = drawing();
+    await act(async () => answers[0]());
+    await waitFor(() => expect(answers.length).toBe(2));
+    await act(async () => answers[1]());
+    await drawnAgain(before);
+    await waitFor(() => expect(drawing() === first).toBe(true));
+    expect((undo as HTMLButtonElement).disabled).toBe(true);
   });
 
   test("in a text field it is the text's own", async () => {
