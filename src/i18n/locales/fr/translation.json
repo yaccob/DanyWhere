@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Microphone en mode fermé",
-        "description": "Microphone à utiliser lorsque le couvercle du portable est fermé"
+        "description": "Microphone à utiliser lorsque le couvercle du portable est fermé",
+        "asUsual": "Comme d’habitude"
       },
       "muteWhileRecording": {
         "label": "Muet pendant l'enregistrement",

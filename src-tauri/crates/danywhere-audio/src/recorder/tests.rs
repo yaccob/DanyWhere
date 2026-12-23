@@ -385,6 +385,36 @@ fn a_missing_clamshell_microphone_records_from_the_default_not_the_selected_one(
 }
 
 #[test]
+fn the_system_default_chosen_for_the_closed_lid_opens_without_a_search_by_name() {
+    // "Default" is the device lists' name for the system's default, not a
+    // device's: with the lid closed the default opens, not the selected
+    // microphone, and no list is read for a device of that name.
+    for stored in ["Default", "default"] {
+        let (microphones, built_in, _) = built_in_and_usb();
+        microphones.close_lid();
+        let mut settings = selecting(Some(USB));
+        settings.clamshell_microphone = Some(stored.to_string());
+        let rm = microphones.manager(settings);
+        start(&rm);
+        assert_eq!(microphones.opened(), ids(&[None]), "{stored}");
+        assert_eq!(microphones.times_listed(), 0, "{stored}");
+        assert!(finish(&rm, &built_in));
+        assert!(microphones.forgotten().is_empty());
+    }
+}
+
+#[test]
+fn the_system_default_of_the_closed_lid_leaves_the_open_one_alone() {
+    let (microphones, _, usb) = built_in_and_usb();
+    let mut settings = selecting(Some(USB));
+    settings.clamshell_microphone = Some("Default".to_string());
+    let rm = microphones.manager(settings);
+    start(&rm);
+    assert_eq!(microphones.opened(), ids(&[Some("usb-7")]));
+    assert!(finish(&rm, &usb));
+}
+
+#[test]
 fn a_found_microphone_opens_again_without_a_new_list() {
     let (microphones, _, usb) = built_in_and_usb();
     let rm = microphones.manager(selecting(Some(USB)));

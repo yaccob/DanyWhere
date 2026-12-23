@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Mikrofon při zavřeném víku",
-        "description": "Mikrofon, který se použije při zavřeném víku notebooku"
+        "description": "Mikrofon, který se použije při zavřeném víku notebooku",
+        "asUsual": "Jako obvykle"
       },
       "muteWhileRecording": {
         "label": "Ztlumit při nahrávání",

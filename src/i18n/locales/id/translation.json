@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Mikrofon Saat Laptop Ditutup",
-        "description": "Mikrofon yang digunakan saat laptop ditutup"
+        "description": "Mikrofon yang digunakan saat laptop ditutup",
+        "asUsual": "Seperti biasa"
       },
       "muteWhileRecording": {
         "label": "Bisukan Saat Merekam",

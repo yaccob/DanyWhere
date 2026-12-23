@@ -29,6 +29,13 @@ export const isDefaultDevice = (value: unknown): boolean =>
   value === "" ||
   (typeof value === "string" && DEFAULT_DEVICE_NAMES.has(value));
 
+/** Whether `value` of device setting `field` means "the microphone used
+ * otherwise": nothing stored for the closed lid's microphone (macOS), whose
+ * system default is stored as "Default". In every other device setting
+ * nothing stored is the system's default itself. */
+export const isUsualMicrophone = (field: string, value: unknown): boolean =>
+  field === "clamshell_microphone" && (value === null || value === undefined);
+
 /** What a device list shows for a device: the system's default device by a
  * translated name, every other device by its own. */
 export const deviceLabel = (name: string, t: Translate): string =>

@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Micròfon amb la tapa tancada",
-        "description": "Micròfon que s'utilitzarà quan la tapa del portàtil estigui tancada"
+        "description": "Micròfon que s'utilitzarà quan la tapa del portàtil estigui tancada",
+        "asUsual": "Com sempre"
       },
       "muteWhileRecording": {
         "label": "Silencia durant l'enregistrament",

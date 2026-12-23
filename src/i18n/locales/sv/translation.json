@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Clamshell-mikrofon",
-        "description": "Mikrofon som ska användas när bärbara datorns lock är stängt"
+        "description": "Mikrofon som ska användas när bärbara datorns lock är stängt",
+        "asUsual": "Samma som annars"
       },
       "muteWhileRecording": {
         "label": "Ljudlös under inspelning",
