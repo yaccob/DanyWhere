@@ -22,13 +22,18 @@
 //   and neither pointing at it nor a screen reader gives it whole;
 // - larger text on Windows, which makes the smallest window narrower still,
 //   leaves a part of the footer outside the window;
-// - the page Workflow or Post Process lets the whole window scroll, breaks a
-//   button of the diagram's bar into two lines, or cuts a text off that
-//   pointing at it doesn't give whole.
+// - the page Workflow, Post Process, Models, Profile Settings or a profile's
+//   own lets the whole window scroll, breaks a button of the diagram's bar
+//   or of the bar over the models into two lines, or cuts off a field's
+//   placeholder or a text that pointing at it doesn't give whole;
+// - the sidebar's row of the page shown is out of sight or under an arrow
+//   after a change of the page, a start or a change of the window's size, or
+//   the tree doesn't stay where somebody scrolled it.
 //
 // `--measures` prints the numbers of every case, not only the failures;
-// `--languages=de,bg` looks at these languages only; `--pictures=<folder>`
-// writes a picture of each case there.
+// `--languages=de,bg` looks at these languages only, `--cases=models` at the
+// cases whose name holds that text; `--pictures=<folder>` writes a picture of
+// each case there.
 //
 // What it doesn't prove: Playwright's WebKit on a Mac draws with the Mac's
 // fonts and stands near the app's; on Windows and Linux the fonts differ by
@@ -58,6 +63,10 @@ const only = args
   .find((arg) => arg.startsWith("--languages="))
   ?.slice("--languages=".length)
   .split(",");
+
+const casesWith =
+  args.find((arg) => arg.startsWith("--cases="))?.slice("--cases=".length) ??
+  "";
 
 const LANGUAGES = readdirSync(
   fileURLToPath(new URL("../src/i18n/locales", import.meta.url)),
@@ -222,14 +231,28 @@ const CASES: Case[] = [
 
 /** The smallest size with Windows' text at 125 %. */
 const SMALLEST_LARGER_TEXT = { width: 576, height: 480 };
-/** Pages beside History, with the sizes and systems to look at them in. */
+const PROFILE_PAGE = `profile/${PROFILES[0].id}/profile`;
+/** Pages beside History, with the sizes and systems to look at them in. The
+ * applications of a profile are typed in on Windows and Linux only. */
 const PAGES: [string, { width: number; height: number }, System][] = [
   ["defaults/workflow", OPENING, "macos"],
   ["defaults/workflow", SMALLEST, "windows"],
   ["defaults/workflow", SMALLEST_LARGER_TEXT, "windows"],
   ["defaults/postprocessing", OPENING, "macos"],
   ["defaults/postprocessing", SMALLEST, "windows"],
+  ["defaults/models", WIDE, "macos"],
+  ["defaults/models", OPENING, "macos"],
+  ["defaults/models", OPENING, "windows"],
+  ["defaults/models", SMALLEST, "macos"],
+  ["defaults/models", SMALLEST, "windows"],
+  ["profiles", OPENING, "windows"],
+  ["profiles", SMALLEST, "windows"],
+  [PROFILE_PAGE, OPENING, "windows"],
+  [PROFILE_PAGE, SMALLEST, "windows"],
+  [PROFILE_PAGE, SMALLEST, "linux"],
 ];
+/** The systems the sidebar's shown row is looked for on. */
+const SIDEBARS: System[] = ["macos", "windows"];
 const LONG_PROMPT = "Translate into English and write it formally";
 const workflowViews = JSON.parse(
   readFileSync(
@@ -259,10 +282,8 @@ type Measure = {
   /** History's head: the height of its row, and what's wrong in it. */
   head: number;
   headFaults: string[];
-  /** The search: how many lines its fields take, and the placeholders cut
-   * off, each with the pixels that are missing. */
+  /** How many lines the search's fields take. */
   searchLines: number;
-  placeholders: string[];
   /** What of the footer lies outside the window or takes two lines. */
   footerFaults: string[];
   /** The footer's texts that are cut off, each with the width it has left;
@@ -334,25 +355,7 @@ const measure = (): Measure => {
   const fields = [...page.querySelectorAll("input")].filter(
     (input) => input.placeholder,
   );
-  const fieldTops = new Set<number>();
-  const placeholders: string[] = [];
-  const ruler = document.createElement("span");
-  ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
-  document.body.append(ruler);
-  for (const input of fields) {
-    fieldTops.add(Math.round(box(input).top));
-    const style = getComputedStyle(input);
-    ruler.style.font = style.font;
-    ruler.style.letterSpacing = style.letterSpacing;
-    ruler.textContent = input.placeholder;
-    const room =
-      input.clientWidth -
-      parseFloat(style.paddingLeft) -
-      parseFloat(style.paddingRight);
-    const missing = Math.ceil(box(ruler).width - room);
-    if (missing > 0) placeholders.push(`${input.placeholder}: ${missing}`);
-  }
-  ruler.remove();
+  const fieldTops = new Set(fields.map((input) => Math.round(box(input).top)));
 
   // The footer: the row that holds the model's state at the window's bottom.
   const footerFaults: string[] = [];
@@ -408,7 +411,6 @@ const measure = (): Measure => {
     head: Math.round(box(head).height),
     headFaults,
     searchLines: fieldTops.size,
-    placeholders,
     footerFaults,
     footerCut,
     cut,
@@ -482,8 +484,63 @@ const measureChosen = (): string[] => {
   return faults;
 };
 
-/** Runs in the page: what is wrong on a page beside History. */
-const measurePage = (): string[] => {
+/** Runs in the page: each placeholder of the content area with the pixels
+ * its field has left over for it, less than none where it is cut off. */
+const measurePlaceholders = (): { text: string; left: number }[] => {
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  const ruler = document.createElement("span");
+  ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+  document.body.append(ruler);
+  const found = [...page.querySelectorAll("input")]
+    .filter((input) => input.placeholder)
+    .map((input) => {
+      const style = getComputedStyle(input);
+      ruler.style.font = style.font;
+      ruler.style.letterSpacing = style.letterSpacing;
+      ruler.textContent = input.placeholder;
+      const room =
+        input.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      const left = Math.floor(room - ruler.getBoundingClientRect().width);
+      return { text: input.placeholder, left };
+    });
+  ruler.remove();
+  return found;
+};
+
+type Placeholders = ReturnType<typeof measurePlaceholders>;
+
+const placeholderFaults = (found: Placeholders): string[] =>
+  found
+    .filter(({ left }) => left < 0)
+    .map(({ text, left }) => `placeholder cut: ${text}: ${-left}`);
+
+/** Runs in the page: the sidebar's row of the page shown, how many pixels of
+ * it lie outside the tree's box and how many under an arrow. */
+const measureShownRow = () => {
+  const nav = document.querySelector("nav") as HTMLElement;
+  const row = nav.querySelector('[aria-current="page"]') as HTMLElement;
+  const { top, bottom } = row.getBoundingClientRect();
+  const seen = nav.getBoundingClientRect();
+  const outside = Math.max(0, seen.top - top, bottom - seen.bottom);
+  const under = [...document.querySelectorAll("[data-more]")].map((arrow) => {
+    const sign = arrow.getBoundingClientRect();
+    return Math.min(bottom, sign.bottom) - Math.max(top, sign.top);
+  });
+  return {
+    name: row.title,
+    index: [...nav.querySelectorAll("button")].indexOf(
+      row as HTMLButtonElement,
+    ),
+    outside: Math.round(outside),
+    under: Math.round(Math.max(0, ...under)),
+  };
+};
+
+/** Runs in the page: what is wrong on a page beside History; `roomy`: the
+ * window has room for the filters beside the search for models. */
+const measurePage = (roomy: boolean): string[] => {
   const root = document.documentElement;
   const faults: string[] = [];
   const down = root.scrollHeight - innerHeight;
@@ -491,7 +548,22 @@ const measurePage = (): string[] => {
   if (down > 0) faults.push(`the window scrolls down by ${down} px`);
   if (across > 0) faults.push(`the window scrolls sideways by ${across} px`);
   const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
-  for (const part of document.querySelectorAll("[data-picture-bar] > *")) {
+  const search = page.querySelector('label:has(input[type="search"])');
+  const bar = search?.parentElement;
+  const filters = bar?.querySelectorAll("button") ?? [];
+  for (const filter of filters) {
+    const { left, right, top } = filter.getBoundingClientRect();
+    const inner = bar!.getBoundingClientRect();
+    if (left < inner.left || right > inner.right)
+      faults.push(`${filter.textContent}: out of the bar`);
+    const { top: from, height } = search!.getBoundingClientRect();
+    if (roomy && top > from + height / 2)
+      faults.push(`${filter.textContent}: under the search`);
+  }
+  for (const part of [
+    ...document.querySelectorAll("[data-picture-bar] > *"),
+    ...filters,
+  ]) {
     const { right } = part.getBoundingClientRect();
     if (right > page.getBoundingClientRect().right)
       faults.push(`${part.textContent}: out of the page`);
@@ -520,7 +592,11 @@ const outOfWindow = (found: Measure): string[] =>
     .filter((fault) => fault.endsWith("out of the window"))
     .map((text) => `footer: ${text}`);
 
-const faultsOf = (test: Case, found: Measure): string[] => [
+const faultsOf = (
+  test: Case,
+  found: Measure,
+  placeholders: Placeholders,
+): string[] => [
   ...(test.allRows && found.rowsHidden.length > 0
     ? [`${found.navHidden} px hide ${found.rowsHidden.join(", ")}`]
     : []),
@@ -530,7 +606,7 @@ const faultsOf = (test: Case, found: Measure): string[] => [
   ...found.footerCut
     .filter(({ width, line }) => width < (line ? LEAST_LINE : LEAST_TEXT))
     .map(({ text, width }) => `footer: only ${width} px left of ${text}`),
-  ...found.placeholders.map((text) => `placeholder cut: ${text}`),
+  ...placeholderFaults(placeholders),
   ...found.cut
     .filter(({ whole }) => !whole)
     .map(({ text, missing }) => `cut without a hint: ${text}: ${missing}`),
@@ -639,50 +715,158 @@ const pictures = args
   ?.slice("--pictures=".length);
 
 let failed = 0;
+let total = 0;
+
+/** Looks at one thing in every language, a few at a time, and prints what
+ * is wrong (and with `--measures` the numbers) in the languages' order. */
+const inEachLanguage = async (
+  look: (language: string) => Promise<{ faults: string[]; found: unknown }>,
+): Promise<void> => {
+  const waiting = LANGUAGES.map((language, index) => ({ language, index }));
+  const results: Awaited<ReturnType<typeof look>>[] = [];
+  const work = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift())
+      results[next.index] = await look(next.language);
+  };
+  await Promise.all(Array.from({ length: 4 }, work));
+  results.forEach(({ faults, found }, index) => {
+    total++;
+    if (faults.length > 0) failed++;
+    const language = LANGUAGES[index];
+    if (measures) console.log(`  ${language} ${JSON.stringify(found)}`);
+    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
+  });
+};
+
+const picture = async (page: Page, name: string): Promise<void> => {
+  if (!pictures) return;
+  const file = `${name.replaceAll(/[ ,/]+/g, "-")}.png`;
+  await page.screenshot({ path: `${pictures}/${file}` });
+};
+
 for (const test of CASES) {
+  if (!test.name.includes(casesWith)) continue;
   console.log(`\n${test.name} (${test.size.width} × ${test.size.height})`);
-  for (const language of LANGUAGES) {
+  await inEachLanguage(async (language) => {
     const page = await open(test, language);
     const found = await page.evaluate(measure);
-    if (pictures) {
-      const name = `${test.name.replaceAll(/[ ,]+/g, "-")}-${language}.png`;
-      await page.screenshot({ path: `${pictures}/${name}` });
-    }
+    const placeholders = await page.evaluate(measurePlaceholders);
+    await picture(page, `${test.name}-${language}`);
     const chosen = test.largeText ? [] : await chosenFaults(page);
-    if (pictures && !test.largeText) {
-      const name = `${test.name.replaceAll(/[ ,]+/g, "-")}-${language}-chosen.png`;
-      await page.screenshot({ path: `${pictures}/${name}` });
-    }
+    if (!test.largeText) await picture(page, `${test.name}-${language}-chosen`);
     await page.context().close();
     const faults = test.largeText
       ? outOfWindow(found)
-      : [...faultsOf(test, found), ...chosen];
-    if (measures) console.log(`  ${language} ${JSON.stringify(found)}`);
-    if (faults.length > 0) failed++;
-    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
-  }
+      : [...faultsOf(test, found, placeholders), ...chosen];
+    return { faults, found: { ...found, placeholders } };
+  });
 }
 
 for (const [shown, size, system] of PAGES) {
-  const name = `${shown.replace("/", " ")}, ${system}`;
+  const name = `${shown.replaceAll("/", " ")}, ${system}`;
+  if (!name.includes(casesWith)) continue;
   console.log(`\n${name} (${size.width} × ${size.height})`);
-  for (const language of LANGUAGES) {
-    const test: Case = { name, size, system, profiles: [], model: WHISPER };
+  // The pages of the profiles need some.
+  const profiles = shown.startsWith("profile") ? PROFILES : [];
+  await inEachLanguage(async (language) => {
+    const test: Case = { name, size, system, profiles, model: WHISPER };
     const page = await open(test, language, shown);
-    const faults = await page.evaluate(measurePage);
-    if (pictures) {
-      const file = `${name.replaceAll(/[ ,]+/g, "-")}-${size.width}-${language}.png`;
-      await page.screenshot({ path: `${pictures}/${file}` });
-    }
+    const placeholders = await page.evaluate(measurePlaceholders);
+    const faults = [
+      ...(await page.evaluate(measurePage, size.width >= OPENING.width)),
+      ...placeholderFaults(placeholders),
+    ];
+    await picture(page, `${name}-${size.width}-${language}`);
     await page.context().close();
-    if (faults.length > 0) failed++;
-    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
-  }
+    return { faults, found: { placeholders } };
+  });
+}
+
+/** Two frames: what a change brought about is drawn and has scrolled. */
+const drawn = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+
+for (const system of SIDEBARS) {
+  const name = `the sidebar's row of the page shown, ${system}`;
+  if (!name.includes(casesWith)) continue;
+  console.log(`\n${name} (${SMALLEST.width} × ${SMALLEST.height})`);
+  await inEachLanguage(async (language) => {
+    const test: Case = { name, size: SMALLEST, system, profiles: PROFILES };
+    const page = await open(test, language);
+    const faults: string[] = [];
+    const look = async (when: string) => {
+      const row = await page.evaluate(measureShownRow);
+      if (row.outside > 0)
+        faults.push(`${row.name} ${when}: ${row.outside} px out of sight`);
+      else if (row.under > 0)
+        faults.push(`${row.name} ${when}: ${row.under} px under an arrow`);
+      return row;
+    };
+    const rows = () =>
+      page.evaluate(() => document.querySelectorAll("nav button").length);
+    await page.click("nav button:last-child"); // Not the first one's page.
+    await drawn(page);
+    // Each page once, a profile's too, which its row opens: the row after
+    // the one shown is the next.
+    let pages = 0;
+    for (
+      let next = 0;
+      next < (await rows());
+      next = (await page.evaluate(measureShownRow)).index + 1
+    ) {
+      pages++;
+      // Asked for from outside the tree (the tray, a key) while it stands
+      // at its other end.
+      await page.evaluate((index) => {
+        const nav = document.querySelector("nav") as HTMLElement;
+        const all = nav.querySelectorAll("button");
+        nav.scrollTop = index < all.length / 2 ? nav.scrollHeight : 0;
+        all[index].click();
+      }, next);
+      await drawn(page);
+      await look("after the change to it");
+
+      await page.setViewportSize(OPENING);
+      await drawn(page);
+      await look("in the larger window");
+      await page.setViewportSize(SMALLEST);
+      await drawn(page);
+      await look("in the window made smaller");
+
+      // A page loaded anew shows the one it showed (`lib/shownPage.ts`), the
+      // way a start with the page shown last goes.
+      await page.reload();
+      await page.waitForSelector('nav [aria-current="page"]');
+      await page.waitForFunction(
+        (tag) => document.documentElement.lang === tag,
+        language,
+      );
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await drawn(page);
+      await look("after a start");
+    }
+
+    // About shows, the last one: somebody looks at the tree's beginning.
+    await page.evaluate(() => {
+      (document.querySelector("nav") as HTMLElement).scrollTop = 0;
+    });
+    await page.waitForTimeout(150);
+    const top = await page.evaluate(
+      () => (document.querySelector("nav") as HTMLElement).scrollTop,
+    );
+    if (top > 0) faults.push(`scrolled by hand to 0, stands at ${top}`);
+    await page.context().close();
+    return { faults, found: { pages } };
+  });
 }
 
 await browser.close();
 server.stop();
 
-const total = (CASES.length + PAGES.length) * LANGUAGES.length;
 console.log(`\n${total - failed} of ${total} cases fit.`);
 process.exit(failed > 0 ? 1 : 0);

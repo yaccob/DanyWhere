@@ -18,6 +18,7 @@ import { useSettings } from "../hooks/useSettings";
 // DanyWhere: the profile in use, on every page ("In Use", qa 2026-11-19_1711 P2).
 import { ProfileSelector } from "./settings/profiles/ProfileSelector";
 import { useIsLaptop } from "@/hooks/useIsLaptop";
+import { useKeptInSight } from "@/hooks/useKeptInSight";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
@@ -27,6 +28,7 @@ import VariantBadge from "./VariantBadge";
 // DanyWhere: the tree of History, the settings' three areas (P3, P6, P11),
 // the manual and About.
 import {
+  locationKey,
   navContext,
   navTree,
   areaLabelKey,
@@ -77,7 +79,11 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   return (
     <button
       type="button"
-      onClick={onClick}
+      // A double click's second click may meet another row: the one clicked
+      // comes into sight and moves away under the pointer.
+      onClick={(event) => {
+        if (event.detail < 2) onClick();
+      }}
       aria-current={item.current ? "page" : undefined}
       aria-expanded={item.open === undefined ? undefined : item.open}
       title={label}
@@ -177,7 +183,8 @@ interface SidebarProps {
  * every language (`scripts/check-window-fit-in-browser.ts`): the rows move
  * together first, and the sidebar is wider in a window that has the room, so
  * that fewer headings break. Where it still doesn't fit, with more profiles
- * or in a smaller window, an arrow at the edge says that it goes on. */
+ * or in a smaller window, an arrow at the edge says that it goes on, and the
+ * row of the page shown is kept in sight (`useKeptInSight`). */
 export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const { t, i18n } = useTranslation();
   const os = useOsType();
@@ -189,6 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
     location,
   );
   const [tree, more] = useMoreToScroll<HTMLElement>();
+  useKeptInSight(tree, '[aria-current="page"]', locationKey(location));
 
   const label = (item: NavItem): string => {
     if ("key" in item.label) return t(item.label.key);
@@ -212,7 +220,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
         {/* A row the keys lead to comes to a stop clear of the arrows. */}
         <nav
           ref={tree}
-          className="h-full overflow-y-auto scroll-py-9 flex flex-col w-full gap-px pb-1"
+          className="relative h-full overflow-y-auto scroll-py-9 flex flex-col w-full gap-px pb-1"
         >
           {items.map((item) => (
             <NavRow

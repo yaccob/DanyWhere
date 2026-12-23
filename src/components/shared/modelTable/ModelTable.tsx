@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
+import { PlaceholderRoom } from "@/components/ui/PlaceholderRoom";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useOsType } from "@/hooks/useOsType";
 import { useSettings } from "@/hooks/useSettings";
@@ -132,6 +133,7 @@ export const ModelTable: React.FC<ModelTableProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const headsRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   // A section with a note says something without rows (the server's
   // group while nobody knows what it offers).
   const empty = !sections.some((s) => s.rows.length || s.note);
@@ -203,7 +205,8 @@ export const ModelTable: React.FC<ModelTableProps> = ({
     return () => cancelAnimationFrame(frame);
   }, []); // Once, when shown.
 
-  // Edge fades and the sticky section name. Re-checked on every render (search
+  // Edge fades, the sticky section name, and whether the filters stand under
+  // the search, where they don't fit beside it. Re-checked on every render (search
   // and filters change the content), scroll and resize.
   const follow = useRef(() => {});
   follow.current = () => {
@@ -211,6 +214,15 @@ export const ModelTable: React.FC<ModelTableProps> = ({
     const list = listRef.current;
     if (!panel || !list) return;
     panel.toggleAttribute("data-scrolled", list.scrollTop > 0);
+    const tags = filtersRef.current;
+    const search = tags?.previousElementSibling?.getBoundingClientRect();
+    // By the search's middle: the edge the two share comes out as two numbers
+    // on a scaled screen.
+    panel.toggleAttribute(
+      "data-filters-below",
+      !!search &&
+        tags!.getBoundingClientRect().top > search.top + search.height / 2,
+    );
     list.toggleAttribute(
       "data-more",
       list.scrollTop + list.clientHeight < list.scrollHeight - 1,
@@ -304,45 +316,59 @@ export const ModelTable: React.FC<ModelTableProps> = ({
       >
         {/* The magnifier and input align with the marks and names columns. */}
         <div className="flex-none border-b border-line px-[6px]">
-          <div className="flex h-[46px] items-center gap-[4px] ps-[14px] pe-[4px]">
-            <label className="flex h-full min-w-0 flex-1 cursor-text items-center gap-[10px]">
+          <div className="flex flex-wrap items-center gap-x-[4px] ps-[14px] pe-[4px]">
+            <label className="flex h-[46px] min-w-min flex-1 cursor-text items-center gap-[10px]">
               <span className="grid w-[18px] shrink-0 place-items-center text-ink-3">
                 <Search size={15} aria-hidden="true" />
               </span>
               {/* No clear button: Escape clears. */}
-              <input
-                data-not-a-draft
-                ref={searchRef}
-                type="search"
-                value={filters.query}
+              <PlaceholderRoom
                 placeholder={t("modelTable.search")}
-                aria-label={t("modelTable.search")}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setFilters((f) => ({ ...f, query: value }));
-                  setHighlighted(null);
-                  if (listRef.current) listRef.current.scrollTop = 0;
-                }}
-                onKeyDown={(e) => {
-                  if (isComposingKeyEvent(e.nativeEvent)) return;
-                  const d =
-                    e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-                  if (d) {
-                    e.preventDefault();
-                    step(d);
-                  } else if (e.key === "Enter" && highlighted) {
-                    e.preventDefault();
-                    press();
-                  }
-                }}
-                className="h-full min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:appearance-none"
-              />
+                className="h-full flex-1 before:pe-0.5 before:text-body"
+              >
+                <input
+                  data-not-a-draft
+                  ref={searchRef}
+                  type="search"
+                  value={filters.query}
+                  placeholder={t("modelTable.search")}
+                  aria-label={t("modelTable.search")}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setFilters((f) => ({ ...f, query: value }));
+                    setHighlighted(null);
+                    if (listRef.current) listRef.current.scrollTop = 0;
+                  }}
+                  onKeyDown={(e) => {
+                    if (isComposingKeyEvent(e.nativeEvent)) return;
+                    const d =
+                      e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+                    if (d) {
+                      e.preventDefault();
+                      step(d);
+                    } else if (e.key === "Enter" && highlighted) {
+                      e.preventDefault();
+                      press();
+                    }
+                  }}
+                  className="h-full bg-transparent text-body text-text outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:appearance-none"
+                />
+              </PlaceholderRoom>
             </label>
-            <span
-              aria-hidden="true"
-              className="me-[2px] h-[16px] w-px shrink-0 bg-line"
-            />
-            {CAPABILITY_KEYS.map(filter)}
+            <div
+              ref={filtersRef}
+              className="flex flex-wrap items-center gap-[4px] group-data-filters-below/list:ps-[13px] group-data-filters-below/list:pb-[10px]"
+            >
+              {/* Between the search and the filters. Under the search, where
+                  the filters line up with the names, it keeps its room:
+                  without it they could fit beside the search again, and go
+                  to and fro. */}
+              <span
+                aria-hidden="true"
+                className="me-[2px] h-[16px] w-px shrink-0 bg-line group-data-filters-below/list:invisible"
+              />
+              {CAPABILITY_KEYS.map(filter)}
+            </div>
           </div>
         </div>
         {!empty && (
