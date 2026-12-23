@@ -25,7 +25,7 @@ fn recordings() -> ClearRequest {
 /// middle of reading at the moment `holds` names, on a History of three
 /// entries.
 fn saved_while_it_reads(
-    holds: fn(&Path) -> bool,
+    holds: fn(&Connection) -> bool,
     before: impl FnOnce(&HistoryManager) -> i64,
     clearing: fn(&HistoryManager, i64),
 ) {
@@ -50,7 +50,7 @@ fn saved_while_it_reads(
 #[test]
 fn a_dictation_is_saved_while_an_undo_reads_what_it_brought_back() {
     saved_while_it_reads(
-        |path| read_from(path) && is_so(path, "SELECT COUNT(*) = 3 FROM transcription_history"),
+        |probe| read_from(probe) && is_so(probe, "SELECT COUNT(*) = 3 FROM transcription_history"),
         hidden,
         |history, batch| assert_eq!(history.undo_clearing(batch).unwrap().len(), 3),
     );
@@ -59,10 +59,10 @@ fn a_dictation_is_saved_while_an_undo_reads_what_it_brought_back() {
 #[test]
 fn a_dictation_is_saved_while_a_clearing_of_recordings_reads_what_it_changed() {
     saved_while_it_reads(
-        |path| {
-            read_from(path)
+        |probe| {
+            read_from(probe)
                 && is_so(
-                    path,
+                    probe,
                     "SELECT COUNT(recording_removed) = 3 FROM transcription_history",
                 )
         },
@@ -74,7 +74,7 @@ fn a_dictation_is_saved_while_a_clearing_of_recordings_reads_what_it_changed() {
 #[test]
 fn a_dictation_is_saved_while_the_deleting_reads_its_next_page() {
     saved_while_it_reads(
-        |path| read_from(path) && is_so(path, "SELECT COUNT(*) = 0 FROM history_clear_entries"),
+        |probe| read_from(probe) && is_so(probe, "SELECT COUNT(*) = 0 FROM history_clear_entries"),
         hidden,
         |history, batch| assert_eq!(history.finish_clearing(batch).unwrap().deleted, 3),
     );
@@ -91,6 +91,7 @@ fn a_clearing_never_holds_the_database_outside_its_turn() {
         save(&history, &format!("handy-{n}.opus")).unwrap();
     }
     let (inside, outside) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+    let path = history.db_path().to_path_buf();
     let on_connect = {
         let (history, inside, outside) =
             (Arc::downgrade(&history), inside.clone(), outside.clone());
@@ -99,9 +100,10 @@ fn a_clearing_never_holds_the_database_outside_its_turn() {
                 return;
             }
             let (history, inside, outside) = (history.clone(), inside.clone(), outside.clone());
+            let probe = probe(&path);
             let handler = move || {
                 if let Some(history) = history.upgrade() {
-                    if locked(history.db_path()) || read_from(history.db_path()) {
+                    if locked(&probe) || read_from(&probe) {
                         let turn = if history.write_turn.step_runs() {
                             &inside
                         } else {
