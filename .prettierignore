@@ -23,6 +23,8 @@ licenses/native
 # Tauri
 src-tauri/target
 src-tauri/gen
+# WiX, which is XML: Prettier takes the ending for a script of WeChat's
+*.wxs
 
 # Generated files
 src/bindings.ts

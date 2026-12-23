@@ -538,14 +538,35 @@ export class Annotations {
 
 const annotations = new Annotations(process.env.GITHUB_ACTIONS === "true");
 
+/** What a log says: Windows Installer writes its own in UTF-16, with the mark
+ * in front, the app writes UTF-8. */
+export function logText(bytes: Buffer): string {
+  return bytes[0] === 0xff && bytes[1] === 0xfe
+    ? bytes.toString("utf16le", 2)
+    : bytes.toString("utf8");
+}
+
+/** The lines of a Windows Installer log that name a file only a restart puts
+ * in its place (1902): the installed program is part old, part new until
+ * then. An old file moved out of the way that only waits to be deleted
+ * (1903) isn't one. */
+export function waitingForRestartIn(log: string): string[] {
+  return log
+    .split(/\r?\n/)
+    .filter((line) =>
+      /\b1902\. ?Scheduling (reboot|restart) operation/i.test(line),
+    )
+    .map((line) => line.trim());
+}
+
 /** The line of a Windows Installer log that says the install asked for a
  * restart: msiexec's exit 3010 (restart required) or 1641 (restart begun),
- * a file in use left for the restart (1903, `ReplacedInUseFiles`), or the
- * restart named outright; null where there is none. */
+ * a file in use left for the restart (1902, 1903, `ReplacedInUseFiles`), or
+ * the restart named outright; null where there is none. */
 export function restartAskedIn(log: string): string | null {
   const asks = [
     /\breturning (3010|1641)\b/,
-    /\b1903\..*reboot/i,
+    /\b190[23]\..*(reboot|restart)/i,
     /requires a (system )?restart/i,
     /initiated a (system )?restart/i,
     /ReplacedInUseFiles = 1/,
@@ -593,7 +614,7 @@ function newestIn(dir: string, name: RegExp, count: number): string[] {
 
 function lastLines(file: string, count: number): string {
   try {
-    return readFileSync(file, "utf8")
+    return logText(readFileSync(file))
       .split(/\r?\n/)
       .slice(-count - 1)
       .join("\n")
@@ -1198,25 +1219,35 @@ function tempDirs(): string[] {
   );
 }
 
-/** Windows: the first line of a Windows Installer log written since
- * `since` that asked for a restart, with its file's name; null where none
- * did. Elsewhere null. */
-function restartAskedSince(since: number): string | null {
-  if (process.platform !== "win32") return null;
+/** Windows: what the logs of Windows Installer written since `since` say of
+ * a restart: the first line that asked for one, with its file's name, null
+ * where none did, and the files that wait for one (`waitingForRestartIn`).
+ * Elsewhere nothing. */
+function restartAskedSince(since: number): {
+  asked: string | null;
+  waiting: string[];
+} {
+  const said: { asked: string | null; waiting: string[] } = {
+    asked: null,
+    waiting: [],
+  };
+  if (process.platform !== "win32") return said;
   for (const dir of tempDirs()) {
     for (const file of listing(dir)) {
       if (!/^MSI.*\.LOG$/i.test(file)) continue;
       const path = join(dir, file);
       try {
         if (statSync(path).mtimeMs < since) continue;
-        const asked = restartAskedIn(readFileSync(path, "utf8"));
-        if (asked) return `${file}: ${asked}`;
+        const log = logText(readFileSync(path));
+        const asked = restartAskedIn(log);
+        if (asked) said.asked ??= `${file}: ${asked}`;
+        said.waiting.push(...waitingForRestartIn(log));
       } catch {
         // gone or held: the next look
       }
     }
   }
-  return null;
+  return said;
 }
 
 /** The run's time limit came: keeps what runs and what was written last
@@ -1541,13 +1572,15 @@ async function main(options: Options) {
           }
           pids.push(line.pid);
           const restart = restartAskedSince(begun);
-          if (restart) {
-            said.push(`the updater's install asked for a restart: ${restart}`);
-            annotations.warning(
-              title,
-              `cell ${cell}: the updater's install asked for a restart: ${restart}`,
-            );
+          if (restart.asked) {
+            const asked = `the updater's install needs a restart, which the package leaves to the person: ${restart.asked}`;
+            said.push(asked);
+            annotations.warning(title, `cell ${cell}: ${asked}`);
           }
+          if (restart.waiting.length)
+            faults.push(
+              `the update isn't whole before a restart of Windows: ${restart.waiting.join("; ")}`,
+            );
           await Bun.sleep(3000);
           if (settingsBefore && settingsFile) {
             const lost = settingsKept(

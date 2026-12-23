@@ -68,6 +68,8 @@ for kind in ${bundles//,/ }; do
     echo "ERROR: expected one $pattern, found: ${matches[*]}" >&2
     exit 1
   fi
+  # An update through an MSI that may restart Windows would take the machine with it.
+  if [ "$kind" = msi ]; then bun scripts/ci/msi-never-restarts-check.ts "${matches[0]}"; fi
   cp "${matches[0]}" "$out/"
   echo "copied ${matches[0]}"
   found=$((found + 1))
