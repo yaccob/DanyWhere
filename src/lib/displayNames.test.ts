@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import i18next from "i18next";
 import {
   deviceLabel,
+  isDefaultDevice,
   providerName,
   showsFactoryReset,
   type Translate,
@@ -117,6 +118,14 @@ check("the default device is shown as the system default", () => {
 check("a real device keeps its name", () => {
   assert.equal(deviceLabel("MacBook Pro-Mikrofon", de), "MacBook Pro-Mikrofon");
   assert.equal(deviceLabel("Defaulter USB", de), "Defaulter USB");
+});
+check("both stored forms of the system default count as default device", () => {
+  for (const value of [null, undefined, "", "Default", "default"]) {
+    assert.equal(isDefaultDevice(value), true, String(value));
+  }
+  for (const value of ["USB Microphone", "Defaulter USB"]) {
+    assert.equal(isDefaultDevice(value), false, value);
+  }
 });
 
 // ---- point 6 no. 8: the custom provider ------------------------------------
