@@ -1,6 +1,6 @@
 //! A dictation's start and end run with the values of their steps: a
 //! step's own value wins over the profile's, and without one the profile's
-//! runs (`workflow::step_values`), for each of the 44 values and the two
+//! runs (`workflow::step_values`), for each of the 43 values and the two
 //! that lived at an end key.
 
 use serde_json::Value;
@@ -144,7 +144,7 @@ fn the_end_runs_with_a_steps_own_value_and_else_with_the_profiles() {
         }
     }
     // Every value but the 10 only a recording's start runs with.
-    assert_eq!(checked, 44 - 10);
+    assert_eq!(checked, 43 - 10);
 }
 
 #[test]
