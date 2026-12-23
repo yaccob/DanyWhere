@@ -495,9 +495,10 @@ export const showsPath = (location: NavLocation): boolean =>
   location.kind !== "about";
 
 /** The Models page fills the window, the defaults' and a profile's: its
- * table scrolls, not the page. So does the manual, which scrolls in its
- * frame. */
+ * table scrolls, not the page. So does History, whose list scrolls, and the
+ * manual, which scrolls in its frame. */
 export const fillsWindow = (location: NavLocation): boolean =>
+  location.kind === "history" ||
   location.kind === "manual" ||
   ((location.kind === "defaults" || location.kind === "profile") &&
     location.page === "models");

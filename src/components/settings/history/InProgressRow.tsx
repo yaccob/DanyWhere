@@ -21,17 +21,22 @@ const stageKey = (stage: DictationInProgress["stage"]): string | null => {
   }
 };
 
-export const InProgressRow: React.FC<{ dictation: DictationInProgress }> = ({
-  dictation,
-}) => {
+export const InProgressRow: React.FC<{
+  dictation: DictationInProgress;
+  /** The list stands beside an entry: its rows have no arrow then. */
+  beside?: boolean;
+}> = ({ dictation, beside = false }) => {
   const { t, i18n } = useTranslation();
   const key = stageKey(dictation.stage);
   return (
     <div
       data-history-in-progress
       aria-busy="true"
-      // Its time stands under the entries' times, which follow their arrow.
-      className="flex items-center gap-2 ps-[34px] pe-4 py-2.5 text-sm min-w-0"
+      // Its time stands under the entries' times, which follow their arrow,
+      // or beside an entry the mark of the chosen one.
+      className={`flex items-center gap-2 pe-4 py-2.5 text-sm min-w-0 ${
+        beside ? "ps-3.5" : "ps-[34px]"
+      }`}
     >
       <time
         dateTime={new Date(dictation.recorded_at * 1000).toISOString()}
