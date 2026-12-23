@@ -14,7 +14,7 @@ import {
   within,
 } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
-import type { ClearCount, SettingsPage } from "@/bindings";
+import type { ClearCount, SettingsPage, UpdateNotesShown } from "@/bindings";
 import App from "./App";
 import {
   listenForPieceRequests,
@@ -49,7 +49,24 @@ afterEach(() => {
   unlisten = undefined;
 });
 
-const NO_NEWS = { versions: [] } as never;
+const NO_NEWS: UpdateNotesShown = {
+  versions: [],
+  folded: false,
+  newest_has_note: false,
+};
+
+const NEWS_AFTER_UPDATE: UpdateNotesShown = {
+  versions: [
+    {
+      version: "0.12.0",
+      date: "2026-12-20",
+      markdown: "## Headline\n\nSome news.",
+      english_instead: false,
+    },
+  ],
+  folded: false,
+  newest_has_note: true,
+};
 
 /** The field of an application shortcut, which records on a click. */
 const FIELD = /^Change Switch Profile/;
@@ -59,8 +76,10 @@ const start = async (
   os: TestOsType,
   app: Record<string, unknown> = {},
   defaults: Record<string, unknown> = {},
+  news: () => Promise<UpdateNotesShown> = async () => NO_NEWS,
 ): Promise<void> => {
   setOsType(os);
+  mockIpc("plugin:app|version", () => "0.12.0");
   for (const permission of ["accessibility", "microphone"]) {
     mockIpc(
       `plugin:macos-permissions|check_${permission}_permission`,
@@ -71,12 +90,13 @@ const start = async (
     ok({ entries: [], has_more: false }),
   );
   mockCommand("countHistoryToClear", async () => ok(COUNT));
+  mockCommand("updateNewsSeen", async () => ok(null));
   unlisten = await listenForPageRequests();
   // The backend asks the window for the page (`tray_menu::open`).
   mockCommand("openPage", async (page) => {
     emitEvent("showSettingsPage", { page });
   });
-  mockCommand("getNewsAfterUpdate", async () => NO_NEWS);
+  mockCommand("getNewsAfterUpdate", news);
   await renderPage(<App />, {
     settings: settingsWith({
       defaults,
@@ -548,6 +568,235 @@ for (const os of ["windows", "linux", "macos"] as const) {
     });
   });
 }
+
+// "What's New" after an update carries no user input, so a menu, tray,
+// window-key or file-drop request dismisses it like its Close button and
+// shows the requested page in the same turn — unless another, protected
+// dialog is open alongside it.
+for (const os of ["windows", "linux", "macos"] as const) {
+  describe(`What's New after an update on ${os}`, () => {
+    const startWithNews = async (app: Record<string, unknown> = {}) => {
+      await start(os, app, {}, async () => NEWS_AFTER_UPDATE);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+    };
+
+    for (const [page, expected] of [
+      ["about", "About"],
+      ["settings", "General"],
+      ["manual", "Manual"],
+      ["server", "Server"],
+    ] as const) {
+      test(`a menu or tray request for ${page} closes What's New and opens it`, async () => {
+        await startWithNews();
+        await asks(page);
+        await settle();
+        expect(screen.queryAllByRole("dialog").length).toBe(0);
+        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+        expect(current()).toEqual([expected]);
+      });
+    }
+
+    test("history_search closes What's New and focuses History's search", async () => {
+      await startWithNews();
+      await asks("history_search");
+      await settle();
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["History"]);
+      expectSame(document.activeElement, search());
+    });
+
+    test("report_problem closes What's New and opens the problem report on About", async () => {
+      mockCommand(
+        "getProblemReport",
+        async () =>
+          ({ lines: [], form_address: "https://example.org/" }) as never,
+      );
+      await startWithNews();
+      await asks("report_problem");
+      await settle();
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["About"]);
+      expect(callsOf("getProblemReport")).toEqual([[null]]);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      // The problem report dialog itself is protected.
+      await asks("history");
+      await settle();
+      expect(current()).toEqual(["About"]);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+    });
+
+    test("a tray request for a collected piece closes What's New and opens Post Process", async () => {
+      const stop = await listenForPieceRequests();
+      try {
+        await startWithNews();
+        await act(async () => {
+          emitEvent("showCollectedPiece", { id: "piece_1" });
+          await Promise.resolve();
+        });
+        await settle();
+        expect(screen.queryAllByRole("dialog").length).toBe(0);
+        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+        expect(current()).toEqual(["Post Process"]);
+      } finally {
+        stop();
+      }
+    });
+
+    test("files dropped on the window close What's New, show History, and transcribe them", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      let resolveNews!: (value: UpdateNotesShown) => void;
+      await start(
+        os,
+        {},
+        {},
+        () =>
+          new Promise<UpdateNotesShown>((resolve) => {
+            resolveNews = resolve;
+          }),
+      );
+      await open("About");
+      await act(async () => resolveNews(NEWS_AFTER_UPDATE));
+      await settle();
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(current()).toEqual(["About"]);
+
+      await drop("/made/up.wav");
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["History"]);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+    });
+
+    test("stays open with New Profile beside it, keeping typed text intact", async () => {
+      const TYPED = "Half a na";
+      const stopPieces = await listenForPieceRequests();
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      try {
+        let resolveNews!: (value: UpdateNotesShown) => void;
+        await start(
+          os,
+          {},
+          {},
+          () =>
+            new Promise<UpdateNotesShown>((resolve) => {
+              resolveNews = resolve;
+            }),
+        );
+        await open("Profile Settings");
+        await press(screen.getByRole("button", { name: "New Profile" }));
+        const profileDialog = screen.getByRole("dialog");
+        const field = within(profileDialog).getByRole(
+          "textbox",
+        ) as HTMLInputElement;
+        await act(async () => {
+          fireEvent.change(field, { target: { value: TYPED } });
+        });
+        await act(async () => resolveNews(NEWS_AFTER_UPDATE));
+        await settle();
+
+        expect(screen.queryAllByRole("dialog").length).toBe(2);
+        const shown = current();
+
+        await asks("about");
+        await asks("history");
+        if (os === "macos") {
+          await type(cmd({ key: "/", code: "Minus", shiftKey: true }));
+        } else {
+          await type(ctrl(COMMA));
+          await type(ctrl(F));
+        }
+        await act(async () => {
+          emitEvent("showCollectedPiece", { id: "piece_1" });
+          await Promise.resolve();
+        });
+        await drop("/made/up.wav");
+        await settle();
+
+        expect(field.isConnected).toBe(true);
+        expect(field.value).toBe(TYPED);
+        expect(screen.queryAllByRole("dialog").length).toBe(2);
+        expect(callsOf("updateNewsSeen")).toEqual([]);
+        expect(current()).toEqual(shown);
+        expect(useCollectedPieceRequest.getState().pending).toBe(false);
+        expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+
+        // Once New Profile closes, no refused ask replays; a new ask closes
+        // What's New and opens the page.
+        await press(
+          within(profileDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+        expect(screen.queryAllByRole("dialog").length).toBe(1);
+        expect(current()).toEqual(shown);
+        expect(callsOf("updateNewsSeen")).toEqual([]);
+
+        await asks("about");
+        await settle();
+        expect(screen.queryAllByRole("dialog").length).toBe(0);
+        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+        expect(current()).toEqual(["About"]);
+      } finally {
+        stopPieces();
+      }
+    });
+  });
+}
+
+describe("window keys while What's New is open", () => {
+  for (const os of ["windows", "linux"] as const) {
+    test(`Ctrl+, closes What's New and opens General on ${os}`, async () => {
+      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(await type(ctrl(COMMA))).toBe(true);
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["General"]);
+    });
+
+    test(`Ctrl+F closes What's New and focuses search on ${os}`, async () => {
+      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(await type(ctrl(F))).toBe(true);
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["History"]);
+      expectSame(document.activeElement, search());
+    });
+
+    test(`Ctrl+1 closes What's New and opens History from About on ${os}`, async () => {
+      let resolveNews!: (value: UpdateNotesShown) => void;
+      await start(
+        os,
+        {},
+        {},
+        () =>
+          new Promise<UpdateNotesShown>((resolve) => {
+            resolveNews = resolve;
+          }),
+      );
+      await open("About");
+      await act(async () => resolveNews(NEWS_AFTER_UPDATE));
+      await settle();
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(await type(ctrl(ONE))).toBe(true);
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["History"]);
+    });
+  }
+
+  test("⌘? closes What's New and opens Manual on macOS", async () => {
+    await start("macos", {}, {}, async () => NEWS_AFTER_UPDATE);
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(await type(cmd({ key: "/", code: "Minus", shiftKey: true }))).toBe(
+      true,
+    );
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    expect(current()).toEqual(["Manual"]);
+  });
+});
 
 // A field that saves as it is left (`onBlur`) saves too where a key, the menu
 // bar or any other asking for a page takes it off the page, and before

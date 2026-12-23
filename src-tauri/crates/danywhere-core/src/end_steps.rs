@@ -108,16 +108,16 @@ pub struct ExitSteps {
 }
 
 impl ExitSteps {
-    /// What these steps run with in a layer of values `layer`, under the
-    /// workflow's defaults as long as workflows aren't stored
-    /// (`workflow::Defaults::factory`).
-    pub fn values_in(&self, layer: &crate::profiles::ProfileValues) -> crate::workflow::ExitValues {
-        crate::workflow::ExitValues::of(
-            &self.steps,
-            self.pieces.as_ref(),
-            &crate::workflow::Defaults::factory(),
-            layer,
-        )
+    /// What these steps run with in a layer of values `layer`, under
+    /// `defaults`, those of the workflow the dictation runs with
+    /// (`workflow::stored::defaults_for`, `workflow::stored::defaults_in`):
+    /// they count where the steps and the pieces' rule say nothing.
+    pub fn values_in(
+        &self,
+        layer: &crate::profiles::ProfileValues,
+        defaults: &crate::workflow::Defaults,
+    ) -> crate::workflow::ExitValues {
+        crate::workflow::ExitValues::of(&self.steps, self.pieces.as_ref(), defaults, layer)
     }
 
     /// The steps of the exit `end` takes, read for their values, with its
@@ -135,8 +135,10 @@ impl ExitSteps {
     /// These steps, an exit's as a person changed them, read over
     /// `listed`, those its end makes ([`Self::of_end`]): where they have no
     /// post-processing step, `listed`'s goes along, so the end's prompt and
-    /// what goes along still read as after an instruction; their own rule
-    /// for the pieces, else `listed`'s.
+    /// what goes along still read as after an instruction, and `listed`'s
+    /// rule for the pieces where they have none. Where they post-process,
+    /// their own word counts alone: a rule a person set back to "Default"
+    /// is the workflow's default, as the page shows it.
     pub fn over(mut self, listed: Self) -> Self {
         let has = |steps: &[Step]| {
             steps
@@ -152,7 +154,11 @@ impl ExitSteps {
                 self.steps.push(step.clone());
             }
         }
-        if self.pieces.is_none() {
+        let post_processes = self
+            .steps
+            .iter()
+            .any(|step| crate::workflow::step_values::post_processes(&step.action));
+        if self.pieces.is_none() && !post_processes {
             self.pieces = listed.pieces;
         }
         self

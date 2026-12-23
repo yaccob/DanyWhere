@@ -318,6 +318,15 @@ fn assert_stop(effect: Option<Effect>, expected_binding: &str, as_start: &str) {
     );
 }
 
+/// [`assert_stop`] where no key ended it (`EndChoice::by_no_key`).
+fn assert_stop_by_no_key(effect: Option<Effect>, expected_binding: &str, as_start: &str) {
+    assert_end(
+        effect,
+        expected_binding,
+        EndChoice::Start(as_start.to_string()).by_no_key(),
+    );
+}
+
 fn key(id: &str) -> EndChoice {
     EndChoice::Key(id.to_string())
 }
@@ -1418,7 +1427,7 @@ fn the_thread_runs_a_service_started_recording_to_its_end() {
     assert_eq!(
         run.next(3),
         stopped(
-            EndChoice::Start("transcribe_with_post_process".into()),
+            EndChoice::Start("transcribe_with_post_process".into()).by_no_key(),
             true
         )
     );

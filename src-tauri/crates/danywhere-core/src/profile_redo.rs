@@ -758,25 +758,25 @@ fn redo_for_insert(
     // would decide a dictation's end: its own values, its prompt and what
     // goes along, whether it post-processes and how the text goes in.
     let exit = made.choice.as_ref().and_then(|choice| {
-        let read = if made.spoken {
-            choice.clone().with_instruction_key()
-        } else {
-            choice.clone()
-        };
-        crate::dictation_snapshot::changed_exit(&settings, &target_values, &read, made.spoken)
+        crate::dictation_snapshot::changed_exit(&settings, &target_values, choice, made.spoken)
     });
+    // Where the exit says nothing itself, the target's workflow's defaults.
+    let defaults = crate::workflow::stored::defaults_for(&settings, &target_values);
+    let listed = crate::end_steps::ExitSteps::of_end(&target_end, target_values.post_process_mode);
     let (target_values, target_end, carried) = match exit {
         Some(exit) => {
             let steps = exit.steps.clone();
-            let listed =
-                crate::end_steps::ExitSteps::of_end(&target_end, target_values.post_process_mode);
-            let taken = exit.over(listed).values_in(&target_values);
+            let taken = exit.over(listed).values_in(&target_values, &defaults);
             let post_processes =
                 crate::dictation_snapshot::carried_post_processes(&steps, &taken.values);
             let end = crate::dictation_snapshot::end_as_exit(target_end, &taken, post_processes);
             (taken.values, end, Some(steps))
         }
-        None => (target_values, target_end, None),
+        None => {
+            let taken = listed.values_in(&target_values, &defaults);
+            let end = crate::dictation_snapshot::end_taking_along(target_end, &taken);
+            (target_values, end, None)
+        }
     };
     // Whether the target's end checks the names, by the one rule a
     // dictation's end follows (`word_list_check::names_checked`).

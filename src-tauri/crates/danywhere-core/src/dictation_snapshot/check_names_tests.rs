@@ -117,12 +117,13 @@ fn a_changed_exit_checks_as_its_steps_say_whatever_the_switch() {
 }
 
 #[test]
-fn an_end_no_key_of_a_changed_workflow_takes_checks_only_where_every_end_does() {
+fn the_end_that_only_inserts_checks_as_the_first_end_shortcut() {
     // The overlay's button while another app holds the keys.
     for (switch, ends, checks) in [
-        (true, vec![PLAIN], false),
+        (true, vec![PLAIN], true),
+        (true, vec!["post_process"], false),
         (true, vec![PLAIN, "post_process"], true),
-        (false, vec![PLAIN], false),
+        (false, vec![PLAIN], true),
     ] {
         let mut stored = stored(switch);
         crate::workflow::stored::check_names::testing::checking_at(

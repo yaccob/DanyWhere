@@ -5,15 +5,18 @@
 // from Rust as the notice's detail, so the action shows on notices from Rust.
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
-import type { Notice } from "@/bindings";
+import type { Notice, UpdateNotesShown } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { Dialog } from "@/components/ui/Dialog";
-import { callsOf } from "@/test/bindings-mock";
+import { WhatsNewGate } from "@/components/whats-new";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage } from "@/test/render";
+import { press, renderPage, settle } from "@/test/render";
+import { mockIpc } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import {
   BROWSER_PAGE,
@@ -80,6 +83,87 @@ describe("a post-processing notice with its next step", () => {
     });
     const before = usePostProcessSetupStore.getState();
     await press(button("Set up")!);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+    expect(usePostProcessSetupStore.getState() === before).toBe(true);
+  });
+
+  test("Set up closes What's New and opens the setup", async () => {
+    const news: UpdateNotesShown = {
+      versions: [
+        {
+          version: "0.12.0",
+          date: "2026-12-20",
+          markdown: "## Headline\n\nNews.",
+          english_instead: false,
+        },
+      ],
+      folded: false,
+      newest_has_note: true,
+    };
+    mockIpc("plugin:app|version", () => "0.12.0");
+    mockCommand("getNewsAfterUpdate", async () => news);
+    mockCommand("updateNewsSeen", async () => ok(null));
+    await renderPage(
+      <>
+        <NoticePanel />
+        <WhatsNewGate />
+      </>,
+      { settings: settingsWith() },
+    );
+    await settle();
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+
+    const shown = failedWith("no-provider", OPENAI);
+    await act(async () => {
+      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
+    });
+    await press(button("Set up")!);
+    await settle();
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    expect(useNavigationRequest.getState().requested).toEqual(
+      POST_PROCESS_PAGE,
+    );
+  });
+
+  test("Set up leaves both open when a protected dialog sits beside What's New", async () => {
+    const news: UpdateNotesShown = {
+      versions: [
+        {
+          version: "0.12.0",
+          date: "2026-12-20",
+          markdown: "## Headline\n\nNews.",
+          english_instead: false,
+        },
+      ],
+      folded: false,
+      newest_has_note: true,
+    };
+    mockIpc("plugin:app|version", () => "0.12.0");
+    mockCommand("getNewsAfterUpdate", async () => news);
+    mockCommand("updateNewsSeen", async () => ok(null));
+    await renderPage(
+      <>
+        <NoticePanel />
+        <WhatsNewGate />
+        <Dialog open title="Typing" closeLabel="Close" onOpenChange={() => {}}>
+          <input />
+        </Dialog>
+      </>,
+      { settings: settingsWith() },
+    );
+    await settle();
+    expect(screen.queryAllByRole("dialog").length).toBe(2);
+
+    const shown = failedWith("no-provider", OPENAI);
+    await act(async () => {
+      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
+    });
+    const before = usePostProcessSetupStore.getState();
+    await press(button("Set up")!);
+    await settle();
+    expect(screen.queryAllByRole("dialog").length).toBe(2);
+    expect(callsOf("updateNewsSeen")).toEqual([]);
     expect(useNavigationRequest.getState().requested).toBeNull();
     expect(usePostProcessSetupStore.getState() === before).toBe(true);
   });

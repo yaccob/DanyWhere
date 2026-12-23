@@ -284,8 +284,8 @@ pub enum End<'a> {
 /// follows the defaults with theirs, `super::followed`): `None` where that
 /// workflow is the lists' or doesn't run, so the layer's switch says it
 /// (`word_list_check::names_checked`); else what the steps of the exit that
-/// stands for that end say. Where no exit does, the end was taken by no key
-/// of the workflow (the overlay's button): it checks where the switch is on
+/// stands for that end say, for an end no exit stands for those it takes
+/// instead (`super::no_exit`). Where no exit does, it checks where the switch is on
 /// and every end does.
 pub fn at_end(values: &ProfileValues, end: End<'_>, spoken: bool, by: &MadeBy) -> Option<bool> {
     let made = changed(values, by)?;
@@ -359,6 +359,16 @@ fn changed(values: &ProfileValues, by: &MadeBy) -> Option<Made> {
 }
 
 fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) -> bool {
+    let without_exit = match end {
+        End::Choice(end) => super::no_exit::steps_for(made, values, end, spoken),
+        End::Id(crate::end_keys::INSERT_ONLY_ID) => {
+            super::no_exit::steps_for(made, values, &EndChoice::InsertOnly, spoken)
+        }
+        End::Id(_) => None,
+    };
+    if let Some(exit) = without_exit {
+        return checks_names(&exit.steps);
+    }
     let phases = crate::workflow::checks::phases_of(&made.workflow);
     let instruction = crate::workflow::checks::Phase::Instruction;
     let ends_as = |is: &dyn Fn(&EndChoice, bool) -> bool| -> Vec<&Exit> {
