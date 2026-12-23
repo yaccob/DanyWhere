@@ -155,4 +155,4 @@ fn instruction_under(kept: &Kept, key: &str) -> Option<String> {
 
 #[cfg(test)]
 #[path = "if_let_go_tests.rs"]
-mod tests;
+pub(super) mod tests;

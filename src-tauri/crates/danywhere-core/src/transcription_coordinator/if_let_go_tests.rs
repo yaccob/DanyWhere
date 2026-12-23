@@ -34,7 +34,7 @@ fn kept(values: &ProfileValues) -> Arc<Kept> {
 /// of ⌃Space held ends as ⌃↩'s hold does, not as its own. Choosing by
 /// application: Mail has all of the defaults' hold shortcuts but `without`,
 /// and starts on F5.
-fn changed(without: &[&str]) -> AppSettings {
+pub(in crate::transcription_coordinator) fn changed(without: &[&str]) -> AppSettings {
     let facts = crate::settings::SystemFacts {
         platform: Some(MAC),
         ..crate::settings::SystemFacts::default()

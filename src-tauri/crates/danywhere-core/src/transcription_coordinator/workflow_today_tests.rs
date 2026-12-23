@@ -337,6 +337,18 @@ fn kept_of(
     KEPT.lock().unwrap().entry(key).or_insert(kept).clone()
 }
 
+/// How a recording can end from where it is ([`Today::ways_to_end`]).
+#[derive(Debug)]
+pub(super) struct WaysToEnd {
+    /// Whether a key holds it.
+    pub held: bool,
+    /// The end that key's release would make, as asked before it.
+    pub asked: Option<EndChoice>,
+    /// Each way it can end, and the end that makes, as the coordinator
+    /// hands it over.
+    pub ends: Vec<(String, EndChoice)>,
+}
+
 /// Today's coordinator with the keys of a profile registered, and
 /// handy-keys' reports on a tap-through press; cloned, it goes on from
 /// where it is, so that sequences that begin alike share their beginning.
@@ -392,6 +404,9 @@ pub(super) struct Today {
     /// A dictation ended stays processed until [`Self::done`]; else it is
     /// processed at once.
     keep_busy: bool,
+    /// An end is only noted ([`Self::last_end`]), not worked out: what it
+    /// does ([`Self::outcome`]) takes far longer than everything before it.
+    only_ends: bool,
 }
 
 impl Today {
@@ -428,6 +443,7 @@ impl Today {
             did: Vec::new(),
             last_end: None,
             keep_busy: false,
+            only_ends: false,
         }
     }
 
@@ -435,6 +451,12 @@ impl Today {
     /// can come while the pipeline is busy.
     pub(super) fn busy(mut self) -> Self {
         self.keep_busy = true;
+        self
+    }
+
+    /// Ends are only noted, never worked out: [`Self::did`] names none.
+    pub(super) fn only_ends(mut self) -> Self {
+        self.only_ends = true;
         self
     }
 
@@ -653,10 +675,10 @@ impl Today {
                     self.did.push(Did::Reveal);
                 }
                 self.last_end = Some(end.clone());
-                let outcome = self.outcome(&binding_id, &end);
+                let outcome = (!self.only_ends).then(|| self.outcome(&binding_id, &end));
                 self.let_go();
                 self.instruction = false;
-                self.did.push(Did::End(outcome));
+                self.did.extend(outcome.map(Did::End));
                 // The dictation is processed before the next one.
                 if !self.keep_busy {
                     let next = self.state.on_processing_finished();
@@ -817,6 +839,92 @@ impl Today {
         today.key(ms, Box::leak(key.into_boxed_str()), false);
         today.time_until(ms + RELEASE_GRACE.as_millis() as u64);
         Some((would, today.last_end))
+    }
+
+    /// How the recording that shows at `ms` can end from there: the end the
+    /// key that holds it would make by its release, as asked
+    /// ([`super::if_let_go`]), and the ends it then makes. The key that
+    /// holds it is let go of; where that ends nothing (a tap, which locks
+    /// it) or no key holds it, another key of those `down` is let go of, a
+    /// command from outside comes, or a shortcut registered then is pressed
+    /// by itself, tapped or held: those of all these ways that `taken`
+    /// says, by their number. `None`: no recording shows.
+    pub(super) fn ways_to_end(
+        &self,
+        ms: u64,
+        down: &[&'static str],
+        mut taken: impl FnMut(usize) -> Vec<usize>,
+    ) -> Option<WaysToEnd> {
+        let mut today = self.clone().busy().only_ends();
+        today.time_until(ms);
+        if !today.recording() || today.state.is_secret() {
+            return None;
+        }
+        let mut asked = None;
+        let mut at = ms;
+        let held = today.state.key_holds();
+        if held {
+            let key = match &today.state.instruction {
+                Some(press) if today.state.instruction_key_down() => press.key.clone(),
+                _ => today.state.hold.as_ref()?.keys.clone(),
+            };
+            asked = (today.state.clone()).end_if_let_go(today.keys_now(), today.at(ms));
+            today.last_end = None;
+            today.feed(Key::Up(ms, Box::leak(key.into_boxed_str())), &[]);
+            at += RELEASE_GRACE.as_millis() as u64;
+            today.time_until(at);
+            if let Some(end) = today.last_end.take() {
+                return Some(WaysToEnd {
+                    held,
+                    asked,
+                    ends: vec![("let go".to_string(), end)],
+                });
+            }
+            at += 100;
+            today.time_until(at);
+            // A hold shortcut's short press, which dropped it.
+            if !today.recording() {
+                return Some(WaysToEnd {
+                    held,
+                    asked,
+                    ends: Vec::new(),
+                });
+            }
+        }
+        let mut ways: Vec<(String, Vec<Key>)> = vec![(
+            "command".to_string(),
+            vec![Key::Command(at, crate::workflow::TOGGLE)],
+        )];
+        for combo in down {
+            ways.push((format!("{combo} let go"), vec![Key::Up(at, combo)]));
+        }
+        let main = |combo: &str| combo.rsplit('+').next().unwrap_or(combo).to_string();
+        for (combo, _) in today.always.iter().chain(today.during.iter()) {
+            if down.iter().any(|down| main(down) == main(combo)) {
+                continue;
+            }
+            let combo: &'static str = Box::leak(combo.clone().into_boxed_str());
+            for (how, long) in [("tapped", 60), ("held", 3 * HOLD_MS)] {
+                ways.push((
+                    format!("{combo} {how}"),
+                    vec![Key::Down(at, combo), Key::Up(at + long, combo)],
+                ));
+            }
+        }
+        let ends = taken(ways.len())
+            .into_iter()
+            .filter_map(|way| {
+                let (way, keys) = ways[way].clone();
+                let mut then = today.clone();
+                then.last_end = None;
+                for key in keys {
+                    then.feed(key, &[]);
+                }
+                then.time_until(at + 10 * HOLD_MS);
+                then.last_end.map(|end| (way, end))
+            })
+            .collect();
+        Some(WaysToEnd { held, asked, ends })
     }
 
     /// Another key, one no list names, tapped: it reaches the app in front

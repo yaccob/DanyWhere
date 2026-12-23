@@ -1478,3 +1478,6 @@ fn a_tapped_instruction_key_lets_the_keys_follow_the_profile_in_front() {
     }
     assert_eq!(checked, 8);
 }
+
+#[path = "pill_profile_tests.rs"]
+mod pill_profile;
