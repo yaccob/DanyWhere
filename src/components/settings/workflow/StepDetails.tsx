@@ -80,7 +80,7 @@ export const StepDetails: React.FC<Props> = ({
   const laptop = useIsLaptop(os);
   const own = ownOf(step);
   const storedText = String(step.text ?? "");
-  const text = useDraft(storedText);
+  const text = useDraft(storedText, step);
 
   const fieldName = (field: string) => {
     const row = rowOf(field);
@@ -148,7 +148,7 @@ export const StepDetails: React.FC<Props> = ({
             if (!typed || typed === storedText) return;
             void onChange({ ...step, text: typed }).then((done) => {
               // Not stored, the field shows what is.
-              if (!done) text.put(storedText);
+              if (!done) text.back();
             });
           }}
         />
@@ -223,6 +223,7 @@ export const StepDetails: React.FC<Props> = ({
                 row={row}
                 label={label}
                 value={value}
+                read={step}
                 choices={choicesOf(row, values, os, models, i18n.language)}
                 text={(v) => rowText(row, v, values)}
                 onWrite={(next) => withValues({ ...own, [field]: next })}

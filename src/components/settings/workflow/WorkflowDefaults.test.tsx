@@ -62,12 +62,15 @@ const show = async ({
   editing = editingWith(),
   scope = DEFAULTS_SCOPE,
   os = "macos",
+  makes = true,
 }: {
   defaults?: Record<string, unknown>;
   profile?: Record<string, unknown>;
   editing?: WorkflowEditing;
   scope?: Scope;
   os?: "macos" | "windows" | "linux";
+  /** Whether the page makes the changes, or refuses them. */
+  makes?: boolean;
 } = {}) => {
   cleanup();
   edits.length = 0;
@@ -91,7 +94,7 @@ const show = async ({
       os={os}
       onEdit={async (edit) => {
         edits.push(edit);
-        return true;
+        return makes;
       }}
     />,
     { settings, scope },
@@ -358,6 +361,28 @@ describe("the field of the workflow's defaults", () => {
       { op: "set_hold_ms", ms: 500 },
       { op: "set_earlier_dictations", value: true },
     ]);
+  });
+
+  test("a number the page doesn't make is what is stored again", async () => {
+    for (const makes of [true, false]) {
+      await show({ editing: editingWith(FACTORY, 700), makes });
+      await press(tab(/^Time/));
+      await press(
+        within(panel()).getByRole("button", { name: "Change Hold Threshold" }),
+      );
+      const input = within(panel()).getByRole("spinbutton", {
+        name: "Hold Threshold",
+      }) as HTMLInputElement;
+      await act(async () => {
+        input.focus();
+        fireEvent.change(input, { target: { value: "900" } });
+        // Enter and then a click elsewhere is one change.
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+      await act(async () => input.blur());
+      expect(edits).toEqual([{ op: "set_hold_ms", ms: 900 }]);
+      expect(input.value).toBe(makes ? "900" : "700");
+    }
   });
 
   test("the word lists are plural in the field", async () => {

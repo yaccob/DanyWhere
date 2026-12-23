@@ -109,7 +109,7 @@ export const BoxField: React.FC<
   const exits = editing.exits.filter((exit) => box.exits.includes(exit.id));
   const first = exits[0];
   const ownMs = first?.ms == null ? "" : String(first.ms);
-  const own = useDraft(ownMs);
+  const own = useDraft(ownMs, editing);
 
   const lead = async (circle: number) => {
     const done = await onEdit(
@@ -271,7 +271,7 @@ export const BoxField: React.FC<
                     ),
                   ).then((done) => {
                     // Not stored, the field shows what is.
-                    if (!done) own.put(ownMs);
+                    if (!done) own.back();
                   });
                 }}
               />
