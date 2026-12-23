@@ -140,10 +140,11 @@ impl DictationSnapshot {
             profile_id: self.profile_id.clone(),
             values: self.values.clone(),
             // Where a person changed the exit it ended through, the end as
-            // that exit decided it, so a redo compares what was done.
+            // that exit decided it, so a redo compares what was done; else
+            // its entry, with what went along by the workflow's defaults.
             end: match &self.carried {
                 Some(_) => end_as_exit(self.end.clone(), &self.taken, self.post_process),
-                None => self.end.clone(),
+                None => end_taking_along(self.end.clone(), &self.taken),
             },
             instruction_key: self.instruction_key,
             // The flow says what its transcript had
@@ -401,9 +402,18 @@ pub(crate) fn end_as_exit(
 ) -> EndKey {
     EndKey {
         prompt_id: taken.prompt_id.clone().unwrap_or_default(),
+        post_processes,
+        ..end_taking_along(end, taken)
+    }
+}
+
+/// `end` with what goes along as `taken` says, the values its exit runs
+/// with: its boxes as the workflow's own defaults leave them where the exit
+/// says nothing itself. In a workflow the lists make they are its own.
+pub(crate) fn end_taking_along(end: EndKey, taken: &crate::workflow::ExitValues) -> EndKey {
+    EndKey {
         send_context: taken.earlier_dictations,
         send_collected_context: taken.collected_context,
-        post_processes,
         ..end
     }
 }
@@ -490,7 +500,7 @@ fn build_from(
     let changed_after = if given {
         None
     } else {
-        changed_for(&inputs.end.clone().with_instruction_key(), true)
+        changed_for(inputs.end, true)
     };
     let carried_after_instruction = changed_after.as_ref().map(|changed| changed.steps.clone());
     // What its end's steps run with: the profile's values, a step's own
@@ -505,7 +515,14 @@ fn build_from(
             None => listed,
         }
     });
-    let taken = exit.values_in(&layer);
+    // Where the exit says nothing itself, the defaults of the workflow this
+    // dictation runs with count: the one its recording kept, else its
+    // profile's.
+    let defaults = match kept_here {
+        Some(followed) => crate::workflow::stored::defaults_in(&followed.kept),
+        None => crate::workflow::stored::defaults_for(inputs.stored, &layer),
+    };
+    let taken = exit.values_in(&layer, &defaults);
     let mut settings = if taken.own {
         crate::app_profiles::with_values(inputs.stored, Some(&taken.values))
     } else {
@@ -656,6 +673,10 @@ mod step_values_tests;
 mod check_names_tests;
 #[cfg(test)]
 mod instruction_exit_tests;
+#[cfg(test)]
+mod no_exit_tests;
+#[cfg(test)]
+mod workflow_defaults_tests;
 
 #[cfg(test)]
 mod tests {

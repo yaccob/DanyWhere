@@ -742,35 +742,59 @@ pub fn sends_collected_from_rest(values: &ProfileValues) -> bool {
 /// DanyWhere: what the pill of a spoken instruction started at rest in a
 /// profile with `values` shows of the pieces, by `pieces`, the rule of the
 /// exit that starts it (`workflow::decide::pieces_at_instruction_start`):
-/// the text pieces as its text rule says, the collected context as
-/// [`sends_collected_from_rest`] says.
+/// the text pieces as its text rule says, the collected context as its
+/// context rule says where [`sends_collected_from_rest`] lets it go.
 pub fn goes_from_rest(
     values: &ProfileValues,
     pieces: &crate::workflow::Pieces,
 ) -> crate::collected_pill::Goes {
     crate::collected_pill::Goes {
         text: pieces.text.along,
-        context: sends_collected_from_rest(values),
+        context: pieces.context.along && sends_collected_from_rest(values),
     }
 }
 
+/// DanyWhere: what goes along with a dictation of `values`, over the
+/// `settings` it runs with, when the instruction key `key_id` it was cut
+/// with ends it: while the key is down the end is its
+/// (`end_keys::EndChoice::Instruction`), with the workflow's defaults where
+/// it says nothing itself, and an instruction post-processes unless the
+/// profile never does, so then nothing (`None`).
+fn along_at_the_cut(
+    settings: &AppSettings,
+    values: &ProfileValues,
+    key_id: &str,
+) -> Option<crate::workflow::ExitValues> {
+    if !crate::dictation_snapshot::wants_post_processing(values, true, false) {
+        return None;
+    }
+    let end = crate::instruction_keys::instruction_end(values, key_id)?;
+    let defaults = crate::workflow::stored::defaults_for(settings, values);
+    Some(
+        crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode)
+            .values_in(values, &defaults),
+    )
+}
+
 /// DanyWhere: whether a dictation with `values` sends context when the
-/// instruction key `key_id` it was cut with ends it: while the key is down
-/// the end is its (`end_keys::EndChoice::Instruction`), and an instruction
-/// post-processes unless the profile never does.
-pub fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
-    crate::dictation_snapshot::wants_post_processing(values, true, false)
-        && crate::instruction_keys::instruction_end(values, key_id)
-            .is_some_and(|end| end.send_context)
+/// instruction key `key_id` it was cut with ends it ([`along_at_the_cut`]).
+pub fn sends_context_at_the_cut(
+    settings: &AppSettings,
+    values: &ProfileValues,
+    key_id: &str,
+) -> bool {
+    along_at_the_cut(settings, values, key_id).is_some_and(|along| along.earlier_dictations)
 }
 
 /// DanyWhere: whether a dictation with `values` sends the collected pieces
 /// when the instruction key `key_id` it was cut with ends it, as
 /// [`sends_context_at_the_cut`] says it of context.
-pub fn sends_collected_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
-    crate::dictation_snapshot::wants_post_processing(values, true, false)
-        && crate::instruction_keys::instruction_end(values, key_id)
-            .is_some_and(|end| end.send_collected_context)
+pub fn sends_collected_at_the_cut(
+    settings: &AppSettings,
+    values: &ProfileValues,
+    key_id: &str,
+) -> bool {
+    along_at_the_cut(settings, values, key_id).is_some_and(|along| along.collected_context)
 }
 
 /// The waiting instruction of the recording `binding_id` of `session` (the

@@ -589,7 +589,10 @@ pub enum EndChoice {
     /// Inserting the text and nothing after it (user, 2026-12-15, questions
     /// 389 and 391): the way out while another app holds the keys, by a start
     /// shortcut's press (`key_lock::way_out`) or the overlay's button. A
-    /// Return of the entry's own could send a message unasked.
+    /// Return of the entry's own could send a message unasked. What happens
+    /// to the text before it goes in is the first end shortcut's in a
+    /// workflow a person changed (`workflow::stored::end_steps`); in one the
+    /// lists make the profile's mode decides whether it is post-processed.
     InsertOnly,
     /// With the values of the instruction shortcut of this id: it was held
     /// and released (in History `instruction:<id>`), after the recording
@@ -600,6 +603,14 @@ pub enum EndChoice {
     /// post-processing toggle (`start_keys::remote_toggle`). The dictation
     /// post-processes unless its profile never does.
     AfterInstructionKey(Box<EndChoice>),
+    /// As the inner choice, [`EndChoice::Start`] or [`EndChoice::Held`],
+    /// though no key ends it and no command from outside: "Copy Last
+    /// Transcript" during a recording and the services that end one
+    /// ([`EndChoice::by_no_key`]). Its entry is the inner one's; in a
+    /// workflow a person changed no exit stands for it, so what happens to
+    /// its text before it goes where it goes is what an end shortcut's exit
+    /// says (`workflow::stored::end_steps`).
+    ByNoKey(Box<EndChoice>),
 }
 
 impl EndChoice {
@@ -619,15 +630,29 @@ impl EndChoice {
             Self::AfterInstructionKey(Box::new(self))
         }
     }
+
+    /// This end where neither a key nor a command from outside made it: a
+    /// press or a release only said, as [`EndChoice::ByNoKey`]; one that
+    /// says itself what it does (inserting only, with post-processing) stays
+    /// as it is.
+    pub fn by_no_key(self) -> EndChoice {
+        match self {
+            Self::Start(_) | Self::Held(_) => Self::ByNoKey(Box::new(self)),
+            _ => self,
+        }
+    }
 }
 
 /// The id the end of [`EndChoice::InsertOnly`] takes in History.
 pub const INSERT_ONLY_ID: &str = "insert_only";
 
-/// The end that only inserts.
-fn insert_only() -> EndKey {
+/// The end that only inserts, in `values`: the collected context stays
+/// behind where the profile's first end shortcut leaves it.
+fn insert_only(values: &ProfileValues) -> EndKey {
+    let first = values.end_keys.first();
     EndKey {
         id: INSERT_ONLY_ID.to_string(),
+        send_collected_context: first.is_none_or(|end| end.send_collected_context),
         ..Default::default()
     }
 }
@@ -717,7 +742,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
             fallback_end(values)
         }),
         EndChoice::Start(id) => as_start(values, id),
-        EndChoice::InsertOnly => insert_only(),
+        EndChoice::InsertOnly => insert_only(values),
         EndChoice::Instruction(id) => crate::instruction_keys::instruction_end(values, id)
             .unwrap_or_else(|| {
                 log::warn!(
@@ -725,7 +750,9 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
                 );
                 as_press(values, recording_binding)
             }),
-        EndChoice::AfterInstructionKey(inner) => resolve(values, inner, recording_binding),
+        EndChoice::AfterInstructionKey(inner) | EndChoice::ByNoKey(inner) => {
+            resolve(values, inner, recording_binding)
+        }
     }
 }
 
@@ -738,7 +765,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
 /// (`profile_redo`).
 pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
     if id == INSERT_ONLY_ID {
-        return Some(insert_only());
+        return Some(insert_only(values));
     }
     if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
         return hold_end(values, hold);

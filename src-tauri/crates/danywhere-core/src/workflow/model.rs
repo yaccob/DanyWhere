@@ -68,8 +68,8 @@ pub struct Defaults {
 
 impl Defaults {
     /// The factory's: no earlier dictations, the pieces' rules of
-    /// [`Pieces::factory`], every value written. Every workflow has them
-    /// until workflows are stored.
+    /// [`Pieces::factory`], every value written. Every workflow the lists
+    /// make has them; a person changes them on the page.
     pub fn factory() -> Self {
         Self {
             earlier_dictations: false,

@@ -1750,10 +1750,14 @@ pub fn profile_for_window(profile: &mut Profile) {
 }
 
 pub mod check_names;
+mod no_exit;
 mod runs;
 mod start_over;
 mod template;
-pub use runs::{changed_that_runs, end_steps, end_steps_in, ends_out_of, runs, Source};
+pub use runs::{
+    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of, runs,
+    Source,
+};
 pub use start_over::start_over;
 pub use template::{apply_template, undo_template, TemplateUndo};
 

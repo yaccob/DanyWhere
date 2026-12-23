@@ -999,7 +999,8 @@ impl CoordinatorState {
 
     /// [`CoordinatorState::on_finish`] for an "end dictation" service: the
     /// recording ends with `end` (`start_keys::service_end`), or without
-    /// one as a press of its own key would (`start_keys::end_as_press`).
+    /// one as a press of its own key would (`start_keys::end_as_press`),
+    /// though no key was pressed ([`EndChoice::by_no_key`]).
     fn on_finish_as(&mut self, end: Option<EndChoice>) -> Option<Effect> {
         let binding_id = self.recording_binding()?.to_string();
         self.follow.rest();
@@ -1007,7 +1008,8 @@ impl CoordinatorState {
         self.let_pending_release_go();
         let end = end
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
-            .unwrap_or_else(|| EndChoice::Start(binding_id.clone()));
+            .unwrap_or_else(|| EndChoice::Start(binding_id.clone()))
+            .by_no_key();
         Some(self.begin_processing_with(binding_id, "insert-service".to_string(), end))
     }
 

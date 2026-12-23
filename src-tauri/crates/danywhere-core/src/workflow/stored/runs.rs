@@ -4,11 +4,11 @@
 use super::{body, changed_checksum, checksum, from_lists_of, lossless, made_from};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
-use crate::settings::KeyboardImplementation;
+use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::checks::{self, check, errors, CheckContext};
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
-use crate::workflow::model::{Stored, Workflow};
+use crate::workflow::model::{Defaults, Stored, Workflow};
 
 /// Where the workflow that runs came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +116,9 @@ pub fn runs(
 /// phase; within a phase the run doesn't hand over which one it took, so
 /// a change counts for every way to that end there, and a workflow runs
 /// only where all those exits take the same steps (`edit::carried_out`,
-/// `end-steps-differ`).
+/// `end-steps-differ`). An end no exit stands for (the overlay's button,
+/// "Copy Last Transcript" during a recording) reads the exit of the end it
+/// takes instead, changed or not ([`super::no_exit`]).
 pub fn end_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
@@ -156,6 +158,43 @@ pub fn changed_that_runs(
     match Stored::read(stored) {
         Stored::Known(workflow) => Some(workflow),
         _ => None,
+    }
+}
+
+/// The defaults of the workflow that runs for a dictation with `values`
+/// over the stored `settings` on this system: whether earlier dictations go
+/// along and the rule for the pieces where an exit says nothing itself.
+/// Those of a workflow a person changed where it runs (the defaults' for a
+/// profile that follows it, [`super::followed`]), else the factory's, which
+/// every workflow the lists make has.
+pub fn defaults_for(settings: &AppSettings, values: &ProfileValues) -> Defaults {
+    let values = super::followed(settings, values.clone());
+    // Cheap first: only defaults a person changed need the workflow's
+    // checks, which say whether it runs.
+    let changed = values
+        .workflow
+        .as_ref()
+        .filter(|stored| from_lists_of(stored).is_some_and(|note| !note.lossless))
+        .and_then(|stored| Workflow::from_json(stored).ok())
+        .is_some_and(|workflow| workflow.defaults != Defaults::factory());
+    if !changed {
+        return Defaults::factory();
+    }
+    let library = settings.keyboard_implementation;
+    let platform = KeyPlatform::current();
+    match runs(&values, settings.hold_threshold_ms, platform, library) {
+        (made, Source::Stored) => made.workflow.defaults,
+        (_, Source::Lists) => Defaults::factory(),
+    }
+}
+
+/// [`defaults_for`] in the workflow `kept` that a recording followed until
+/// its end, as [`end_steps_in`] reads its steps.
+pub fn defaults_in(kept: &crate::workflow::Kept) -> Defaults {
+    if kept.runs {
+        kept.made.workflow.defaults.clone()
+    } else {
+        Defaults::factory()
     }
 }
 
@@ -214,6 +253,9 @@ fn changed_steps(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
+    if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken) {
+        return Some(steps);
+    }
     let lists = from_lists(values, hold_ms, platform, library);
     let phases = checks::phases_of(&made.workflow);
     let listed_phases = checks::phases_of(&lists.workflow);
