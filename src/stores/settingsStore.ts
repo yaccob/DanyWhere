@@ -32,6 +32,9 @@ interface SettingsStore {
   settings: Settings | null;
   defaultSettings: Settings | null;
   isLoading: boolean;
+  /** DanyWhere: every component that finds the settings still loading asks
+   * for `initialize`; the first one's counts. */
+  initialized: boolean;
   isUpdating: Record<string, boolean>;
   audioDevices: AudioDevice[];
   outputDevices: AudioDevice[];
@@ -390,6 +393,7 @@ export const useSettingsStore = create<SettingsStore>()(
     settings: null,
     defaultSettings: null,
     isLoading: true,
+    initialized: false,
     isUpdating: {},
     audioDevices: [],
     outputDevices: [],
@@ -476,6 +480,7 @@ export const useSettingsStore = create<SettingsStore>()(
               // screen until the backend answers it, and so does one it
               // answered since this read began, which then reads once more
               // (`updateSetting`).
+              const before = get().settings?.selected_microphone;
               set((state) => ({
                 settings: withShownValues(
                   withPendingWrites(
@@ -486,6 +491,19 @@ export const useSettingsStore = create<SettingsStore>()(
                 ),
                 isLoading: false,
               }));
+              // DanyWhere: the backend forgets a microphone that is gone
+              // (`forget_microphone`), so the list is read again; never
+              // before the window asked for one, for which macOS would ask
+              // for the permission.
+              const now = get().settings?.selected_microphone;
+              if (
+                get().audioDevices.length > 0 &&
+                before !== undefined &&
+                before !== now &&
+                now === "Default"
+              ) {
+                void get().refreshAudioDevices();
+              }
             } else {
               console.error("Failed to load settings:", result.error);
               set({ isLoading: false });
@@ -986,6 +1004,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
     // Initialize everything
     initialize: async () => {
+      if (get().initialized) return;
+      set({ initialized: true });
       const {
         refreshSettings,
         checkCustomSounds,
@@ -997,32 +1017,19 @@ export const useSettingsStore = create<SettingsStore>()(
       // is responsible for calling refreshAudioDevices/refreshOutputDevices
       // after onboarding completes. This avoids triggering permission dialogs
       // on macOS before the user is ready.
+      //
+      // DanyWhere: the backend is the source of truth and tells every
+      // window of each stored change, whoever made it, this window too;
+      // heard from before the first read on, so none falls between.
+      await events.settingsChanged.listen(() => {
+        void get().refreshSettings();
+      });
       await Promise.all([
         loadDefaultSettings(),
         refreshSettings(),
         checkCustomSounds(),
         loadUpdateChecksLocked(),
       ]);
-
-      // Re-fetch settings when the backend changes them (e.g. language
-      // reset during model switch). The backend is the source of truth.
-      events.modelStateChanged.listen(() => {
-        get().refreshSettings();
-      });
-      // DanyWhere: a deleted model is chosen no more, and a new look at the
-      // models' folder may choose one.
-      events.modelDeleted.listen(() => {
-        get().refreshSettings();
-      });
-      events.modelsUpdated.listen(() => {
-        get().refreshSettings();
-      });
-      events.settingsChanged.listen((event) => {
-        get().refreshSettings();
-        if (event.payload.setting === "selected_microphone") {
-          get().refreshAudioDevices();
-        }
-      });
     },
   })),
 );

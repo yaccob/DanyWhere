@@ -4,6 +4,7 @@
 
 #[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
+use danywhere_core::app_windows::{self, OwnWindow};
 use danywhere_core::window_fit::{self, Rect, Screen};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
@@ -89,6 +90,41 @@ pub(crate) fn show_main_window_by_app(app: &AppHandle) {
         "Main window not found. Webview labels: {:?}",
         webview_labels
     );
+}
+
+/// The labels of the app's own windows there are now, shown or not
+/// (`danywhere_core::app_windows`): never the recording overlay.
+pub(crate) fn own_labels(app: &AppHandle) -> Vec<String> {
+    app.webview_windows()
+        .into_keys()
+        .filter(|label| app_windows::is_own(label))
+        .collect()
+}
+
+/// The app's own windows as the system shows them now. Asked off the main
+/// thread it waits for it.
+fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| app_windows::is_own(label))
+        .map(|(label, window)| OwnWindow {
+            label,
+            visible: window.is_visible().unwrap_or(false),
+            minimized: window.is_minimized().unwrap_or(false),
+            focused: window.is_focused().unwrap_or(false),
+        })
+        .collect()
+}
+
+/// Whether the person has a window of DanyWhere's in front, whichever.
+pub(crate) fn any_in_front(app: &AppHandle) -> bool {
+    app_windows::in_front(&own_windows(app))
+}
+
+/// The label of the one window that says what every window hears of and
+/// the person is to read once (`app_windows::telling`).
+pub(crate) fn telling(app: &AppHandle) -> String {
+    app_windows::telling(&own_windows(app)).to_string()
 }
 
 /// Choose the macOS activation policy the process *launches* with.

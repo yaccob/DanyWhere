@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
+import { useDraft } from "../../hooks/useDraft";
 import { useSettings } from "../../hooks/useSettings";
 import { parseWholeSeconds } from "@/lib/utils/seconds";
 
@@ -32,23 +33,21 @@ const TimeoutSetting: React.FC<TimeoutSettingProps> = ({
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
   const stored = Number(getSetting(settingKey) ?? fallback);
-  const [draft, setDraft] = useState(String(stored));
+  // Follows changes from elsewhere (reset, other windows).
+  const { draft, type, put } = useDraft(String(stored));
   const [invalid, setInvalid] = useState(false);
   const range = { min: MIN_SECONDS, max: MAX_SECONDS };
-
-  // Follow changes from elsewhere (reset, other windows).
-  useEffect(() => setDraft(String(stored)), [stored]);
 
   const commit = () => {
     const seconds = parseWholeSeconds(draft, MIN_SECONDS, MAX_SECONDS);
     if (seconds === null) {
       setInvalid(true);
-      setDraft(String(stored));
+      put(String(stored));
       return;
     }
     setInvalid(false);
     if (seconds !== stored) updateSetting(settingKey, seconds);
-    setDraft(String(seconds));
+    put(String(seconds));
   };
 
   return (
@@ -72,7 +71,7 @@ const TimeoutSetting: React.FC<TimeoutSettingProps> = ({
               : undefined
           }
           onChange={(e) => {
-            setDraft(e.target.value);
+            type(e.target.value);
             setInvalid(false);
           }}
           onBlur={commit}

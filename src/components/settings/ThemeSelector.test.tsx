@@ -3,9 +3,10 @@
 // localStorage; Starlight reads its theme from `starlight-theme` there
 // ("light", "dark", or empty for the system's) on every page it loads. The
 // page on screen follows a change too (ManualPage.test.tsx).
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { ThemeSelector } from "./ThemeSelector";
+import { followStoredAppearance } from "@/lib/followAppearance";
 import { callsOf } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
@@ -21,9 +22,13 @@ const choose = async (current: string, option: string) => {
   await press(screen.getByRole("option", { name: option }));
 };
 
+// The window follows the stored theme from its start on (`main.tsx`).
+let stop: () => void;
 beforeEach(() => {
   localStorage.clear();
+  stop = followStoredAppearance();
 });
+afterEach(() => stop());
 
 describe("Application Theme and the manual", () => {
   test("Dark makes the manual dark", async () => {

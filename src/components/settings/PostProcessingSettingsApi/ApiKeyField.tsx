@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useDraft } from "@/hooks/useDraft";
 import { isStoredMark } from "@/lib/storedSecret";
 import { Input } from "../../ui/Input";
 
@@ -12,23 +13,21 @@ interface ApiKeyFieldProps {
 
 export const ApiKeyField: React.FC<ApiKeyFieldProps> = React.memo(
   ({ value, onBlur, disabled, placeholder, className = "" }) => {
-    const [localValue, setLocalValue] = useState(value);
-
-    // Sync with prop changes
-    React.useEffect(() => {
-      setLocalValue(value);
-    }, [value]);
+    const { draft, type, put } = useDraft(value);
 
     return (
       <Input
         data-saves-on-blur
         type="password"
-        value={localValue}
-        onChange={(event) => setLocalValue(event.target.value)}
-        onBlur={() => onBlur(localValue)}
+        value={draft}
+        onChange={(event) => type(event.target.value)}
+        onBlur={() => {
+          put(draft);
+          onBlur(draft);
+        }}
         // A stored key is a mark (`@/lib/storedSecret`): typing replaces it.
         onFocus={(event) => {
-          if (isStoredMark(localValue)) event.currentTarget.select();
+          if (isStoredMark(draft)) event.currentTarget.select();
         }}
         placeholder={placeholder}
         variant="compact"

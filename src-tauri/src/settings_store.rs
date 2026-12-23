@@ -236,9 +236,10 @@ impl SettingsFile for AppSettingsFile<'_> {
         *settled_at(self.0) = Some(generation);
     }
 
-    /// The tray and the footer look again (`tray::AfterChange`), and the
-    /// workflows of the keys are worked out there, before a press asks for
-    /// them (`shortcut::profile_sync::work_out_workflows`).
+    /// The windows read the settings again, the tray and the footer look
+    /// again, and the workflows of the keys are worked out before a press
+    /// asks for them (`shortcut::profile_sync::work_out_workflows`), all on
+    /// a thread of its own (`tray::AfterChange`).
     fn changed(&self) {
         if let Some(after) = self.0.try_state::<Arc<crate::tray::AfterChange>>() {
             after.poke();

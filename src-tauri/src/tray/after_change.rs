@@ -1,15 +1,17 @@
-//! DanyWhere: the tray's look again after each stored change of the
-//! settings (`SettingsFile::changed`), on a thread of its own, so that the
-//! line of where a dictation's speech and text go, in the menu and the main
-//! window's footer (`dictation_place::announce`), follows a change of the
-//! post-processing's provider, model, key, mode, the names' check, the
-//! server's post-processing and its way back, and of the profile in use,
-//! wherever the change was made.
+//! DanyWhere: what follows each stored change of the settings
+//! (`SettingsFile::changed`), whoever made it, on a thread of its own: the
+//! windows are told, the one place that does (`app_events::SettingsChanged`),
+//! and the tray looks again, so that the line of where a dictation's speech
+//! and text go, in the menu and the main window's footer
+//! (`dictation_place::announce`), follows a change of the post-processing's
+//! provider, model, key, mode, the names' check, the server's
+//! post-processing and its way back, and of the profile in use.
 //!
-//! The changer only pokes: the look reads the settings and takes the
-//! managers' locks, which a changer may hold, so it runs on this thread,
-//! never on the changer's. Pokes that come while a look runs make one more
-//! look after it, never a queue.
+//! The changer only pokes, a dictation too: the look reads the settings,
+//! takes the managers' locks, which a changer may hold, and talks to the
+//! windows, so it runs on this thread, never on the changer's. Pokes that
+//! come while a look runs make one more look after it, never a queue: a
+//! slider being dragged tells the windows no faster than the looks go.
 
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
@@ -109,5 +111,39 @@ mod tests {
             started.recv_timeout(Duration::from_millis(200)).is_err(),
             "the five changes are looked at once"
         );
+    }
+
+    /// A slider being dragged stores a change per step: never more looks
+    /// than steps, fewer where the looks are the slower ones, no step waits
+    /// for one, and the last value is looked at whatever came between.
+    #[test]
+    fn a_dragged_sliders_last_value_is_looked_at() {
+        const STEPS: usize = 60;
+        let value = Arc::new(Mutex::new(0));
+        let (seen_tx, seen) = mpsc::channel();
+        let looked = value.clone();
+        let after = AfterChange::start(move || {
+            seen_tx.send(*looked.lock().unwrap()).unwrap();
+            std::thread::sleep(Duration::from_millis(30));
+        });
+        let mut waited = Duration::ZERO;
+        for step in 1..=STEPS {
+            *value.lock().unwrap() = step;
+            let before = std::time::Instant::now();
+            after.poke();
+            waited += before.elapsed();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut looks = Vec::new();
+        while looks.last() != Some(&STEPS) {
+            looks.push(seen.recv_timeout(WAIT).expect("the last value"));
+        }
+        println!(
+            "{} looks for {STEPS} steps, {waited:?} for all pokes",
+            looks.len()
+        );
+        assert!(looks.len() <= STEPS, "{looks:?}");
+        // 60 looks of 30 ms take 1.8 s.
+        assert!(waited < Duration::from_secs(1), "{waited:?}");
     }
 }

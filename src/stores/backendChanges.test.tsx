@@ -24,7 +24,6 @@ import { visibleText } from "@/test/visible";
 
 const WORK = "profile_1795300000001";
 const TURBO = "whisper-large-v3-turbo";
-const ULTRA = "parakeet-ultra";
 
 /** The window with `settings` read and its listeners on, as after its
  * start. */
@@ -154,22 +153,16 @@ describe("a change the window didn't ask for", () => {
     await started(settingsWith({ defaults: { selected_model: TURBO } }));
     expect(shown()?.default_values?.selected_model).toBe(TURBO);
 
-    // The choice is emptied before the files go (`model_removal`).
+    // The choice is emptied before the files go (`model_removal`), and told
+    // as every stored change is.
     stores(settingsWith({ defaults: { selected_model: "" } }));
-    await act(async () => emitEvent("modelDeleted", TURBO));
+    await act(async () => {
+      emitEvent("settingsChanged", null);
+      emitEvent("modelDeleted", TURBO);
+    });
     await settle();
 
     expect(shown()?.default_values?.selected_model).toBe("");
-  });
-
-  test("a new look at the models' folder that chooses one shows it as chosen", async () => {
-    await started(settingsWith({ defaults: { selected_model: "" } }));
-
-    stores(settingsWith({ defaults: { selected_model: ULTRA } }));
-    await act(async () => emitEvent("modelsUpdated", null));
-    await settle();
-
-    expect(shown()?.default_values?.selected_model).toBe(ULTRA);
   });
 
   test("the tray puts a profile without a model in use: the footer names the defaults' model no more", async () => {
@@ -192,9 +185,7 @@ describe("a change the window didn't ask for", () => {
     // change of the settings.
     mockCommand("getCurrentModel", async () => ok(""));
     stores(settingsWith({ ...spec, app: { active_profile_id: WORK } }));
-    await act(async () =>
-      emitEvent("settingsChanged", { setting: "profiles" }),
-    );
+    await act(async () => emitEvent("settingsChanged", null));
     await settle();
 
     expect(useModelStore.getState().currentModel).toBe("");

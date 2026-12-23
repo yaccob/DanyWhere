@@ -93,8 +93,11 @@ fn somebody_new_signs_in_and_the_first_dictation_comes_out_post_processed() {
     assert_eq!(app.server_state(), table(&["window", "connected"]));
 
     assert_eq!(app.live_words(), [text(&["service", "live_words"])]);
+    let told = app.settings_told();
     let dictated = app.dictate(|| {});
     went_through(&dictated);
+    // A dictation stores no setting, so no window reads them for it.
+    assert_eq!(app.settings_told(), told);
     assert!(!service.seen_at("/v1/audio/transcriptions").is_empty());
     assert_eq!(service.seen_at("/v1/chat/completions").len(), 1);
     assert_eq!(service.ran_out(), Vec::<String>::new());

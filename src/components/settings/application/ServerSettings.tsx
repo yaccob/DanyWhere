@@ -28,6 +28,7 @@ import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
 import { formatDateTime } from "@/utils/dateFormat";
+import { useDraft } from "@/hooks/useDraft";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useSettings } from "../../../hooks/useSettings";
 import {
@@ -330,25 +331,26 @@ const ServerField: React.FC<ServerFieldProps> = ({
   // A stored key is a mark here (`@/lib/storedSecret`): the window never
   // holds the key but while its eye shows it.
   const stored = getSetting(settingKey) ?? "";
-  const [draft, setDraft] = useState(stored);
+  const { draft, type, put } = useDraft(stored);
   const [shown, setShown] = useState(false);
   const [revealed, setRevealed] = useState<string | null>(null);
 
-  // Follow changes from elsewhere (another window, a refused save); a key
-  // that was shown is forgotten.
+  // The field follows changes from elsewhere (another window, a refused
+  // save). A key that was shown is forgotten, and one being typed too: what
+  // is typed after a mark counts only with that mark (`enteredKey`).
   useEffect(() => {
-    setDraft(stored);
+    if (secret) put(stored);
     setRevealed(null);
     setShown(false);
-  }, [stored]);
+  }, [stored, secret, put]);
 
   const commit = async () => {
     const next = enteredKey(stored, draft);
     if (next === stored || (revealed !== null && next === revealed)) {
-      setDraft(revealed ?? stored);
+      put(revealed ?? stored);
       return;
     }
-    setDraft(next);
+    put(next);
     await updateSetting(settingKey, next);
     onStored();
   };
@@ -358,14 +360,14 @@ const ServerField: React.FC<ServerFieldProps> = ({
   const toggleShown = async () => {
     if (shown) {
       setShown(false);
-      if (revealed !== null && draft === revealed) setDraft(stored);
+      if (revealed !== null && draft === revealed) put(stored);
       setRevealed(null);
       return;
     }
     if (secret && isStoredMark(stored) && draft === stored) {
       const key = await commands.getServerAccessKey();
       setRevealed(key);
-      setDraft(key);
+      put(key);
     }
     setShown(true);
   };
@@ -389,7 +391,7 @@ const ServerField: React.FC<ServerFieldProps> = ({
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onFocus={(event) => {
           // A stored key's mark: typing replaces it.
           if (isStoredMark(draft)) event.currentTarget.select();

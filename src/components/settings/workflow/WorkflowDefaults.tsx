@@ -32,6 +32,7 @@ import {
 } from "@/lib/profileScope";
 import { deviceLabel } from "@/lib/displayNames";
 import type { OSType } from "@/lib/utils/keyboard";
+import { useDraft } from "@/hooks/useDraft";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
@@ -555,7 +556,7 @@ export const ValueControl: React.FC<{
       : row.kind === "words"
         ? (Array.isArray(value) ? value : []).join(", ")
         : String(value ?? "");
-  const [typed, setTyped] = useState(shownAtStart);
+  const { draft: typed, type, put } = useDraft(shownAtStart);
   // A field only entered and left writes nothing: only a text changed
   // against the one shown is written, never the value rounded or held to
   // the field's limits on its own.
@@ -588,10 +589,11 @@ export const ValueControl: React.FC<{
     );
   if (row.kind === "number") {
     const commit = () => {
+      put(typed);
       if (untouched) return;
       const shown = Number(typed);
       if (typed.trim() === "" || !Number.isFinite(shown)) {
-        setTyped(shownOf(value));
+        put(shownOf(value));
         return;
       }
       const { min, max } = row.number!;
@@ -607,7 +609,7 @@ export const ValueControl: React.FC<{
         step={row.number?.step}
         className="w-28 px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") commit();
@@ -622,8 +624,9 @@ export const ValueControl: React.FC<{
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={() => {
+          put(typed);
           if (untouched) return;
           const next = typed.trim() === "" ? null : typed;
           if (next !== value) onWrite(next);
@@ -637,8 +640,9 @@ export const ValueControl: React.FC<{
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={() => {
+          put(typed);
           if (untouched) return;
           // Emptied, it is a list without words: none is removed.
           onWrite(
