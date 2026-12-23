@@ -110,7 +110,7 @@ fn commits_bringing_up_to_date(conn: &mut Connection) -> usize {
 /// (on Windows `FlushFileBuffers`, many milliseconds), so a new database,
 /// as every test's History, or one from before many added columns gets
 /// its schema in three at most: the migrations, what lies beside them, and
-/// the profiles' index, whose failure may not undo the rest.
+/// the indexes, whose failure may not undo the rest.
 #[test]
 fn bringing_a_database_up_to_date_commits_at_most_three_times() {
     let dir = tempfile::tempdir().expect("a folder");

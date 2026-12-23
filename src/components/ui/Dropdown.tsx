@@ -1,14 +1,8 @@
-import React, {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { titleWhenCut } from "@/lib/cutText";
-import { menuOffset } from "@/lib/menuPlacement";
+import { useMenuLeft } from "./useMenuLeft";
 
 export interface DropdownOption {
   value: string;
@@ -121,8 +115,6 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  // Where the open menu's left edge goes, so it stays inside the window.
-  const [menuLeft, setMenuLeft] = useState<number | null>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -149,26 +141,16 @@ export const Dropdown: React.FC<DropdownProps> = ({
     });
   }, [isOpen, disabled]);
 
-  // DanyWhere: the open menu stays inside the window, measured before it is
-  // painted: flush with the button's start edge, else with its end edge
-  // (`menuOffset`). Its width follows the entries, so it is measured again
-  // when they or the choice change.
-  useLayoutEffect(() => {
-    if (!isOpen || disabled) return;
-    const box = dropdownRef.current;
-    const menu = menuRef.current;
-    if (!box || !menu) return;
-    const anchor = box.getBoundingClientRect();
-    setMenuLeft(
-      menuOffset({
-        anchorLeft: anchor.left,
-        anchorRight: anchor.right,
-        menuWidth: menu.getBoundingClientRect().width,
-        viewportWidth: document.documentElement.clientWidth,
-        rtl: getComputedStyle(box).direction === "rtl",
-      }),
-    );
-  }, [isOpen, disabled, options, selectedValue]);
+  // DanyWhere: the open menu stays inside the window: flush with the
+  // button's start edge, else with its end edge. Its width follows the
+  // entries, so it is measured again when they or the choice change.
+  const menuLeft = useMenuLeft(
+    isOpen && !disabled,
+    dropdownRef,
+    menuRef,
+    options,
+    selectedValue,
+  );
 
   // DanyWhere: the option the keys are on stays in view.
   useEffect(() => {

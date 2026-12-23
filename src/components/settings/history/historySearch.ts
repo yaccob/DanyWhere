@@ -9,6 +9,8 @@ import type {
   EntryWindowContext,
   HistoryEntry,
   HistorySearchQuery,
+  KnownApp,
+  KnownWindow,
   ProfileFilter,
 } from "@/bindings";
 import {
@@ -17,13 +19,23 @@ import {
   type WindowFilter,
 } from "../dictation-context/dictationContext";
 
+/** An app chosen from the list of the field "App", and the name its mark
+ * shows. */
+export type AppChoice = Pick<KnownApp, "app" | "name">;
+
+/** A window or a file chosen from the list of the field for the title, and
+ * the name of the window's app. */
+export type WindowChoice = Pick<KnownWindow, "window" | "app_name">;
+
 /** What the search fields and their toggles hold, and (V5) History's
  * filters ★, ✨ and "with an instruction", which the backend applies over
  * the whole history like the text. `app` is searched in the app an entry
  * was dictated in, `title` in its window's title or in the name of a
  * transcribed file. `profile` is the choice "Profile" (`profileChoice.ts`):
  * the profile an entry's dictation ended in, by its id, or `null` for
- * every one. */
+ * every one. `apps` and `windows` are what was chosen from the lists of the
+ * two fields (`placeChoice.ts`): exactly these apps and windows, each beside
+ * what is typed in its own field. */
 export type SearchFields = {
   text: string;
   app: string;
@@ -35,6 +47,8 @@ export type SearchFields = {
   post_processed: boolean;
   with_instruction: boolean;
   profile: ProfileFilter | null;
+  apps: AppChoice[];
+  windows: WindowChoice[];
 };
 
 export const EMPTY_SEARCH: SearchFields = {
@@ -48,6 +62,8 @@ export const EMPTY_SEARCH: SearchFields = {
   post_processed: false,
   with_instruction: false,
   profile: null,
+  apps: [],
+  windows: [],
 };
 
 /** How long typing has to pause before History searches. */
@@ -62,7 +78,9 @@ export const isSearchActive = (fields: SearchFields): boolean =>
   fields.saved ||
   fields.post_processed ||
   fields.with_instruction ||
-  fields.profile !== null;
+  fields.profile !== null ||
+  fields.apps.length > 0 ||
+  fields.windows.length > 0;
 
 /** The backend's query: the fields, within the "same window" filter or the
  * "same app" filter if one is set. */
@@ -72,6 +90,8 @@ export const searchQuery = (
   appFilter: AppFilter | null,
 ): HistorySearchQuery => ({
   ...fields,
+  apps: fields.apps.map(({ app }) => app),
+  windows: fields.windows.map(({ window }) => window),
   same_window: windowFilter
     ? { app_id: windowFilter.app_id, title: windowFilter.title }
     : null,
@@ -255,22 +275,4 @@ export const windowLineParts = (
   ): LinePart | null =>
     text === null ? null : { text, ranges: matchRanges(text, matcher) };
   return { app: part(parts.app, app), title: part(parts.title, title) };
-};
-
-/** `text` cut into the parts to show plain and highlighted. */
-export const splitHighlights = (
-  text: string,
-  ranges: [number, number][],
-): { text: string; mark: boolean }[] => {
-  const parts: { text: string; mark: boolean }[] = [];
-  let at = 0;
-  for (const [start, end] of ranges) {
-    if (start > at) parts.push({ text: text.slice(at, start), mark: false });
-    parts.push({ text: text.slice(start, end), mark: true });
-    at = end;
-  }
-  if (at < text.length || parts.length === 0) {
-    parts.push({ text: text.slice(at), mark: false });
-  }
-  return parts;
 };

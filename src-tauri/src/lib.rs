@@ -1011,6 +1011,8 @@ pub fn run(cli_args: CliArgs) {
             commands::history_view::count_history_entries_in_app,
             commands::history_view::count_history_search_matches,
             commands::history_view::get_history_profiles,
+            commands::history_view::get_history_apps,
+            commands::history_view::get_history_windows,
             commands::history_view::get_history_entries_by_ids,
             commands::history_view::search_history_entries,
             commands::history_view::history_entry_matches_search,

@@ -21,6 +21,7 @@ pub mod history;
 pub mod history_clear;
 pub mod history_context;
 pub mod history_open;
+pub mod history_places;
 pub mod history_query;
 pub mod history_stack;
 pub mod job_history;
