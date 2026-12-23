@@ -143,7 +143,7 @@ export const WorkflowField: React.FC<{
           ref={body}
           data-field-body=""
           hidden={line !== null}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-py-9 px-3 pb-2"
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-9 px-3 pb-2"
         >
           <div data-field-content="" className="space-y-2">
             <FloatingMenus.Provider value={true}>

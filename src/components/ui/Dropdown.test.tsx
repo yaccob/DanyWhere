@@ -2,10 +2,10 @@
 // combobox of the ARIA Authoring Practices, a field with the role
 // `combobox` that opens a `listbox`. The focus stays on the field; the
 // option the keys are on is its `aria-activedescendant`.
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Dropdown, type DropdownOption } from "./Dropdown";
+import { Dropdown, FloatingMenus, type DropdownOption } from "./Dropdown";
 import { withSizes } from "@/test/layout";
 import { expectSame } from "@/test/same";
 
@@ -450,5 +450,64 @@ describe("a chosen entry cut off", () => {
     render(<Field options={COLOURS} initial="black" disabled />);
     point();
     expect(field().title).toBe("Black");
+  });
+});
+
+describe("the option the keys are on comes in sight", () => {
+  const before = Element.prototype.scrollIntoView;
+  let asked = 0;
+  beforeEach(() => {
+    asked = 0;
+    Element.prototype.scrollIntoView = () => {
+      asked += 1;
+    };
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = before;
+  });
+  /** Options 30 pixels high in a list that shows two of them. */
+  const lay = () => {
+    const menu = list()!;
+    Object.defineProperty(menu, "clientHeight", {
+      configurable: true,
+      value: 60,
+    });
+    menu.getBoundingClientRect = () => new DOMRect(0, 100, 200, 60);
+    options().forEach((option, i) => {
+      option.getBoundingClientRect = () =>
+        new DOMRect(0, 100 + i * 30 - menu.scrollTop, 200, 30);
+    });
+    return menu;
+  };
+  const key = (name: string) =>
+    act(async () => {
+      fireEvent.keyDown(field(), { key: name });
+    });
+
+  test("in a floating list only the list scrolls, never what holds the field", async () => {
+    render(
+      <FloatingMenus.Provider value={true}>
+        <Field options={COLOURS} />
+      </FloatingMenus.Provider>,
+    );
+    await act(async () => {
+      fireEvent.click(field());
+    });
+    const menu = lay();
+    await key("End");
+    expect(menu.scrollTop).toBe(90);
+    await key("Home");
+    expect(menu.scrollTop).toBe(0);
+    expect(asked).toBe(0);
+  });
+
+  test("in every other list as before, by the browser", async () => {
+    render(<Field options={COLOURS} />);
+    await act(async () => {
+      fireEvent.click(field());
+    });
+    expect(asked).toBe(1);
+    await key("End");
+    expect(asked).toBe(2);
   });
 });
