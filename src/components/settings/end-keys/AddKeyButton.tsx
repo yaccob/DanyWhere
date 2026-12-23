@@ -13,6 +13,9 @@ interface AddKeyButtonProps {
   captureId: (now: number) => string;
   /** The button's text ("Add End Shortcut"). */
   label: string;
+  /** DanyWhere: what a screen reader and the pointer call the button where
+   * its text is the key itself ("Change Key: ⌃ Space"). */
+  name?: string;
   /** What the capture asks for before a key is down. */
   pressKeys: string;
   /** Adds the entry with the recorded combination; `now` is when the
@@ -33,6 +36,7 @@ interface AddKeyButtonProps {
 export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   captureId,
   label,
+  name,
   pressKeys,
   onAdd,
   disabled = false,
@@ -83,6 +87,8 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
       variant="secondary"
       size="sm"
       disabled={disabled}
+      aria-label={name}
+      title={name}
       onClick={() => void start()}
     >
       {label}

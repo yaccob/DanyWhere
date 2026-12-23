@@ -44,7 +44,7 @@ import {
 } from "@/lib/profileScope";
 import { fieldInfo, pageOfValue } from "@/lib/profileFields";
 import { kindOf, useFieldKinds } from "./fieldKinds";
-import { runCoupling } from "./profileWriter";
+import { plannedReset, runCoupling } from "./profileWriter";
 import {
   ScopedRowSlotsProvider,
   SettingRowOverrideProvider,
@@ -95,10 +95,12 @@ const resetIn = (
   fields: readonly string[],
   entry: string | undefined,
 ) =>
-  runCoupling(() =>
-    entry !== undefined
-      ? commands.resetProfileEntry(profileId, fields[0], entry)
-      : commands.resetProfileValues(profileId, [...fields]),
+  runCoupling(
+    () =>
+      entry !== undefined
+        ? commands.resetProfileEntry(profileId, fields[0], entry)
+        : commands.resetProfileValues(profileId, [...fields]),
+    [plannedReset(profileId, fields, entry)],
   );
 
 /** Holds the setting of `profileId` as its own without changing it (P4). */

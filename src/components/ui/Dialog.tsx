@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { registerNavigationYield } from "@/stores/navigationRequestStore";
+import {
+  openModalDialogs,
+  registerNavigationYield,
+} from "@/stores/navigationRequestStore";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -24,7 +27,9 @@ interface DialogProps {
   closeOnBackdrop?: boolean;
   /** Whether a page request through `openLocation` (menu bar, tray, window
    * keys, notice actions, dropped files) may close this dialog instead of
-   * refusing the request. Off by default to protect dialogs with user input. */
+   * refusing the request. Off by default to protect dialogs with user input.
+   * Where nobody has seen the dialog yet it stays and the page changes behind
+   * it, so it keeps the focus from that page until it closes. */
   closeOnNavigation?: boolean;
   showCloseButton?: boolean;
   initialFocusRef?: React.RefObject<HTMLElement>;
@@ -47,6 +52,18 @@ const getFocusableElements = (container: HTMLElement) =>
       element.getAttribute("aria-hidden") !== "true" &&
       isVisible(element),
   );
+
+const inFrontAtPress = new WeakMap<KeyboardEvent, Element | undefined>();
+
+/** The dialog in front as `press` came. The first dialog that hears the
+ * press finds it for all: one that closes on it is gone before the next one
+ * hears the same press, which would else take itself for the one in front. */
+const inFrontAt = (press: KeyboardEvent): Element | undefined => {
+  if (!inFrontAtPress.has(press)) {
+    inFrontAtPress.set(press, openModalDialogs().pop());
+  }
+  return inFrontAtPress.get(press);
+};
 
 export const Dialog: React.FC<DialogProps> = ({
   open,
@@ -107,10 +124,29 @@ export const Dialog: React.FC<DialogProps> = ({
     };
   }, [initialFocusRef, open]);
 
+  // The page behind may ask for the focus once it changed (History's search,
+  // a collected piece): it gets it when the dialog closes.
+  useEffect(() => {
+    if (!open || !closeOnNavigation) return;
+    const keepFocus = (event: FocusEvent) => {
+      const dialog = contentRef.current;
+      const target = event.target;
+      if (!dialog || !(target instanceof HTMLElement)) return;
+      if (target.closest('[role="dialog"]')) return;
+      previousFocusRef.current = target;
+      dialog.focus();
+    };
+    document.addEventListener("focusin", keepFocus);
+    return () => document.removeEventListener("focusin", keepFocus);
+  }, [open, closeOnNavigation]);
+
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A dialog behind another one leaves the keys to that one.
+      if (inFrontAt(event) !== contentRef.current) return;
+
       if (event.key === "Escape" && dismissible) {
         event.preventDefault();
         onOpenChange(false);

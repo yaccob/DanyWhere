@@ -3,26 +3,30 @@
 //! time or the keyboard library.
 
 use super::*;
+use crate::settings::PostProcessMode;
 
-/// Renames the defaults' start combination on its main key, which a
-/// profile whose start key follows them follows too.
-fn rename_defaults_start(memory: &MemoryFile) {
-    let settings = crate::settings::load(memory);
-    let combo = start_combo(&settings, DEFAULT_PROFILE_ID);
-    change_stored(
-        memory,
-        DEFAULT_PROFILE_ID,
-        Edit::RenameKey {
-            from: combo.clone(),
-            to: renamed_on_its_main_key(&combo),
-        },
-    );
+/// Gives the defaults another mode, which a profile without one of its own
+/// follows: its lists do something else then.
+fn another_mode_in_the_defaults(memory: &MemoryFile) {
+    crate::settings::update(memory, |settings| {
+        let mode = match layer(settings, DEFAULT_PROFILE_ID).post_process_mode {
+            PostProcessMode::Always => PostProcessMode::WithInstructionKey,
+            _ => PostProcessMode::Always,
+        };
+        crate::profile_layers::set_value(
+            settings,
+            &Scope::Defaults,
+            "post_process_mode",
+            serde_json::to_value(mode).unwrap(),
+        )
+    })
+    .unwrap();
 }
 
 #[test]
 fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
     let (memory, first) = work_changed();
-    rename_defaults_start(&memory);
+    another_mode_in_the_defaults(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(first.clone()));
     let settings = crate::settings::load(&memory);
     let end = press_end(&settings, WORK);
@@ -39,7 +43,7 @@ fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
         .workflow
         .unwrap();
     assert!(!note(&crate::settings::load(&memory), WORK).lossless);
-    rename_defaults_start(&memory);
+    another_mode_in_the_defaults(&memory);
     let kept = kept_of(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(second.clone()));
     let older: Vec<&Value> = kept.layers[WORK]
@@ -66,7 +70,7 @@ fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
 #[test]
 fn a_lossless_workflow_of_a_newer_form_replaced_takes_no_earlier_one_away() {
     let (memory, first) = work_changed();
-    rename_defaults_start(&memory);
+    another_mode_in_the_defaults(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(first.clone()));
     let settings = crate::settings::load(&memory);
     let values = layer(&settings, WORK);
@@ -97,7 +101,7 @@ fn a_lossless_workflow_of_a_newer_form_replaced_takes_no_earlier_one_away() {
 #[test]
 fn a_deleted_profile_s_changed_workflow_goes_with_it() {
     let (memory, _) = work_changed();
-    rename_defaults_start(&memory);
+    another_mode_in_the_defaults(&memory);
     assert!(kept_of(&memory).layers.contains_key(WORK));
     crate::settings::update(&memory, |settings| {
         crate::profiles::delete(settings, WORK, false).map(|_| ())
@@ -142,8 +146,8 @@ fn a_changed_workflow_stays_where_only_the_hold_time_or_the_keyboard_library_cha
         ));
         assert_eq!(earlier_of(&memory, WORK), None);
     }
-    // A change of its lists replaces it, kept to restore.
-    rename_defaults_start(&memory);
+    // A change of what its lists do replaces it, kept to restore.
+    another_mode_in_the_defaults(&memory);
     let settings = crate::settings::load(&memory);
     assert!(note(&settings, WORK).lossless);
     assert!(earlier_of(&memory, WORK).is_some());

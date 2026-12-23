@@ -22,6 +22,7 @@ import {
   useOpenLocation,
   useSettingsScope,
 } from "./profiles/scope/SettingsScope";
+import { writeValue } from "./profiles/scope/profileWriter";
 import {
   checkOffered,
   postProcessingGetsWordLists,
@@ -143,7 +144,7 @@ const WordListModelActions: React.FC<{
   const { t } = useTranslation();
   const scope = useSettingsScope();
   const openLocation = useOpenLocation();
-  const { getSetting, updateSetting } = useSettings();
+  const { getSetting } = useSettings();
   const vocabularyModel = useModelStore((s) =>
     s.models.find((m) => m.id === VOCABULARY_MODEL_ID),
   );
@@ -164,7 +165,12 @@ const WordListModelActions: React.FC<{
     if (
       !postProcessingOn({ post_process_mode: getSetting("post_process_mode") })
     ) {
-      await updateSetting("post_process_mode", "with_instruction_key");
+      const set = await writeValue(
+        scope,
+        "post_process_mode",
+        "with_instruction_key",
+      );
+      if (!set) return;
     }
     // DanyWhere: the defaults' page opens on the setup's questions, also
     // when it was put off with "Later" (qa 2026-11-26_2250, 4.5). A

@@ -22,7 +22,7 @@ import { formatDateTime } from "@/utils/dateFormat";
 import { ContextOutcomeText } from "./ContextOutcomeText";
 import { entryText } from "../history/versions";
 import { windowLineParts, type TextMatcher } from "../history/historySearch";
-import { Highlighted } from "../history/HistorySearchBar";
+import { Highlighted } from "../../ui/Highlighted";
 import {
   appFilterOf,
   firstWords,

@@ -52,7 +52,7 @@ A held combination counts as released as soon as you release its main key, the k
 
 ## What an end does
 
-What follows the end of a recording are the steps of the box that ended it, in their order, such as **finish, recognize, post-process, with earlier dictations, into History, insert, space**. Click a box on the page **Workflow** to see them under **Steps, in their order**:
+What follows the end of a recording are the steps of the box that ended it, in their order, such as **finish, recognize, post-process, with earlier dictations, into History, insert, space**. Click a box on the page **Workflow** to see them in the field at it, where the steps every end has, such as **recognize**, are under **More**:
 
 - **finish**, **recognize** and **into History** are part of every end; they stay grey.
 - **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the step is **post-process with the instruction**. A dictation is post-processed by this step only while **Post Processing**, beside the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.
@@ -60,7 +60,7 @@ What follows the end of a recording are the steps of the box that ended it, in t
 - **append a text:** what comes after the text, such as a space, a new line or any text you like. It is appended however the dictation arrives.
 - **press a key:** a key press such as Enter, sent after the text has gone in, and after it another one if you add a second step.
 
-**Add a step** adds a step that inserts, appends or presses a key; the arrows move it, and **Remove** takes it away. A step can work with a value of its own: under **Deviate in** you choose, for example, another prompt for **post-process**, which goes along with the profile's prompts in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins. **Default** takes the value back. The steps of an end hold for all the ways it is reached.
+**Add a step** adds a step that inserts, appends or presses a key; the arrows move it, and **×** takes it away. A step can work with a value of its own: click it, and under **Deviate in** you choose, for example, another prompt for **post-process**, which goes along with the profile's prompts in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins. **Default** takes the value back. The steps of an end hold for all the ways it is reached.
 
 What a step works with where it doesn't say otherwise is under **Defaults of the Workflow**, below the diagram:
 
@@ -122,9 +122,9 @@ These are the factory settings of a new installation. If you used DanyWhere befo
 
 ## Add or change a key
 
-You change the keys on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place. [Workflow](../workflow/) shows the diagram and its panel in full; here is the short way.
+You change the keys on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place. [Workflow](../workflow/) shows the diagram and the field at a box in full; here is the short way.
 
-To change a key, click its box, click **Change Key** and press the new combination. To add a key, click the circle it should leave, such as the one of a running recording, and **Add an Exit**: choose the event and the key, under **Leads to** the circle it should go to, and under **Does** which existing exit's steps it takes. Then click the new box and change its steps under **Steps, in their order**. **Remove Exit** takes a box away. The page won't let you leave a recording without a way to end.
+To change a key, click its box, click the key at the top of the field and press the new combination. To add a key, click the circle it should leave, such as the one of a running recording: choose the key and the event, under **Leads to** the circle it should go to, and under **Does** which existing exit's steps it takes. The field then opens at the new box, where you change its steps. **Remove Exit** takes a box away. The page won't let you leave a recording without a way to end.
 
 The **Cancel Shortcut**, <kbd>Esc</kbd> out of the box, stands in the corner of the diagram: during a recording, it cancels it, and nothing is inserted or kept. You change it under **Defaults › General**. Linux has none.
 
@@ -138,9 +138,9 @@ In a chat, you usually want to say your message and have it sent, without reachi
 
 1. Open **Defaults › Workflow** and click the circle of a tapped recording, the one the box **release** of your start key leads to.
 
-2. Click **Add an Exit**, choose the event **press** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. Under **Leads to** choose rest (0), and under **Does** the exit that ends the recording as you like, then **Add**.
+2. In the field that opens, click **Choose Key** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. Then click the circle **0**, rest, in the diagram. Under **Does** choose the exit that ends the recording as you like, then **Add**.
 
-3. Click the new box. Under **Steps, in their order**, click **Add a step**, choose **press a key** and press <kbd>↩</kbd> (Enter).
+3. The field opens at the new box. Click **Add a step** and choose **press a key**; it presses <kbd>↩</kbd> (Enter).
 
 4. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent. To have it polished first, tap the instruction key before you end.
 
@@ -154,7 +154,7 @@ If you often want a dictation polished by your prompts without saying anything a
 
 1. As in the recipe above, add an exit out of the circle of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac.
 
-2. Click the new box and, under **Steps, in their order**, add **post-process** right after **recognize**. To have this key do something of its own, such as translating into English, give the step another prompt under **Deviate in**.
+2. In the field at the new box, click **Add a step** and choose **post-process**. To have this key do something of its own, such as translating into English, click the step and choose another **Prompt**.
 
 3. Try it: dictate and end with the new combination. The text is post-processed with the prompts of the profile, as after an instruction key, but without an instruction to speak.
 
