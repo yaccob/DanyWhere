@@ -2,11 +2,9 @@
 //! mode, starting hidden and at login, update checks and What's New, the
 //! interface's language, the tray icon, the main window and the license notices.
 
-use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
 use crate::tray;
-use danywhere_core::events::CoreEvent;
 use danywhere_core::settings::OverlayStyle;
 
 #[tauri::command]
@@ -91,11 +89,6 @@ pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), St
     // debug mode, so logs are forwarded to the frontend only while it is on.
     crate::logging::WEBVIEW_LOG_STREAMING.store(enabled, std::sync::atomic::Ordering::Relaxed);
 
-    // Emit event to notify frontend of debug mode change
-    app.send(CoreEvent::SettingsChanged {
-        setting: "debug_mode",
-    });
-
     Ok(())
 }
 
@@ -106,11 +99,6 @@ pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), 
         settings.start_hidden = enabled;
         Ok(())
     })?;
-
-    // Notify frontend
-    app.send(CoreEvent::SettingsChanged {
-        setting: "start_hidden",
-    });
 
     Ok(())
 }
@@ -126,10 +114,6 @@ pub fn change_start_page_setting(
         settings.start_page = page;
         Ok(())
     })?;
-
-    app.send(CoreEvent::SettingsChanged {
-        setting: "start_page",
-    });
 
     Ok(())
 }
@@ -153,11 +137,6 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
     // Apply the autostart setting immediately
     crate::autostart::apply_autostart(&app, enabled);
 
-    // Notify frontend
-    app.send(CoreEvent::SettingsChanged {
-        setting: "autostart_enabled",
-    });
-
     Ok(())
 }
 
@@ -178,10 +157,6 @@ pub fn change_update_checks_setting(
         Ok(())
     })?;
 
-    app.send(CoreEvent::SettingsChanged {
-        setting: "update_checks",
-    });
-
     Ok(())
 }
 
@@ -192,10 +167,6 @@ pub fn change_news_after_update_setting(app: AppHandle, shown: bool) -> Result<(
         settings.news_after_update = shown;
         Ok(())
     })?;
-
-    app.send(CoreEvent::SettingsChanged {
-        setting: "news_after_update",
-    });
 
     Ok(())
 }
@@ -211,10 +182,6 @@ pub fn change_whats_new_last_seen_version_setting(
         settings.whats_new_last_seen_version = version.clone();
         Ok(())
     })?;
-
-    app.send(CoreEvent::SettingsChanged {
-        setting: "whats_new_last_seen_version",
-    });
 
     Ok(())
 }

@@ -8,6 +8,7 @@ import {
   getStoredTheme,
   syncThemeFromSettings,
 } from "./lib/utils/theme";
+import { followStoredAppearance } from "./lib/followAppearance";
 import { loadUserTheme } from "./lib/loadUserTheme";
 
 // Initialize i18n
@@ -30,6 +31,9 @@ const startApp = () => {
   // the wrong palette, then reconcile with the persisted setting once it loads.
   applyTheme(getStoredTheme());
   syncThemeFromSettings();
+  // DanyWhere: from here on the window's language and palette follow the
+  // settings, also where another window changed them.
+  followStoredAppearance();
   // DanyWhere: the user's theme file, after the built-in styles.
   loadUserTheme();
 

@@ -826,8 +826,8 @@ pub(crate) fn changed_in_order(
 /// [`changed_in_order`] for the app: after the shortcut `id` changed from
 /// `previous` to `tried`, everything that applies now is registered, and
 /// where `id` couldn't be, `previous` goes back into the settings while
-/// they still hold `tried` (a newer choice stays), the window is told
-/// (`SettingsChanged`) and the shortcuts follow it again.
+/// they still hold `tried` (a newer choice stays), and the shortcuts follow
+/// it again.
 pub fn changed(
     app: &AppHandle,
     id: String,
@@ -864,10 +864,6 @@ pub fn changed(
                     return;
                 }
             }
-            use crate::app_events::EventSinkExt as _;
-            putting_back.send(danywhere_core::events::CoreEvent::SettingsChanged {
-                setting: "bindings",
-            });
             pass(&putting_back, following);
         },
     )

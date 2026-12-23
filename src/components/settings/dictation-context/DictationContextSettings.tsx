@@ -19,6 +19,7 @@ import { SettingContainer, Textarea } from "@/components/ui";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
+import { useDraft } from "../../../hooks/useDraft";
 import { useSettings } from "../../../hooks/useSettings";
 // DanyWhere: each row with its own profile wrapper (qa 2026-11-22_1603).
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
@@ -60,20 +61,19 @@ const LimitField: React.FC<{
   const { t } = useTranslation();
   const { settings, save, disabled } = useContextSettings();
   const stored = settings[field];
-  const [draft, setDraft] = useState(String(stored));
+  const { draft, type, put } = useDraft(String(stored));
   const [invalid, setInvalid] = useState(false);
   const range = LIMITS[field];
-
-  useEffect(() => setDraft(String(stored)), [stored]);
 
   const commit = () => {
     const value = parseLimit(draft, range);
     if (value === null) {
       setInvalid(true);
-      setDraft(String(stored));
+      put(String(stored));
       return;
     }
     setInvalid(false);
+    put(draft);
     if (value !== stored) save({ ...settings, [field]: value });
   };
 
@@ -99,7 +99,7 @@ const LimitField: React.FC<{
               : undefined
           }
           onChange={(e) => {
-            setDraft(e.target.value);
+            type(e.target.value);
             setInvalid(false);
           }}
           onBlur={commit}
@@ -240,8 +240,7 @@ const ExcludedApps: React.FC = () => {
   const { t } = useTranslation();
   const { settings, save, disabled } = useContextSettings();
   const storedApps = settings.excluded_apps.join("\n");
-  const [appsDraft, setAppsDraft] = useState(storedApps);
-  useEffect(() => setAppsDraft(storedApps), [storedApps]);
+  const { draft, type, put } = useDraft(storedApps);
 
   return (
     <SettingContainer
@@ -255,10 +254,11 @@ const ExcludedApps: React.FC = () => {
         data-saves-on-blur
         variant="compact"
         className="w-full"
-        value={appsDraft}
-        onChange={(e) => setAppsDraft(e.target.value)}
+        value={draft}
+        onChange={(e) => type(e.target.value)}
         onBlur={() => {
-          const apps = parseExcludedApps(appsDraft);
+          put(draft);
+          const apps = parseExcludedApps(draft);
           if (apps.join("\n") !== storedApps) {
             save({ ...settings, excluded_apps: apps });
           }

@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { produce } from "immer";
@@ -277,12 +278,8 @@ export const useModelStore = create<ModelsStore>()(
       // twice.
       set({ initialized: true });
 
-      const { loadModels, loadCurrentModel } = get();
-
-      // Load initial data
-      await Promise.all([loadModels(), loadCurrentModel()]);
-
-      // Set up event listeners
+      // Set up event listeners. DanyWhere: before the first load, so that
+      // nothing told meanwhile falls between.
       events.modelDownloadProgress.listen((event) => {
         const progress = event.payload;
         set(
@@ -314,6 +311,8 @@ export const useModelStore = create<ModelsStore>()(
             state.error = error;
           }),
         );
+        // DanyWhere: every window hears of it; one says it.
+        if (getCurrentWindow().label !== event.payload.tell_in) return;
         notify({
           cause: "person",
           title: i18n.t("errors.modelDownloadFailed"),
@@ -368,6 +367,16 @@ export const useModelStore = create<ModelsStore>()(
         get().loadModels();
         get().loadCurrentModel();
       });
+
+      // DanyWhere: the model in use is the settings': a profile put in use
+      // by the tray or a shortcut brings its own, also none, for which
+      // nothing loads and no model's state changes.
+      events.settingsChanged.listen(() => {
+        get().loadCurrentModel();
+      });
+
+      // Load initial data
+      await Promise.all([get().loadModels(), get().loadCurrentModel()]);
     },
   })),
 );

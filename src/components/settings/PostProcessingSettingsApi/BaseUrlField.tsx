@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useDraft } from "@/hooks/useDraft";
 import { Input } from "../../ui/Input";
 
 interface BaseUrlFieldProps {
@@ -11,12 +12,7 @@ interface BaseUrlFieldProps {
 
 export const BaseUrlField: React.FC<BaseUrlFieldProps> = React.memo(
   ({ value, onBlur, disabled, placeholder, className = "" }) => {
-    const [localValue, setLocalValue] = useState(value);
-
-    // Sync with prop changes
-    React.useEffect(() => {
-      setLocalValue(value);
-    }, [value]);
+    const { draft, type, put } = useDraft(value);
 
     const disabledMessage = disabled
       ? "Base URL is managed by the selected provider."
@@ -26,9 +22,12 @@ export const BaseUrlField: React.FC<BaseUrlFieldProps> = React.memo(
       <Input
         data-saves-on-blur
         type="text"
-        value={localValue}
-        onChange={(event) => setLocalValue(event.target.value)}
-        onBlur={() => onBlur(localValue)}
+        value={draft}
+        onChange={(event) => type(event.target.value)}
+        onBlur={() => {
+          put(draft);
+          onBlur(draft);
+        }}
         placeholder={placeholder}
         variant="compact"
         disabled={disabled}

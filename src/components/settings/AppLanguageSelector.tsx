@@ -35,8 +35,8 @@ export const AppLanguageSelector: React.FC<AppLanguageSelectorProps> =
       ),
     }));
 
+    // The window follows the stored value (`followStoredAppearance`).
     const handleLanguageChange = (langCode: string) => {
-      i18n.changeLanguage(langCode);
       updateSetting("app_language", langCode);
     };
 

@@ -13,9 +13,9 @@ import App from "./App";
 import { useOnboardingStore } from "./components/onboarding/onboardingStore";
 import { SERVER_PAGE } from "@/lib/navigation";
 import { openLocation } from "@/stores/navigationRequestStore";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { press, renderPage, settle } from "@/test/render";
+import { press, renderPage, setBackendSettings, settle } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
 
 const TERMINAL = "profile_1795300000001";
@@ -28,14 +28,15 @@ const permissionsGranted = () => {
   mockIpc("plugin:macos-permissions|check_microphone_permission", () => true);
 };
 
+const stored = (app: Partial<AppSettings>) =>
+  settingsWith({
+    profiles: [{ id: TERMINAL, name: "Terminal" }],
+    app: { onboarding_completed: true, ...app },
+  });
+
 const start = async (app: Partial<AppSettings> = {}) => {
   permissionsGranted();
-  const page = await renderPage(<App />, {
-    settings: settingsWith({
-      profiles: [{ id: TERMINAL, name: "Terminal" }],
-      app: { onboarding_completed: true, ...app },
-    }),
-  });
+  const page = await renderPage(<App />, { settings: stored(app) });
   await settle();
   return page;
 };
@@ -209,6 +210,10 @@ describe("the page shown last, kept for the next start", () => {
 
   test("the choice keeps the page it is made on at once", async () => {
     await start();
+    mockCommand("changeStartPageSetting", async (start_page) => {
+      setBackendSettings(stored({ start_page }));
+      return ok(null);
+    });
     await open("App Settings");
     await press(
       screen.getByRole("combobox", { name: "When DanyWhere Starts, Show" }),

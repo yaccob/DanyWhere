@@ -71,8 +71,9 @@ const TRY_SWITCH: &str = "DANYWHERE_PACKAGE_WATCH_TRY";
 pub(crate) struct Watching(Arc<Replaced>);
 
 /// Whether the settings window is in use, fed by its focus events and its
-/// word of a key or a click; kept in Tauri's state from the start on,
-/// wherever this copy looks or not.
+/// word of a key or a click, and which windows hold text typed and not
+/// saved; kept in Tauri's state from the start on, wherever this copy looks
+/// or not.
 pub(crate) struct MainWindowUse(WindowUse);
 
 /// `signal` came from the main window: its focus, an input in it, or the
@@ -83,27 +84,27 @@ pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
     }
 }
 
-/// The main window holds text typed and not saved, or no more.
-pub(crate) fn unsaved_input(app: &AppHandle, unsaved: bool) {
-    if let Some(window) = app.try_state::<MainWindowUse>() {
-        window.0.unsaved(unsaved);
+/// The window labelled `window` holds text typed and not saved, or no more.
+pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool) {
+    if let Some(window_use) = app.try_state::<MainWindowUse>() {
+        window_use.0.unsaved(window, unsaved);
     }
 }
 
-/// The main window answered the question `asked` (`UnsavedInputAsked`):
-/// it holds text typed and not saved, or not.
-pub(crate) fn unsaved_input_answered(app: &AppHandle, asked: u32, unsaved: bool) {
-    if let Some(window) = app.try_state::<MainWindowUse>() {
-        window.0.answered(asked, unsaved);
+/// The window labelled `window` answered the question `asked`
+/// (`UnsavedInputAsked`): it holds text typed and not saved, or not.
+pub(crate) fn unsaved_input_answered(app: &AppHandle, window: &str, asked: u32, unsaved: bool) {
+    if let Some(window_use) = app.try_state::<MainWindowUse>() {
+        window_use.0.answered(window, asked, unsaved);
     }
 }
 
-/// The main window's page began to load anew (a reload, a web process
-/// that ended and was loaded again), or the window is gone: what was
-/// typed there went with it.
-pub(crate) fn main_page_gone(app: &AppHandle) {
-    if let Some(window) = app.try_state::<MainWindowUse>() {
-        window.0.page_gone();
+/// The page of the window labelled `window` began to load anew (a reload, a
+/// web process that ended and was loaded again), or the window is gone:
+/// what was typed there went with it.
+pub(crate) fn page_gone(app: &AppHandle, window: &str) {
+    if let Some(window_use) = app.try_state::<MainWindowUse>() {
+        window_use.0.page_gone(window);
     }
 }
 
@@ -291,26 +292,27 @@ fn notice_owed(
     )
 }
 
-/// Asks the window (`ask`: sends the question with its number) whether it
-/// holds text typed and not saved, and waits `within` for its answer;
-/// whether that, or no answer, keeps the restart off
+/// Asks the app's own `windows` (`ask`: sends the question with its number)
+/// whether they hold text typed and not saved, and waits `within` for their
+/// answers; whether those, or a missing one, keep the restart off
 /// (`WindowUse::unsaved_by_answer`).
-fn ask_window(
+fn ask_windows(
     window_use: &WindowUse,
+    windows: &[String],
     ask: impl FnOnce(u32) -> Result<(), String>,
     within: std::time::Duration,
 ) -> bool {
-    let asked = window_use.ask();
+    let asked = window_use.ask(windows);
     let answer = match ask(asked) {
         Ok(()) => window_use.answer_within(asked, within),
         Err(error) => {
-            warn!("Package: the window isn't asked for text typed ({error})");
+            warn!("Package: the windows aren't asked for text typed ({error})");
             None
         }
     };
     if answer.is_none() {
         warn!(
-            "Package: the window didn't say within {}s whether it holds text typed",
+            "Package: not every window said within {}s whether it holds text typed",
             within.as_secs()
         );
     }
@@ -456,13 +458,14 @@ fn restore_user_time(gtk_window: &gtk::ApplicationWindow) {
 }
 
 /// Takes `window` off the screen where it shows, after reading whether it
-/// showed and had the focus, and asks it (`ask`, the window's use) whether
-/// it holds text typed and not saved, also where it was hidden already:
-/// what it told last may still be on its way, and its answer comes after
-/// it.
+/// showed and had the focus, and asks every window of the app's own
+/// (`asked_windows`, `ask`, the window's use) whether it holds text typed
+/// and not saved, also where it was hidden already: what it told last may
+/// still be on its way, and its answer comes after it.
 fn shut(
     window: Option<&dyn RestartWindow>,
     window_use: Option<&WindowUse>,
+    asked_windows: &[String],
     ask: impl FnOnce(u32) -> Result<(), String>,
 ) -> WindowShut {
     let Some(window) = window else {
@@ -473,8 +476,9 @@ fn shut(
     if was_shown {
         window.hide();
     }
-    let unsaved_or_unknown =
-        window_use.is_some_and(|window_use| ask_window(window_use, ask, WINDOW_ANSWERS_WITHIN));
+    let unsaved_or_unknown = window_use.is_some_and(|window_use| {
+        ask_windows(window_use, asked_windows, ask, WINDOW_ANSWERS_WITHIN)
+    });
     WindowShut {
         was_shown,
         had_focus,
@@ -513,10 +517,10 @@ fn busy_in<R: tauri::Runtime>(
     let context_keys = app
         .try_state::<danywhere_core::context_keys::ContextKeys>()
         .is_some_and(|keys| keys.at_work());
-    let window = window.is_some_and(|look| {
-        app.try_state::<MainWindowUse>()
-            .is_some_and(|window| window.0.in_use(look, now))
-    });
+    // Without a main window text typed in another one still counts.
+    let window = app
+        .try_state::<MainWindowUse>()
+        .is_some_and(|window_use| window_use.0.in_use(window.unwrap_or_default(), now));
     let download = app
         .try_state::<Arc<danywhere_transcription::model::ModelManager>>()
         .is_some_and(|models| {
@@ -601,6 +605,7 @@ impl ReplacedHost for Host {
         shut(
             window.as_ref().map(|window| window as &dyn RestartWindow),
             window_use.as_ref().map(|window_use| &window_use.0),
+            &super::main_window::own_labels(&self.0),
             |asked| {
                 (crate::app_events::UnsavedInputAsked { asked })
                     .emit(&self.0)
@@ -1298,6 +1303,7 @@ mod tests {
 mod app_end_tests {
     use super::*;
     use danywhere_core::app_paths::SystemDirs;
+    use danywhere_core::app_windows::MAIN;
     use danywhere_core::updates::install::StartsGate;
     use danywhere_core::updates::replaced::{OnDisk, PackageOnDisk, Step, SETTLED_AFTER};
 
@@ -1453,7 +1459,7 @@ mod app_end_tests {
             "hidden"
         );
         assert!(!busy_in(app.handle(), None, now).window, "no window");
-        app.state::<MainWindowUse>().0.unsaved(true);
+        app.state::<MainWindowUse>().0.unsaved(MAIN, true);
         assert!(
             busy_in(app.handle(), Some(WindowLook::default()), now).window,
             "text typed, hidden"
@@ -1519,28 +1525,31 @@ mod app_end_tests {
         let window = Arc::new(WindowUse::default());
         let answering = window.clone();
         let within = std::time::Duration::from_millis(300);
-        assert!(ask_window(
+        let main = [MAIN.to_string()];
+        assert!(ask_windows(
             &window,
+            &main,
             move |asked| {
-                std::thread::spawn(move || answering.answered(asked, true));
+                std::thread::spawn(move || answering.answered(MAIN, asked, true));
                 Ok(())
             },
             std::time::Duration::from_secs(5)
         ));
         let answering = window.clone();
-        assert!(!ask_window(
+        assert!(!ask_windows(
             &window,
+            &main,
             move |asked| {
-                std::thread::spawn(move || answering.answered(asked, false));
+                std::thread::spawn(move || answering.answered(MAIN, asked, false));
                 Ok(())
             },
             std::time::Duration::from_secs(5)
         ));
         for _ in 1..replaced::UNANSWERED_AT_MOST {
-            assert!(ask_window(&window, |_| Ok(()), within), "not known");
+            assert!(ask_windows(&window, &main, |_| Ok(()), within), "not known");
         }
         assert!(
-            !ask_window(&window, |_| Err("no window".into()), within),
+            !ask_windows(&window, &main, |_| Err("no window".into()), within),
             "the last word: nothing typed"
         );
     }
@@ -1614,9 +1623,10 @@ mod app_end_tests {
         window.focused.set(true);
         let window_use = WindowUse::default();
         let asked = std::cell::Cell::new(false);
-        let shut_now = shut(Some(&window), Some(&window_use), |asked_now| {
+        let main = [MAIN.to_string()];
+        let shut_now = shut(Some(&window), Some(&window_use), &main, |asked_now| {
             asked.set(true);
-            window_use.answered(asked_now, false);
+            window_use.answered(MAIN, asked_now, false);
             Ok(())
         });
         assert_eq!(
@@ -1632,9 +1642,9 @@ mod app_end_tests {
 
         let hidden = FakeWindow::default();
         let asked = std::cell::Cell::new(false);
-        let shut_now = shut(Some(&hidden), Some(&window_use), |asked_now| {
+        let shut_now = shut(Some(&hidden), Some(&window_use), &main, |asked_now| {
             asked.set(true);
-            window_use.answered(asked_now, true);
+            window_use.answered(MAIN, asked_now, true);
             Ok(())
         });
         assert_eq!(
@@ -1649,7 +1659,7 @@ mod app_end_tests {
         assert!(asked.get(), "asked although hidden");
 
         assert_eq!(
-            shut(None, Some(&window_use), |_| Ok(())),
+            shut(None, Some(&window_use), &main, |_| Ok(())),
             WindowShut::default()
         );
     }

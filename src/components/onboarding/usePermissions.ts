@@ -292,6 +292,9 @@ export const usePermissions = (preview: boolean): Permissions => {
       const resetBindings = await commands.skipAccessibilityPermission();
       skippedRef.current = true;
       setAccessibilitySkipped(true);
+      // DanyWhere: it changed how texts are inserted and which backend
+      // takes the shortcuts too, which the settings' pages show next.
+      await useSettingsStore.getState().refreshSettings();
       if (resetBindings.length > 0)
         notify({
           cause: "person",
