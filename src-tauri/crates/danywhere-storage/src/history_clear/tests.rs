@@ -44,7 +44,7 @@ impl Open {
     /// kinds; its id.
     fn entry(&self, age: i64, text: &str, saved: bool) -> i64 {
         let timestamp = Utc::now().timestamp() - age;
-        let conn = self.history.get_connection().unwrap();
+        let conn = self.history.connection_for_a_test().unwrap();
         let file = format!("handy-{timestamp}-{}.opus", text.len() + rand_suffix());
         let instruction = crate::history::spoken_instruction_file_name(&file);
         let versions = serde_json::json!([
@@ -84,7 +84,7 @@ impl Open {
         )
         .unwrap();
         drop(conn);
-        let mut conn = self.history.get_connection().unwrap();
+        let mut conn = self.history.connection_for_a_test().unwrap();
         crate::context_piece_history::record_entry_pieces(
             &mut conn,
             id,
@@ -475,7 +475,7 @@ fn a_deleted_entry_s_text_leaves_the_requests_newer_entries_kept() {
     let h = open();
     let old = h.entry(5 * DAY, &secret(7), false);
     let newer = h.entry(DAY, "newer", false);
-    let conn = h.history.get_connection().unwrap();
+    let conn = h.history.connection_for_a_test().unwrap();
     let versions = serde_json::json!([
         { "text": "newer", "steps": [{ "by": "transcription" }] },
         { "text": "newer, improved", "steps": [{ "by": "ai", "request": {
@@ -574,7 +574,7 @@ fn clearing_left_by_an_older_build(h: &Open) -> (i64, i64, i64) {
         })
         .unwrap()
         .unwrap();
-    let conn = h.history.get_connection().unwrap();
+    let conn = h.history.connection_for_a_test().unwrap();
     for column in ["failed_step", "post_process_requested"] {
         conn.execute(
             &format!("ALTER TABLE history_clear_entries DROP COLUMN {column}"),
@@ -787,7 +787,7 @@ fn with_clocks(h: &Open, keep: HistoryKeepFor, up: i64, now: i64) -> Clocks {
 
 /// An entry made while the computer's clock said `timestamp`; its id.
 fn entry_at(h: &Open, timestamp: i64, text: &str) -> i64 {
-    let conn = h.history.get_connection().unwrap();
+    let conn = h.history.connection_for_a_test().unwrap();
     conn.execute(
         "INSERT INTO transcription_history (file_name, timestamp, saved, title, transcription_text)
          VALUES (?1, ?2, 0, 't', ?3)",
@@ -941,7 +941,7 @@ fn a_playback_copy_of_another_recording_with_the_same_beginning_stays() {
 /// Fills `h`'s History with `count` entries without files, in one
 /// transaction.
 fn entries_without_files(h: &Open, count: i64) {
-    let mut conn = h.history.get_connection().unwrap();
+    let mut conn = h.history.connection_for_a_test().unwrap();
     let tx = conn.transaction().unwrap();
     let now = Utc::now().timestamp();
     for n in 0..count {
@@ -1046,7 +1046,7 @@ fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
         .unwrap()
         .unwrap();
     // What the clearing has left when the save's row goes in.
-    let mut other = h.history.get_connection().unwrap();
+    let mut other = h.history.connection_for_a_test().unwrap();
     other
         .execute_batch(
             "CREATE TABLE left_at_save (n INTEGER);

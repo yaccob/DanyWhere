@@ -210,7 +210,9 @@ describe("a word begun in one profile", () => {
     await type(word(1)(), "Büro");
     await show(page(HOME, "advanced"));
     expect(told()).toBe(true);
-    await act(async () => emitEvent("unsavedInputAsked", { asked: 4 }));
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 4, leave_field: false }),
+    );
     expect(callsOf("answerUnsavedInput")).toEqual([[4, true]]);
 
     const now = backend.settings();

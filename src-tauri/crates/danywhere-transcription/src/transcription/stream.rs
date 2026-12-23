@@ -126,6 +126,13 @@ impl StreamRouter {
         self.held.lock().unwrap().is_some()
     }
 
+    /// DanyWhere: whether a preview gets the next frames: a moment after
+    /// its stream began, and a frame before that isn't its.
+    #[cfg(test)]
+    pub(super) fn previews(&self) -> bool {
+        self.previewing.load(Ordering::Acquire)
+    }
+
     /// DanyWhere: the running stream's gate, if it has one.
     fn gate(&self) -> Option<Arc<ServerGate>> {
         self.gate.lock().unwrap().clone()

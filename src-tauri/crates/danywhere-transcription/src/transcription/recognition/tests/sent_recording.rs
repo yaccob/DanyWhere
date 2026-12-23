@@ -185,8 +185,8 @@ fn parts_whose_preview_ran_in_the_server_say_it_got_the_recording() {
         }));
     }
     with.test.manager.start_stream(settings.clone());
-    assert!(wait_until(|| preview.languages().len() == 1));
     let router = with.test.manager.stream_router();
+    assert!(wait_until(|| router.previews()));
     for _ in 0..4 {
         danywhere_core::audio_stream::LiveFrames::feed(router.as_ref(), &vec![0.0; SECOND / 2]);
     }

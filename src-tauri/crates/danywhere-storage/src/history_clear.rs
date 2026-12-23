@@ -330,9 +330,45 @@ impl HistoryManager {
         noted_up_to: Option<i64>,
     ) -> Result<Option<(ClearBatch, Vec<i64>)>> {
         let mut conn = self.get_connection()?;
-        // Until its commit: a dictation's writes wait for it here.
-        let step = self.write_turn.begin_step();
-        self.prepare_clearing(&conn)?;
+        // Until its commit: History's writes wait for it.
+        let hidden = self.step_on(&mut conn, |conn| self.hide_on(conn, request, noted_up_to))?;
+        let Some((batch, ids)) = hidden else {
+            return Ok(None);
+        };
+        info!(
+            "History hid {} {} to clear (clearing {batch})",
+            ids.len(),
+            if request.recordings_only {
+                "recording(s)"
+            } else {
+                "entry(ies)"
+            }
+        );
+        for id in &ids {
+            if request.recordings_only {
+                self.emit_updated(&conn, *id);
+            } else {
+                self.announce(HistoryChange::Deleted { id: *id });
+            }
+        }
+        Ok(Some((
+            ClearBatch {
+                batch,
+                count: u32::try_from(ids.len()).unwrap_or(u32::MAX),
+            },
+            ids,
+        )))
+    }
+
+    /// The step of [`Self::hide_with_ids_by`]: the clearing's number and the
+    /// ids it took.
+    fn hide_on(
+        &self,
+        conn: &mut Connection,
+        request: &ClearRequest,
+        noted_up_to: Option<i64>,
+    ) -> Result<Option<(i64, Vec<i64>)>> {
+        self.prepare_clearing(conn)?;
         let (condition, value) = condition(request, noted_up_to);
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let batch: i64 = tx.query_row(
@@ -405,30 +441,7 @@ impl HistoryManager {
             )?;
         }
         tx.commit()?;
-        drop(step);
-        info!(
-            "History hid {} {} to clear (clearing {batch})",
-            ids.len(),
-            if request.recordings_only {
-                "recording(s)"
-            } else {
-                "entry(ies)"
-            }
-        );
-        for id in &ids {
-            if request.recordings_only {
-                self.emit_updated(&conn, *id);
-            } else {
-                self.announce(HistoryChange::Deleted { id: *id });
-            }
-        }
-        Ok(Some((
-            ClearBatch {
-                batch,
-                count: u32::try_from(ids.len()).unwrap_or(u32::MAX),
-            },
-            ids,
-        )))
+        Ok(Some((batch, ids)))
     }
 
     /// Brings clearing `batch` back as it was, where it isn't finished yet;
@@ -436,8 +449,30 @@ impl HistoryManager {
     pub fn undo_clearing(&self, batch: i64) -> Result<Vec<i64>> {
         let mut conn = self.get_connection()?;
         // One transaction as long as the hiding's.
-        let step = self.write_turn.begin_step();
-        self.prepare_clearing(&conn)?;
+        let back = self.step_on(&mut conn, |conn| self.bring_back_on(conn, batch))?;
+        let Some((recordings_only, ids)) = back else {
+            return Ok(Vec::new());
+        };
+        info!(
+            "History brought back clearing {batch}: {} entries",
+            ids.len()
+        );
+        for id in &ids {
+            if recordings_only {
+                self.emit_updated(&conn, *id);
+            } else if let Ok(entry) = Self::entry_with_conn(&conn, *id) {
+                self.announce(HistoryChange::Added {
+                    entry: Box::new(entry),
+                });
+            }
+        }
+        Ok(ids)
+    }
+
+    /// The step of [`Self::undo_clearing`]: whether the clearing took
+    /// recordings only, and the ids that came back.
+    fn bring_back_on(&self, conn: &mut Connection, batch: i64) -> Result<Option<(bool, Vec<i64>)>> {
+        self.prepare_clearing(conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let recordings_only: Option<bool> = tx
             .query_row(
@@ -447,7 +482,7 @@ impl HistoryManager {
             )
             .optional()?;
         let Some(recordings_only) = recordings_only else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
         let ids: Vec<i64> = if recordings_only {
             let ids = ids_in(&tx, "history_clear_recordings", "entry_id", batch)?;
@@ -475,27 +510,16 @@ impl HistoryManager {
         };
         delete_batch_rows(&tx, batch, None)?;
         tx.commit()?;
-        drop(step);
-        info!(
-            "History brought back clearing {batch}: {} entries",
-            ids.len()
-        );
-        for id in &ids {
-            if recordings_only {
-                self.emit_updated(&conn, *id);
-            } else if let Ok(entry) = Self::entry_with_conn(&conn, *id) {
-                self.announce(HistoryChange::Added {
-                    entry: Box::new(entry),
-                });
-            }
-        }
-        Ok(ids)
+        Ok(Some((recordings_only, ids)))
     }
 
     /// The clearings not finished yet, oldest first.
     pub fn clearings_waiting(&self) -> Result<Vec<i64>> {
         let conn = self.get_connection()?;
-        conn.execute_batch(SCHEMA)?;
+        // Without the table nothing was ever cleared.
+        if columns(&conn, "history_clear_batches")?.is_empty() {
+            return Ok(Vec::new());
+        }
         let mut statement =
             conn.prepare("SELECT batch FROM history_clear_batches ORDER BY batch")?;
         let batches = statement
@@ -522,7 +546,7 @@ impl HistoryManager {
     /// for the next try.
     pub fn finish_clearing(&self, batch: i64) -> Result<Finished> {
         let mut conn = self.get_connection()?;
-        self.prepare_clearing(&conn)?;
+        self.step_on(&mut conn, |conn| self.prepare_clearing(conn))?;
         let kind: Option<(bool, bool)> = conn
             .query_row(
                 "SELECT recordings_only, whole FROM history_clear_batches WHERE batch = ?1",
@@ -589,12 +613,12 @@ impl HistoryManager {
                     finished.left += 1;
                 }
             }
-            let step = self.write_turn.begin_step();
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            scrub_kept_requests(&tx, &deleted)?;
-            delete_batch_rows(&tx, batch, Some(&done))?;
-            tx.commit()?;
-            drop(step);
+            self.step_on(conn, |conn| {
+                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                scrub_kept_requests(&tx, &deleted)?;
+                delete_batch_rows(&tx, batch, Some(&done))?;
+                Ok(tx.commit()?)
+            })?;
             finished.deleted += done.len();
         }
         Ok(finished)
@@ -634,16 +658,17 @@ impl HistoryManager {
                 }
             }
         }
-        let _step = self.write_turn.begin_step();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let chosen = serde_json::to_string(&done)?;
-        tx.execute(
-            "UPDATE transcription_history SET spoken_instruction_file = NULL
-             WHERE id IN (SELECT value FROM json_each(?1))",
-            [&chosen],
-        )?;
-        delete_batch_rows(&tx, batch, Some(&done))?;
-        tx.commit()?;
+        self.step_on(conn, |conn| {
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            tx.execute(
+                "UPDATE transcription_history SET spoken_instruction_file = NULL
+                 WHERE id IN (SELECT value FROM json_each(?1))",
+                [&chosen],
+            )?;
+            delete_batch_rows(&tx, batch, Some(&done))?;
+            Ok(tx.commit()?)
+        })?;
         Ok(Finished {
             deleted: done.len(),
             left,
@@ -724,10 +749,8 @@ impl HistoryManager {
     /// while it runs. How long it took.
     pub fn give_space_back(&self) -> Result<Duration> {
         let started = std::time::Instant::now();
-        let conn = self.get_connection()?;
-        let step = self.write_turn.begin_step();
-        conn.execute_batch("VACUUM")?;
-        drop(step);
+        let mut conn = self.get_connection()?;
+        self.step_on(&mut conn, |conn| Ok(conn.execute_batch("VACUUM")?))?;
         let took = started.elapsed();
         debug!("History's VACUUM took {took:?}");
         Ok(took)
@@ -740,11 +763,18 @@ impl HistoryManager {
     /// before History noted its clock. The first note notes nothing: what
     /// is there then is judged by its time alone, as it was before.
     fn note_clock(&self, limit: &AgeLimit) -> Result<(i64, TrustedClock, i64)> {
-        let mut conn = self.get_connection()?;
         // After each dictation, whose next writes wait behind this one.
-        let _turn = self.write_turn.wait();
-        self.prepare_clearing(&conn)?;
-        if !columns(&conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {
+        self.write(|conn| self.note_clock_on(conn, limit))
+    }
+
+    /// [`Self::note_clock`] in its turn.
+    fn note_clock_on(
+        &self,
+        conn: &mut Connection,
+        limit: &AgeLimit,
+    ) -> Result<(i64, TrustedClock, i64)> {
+        self.prepare_clearing(conn)?;
+        if !columns(conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {
             // A clock an earlier build of this kept, before entries were
             // noted.
             conn.execute(

@@ -1,4 +1,4 @@
-//! A dictation's writes and a clearing's steps take turns. A clearing
+//! History's writes and a clearing's steps take turns. A clearing
 //! writes in steps of a transaction each (hiding its entries, each page of
 //! rows deleted, bringing them back, the `VACUUM`), and such a step may
 //! hold History's database longer than SQLite waits for a lock: hiding
@@ -8,17 +8,25 @@
 //! and the dictation's entry was not saved. SQLite's busy handler also
 //! looks again only every 100 ms after a while, and so met the moment
 //! between two steps only by chance. So neither side leaves the other to
-//! SQLite: a write a person waits for waits here until no step runs
-//! ([`WriteTurn::wait`]), as long as the step takes, and a step begins only
-//! once no such write waits or runs ([`WriteTurn::begin_step`]). SQLite's
-//! own wait is for other programs and for History's other writes. The
-//! dictation's text waits for none of this: its writes run on a thread of
-//! their own (`save_queue`).
+//! SQLite: a write waits here until no step runs ([`WriteTurn::wait`]), as
+//! long as the step takes, and a step begins only once no write waits or
+//! runs ([`WriteTurn::begin_step`]). SQLite's own wait is for other
+//! programs, and for two writes at once. The dictation's text waits for
+//! none of this: its writes run on a thread of their own (`save_queue`).
+//!
+//! No write can leave this out: a connection of `HistoryManager::
+//! get_connection` only reads, and the ones that may write are lent by
+//! [`HistoryManager::write`] and [`HistoryManager::step_on`], which take
+//! their turn first.
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use anyhow::Result;
 use log::warn;
+use rusqlite::Connection;
+
+use crate::history::HistoryManager;
 
 /// The longest a clearing waits for the writes before its step: a write
 /// that waits longer has a problem of its own, and the clearing goes on.
@@ -39,7 +47,7 @@ struct Turns {
     steps: usize,
 }
 
-/// The turns of a dictation's writes and the clearings' steps.
+/// The turns of History's writes and the clearings' steps.
 #[derive(Default)]
 pub(crate) struct WriteTurn {
     turns: Mutex<Turns>,
@@ -59,10 +67,10 @@ impl WriteTurn {
         self.turns.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Notes a write until the guard is dropped, and comes back once no
-    /// clearing's step runs, after [`STEP_AT_MOST`] at most. Never held
-    /// across a clearing of the same thread, which would wait for it, nor
-    /// while anybody is told.
+    /// Notes a write, or a job's reading (`job_history`), until the guard
+    /// is dropped, and comes back once no clearing's step runs, after
+    /// [`STEP_AT_MOST`] at most. Never held across a clearing of the same
+    /// thread, which would wait for it, nor while anybody is told.
     pub(crate) fn wait(&self) -> Waiting<'_> {
         self.wait_within(STEP_AT_MOST).0
     }
@@ -136,6 +144,60 @@ impl Drop for Step<'_> {
         drop(turns);
         self.0.changed.notify_all();
     }
+}
+
+impl HistoryManager {
+    /// Runs `change` on a connection that may write, in its turn: after a
+    /// clearing's step under way, however long that holds the database, and
+    /// before the next one. What `change` reads back of what it wrote
+    /// belongs into it, since the next step may keep reading from
+    /// everybody too; telling the window doesn't ([`WriteTurn::wait`]).
+    pub(crate) fn write<T>(&self, change: impl FnOnce(&mut Connection) -> Result<T>) -> Result<T> {
+        self.write_on(&mut self.get_connection()?, change)
+    }
+
+    /// [`Self::write`] on `conn`, one of [`Self::get_connection`]'s, which
+    /// only reads again afterwards.
+    pub(crate) fn write_on<T>(
+        &self,
+        conn: &mut Connection,
+        change: impl FnOnce(&mut Connection) -> Result<T>,
+    ) -> Result<T> {
+        let _turn = self.write_turn.wait();
+        while_writing(conn, change)
+    }
+
+    /// Runs `step`, one of a clearing's (a transaction or a `VACUUM`), on
+    /// `conn`, one of [`Self::get_connection`]'s, in its turn: once no
+    /// write waits or runs.
+    pub(crate) fn step_on<T>(
+        &self,
+        conn: &mut Connection,
+        step: impl FnOnce(&mut Connection) -> Result<T>,
+    ) -> Result<T> {
+        let _turn = self.write_turn.begin_step();
+        while_writing(conn, step)
+    }
+}
+
+/// Has `conn` only read from now on, or write too: SQLite refuses a write
+/// with "attempt to write a readonly database". Asks nothing of the
+/// database, so it never waits for it.
+pub(crate) fn only_reads(conn: &Connection, only_reads: bool) -> rusqlite::Result<()> {
+    conn.pragma_update(None, "query_only", only_reads)
+}
+
+fn while_writing<T>(
+    conn: &mut Connection,
+    change: impl FnOnce(&mut Connection) -> Result<T>,
+) -> Result<T> {
+    only_reads(conn, false)?;
+    let changed = change(conn);
+    // What was written is written, whatever becomes of this.
+    if let Err(e) = only_reads(conn, true) {
+        warn!("A connection to History may go on writing: {e}");
+    }
+    changed
 }
 
 #[cfg(test)]

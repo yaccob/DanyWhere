@@ -5,7 +5,7 @@
 
 use rusqlite::Connection;
 
-use super::write_turn::Step;
+use super::write_turn::{only_reads, Step};
 use crate::history::HistoryManager;
 
 /// What of History a held step keeps from everybody else.
@@ -32,6 +32,7 @@ impl HistoryManager {
     pub fn hold_as_a_clearing(&self, held: Held) -> HeldStep<'_> {
         let conn = self.get_connection().expect("a connection to History");
         let step = self.write_turn.begin_step();
+        only_reads(&conn, false).expect("a connection that may write");
         conn.execute_batch(match held {
             Held::Writes => "BEGIN IMMEDIATE",
             Held::Everything => "BEGIN EXCLUSIVE",
