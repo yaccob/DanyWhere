@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
     "packageReplacedTitle": "Új verzió telepítve",
     "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik ebben az ablakban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs benne mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
+    "restartNow": {
+      "button": "Újraindítás most",
+      "unsavedText": "Az ebben az ablakban begépelt, nem mentett szöveg elvész.",
+      "waiting": "Újraindul, amint ez véget ér: {{what}}.",
+      "restarting": "Újraindítás…",
+      "waitsFor": {
+        "dictation": "a diktálás",
+        "work": "egy feladat az előzményekben",
+        "contextKeys": "egy darab hozzáadása",
+        "typedKeys": "a diktálás közben leütött billentyűk",
+        "clipboard": "a vágólap visszaadása",
+        "download": "a letöltés",
+        "copy": "egy másolás",
+        "notice": "egy értesítés, amely az átfedésre vár",
+        "update": "a DanyWhere saját frissítése",
+        "historyClear": "a törlés az előzményekből"
+      }
+    },
     "packageReplacedNoRestartTitle": "Nyissa meg újra a DanyWhere-t",
     "packageReplacedNoRestart": "A DanyWhere {{version}} a DanyWhere futása közben települt, és a DanyWhere nem tudott magától újraindulni az új verzióként. Lépjen ki a DanyWhere-ből, és nyissa meg újra.",
     "keyNotSentTitle": "Szöveg beillesztve, billentyű nem ment el",

@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
     "packageReplacedTitle": "Đã cài phiên bản mới",
     "packageReplaced": "DanyWhere {{version}} đã được cài trong khi DanyWhere vẫn đang chạy. Ứng dụng sẽ tự khởi động lại với phiên bản mới ngay khi không còn ai làm việc trong cửa sổ này (đã đóng, thu nhỏ hoặc bỏ đó mười phút), không còn nội dung đã gõ mà chưa lưu trong đó và không có đọc chính tả hay tải xuống nào đang chạy. Bạn cũng có thể tự thoát DanyWhere rồi mở lại.",
+    "restartNow": {
+      "button": "Khởi động lại ngay",
+      "unsavedText": "Văn bản đã gõ trong cửa sổ này mà chưa lưu sẽ bị mất.",
+      "waiting": "Khởi động lại ngay khi việc này xong: {{what}}.",
+      "restarting": "Đang khởi động lại…",
+      "waitsFor": {
+        "dictation": "lần đọc chính tả",
+        "work": "một tác vụ trong Lịch sử",
+        "contextKeys": "việc thêm một mẩu",
+        "typedKeys": "các phím đã gõ trong lúc đọc chính tả",
+        "clipboard": "việc trả lại bộ nhớ tạm",
+        "download": "bản tải xuống",
+        "copy": "một bản sao",
+        "notice": "một thông báo đang chờ lớp phủ",
+        "update": "bản cập nhật của chính DanyWhere",
+        "historyClear": "việc xóa khỏi Lịch sử"
+      }
+    },
     "packageReplacedNoRestartTitle": "Mở lại DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} đã được cài trong khi DanyWhere đang chạy, và DanyWhere không thể tự khởi động lại thành phiên bản mới. Hãy thoát DanyWhere rồi mở lại.",
     "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",

@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "別のプロセッサ用のバージョン",
     "packageReplacedTitle": "新しいバージョンをインストールしました",
     "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。このウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
+    "restartNow": {
+      "button": "今すぐ再起動",
+      "unsavedText": "このウィンドウで入力して保存していないテキストは失われます。",
+      "waiting": "次が終わりしだい再起動します: {{what}}。",
+      "restarting": "再起動しています…",
+      "waitsFor": {
+        "dictation": "音声入力",
+        "work": "履歴のジョブ",
+        "contextKeys": "ピースの追加",
+        "typedKeys": "音声入力中に押されたキー",
+        "clipboard": "クリップボードの復元",
+        "download": "ダウンロード",
+        "copy": "コピー",
+        "notice": "オーバーレイを待っている通知",
+        "update": "DanyWhere 自体のアップデート",
+        "historyClear": "履歴からの削除"
+      }
+    },
     "packageReplacedNoRestartTitle": "DanyWhere を開き直してください",
     "packageReplacedNoRestart": "DanyWhere の実行中に DanyWhere {{version}} がインストールされましたが、DanyWhere は新しいバージョンとして自動で再起動できませんでした。DanyWhere を終了して、もう一度開いてください。",
     "keyNotSentTitle": "テキストは挿入、キーは未送信",

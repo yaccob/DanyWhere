@@ -558,7 +558,8 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // version; nothing goes, so nothing asks.
   const startEditing = (base: number) => {
     if (retrying || editing !== null || saving) return;
-    setWork({ editing: base, draft: versionText(entry, base) });
+    const stored = versionText(entry, base);
+    setWork({ editing: base, draft: stored, stored });
   };
 
   const saveModesOfEdit = editing === null ? [] : saveModes(entry, editing);

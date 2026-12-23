@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Versió per a un altre processador",
     "packageReplacedTitle": "Nova versió instal·lada",
     "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi en aquesta finestra (tancada, minimitzada o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
+    "restartNow": {
+      "button": "Reinicia ara",
+      "unsavedText": "Es perdrà el text escrit en aquesta finestra que no s'hagi desat.",
+      "waiting": "Es reinicia tan aviat com acabi: {{what}}.",
+      "restarting": "S'està reiniciant…",
+      "waitsFor": {
+        "dictation": "el dictat",
+        "work": "una tasca de l'historial",
+        "contextKeys": "l'addició d'una peça",
+        "typedKeys": "les tecles escrites durant el dictat",
+        "clipboard": "la devolució del porta-retalls",
+        "download": "la baixada",
+        "copy": "una còpia",
+        "notice": "un avís que espera la superposició",
+        "update": "l'actualització pròpia de DanyWhere",
+        "historyClear": "l'eliminació de l'historial"
+      }
+    },
     "packageReplacedNoRestartTitle": "Torna a obrir DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} s'ha instal·lat mentre DanyWhere funcionava, i DanyWhere no s'ha pogut reiniciar sol com la versió nova. Surt de DanyWhere i torna'l a obrir.",
     "keyNotSentTitle": "Text inserit, tecla no enviada",

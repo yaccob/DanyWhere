@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "גרסה למעבד אחר",
     "packageReplacedTitle": "גרסה חדשה הותקנה",
     "packageReplaced": "DanyWhere {{version}} הותקן בזמן ש‑DanyWhere המשיך לפעול. הוא יופעל מחדש בעצמו כגרסה החדשה ברגע שאף אחד לא עובד בחלון זה (סגור, ממוזער או עזוב כבר עשר דקות), אין בו טקסט מוקלד שלא נשמר ולא תתבצע הכתבה או הורדה. אפשר גם לצאת מ‑DanyWhere ולפתוח אותו מחדש בעצמך.",
+    "restartNow": {
+      "button": "הפעל מחדש עכשיו",
+      "unsavedText": "טקסט שהוקלד בחלון זה ולא נשמר יאבד.",
+      "waiting": "יופעל מחדש ברגע שזה יסתיים: {{what}}.",
+      "restarting": "מופעל מחדש…",
+      "waitsFor": {
+        "dictation": "ההכתבה",
+        "work": "משימה בהיסטוריה",
+        "contextKeys": "הוספת פיסה",
+        "typedKeys": "המקשים שהוקלדו במהלך ההכתבה",
+        "clipboard": "החזרת הלוח",
+        "download": "ההורדה",
+        "copy": "העתקה",
+        "notice": "הודעה שממתינה לשכבת העל",
+        "update": "העדכון של DanyWhere עצמו",
+        "historyClear": "המחיקה מההיסטוריה"
+      }
+    },
     "packageReplacedNoRestartTitle": "פתחו את DanyWhere מחדש",
     "packageReplacedNoRestart": "DanyWhere {{version}} הותקן בזמן ש-DanyWhere פעל, ו-DanyWhere לא הצליח להפעיל את עצמו מחדש בגרסה החדשה. צאו מ-DanyWhere ופתחו אותו שוב.",
     "keyNotSentTitle": "הטקסט הוכנס, המקש לא נשלח",

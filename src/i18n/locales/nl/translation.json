@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Versie voor een andere processor",
     "packageReplacedTitle": "Nieuwe versie geïnstalleerd",
     "packageReplaced": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere bleef draaien. Het start vanzelf opnieuw als de nieuwe versie zodra niemand in dit venster werkt (gesloten, geminimaliseerd of tien minuten niet gebruikt), er niets getypts in staat dat nog niet is opgeslagen en er geen dictaat of download bezig is. Je kunt DanyWhere ook zelf afsluiten en weer openen.",
+    "restartNow": {
+      "button": "Nu opnieuw starten",
+      "unsavedText": "Tekst die in dit venster is getypt en niet is opgeslagen, gaat verloren.",
+      "waiting": "Start opnieuw zodra dit voorbij is: {{what}}.",
+      "restarting": "Opnieuw starten…",
+      "waitsFor": {
+        "dictation": "het dicteren",
+        "work": "een taak in de geschiedenis",
+        "contextKeys": "het toevoegen van een stukje",
+        "typedKeys": "de toetsen die tijdens het dicteren zijn getypt",
+        "clipboard": "het teruggeven van het klembord",
+        "download": "de download",
+        "copy": "een kopie",
+        "notice": "een melding die op de overlay wacht",
+        "update": "de eigen update van DanyWhere",
+        "historyClear": "het verwijderen uit de geschiedenis"
+      }
+    },
     "packageReplacedNoRestartTitle": "Open DanyWhere opnieuw",
     "packageReplacedNoRestart": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere draaide, en DanyWhere kon niet vanzelf opnieuw starten als de nieuwe versie. Sluit DanyWhere af en open het opnieuw.",
     "keyNotSentTitle": "Tekst ingevoegd, toets niet verstuurd",

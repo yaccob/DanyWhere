@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Version for Another Processor",
     "packageReplacedTitle": "New Version Installed",
     "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in this window (closed, minimized or left for ten minutes), nothing typed in it is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
+    "restartNow": {
+      "button": "Restart Now",
+      "unsavedText": "Text typed in this window and not saved will be lost.",
+      "waiting": "Restarts as soon as this is over: {{what}}.",
+      "restarting": "Restarting…",
+      "waitsFor": {
+        "dictation": "the dictation",
+        "work": "a History job",
+        "contextKeys": "adding a piece",
+        "typedKeys": "the keys typed during the dictation",
+        "clipboard": "giving back the clipboard",
+        "download": "the download",
+        "copy": "a copy",
+        "notice": "a notice waiting for the overlay",
+        "update": "DanyWhere's own update",
+        "historyClear": "deleting from History"
+      }
+    },
     "packageReplacedNoRestartTitle": "Open DanyWhere Again",
     "packageReplacedNoRestart": "DanyWhere {{version}} was installed while DanyWhere kept running, and DanyWhere couldn't start again as the new version by itself. Quit DanyWhere and open it again.",
     "keyNotSentTitle": "Text Inserted, Key Not Sent",

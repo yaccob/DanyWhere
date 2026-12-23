@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Versão para outro processador",
     "packageReplacedTitle": "Nova versão instalada",
     "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nesta janela (fechada, minimizada ou sem uso há dez minutos), nada digitado nela estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
+    "restartNow": {
+      "button": "Reiniciar agora",
+      "unsavedText": "O texto digitado nesta janela e não salvo será perdido.",
+      "waiting": "Reinicia assim que isto terminar: {{what}}.",
+      "restarting": "Reiniciando…",
+      "waitsFor": {
+        "dictation": "o ditado",
+        "work": "uma tarefa do histórico",
+        "contextKeys": "a adição de uma peça",
+        "typedKeys": "as teclas digitadas durante o ditado",
+        "clipboard": "a devolução da área de transferência",
+        "download": "o download",
+        "copy": "uma cópia",
+        "notice": "um aviso à espera da sobreposição",
+        "update": "a própria atualização do DanyWhere",
+        "historyClear": "a exclusão do histórico"
+      }
+    },
     "packageReplacedNoRestartTitle": "Abra o DanyWhere de novo",
     "packageReplacedNoRestart": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere estava em execução, e o DanyWhere não conseguiu reiniciar sozinho como a nova versão. Feche o DanyWhere e abra-o de novo.",
     "keyNotSentTitle": "Texto inserido, tecla não enviada",

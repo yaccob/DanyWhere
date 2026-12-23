@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Version pour un autre processeur",
     "packageReplacedTitle": "Nouvelle version installée",
     "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans cette fenêtre (fermée, réduite ou laissée depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
+    "restartNow": {
+      "button": "Redémarrer maintenant",
+      "unsavedText": "Le texte saisi dans cette fenêtre et non enregistré sera perdu.",
+      "waiting": "Redémarrage dès que ceci est terminé : {{what}}.",
+      "restarting": "Redémarrage…",
+      "waitsFor": {
+        "dictation": "la dictée",
+        "work": "une tâche de l'historique",
+        "contextKeys": "l'ajout d'un morceau",
+        "typedKeys": "les touches tapées pendant la dictée",
+        "clipboard": "la restitution du presse-papiers",
+        "download": "le téléchargement",
+        "copy": "une copie",
+        "notice": "une notification en attente de la superposition",
+        "update": "la mise à jour de DanyWhere elle-même",
+        "historyClear": "la suppression dans l'historique"
+      }
+    },
     "packageReplacedNoRestartTitle": "Rouvrez DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} a été installé pendant que DanyWhere tournait, et DanyWhere n'a pas pu redémarrer de lui-même dans la nouvelle version. Quittez DanyWhere et rouvrez-le.",
     "keyNotSentTitle": "Texte inséré, touche non envoyée",

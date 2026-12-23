@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Version für einen anderen Prozessor",
     "packageReplacedTitle": "Neue Version installiert",
     "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in diesem Fenster arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), darin nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
+    "restartNow": {
+      "button": "Jetzt neu starten",
+      "unsavedText": "In diesem Fenster Getipptes, das nicht gespeichert ist, geht verloren.",
+      "waiting": "Startet neu, sobald das vorbei ist: {{what}}.",
+      "restarting": "Startet neu …",
+      "waitsFor": {
+        "dictation": "das Diktat",
+        "work": "ein Auftrag im Verlauf",
+        "contextKeys": "das Hinzufügen eines Bausteins",
+        "typedKeys": "die während des Diktats getippten Tasten",
+        "clipboard": "das Zurückgeben der Zwischenablage",
+        "download": "der Download",
+        "copy": "eine Kopie",
+        "notice": "ein Hinweis, der auf das Overlay wartet",
+        "update": "das eigene Update von DanyWhere",
+        "historyClear": "das Löschen aus dem Verlauf"
+      }
+    },
     "packageReplacedNoRestartTitle": "DanyWhere neu öffnen",
     "packageReplacedNoRestart": "DanyWhere {{version}} wurde installiert, während DanyWhere lief, und DanyWhere konnte nicht von selbst als neue Version neu starten. Beende DanyWhere und öffne es wieder.",
     "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",

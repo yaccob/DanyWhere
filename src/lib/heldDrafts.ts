@@ -1,7 +1,8 @@
 // DanyWhere: text the person typed that no field on the page shows right
 // now and nothing saved yet: a page keeps it until its field comes back
-// (a profile's, while another profile shows). A restart would lose it like
-// the text in a field, so `useUnsavedInputNote` counts both.
+// (a profile's, while another profile shows; an entry's in History, while
+// another entry shows). A restart would lose it like the text in a field,
+// so `useUnsavedInputNote` counts both.
 
 /** A page that keeps such text. */
 export interface DraftHolder {

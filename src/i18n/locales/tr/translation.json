@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "packageReplacedTitle": "Yeni sürüm yüklendi",
     "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Bu pencerede kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
+    "restartNow": {
+      "button": "Şimdi Yeniden Başlat",
+      "unsavedText": "Bu pencerede yazılıp kaydedilmeyen metin kaybolacak.",
+      "waiting": "Şu biter bitmez yeniden başlar: {{what}}.",
+      "restarting": "Yeniden başlatılıyor…",
+      "waitsFor": {
+        "dictation": "dikte",
+        "work": "Geçmişteki bir iş",
+        "contextKeys": "bir parça eklenmesi",
+        "typedKeys": "dikte sırasında yazılan tuşlar",
+        "clipboard": "panonun geri verilmesi",
+        "download": "indirme",
+        "copy": "bir kopyalama",
+        "notice": "katmanı bekleyen bir bildirim",
+        "update": "DanyWhere'in kendi güncellemesi",
+        "historyClear": "geçmişten silme"
+      }
+    },
     "packageReplacedNoRestartTitle": "DanyWhere'i yeniden açın",
     "packageReplacedNoRestart": "DanyWhere çalışırken DanyWhere {{version}} yüklendi ve DanyWhere yeni sürüm olarak kendiliğinden yeniden başlayamadı. DanyWhere'den çıkın ve yeniden açın.",
     "keyNotSentTitle": "Metin eklendi, tuş gönderilmedi",

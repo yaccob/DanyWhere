@@ -223,6 +223,40 @@ fn the_new_version_is_started_only_once_the_old_process_ended() {
     assert!(!note.contains("directly"), "{note}");
 }
 
+/// Homebrew moves the old bundle away and the new one into its place while
+/// the old process runs: what starts is what lies at the path then.
+#[test]
+fn a_bundle_replaced_while_the_old_process_runs_starts_as_the_new_one() {
+    let bundle = Bundle::new();
+    let (old, ended) = old_process("1.5");
+    // LaunchServices starts nothing, so the program starts directly.
+    let open = bundle.open(old, "exit 0");
+    let said = bundle.root.join("said.txt");
+    start(&bundle.relaunch(old, open, &["--show-window"]));
+    let new = bundle.root.join("new.app");
+    std::fs::create_dir_all(new.join("Contents/MacOS")).unwrap();
+    danywhere_core::test_program::write(
+        &new.join("Contents/MacOS").join(&bundle.exe),
+        &format!("#!/bin/sh\necho \"new $*\" > '{}'\n", said.display()),
+    );
+    std::fs::rename(&bundle.bundle, bundle.root.join("old.app")).unwrap();
+    std::fs::rename(&new, &bundle.bundle).unwrap();
+    ended.join().unwrap();
+    let waited = std::time::Instant::now();
+    while !std::fs::read_to_string(&said).is_ok_and(|text| text.ends_with('\n')) {
+        assert!(
+            waited.elapsed() < Duration::from_secs(20),
+            "the new version never started"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(
+        std::fs::read_to_string(&said).unwrap().trim(),
+        "new --show-window"
+    );
+    assert!(bundle.opened()[0].contains("--args --show-window"));
+}
+
 #[test]
 fn launch_services_gets_the_bundle_in_the_background_with_the_apps_arguments() {
     let bundle = Bundle::new();

@@ -156,11 +156,12 @@ pub fn note_window_use(app: AppHandle) {
 /// DanyWhere: whether the window that asks holds text the person typed and
 /// nothing saved yet (`useUnsavedInputNote`): a restart into a package
 /// replaced on disk waits for it, whether the window is shown, closed to
-/// the tray or minimized.
+/// the tray or minimized. `lost`: a restart the person asks for loses some
+/// of it, as leaving its field doesn't save it.
 #[tauri::command]
 #[specta::specta]
-pub fn note_unsaved_input(app: AppHandle, window: tauri::WebviewWindow, unsaved: bool) {
-    crate::app_ports::package_replaced::unsaved_input(&app, window.label(), unsaved);
+pub fn note_unsaved_input(app: AppHandle, window: tauri::WebviewWindow, unsaved: bool, lost: bool) {
+    crate::app_ports::package_replaced::unsaved_input(&app, window.label(), unsaved, lost);
 }
 
 /// DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
@@ -180,4 +181,21 @@ pub fn answer_unsaved_input(
         asked,
         unsaved,
     );
+}
+
+/// DanyWhere: what the notice "New version installed" offers with its
+/// button "Restart Now" (`replaced::RestartNow`).
+#[tauri::command]
+#[specta::specta]
+pub fn get_restart_now(app: AppHandle) -> danywhere_core::updates::replaced::RestartNow {
+    crate::app_ports::package_replaced::restart_now_state(&app)
+}
+
+/// DanyWhere: the person pressed "Restart Now": DanyWhere starts again as
+/// the version on disk, with its window, as soon as nothing runs that a
+/// restart would cut off; `RestartNowChanged` says what it waits for.
+#[tauri::command]
+#[specta::specta]
+pub fn restart_now(app: AppHandle) {
+    crate::app_ports::package_replaced::restart_now(&app);
 }

@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Wersja dla innego procesora",
     "packageReplacedTitle": "Zainstalowano nową wersję",
     "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w tym oknie (zamknięte, zminimalizowane lub nieużywane od dziesięciu minut), nie będzie w nim niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
+    "restartNow": {
+      "button": "Uruchom ponownie teraz",
+      "unsavedText": "Tekst wpisany w tym oknie i niezapisany zostanie utracony.",
+      "waiting": "Uruchomi się ponownie, gdy tylko to się skończy: {{what}}.",
+      "restarting": "Ponowne uruchamianie…",
+      "waitsFor": {
+        "dictation": "dyktowanie",
+        "work": "zadanie w historii",
+        "contextKeys": "dodawanie kawałka",
+        "typedKeys": "klawisze wpisane podczas dyktowania",
+        "clipboard": "przywracanie schowka",
+        "download": "pobieranie",
+        "copy": "kopiowanie",
+        "notice": "powiadomienie czekające na nakładkę",
+        "update": "własna aktualizacja DanyWhere",
+        "historyClear": "usuwanie z historii"
+      }
+    },
     "packageReplacedNoRestartTitle": "Otwórz DanyWhere ponownie",
     "packageReplacedNoRestart": "DanyWhere {{version}} zainstalowano, gdy DanyWhere działał, i DanyWhere nie mógł sam uruchomić się ponownie jako nowa wersja. Zamknij DanyWhere i otwórz go ponownie.",
     "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
