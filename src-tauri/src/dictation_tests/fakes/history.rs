@@ -79,15 +79,32 @@ impl History for FakePorts {
             .expect("keep the note");
     }
 
+    /// The note with the whole entry, kept apart from those the flow keeps
+    /// before it ([`FakePorts::notes_kept`]).
+    fn keep_entry(&self, file_name: &str, note: &DictationNote) {
+        let _visit = self.0.whereabouts.enter("keep_entry");
+        assert!(note.unsaved.is_some(), "the note holds the entry");
+        self.0
+            .history
+            .keep_note(file_name, note)
+            .expect("keep the entry's note");
+    }
+
+    /// At once, so what a dictation does comes in a fixed order; on
+    /// History's queue where the script says so, as in the app.
+    fn for_history(&self, job: Box<dyn FnOnce() + Send>) {
+        let _visit = self.0.whereabouts.enter("for_history");
+        if self.script().history_apart {
+            self.0.history.save_queue().push(job);
+        } else {
+            job();
+        }
+    }
+
     fn save_entry(
         &self,
-        file_name: String,
-        transcription_text: String,
-        post_process_requested: bool,
-        post_processed: Option<PostProcessed>,
-        made_with: TranscribedWith,
-        instruction: Option<SpokenInstruction>,
-        record: Option<danywhere_core::dictation_record::DictationRecord>,
+        entry: HistoryEntry,
+        instruction_audio: &[f32],
     ) -> anyhow::Result<HistoryEntry> {
         let _visit = self.0.whereabouts.enter("save_entry");
         self.checkpoint("saving");
@@ -95,15 +112,7 @@ impl History for FakePorts {
         if let Some(error) = fails {
             return Err(anyhow::anyhow!(error));
         }
-        self.0.history.save_entry_with_record(
-            file_name,
-            transcription_text,
-            post_process_requested,
-            post_processed,
-            made_with,
-            instruction,
-            record,
-        )
+        self.0.history.save_new_entry(entry, instruction_audio)
     }
 
     /// Stores it without telling anyone: the events the tests compare are
@@ -168,11 +177,6 @@ impl History for FakePorts {
     ) -> anyhow::Result<()> {
         let _visit = self.0.whereabouts.enter("record_entry_text_pieces");
         self.0.history.record_entry_text_pieces(entry_id, pieces)
-    }
-
-    fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
-        let _visit = self.0.whereabouts.enter("entry");
-        entry_in(&self.0.history, entry_id)
     }
 
     fn remember(&self, made: MadeWith) {

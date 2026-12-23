@@ -19,7 +19,8 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
 use danywhere_core::dictation_context::{
-    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
+    CapturedApp, ContextQuery, EarlierDictations, EntryContextOutcome, FrontCapture, SentAsContext,
+    WordReplacement,
 };
 use danywhere_core::dictation_flow::in_progress::{
     DictationInProgress, DictationNote, InProgressBoard,
@@ -33,17 +34,18 @@ use danywhere_core::dictation_flow::ports::{
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::dictation_snapshot::DictationSnapshot;
-use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
-use danywhere_core::history_versions::PostProcessed;
+use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::insertion::{InputMethod, PasteOutcome};
 use danywhere_core::sound_type::SoundType;
 use danywhere_storage::history::HistoryManager;
+use danywhere_storage::save_queue::BesideTheText;
 // The History's half of the port History (strand A1).
 use danywhere_core::events::StreamWorkKind;
 use danywhere_core::notices;
 use danywhere_core::notices::{Notice, NoticeSource};
 use danywhere_core::post_process_place::ServerPostProcess;
 use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::profile_redo::on_its_way::{self, OnItsWay};
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::AppSettings;
@@ -53,7 +55,7 @@ use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_platform::utils;
 use danywhere_platform::window_capture::CaptureSlot;
-use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
+use danywhere_storage::dictation_history::save_recording_with_note;
 use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The ports of one dictation in the app: its session, cancel generation
@@ -269,7 +271,7 @@ impl PostProcess for AppPorts {
                     .as_ref()
                     .map(crate::chosen_server::PostProcessServer::port),
                 plan.as_ref(),
-                &self.hm,
+                &BesideTheText(Arc::clone(&self.hm)),
                 settings,
                 transcription,
                 spoken_instruction,
@@ -343,25 +345,25 @@ impl History for AppPorts {
         }
     }
 
+    /// DanyWhere: on History's queue; meanwhile the job counts as work an
+    /// update's restart waits for.
+    fn for_history(&self, job: Box<dyn FnOnce() + Send>) {
+        let work = self
+            .app
+            .try_state::<danywhere_core::updates::install::AppWork>()
+            .and_then(|work| work.begin());
+        self.hm.save_queue().push(Box::new(move || {
+            let _work = work;
+            job();
+        }));
+    }
+
     fn save_entry(
         &self,
-        file_name: String,
-        transcription_text: String,
-        post_process_requested: bool,
-        post_processed: Option<PostProcessed>,
-        made_with: TranscribedWith,
-        instruction: Option<SpokenInstruction>,
-        record: Option<danywhere_core::dictation_record::DictationRecord>,
+        entry: HistoryEntry,
+        instruction_audio: &[f32],
     ) -> anyhow::Result<HistoryEntry> {
-        self.hm.save_entry_with_record(
-            file_name,
-            transcription_text,
-            post_process_requested,
-            post_processed,
-            made_with,
-            instruction,
-            record,
-        )
+        self.hm.save_new_entry(entry, instruction_audio)
     }
 
     fn record_entry_delivered(
@@ -405,10 +407,6 @@ impl History for AppPorts {
         pieces: &danywhere_core::history_entry::EntryTextPieces,
     ) -> anyhow::Result<()> {
         self.hm.record_entry_text_pieces(entry_id, pieces)
-    }
-
-    fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
-        entry_in(&self.hm, entry_id)
     }
 
     fn remember(&self, made: MadeWith) {
@@ -481,16 +479,22 @@ impl Deliver for AppPorts {
 
     fn redo_for_app_in_front(
         &self,
-        entry: &HistoryEntry,
+        dictation: &OnItsWay,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
         let _runs = self.tm.runs_of_dictation(self.session);
-        danywhere_core::profile_redo::for_insert(
+        let (insert, to_store) = on_its_way::for_insert_on_its_way(
             &AppSide::of(&self.app),
-            entry,
+            dictation,
             &self.settings,
             show,
-        )
+        );
+        // DanyWhere: after the entry itself, which may still wait.
+        if let Some(to_store) = to_store {
+            let app = self.app.clone();
+            self.for_history(Box::new(move || to_store.store(&AppSide::of(&app))));
+        }
+        insert
     }
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
@@ -906,7 +910,9 @@ impl Session for AppPorts {
 
 /// Post-processes a dictation's transcription with `settings`, with earlier
 /// dictations from `history` as context when `context` asks for them. The
-/// app's post-processing port; it needs no app. DanyWhere: `server` is the
+/// app's post-processing port; it needs no app. DanyWhere: `history` is
+/// History as the text's way asks it, without waiting for its database
+/// (`danywhere_storage::save_queue::BesideTheText`). `server` is the
 /// DanyWhere server the app holds a session with, which post-processes
 /// instead where the settings say so (`post_process_place`); `None`: none.
 /// `plan` is the app's ChatGPT session, for ChatGPT's plan (`None`: none).
@@ -918,7 +924,7 @@ impl Session for AppPorts {
 pub(crate) async fn post_process_dictation(
     server: Option<&dyn ServerPostProcess>,
     plan: Option<&crate::post_process_signin::session::PlanSession>,
-    history: &HistoryManager,
+    history: &dyn crate::actions::HistoryAsked,
     settings: &AppSettings,
     transcription: &str,
     spoken_instruction: Option<&str>,
@@ -933,7 +939,7 @@ pub(crate) async fn post_process_dictation(
     let mut processed = crate::actions::process_transcription_through(
         server,
         plan,
-        Some(history as &dyn danywhere_core::dictation_context::SentAsContext),
+        Some(history as &dyn SentAsContext),
         settings,
         transcription,
         spoken_instruction,
@@ -941,7 +947,7 @@ pub(crate) async fn post_process_dictation(
         context.dictation_language.as_deref(),
         |instructions| {
             let found = danywhere_core::collected_context::context_found_with_pieces(
-                Some(history as &dyn danywhere_core::dictation_context::EarlierDictations),
+                Some(history as &dyn EarlierDictations),
                 settings,
                 instructions,
                 context,

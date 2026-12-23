@@ -454,3 +454,69 @@ fn copy_data(history: &HistoryManager, to: &std::path::Path) {
         std::fs::copy(file.path(), to.join("recordings").join(file.file_name())).expect("a copy");
     }
 }
+
+/// Holds what the flow hands over for History, without holding the
+/// database, until the sender is dropped.
+fn hold_the_queue(ports: &FakePorts) -> std::sync::mpsc::Sender<()> {
+    let (go_on, may_go_on) = std::sync::mpsc::channel::<()>();
+    ports.history().save_queue().push(Box::new(move || {
+        let _ = may_go_on.recv_timeout(LONG);
+    }));
+    go_on
+}
+
+/// What History couldn't save after the text went in is said once it is
+/// known, unless the dictation had a notice of its own.
+#[test]
+fn what_history_could_not_save_is_said_once_it_is_known() {
+    let not_saved = Event::Raise(
+        notice(NoticeCode::HistoryNotSaved).with_detail("database or disk is full".to_string()),
+    );
+    for (transcription, said) in [
+        (Ok("hello".to_string()), true),
+        (Err("no".to_string()), false),
+    ] {
+        let ports = FakePorts::new(apart(Script {
+            transcription,
+            entry_save_fails: Some("database or disk is full"),
+            ..Script::default()
+        }));
+        let go_on = hold_the_queue(&ports);
+        finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+        let events = ports.take_events();
+        assert!(completed(&events), "{events:#?}");
+        assert!(!events.contains(&not_saved), "not known yet: {events:#?}");
+        drop(go_on);
+        assert!(ports.history().save_queue().wait_until_done(LONG));
+        let events = ports.take_events();
+        assert_eq!(events.contains(&not_saved), said, "{events:#?}");
+        assert!(ports.entries().is_empty());
+        // The next start saves it.
+        let recordings = ports.recordings();
+        let recording = recordings.iter().find(|name| name.ends_with(".opus"));
+        let note = recording.and_then(|name| ports.history().read_note(name));
+        assert!(note.expect("its note").unsaved.is_some());
+    }
+}
+
+/// Escape once the entry was handed over: the text doesn't go in, and the
+/// entry stays, whether it was saved by then or not.
+#[test]
+fn a_cancel_while_the_entry_is_on_its_way_keeps_the_entry() {
+    let ports = FakePorts::new(apart(Script {
+        cancel_at: Some(CancelAt::PasteThread),
+        ..Script::default()
+    }));
+    let go_on = hold_the_queue(&ports);
+    finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+    let events = ports.take_events();
+    assert_eq!(texts(&events), Vec::<String>::new());
+    assert!(events.contains(&Event::Overlay(Overlay::Hide)));
+    drop(go_on);
+    assert!(ports.history().save_queue().wait_until_done(LONG));
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].transcription_text, "hello");
+    assert!(ports.recordings().contains(&entries[0].file_name));
+    no_note_left(&ports);
+}

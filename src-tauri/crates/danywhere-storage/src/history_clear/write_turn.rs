@@ -11,7 +11,9 @@
 //! SQLite: a write a person waits for waits here until no step runs
 //! ([`WriteTurn::wait`]), as long as the step takes, and a step begins only
 //! once no such write waits or runs ([`WriteTurn::begin_step`]). SQLite's
-//! own wait is for other programs and for History's other writes.
+//! own wait is for other programs and for History's other writes. The
+//! dictation's text waits for none of this: its writes run on a thread of
+//! their own (`save_queue`).
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};

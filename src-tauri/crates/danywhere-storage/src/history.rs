@@ -11,7 +11,9 @@ use std::sync::Arc;
 
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
-use danywhere_core::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
+#[cfg(any(test, feature = "test-support"))]
+use danywhere_core::history_entry::SpokenInstruction;
+use danywhere_core::history_entry::{HistoryEntry, TranscribedWith};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::settings::RecordingStorageLimit;
 
@@ -221,6 +223,9 @@ pub struct HistoryManager {
     /// DanyWhere: the writes a person waits for and the clearings' steps
     /// take turns (`history_clear::write_turn`).
     pub(crate) write_turn: crate::history_clear::write_turn::WriteTurn,
+    /// DanyWhere: what a dictation stores here, on a thread of its own
+    /// beside its text's way (`save_queue`).
+    save_queue: crate::save_queue::SaveQueue,
     /// DanyWhere: what a test does to each connection as it opens, so that
     /// it can hold one in the middle of its work.
     #[cfg(test)]
@@ -364,6 +369,7 @@ impl HistoryManager {
             age_limit: std::sync::OnceLock::new(),
             flushes: true,
             write_turn: Default::default(),
+            save_queue: Default::default(),
             #[cfg(test)]
             on_connect: std::sync::OnceLock::new(),
         }
@@ -383,6 +389,11 @@ impl HistoryManager {
             debug!("Created recordings directory: {:?}", self.recordings_dir);
         }
         self.init_database()
+    }
+
+    /// DanyWhere: the queue of what dictations store here (`save_queue`).
+    pub fn save_queue(&self) -> &crate::save_queue::SaveQueue {
+        &self.save_queue
     }
 
     /// DanyWhere: the database's file.
@@ -566,6 +577,27 @@ impl HistoryManager {
         self.connect()
     }
 
+    /// DanyWhere: a connection for reading what a dictation takes along
+    /// from History, whose text waits for the answer: `limit` at most until
+    /// what earlier dictations stored is there (`save_queue`) and the
+    /// database can be read, which a clearing's step may keep from it for
+    /// seconds. Past it this or the reading fails, and the text goes
+    /// without. While History isn't open nobody tries to open it here.
+    pub(crate) fn connection_within(&self, limit: std::time::Duration) -> Result<Connection> {
+        let started = std::time::Instant::now();
+        if !self.is_available() {
+            return Err(anyhow!("History is unavailable"));
+        }
+        if !self.save_queue.wait_until_done(limit) {
+            return Err(anyhow!(
+                "an earlier dictation wasn't in History within {limit:?}"
+            ));
+        }
+        let conn = self.connect()?;
+        conn.busy_timeout(limit.saturating_sub(started.elapsed()))?;
+        Ok(conn)
+    }
+
     /// DanyWhere: where the player's copies of recordings lie.
     pub(crate) fn playback_dir(&self) -> &Path {
         &self.playback_dir
@@ -717,9 +749,8 @@ impl HistoryManager {
     }
 
     /// DanyWhere: [`Self::save_entry`] for a dictation post-processed with a
-    /// spoken `instruction` (strand Z's dictation flow): its text goes into
-    /// the entry, its audio into a file of its own next to the recording,
-    /// named after it ([`spoken_instruction_file_name`]).
+    /// spoken `instruction` ([`Self::save_new_entry`]).
+    #[cfg(any(test, feature = "test-support"))]
     pub fn save_entry_with_instruction(
         &self,
         file_name: String,
@@ -741,9 +772,8 @@ impl HistoryManager {
     }
 
     /// DanyWhere: [`Self::save_entry_with_instruction`] with what the entry
-    /// keeps of its dictation's making (`dictation_record`, V6): its
-    /// profile, its end and why its post-processing failed, in the same
-    /// write, so the entry the frontend is told about has them.
+    /// keeps of its dictation's making (`dictation_record`, V6).
+    #[cfg(any(test, feature = "test-support"))]
     #[allow(clippy::too_many_arguments)]
     pub fn save_entry_with_record(
         &self,
@@ -755,74 +785,42 @@ impl HistoryManager {
         instruction: Option<SpokenInstruction>,
         record: Option<danywhere_core::dictation_record::DictationRecord>,
     ) -> Result<HistoryEntry> {
-        let (spoken_instruction, spoken_instruction_file) = match instruction {
-            Some(instruction) => (
-                Some(instruction.text.trim().to_string()),
-                self.write_spoken_instruction(&file_name, &instruction.samples),
-            ),
-            None => (None, None),
+        let (spoken_instruction, audio) = match instruction {
+            Some(instruction) => (Some(instruction.text), instruction.samples),
+            None => (None, Vec::new()),
         };
-        let (language, language_source) = split_language(made_with.language);
-        let timestamp = Utc::now().timestamp();
-        let (post_processed_text, post_process_prompt, prompt_name, details) = match post_processed
-        {
-            Some(processed) => (
-                Some(processed.text),
-                processed.prompt,
-                processed.prompt_name,
-                processed.details,
-            ),
-            None => (None, None, None, Default::default()),
-        };
-        // DanyWhere: as reading it back gives it (`history_versions`), with
-        // the prompt's name on its ✨ step.
-        let mut versions = danywhere_core::history_versions::versions_of_new_entry(
-            &transcription_text,
-            post_processed_text.as_deref(),
-            Some(timestamp.saturating_mul(1000)),
-            made_with.model.as_deref(),
+        let entry = danywhere_core::history_entry::of_dictation(
+            danywhere_core::history_entry::NewDictation {
+                file_name,
+                transcription_text,
+                post_process_requested,
+                post_processed,
+                made_with,
+                spoken_instruction,
+                record,
+            },
+            Utc::now().timestamp(),
         );
-        danywhere_core::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
-        // DanyWhere: what a DanyWhere server had to do with the
-        // transcription, where one was set.
-        danywhere_core::history_versions::note_the_server(&mut versions, made_with.server.as_ref());
-        // DanyWhere: and what else made it (user, 2026-11-29).
-        danywhere_core::history_versions::describe_ai_steps(&mut versions, &details);
-        // DanyWhere: its ✨ step ran with the instruction; one heard as
-        // nothing went to no model.
-        if spoken_instruction
-            .as_deref()
-            .is_some_and(|text| !text.is_empty())
-        {
-            danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
-        }
-        let entry = HistoryEntry {
-            text_parts: Vec::new(),
-            id: 0,
-            file_name,
-            timestamp,
-            saved: false,
-            title: String::new(),
-            transcription_text,
-            post_processed_text,
-            post_process_prompt,
-            post_process_requested,
-            own_post_process_requested: None,
-            source_name: None,
-            language,
-            language_source,
-            transcription_model: made_with.model,
-            recording_removed: false,
-            recording_not_saved: false,
-            versions,
-            window_context: Default::default(),
-            spoken_instruction,
-            spoken_instruction_file: spoken_instruction_file.clone(),
-            selection: None,
-            dictation: record.filter(|record| !record.is_empty()),
-            recording_servers: Vec::new(),
-            recording_servers_unreadable: false,
-        };
+        self.save_new_entry(entry, &audio)
+    }
+
+    /// DanyWhere: saves `entry`, a finished dictation's
+    /// (`danywhere_core::history_entry::of_dictation`), and gives it back
+    /// with its number: what it keeps of its dictation's making in the same
+    /// write, so the entry the frontend is told about has it; the audio of
+    /// its spoken instruction, `instruction_audio`, in a file of its own
+    /// next to the recording, named after it
+    /// ([`spoken_instruction_file_name`]). The recording should already be
+    /// in the recordings directory. Its window, its context and its pieces
+    /// are stored under its number afterwards.
+    pub fn save_new_entry(
+        &self,
+        mut entry: HistoryEntry,
+        instruction_audio: &[f32],
+    ) -> Result<HistoryEntry> {
+        entry.spoken_instruction_file =
+            self.write_spoken_instruction(&entry.file_name, instruction_audio);
+        let spoken_instruction_file = entry.spoken_instruction_file.clone();
         let inserted = self.insert_entry(entry.clone());
         let entry = match inserted {
             Ok(entry) => entry,

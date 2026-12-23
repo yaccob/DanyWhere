@@ -741,7 +741,7 @@ impl HistoryManager {
     /// is there then is judged by its time alone, as it was before.
     fn note_clock(&self, limit: &AgeLimit) -> Result<(i64, TrustedClock, i64)> {
         let mut conn = self.get_connection()?;
-        // After each dictation, on its way to the text's insertion.
+        // After each dictation, whose next writes wait behind this one.
         let _turn = self.write_turn.wait();
         self.prepare_clearing(&conn)?;
         if !columns(&conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {

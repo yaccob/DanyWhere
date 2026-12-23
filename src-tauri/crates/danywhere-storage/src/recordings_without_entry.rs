@@ -11,10 +11,12 @@
 //! the recording until the entry is saved ([`HistoryManager::keep_note`],
 //! `dictation_flow::in_progress`): its text, its profile and end, its
 //! window, its spoken instruction and whether post-processing was asked
-//! for; that entry takes them. An entry that couldn't be saved goes into the
-//! note as a whole ([`HistoryManager::keep_unsaved`]), and the next start
-//! saves it as it was. A version before kept only the text, which a start
-//! still reads.
+//! for; that entry takes them. Once the dictation's entry is made it goes
+//! into the note as a whole, before its text goes in and before it is saved
+//! (`dictation_flow::saving`), and stays there where it couldn't be saved
+//! ([`HistoryManager::keep_unsaved`]); the next start saves it as it was,
+//! with all History keeps beside it, also where its recording was lost. A
+//! version before kept only the text, which a start still reads.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -25,7 +27,7 @@ use danywhere_core::dictation_record::DictationRecord;
 use danywhere_core::history_entry::HistoryEntry;
 use log::{info, warn};
 
-use crate::history::{remove_recording_file, HistoryManager};
+use crate::history::{remove_recording_file, spoken_instruction_file_name, HistoryManager};
 use crate::recording::names::time_in_name;
 
 /// A file in the recordings folder: its name, when it was last written
@@ -80,6 +82,32 @@ pub fn empty_names_left(
         })
         .map(|(file, _)| file.name.clone())
         .collect()
+}
+
+/// DanyWhere: the recordings before `opened_at` that no entry names and
+/// that have a note among `files`, but no audio: none was written, or it
+/// was lost; oldest first, each with its time.
+fn notes_without_recording(
+    files: &[RecordingFile],
+    named: &HashSet<String>,
+    opened_at: i64,
+) -> Vec<(String, i64)> {
+    let mut found: Vec<(String, i64)> = files
+        .iter()
+        .filter_map(|file| Some((file.name.strip_suffix(NOTE_SUFFIX)?, file.modified)))
+        .filter(|(recording, _)| {
+            !named.contains(*recording)
+                && !files
+                    .iter()
+                    .any(|file| file.name == *recording && !file.empty)
+        })
+        .filter_map(|(recording, modified)| {
+            let time = time_in_name(recording).or(modified)?;
+            (time < opened_at).then(|| (recording.to_string(), time))
+        })
+        .collect();
+    found.sort_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0)));
+    found
 }
 
 /// The recordings among `files` that no entry names, recorded before
@@ -283,12 +311,14 @@ impl HistoryManager {
                     .unwrap_or_default(),
                 )
             });
-            match self.insert_entry(entry_for(file_name.clone(), time, &note)) {
-                Ok(entry) => {
-                    named.insert(entry.file_name.clone());
-                    made.push(self.with_its_window(entry, &note));
-                }
-                Err(e) => warn!("Couldn't give the recording {file_name} an entry: {e}"),
+            made.extend(self.give_entry(file_name, time, &note, &mut named));
+        }
+        // DanyWhere: a finished dictation whose recording couldn't be saved
+        // is all in its note.
+        for (file_name, time) in notes_without_recording(&files, &named, opened_at) {
+            let note = self.read_note(&file_name).unwrap_or_default();
+            if note.unsaved.is_some() {
+                made.extend(self.give_entry(file_name, time, &note, &mut named));
             }
         }
         // DanyWhere: a name taken by a save that never wrote its audio.
@@ -307,26 +337,86 @@ impl HistoryManager {
         Ok(made)
     }
 
-    /// DanyWhere: `entry`, just made from `note`, with the window the note
-    /// names stored as a dictation's window is (`record_entry_context`);
-    /// as it was when that can't be stored.
-    fn with_its_window(&self, entry: HistoryEntry, note: &DictationNote) -> HistoryEntry {
-        let Some(window) = note.window_app() else {
-            return entry;
-        };
-        let stored = self
-            .record_entry_context(entry.id, Some(&window), &[], None)
-            .and_then(|()| HistoryManager::entry_with_conn(&self.get_connection()?, entry.id));
-        match stored {
-            Ok(stored) => stored,
+    /// DanyWhere: saves the entry `note` says of the recording `file_name`,
+    /// recorded at `time`, with what History keeps beside it, and counts its
+    /// file among those `named`; `None` where it can't be saved now.
+    fn give_entry(
+        &self,
+        file_name: String,
+        time: i64,
+        note: &DictationNote,
+        named: &mut HashSet<String>,
+    ) -> Option<HistoryEntry> {
+        let mut entry = entry_for(file_name.clone(), time, note);
+        // Written beside the recording before the entry's save, if the app
+        // got that far.
+        if note.unsaved.is_some() && entry.spoken_instruction_file.is_none() {
+            entry.spoken_instruction_file = Some(spoken_instruction_file_name(&file_name))
+                .filter(|audio| self.recordings_dir().join(audio).is_file());
+        }
+        match self.insert_entry(entry) {
+            Ok(entry) => {
+                named.insert(entry.file_name.clone());
+                Some(self.with_what_belongs(entry, note))
+            }
             Err(e) => {
+                warn!("Couldn't give the recording {file_name} an entry: {e}");
+                None
+            }
+        }
+    }
+
+    /// DanyWhere: `entry`, just made from `note`, with what a dictation
+    /// stores under its entry's number: its window, and for an entry that
+    /// was made already (`DictationNote::unsaved`) its context, its pieces
+    /// and that its recording was lost; as it was where it can't be read
+    /// back.
+    fn with_what_belongs(&self, entry: HistoryEntry, note: &DictationNote) -> HistoryEntry {
+        let id = entry.id;
+        let stored = |what: &str, stored: Result<()>| {
+            if let Err(e) = stored {
+                warn!("Couldn't store {what} of the entry made for a recording: {e}");
+            }
+        };
+        if let Some(unsaved) = &note.unsaved {
+            let context = &unsaved.window_context;
+            // A note an earlier version wrote has the window only here.
+            let window = context.app().or_else(|| note.window_app());
+            let earlier = context
+                .context_requested
+                .then_some(context.context_entry_ids.as_slice());
+            stored(
+                "the window",
+                self.record_entry_context(id, window.as_ref(), &context.word_replacements, earlier),
+            );
+            stored(
+                "the context's outcome",
+                self.record_context_outcome(id, context.context_outcome.as_ref()),
+            );
+            stored("the pieces", self.record_entry_pieces(id, &note.pieces));
+            if let Some(pieces) = &note.text_pieces {
+                stored("the text pieces", self.record_entry_text_pieces(id, pieces));
+            }
+            if unsaved.recording_not_saved {
+                stored("the lost recording", self.recording_not_saved(id));
+            }
+        } else if let Some(window) = note.window_app() {
+            stored(
+                "the window",
+                self.record_entry_context(id, Some(&window), &[], None),
+            );
+        } else {
+            return entry;
+        }
+        self.get_connection()
+            .and_then(|conn| HistoryManager::entry_with_conn(&conn, id))
+            .unwrap_or_else(|e| {
                 warn!(
-                    "Couldn't store the window of the entry made for {}: {e}",
+                    "Couldn't read the entry made for {} back: {e}",
                     entry.file_name
                 );
                 entry
-            }
-        }
+            })
     }
 
     /// DanyWhere: drops the notes and transcripts kept from before History
@@ -385,8 +475,8 @@ impl HistoryManager {
 /// seconds), with what the `note` kept for it says: its text (with none, as
 /// after a failed transcription), whether post-processing was asked for,
 /// its profile and end, and its spoken instruction. Its window is stored
-/// after it ([`HistoryManager::with_its_window`]). An entry that couldn't be
-/// saved is in the note as it was to be ([`HistoryManager::keep_unsaved`]),
+/// after it ([`HistoryManager::with_what_belongs`]). An entry that was made
+/// and not saved is in the note as it was to be ([`DictationNote::unsaved`]),
 /// with its own time and its own word on what was sent where.
 fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry {
     if let Some(unsaved) = &note.unsaved {
@@ -862,8 +952,7 @@ mod tests {
             window: None,
             instruction: None,
             server_in_use: Some(false),
-            word_check: None,
-            unsaved: None,
+            ..Default::default()
         }
     }
 
@@ -1360,6 +1449,189 @@ mod tests {
             .expect("keep the recordings");
         assert_eq!(made.len(), 1);
         assert_eq!(made[0].transcription_text, "what was said");
+    }
+
+    /// The note of a finished dictation, as it goes beside its recording
+    /// `name` before its text goes in (`dictation_flow::saving`): its
+    /// entry, with its window, its context and how its text went, and the
+    /// pieces.
+    fn finished_note(name: &str) -> DictationNote {
+        use danywhere_core::dictation_context::{
+            EntryContextOutcome, EntryWindowContext, WordReplacement,
+        };
+        use danywhere_core::dictation_record::{DeliveryWay, RecordedDelivery};
+        use danywhere_core::history_entry::{
+            of_dictation, EntryTextPiece, EntryTextPieces, NewDictation,
+        };
+        let mut entry = of_dictation(
+            NewDictation {
+                file_name: name.to_string(),
+                transcription_text: "danke für das angebot".to_string(),
+                spoken_instruction: Some("mach es kürzer".to_string()),
+                record: Some(DictationRecord {
+                    delivered: Some(RecordedDelivery {
+                        way: DeliveryWay::Pasted,
+                        paste_method: None,
+                        app_name: Some("Mail".to_string()),
+                        text: "danke für das angebot".to_string(),
+                        append_text: String::new(),
+                        at: 1_796_500_000,
+                    }),
+                    ..recorded_note().record.expect("a record")
+                }),
+                ..Default::default()
+            },
+            1_796_500_000,
+        );
+        entry.window_context = EntryWindowContext {
+            window_app_id: Some("com.apple.mail".to_string()),
+            window_app_name: Some("Mail".to_string()),
+            window_title: Some("Angebot".to_string()),
+            context_requested: true,
+            word_replacements: vec![WordReplacement {
+                original: "Angabe".to_string(),
+                replacement: "Angebot".to_string(),
+            }],
+            context_outcome: Some(EntryContextOutcome::NoApp),
+            ..Default::default()
+        };
+        DictationNote {
+            unsaved: Some(Box::new(entry)),
+            pieces: vec![danywhere_core::collected_context::ContextPiece {
+                text: "a piece of the context".to_string(),
+                app: Some("Safari".to_string()),
+            }],
+            text_pieces: Some(EntryTextPieces {
+                pieces: vec![EntryTextPiece {
+                    text: "a piece of the text".to_string(),
+                    taken_at_ms: 5,
+                    piece_id: Some("piece".to_string()),
+                    ..Default::default()
+                }],
+                spoken_from_ms: 7,
+                after: Some(danywhere_core::workflow::After::Removed),
+                ..Default::default()
+            }),
+            ..recorded_note()
+        }
+    }
+
+    /// `entry` as History gives it back, but for its number, its title and
+    /// what the window shows of its pieces.
+    fn as_made(entry: &HistoryEntry) -> HistoryEntry {
+        HistoryEntry {
+            id: 0,
+            title: String::new(),
+            text_parts: Vec::new(),
+            ..entry.clone()
+        }
+    }
+
+    /// The app ended after the text went in and before its entry was
+    /// saved: the next start saves the entry with all that belongs to it,
+    /// once.
+    #[test]
+    fn a_finished_dictation_gets_its_entry_with_all_it_had_at_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let (name, note, audio) = {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            let note = finished_note(&name);
+            history.keep_note(&name, &note).expect("keep the note");
+            // Written before the entry's save.
+            let audio = spoken_instruction_file_name(&name);
+            std::fs::write(history.recordings_dir().join(&audio), b"its audio").expect("write");
+            (name, note, audio)
+        };
+        let history = open(dir.path());
+        let made = history.keep_recordings_without_entry().expect("keep them");
+        assert_eq!(made.len(), 1, "{made:?}");
+        let id = made[0].id;
+        let expected = HistoryEntry {
+            spoken_instruction_file: Some(audio.clone()),
+            ..*note.unsaved.clone().expect("the entry")
+        };
+        assert_eq!(as_made(&stored(dir.path(), id)), expected);
+        assert_eq!(history.entry_pieces(id).expect("read"), note.pieces);
+        assert_eq!(
+            Some(history.entry_text_pieces(id).expect("read")),
+            note.text_pieces
+        );
+        let mut left = files_in(&history);
+        left.sort();
+        let mut there = [name, audio];
+        there.sort();
+        assert_eq!(left, there, "the note went");
+        // Another start finds nothing more to do.
+        let again = open(dir.path());
+        assert_eq!(again.keep_recordings_without_entry().expect("again"), []);
+    }
+
+    /// The entry was saved, and the app ended before its note was gone, or
+    /// the note was written again that very moment: no second entry.
+    #[test]
+    fn a_note_beside_an_entry_already_saved_makes_no_second_one() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let name = {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            let note = finished_note(&name);
+            let entry = *note.unsaved.clone().expect("the entry");
+            history.save_new_entry(entry, &[]).expect("save");
+            history.keep_note(&name, &note).expect("the note");
+            name
+        };
+        let history = open(dir.path());
+        assert_eq!(history.keep_recordings_without_entry().expect("none"), []);
+        assert_eq!(files_in(&history), [name], "the note went");
+    }
+
+    /// Its recording couldn't be saved either: its note alone gives its
+    /// entry, which says that it has none.
+    #[test]
+    fn a_finished_dictation_without_its_recording_gets_its_entry_from_the_note() {
+        // Nothing was written, or only the name was taken.
+        for empty_file in [false, true] {
+            let dir = tempfile::tempdir().expect("temp dir");
+            {
+                let history = open(dir.path());
+                let name = left_behind(&history, 300);
+                let recording = history.recordings_dir().join(&name);
+                std::fs::remove_file(&recording).expect("remove");
+                if empty_file {
+                    std::fs::write(&recording, b"").expect("write");
+                }
+                let mut note = finished_note(&name);
+                let entry = note.unsaved.as_mut().expect("the entry");
+                entry.recording_not_saved = true;
+                entry.recording_removed = true;
+                history.keep_note(&name, &note).expect("the note");
+            }
+            let history = open(dir.path());
+            let made = history.keep_recordings_without_entry().expect("keep it");
+            assert_eq!(made.len(), 1, "{empty_file}: {made:?}");
+            assert_eq!(made[0].transcription_text, "danke für das angebot");
+            assert!(made[0].recording_not_saved && made[0].recording_removed);
+            assert_eq!(files_in(&history), Vec::<String>::new(), "{empty_file}");
+            let again = open(dir.path());
+            assert_eq!(again.keep_recordings_without_entry().expect("again"), []);
+        }
+    }
+
+    /// A note without an entry says of no recording that isn't there: as
+    /// before, it goes.
+    #[test]
+    fn a_note_without_an_entry_and_without_a_recording_goes() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            std::fs::remove_file(history.recordings_dir().join(&name)).expect("remove");
+            history.keep_note(&name, &recorded_note()).expect("a note");
+        }
+        let history = open(dir.path());
+        assert_eq!(history.keep_recordings_without_entry().expect("none"), []);
+        assert_eq!(files_in(&history), Vec::<String>::new());
     }
 
     /// The lines of the log that hold `marker`, from every test of the
