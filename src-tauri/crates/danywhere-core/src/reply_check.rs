@@ -88,13 +88,40 @@
 //!    numbers and ids need not be said, and "Partner" says no "part"), and
 //!    a path with another name ("/home/jakob") or a sentence after it.
 //!
+//! 9. **A fragment of the request** ([`Implausible::RequestFragment`]), as
+//!    the same model answered five of 38 invented cases. Two forms, and
+//!    either is an answer where its names are words of what the model was
+//!    given, as in rule 8:
+//!
+//!    - **One of the form's tags** anywhere in the answer, with or without
+//!      its "<" (`/section id="measur" name="text" role="text">`): a
+//!      `section` with an id as the request carries, one of its sections'
+//!      names and one of its roles, or a `part` with a number and one of
+//!      its kinds. A tag that lacks one of these attributes, or has another
+//!      value there, is somebody's HTML or XML and goes in.
+//!    - **A lone name for a stretch of text** (`fragment::STRETCH_NAMES`)
+//!      as the whole answer, or as each of its paragraphs: "{paragraph}",
+//!      ":parts", or a path as in rule 8 that has such a name among its
+//!      steps ("/segment"). Somebody may dictate a placeholder, a symbol or
+//!      a path, so this counts only without a spoken instruction, which may
+//!      ask for one, for material of at least [`SOURCE_WORDS`] words, since
+//!      a prompt may turn a short word into a placeholder, and not where the
+//!      material says one of the signs (`fragment::SIGN_WORDS`) or has it
+//!      at a word's beginning: then the name may have been heard in another
+//!      spelling ("Paragraf") or be translated. A placeholder with a name
+//!      for something else ("{name}", which a prompt may put in a name's
+//!      place) goes in.
+//!
 //! "The material" a length counts is the dictation, or when nothing was
 //! dictated the text parts, else the collected pieces, on which the
 //! instruction works then (the selection an entry of a build before kept
 //! among them, [`Material::kept_selection`]); their words count as given
 //! for rule 2 too. A spoken instruction alone has none, so
-//! only rules 1, 2, 5, 6, 7 and 8 apply to what it asks for, and a rework (an
-//! instruction with a text) is checked by rules 1, 2, 3, 5, 6 and 8.
+//! only rules 1, 2, 5, 6, 7, 8 and the tags of rule 9 apply to what it asks
+//! for, and a rework (an instruction with a text) is checked by rules 1, 2, 3,
+//! 5, 6, 8 and the tags of rule 9.
+
+mod fragment;
 
 /// Material shorter than this, in words, makes a one-word answer, or one
 /// without letters, plausible ("Vielen Dank" → "Danke!", "Punkt" → ".").
@@ -186,6 +213,9 @@ pub enum Implausible {
     NoTextWord,
     /// A path into the request's sections, such as "/part" (rule 8).
     RequestPath,
+    /// A piece of the request's form, such as "{paragraph}" or the opening
+    /// of one of its sections (rule 9).
+    RequestFragment,
 }
 
 /// The names a path into the request is made of (rule 8): its sections'
@@ -243,6 +273,9 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
     let given = Given::of(material);
     if is_a_request_path(&reply) && !given.has_raw(&reply) && !given.has_path_names(&reply) {
         return Err(Implausible::RequestPath);
+    }
+    if fragment::is_a_fragment(&reply, &given) {
+        return Err(Implausible::RequestFragment);
     }
     let normal = normalized(&reply);
     if is_placeholder(&reply, &normal) && !given.has_phrase(&normal) {
@@ -472,11 +505,16 @@ fn path_lines(reply: &str) -> impl Iterator<Item = &str> {
 
 /// One path of [`is_a_request_path`].
 fn is_one_request_path(path: &str) -> bool {
+    is_a_path_of(path, is_request_name)
+}
+
+/// Whether `path` is "/" (or "#/") and steps that are names by `is_name`,
+/// at least one of them, numbers or ids.
+fn is_a_path_of(path: &str, is_name: impl Fn(&str) -> bool) -> bool {
     let Some(rest) = path.strip_prefix('/').or_else(|| path.strip_prefix("#/")) else {
         return false;
     };
     let steps: Vec<&str> = rest.split('/').filter(|step| !step.is_empty()).collect();
-    let is_name = |step: &str| is_request_name(step);
     let is_number_or_id = |step: &str| {
         step.bytes().all(|byte| byte.is_ascii_digit()) || crate::llm_request::is_id(step)
     };
@@ -669,13 +707,13 @@ mod tests {
     use super::*;
 
     // The texts of the measurement (`qa/skripte/2026-11-29_2330_markierung-prompt-messung.py`).
-    const PARAGRAPH: &str = "Wir haben uns entschieden, das Sommerfest heuer nicht im Firmengebäude zu veranstalten, sondern im Gasthof Zur Linde in Unterpremstätten. Es findet am Freitag, dem 12. Juni, ab 16 Uhr statt. Für Essen und Getränke ist gesorgt, Partner und Kinder sind herzlich willkommen. Bitte meldet euch bis Ende Mai bei Frau Hölzl an, damit wir besser planen können.";
+    pub(super) const PARAGRAPH: &str = "Wir haben uns entschieden, das Sommerfest heuer nicht im Firmengebäude zu veranstalten, sondern im Gasthof Zur Linde in Unterpremstätten. Es findet am Freitag, dem 12. Juni, ab 16 Uhr statt. Für Essen und Getränke ist gesorgt, Partner und Kinder sind herzlich willkommen. Bitte meldet euch bis Ende Mai bei Frau Hölzl an, damit wir besser planen können.";
     const CURT: &str = "Die Unterlagen fehlen immer noch. Schick sie mir bis morgen, sonst kann ich den Antrag nicht abgeben. Das hätte schon letzte Woche erledigt sein müssen.";
-    const WITH_ERRORS: &str = "Wir haben uns enschieden, das Sommerfest dises Jahr nicht im Firmengebäude zu veranstallten, sonder im Gasthof Zur Linde. Es findet am Freitag dem 12. Juni ab 16 Uhr statt. Bitte meldet euch bis ende Mai bei Frau Hölzl an damit wir besser planen können.";
+    pub(super) const WITH_ERRORS: &str = "Wir haben uns enschieden, das Sommerfest dises Jahr nicht im Firmengebäude zu veranstallten, sonder im Gasthof Zur Linde. Es findet am Freitag dem 12. Juni ab 16 Uhr statt. Bitte meldet euch bis ende Mai bei Frau Hölzl an damit wir besser planen können.";
     const INVOICE_REPLY: &str = "Danke für die Rechnung, ich leite sie an die Buchhaltung weiter. Die Wartung in Groß Petersdorf war aber schon im Juli bezahlt, bitte prüfen Sie das noch einmal bei Pichelmeier.";
 
     /// A dictation `transcript`.
-    fn dictated(transcript: &str) -> Material<'_> {
+    pub(super) fn dictated(transcript: &str) -> Material<'_> {
         Material {
             transcript,
             spoken_instruction: None,
@@ -685,7 +723,7 @@ mod tests {
     }
 
     /// A text (a text piece, say) reworked as `instruction` says.
-    fn rework<'a>(text: &'a str, instruction: &'a str) -> Material<'a> {
+    pub(super) fn rework<'a>(text: &'a str, instruction: &'a str) -> Material<'a> {
         Material {
             transcript: text,
             spoken_instruction: Some(instruction),
@@ -719,7 +757,7 @@ mod tests {
         }
     }
 
-    fn passes(reply: &str, material: Material<'_>) {
+    pub(super) fn passes(reply: &str, material: Material<'_>) {
         assert_eq!(
             check(reply, &material),
             Ok(reply.to_string()),
@@ -1578,7 +1616,7 @@ mod tests {
 
     /// The material of the two answers the measurement found: an invented
     /// dictation, no instruction.
-    const MEASURED: &str =
+    pub(super) const MEASURED: &str =
         "Ich habe mit Siobhan über den Vortrag gesprochen, sie schickt die Folien bis Freitag.";
 
     fn path_rejected(reply: &str, material: Material<'_>) {
