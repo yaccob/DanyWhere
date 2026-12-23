@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { Dialog } from "@/components/ui/Dialog";
 import { selectArea } from "@/lib/navigation";
 import { openLocation, useNavigationRequest } from "./navigationRequestStore";
@@ -357,6 +358,48 @@ describe("openLocation with modal dialogs", () => {
         <ControlledDialog title="Front" onClose={() => closed.push("front")} />
       </>,
     );
+    await escape();
+    expect(closed).toEqual(["front"]);
+    await escape();
+    expect(closed).toEqual(["front", "behind"]);
+  });
+
+  // Between two listeners of a person's key press React already takes away
+  // what the first one closed. Which dialog hears it first changes with each
+  // render: "What's New" stands before the page and may open over its dialog.
+  test("Escape closes only the dialog in front where that one hears it first", async () => {
+    const closed: string[] = [];
+    const Front: React.FC = () => {
+      const [open, setOpen] = useState(true);
+      return (
+        <Dialog
+          open={open}
+          title="Front"
+          closeLabel="Close"
+          onOpenChange={() => {
+            closed.push("front");
+            flushSync(() => setOpen(false));
+          }}
+        >
+          <input />
+        </Dialog>
+      );
+    };
+    const windowWith = (front: boolean) => (
+      <>
+        {front && <Front />}
+        <ControlledDialog
+          title="Behind"
+          onClose={() => closed.push("behind")}
+        />
+      </>
+    );
+    const { rerender } = await renderPage(windowWith(false));
+    await act(async () => rerender(windowWith(true)));
+    expect(
+      screen.getAllByRole("dialog").map((dialog) => dialog.textContent),
+    ).toEqual(["BehindBehind", "Front"]);
+
     await escape();
     expect(closed).toEqual(["front"]);
     await escape();
