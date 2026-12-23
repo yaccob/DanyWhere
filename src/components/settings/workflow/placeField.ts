@@ -1,8 +1,11 @@
 /**
  * DanyWhere: where the field of a clicked box or circle goes on the page
- * "Workflow": inside the part of the diagram one sees, never over the box
- * itself, where it covers nothing of what leads on from it, else as little
- * of the drawing as it can, and near its box. There it stays: as the
+ * "Workflow": inside the part of the diagram one sees, where it covers
+ * nothing of what leads on from its box, else as little of the drawing as it
+ * can, and near its box. It lies over the box itself only where no side of
+ * it has room for a field one can work with (`LEAST`: a wide box in the
+ * middle of a low frame, or a diagram made large), and then over as little
+ * of it as it can. There it stays: as the
  * diagram moves or is drawn again it keeps its place beside the box as long
  * as it fits there. The diagram never moves for it, so the box one clicked
  * stays under the pointer; only a box out of sight, opened from the list, is
@@ -13,9 +16,12 @@
 /** The room kept between the box and its field, and to the frame's edges. */
 export const GAP = 10;
 export const EDGE = 6;
-/** The least height a field is of use at; with less on its side, it takes
- * another place. */
-export const LEAST = 150;
+/** The least height one can work with a field at: its title, five steps and
+ * the way to add one. With less on its side it takes another place. */
+export const LEAST = 240;
+/** The height it gets over its box, where no side has that: five steps with
+ * all that stands below them. */
+export const OVER_BOX = 300;
 /** The height it keeps at any rate while somebody moves the diagram. */
 export const TINY = 72;
 
@@ -45,11 +51,14 @@ export interface Part extends Rect {
 
 export type Side = "below" | "above" | "right" | "left";
 const SIDES: Side[] = ["below", "above", "right", "left"];
+/** Over the box, where no side of it has room. */
+const OVER = "over";
 
 /** A place beside the box, whatever its size and the field's: on which
- * side, how far from it, and how far along it from its start. */
+ * side, how far from it, and how far along it from its start; over it, how
+ * far down and along from its corner. */
 export interface Spot {
-  side: Side;
+  side: Side | typeof OVER;
   gap: number;
   along: number;
 }
@@ -102,15 +111,17 @@ const overlap = (a: Rect, b: Rect): number => {
 };
 
 /** The field's height on `side` of a box, by the frame's height. */
-const roomAt = (side: Side, box: Rect, frame: Size): number =>
+const roomAt = (side: Spot["side"], box: Rect, frame: Size): number =>
   side === "below"
     ? frame.height - EDGE - (box.y + box.height + GAP)
     : side === "above"
       ? box.y - GAP - EDGE
-      : frame.height - 2 * EDGE;
+      : side === OVER
+        ? Math.min(OVER_BOX, frame.height - 2 * EDGE)
+        : frame.height - 2 * EDGE;
 
 /** Whether the field beside the box lies in the frame, where the box is. */
-const besideFits = (side: Side, box: Rect, field: Size, frame: Size) =>
+const besideFits = (side: Spot["side"], box: Rect, field: Size, frame: Size) =>
   side === "right"
     ? box.x + box.width + GAP + field.width <= frame.width - EDGE
     : side === "left"
@@ -141,7 +152,9 @@ const at = (
       ? box.y + box.height + gap
       : side === "above"
         ? box.y - gap - height
-        : box.y + along;
+        : side === OVER
+          ? box.y + gap
+          : box.y + along;
   return {
     left: clamp(left, EDGE, frame.width - EDGE - field.width),
     top: clamp(top, EDGE, frame.height - EDGE - height),
@@ -149,15 +162,16 @@ const at = (
   };
 };
 
-/** The place `rect` is beside `box`. */
+/** The place `rect` is beside `box`, by the side it keeps `GAP` from: one a
+ * little above it and right of it lies right of it, with that side's room. */
 const spotOf = (rect: Rect, box: Rect): Spot =>
-  rect.y >= box.y + box.height
+  rect.y >= box.y + box.height + GAP - 0.01
     ? {
         side: "below",
         gap: rect.y - box.y - box.height,
         along: rect.x - box.x,
       }
-    : rect.y + rect.height <= box.y
+    : rect.y + rect.height <= box.y - GAP + 0.01
       ? {
           side: "above",
           gap: box.y - rect.y - rect.height,
@@ -206,12 +220,14 @@ interface Found {
   cost: number;
 }
 
-/** The best place for a field of this size, where one is. */
+/** The best place for a field of this size, where one is; `over`: the box
+ * itself may be covered, which costs as much as covering what leads on. */
 const search = (
   box: Rect,
   field: Size,
   frame: Size,
   parts: Part[],
+  over = false,
 ): Found | null => {
   const near: Rect = {
     x: box.x - GAP,
@@ -221,7 +237,9 @@ const search = (
   };
   let best: Found | null = null;
   const seen = { x: 0, y: 0, ...frame };
-  const shown = parts.filter((part) => overlap(part, seen) > 0);
+  const shown = [...parts, ...(over ? [{ ...box, onward: true }] : [])].filter(
+    (part) => overlap(part, seen) > 0,
+  );
   const xs = stops(field.width, frame.width, [
     box.x,
     near.x - field.width,
@@ -235,7 +253,7 @@ const search = (
   for (const y of ys)
     for (const x of xs) {
       const rect = { x, y, ...field };
-      if (overlap(rect, near) > 0.01) continue;
+      if (!over && overlap(rect, near) > 0.01) continue;
       const away =
         Math.max(near.x - x - field.width, x - near.x - near.width, 0) +
         Math.max(near.y - y - field.height, y - near.y - near.height, 0) +
@@ -344,14 +362,19 @@ export const placeField = ({
     dx: 0,
     dy: 0,
   });
-  const has = (side: Side, height: number) =>
+  const has = (side: Spot["side"], height: number) =>
     besideFits(side, box, field, frame) && roomAt(side, box, frame) >= height;
   // Where it lies it stays.
   const needs =
     stays === "whole"
       ? whole
       : Math.min(whole, stays === "some" ? TINY : LEAST);
-  if (spot && has(spot.side, needs)) {
+  // Over its box it stays only while somebody moves the diagram.
+  if (
+    spot &&
+    has(spot.side, needs) &&
+    (spot.side !== OVER || stays === "some")
+  ) {
     const kept = still(spot, false);
     if (stays !== "whole") return kept;
     const { covers } = costOf(
@@ -361,25 +384,23 @@ export const placeField = ({
     if (!covers) return kept;
   }
   // A place for the whole field, else for as much of it as the best side has
-  // room for.
+  // room for; with less there than one can work with, over the box.
   const side = SIDES.filter((s) => besideFits(s, box, field, frame)).reduce(
     (a, b) => (roomAt(b, box, frame) > roomAt(a, box, frame) ? b : a),
   );
   const all = parts();
-  const found =
-    search(box, { width: field.width, height: whole }, frame, all) ??
-    search(
-      box,
-      {
-        width: field.width,
-        height: Math.min(whole, Math.max(TINY, roomAt(side, box, frame))),
-      },
-      frame,
-      all,
-    );
-  return found
-    ? still(spotOf(found.rect, box), found.covers)
-    : still({ side, gap: GAP, along: 0 }, false);
+  const sized = (height: number): Size => ({ width: field.width, height });
+  const room = Math.min(whole, Math.max(TINY, roomAt(side, box, frame)));
+  const beside =
+    search(box, sized(whole), frame, all) ??
+    (room >= Math.min(whole, LEAST)
+      ? search(box, sized(room), frame, all)
+      : null);
+  if (beside) return still(spotOf(beside.rect, box), beside.covers);
+  const over = search(box, sized(Math.min(whole, OVER_BOX)), frame, all, true);
+  if (!over) return still({ side, gap: GAP, along: 0 }, false);
+  const { x, y } = over.rect;
+  return still({ side: OVER, gap: y - box.y, along: x - box.x }, over.covers);
 };
 
 /** Where a field lies that somebody moved: `from` its box's corner as they

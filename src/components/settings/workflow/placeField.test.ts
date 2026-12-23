@@ -1,12 +1,14 @@
-// Where the field of a box lies (`placeField.ts`): never over its box,
-// where it covers nothing of what leads on, calm as the diagram moves; and
-// the room around a picture put anywhere in its frame.
+// Where the field of a box lies (`placeField.ts`): high enough to work with,
+// over its box only where no side has room for that, where it covers nothing
+// of what leads on, calm as the diagram moves; and the room around a picture
+// put anywhere in its frame.
 // Run with: bun src/components/settings/workflow/placeField.test.ts
 import assert from "node:assert/strict";
 import {
   EDGE,
   GAP,
   LEAST,
+  OVER_BOX,
   placeField,
   placePinned,
   roomFor,
@@ -70,21 +72,74 @@ check("alone in the frame it lies right below its box", () => {
 
 const FRAMES = [FRAME, { width: 446, height: 340 }];
 
-check("in the frame, never over the box, and nothing moves for it", () => {
-  for (const frame of FRAMES)
-    for (let x = 0; x <= frame.width - 90; x += 37)
-      for (let y = 0; y <= frame.height - 60; y += 23)
-        for (const stays of ["whole", "least", "some"] as const) {
-          const box = at(x, y);
-          const placed = placeField({ box, field: FIELD, frame, stays });
-          const { field } = lies(placed, box);
-          const where = `${stays} ${x} ${y} in ${frame.width}`;
-          assert.deepEqual([placed.dx, placed.dy], [0, 0], where);
-          assert.ok(!meet(field, box), `over the box: ${where}`);
-          assert.ok(within(field, frame), `out of the frame: ${where}`);
-          assert.ok(field.height >= 120, `too low: ${where}`);
-        }
-});
+/** Whether a side of the box has room for a field one can work with. */
+const hasRoom = (box: Rect, field: typeof FIELD, frame: typeof FRAME) => {
+  const least = Math.min(field.height, LEAST);
+  const beside = field.width + GAP + EDGE;
+  return (
+    frame.height - box.y - box.height >= least + GAP + EDGE ||
+    box.y >= least + GAP + EDGE ||
+    frame.width - box.x - box.width >= beside ||
+    box.x >= beside
+  );
+};
+
+check(
+  "one can work with it wherever its box lies, nothing moves for it, and it lies over the box only where no side has room",
+  () => {
+    let over = 0;
+    for (const frame of FRAMES)
+      for (const high of [FIELD, { width: 360, height: 467 }])
+        for (const [width, height] of [
+          [90, 60],
+          // A prompt with a long name, as the window opens and made larger.
+          [325, 49],
+          [440, 97],
+        ])
+          for (let x = 0; x <= frame.width - width; x += 37)
+            for (let y = 0; y <= frame.height - height; y += 23)
+              for (const stays of ["whole", "least", "some"] as const) {
+                const box = at(x, y, width, height);
+                const placed = placeField({ box, field: high, frame, stays });
+                const { field } = lies(placed, box, high);
+                const where = `${stays} ${x} ${y} ${width} in ${frame.width}`;
+                assert.deepEqual([placed.dx, placed.dy], [0, 0], where);
+                assert.ok(within(field, frame), `out of the frame: ${where}`);
+                assert.ok(
+                  field.height >= Math.min(high.height, LEAST),
+                  `${field.height} high: ${where}`,
+                );
+                if (hasRoom(box, high, frame))
+                  assert.ok(!meet(field, box), `over the box: ${where}`);
+                else over += 1;
+              }
+    assert.ok(over > 0);
+  },
+);
+
+check(
+  "over its box it is higher, covers as little of it as it can, and goes beside it again",
+  () => {
+    const frame = { width: 671, height: 361 };
+    const field = { width: 360, height: 467 };
+    const box = at(313, 160, 340, 60);
+    const parts = () => [part(box, true)];
+    const placed = placeField({ box, field, frame, stays: "whole", parts });
+    const there = lies(placed, box, field).field;
+    assert.equal(there.height, OVER_BOX);
+    assert.equal(placed.spot.side, "over");
+    // At the frame's left edge most of the box stays in sight.
+    assert.equal(there.x, EDGE);
+    // It goes along as somebody moves the diagram …
+    const up = { ...box, y: box.y - 40 };
+    const asked = { box: up, field, frame, parts, spot: placed.spot };
+    assert.equal(placeField({ ...asked, stays: "some" }).spot.side, "over");
+    // … and once a side has room it lies there.
+    const top = { ...box, y: 20 };
+    const beside = placeField({ ...asked, box: top, stays: "least" });
+    assert.equal(beside.spot.side, "below");
+  },
+);
 
 check("a box out of sight comes in only where it wasn't clicked", () => {
   for (const frame of FRAMES)
@@ -97,7 +152,8 @@ check("a box out of sight comes in only where it wasn't clicked", () => {
         const where = `${x} ${y} in ${frame.width}`;
         assert.ok(within(there, frame), `box out of sight: ${where}`);
         assert.ok(within(field, frame), `field out of sight: ${where}`);
-        assert.ok(!meet(field, there), `over the box: ${where}`);
+        if (hasRoom(there, FIELD, frame))
+          assert.ok(!meet(field, there), `over the box: ${where}`);
         const still = placeField(asked);
         assert.deepEqual([still.dx, still.dy], [0, 0]);
         assert.ok(within(lies(still, box).field, frame), where);

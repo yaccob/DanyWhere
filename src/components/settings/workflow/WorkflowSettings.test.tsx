@@ -671,6 +671,20 @@ describe("the page in a wide window", () => {
     expect(high <= 500).toBe(true);
   });
 
+  test("the diagram is 440 pixels high at least, and what holds for the whole workflow stands below it, so it has the room", async () => {
+    await showScrolling();
+    const { frame } = layOut(660, 640, 263);
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(parseFloat(frame.style.maxHeight)).toBe(440);
+    expect(
+      (frame.compareDocumentPosition(screen.getByTestId("workflow-pieces")) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0,
+    ).toBe(true);
+  });
+
   test("fits the full width at first, and again as the window widens", async () => {
     await showScrolling();
     const frame = screen.getByTestId("workflow-picture");
