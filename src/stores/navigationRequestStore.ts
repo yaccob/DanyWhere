@@ -31,9 +31,9 @@ const dialogOpen = (): boolean =>
 
 /** Asks the settings window to show `location`; whether it will. The one
  * place every such ask comes through: the window's keys, macOS's menu bar,
- * the tray's menu, a notice's button. A change of the page would drop an
- * open dialog with what is typed in it, so the ask is refused then, and
- * nothing shows it later. */
+ * the tray's menu, a notice's button, files dropped on the window. A change
+ * of the page would drop an open dialog with what is typed in it, so the ask
+ * is refused then, and nothing shows it later. */
 export const openLocation = (location: NavLocation): boolean => {
   if (dialogOpen()) return false;
   useNavigationRequest.getState().open(location);

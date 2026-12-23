@@ -13,6 +13,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { emit } from "@tauri-apps/api/event";
 import type { ClearCount, SettingsPage } from "@/bindings";
 import App from "./App";
 import {
@@ -136,6 +137,14 @@ const asks = (page: string) =>
     emitEvent("showSettingsPage", { page: page as SettingsPage });
     await Promise.resolve();
   });
+
+/** Files dropped on the window. */
+const drop = async (...paths: string[]) => {
+  await act(async () => {
+    await emit("tauri://drag-drop", { paths, position: { x: 1, y: 1 } });
+  });
+  await settle();
+};
 
 const search = () => screen.getByRole("textbox", { name: "Search History" });
 
@@ -344,11 +353,15 @@ describe("the window beside macOS's menu bar", () => {
   });
 
   // What WebKit tells the page of ⌘?, by the keyboard: with ⌘ held, most say
-  // "/" for Shift and the key of "?".
+  // "/" for Shift and the key of "?", and those with "?" on the key beside "0"
+  // another sign.
   for (const [keyboard, key] of [
     ["US", { key: "/", code: "Slash", shiftKey: true }],
     ["German", { key: "/", code: "Minus", shiftKey: true }],
     ["French", { key: "?", code: "KeyM", shiftKey: true }],
+    ["Swedish", { key: "+", code: "Minus", shiftKey: true }],
+    ["Spanish", { key: "'", code: "Minus", shiftKey: true }],
+    ["Turkish", { key: "*", code: "Minus", shiftKey: true }],
   ] as const) {
     describe(`⌘? on a ${keyboard} keyboard`, () => {
       test("opens the manual, again and again, and never macOS's Help menu", async () => {
@@ -389,6 +402,15 @@ describe("the window beside macOS's menu bar", () => {
     expect(await type({ ...cmd(slash), shiftKey: true, altKey: true })).toBe(
       false,
     );
+    // ⌘+ on a Swedish and on an English keyboard, ⇧⌘- on an English one.
+    for (const key of [
+      { key: "+", code: "Minus" },
+      { key: "+", code: "Equal", shiftKey: true },
+      { key: "-", code: "Minus", shiftKey: true },
+      { key: "_", code: "Minus", shiftKey: true },
+    ]) {
+      expect(await type(cmd(key))).toBe(false);
+    }
     expect(callsOf("openPage")).toEqual([]);
   });
 
@@ -490,17 +512,39 @@ for (const os of ["windows", "linux", "macos"] as const) {
       }
     });
 
+    test("stays where files are dropped, which are transcribed all the same", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      const field = await typeName();
+      const shown = current();
+      await drop("/made/up.wav");
+      stays(field, shown);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+    });
+
+    test("none open, files dropped show History", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      await start(os);
+      await open("About");
+      await drop("/made/up.wav");
+      expect(current()).toEqual(["History"]);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+    });
+
     test("closed, the page asked for shows, and none asked for before", async () => {
       await typeName();
-      await asks("history");
+      const shown = current();
+      for (const page of ["history_search", "about", "manual", "history"]) {
+        await asks(page);
+      }
       await press(
         within(screen.getByRole("dialog")).getByRole("button", {
           name: "Cancel",
         }),
       );
-      expect(current().includes("History")).toBe(false);
-      await asks("history");
-      expect(current()).toEqual(["History"]);
+      await settle();
+      expect(current()).toEqual(shown);
+      await asks("about");
+      expect(current()).toEqual(["About"]);
     });
   });
 }
@@ -596,6 +640,16 @@ describe("a field that saves as it is left", () => {
       expect(callsOf("changeServerAddressSetting")).toEqual([]);
     });
   }
+
+  test("saves at ⌘? on macOS", async () => {
+    await typeAddress("macos");
+    expect(await type(cmd({ key: "/", code: "Minus", shiftKey: true }))).toBe(
+      true,
+    );
+    await settle();
+    expect(current()).toEqual(["Manual"]);
+    expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+  });
 
   test("a row of the sidebar pressed by keyboard keeps the focus", async () => {
     await start("linux");

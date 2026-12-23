@@ -58,7 +58,10 @@ import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
-import { useNavigationRequest } from "./stores/navigationRequestStore";
+import {
+  openLocation,
+  useNavigationRequest,
+} from "./stores/navigationRequestStore";
 import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
 import { deleteRetiredModel } from "@/lib/models/retired";
@@ -136,6 +139,11 @@ function App() {
     [settings, showsPages, shownKey],
   );
   const showHistory = useCallback(() => goTo({ kind: "history" }), [goTo]);
+  // DanyWhere: files may be dropped while a dialog is open, which stays.
+  const showDropped = useCallback(
+    () => void openLocation({ kind: "history" }),
+    [],
+  );
   // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
   // manual's page, as the "?" of a settings page does.
   const showManual = useCallback(
@@ -504,7 +512,7 @@ function App() {
         </div>
         {/* Fixed footer at bottom */}
         <Footer onShowHistory={showHistory} />
-        <FileDropOverlay onDropped={showHistory} />
+        <FileDropOverlay onDropped={showDropped} />
       </div>
     );
   }
