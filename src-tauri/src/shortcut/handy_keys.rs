@@ -1361,6 +1361,9 @@ mod tests {
                 }
             }
             let mut settings = settings::get_default_settings();
+            // What reads the keys for the field; Linux' factory choice is
+            // the other one.
+            settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
             danywhere_core::profiles::ensure_profiles(&mut settings);
             let work =
                 danywhere_core::profiles::profile_for_test(&settings, "work", "Work", |_| {});
