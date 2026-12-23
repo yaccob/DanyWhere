@@ -2851,6 +2851,7 @@
       "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Cada cambio se guarda al instante.",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
+      "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",

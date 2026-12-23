@@ -50,6 +50,7 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen, type Renamed } from "./followPicture";
 import { NewExitField } from "./NewExitField";
+import { OneOf } from "./OneOf";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { WorkflowEditor } from "./WorkflowEditor";
 import { WorkflowField } from "./WorkflowField";
@@ -686,10 +687,16 @@ export const WorkflowSettings: React.FC = () => {
           {view === null && (
             <p className="text-sm text-ink-2">{t("settings.workflow.none")}</p>
           )}
-          {view?.follows_defaults && (
-            <p className="text-sm text-ink-2" data-testid="workflow-follows">
-              {t("settings.workflow.follows")}
-            </p>
+          {view && !isDefaults && (
+            <div data-testid="workflow-follows">
+              <OneOf
+                shown={view.follows_defaults ? 0 : 1}
+                className="text-sm text-ink-2"
+              >
+                <p>{t("settings.workflow.follows")}</p>
+                <p>{t("settings.workflow.ownWorkflow")}</p>
+              </OneOf>
+            </div>
           )}
           {viewFailed && (
             <p className="text-sm text-error">
@@ -736,15 +743,12 @@ export const WorkflowSettings: React.FC = () => {
               }
             >
               {(clickable || saysAbove) && (
-                <div className="px-1 text-sm">
-                  {saysAbove ? (
-                    said(true)
-                  ) : (
-                    <p data-testid="workflow-click-hint">
-                      {t("settings.workflow.edit.clickHint")}
-                    </p>
-                  )}
-                </div>
+                <OneOf shown={saysAbove ? 1 : 0} className="px-1 text-sm">
+                  <p data-testid="workflow-click-hint">
+                    {t("settings.workflow.edit.clickHint")}
+                  </p>
+                  {saysAbove && said(true)}
+                </OneOf>
               )}
             </WorkflowPicture>
           )}

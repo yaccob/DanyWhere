@@ -2851,6 +2851,7 @@
       "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Każda zmiana jest zapisywana od razu.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
+      "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
       "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",

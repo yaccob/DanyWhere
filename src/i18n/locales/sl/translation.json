@@ -2851,6 +2851,7 @@
       "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Vsaka sprememba se shrani takoj.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
+      "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",

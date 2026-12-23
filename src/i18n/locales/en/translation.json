@@ -2851,6 +2851,7 @@
       "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Every change is saved at once.",
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
+      "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
       "failed": "The diagram couldn't be drawn.",
       "viewFailed": "The workflow couldn't be worked out.",
       "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",

@@ -2851,6 +2851,7 @@
       "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Jede Änderung wird sofort gespeichert.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
+      "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",

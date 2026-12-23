@@ -2851,6 +2851,7 @@
       "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Elke wijziging wordt meteen opgeslagen.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
+      "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
       "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",

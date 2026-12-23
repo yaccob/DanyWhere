@@ -2851,6 +2851,7 @@
       "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Cada canvi es desa a l'instant.",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
+      "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",

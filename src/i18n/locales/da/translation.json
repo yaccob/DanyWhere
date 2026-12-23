@@ -2851,6 +2851,7 @@
       "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Hver ændring gemmes med det samme.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
+      "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",

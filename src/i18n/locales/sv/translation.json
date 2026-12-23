@@ -2851,6 +2851,7 @@
       "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Varje ändring sparas direkt.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
+      "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
       "failed": "Diagrammet kunde inte ritas.",
       "viewFailed": "Arbetsflödet kunde inte beräknas.",
       "commands": "Ritas inte: kommandona utifrån (--toggle-transcription, --toggle-post-process), som i vila startar en textinspelning och slutför varje inspelning som syns.",

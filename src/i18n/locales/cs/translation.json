@@ -2851,6 +2851,7 @@
       "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Každá změna se uloží hned.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
+      "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
       "failed": "Diagram se nepodařilo nakreslit.",
       "viewFailed": "Pracovní postup se nepodařilo zjistit.",
       "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",

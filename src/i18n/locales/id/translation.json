@@ -2851,6 +2851,7 @@
       "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Setiap perubahan disimpan seketika.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
+      "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
       "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",

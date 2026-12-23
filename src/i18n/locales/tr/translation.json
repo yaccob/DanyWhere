@@ -2851,6 +2851,7 @@
       "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Her değişiklik hemen kaydedilir.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
+      "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
       "failed": "Şema çizilemedi.",
       "viewFailed": "İş akışı hesaplanamadı.",
       "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
