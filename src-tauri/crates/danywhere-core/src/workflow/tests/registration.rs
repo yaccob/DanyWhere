@@ -424,7 +424,13 @@ fn a_key_that_starts_an_instruction_at_rest_is_registered_under_a_binding_of_its
     use super::super::stored;
     use super::super::templates::{Template, INSTRUCTION_FROM_REST};
     use crate::profiles::DEFAULT_PROFILE_ID;
-    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+    // A template's lists are checked with the rules of the system the tests
+    // run on, and only Linux has one the others haven't.
+    let systems = match crate::settings::system_platform() {
+        KeyPlatform::Linux => vec![KeyPlatform::Linux],
+        _ => vec![KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux],
+    };
+    for platform in systems {
         for library in [
             KeyboardImplementation::HandyKeys,
             KeyboardImplementation::Tauri,
