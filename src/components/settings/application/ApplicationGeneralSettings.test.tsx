@@ -431,3 +431,47 @@ describe("a change of one of them that the backend refuses", () => {
     );
   });
 });
+
+describe("what DanyWhere shows when it starts", () => {
+  const choice = () =>
+    screen.getByRole("combobox", { name: "When DanyWhere Starts, Show" });
+
+  test("shows History out of the box and stores the other choice", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith(),
+    });
+    expect(choice().textContent?.includes("History")).toBe(true);
+
+    await press(choice());
+    await press(screen.getByRole("option", { name: "The page shown last" }));
+
+    expect(callsOf("changeStartPageSetting")).toEqual([["last_shown"]]);
+  });
+
+  test("shows the stored choice and goes back to History", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({ app: { start_page: "last_shown" } }),
+    });
+    expect(choice().textContent?.includes("The page shown last")).toBe(true);
+
+    await press(choice());
+    await press(screen.getByRole("option", { name: "History" }));
+
+    expect(callsOf("changeStartPageSetting")).toEqual([["history"]]);
+  });
+
+  test("says that the app's start is meant, not the window coming back", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith(),
+    });
+    await press(
+      screen.getByRole("button", {
+        name: "More information When DanyWhere Starts, Show",
+      }),
+    );
+    const texts = readableTexts().join("\n");
+    expect(texts).toContain("starts anew");
+    expect(texts).toContain("always shows the page it last showed");
+    expect(rawTextIn()).toEqual([]);
+  });
+});

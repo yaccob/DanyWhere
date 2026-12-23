@@ -78,6 +78,7 @@
     "debug": "Debugowanie",
     "about": "O programie",
     "areas": {
+      "settings": "Ustawienia",
       "defaults": "Ustawienia podstawowe",
       "profiles": "Ustawienia profili",
       "application": "Ustawienia aplikacji"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Uruchom ukryty",
         "description": "Uruchom w zasobniku systemowym bez otwierania okna."
+      },
+      "startPage": {
+        "label": "Pokaż po uruchomieniu DanyWhere",
+        "description": "Strona, którą okno pokazuje po ponownym uruchomieniu DanyWhere, na przykład po zakończeniu programu lub ponownym uruchomieniu komputera. Zamknięcie okna nie kończy DanyWhere: gdy okno wraca, zawsze pokazuje stronę, którą pokazywało ostatnio.",
+        "lastShown": "Ostatnio pokazana strona"
       },
       "autostart": {
         "label": "Uruchamiaj przy starcie",

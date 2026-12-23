@@ -78,6 +78,7 @@
     "debug": "Debug",
     "about": "Informazioni",
     "areas": {
+      "settings": "Impostazioni",
       "defaults": "Impostazioni di base",
       "profiles": "Impostazioni dei profili",
       "application": "Impostazioni dell'applicazione"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Avvia in Background",
         "description": "Avvia l'applicazione in background senza aprire la finestra."
+      },
+      "startPage": {
+        "label": "Mostra all'avvio di DanyWhere",
+        "description": "La pagina che la finestra mostra dopo un nuovo avvio di DanyWhere, per esempio dopo averlo chiuso del tutto o dopo un riavvio del computer. Chiudere la finestra non chiude DanyWhere: quando la finestra torna, mostra sempre l'ultima pagina che mostrava.",
+        "lastShown": "L'ultima pagina mostrata"
       },
       "autostart": {
         "label": "Avvia all'Accensione",

@@ -78,6 +78,7 @@
     "debug": "Debug",
     "about": "Info",
     "areas": {
+      "settings": "Einstellungen",
       "defaults": "Grundeinstellungen",
       "profiles": "Profileinstellungen",
       "application": "App-Einstellungen"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Versteckt starten",
         "description": "In den Systembereich starten, ohne das Fenster zu öffnen."
+      },
+      "startPage": {
+        "label": "Beim Start von DanyWhere zeigen",
+        "description": "Die Seite, die das Fenster zeigt, wenn DanyWhere neu gestartet wurde, zum Beispiel nach dem Beenden oder nach einem Neustart des Computers. Das Schließen des Fensters beendet DanyWhere nicht: Kommt das Fenster zurück, zeigt es immer die Seite, die es zuletzt gezeigt hat.",
+        "lastShown": "Die zuletzt gezeigte Seite"
       },
       "autostart": {
         "label": "Beim Start ausführen",

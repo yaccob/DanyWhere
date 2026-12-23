@@ -78,6 +78,7 @@
     "debug": "偵錯",
     "about": "關於",
     "areas": {
+      "settings": "設定",
       "defaults": "基本設定",
       "profiles": "設定檔設定",
       "application": "應用程式設定"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "隱藏啟動",
         "description": "啟動至系統匣而不開啟視窗"
+      },
+      "startPage": {
+        "label": "DanyWhere 啟動時顯示",
+        "description": "DanyWhere 重新啟動後視窗顯示的頁面，例如在結束 DanyWhere 或重新啟動電腦之後。關閉視窗並不會結束 DanyWhere：視窗再次出現時，一律顯示它上次顯示的頁面。",
+        "lastShown": "上次顯示的頁面"
       },
       "autostart": {
         "label": "開機啟動",

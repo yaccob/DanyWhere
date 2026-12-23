@@ -78,6 +78,7 @@
     "debug": "Débogage",
     "about": "À propos",
     "areas": {
+      "settings": "Paramètres",
       "defaults": "Paramètres de base",
       "profiles": "Paramètres des profils",
       "application": "Paramètres de l'application"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Démarrer masqué",
         "description": "Lancer dans la barre système sans ouvrir la fenêtre."
+      },
+      "startPage": {
+        "label": "Afficher au démarrage de DanyWhere",
+        "description": "La page que la fenêtre affiche après un nouveau démarrage de DanyWhere, par exemple après l'avoir quitté ou après un redémarrage de l'ordinateur. Fermer la fenêtre ne quitte pas DanyWhere : quand la fenêtre revient, elle affiche toujours la dernière page qu'elle montrait.",
+        "lastShown": "La dernière page affichée"
       },
       "autostart": {
         "label": "Lancer au démarrage",

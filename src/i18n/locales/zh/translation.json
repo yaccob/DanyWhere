@@ -78,6 +78,7 @@
     "debug": "调试",
     "about": "关于",
     "areas": {
+      "settings": "设置",
       "defaults": "基本设置",
       "profiles": "配置文件设置",
       "application": "应用程序设置"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "隐藏启动",
         "description": "启动到系统托盘而不打开窗口。"
+      },
+      "startPage": {
+        "label": "DanyWhere 启动时显示",
+        "description": "DanyWhere 重新启动后窗口显示的页面，例如在退出 DanyWhere 或重启电脑之后。关闭窗口并不会退出 DanyWhere：窗口再次出现时，始终显示它上次显示的页面。",
+        "lastShown": "上次显示的页面"
       },
       "autostart": {
         "label": "开机启动",

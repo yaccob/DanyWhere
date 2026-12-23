@@ -6,6 +6,7 @@ import {
   Info,
   Layers,
   MonitorCog,
+  Settings,
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -16,7 +17,8 @@ import { ProfileSelector } from "./settings/profiles/ProfileSelector";
 import { useProfiles } from "@/hooks/useProfiles";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
-// DanyWhere: the tree of three areas (P3, P6, P11).
+// DanyWhere: the tree of History, the settings' three areas (P3, P6, P11),
+// the manual and About.
 import {
   navContext,
   navTree,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/navigation";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
+  settings: Settings,
   defaults: SlidersHorizontal,
   profiles: Layers,
   application: MonitorCog,
@@ -35,9 +38,10 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   about: Info,
 };
 
-/** Rows of an area's pages line up with the area's name, a profile's pages
- * one step further in. */
-const INDENT = ["ps-2", "ps-[34px]", "ps-[46px]"] as const;
+/** The settings' areas stand one step under their group, the rows of an
+ * area's pages line up with the area's name, a profile's pages stand one
+ * step further in. */
+const INDENT = ["ps-2", "ps-4", "ps-[40px]", "ps-[50px]"] as const;
 
 interface NavRowProps {
   item: NavItem;
@@ -47,12 +51,16 @@ interface NavRowProps {
 
 const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   const Icon = item.icon ? ICONS[item.icon] : null;
-  // The three areas head their pages; History, Manual and About are single
-  // pages.
+  // The group of the settings and its three areas head what is under them;
+  // History, Manual and About are single pages.
   const heading =
+    item.icon === "settings" ||
     item.icon === "defaults" ||
     item.icon === "profiles" ||
     item.icon === "application";
+  // Manual and About stand apart from the settings above them.
+  const apart = item.icon === "settings" || item.icon === "manual";
+  const size = item.level === 0 ? 18 : 16;
   return (
     <button
       type="button"
@@ -62,13 +70,13 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
       title={label}
       className={`flex w-full items-center gap-2 rounded-lg pe-2 text-start cursor-pointer transition-colors ${INDENT[item.level]} ${
         item.level === 0 ? "py-1.5" : "py-1"
-      } ${heading ? "mt-2 first:mt-0" : ""} ${
+      } ${apart ? "mt-2" : heading ? "mt-1" : ""} ${
         item.current
           ? "bg-logo-primary/80"
           : "hover:bg-line hover:opacity-100 opacity-85"
       }`}
     >
-      {Icon && <Icon width={18} height={18} className="shrink-0" />}
+      {Icon && <Icon width={size} height={size} className="shrink-0" />}
       <span
         className={`min-w-0 text-sm ${
           heading
@@ -100,9 +108,9 @@ interface SidebarProps {
 }
 
 /** DanyWhere: the sidebar. On top the profile in use ("In Use"), below it
- * the tree: Defaults, Profile settings (the overview, then each profile, the
- * chosen one open with its pages), Application settings, History, Manual,
- * About. */
+ * the tree: History, then under the group "Settings" Defaults, Profile
+ * settings (the overview, then each profile, the chosen one open with its
+ * pages) and Application settings, then Manual and About. */
 export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const { t, i18n } = useTranslation();
   const { settings } = useSettings();

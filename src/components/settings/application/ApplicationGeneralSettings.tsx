@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { AutostartToggle } from "../AutostartToggle";
 import { StartHidden } from "../StartHidden";
+import { StartPageChoice } from "../StartPageChoice";
 import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
@@ -41,6 +42,7 @@ export const ApplicationGeneralSettings: React.FC = () => {
       <SettingsGroup title={t("sidebar.general")}>
         <AutostartToggle descriptionMode="tooltip" grouped={true} />
         <StartHidden descriptionMode="tooltip" grouped={true} />
+        <StartPageChoice descriptionMode="tooltip" grouped={true} />
         <ShowTrayIcon descriptionMode="tooltip" grouped={true} />
         <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />

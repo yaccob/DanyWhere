@@ -65,6 +65,8 @@ pub enum AppPage {
 pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("autostart_enabled", AppPage::General),
     ("start_hidden", AppPage::General),
+    // DanyWhere: what the window shows after the app starts (`start_page`).
+    ("start_page", AppPage::General),
     ("show_tray_icon", AppPage::General),
     ("app_language", AppPage::General),
     ("theme", AppPage::General),
@@ -171,6 +173,8 @@ pub const INTERNAL: &[&str] = &[
     "openrouter_connection",
     // This computer's id in the requests to a language model (`llm_request`).
     "post_process_request_id",
+    // The page the window last showed (`start_page`).
+    "last_shown_page",
     // A dictation said that post-processing isn't set up (`not_set_up_notice`).
     "not_set_up_told",
 ];

@@ -78,6 +78,7 @@
     "debug": "Hata Ayıklama",
     "about": "Hakkında",
     "areas": {
+      "settings": "Ayarlar",
       "defaults": "Temel Ayarlar",
       "profiles": "Profil Ayarları",
       "application": "Uygulama Ayarları"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Gizli Başlat",
         "description": "Pencereyi açmadan sistem tepsisinde başlatır."
+      },
+      "startPage": {
+        "label": "DanyWhere Başladığında Göster",
+        "description": "DanyWhere yeniden başlatıldıktan sonra, örneğin programdan çıkıldıktan ya da bilgisayar yeniden başlatıldıktan sonra pencerenin gösterdiği sayfa. Pencereyi kapatmak DanyWhere'den çıkmaz: pencere geri geldiğinde her zaman son gösterdiği sayfayı gösterir.",
+        "lastShown": "Son gösterilen sayfa"
       },
       "autostart": {
         "label": "Başlangıçta Çalıştır",

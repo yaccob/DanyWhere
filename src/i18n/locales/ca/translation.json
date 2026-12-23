@@ -78,6 +78,7 @@
     "debug": "Depuració",
     "about": "Quant a",
     "areas": {
+      "settings": "Configuració",
       "defaults": "Configuració bàsica",
       "profiles": "Configuració dels perfils",
       "application": "Configuració de l'aplicació"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Inicia ocult",
         "description": "Inicia a la safata del sistema sense obrir la finestra."
+      },
+      "startPage": {
+        "label": "Mostra en iniciar DanyWhere",
+        "description": "La pàgina que mostra la finestra quan DanyWhere s'inicia de nou, per exemple després de sortir-ne o de reiniciar l'ordinador. Tancar la finestra no fa sortir de DanyWhere: quan la finestra torna, sempre mostra l'última pàgina que mostrava.",
+        "lastShown": "L'última pàgina mostrada"
       },
       "autostart": {
         "label": "Inicia en entrar a la sessió",
