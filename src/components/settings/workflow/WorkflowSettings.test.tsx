@@ -188,7 +188,7 @@ describe("the page Workflow", () => {
     expect(view.unregistered.length > 0).toBe(true);
     await show(view);
     expect(pictureSvg().innerHTML).toContain('stroke-dasharray="4 3"');
-    expect(notes()).toContain("Grey, dashed boxes");
+    expect(notes()).toContain("Grey and dashed");
     await press(screen.getByText("As a List"));
     const list = screen.getByTestId("workflow-list");
     expect(within(list).getAllByText("(doesn't work here)").length > 0).toBe(
@@ -196,12 +196,33 @@ describe("the page Workflow", () => {
     );
   });
 
+  test("what no key leads to is grey too, though its own keys are registered", async () => {
+    const view = viewOf("factory-macos");
+    await show(view);
+    expect(notes()).not.toContain("Grey and dashed");
+    const state = view.diagram.states.findIndex((s) => s.held.length > 0);
+    view.unreached_states = [state];
+    view.unreached_transitions = view.diagram.transitions.flatMap((way, i) =>
+      way.from === state ? [i] : [],
+    );
+    expect(view.unregistered).toEqual([]);
+    await show(view);
+    expect(notes()).toContain("Grey and dashed: no key leads there");
+    expect(pictureSvg().innerHTML).toContain('stroke-dasharray="4 3"');
+    await press(screen.getByText("As a List"));
+    expect(
+      within(screen.getByTestId("workflow-list")).getAllByText(
+        "(doesn't work here)",
+      ).length > 0,
+    ).toBe(true);
+  });
+
   test("where no key is heard it says why", async () => {
     const view = viewOf("factory-linux");
     view.keys_unheard = "desktop";
     await show(view);
     expect(notes()).toContain("On Wayland the desktop hands out the shortcuts");
-    expect(notes()).not.toContain("Grey, dashed boxes");
+    expect(notes()).not.toContain("Grey and dashed");
     view.keys_unheard = "no_library";
     await show(view);
     expect(notes()).toContain("Keyboard Implementation is set to None");

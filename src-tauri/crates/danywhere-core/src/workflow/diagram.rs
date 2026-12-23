@@ -311,6 +311,8 @@ enum Ev {
     ModifierUp(&'static str),
     /// The next hold time passes.
     Tick,
+    /// A command comes from outside.
+    Command(String),
 }
 
 /// One `event` in `played`, as the run takes it.
@@ -325,6 +327,7 @@ fn play_one<'w>(workflow: &'w Workflow, played: &Played, event: &Ev) -> (Ran<'w>
         ),
         Ev::Release(combo) => step(workflow, &played.position, Event::Release(combo), now),
         Ev::ModifierUp(name) => step(workflow, &played.position, Event::Release(name), now),
+        Ev::Command(name) => step(workflow, &played.position, Event::Command(name), now),
         Ev::Tick => {
             now = next_due(workflow, &played.position)
                 .unwrap_or(played.now)
@@ -550,7 +553,11 @@ struct Runs {
     ways: Vec<Vec<Way>>,
 }
 
-fn runs_of(workflow: &Workflow) -> Runs {
+/// The runs of `workflow` from rest, by every key it names; with `heard`,
+/// by the presses of those exits only, of any other key, and by the
+/// commands from outside, as they come to DanyWhere on one system
+/// (`registration::heard`).
+fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let named: Vec<&Exit> = workflow.exits.iter().collect();
     let other = OTHER_KEYS
         .iter()
@@ -574,9 +581,23 @@ fn runs_of(workflow: &Workflow) -> Runs {
             .or_insert_with(|| presses_in(workflow, played.position.circle, other))
             .clone();
         let mut out = Vec::new();
-        for events in events(workflow, &played, &presses) {
+        let mut plays = events(workflow, &played, &presses);
+        let due = plays == [vec![Ev::Tick]];
+        if heard.is_some() && !due {
+            plays.extend(commands_in(workflow, played.position.circle));
+        }
+        for events in plays {
             let (ran, after) = play(workflow, &played, &events);
             if ran.refused.is_some() {
+                continue;
+            }
+            // A key that isn't registered here never comes.
+            let unheard = |exit: &&Exit| {
+                exit.on == On::Press
+                    && exit.keys.as_deref() != Some(OTHER_KEY)
+                    && heard.is_some_and(|heard| !heard.contains(&exit.id))
+            };
+            if ran.taken.iter().any(unheard) {
                 continue;
             }
             let is_press = matches!(events.last(), Some(Ev::Press(_)));
@@ -626,9 +647,19 @@ fn runs_of(workflow: &Workflow) -> Runs {
     Runs { runs, ways }
 }
 
+/// The commands from outside `circle` has an exit for, each as an event.
+fn commands_in(workflow: &Workflow, circle: u32) -> Vec<Vec<Ev>> {
+    workflow
+        .exits_from(circle)
+        .filter(|exit| exit.on == On::Command)
+        .filter_map(|exit| exit.keys.clone())
+        .map(|name| vec![Ev::Command(name)])
+        .collect()
+}
+
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
-    let Runs { runs, ways } = runs_of(workflow);
+    let Runs { runs, ways } = runs_of(workflow, None);
 
     // The runs a modifier going up alone joins are one: union and find.
     let mut parent: Vec<usize> = (0..runs.len()).collect();
@@ -753,6 +784,87 @@ pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
                 }
             })
             .collect(),
+        transitions,
+    }
+}
+
+/// What of a drawing is never come to ([`unreached`]), by the indices of its
+/// states and transitions.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Unreached {
+    pub states: Vec<u32>,
+    pub transitions: Vec<u32>,
+}
+
+/// What of `diagram`, the drawing of `workflow`, nothing comes to where
+/// only the presses of the exits `heard` come to DanyWhere
+/// (`registration::heard`): the states neither such a key nor a command
+/// from outside leads to, by any way from rest, and the transitions that
+/// never happen, those out of such a state and the presses not heard. A
+/// state only a command leads to, which the drawing has for a key too, is
+/// come to.
+pub fn unreached(
+    workflow: &Workflow,
+    diagram: &WorkflowDiagram,
+    heard: &HashSet<String>,
+) -> Unreached {
+    let unheard = |transition: &WorkflowTransition| {
+        transition.on == WorkflowMoves::Press
+            && transition.keys != OTHER_KEY
+            && transition
+                .exit
+                .as_ref()
+                .is_some_and(|exit| !heard.contains(exit))
+    };
+    // Every drawn key is heard: everything drawn is come to.
+    if !diagram.transitions.iter().any(unheard) {
+        return Unreached::default();
+    }
+    let Runs { runs, ways } = runs_of(workflow, Some(heard));
+    // Not followed to the end, nothing is said but that a key isn't heard.
+    let whole = runs.len() < MOST_RUNS;
+    type Seen = (u32, Vec<String>);
+    let mut seen: HashSet<Seen> = HashSet::new();
+    let mut happens: HashSet<(Seen, WorkflowMoves, String, Option<String>)> = HashSet::new();
+    for (run, ways) in runs.iter().zip(&ways) {
+        let here = run.seen();
+        for way in ways {
+            if let Way::Drawn(label, _) = way {
+                happens.insert((
+                    here.clone(),
+                    label.on,
+                    label.keys.clone(),
+                    label.exit.clone(),
+                ));
+            }
+        }
+        seen.insert(here);
+    }
+    let seen_as = |state: &WorkflowState| (state.circle, state.held.clone());
+    let states = diagram
+        .states
+        .iter()
+        .zip(0u32..)
+        .filter(|(state, _)| whole && !seen.contains(&seen_as(state)))
+        .map(|(_, index)| index)
+        .collect();
+    let transitions = diagram
+        .transitions
+        .iter()
+        .zip(0u32..)
+        .filter(|(transition, _)| {
+            let way = (
+                seen_as(&diagram.states[transition.from as usize]),
+                transition.on,
+                transition.keys.clone(),
+                transition.exit.clone(),
+            );
+            unheard(transition) || (whole && !happens.contains(&way))
+        })
+        .map(|(_, index)| index)
+        .collect();
+    Unreached {
+        states,
         transitions,
     }
 }

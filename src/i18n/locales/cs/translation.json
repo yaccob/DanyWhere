@@ -2854,7 +2854,7 @@
       "failed": "Diagram se nepodařilo nakreslit.",
       "viewFailed": "Pracovní postup se nepodařilo zjistit.",
       "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",
-      "unregistered": "Šedá přerušovaná pole: tento počítač tyto klávesy se současným nastavením neregistruje, takže tu nic nedělají.",
+      "grey": "Šedě a přerušovaně: tam teď nevede žádná klávesa. Tato pole nic nedělají.",
       "unheard": {
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
         "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."

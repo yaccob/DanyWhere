@@ -2854,7 +2854,7 @@
       "failed": "Diagrammet kunde inte ritas.",
       "viewFailed": "Arbetsflödet kunde inte beräknas.",
       "commands": "Ritas inte: kommandona utifrån (--toggle-transcription, --toggle-post-process), som i vila startar en textinspelning och slutför varje inspelning som syns.",
-      "unregistered": "Grå, streckade rutor: den här datorn registrerar inte dessa tangenter med de nuvarande inställningarna, så de gör ingenting här.",
+      "grey": "Grått och streckat: just nu leder ingen tangent dit. De här rutorna gör ingenting.",
       "unheard": {
         "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
         "desktop": "På Wayland delar skrivbordet ut kortkommandona: tangenterna i diagrammet fungerar först när du binder dem i skrivbordets inställningar."

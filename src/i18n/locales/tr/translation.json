@@ -2854,7 +2854,7 @@
       "failed": "Şema çizilemedi.",
       "viewFailed": "İş akışı hesaplanamadı.",
       "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
-      "unregistered": "Gri, kesikli kutular: bu bilgisayar bu tuşları geçerli ayarlarla kaydetmiyor, bu yüzden burada hiçbir şey yapmazlar.",
+      "grey": "Gri ve kesikli: şu anda oraya hiçbir tuş götürmüyor. Bu kutular hiçbir şey yapmaz.",
       "unheard": {
         "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
         "desktop": "Wayland'de kısayolları masaüstü dağıtır: şemadaki tuşlar ancak masaüstünün ayarlarında bağladığında çalışır."

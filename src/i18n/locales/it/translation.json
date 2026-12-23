@@ -2854,7 +2854,7 @@
       "failed": "Non è stato possibile disegnare il diagramma.",
       "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
       "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
-      "unregistered": "Riquadri grigi tratteggiati: questo computer non registra questi tasti con le impostazioni attuali, quindi qui non fanno nulla.",
+      "grey": "In grigio e tratteggiato: al momento nessun tasto porta lì. Questi riquadri non fanno nulla.",
       "unheard": {
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
         "desktop": "Su Wayland è il desktop a distribuire le scorciatoie: i tasti del diagramma funzionano solo dopo averli assegnati nelle impostazioni del desktop."

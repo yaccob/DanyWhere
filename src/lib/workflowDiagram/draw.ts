@@ -9,7 +9,8 @@
  * gives the approved picture byte for byte (`draw.test.ts`). What is new
  * beside it: the keys' names and the words come from outside (`KeyNames`,
  * `DrawWords`), the colours too (`Palette`, light and dark), and a box can
- * be drawn muted, for a key this system doesn't register.
+ * be drawn muted, for a key this system doesn't register, and with the
+ * circles and lines beside it where nothing leads there.
  */
 
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
@@ -53,6 +54,8 @@ export interface DrawState {
   number?: number;
   /** The workflow's circle it shows, for a page that changes it. */
   circle?: number;
+  /** Nothing leads there: drawn grey and dashed. */
+  dead?: boolean;
 }
 
 /** One way out of a state. */
@@ -74,6 +77,10 @@ export interface DrawTransition {
   steps?: string[];
   /** Drawn grey and dashed: the system doesn't register its key. */
   muted: boolean;
+  /** It never happens: drawn grey and dashed as a muted one, with its
+   * lines. Unlike `muted` it doesn't keep two states apart that go on
+   * alike, so the picture lies as if everything happened. */
+  dead?: boolean;
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
 }
@@ -206,6 +213,19 @@ function cmpTuple(a: Tuple, b: Tuple): number {
   return a.length - b.length;
 }
 const sortedTuples = (l: Tuple[]) => l.slice().sort(cmpTuple);
+
+/** What is grey is dashed too, for eyes that don't tell the greys apart. */
+const DASHED = ` stroke-dasharray="4 3"`;
+
+/** The head of a line, as the marker `id`. */
+const arrow = (id: string, fill: string) =>
+  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">` +
+  `<path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
+
+/** Whether a box is drawn grey: its key isn't registered here, or it
+ * never happens. */
+const isGrey = (b: Pick<DrawTransition, "muted" | "dead">) =>
+  b.muted || !!b.dead;
 
 interface Box extends DrawTransition {
   /** The exits of every transition the box stands for. */
@@ -365,6 +385,8 @@ export interface Merged {
     number?: number;
     /** The workflow's circles of the states merged into it. */
     circles: number[];
+    /** Nothing leads to any of them. */
+    dead: boolean;
   }[];
   boxes: Box[];
 }
@@ -384,6 +406,7 @@ export function mergedGraph(
     long: longs.get(s) ?? [],
     number: graph.states[s].number,
     circles: [] as number[],
+    dead: !!graph.states[s].dead,
   }));
   const allBoxes: Box[] = graph.trans
     .filter((t) => ids.has(t.from))
@@ -425,17 +448,35 @@ export function mergedGraph(
   const rep = new Map<number, number>();
   for (const s of states)
     if (!rep.has(block.get(s)!)) rep.set(block.get(s)!, s);
-  const keep = allStates.filter((s) => rep.get(block.get(s.id)!) === s.id);
+  // One drawn for several is dead only where each of them is.
+  const alive = new Set(
+    allStates.filter((s) => !s.dead).map((s) => block.get(s.id)!),
+  );
+  const keep = allStates
+    .filter((s) => rep.get(block.get(s.id)!) === s.id)
+    .map((s) => ({ ...s, dead: !alive.has(block.get(s.id)!) }));
+  const boxKey = (b: Box) =>
+    key([
+      block.get(b.from)!,
+      b.on,
+      b.key,
+      b.other,
+      b.sig,
+      b.muted,
+      b.to === null ? -1 : block.get(b.to)!,
+    ]);
+  const happens = new Set(allBoxes.filter((b) => !b.dead).map(boxKey));
   const boxes = allBoxes
     .filter((b) => rep.get(block.get(b.from)!) === b.from)
     .map((b) => ({
       ...b,
+      dead: !happens.has(boxKey(b)),
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));
   // What a page changes: the workflow's circles each drawn state shows,
   // and the exits each box stands for, its merged states' too.
   for (const s of allStates) {
-    const kept = allStates.find((k) => k.id === rep.get(block.get(s.id)!))!;
+    const kept = keep.find((k) => k.id === rep.get(block.get(s.id)!))!;
     const circle = graph.states[order[s.id]].circle;
     if (circle !== undefined && !kept.circles.includes(circle))
       kept.circles.push(circle);
@@ -842,6 +883,7 @@ function render(
   palette: Palette,
   widths: Widths,
   given: Map<number, number>,
+  deadStates: Set<number>,
   ids = false,
 ) {
   const T = (
@@ -999,8 +1041,9 @@ function render(
       }
       d.push(`L${f1(b[0])},${f1(b[1])}`);
     }
+    const dead = !!boxes.get(Number(LN.id.slice(1, -1)))?.dead;
     parts.push(
-      `<path d="${d.join(" ")}" fill="none" stroke="${palette.line}" stroke-width="1.2" marker-end="url(#a)"/>`,
+      `<path d="${d.join(" ")}" fill="none" stroke="${dead ? palette.mutedInk : palette.line}" stroke-width="1.2"${dead ? DASHED : ""} marker-end="url(#${dead ? "g" : "a"})"/>`,
     );
   });
   for (const [nid, n] of nodes) {
@@ -1012,8 +1055,9 @@ function render(
       );
     if (nid.startsWith("s")) {
       const r = n.width! / 2;
+      const dead = deadStates.has(Number(nid.slice(1)));
       parts.push(
-        `<circle cx="${f1(x + r)}" cy="${f1(y + r)}" r="${f1(r)}" fill="${palette.circleFill}" stroke="${palette.circleStroke}" stroke-width="1.5"/>`,
+        `<circle cx="${f1(x + r)}" cy="${f1(y + r)}" r="${f1(r)}" fill="${dead ? palette.mutedFill : palette.circleFill}" stroke="${dead ? palette.mutedInk : palette.circleStroke}" stroke-width="1.5"${dead ? DASHED : ""}/>`,
       );
       parts.push(
         T(
@@ -1023,16 +1067,18 @@ function render(
           16,
           "normal",
           "middle",
+          dead ? palette.mutedInk : palette.ink,
         ),
       );
     } else {
       const b = boxes.get(Number(nid.slice(1)))!;
       const w = b.bw!,
         h = b.bh!;
-      const fill = b.muted ? palette.mutedFill : palette.boxFill;
-      const ink = b.muted ? palette.mutedInk : palette.ink;
-      const dash = b.muted ? ` stroke-dasharray="4 3"` : "";
-      const stroke = b.muted ? palette.mutedInk : palette.boxStroke;
+      const grey = isGrey(b);
+      const fill = grey ? palette.mutedFill : palette.boxFill;
+      const ink = grey ? palette.mutedInk : palette.ink;
+      const dash = grey ? DASHED : "";
+      const stroke = grey ? palette.mutedInk : palette.boxStroke;
       parts.push(
         `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
       );
@@ -1046,7 +1092,7 @@ function render(
             x + PAD,
             y,
             palette,
-            b.muted,
+            grey,
             (v) => f1(v),
             esc,
           ),
@@ -1070,10 +1116,10 @@ function render(
       if (b.to === null) {
         const cy = y + h / 2;
         parts.push(
-          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${palette.line}" stroke-width="1.2"/>`,
+          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
         );
         parts.push(
-          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${palette.ink}"/>`,
+          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${b.dead ? palette.mutedInk : palette.ink}"/>`,
         );
       }
     }
@@ -1090,8 +1136,7 @@ function render(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
     `font-family="${FONT}">\n` +
-    `<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">` +
-    `<path d="M0,0 L10,5 L0,10 z" fill="${palette.line}"/></marker></defs>\n` +
+    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead) ? arrow("g", palette.mutedInk) : ""}</defs>\n` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
@@ -1138,6 +1183,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.palette ?? LIGHT,
     input.widths,
     given,
+    new Set(merged.states.filter((s) => s.dead).map((s) => s.id)),
     input.ids,
   );
   const numbered = (s: number) => r.num.get(s)!;
@@ -1171,7 +1217,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         steps: b.steps ?? [],
         caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
-        muted: b.muted,
+        muted: isGrey(b),
         k: b.k!,
         exits: b.exits ?? [],
         on: b.on,

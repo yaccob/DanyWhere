@@ -641,8 +641,8 @@ export const WorkflowSettings: React.FC = () => {
   if (view) {
     if (view.keys_unheard)
       notes.push(t(`settings.workflow.unheard.${view.keys_unheard}`));
-    else if (view.unregistered.length)
-      notes.push(t("settings.workflow.unregistered"));
+    else if (view.unreached_transitions.length)
+      notes.push(t("settings.workflow.grey"));
     for (const entry of view.left_out)
       notes.push(leftOutSentence(entry, os, t));
     for (const hint of view.hints) notes.push(hintSentence(hint, os, t));

@@ -317,6 +317,21 @@ impl Keyboard {
         self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
     }
 
+    /// The command `name` comes from outside.
+    fn command(&mut self, name: &str) {
+        self.until(self.now + APART);
+        let toggle = crate::workflow::commands::toggle(&self.kept.made, name)
+            .expect("the command starts and ends");
+        self.edge();
+        let at = self.at();
+        let mut input = self.input(&toggle.binding_id, name, true);
+        input.external = Some(toggle.end);
+        input.roles = Roles::default();
+        let effect = self.state.on_input(input, at);
+        self.took(effect);
+        self.state.settle_follow();
+    }
+
     /// `transition` of the picture happens.
     fn play(&mut self, transition: &WorkflowTransition) {
         match transition.on {
@@ -440,6 +455,59 @@ const HELD_BACK_AFTER_A_COMMAND: [&str; 6] = [
     "SeparateKeys, the first box first, 2 gone: tab",
 ];
 
+/// The states of the picture a command from outside leads to at rest, by
+/// circles the picture may not draw: each with the keyboard there. A key no
+/// box of a circle it passes names isn't pressed.
+fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u32, Keyboard> {
+    let workflow = &start.kept.made.workflow;
+    let mut found = BTreeMap::new();
+    let mut passed: BTreeSet<(u32, Vec<String>)> = BTreeSet::new();
+    let mut queue: VecDeque<(u32, Vec<String>, Keyboard)> = VecDeque::new();
+    for exit in workflow
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Command)
+    {
+        let mut keyboard = start.clone();
+        keyboard.command(exit.keys.as_deref().unwrap_or_default());
+        queue.push_back((exit.to, Vec::new(), keyboard));
+    }
+    while let Some((circle, held, here)) = queue.pop_front() {
+        if circle == REST || !passed.insert((circle, held.clone())) {
+            continue;
+        }
+        let drawn = |state: &crate::workflow::diagram::WorkflowState| {
+            state.circle == circle && state.held == held
+        };
+        if let Some(index) = diagram.states.iter().position(drawn) {
+            found.insert(index as u32, here);
+            continue;
+        }
+        for exit in workflow.exits_from(circle) {
+            let keys = exit.keys.clone().unwrap_or_default();
+            let down = held.iter().position(|key| main_key(key) == main_key(&keys));
+            let mut keyboard = here.clone();
+            let mut then = held.clone();
+            match (&exit.on, down) {
+                (On::Press, None) if here.hears(&keys).is_some() => {
+                    keyboard.press(&keys);
+                    then.push(keys);
+                    then.sort();
+                }
+                (On::Release, Some(at)) => {
+                    keyboard.release(&then.remove(at));
+                }
+                (On::Time, Some(at)) => {
+                    let since = here.down.iter().find(|down| down.combo == held[at]);
+                    keyboard.until(since.expect("it is down").since + HOLD_MS);
+                }
+                _ => continue,
+            }
+            queue.push_back((exit.to, then, keyboard));
+        }
+    }
+    found
+}
+
 /// Plays every box of the picture of `settings`, and beside them every key
 /// of `keys` the picture shows nothing for.
 fn played(
@@ -451,6 +519,8 @@ fn played(
     let WorkflowView {
         diagram,
         unregistered,
+        unreached_states,
+        unreached_transitions,
         ..
     } = view(settings, &Scope::Defaults, platform, false).expect("the page shows it");
     let grey = |transition: &WorkflowTransition| {
@@ -462,8 +532,9 @@ fn played(
     };
     let start = Keyboard::new(settings, platform, library);
     let mut out = Played::default();
-    let mut reached: BTreeMap<u32, Keyboard> = BTreeMap::from([(0, start.clone())]);
-    let mut queue = VecDeque::from([0_u32]);
+    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(&start, &diagram);
+    reached.insert(0, start.clone());
+    let mut queue: VecDeque<u32> = reached.keys().copied().collect();
     while let Some(state) = queue.pop_front() {
         let here = reached[&state].clone();
         let from_here: Vec<&WorkflowTransition> = diagram
@@ -576,11 +647,39 @@ fn played(
             }
         }
     }
-    out.out_of_reach = diagram
-        .transitions
-        .iter()
-        .filter(|one| !reached.contains_key(&one.from))
-        .count();
+    // What no key leads to is grey, circles and boxes, and nothing else.
+    for index in 0..diagram.states.len() as u32 {
+        if reached.contains_key(&index) == unreached_states.contains(&index) {
+            let state = &diagram.states[index as usize];
+            out.wrong.push(format!(
+                "circle {} with {:?} down is {}, but {} grey",
+                state.circle,
+                state.held,
+                if reached.contains_key(&index) {
+                    "reached"
+                } else {
+                    "not reached"
+                },
+                if unreached_states.contains(&index) {
+                    "is"
+                } else {
+                    "isn't"
+                },
+            ));
+        }
+    }
+    for (transition, index) in diagram.transitions.iter().zip(0u32..) {
+        let works = reached.contains_key(&transition.from) && !grey(transition);
+        if works == unreached_transitions.contains(&index) {
+            out.wrong.push(format!(
+                "{} {}, but {} grey",
+                named(&diagram, transition),
+                if works { "works" } else { "does nothing" },
+                if works { "is" } else { "isn't" },
+            ));
+        }
+        out.out_of_reach += usize::from(!reached.contains_key(&transition.from));
+    }
     out
 }
 

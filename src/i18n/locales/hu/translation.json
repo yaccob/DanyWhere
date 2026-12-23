@@ -2854,7 +2854,7 @@
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
       "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
-      "unregistered": "Szürke, szaggatott dobozok: ez a számítógép a jelenlegi beállításokkal nem regisztrálja ezeket a billentyűket, így itt nem csinálnak semmit.",
+      "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda. Ezek a dobozok nem csinálnak semmit.",
       "unheard": {
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
         "desktop": "Waylanden az asztal osztja ki a billentyűparancsokat: az ábra billentyűi csak akkor működnek, ha az asztal beállításaiban hozzájuk rendeled őket."
