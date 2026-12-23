@@ -1198,6 +1198,7 @@ fn a_word_too_long_to_be_a_name_is_not_looked_into() {
 }
 
 mod common_words;
+mod initial_of_first_name;
 mod probe_400;
 mod round_nine;
 mod round_ten;

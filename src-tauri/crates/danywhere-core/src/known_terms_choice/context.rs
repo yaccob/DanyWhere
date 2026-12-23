@@ -51,10 +51,12 @@
 //!   first heard word of that place isn't the name's first word, near
 //!   ("Brief an O'Conel" is no "Siobhán O'Connell"), or the first two
 //!   aren't it heard as two, together near it ("Hans Jörg Slabinger",
-//!   "Otto Kar Slabinger" and "Otto Karl Slabinger" are "Hansjörg
-//!   Zlabinger" and "Ottokar Zlabinger"; an initial never is part of one,
-//!   "Otto K. Slabinger" brings the surname alone). One heard word stands
-//!   for a whole name only where it is near none of its words by itself
+//!   "Otto Kar Slabinger", "Otto Karl Slabinger" and "Otto K. Slabinger"
+//!   are "Hansjörg Zlabinger" and "Ottokar Zlabinger"; an initial counts
+//!   only as the first name's next letter before a surname, so another
+//!   letter and a middle initial, "Otto B. Slabinger" and "Johan K.
+//!   Slabinger" for "Johann Zlabinger", make no first name). One heard word
+//!   stands for a whole name only where it is near none of its words by itself
 //!   ("Slabinger" brings "Zlabinger", never "Jens Zlabinger"). Each heard
 //!   word may stand there without one of [`NAME_ENDINGS`] as well ("Jakob
 //!   Reschnewskys" as "Jakob Reschnewsky");
@@ -920,6 +922,9 @@ struct HeardText {
     keys: Vec<Option<String>>,
     /// Whether each word ends a sentence ([`ends_a_sentence`]).
     ends: Vec<bool>,
+    /// Whether each word is an initial as written: one capital letter, its
+    /// dot or none ("K." and "K").
+    initials: Vec<bool>,
 }
 
 /// One spelling of one to [`MOST_SPLIT_ALONE`] heard words joined.
@@ -965,7 +970,12 @@ impl Heard {
                     .map(|word| letters::key(word, Fold::Plain))
                     .collect();
                 let ends = raw.iter().map(|word| ends_a_sentence(word)).collect();
-                HeardText { keys, ends }
+                let initials = raw.iter().map(|word| is_initial(word)).collect();
+                HeardText {
+                    keys,
+                    ends,
+                    initials,
+                }
             })
             .collect();
         let mut at: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
@@ -1080,6 +1090,15 @@ impl Heard {
         self.texts[text].ends[start..start + length - 1]
             .iter()
             .any(|ends| *ends)
+    }
+
+    /// Whether the only end of a sentence within the place is the dot of an
+    /// initial right after its first word ("Otto K. Slabinger"), which most
+    /// likely ends none.
+    fn only_an_initials_dot(&self, (text, start, length): (usize, usize, usize)) -> bool {
+        let heard = &self.texts[text];
+        (start..start + length - 1)
+            .all(|word| !heard.ends[word] || (word == start + 1 && heard.initials[word]))
     }
 
     /// The spans whose length is near enough `spoken`'s to be near it, each
@@ -1286,7 +1305,8 @@ impl Heard {
     /// compared by itself: "Ivo Brantl" is no "Ivo Brannik", "Martina
     /// Varnow" no "Martin Varnow"), not all words that exist of one
     /// language ("Martha Keller" is no "Marta Kellner"), no sentence ended
-    /// between them, of a name without a common word.
+    /// between them (an initial's dot counts as an end unless the initial
+    /// is part of the first name), of a name without a common word.
     fn whole_may_stand_at(
         &self,
         name: &Name,
@@ -1312,7 +1332,10 @@ impl Heard {
         }
         // Never across the end of a sentence: "Gruß an Hans. Jörg
         // Slabinger" has no "Hansjörg Zlabinger".
-        if name.common.iter().any(|common| *common) || self.across_a_sentence_end(place) {
+        let over_a_dot = self.across_a_sentence_end(place);
+        if name.common.iter().any(|common| *common)
+            || (over_a_dot && !self.only_an_initials_dot(place))
+        {
             return false;
         }
         let keys = &self.texts[text].keys[start..start + length];
@@ -1330,7 +1353,10 @@ impl Heard {
         };
         *comparisons += 1;
         if word_distance(&name.words[0], first).is_some() {
-            return true;
+            // An initial with its dot after the whole first name is a middle
+            // initial: "Johan K. Slabinger" brings "Johann" and "Zlabinger",
+            // never "Johann Zlabinger", which has no place for the "K.".
+            return !over_a_dot;
         }
         // Or the first two heard words are the first name: "Hans Jörg" for
         // "Hansjörg", "Otto Kar" for "Ottokar". Where no surname is heard
@@ -1342,13 +1368,14 @@ impl Heard {
     /// Whether the first two heard words of `place` are the first word of
     /// `name` heard as two (the coordinators' proposal of round nine,
     /// 2026-12-19): together near the name's first word ("Hans Jörg" for
-    /// "Hansjörg", "Otto Kar" and "Otto Karl" for "Ottokar"). An initial is
-    /// none ("Mark U." is no "Markus"), nor is a second word that makes
-    /// nothing near the first name with the first ("Otto und").
+    /// "Hansjörg", "Otto Kar" and "Otto Karl" for "Ottokar"), or a word and
+    /// an initial before a surname, the first name's beginning and its next
+    /// letter ("Otto K. Slabinger"). A second word that makes nothing near
+    /// the first name with the first is none ("Otto und").
     fn first_name_in_two(
         &self,
         name: &Name,
-        (text, start, _): (usize, usize, usize),
+        (text, start, length): (usize, usize, usize),
         comparisons: &mut usize,
     ) -> bool {
         let keys = &self.texts[text].keys;
@@ -1356,13 +1383,43 @@ impl Heard {
         else {
             return false;
         };
-        if second.chars().count() < 2 {
-            return false;
-        }
         let joined = format!("{first}{second}");
         *comparisons += 1;
+        if second.chars().count() < 2 {
+            // An initial: only before a surname ("Otto K." alone is
+            // nothing), the first name's beginning with the initial its
+            // next letter ("Otto K. Slabinger" for "Ottokar Zlabinger").
+            // The first heard word near the whole first name is no
+            // beginning, so a middle initial ("Johann K. Huber") stays one.
+            return length > 2
+                && self.texts[text].initials[start + 1]
+                && self.beginning_and_initial(name, &joined, second);
+        }
         word_distance(&name.words[0], &Spoken::of(&joined)).is_some()
     }
+
+    /// Whether `joined`, a heard word and the initial `initial`, is a
+    /// beginning of the name's first word ending in the initial's letter,
+    /// near that beginning. The letter is compared as written, not by its
+    /// sound: "Otto G." is no "Ottokar".
+    fn beginning_and_initial(&self, name: &Name, joined: &str, initial: &str) -> bool {
+        let name_letters: Vec<char> = name.keys[0].chars().collect();
+        let joined_letters = joined.chars().count();
+        if joined_letters >= name_letters.len() {
+            return false;
+        }
+        let beginning: String = name_letters[..joined_letters].iter().collect();
+        beginning.ends_with(initial)
+            && word_distance(&Spoken::of(&beginning), &Spoken::of(joined)).is_some()
+    }
+}
+
+/// Whether `word` as written is an initial: one capital letter with its
+/// dot or without ("K.", "K").
+fn is_initial(word: &str) -> bool {
+    let letters = word.strip_suffix('.').unwrap_or(word);
+    let mut chars = letters.chars();
+    matches!((chars.next(), chars.next()), (Some(letter), None) if letter.is_uppercase())
 }
 
 /// `key` without each of [`NAME_ENDINGS`] it ends with, where at least
