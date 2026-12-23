@@ -2854,7 +2854,7 @@
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
       "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
-      "unregistered": "Grijze, onderbroken vakken: deze computer registreert deze toetsen niet met de huidige instellingen, dus ze doen hier niets.",
+      "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
       "unheard": {
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
         "desktop": "Onder Wayland deelt de desktop de sneltoetsen uit: de toetsen in het diagram werken pas als je ze in de instellingen van de desktop koppelt."

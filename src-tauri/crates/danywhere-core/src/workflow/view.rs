@@ -7,13 +7,13 @@
 //! them (`registration`: Wayland without a keyboard library, macOS without
 //! Accessibility's library, a key Windows can't take).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use serde::Serialize;
 use specta::Type;
 
 use super::checks::{check, CheckContext, Problem};
-use super::diagram::{diagram, WorkflowDiagram};
+use super::diagram::{diagram, unreached, Unreached, WorkflowDiagram};
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, OTHER_KEY};
 use crate::append_text::KeyPlatform;
@@ -39,6 +39,14 @@ pub struct WorkflowView {
     /// settings' keyboard library: they stay in the workflow, and don't work
     /// here.
     pub unregistered: Vec<String>,
+    /// The states of [`Self::diagram`] nothing leads to here: no key that
+    /// comes to DanyWhere on this system, and no command from outside
+    /// ([`unreached`]). Drawn grey, with the lines there.
+    pub unreached_states: Vec<u32>,
+    /// The transitions of [`Self::diagram`] that never happen here: a press
+    /// that isn't registered, and every way out of a state nothing leads
+    /// to. Drawn grey.
+    pub unreached_transitions: Vec<u32>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -258,7 +266,10 @@ pub fn view(
     };
     let values = followed(values_of(settings, scope)?);
     let made = make(&values);
-    let heard = super::registration::heard(&values, &made, platform, drawn_with);
+    let heard = match keys_unheard {
+        Some(_) => HashSet::new(),
+        None => super::registration::heard(&values, &made, platform, drawn_with),
+    };
     let Made {
         workflow, left_out, ..
     } = made;
@@ -277,7 +288,7 @@ pub fn view(
                 .map(|prompt| prompt.id.clone())
                 .collect(),
         ),
-        heard: Some(heard),
+        heard: Some(heard.clone()),
         ..CheckContext::new(platform, drawn_with)
     };
     let problems = check(&workflow, &context);
@@ -343,13 +354,20 @@ pub fn view(
             })
         })
         .collect();
+    let diagram = diagram(&workflow);
+    let Unreached {
+        states: unreached_states,
+        transitions: unreached_transitions,
+    } = unreached(&workflow, &diagram, &heard);
     Some(WorkflowView {
         follows_defaults,
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
         pieces: PiecesView::of(&defaults),
-        diagram: diagram(&workflow),
+        diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),
+        unreached_states,
+        unreached_transitions,
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

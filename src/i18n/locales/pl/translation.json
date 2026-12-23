@@ -2854,7 +2854,7 @@
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
       "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
-      "unregistered": "Szare, przerywane pola: ten komputer nie rejestruje tych klawiszy przy obecnych ustawieniach, więc tutaj nic nie robią.",
+      "grey": "Na szaro i linią przerywaną: w tej chwili żaden klawisz tam nie prowadzi. Te pola nic nie robią.",
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."

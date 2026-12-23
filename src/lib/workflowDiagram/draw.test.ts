@@ -76,6 +76,54 @@ assert.ok(
   grey.boxes.filter((b) => b.muted).every((b) => b.event.startsWith("↩ ")),
 );
 
+// A state nothing leads to is grey, circle, boxes and lines alike, and
+// every circle, box and line keeps its place and its number.
+const gone = input.graph.trans.find((t) => t.from === 0 && t.to !== null)!.to!;
+const outOf = (from: number) =>
+  input.graph.trans.filter((t) => t.from === from).length;
+const withDead = (dead: (state: number) => boolean) => ({
+  states: input.graph.states.map((s, i) => ({ ...s, dead: dead(i) })),
+  trans: input.graph.trans.map((t) => ({ ...t, dead: dead(t.from) })),
+});
+const plain = await draw({ ...input, ids: true }, new ELK());
+const dead = await draw(
+  { ...input, graph: withDead((state) => state === gone), ids: true },
+  new ELK(),
+);
+const bareShapes = (svg: string) =>
+  shapes(svg)
+    .replace(/ stroke-dasharray="4 3"/g, "")
+    .replace(/ stroke-dasharray="3 2"/g, "")
+    .replace(/<marker id="g".*?<\/marker>/g, "")
+    .replace(/url\(#g\)/g, "url(#a)");
+assert.ok(bareShapes(dead.svg) === bareShapes(plain.svg), "the same places");
+assert.deepEqual(dead.states, plain.states);
+assert.deepEqual(dead.lines, plain.lines);
+assert.deepEqual(
+  dead.boxes.map((b) => ({ ...b, muted: false })),
+  plain.boxes,
+);
+const greyBoxes = dead.boxes.filter((b) => b.muted);
+assert.ok(greyBoxes.length > 0 && greyBoxes.length <= outOf(gone));
+const greyCircles = dead.svg.match(/<g data-state="\d+">\n<circle [^>]*dash/g);
+assert.equal(greyCircles?.length, 1);
+assert.equal(
+  dead.svg.split('marker-end="url(#g)"').length - 1,
+  dead.lines.filter((l) => greyBoxes.some((b) => b.k === l.k)).length,
+);
+assert.ok(!plain.svg.includes('id="g"'));
+
+// One circle drawn for several states is grey only where nothing leads to
+// any of them: with every state dead but one, that one's circle isn't.
+const alive = await draw(
+  { ...input, graph: withDead((state) => state !== gone), ids: true },
+  new ELK(),
+);
+assert.equal(
+  alive.svg.match(/<g data-state="\d+">\n<circle [^>]*dash/g)?.length,
+  alive.states.length - 1,
+);
+
 console.log("workflow drawer: ok");
 // ELK's bundled worker keeps the process open.
 process.exit(0);

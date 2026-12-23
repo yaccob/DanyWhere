@@ -2854,7 +2854,7 @@
       "failed": "The diagram couldn't be drawn.",
       "viewFailed": "The workflow couldn't be worked out.",
       "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",
-      "unregistered": "Grey, dashed boxes: this computer doesn't register these keys with the current settings, so they do nothing here.",
+      "grey": "Grey and dashed: no key leads there at the moment. These boxes do nothing.",
       "unheard": {
         "no_library": "Keyboard Implementation is set to None: DanyWhere registers no keys, so the keys in the diagram do nothing here; the commands from outside start a text recording and finish it.",
         "desktop": "On Wayland the desktop hands out the shortcuts: the keys in the diagram work only once you bind them in the desktop's settings."

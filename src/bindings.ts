@@ -9678,6 +9678,18 @@ exit_pieces: ExitPiecesView[];
  */
 unregistered: string[]; 
 /**
+ * The states of [`Self::diagram`] nothing leads to here: no key that
+ * comes to DanyWhere on this system, and no command from outside
+ * ([`unreached`]). Drawn grey, with the lines there.
+ */
+unreached_states: number[]; 
+/**
+ * The transitions of [`Self::diagram`] that never happen here: a press
+ * that isn't registered, and every way out of a state nothing leads
+ * to. Drawn grey.
+ */
+unreached_transitions: number[]; 
+/**
  * The entries of the lists left out, in the lists' order.
  */
 left_out: WorkflowLeftOut[]; 
