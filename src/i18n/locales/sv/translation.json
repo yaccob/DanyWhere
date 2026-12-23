@@ -1723,7 +1723,6 @@
             "paymentFree": "Gratismodellerna behöver inget betalsätt. Om OpenRouter ber om ett kan du hoppa över det.",
             "paymentCredit": "För att fylla på behöver du ett betalsätt. Du kan lägga till det när du registrerar dig eller senare.",
             "keyNotNeeded": "Om OpenRouter visar dig en API-nyckel behöver du inte kopiera den: DanyWhere får en egen.",
-            "comeBack": "När ditt konto är klart, kom tillbaka hit.",
             "allowTitle": "Ge DanyWhere åtkomst",
             "allowBody": "OpenRouter frågar om DanyWhere får använda ditt konto. Tillåt det, så ansluter DanyWhere automatiskt.",
             "continue": "Fortsätt",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Förslag: ditt ChatGPT-abonnemang",
           "body": "Går via ditt ChatGPT-abonnemang: ingen nyckel, ingen extra kostnad. Logga in på ChatGPT i webbläsaren och ge DanyWhere åtkomst.",
+          "waitingHint": "Slutför i webbläsaren. Om du först behövde registrera dig, tryck på ”Öppna sidan igen”.",
           "firstUse": "Berättigad användning i den här appen går via ditt ChatGPT-abonnemang. Hantera användningen i dina ChatGPT-inställningar.",
           "dataNotDescribed": "OpenAI beskriver inte hur det behandlar förfrågningar som ditt abonnemang betalar för.",
           "continue": "Fortsätt med ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Väntar på webbläsaren …",
           "title": "Inloggning hos ”{{provider}}”",
-          "waitingHint": "Slutför i webbläsaren. Om du först behövde registrera dig, tryck på ”Öppna sidan igen”.",
+          "waitingHint": "Slutför i webbläsaren.",
           "reopen": "Öppna sidan igen",
           "cancel": "Avbryt",
           "timedOut": "Inloggningen väntade i 30 minuter och har gått ut.",

@@ -1723,7 +1723,6 @@
             "paymentFree": "Các mô hình miễn phí không cần phương thức thanh toán. Nếu OpenRouter hỏi, bạn có thể bỏ qua bước đó.",
             "paymentCredit": "Để nạp tiền, bạn cần một phương thức thanh toán. Bạn có thể thêm khi đăng ký hoặc thêm sau.",
             "keyNotNeeded": "Nếu OpenRouter hiển thị khóa API, bạn không cần sao chép: DanyWhere nhận khóa riêng.",
-            "comeBack": "Khi tài khoản đã sẵn sàng, hãy quay lại đây.",
             "allowTitle": "Cho phép DanyWhere",
             "allowBody": "OpenRouter hỏi DanyWhere có được dùng tài khoản của bạn không. Hãy cho phép, rồi DanyWhere sẽ tự kết nối.",
             "continue": "Tiếp tục",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Gợi ý: gói đăng ký ChatGPT của bạn",
           "body": "Chạy qua gói đăng ký ChatGPT của bạn: không cần khóa, không tốn thêm phí. Đăng nhập ChatGPT trong trình duyệt và cho phép DanyWhere truy cập.",
+          "waitingHint": "Hoàn tất trong trình duyệt. Nếu bạn phải đăng ký trước, hãy nhấn “Mở lại trang”.",
           "firstUse": "Mức sử dụng hợp lệ trong ứng dụng này dùng gói đăng ký ChatGPT của bạn. Quản lý mức sử dụng trong phần cài đặt ChatGPT của bạn.",
           "dataNotDescribed": "OpenAI không mô tả cách họ xử lý các yêu cầu do gói đăng ký của bạn chi trả.",
           "continue": "Tiếp tục với ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Đang chờ trình duyệt …",
           "title": "Đăng nhập “{{provider}}”",
-          "waitingHint": "Hoàn tất trong trình duyệt. Nếu bạn phải đăng ký trước, hãy nhấn “Mở lại trang”.",
+          "waitingHint": "Hoàn tất trong trình duyệt.",
           "reopen": "Mở lại trang",
           "cancel": "Hủy",
           "timedOut": "Phiên đăng nhập đã chờ 30 phút và đã hết hạn.",
