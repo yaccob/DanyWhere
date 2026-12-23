@@ -15,16 +15,19 @@
 //! into the note as a whole, before its text goes in and before it is saved
 //! (`dictation_flow::saving`), and stays there where it couldn't be saved
 //! ([`HistoryManager::keep_unsaved`]); the next start saves it as it was,
-//! with all History keeps beside it, also where its recording was lost. A
-//! version before kept only the text, which a start still reads.
+//! with all History keeps beside it in the same write
+//! ([`HistoryManager::insert_new`]), also where its recording was lost, and
+//! the note stays until a start could. A version before kept only the text,
+//! which a start still reads.
 
 use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::Result;
+use danywhere_core::dictation_context::EntryWindowContext;
 use danywhere_core::dictation_flow::in_progress::DictationNote;
 use danywhere_core::dictation_record::DictationRecord;
-use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_entry::{HistoryEntry, NewEntry};
 use log::{info, warn};
 
 use crate::history::{remove_recording_file, spoken_instruction_file_name, HistoryManager};
@@ -208,8 +211,13 @@ impl HistoryManager {
     /// Deletes the recording `file_name` of a dictation that was cancelled
     /// before an entry named it, if it is there; whether it is gone.
     pub fn discard_recording(&self, file_name: &str) -> bool {
-        // DanyWhere: and its transcript, if one was kept.
+        // DanyWhere: and its transcript, if one was kept, and the audio of
+        // its spoken instruction, which is written before the entry.
         self.drop_kept(file_name);
+        remove_recording_file(
+            self.recordings_dir(),
+            &spoken_instruction_file_name(file_name),
+        );
         remove_recording_file(self.recordings_dir(), file_name)
     }
 
@@ -230,14 +238,14 @@ impl HistoryManager {
         write_note(self.recordings_dir(), file_name, note)
     }
 
-    /// DanyWhere: keeps `entry`, which couldn't be saved, in the note of its
+    /// DanyWhere: keeps `new`, which couldn't be saved, in the note of its
     /// recording, for the next start. A note that holds the entry already
     /// (`dictation_flow::saving`) stays as it is: it may say more by now,
     /// how the text went in while the entry waited to be saved. The error of
     /// the save is the one told; one of the note is only logged, and the
     /// note stays as it was.
-    pub(crate) fn keep_unsaved(&self, entry: HistoryEntry) {
-        let file_name = entry.file_name.clone();
+    pub(crate) fn keep_unsaved(&self, new: &NewEntry<'_>) {
+        let file_name = new.entry.file_name.clone();
         let kept = self.read_note(&file_name).unwrap_or_default();
         if kept.unsaved.is_some() {
             info!("The next start saves the entry of {file_name}, which its note has");
@@ -247,8 +255,10 @@ impl HistoryManager {
             unsaved: Some(Box::new(HistoryEntry {
                 // Its instruction's audio isn't kept without its entry.
                 spoken_instruction_file: None,
-                ..entry
+                ..new.entry.clone()
             })),
+            pieces: new.pieces.to_vec(),
+            text_pieces: new.text_pieces.cloned(),
             ..kept
         };
         match self.keep_note(&file_name, &note) {
@@ -274,6 +284,31 @@ impl HistoryManager {
                 );
                 None
             }
+        }
+    }
+
+    /// DanyWhere: whether a note is there for recording `file_name` whose
+    /// file can't be read now (another program holds it, the disk failed):
+    /// the recording waits for a start that can, since an entry made
+    /// without the note would lose what it says.
+    fn note_out_of_reach(&self, file_name: &str) -> bool {
+        match std::fs::read(self.recordings_dir().join(note_file_name(file_name))) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                warn!("The note kept for {file_name} can't be read now ({e}); the next start looks again");
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// DanyWhere: whether the note kept for recording `file_name` holds a
+    /// whole entry (`DictationNote::unsaved`), or may: also one that can't
+    /// be read, or whose entry has a form this version doesn't know.
+    fn note_may_hold_an_entry(&self, file_name: &str) -> bool {
+        match std::fs::read(self.recordings_dir().join(note_file_name(file_name))) {
+            Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+            Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)
+                .map_or(true, |note| !note["unsaved"].is_null()),
         }
     }
 
@@ -308,6 +343,9 @@ impl HistoryManager {
         let found = recordings_without_entry(&files, &named, opened_at);
         let mut made = Vec::new();
         for (file_name, time) in found {
+            if self.note_out_of_reach(&file_name) {
+                continue;
+            }
             // DanyWhere: with what its note says of it, if the dictation
             // got that far before the app ended; else with the transcript a
             // version before kept (review finding 12), if any.
@@ -362,10 +400,16 @@ impl HistoryManager {
             entry.spoken_instruction_file = Some(spoken_instruction_file_name(&file_name))
                 .filter(|audio| self.recordings_dir().join(audio).is_file());
         }
-        match self.insert_entry(entry) {
+        let inserted = self.insert_new(&NewEntry {
+            pieces: &note.pieces,
+            text_pieces: note.text_pieces.as_ref(),
+            ..NewEntry::alone(&entry)
+        });
+        match inserted {
             Ok(entry) => {
+                let entry = entry?;
                 named.insert(entry.file_name.clone());
-                Some(self.with_what_belongs(entry, note))
+                Some(self.read_back(entry))
             }
             Err(e) => {
                 warn!("Couldn't give the recording {file_name} an entry: {e}");
@@ -374,50 +418,11 @@ impl HistoryManager {
         }
     }
 
-    /// DanyWhere: `entry`, just made from `note`, with what a dictation
-    /// stores under its entry's number: its window, and for an entry that
-    /// was made already (`DictationNote::unsaved`) its context, its pieces
-    /// and that its recording was lost; as it was where it can't be read
-    /// back.
-    fn with_what_belongs(&self, entry: HistoryEntry, note: &DictationNote) -> HistoryEntry {
-        let id = entry.id;
-        let stored = |what: &str, stored: Result<()>| {
-            if let Err(e) = stored {
-                warn!("Couldn't store {what} of the entry made for a recording: {e}");
-            }
-        };
-        if let Some(unsaved) = &note.unsaved {
-            let context = &unsaved.window_context;
-            // A note an earlier version wrote has the window only here.
-            let window = context.app().or_else(|| note.window_app());
-            let earlier = context
-                .context_requested
-                .then_some(context.context_entry_ids.as_slice());
-            stored(
-                "the window",
-                self.record_entry_context(id, window.as_ref(), &context.word_replacements, earlier),
-            );
-            stored(
-                "the context's outcome",
-                self.record_context_outcome(id, context.context_outcome.as_ref()),
-            );
-            stored("the pieces", self.record_entry_pieces(id, &note.pieces));
-            if let Some(pieces) = &note.text_pieces {
-                stored("the text pieces", self.record_entry_text_pieces(id, pieces));
-            }
-            if unsaved.recording_not_saved {
-                stored("the lost recording", self.recording_not_saved(id));
-            }
-        } else if let Some(window) = note.window_app() {
-            stored(
-                "the window",
-                self.record_entry_context(id, Some(&window), &[], None),
-            );
-        } else {
-            return entry;
-        }
+    /// DanyWhere: `entry`, just made, as History has it now; as it was
+    /// where it can't be read back.
+    fn read_back(&self, entry: HistoryEntry) -> HistoryEntry {
         self.get_connection()
-            .and_then(|conn| HistoryManager::entry_with_conn(&conn, id))
+            .and_then(|conn| HistoryManager::entry_with_conn(&conn, entry.id))
             .unwrap_or_else(|e| {
                 warn!(
                     "Couldn't read the entry made for {} back: {e}",
@@ -430,7 +435,9 @@ impl HistoryManager {
     /// DanyWhere: drops the notes and transcripts kept from before History
     /// was opened (`opened_at`, Unix seconds) whose recording an entry
     /// names now, or which have no recording: nothing else would. One whose
-    /// recording couldn't get an entry stays for the next start.
+    /// recording couldn't get an entry stays for the next start, and so
+    /// does one without a recording that holds a whole entry or may
+    /// ([`Self::note_may_hold_an_entry`]), until that is saved.
     fn drop_transcripts_left(
         &self,
         files: &[RecordingFile],
@@ -451,7 +458,9 @@ impl HistoryManager {
             let recording_there = files
                 .iter()
                 .any(|other| other.name == recording && !other.empty);
-            if time < opened_at && (named.contains(recording) || !recording_there) {
+            let over = named.contains(recording)
+                || (!recording_there && !self.note_may_hold_an_entry(recording));
+            if time < opened_at && over {
                 self.drop_kept(recording);
             }
         }
@@ -482,17 +491,31 @@ impl HistoryManager {
 /// The entry of a recording left without one, recorded at `time` (Unix
 /// seconds), with what the `note` kept for it says: its text (with none, as
 /// after a failed transcription), whether post-processing was asked for,
-/// its profile and end, and its spoken instruction. Its window is stored
-/// after it ([`HistoryManager::with_what_belongs`]). An entry that was made
-/// and not saved is in the note as it was to be ([`DictationNote::unsaved`]),
-/// with its own time and its own word on what was sent where.
+/// its profile and end, its spoken instruction and its window. An entry that
+/// was made and not saved is in the note as it was to be
+/// ([`DictationNote::unsaved`]), with its own time and its own word on what
+/// was sent where.
 fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry {
+    let in_window = |context: EntryWindowContext| match note.window_app() {
+        Some(app) => EntryWindowContext {
+            window_app_id: Some(app.app_id),
+            window_app_name: Some(app.app_name),
+            window_title: app.title,
+            ..context
+        },
+        None => context,
+    };
     if let Some(unsaved) = &note.unsaved {
-        return HistoryEntry {
+        let mut entry = HistoryEntry {
             id: 0,
             file_name,
             ..(**unsaved).clone()
         };
+        // A note an earlier version wrote has the window beside it only.
+        if entry.window_context.app().is_none() {
+            entry.window_context = in_window(entry.window_context);
+        }
+        return entry;
     }
     let transcript = note.text.as_deref().unwrap_or_default();
     HistoryEntry {
@@ -519,7 +542,7 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
             Some(time.saturating_mul(1000)),
             None,
         ),
-        window_context: Default::default(),
+        window_context: in_window(Default::default()),
         spoken_instruction: note.instruction.clone(),
         spoken_instruction_file: None,
         selection: None,
@@ -1273,6 +1296,9 @@ mod tests {
 
         let cancelled = save(&history);
         assert_eq!(history.read_note(&cancelled), Some(note));
+        // The audio of its instruction, written while its entry waited.
+        let audio = spoken_instruction_file_name(&cancelled);
+        std::fs::write(history.recordings_dir().join(audio), b"its audio").expect("write");
         assert!(history.discard_recording(&cancelled));
         assert_eq!(files_in(&history), [kept]);
     }
@@ -1585,7 +1611,8 @@ mod tests {
             let name = left_behind(&history, 300);
             let note = finished_note(&name);
             let entry = *note.unsaved.clone().expect("the entry");
-            history.save_new_entry(entry, &[]).expect("save");
+            let new = NewEntry::alone(&entry);
+            history.save_new_entry(new).expect("save").expect("saved");
             history.keep_note(&name, &note).expect("the note");
             name
         };
@@ -1670,6 +1697,41 @@ mod tests {
         assert_eq!(files_in(&history), Vec::<String>::new());
         let again = open(dir.path());
         assert_eq!(again.keep_recordings_without_entry().expect("again"), []);
+    }
+
+    /// What History keeps beside an entry goes in with it or, where the
+    /// database refuses that part alone, is left out: the entry is worth
+    /// more, and no later start would do better.
+    #[test]
+    fn a_part_the_database_refuses_costs_that_part_alone() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open(dir.path());
+        history
+            .get_connection()
+            .expect("connection")
+            .execute_batch(
+                "CREATE TRIGGER refused_piece BEFORE INSERT ON entry_context_pieces BEGIN
+                     SELECT RAISE(ABORT, 'refused by the test');
+                 END;",
+            )
+            .expect("the trigger");
+        let name = left_behind(&history, 0);
+        let note = finished_note(&name);
+        let entry = note.unsaved.as_deref().expect("the entry");
+        let saved = history
+            .save_new_entry(NewEntry {
+                pieces: &note.pieces,
+                text_pieces: note.text_pieces.as_ref(),
+                ..NewEntry::alone(entry)
+            })
+            .expect("save")
+            .expect("saved");
+        assert_eq!(as_made(&stored(dir.path(), saved.id)), *entry);
+        assert_eq!(history.entry_pieces(saved.id).expect("read"), []);
+        assert_eq!(
+            Some(history.entry_text_pieces(saved.id).expect("read")),
+            note.text_pieces
+        );
     }
 
     /// A note without a recording whose content can't be read may hold a

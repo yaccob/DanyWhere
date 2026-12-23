@@ -178,11 +178,17 @@ impl RedoPorts for Unsaved<'_> {
         instruction: Option<&str>,
         sign: RedoSign,
     ) -> ProcessedTranscription {
+        // Earlier dictations don't wait for this one's own entry, which is
+        // never among them.
+        let query = ContextQuery {
+            waits_for: Some(self.dictation.saving.earlier_jobs()),
+            ..query.clone()
+        };
         self.ports.post_process(
             settings,
             transcription,
             post_process,
-            query,
+            &query,
             instruction,
             sign,
         )

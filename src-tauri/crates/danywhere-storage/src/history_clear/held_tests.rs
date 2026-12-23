@@ -371,7 +371,13 @@ mod before_the_text {
 
     /// The earlier dictations found, by their numbers.
     fn earlier(history: &BesideTheText) -> Result<Vec<i64>> {
+        earlier_after(history, None)
+    }
+
+    /// [`earlier`], waiting for so many jobs only.
+    fn earlier_after(history: &BesideTheText, waits_for: Option<u64>) -> Result<Vec<i64>> {
         let query = ContextQuery {
+            waits_for,
             before_timestamp: i64::MAX,
             before_id: i64::MAX,
             ..ContextQuery::default()
@@ -430,6 +436,46 @@ mod before_the_text {
         let second = came.recv_timeout(LIMIT).unwrap();
         assert!(history.save_queue().wait_until_done(LIMIT));
         assert_eq!(earlier(&asked).unwrap(), [second, first]);
+    }
+
+    /// The dictation that asks may be on its way itself, redone for the
+    /// application in front: its own entry waits for a clearing's step, and
+    /// the earlier ones, which are there and can be read, come all the same.
+    #[test]
+    fn a_dictation_s_own_entry_on_its_way_isn_t_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let waits_for = Some(history.save_queue().handed_over());
+        let clearing = history.hold_as_a_clearing(Held::Writes);
+        let saving = history.clone();
+        history.save_queue().push(Box::new(move || {
+            dictate(&saving, "handy-own.opus");
+        }));
+        assert_eq!(earlier_after(&asked, waits_for).unwrap(), [first]);
+        assert!(asked.made_at(first).unwrap().is_some());
+        drop(clearing);
+        assert!(history.save_queue().wait_until_done(LIMIT));
+    }
+
+    /// The limits applied after an entry may delete many recordings, which
+    /// takes longer than the text waits: nobody waits for them.
+    #[test]
+    fn the_limits_applied_after_an_entry_aren_t_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let (began, begins) = channel();
+        let (go_on, may_go_on) = channel::<()>();
+        history.save_queue().push_last(Box::new(move || {
+            began.send(()).unwrap();
+            let _ = may_go_on.recv_timeout(LIMIT);
+        }));
+        begins.recv_timeout(LIMIT).unwrap();
+        assert_eq!(earlier(&asked).unwrap(), [first]);
+        drop(go_on);
     }
 
     /// That earlier dictations went out as context is noted once the

@@ -87,15 +87,26 @@ pub fn record_entry_text_pieces(
     pieces: &EntryTextPieces,
 ) -> Result<()> {
     let tx = conn.transaction()?;
-    tx.execute("DELETE FROM entry_text_pieces WHERE entry_id = ?1", [id])?;
-    let there: bool = tx.query_row(
+    put_entry_text_pieces(&tx, id, pieces)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// [`record_entry_text_pieces`] within the caller's transaction.
+pub(crate) fn put_entry_text_pieces(
+    conn: &Connection,
+    id: i64,
+    pieces: &EntryTextPieces,
+) -> Result<()> {
+    conn.execute("DELETE FROM entry_text_pieces WHERE entry_id = ?1", [id])?;
+    let there: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM transcription_history WHERE id = ?1)",
         [id],
         |row| row.get(0),
     )?;
     if there {
         for (position, piece) in pieces.pieces.iter().enumerate() {
-            tx.execute(
+            conn.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
                       piece_id, recording_place, text_place, text_checksum, last_text,
@@ -118,7 +129,6 @@ pub fn record_entry_text_pieces(
             )?;
         }
     }
-    tx.commit()?;
     Ok(())
 }
 

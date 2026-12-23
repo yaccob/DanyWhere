@@ -167,6 +167,38 @@ pub struct NewDictation {
     pub record: Option<crate::dictation_record::DictationRecord>,
 }
 
+/// DanyWhere: a new entry with all History keeps beside it, which it stores
+/// in one write (`HistoryManager::save_new_entry`).
+#[derive(Clone, Copy)]
+pub struct NewEntry<'a> {
+    /// The entry but for its number and its title, with its window and its
+    /// context ([`HistoryEntry::window_context`]).
+    pub entry: &'a HistoryEntry,
+    /// The audio of its spoken instruction; empty without any.
+    pub instruction_audio: &'a [f32],
+    /// The collected context's pieces that went along with it.
+    pub pieces: &'a [crate::collected_context::ContextPiece],
+    /// The text pieces that went in with what was spoken.
+    pub text_pieces: Option<&'a EntryTextPieces>,
+    /// Asked once, when nothing is waited for any more and the entry is
+    /// about to be written: adds what came to be known meanwhile, or says
+    /// that it is no longer to be saved (`false`).
+    pub ready: &'a dyn Fn(&mut HistoryEntry) -> bool,
+}
+
+impl<'a> NewEntry<'a> {
+    /// `entry` with nothing beside it.
+    pub fn alone(entry: &'a HistoryEntry) -> Self {
+        Self {
+            entry,
+            instruction_audio: &[],
+            pieces: &[],
+            text_pieces: None,
+            ready: &|_| true,
+        }
+    }
+}
+
 /// DanyWhere: the entry of `dictation`, finished at `timestamp` (Unix
 /// seconds), as reading it back from History gives it, but for its number
 /// and its title, which it gets when it is saved, and the audio of its

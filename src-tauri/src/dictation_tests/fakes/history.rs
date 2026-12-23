@@ -2,6 +2,7 @@
 //! folder of the test's own, saved into as the app saves.
 
 use super::*;
+use danywhere_core::history_entry::NewEntry;
 
 impl History for FakePorts {
     /// Saves as the app does, and counts the save until it ends, so a test
@@ -101,18 +102,30 @@ impl History for FakePorts {
         }
     }
 
-    fn save_entry(
-        &self,
-        entry: HistoryEntry,
-        instruction_audio: &[f32],
-    ) -> anyhow::Result<HistoryEntry> {
+    fn jobs_for_history(&self) -> u64 {
+        self.0.history.save_queue().handed_over()
+    }
+
+    /// Keeps what it was told of the entry's context
+    /// ([`FakePorts::context_outcomes`]).
+    fn save_entry(&self, new: NewEntry<'_>) -> anyhow::Result<Option<HistoryEntry>> {
         let _visit = self.0.whereabouts.enter("save_entry");
         self.checkpoint("saving");
         let fails = self.script().entry_save_fails;
         if let Some(error) = fails {
             return Err(anyhow::anyhow!(error));
         }
-        self.0.history.save_new_entry(entry, instruction_audio)
+        let outcome = new.entry.window_context.context_outcome.clone();
+        let saved = self.0.history.save_new_entry(new)?;
+        if let Some(entry) = &saved {
+            self.0
+                .context_outcomes
+                .lock()
+                .unwrap()
+                .push((entry.id, outcome));
+            self.0.history.apply_limits();
+        }
+        Ok(saved)
     }
 
     /// Stores it without telling anyone: the events the tests compare are
@@ -129,56 +142,6 @@ impl History for FakePorts {
             .record_entry_delivered_quietly(entry_id, delivered)
     }
 
-    fn record_entry_context(
-        &self,
-        entry_id: i64,
-        window: Option<&CapturedApp>,
-        word_replacements: &[WordReplacement],
-        context_entry_ids: Option<&[i64]>,
-    ) -> anyhow::Result<()> {
-        let _visit = self.0.whereabouts.enter("record_entry_context");
-        self.0
-            .history
-            .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
-    }
-
-    /// Stores it without telling anyone, as [`Self::record_entry_delivered`]
-    /// does, and keeps what it was given
-    /// ([`FakePorts::context_outcomes`]).
-    fn record_context_outcome(
-        &self,
-        entry_id: i64,
-        outcome: Option<&EntryContextOutcome>,
-    ) -> anyhow::Result<()> {
-        let _visit = self.0.whereabouts.enter("record_context_outcome");
-        self.0
-            .context_outcomes
-            .lock()
-            .unwrap()
-            .push((entry_id, outcome.cloned()));
-        self.0
-            .history
-            .record_context_outcome_quietly(entry_id, outcome)
-    }
-
-    fn record_entry_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &[danywhere_core::collected_context::ContextPiece],
-    ) -> anyhow::Result<()> {
-        let _visit = self.0.whereabouts.enter("record_entry_pieces");
-        self.0.history.record_entry_pieces(entry_id, pieces)
-    }
-
-    fn record_entry_text_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &danywhere_core::history_entry::EntryTextPieces,
-    ) -> anyhow::Result<()> {
-        let _visit = self.0.whereabouts.enter("record_entry_text_pieces");
-        self.0.history.record_entry_text_pieces(entry_id, pieces)
-    }
-
     fn remember(&self, made: MadeWith) {
         let _visit = self.0.whereabouts.enter("remember");
         self.record(Event::Remember {
@@ -186,11 +149,6 @@ impl History for FakePorts {
             profile_id: made.profile_id,
             end_id: made.end.id,
         });
-    }
-
-    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
-        let _visit = self.0.whereabouts.enter("recording_not_saved");
-        self.0.history.recording_not_saved(entry_id)
     }
 }
 

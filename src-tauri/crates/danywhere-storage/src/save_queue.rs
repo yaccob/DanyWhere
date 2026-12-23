@@ -32,9 +32,12 @@ pub type Job = Box<dyn FnOnce() + Send>;
 #[derive(Default)]
 struct State {
     waiting: VecDeque<Job>,
+    /// What runs only while no other job waits ([`SaveQueue::push_last`]).
+    last: VecDeque<Job>,
     /// A thread works the jobs off; it ends with the last one.
     working: bool,
-    /// How many jobs were ever handed over, and how many of them are done.
+    /// How many jobs were ever handed over, and how many of them are done;
+    /// those of [`Self::last`] aside.
     handed_over: u64,
     done: u64,
 }
@@ -54,21 +57,26 @@ impl Shared {
     /// lock is held while one runs.
     fn work_off(&self) {
         loop {
-            let job = {
+            let (job, counts) = {
                 let mut state = self.state();
                 match state.waiting.pop_front() {
-                    Some(job) => job,
-                    None => {
-                        state.working = false;
-                        return;
-                    }
+                    Some(job) => (job, true),
+                    None => match state.last.pop_front() {
+                        Some(job) => (job, false),
+                        None => {
+                            state.working = false;
+                            return;
+                        }
+                    },
                 }
             };
             if catch_unwind(AssertUnwindSafe(job)).is_err() {
                 error!("Something of a dictation couldn't be stored in History: its job panicked");
             }
-            self.state().done += 1;
-            self.changed.notify_all();
+            if counts {
+                self.state().done += 1;
+                self.changed.notify_all();
+            }
         }
     }
 }
@@ -81,10 +89,26 @@ impl SaveQueue {
     /// Hands `job` over, to run after every one handed over before, and
     /// comes back at once.
     pub fn push(&self, job: Job) {
-        {
-            let mut state = self.0.state();
+        self.hand_over(|state| {
             state.waiting.push_back(job);
             state.handed_over += 1;
+        });
+    }
+
+    /// Hands `job` over, to run once no job of [`Self::push`] waits, and
+    /// comes back at once: nobody waits for it
+    /// ([`Self::wait_until_done`]). For what History tidies up after a new
+    /// entry (`HistoryManager::apply_limits`), which may delete many
+    /// recordings.
+    pub fn push_last(&self, job: Job) {
+        self.hand_over(|state| state.last.push_back(job));
+    }
+
+    /// Adds a job with `add` and has a thread work it off.
+    fn hand_over(&self, add: impl FnOnce(&mut State)) {
+        {
+            let mut state = self.0.state();
+            add(&mut state);
             if std::mem::replace(&mut state.working, true) {
                 return;
             }
@@ -104,18 +128,28 @@ impl SaveQueue {
     /// What was handed over so far, for a thread that can't just wait for
     /// it (the main thread).
     pub fn so_far(&self) -> SoFar {
-        SoFar(self.clone(), self.0.state().handed_over)
+        SoFar(self.clone(), self.handed_over())
+    }
+
+    /// How many jobs were ever handed over with [`Self::push`].
+    pub fn handed_over(&self) -> u64 {
+        self.0.state().handed_over
     }
 
     /// Waits until every job handed over so far is done, `limit` at most;
     /// whether they are. Never called by a job.
     pub fn wait_until_done(&self, limit: Duration) -> bool {
+        self.wait_for(self.handed_over(), limit)
+    }
+
+    /// Waits until the first `jobs` jobs ever handed over are done, `limit`
+    /// at most; whether they are. Never called by a job.
+    pub fn wait_for(&self, jobs: u64, limit: Duration) -> bool {
         let state = self.0.state();
-        let so_far = state.handed_over;
         let (_state, waited) = self
             .0
             .changed
-            .wait_timeout_while(state, limit, |state| state.done < so_far)
+            .wait_timeout_while(state, limit, |state| state.done < jobs)
             .unwrap_or_else(PoisonError::into_inner);
         !waited.timed_out()
     }
@@ -135,7 +169,9 @@ impl SoFar {
 /// History about earlier dictations (two of them,
 /// `dictation_context::context_found`) waits for the answer: long enough
 /// for the dictation before to be stored, and past it the text goes without
-/// them rather than wait for a clearing.
+/// them rather than wait for a clearing. The asking dictation's own entry
+/// isn't waited for (`ContextQuery::waits_for`), nor are the limits applied
+/// after an entry ([`SaveQueue::push_last`]).
 const EARLIER_WITHIN: Duration = Duration::from_millis(250);
 
 /// History as a dictation's post-processing asks it, before its text goes
@@ -161,7 +197,7 @@ impl EarlierDictations for BesideTheText {
         since: i64,
         excluded: &[String],
     ) -> Result<Vec<(i64, String)>> {
-        let conn = self.0.connection_within(EARLIER_WITHIN)?;
+        let conn = self.0.connection_within(EARLIER_WITHIN, query.waits_for)?;
         history_context::context_candidates(&conn, place, query, since, excluded)
     }
 
@@ -171,12 +207,13 @@ impl EarlierDictations for BesideTheText {
         query: &ContextQuery,
         excluded: &[String],
     ) -> Result<Option<i64>> {
-        let conn = self.0.connection_within(EARLIER_WITHIN)?;
+        let conn = self.0.connection_within(EARLIER_WITHIN, query.waits_for)?;
         history_context::newest_in_place(&conn, place, query, excluded)
     }
 
     fn made_at(&self, id: i64) -> Result<Option<i64>> {
-        let conn = self.0.connection_within(EARLIER_WITHIN)?;
+        // An entry found already.
+        let conn = self.0.connection_within(EARLIER_WITHIN, Some(0))?;
         history_context::made_at(&conn, id)
     }
 }
@@ -230,6 +267,46 @@ mod tests {
             runs.recv_timeout(LONG).expect("the job never ran");
             assert!(queue.wait_until_done(LONG));
         }
+    }
+
+    /// A job handed over as one of the last runs after every other, also
+    /// after those handed over later, and nobody waits for it.
+    #[test]
+    fn a_last_job_runs_once_no_other_waits_and_is_waited_for_by_nobody() {
+        let queue = SaveQueue::default();
+        let go_on = held(&queue);
+        let (tell, told) = channel();
+        let (tidy_up, may_tidy_up) = channel::<()>();
+        let last = tell.clone();
+        queue.push_last(Box::new(move || {
+            last.send("last begins").unwrap();
+            let _ = may_tidy_up.recv_timeout(LONG);
+            last.send("last ends").unwrap();
+        }));
+        queue.push(Box::new(move || tell.send("next").unwrap()));
+        assert_eq!(queue.handed_over(), 2);
+        drop(go_on);
+        assert_eq!(told.recv_timeout(LONG), Ok("next"));
+        assert_eq!(told.recv_timeout(LONG), Ok("last begins"));
+        assert!(queue.wait_until_done(Duration::ZERO), "nobody waits for it");
+        drop(tidy_up);
+        assert_eq!(told.recv_timeout(LONG), Ok("last ends"));
+        // Alone, with nothing else handed over.
+        let (ran, runs) = channel();
+        queue.push_last(Box::new(move || ran.send(()).unwrap()));
+        runs.recv_timeout(LONG).expect("it never ran");
+    }
+
+    /// The first jobs are waited for without those handed over after them.
+    #[test]
+    fn the_first_jobs_are_waited_for_alone() {
+        let queue = SaveQueue::default();
+        queue.push(Box::new(|| ()));
+        let earlier = queue.handed_over();
+        assert!(queue.wait_for(earlier, LONG));
+        let _go_on = held(&queue);
+        assert!(queue.wait_for(earlier, Duration::ZERO));
+        assert!(!queue.wait_for(earlier + 1, Duration::from_millis(20)));
     }
 
     #[test]

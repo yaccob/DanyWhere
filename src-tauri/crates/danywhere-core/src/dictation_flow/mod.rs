@@ -211,14 +211,14 @@ async fn end_cancelled_once_saved<P: History + InProgress + Report + Session>(
 }
 
 /// DanyWhere: [`end_cancelled`] for a dictation whose entry was handed over
-/// to History (`saving`): it stays there, whether it is saved already or on
-/// its way; where the save failed, no entry names its recording, which goes
-/// ([`end_cancelled_discarding`]).
+/// to History (`saving`): in History it stays; before it got there nothing
+/// of it does ([`saving::Saving::cancel`], [`end_cancelled_discarding`]), so
+/// no later start brings it back.
 fn end_cancelled_handed_over<P: History + InProgress + Report + Session>(
     ports: &P,
     saving: &saving::Saving,
 ) {
-    match saving.unnamed_recording() {
+    match saving.cancel() {
         Some(file_name) => end_cancelled_discarding(ports, file_name),
         None => end_cancelled(ports),
     }
@@ -1122,17 +1122,6 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
-}
-
-/// DanyWhere: the entry `entry_id` was saved, but its recording wasn't
-/// saved and checked (`reason`): History keeps it without one, and the
-/// notice says so (review of 2026-12-05, finding 24).
-fn recording_not_saved<P: History>(ports: &P, entry_id: i64, reason: &str) -> Notice {
-    if let Err(err) = ports.recording_not_saved(entry_id) {
-        warn!("Failed to mark the dictation's recording as not saved: {err}");
-    }
-    Notice::new(NoticeCode::RecordingNotSaved, NoticeSource::Dictation)
-        .with_detail(reason.to_string())
 }
 
 /// What a dictation whose transcription failed keeps in History.

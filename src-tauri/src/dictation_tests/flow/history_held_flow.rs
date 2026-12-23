@@ -96,25 +96,18 @@ fn events_until(
     }
 }
 
-/// History's entries, once `count` are there and nothing of them is still
-/// to come: how the text went is stored last.
+/// History's entries, `count`, once nothing of them is still to come, nor a
+/// note beside their recordings still to go; each says how its text went.
 fn entries_once_there(ports: &FakePorts, count: usize) -> Vec<HistoryEntry> {
-    let started = Instant::now();
-    loop {
-        let entries = ports.entries();
-        assert!(entries.len() <= count, "an entry too many: {entries:#?}");
-        let whole = entries.iter().all(|entry| {
-            entry
-                .dictation
-                .as_ref()
-                .is_some_and(|record| record.delivered.is_some())
-        });
-        if entries.len() == count && whole {
-            return entries;
-        }
-        assert!(started.elapsed() < LONG, "not there: {entries:#?}");
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    assert!(ports.history().save_queue().wait_until_done(LONG));
+    let entries = ports.entries();
+    assert_eq!(entries.len(), count, "{entries:#?}");
+    let whole = |entry: &HistoryEntry| {
+        let record = entry.dictation.as_ref();
+        record.is_some_and(|record| record.delivered.is_some())
+    };
+    assert!(entries.iter().all(whole), "{entries:#?}");
+    entries
 }
 
 /// One dictation with `settings` in the profile in use, ending as `end`.

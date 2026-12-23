@@ -19,8 +19,7 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::DictationEnd;
 use danywhere_core::dictation_context::{
-    CapturedApp, ContextQuery, EarlierDictations, EntryContextOutcome, FrontCapture, SentAsContext,
-    WordReplacement,
+    ContextQuery, EarlierDictations, FrontCapture, SentAsContext,
 };
 use danywhere_core::dictation_flow::in_progress::{
     DictationInProgress, DictationNote, InProgressBoard,
@@ -34,7 +33,7 @@ use danywhere_core::dictation_flow::ports::{
 use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::dictation_snapshot::DictationSnapshot;
-use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_entry::{HistoryEntry, NewEntry};
 use danywhere_core::insertion::{InputMethod, PasteOutcome};
 use danywhere_core::sound_type::SoundType;
 use danywhere_storage::history::HistoryManager;
@@ -330,6 +329,21 @@ impl CheckWordList for AppPorts {
     }
 }
 
+impl AppPorts {
+    /// DanyWhere: `job` for History's queue, which counts from now on as
+    /// work an update's restart waits for.
+    fn as_work(&self, job: Box<dyn FnOnce() + Send>) -> Box<dyn FnOnce() + Send> {
+        let work = self
+            .app
+            .try_state::<danywhere_core::updates::install::AppWork>()
+            .and_then(|work| work.begin());
+        Box::new(move || {
+            let _work = work;
+            job();
+        })
+    }
+}
+
 impl History for AppPorts {
     fn save_recording(&self, samples: Vec<f32>, note: DictationNote) -> (String, RecordingSave) {
         save_recording_with_note(self.hm.recordings_dir(), samples, note)
@@ -345,25 +359,24 @@ impl History for AppPorts {
         }
     }
 
-    /// DanyWhere: on History's queue; meanwhile the job counts as work an
-    /// update's restart waits for.
     fn for_history(&self, job: Box<dyn FnOnce() + Send>) {
-        let work = self
-            .app
-            .try_state::<danywhere_core::updates::install::AppWork>()
-            .and_then(|work| work.begin());
-        self.hm.save_queue().push(Box::new(move || {
-            let _work = work;
-            job();
-        }));
+        self.hm.save_queue().push(self.as_work(job));
     }
 
-    fn save_entry(
-        &self,
-        entry: HistoryEntry,
-        instruction_audio: &[f32],
-    ) -> anyhow::Result<HistoryEntry> {
-        self.hm.save_new_entry(entry, instruction_audio)
+    fn jobs_for_history(&self) -> u64 {
+        self.hm.save_queue().handed_over()
+    }
+
+    /// DanyWhere: the limits of what History keeps after it, beside
+    /// everything a text may wait for.
+    fn save_entry(&self, new: NewEntry<'_>) -> anyhow::Result<Option<HistoryEntry>> {
+        let saved = self.hm.save_new_entry(new)?;
+        if saved.is_some() {
+            let history = Arc::clone(&self.hm);
+            let limits = self.as_work(Box::new(move || history.apply_limits()));
+            self.hm.save_queue().push_last(limits);
+        }
+        Ok(saved)
     }
 
     fn record_entry_delivered(
@@ -374,49 +387,10 @@ impl History for AppPorts {
         self.hm.record_entry_delivered(entry_id, delivered)
     }
 
-    fn record_entry_context(
-        &self,
-        entry_id: i64,
-        window: Option<&CapturedApp>,
-        word_replacements: &[WordReplacement],
-        context_entry_ids: Option<&[i64]>,
-    ) -> anyhow::Result<()> {
-        self.hm
-            .record_entry_context(entry_id, window, word_replacements, context_entry_ids)
-    }
-
-    fn record_context_outcome(
-        &self,
-        entry_id: i64,
-        outcome: Option<&EntryContextOutcome>,
-    ) -> anyhow::Result<()> {
-        self.hm.record_context_outcome(entry_id, outcome)
-    }
-
-    fn record_entry_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &[danywhere_core::collected_context::ContextPiece],
-    ) -> anyhow::Result<()> {
-        self.hm.record_entry_pieces(entry_id, pieces)
-    }
-
-    fn record_entry_text_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &danywhere_core::history_entry::EntryTextPieces,
-    ) -> anyhow::Result<()> {
-        self.hm.record_entry_text_pieces(entry_id, pieces)
-    }
-
     fn remember(&self, made: MadeWith) {
         super::dictation_state(&self.app)
             .last_dictation()
             .remember(made);
-    }
-
-    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()> {
-        self.hm.recording_not_saved(entry_id)
     }
 }
 

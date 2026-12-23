@@ -64,17 +64,16 @@ fn send_context_sends_the_earlier_dictation_from_the_same_window() {
         events[..added].contains(&Event::HistoryUpdated(1)),
         "{events:?}"
     );
+    // It is told with its context, which is stored in the same write.
     assert_eq!(
-        after(&events, &Event::HistoryAdded(2))[..2],
-        [
-            Event::Remember {
-                entry_id: 2,
-                profile_id: DEFAULT_PROFILE_ID.to_string(),
-                end_id: POST_PROCESS_ID.to_string(),
-            },
-            Event::HistoryUpdated(2),
-        ]
+        after(&events, &Event::HistoryAdded(2))[0],
+        Event::Remember {
+            entry_id: 2,
+            profile_id: DEFAULT_PROFILE_ID.to_string(),
+            end_id: POST_PROCESS_ID.to_string(),
+        }
     );
+    assert!(!events.contains(&Event::HistoryUpdated(2)), "{events:?}");
 }
 
 #[test]

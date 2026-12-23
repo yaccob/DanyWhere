@@ -15,6 +15,9 @@ use crate::post_process_failure::FailureReason;
 /// The entry's number once it is saved.
 const ID: i64 = 7;
 
+/// How many jobs History had been handed before the entry's.
+const EARLIER_JOBS: u64 = 3;
+
 /// Whether `call` changes History, or what is remembered under an entry's
 /// number.
 fn stores(call: &RedoCall) -> bool {
@@ -87,6 +90,7 @@ fn compare(case: &str, change: fn(&mut ProfileValues), ports: impl Fn(&mut FakeR
         saving: Arc::new(Saving::begun(
             "handy-1.opus".to_string(),
             Default::default(),
+            EARLIER_JOBS,
         )),
     };
     let mut result = None;
@@ -97,6 +101,15 @@ fn compare(case: &str, change: fn(&mut ProfileValues), ports: impl Fn(&mut FakeR
     assert_eq!(insert, expected, "{case}");
     assert_eq!(shown, shown_as_ever, "{case}");
     assert_eq!(unsaved.pieces_sent(), as_ever.pieces_sent(), "{case}");
+    // Its context waits for the entries before its own alone.
+    let waits = |ports: &FakeRedo| ports.waits_for();
+    let requests = waits(&unsaved).len();
+    assert_eq!(
+        waits(&unsaved),
+        vec![Some(EARLIER_JOBS); requests],
+        "{case}"
+    );
+    assert_eq!(waits(&as_ever), vec![None; requests], "{case}");
     assert_eq!(unsaved.take(), asks, "{case}: nothing is stored yet");
     let nothing = ports_for(None);
     assert!(kept(&unsaved) == kept(&nothing), "{case}: nor kept");
@@ -165,6 +178,7 @@ fn nothing_is_stored_for_an_entry_that_could_not_be_saved() {
         saving: Arc::new(Saving::begun(
             "handy-1.opus".to_string(),
             Default::default(),
+            EARLIER_JOBS,
         )),
     };
     let (insert, to_store) = for_insert_on_its_way(&ports, &dictation, &settings, &|_| {});

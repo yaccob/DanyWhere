@@ -108,6 +108,9 @@ pub struct FakeRedo {
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
     /// DanyWhere: the parts of the text of each post-processing's query.
     text_parts: Mutex<Vec<Vec<crate::context_collection::TextPart>>>,
+    /// DanyWhere: the jobs for History each post-processing's query waits
+    /// for.
+    waits_for: Mutex<Vec<Option<u64>>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
     /// DanyWhere: what each transcription stored says of a server.
@@ -218,6 +221,7 @@ impl FakeRedo {
             pieces: Mutex::new(Vec::new()),
             text_parts: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
+            waits_for: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
             server_falls_back: false,
             way_backs: Mutex::new(Vec::new()),
@@ -281,6 +285,15 @@ impl FakeRedo {
     /// query carried, in order.
     pub fn pieces_sent(&self) -> Vec<Vec<crate::collected_context::ContextPiece>> {
         self.pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// DanyWhere: `ContextQuery::waits_for` of each post-processing's
+    /// query, in order.
+    pub fn waits_for(&self) -> Vec<Option<u64>> {
+        self.waits_for
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
@@ -399,6 +412,10 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(sign);
+        self.waits_for
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.waits_for);
         run_hook(&self.before_post_process, self);
         let watched = self
             .watched

@@ -13,7 +13,7 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
 #[cfg(any(test, feature = "test-support"))]
 use danywhere_core::history_entry::SpokenInstruction;
-use danywhere_core::history_entry::{HistoryEntry, TranscribedWith};
+use danywhere_core::history_entry::{HistoryEntry, NewEntry, TranscribedWith};
 use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::settings::RecordingStorageLimit;
 
@@ -276,6 +276,71 @@ pub(crate) fn remove_recording_file(recordings_dir: &Path, file_name: &str) -> b
             error!("Failed to delete recording {}: {}", file_name, e);
             false
         }
+    }
+}
+
+/// Stores what History keeps of `new` beside its row, just inserted as
+/// `entry`, in the row's transaction. A part that only this part's data or
+/// table keeps from being stored is left out with a warning, since the
+/// entry is worth more than it; whatever keeps the database from storing
+/// anything (a full disk) fails the write.
+fn store_what_belongs(conn: &Connection, entry: &HistoryEntry, new: &NewEntry<'_>) -> Result<()> {
+    let part = |what: &str, stored: Result<()>| match stored {
+        Err(e) if only_this_part_failed(&e) => {
+            warn!("Couldn't store {what} of a new entry: {e}");
+            Ok(())
+        }
+        stored => stored,
+    };
+    let (id, context) = (entry.id, &entry.window_context);
+    if *context != Default::default() {
+        let earlier = context
+            .context_requested
+            .then_some(context.context_entry_ids.as_slice());
+        let (window, words) = (context.app(), &context.word_replacements);
+        part(
+            "the window",
+            crate::history_context::record_entry_context(conn, id, window.as_ref(), words, earlier),
+        )?;
+        let outcome = context.context_outcome.as_ref();
+        part(
+            "what became of the context",
+            crate::history_context::record_context_outcome(conn, id, outcome).map(|_| ()),
+        )?;
+    }
+    if !new.pieces.is_empty() {
+        part(
+            "the collected context",
+            crate::context_piece_history::put_entry_pieces(conn, id, new.pieces),
+        )?;
+    }
+    if let Some(pieces) = new.text_pieces.filter(|pieces| !pieces.is_empty()) {
+        part(
+            "the text pieces",
+            crate::text_piece_history::put_entry_text_pieces(conn, id, pieces),
+        )?;
+    }
+    if entry.recording_not_saved {
+        conn.execute(
+            "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
+            params![RECORDING_NOT_SAVED, id],
+        )?;
+    }
+    Ok(())
+}
+
+/// Whether `error` says nothing against the rest of the write: a value that
+/// can't be written as JSON, a table or a value the database refuses.
+fn only_this_part_failed(error: &anyhow::Error) -> bool {
+    use rusqlite::ErrorCode;
+    match error.downcast_ref::<rusqlite::Error>() {
+        Some(error) => matches!(
+            error.sqlite_error_code(),
+            None | Some(
+                ErrorCode::Unknown | ErrorCode::ConstraintViolation | ErrorCode::TypeMismatch
+            )
+        ),
+        None => true,
     }
 }
 
@@ -579,16 +644,22 @@ impl HistoryManager {
 
     /// DanyWhere: a connection for reading what a dictation takes along
     /// from History, whose text waits for the answer: `limit` at most until
-    /// what earlier dictations stored is there (`save_queue`) and the
-    /// database can be read, which a clearing's step may keep from it for
-    /// seconds. Past it this or the reading fails, and the text goes
-    /// without. While History isn't open nobody tries to open it here.
-    pub(crate) fn connection_within(&self, limit: std::time::Duration) -> Result<Connection> {
+    /// what earlier dictations stored is there (the first `jobs` jobs of
+    /// `save_queue`; `None`: all handed over so far) and the database can
+    /// be read, which a clearing's step may keep from it for seconds. Past
+    /// it this or the reading fails, and the text goes without. While
+    /// History isn't open nobody tries to open it here.
+    pub(crate) fn connection_within(
+        &self,
+        limit: std::time::Duration,
+        jobs: Option<u64>,
+    ) -> Result<Connection> {
         let started = std::time::Instant::now();
         if !self.is_available() {
             return Err(anyhow!("History is unavailable"));
         }
-        if !self.save_queue.wait_until_done(limit) {
+        let jobs = jobs.unwrap_or_else(|| self.save_queue.handed_over());
+        if !self.save_queue.wait_for(jobs, limit) {
             return Err(anyhow!(
                 "an earlier dictation wasn't in History within {limit:?}"
             ));
@@ -800,52 +871,62 @@ impl HistoryManager {
             },
             Utc::now().timestamp(),
         );
-        self.save_new_entry(entry, &audio)
+        let saved = self.save_new_entry(NewEntry {
+            instruction_audio: &audio,
+            ..NewEntry::alone(&entry)
+        })?;
+        self.apply_limits();
+        saved.ok_or_else(|| anyhow!("the entry wasn't to be saved"))
     }
 
-    /// DanyWhere: saves `entry`, a finished dictation's
+    /// DanyWhere: saves `new`, a finished dictation's entry
     /// (`danywhere_core::history_entry::of_dictation`), and gives it back
-    /// with its number: what it keeps of its dictation's making in the same
-    /// write, so the entry the frontend is told about has it; the audio of
-    /// its spoken instruction, `instruction_audio`, in a file of its own
-    /// next to the recording, named after it
-    /// ([`spoken_instruction_file_name`]). The recording should already be
-    /// in the recordings directory. Its window, its context and its pieces
-    /// are stored under its number afterwards.
-    pub fn save_new_entry(
-        &self,
-        mut entry: HistoryEntry,
-        instruction_audio: &[f32],
-    ) -> Result<HistoryEntry> {
-        entry.spoken_instruction_file =
-            self.write_spoken_instruction(&entry.file_name, instruction_audio);
-        let spoken_instruction_file = entry.spoken_instruction_file.clone();
-        let inserted = self.insert_entry(entry.clone());
-        let entry = match inserted {
-            Ok(entry) => entry,
-            Err(e) => {
-                // The next start saves it, from the note beside its
-                // recording.
-                self.keep_unsaved(entry);
+    /// with its number: with all History keeps beside it in the same write
+    /// ([`Self::insert_new`]), so an app that ends at any moment leaves the
+    /// whole entry or none; `None` where it was no longer to be saved
+    /// ([`NewEntry::ready`]). The audio of its spoken instruction goes into
+    /// a file of its own next to the recording, named after it
+    /// ([`spoken_instruction_file_name`]), unless the recording is missing
+    /// too. The recording should already be in the recordings directory. The
+    /// limits of what History keeps are applied afterwards, by the caller
+    /// ([`Self::apply_limits`]).
+    pub fn save_new_entry(&self, new: NewEntry<'_>) -> Result<Option<HistoryEntry>> {
+        let mut entry = new.entry.clone();
+        if !entry.recording_not_saved {
+            entry.spoken_instruction_file =
+                self.write_spoken_instruction(&entry.file_name, new.instruction_audio);
+        }
+        let new = NewEntry {
+            entry: &entry,
+            ..new
+        };
+        let inserted = self.insert_new(&new);
+        match &inserted {
+            // DanyWhere: the note kept until now goes (review finding 12,
+            // `dictation_flow::in_progress`).
+            Ok(Some(entry)) => self.drop_kept(&entry.file_name),
+            Ok(None) | Err(_) => {
+                if inserted.is_err() {
+                    // The next start saves it, from the note beside its
+                    // recording.
+                    self.keep_unsaved(&new);
+                }
                 // No entry names it, so nothing would ever delete it.
-                if let Some(file) = &spoken_instruction_file {
+                if let Some(file) = &entry.spoken_instruction_file {
                     remove_recording_file(&self.recordings_dir, file);
                 }
-                return Err(e);
             }
-        };
-        // DanyWhere: the note kept until now goes (review finding 12,
-        // `dictation_flow::in_progress`).
-        self.drop_kept(&entry.file_name);
+        }
+        inserted
+    }
 
-        // DanyWhere: the entry is saved; a storage limit that can't be
-        // applied now is applied with the next one, as for a file's entry
-        // (review of 2026-12-05, finding 24).
+    /// DanyWhere: applies the limits of what History keeps after a new
+    /// entry; what can't be applied now is applied after the next one, as
+    /// for a file's entry (review of 2026-12-05, finding 24).
+    pub fn apply_limits(&self) {
         if let Err(e) = self.cleanup_old_entries() {
             warn!("Failed to apply the storage limit: {}", e);
         }
-
-        Ok(entry)
     }
 
     /// Save the entry for a file whose audio is already at `file_name`.
@@ -929,17 +1010,36 @@ impl HistoryManager {
     }
 
     /// Insert `entry`, filling in its id and title, and announce it.
-    pub(crate) fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
+    fn insert_entry(&self, entry: HistoryEntry) -> Result<HistoryEntry> {
+        self.insert_new(&NewEntry::alone(&entry))?
+            .ok_or_else(|| anyhow!("the entry wasn't to be saved"))
+    }
+
+    /// DanyWhere: inserts `new` in one write, filling in its id and title,
+    /// and announces it: its row with what it keeps of its dictation, its
+    /// window and context, its pieces and that its recording was lost, or
+    /// nothing of it. `None`: it was no longer to be saved
+    /// ([`NewEntry::ready`]).
+    pub(crate) fn insert_new(&self, new: &NewEntry<'_>) -> Result<Option<HistoryEntry>> {
+        let mut entry = new.entry.clone();
         entry.title = self.format_timestamp_title(entry.timestamp);
 
         let conn = self.get_connection()?;
         // DanyWhere: after a clearing's step under way, however long it
         // holds the database, and before its next one.
         let turn = self.write_turn.wait();
-        // The row with what it keeps of its dictation, or neither.
-        entry.id =
-            crate::history_stack::in_write(&conn, |conn| Self::insert_with_conn(conn, &entry))?;
+        let inserted = crate::history_stack::in_write(&conn, |conn| {
+            if !(new.ready)(&mut entry) {
+                return Ok(false);
+            }
+            entry.id = Self::insert_with_conn(conn, &entry)?;
+            store_what_belongs(conn, &entry, new)?;
+            Ok(true)
+        })?;
         drop(turn);
+        if !inserted {
+            return Ok(None);
+        }
 
         debug!("Saved history entry with id {}", entry.id);
 
@@ -947,8 +1047,14 @@ impl HistoryManager {
         self.announce(HistoryChange::Added {
             entry: Box::new(entry.clone()),
         });
+        if entry.recording_not_saved {
+            // What of its files is there.
+            if let Err(e) = self.recording_not_saved(entry.id) {
+                warn!("Failed to delete the recording that wasn't saved: {e}");
+            }
+        }
 
-        Ok(entry)
+        Ok(Some(entry))
     }
 
     /// Insert the row of `entry` (its id aside) and return its id.
