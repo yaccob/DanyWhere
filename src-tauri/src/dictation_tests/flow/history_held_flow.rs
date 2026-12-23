@@ -22,6 +22,9 @@ const TEXT_WITHIN: Duration = Duration::from_secs(15);
 /// The limit of every other wait here.
 const LONG: Duration = Duration::from_secs(90);
 
+/// A dictation to run through the ports.
+type Run = Box<dyn FnOnce(&FakePorts) + Send>;
+
 /// `script` for a test that holds History.
 fn apart(script: Script) -> Script {
     Script {
@@ -45,7 +48,7 @@ fn completed(events: &[Event]) -> bool {
 fn while_held(
     ports: &FakePorts,
     held: Held,
-    dictations: Vec<Box<dyn FnOnce(&FakePorts) + Send>>,
+    dictations: Vec<Run>,
     meanwhile: impl FnOnce(&FakePorts),
 ) -> Vec<Vec<Event>> {
     let clearing = ports.history().hold_as_a_clearing(held);
@@ -115,7 +118,7 @@ fn entries_once_there(ports: &FakePorts, count: usize) -> Vec<HistoryEntry> {
 }
 
 /// One dictation with `settings` in the profile in use, ending as `end`.
-fn dictation(settings: AppSettings, end: EndChoice) -> Box<dyn FnOnce(&FakePorts) + Send> {
+fn dictation(settings: AppSettings, end: EndChoice) -> Run {
     let snapshot = snapshot_of(settings, None, end);
     Box::new(move |ports| finish(ports, snapshot))
 }

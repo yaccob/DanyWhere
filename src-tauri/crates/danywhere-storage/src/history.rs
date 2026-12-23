@@ -726,9 +726,8 @@ impl HistoryManager {
     /// Save a new history entry to the database.
     /// The recording should already have been written to the recordings directory.
     /// DanyWhere: `post_processed` is what the dictation's own
-    /// post-processing came back with, its prompt's name included. The
-    /// dictation flow saves with [`Self::save_entry_with_instruction`];
-    /// tests save without one.
+    /// post-processing came back with, its prompt's name included. For
+    /// tests; the dictation flow saves with [`Self::save_new_entry`].
     #[cfg(any(test, feature = "test-support"))]
     pub fn save_entry(
         &self,
