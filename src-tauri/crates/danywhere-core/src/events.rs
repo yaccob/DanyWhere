@@ -87,7 +87,8 @@ pub enum CoreEvent {
     SignInFinished(SignInFinished),
     /// The settings window is to show one of its pages
     /// (`show-settings-page`): what a click on the tray's "Open History",
-    /// "Settings…" or the line about the DanyWhere server asks for.
+    /// "Settings…" or the line about the DanyWhere server asks for, and
+    /// what an entry of macOS's menu bar does (`menu_bar`).
     ShowSettingsPage(SettingsPage),
     /// The collected pieces changed (`collected-context-changed`): how
     /// many pieces each collection, text and context, holds now, with how
@@ -106,6 +107,14 @@ pub enum SettingsPage {
     Settings,
     /// Application settings › Server (`speech_server`).
     Server,
+    /// History with the cursor in its search field.
+    HistorySearch,
+    /// The user manual.
+    Manual,
+    /// About.
+    About,
+    /// About with "Report a Problem" open.
+    ReportProblem,
 }
 
 /// A change of the speech model's state.

@@ -108,8 +108,8 @@ pub const RESTART_TRIES_AT_MOST: u32 = 3;
 
 /// The exit code the restart ends the app with ([`ReplacedHost::exit`]):
 /// how the app tells the restart's own end from any other ([`Ending`]):
-/// the tray's Quit and a signal end it with 0, the system's Quit (⌘Q, the
-/// Dock, a log-out) without a code. EX_TEMPFAIL: the program comes back
+/// DanyWhere's own Quit (the tray's, ⌘Q, Ctrl+Q) and a signal end it with 0,
+/// the system's (the Dock's, a log-out) without a code. EX_TEMPFAIL: the program comes back
 /// at once.
 pub const RESTART_EXIT_CODE: i32 = 75;
 
@@ -508,7 +508,7 @@ pub struct WindowShut {
 /// How an end of the app came ([`Replaced::app_ends`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ending {
-    /// The person's own Quit, the tray's.
+    /// The person's own Quit: the tray's, the menu bar's, the window's.
     Person,
     /// The end the restart asked for itself ([`ReplacedHost::exit`]), told
     /// by its exit code ([`RESTART_EXIT_CODE`]).
@@ -516,8 +516,8 @@ pub enum Ending {
     /// A signal (TERM, INT, HUP): also the one Linux's starter sends the
     /// old process once it waited for it long enough.
     Signal,
-    /// Any other end the app hears of: the system's ⌘Q, the Dock's or the
-    /// app menu's Quit, a log-out, the last window closed.
+    /// Any other end the app hears of: the Dock's Quit, a log-out,
+    /// the last window closed.
     Other,
 }
 

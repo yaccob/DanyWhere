@@ -310,6 +310,7 @@ mod tests {
                 SettingsPage::History => "history",
                 SettingsPage::Settings => "settings",
                 SettingsPage::Server => "server",
+                other => panic!("the tray opens no {other:?}"),
             });
         }
     }

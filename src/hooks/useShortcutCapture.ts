@@ -7,6 +7,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { keyChoiceText } from "@/lib/keyChoice";
+import { beginKeyCapture } from "@/lib/keyCapture";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import {
   storeKeyRefLabel,
@@ -241,6 +242,21 @@ export const useShortcutCapture = (
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [capturing, escapeCancels, finish]);
+
+  // DanyWhere: every key is the field's while it records: the window's own
+  // keys rest, and what a key does by itself doesn't happen. On macOS the
+  // menu bar gets a key only where the page left it, so ⌘Q recorded here
+  // doesn't end DanyWhere.
+  useEffect(() => {
+    if (!capturing) return;
+    const over = beginKeyCapture();
+    const take = (e: KeyboardEvent) => e.preventDefault();
+    window.addEventListener("keydown", take, true);
+    return () => {
+      window.removeEventListener("keydown", take, true);
+      over();
+    };
+  }, [capturing]);
 
   // handy-keys: the backend reports keys while recording.
   useEffect(() => {

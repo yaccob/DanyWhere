@@ -7,7 +7,7 @@
 // part, and nothing at the line "App – Title" as a whole. Beside the app
 // stands the choice "Profile" (`profileChoice.ts`), which narrows with the
 // fields and the filters.
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AppWindow,
@@ -63,7 +63,17 @@ const Field: React.FC<{
   invalid: boolean;
   icon: React.ReactNode;
   className?: string;
-}> = ({ value, onChange, placeholder, title, invalid, icon, className }) => {
+  inputRef?: React.Ref<HTMLInputElement>;
+}> = ({
+  value,
+  onChange,
+  placeholder,
+  title,
+  invalid,
+  icon,
+  className,
+  inputRef,
+}) => {
   const { t } = useTranslation();
   return (
     <div className={`relative flex items-center min-w-0 ${className ?? ""}`}>
@@ -71,6 +81,7 @@ const Field: React.FC<{
         {icon}
       </span>
       <input
+        ref={inputRef}
         data-not-a-draft
         type="text"
         value={value}
@@ -111,15 +122,24 @@ const Field: React.FC<{
 /** The search fields; `invalid` marks the field whose regular expression
  * doesn't compile. `profiles`: the choice "Profile"'s entries after "All
  * profiles"; `onProfilesOpen`: its list opens, so the profiles History
- * knows are read again. */
+ * knows are read again. `asked`: the place the window was asked for; each
+ * asking for the search puts the cursor into the text's field and marks what
+ * is in it. */
 export const HistorySearchBar: React.FC<{
   fields: SearchFields;
   onChange: (fields: SearchFields) => void;
   invalid: PatternField | null;
   profiles: ProfileOption[];
   onProfilesOpen?: () => void;
-}> = ({ fields, onChange, invalid, profiles, onProfilesOpen }) => {
+  asked?: { search?: true };
+}> = ({ fields, onChange, invalid, profiles, onProfilesOpen, asked }) => {
   const { t } = useTranslation();
+  const textField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!asked?.search) return;
+    textField.current?.focus();
+    textField.current?.select();
+  }, [asked]);
   const set = (change: Partial<SearchFields>) =>
     onChange({ ...fields, ...change });
   return (
@@ -127,6 +147,7 @@ export const HistorySearchBar: React.FC<{
       <div className="flex flex-wrap items-center gap-2">
         <Field
           className="flex-[2_1_14rem]"
+          inputRef={textField}
           value={fields.text}
           onChange={(text) => set({ text })}
           placeholder={t("settings.history.search.text")}

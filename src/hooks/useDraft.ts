@@ -12,7 +12,8 @@ import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsS
  *
  * A page that turns to another profile keeps its fields: the text belongs
  * to the one it was typed for, so the field shows what is stored in the
- * other. `leaveFieldTypedIn` has it stored before.
+ * other. `goTo` in `App.tsx` leaves the field before
+ * (`leaveField`, `lib/fieldSaves.ts`), which stores it there.
  */
 export const useDraft = (stored: string) => {
   const [draft, setDraft] = useState(stored);
@@ -34,14 +35,4 @@ export const useDraft = (stored: string) => {
     setDraft(text);
   }, []);
   return { draft, type, put };
-};
-
-/** Leaves the field somebody types in, which stores its text where it is
- * stored as it is left: for a change of the page that no click or key in
- * the page caused (the tray, a notice), since a field that goes away stores
- * nothing. A button keeps the keyboard's place. */
-export const leaveFieldTypedIn = () => {
-  const field = document.activeElement;
-  if (field instanceof HTMLElement && field.matches("input, textarea"))
-    field.blur();
 };

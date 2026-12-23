@@ -8,6 +8,7 @@ import {
   type ServerSignInFailure,
   type ServerSignInState,
 } from "@/bindings";
+import { saving } from "@/lib/fieldSaves";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 import {
@@ -126,7 +127,7 @@ export const SharplightAccess: React.FC<{
     }
     await act(
       async () => {
-        const result = await commands.setSharplightAccessKey(next);
+        const result = await saving(commands.setSharplightAccessKey(next));
         if (result.status === "ok") setDraft("");
         return result;
       },
