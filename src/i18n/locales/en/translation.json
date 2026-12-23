@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere sends along:",
           "leadOwnForm": "With ${output}, this prompt goes alone, in its own form, and DanyWhere sends along:",
           "end": ".",
-          "nothing": "This profile never post-processes: nothing goes to a language model.",
+          "nothing": "This profile never post-processes, so this prompt isn't sent.",
           "commandOnly": "No shortcut of this profile post-processes a dictation, only a command from another program does.",
+          "alsoByCommand": "A command from another program also sends:",
           "parts": {
             "introduction": "a short introduction",
             "terms_zero": "your {{count}} terms",
@@ -1615,7 +1616,7 @@
             "dictation": "What the speech recognition wrote from your words. This is what the model works on.",
             "instruction": "Your spoken instruction counts for this one dictation only and comes before your prompts."
           },
-          "english": "It goes out in English, which the models follow best.",
+          "english": "What DanyWhere itself adds is in English, which the models follow best.",
           "placeholder": {
             "dictation": "[Your dictation goes here]",
             "earlier": "[An earlier dictation goes here]",

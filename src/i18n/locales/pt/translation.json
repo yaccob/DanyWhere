@@ -1588,8 +1588,9 @@
           "lead": "O DanyWhere envia também:",
           "leadOwnForm": "Com ${output}, este prompt vai sozinho, na sua própria forma, e o DanyWhere envia também:",
           "end": ".",
-          "nothing": "Este perfil nunca faz pós-processamento: nada vai para um modelo de linguagem.",
+          "nothing": "Este perfil nunca faz pós-processamento, por isso este prompt não é enviado.",
           "commandOnly": "Nenhum atalho deste perfil faz o pós-processamento de um ditado; só um comando de outro programa o faz.",
+          "alsoByCommand": "Um comando de outro programa envia também:",
           "parts": {
             "introduction": "uma breve introdução",
             "terms_zero": "os seus {{count}} termos",
@@ -1615,7 +1616,7 @@
             "dictation": "O que o reconhecimento de voz escreveu das suas palavras. É nisso que o modelo trabalha.",
             "instruction": "A sua instrução falada vale só para este ditado e vem antes dos seus prompts."
           },
-          "english": "Vai em inglês, que os modelos seguem melhor.",
+          "english": "O que o próprio DanyWhere acrescenta está em inglês, que os modelos seguem melhor.",
           "placeholder": {
             "dictation": "[Aqui fica o seu ditado]",
             "earlier": "[Aqui fica um ditado anterior]",

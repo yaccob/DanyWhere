@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere 也會一併傳送：",
           "leadOwnForm": "有 ${output} 時，此提示詞以自己的形式單獨傳送，DanyWhere 也會一併傳送：",
           "end": "。",
-          "nothing": "此設定檔從不進行後處理：不會傳送任何內容給語言模型。",
+          "nothing": "此設定檔從不進行後處理，因此不會傳送此提示詞。",
           "commandOnly": "此設定檔的快捷鍵都不會對聽寫進行後處理，只有來自其他程式的命令才會。",
+          "alsoByCommand": "來自其他程式的命令還會傳送：",
           "parts": {
             "introduction": "一段簡短的說明",
             "terms_zero": "你的 {{count}} 個詞彙",
@@ -1615,7 +1616,7 @@
             "dictation": "語音辨識根據你的話寫下的內容。模型處理的就是它。",
             "instruction": "你說出的指令只對這一次聽寫有效，並優先於你的提示詞。"
           },
-          "english": "以英文傳送，模型對英文的遵循最好。",
+          "english": "DanyWhere 自己加入的內容是英文，模型對英文的遵循最好。",
           "placeholder": {
             "dictation": "[此處為你的聽寫]",
             "earlier": "[此處為之前的聽寫]",

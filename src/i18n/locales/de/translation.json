@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere schickt mit:",
           "leadOwnForm": "Mit ${output} geht dieser Prompt allein, in seiner eigenen Form, und DanyWhere schickt mit:",
           "end": ".",
-          "nothing": "Dieses Profil bearbeitet nie nach: Nichts geht an ein Sprachmodell.",
+          "nothing": "Dieses Profil bearbeitet nie nach, also wird dieser Prompt nicht gesendet.",
           "commandOnly": "Keine Taste dieses Profils bearbeitet ein Diktat nach, nur ein Befehl aus einem anderen Programm.",
+          "alsoByCommand": "Ein Befehl aus einem anderen Programm schickt außerdem mit:",
           "parts": {
             "introduction": "eine kurze Einleitung",
             "terms_zero": "deine {{count}} Begriffe",
@@ -1615,7 +1616,7 @@
             "dictation": "Was die Spracherkennung aus deinen Worten geschrieben hat. Das bearbeitet das Modell.",
             "instruction": "Deine gesprochene Anweisung gilt nur für dieses eine Diktat und geht deinen Prompts vor."
           },
-          "english": "Es geht auf Englisch hinaus, daran halten sich die Modelle am besten.",
+          "english": "Was DanyWhere selbst dazuschreibt, ist auf Englisch, daran halten sich die Modelle am besten.",
           "placeholder": {
             "dictation": "[Hier steht dein Diktat]",
             "earlier": "[Hier steht ein früheres Diktat]",

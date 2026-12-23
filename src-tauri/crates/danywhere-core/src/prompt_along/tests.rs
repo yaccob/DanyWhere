@@ -77,6 +77,20 @@ fn kinds(along: &Along) -> Vec<AlongKind> {
     along.parts.iter().map(|part| part.kind).collect()
 }
 
+/// The kinds a key of the profile sends, and those only a command from
+/// outside does.
+fn kinds_by(along: &Along) -> (Vec<AlongKind>, Vec<AlongKind>) {
+    let of = |by_command: bool| {
+        along
+            .parts
+            .iter()
+            .filter(|part| part.only_by_command == by_command)
+            .map(|part| part.kind)
+            .collect()
+    };
+    (of(false), of(true))
+}
+
 fn part(along: &Along, kind: AlongKind) -> &AlongPart {
     along
         .parts
@@ -145,18 +159,26 @@ fn earlier_dictations_go_only_where_a_shortcut_that_can_post_process_sends_them(
     });
     let on_request = self::along(&settings, "Fix.", &placeholders());
     assert!(on_request.post_processes && !on_request.command_only);
-    assert!(!kinds(&on_request).contains(&AlongKind::EarlierDictations));
+    // The command that asks for post-processing ends as the first end does.
+    assert_eq!(
+        kinds_by(&on_request),
+        (
+            vec![AlongKind::Introduction, AlongKind::Dictation],
+            vec![AlongKind::EarlierDictations]
+        )
+    );
     // Its box "Post-process" makes it go.
     settings.end_keys[0].post_processes = true;
     let boxed = along(&settings, "Fix.", &placeholders());
-    assert!(kinds(&boxed).contains(&AlongKind::EarlierDictations));
+    assert!(kinds_by(&boxed).0.contains(&AlongKind::EarlierDictations));
     // So does an instruction shortcut with keys, after which it may.
     settings.end_keys[0].post_processes = false;
     settings.instruction_keys = vec![key("tab", "tab")];
     let after = along(&settings, "Fix.", &placeholders());
-    assert!(kinds(&after).contains(&AlongKind::EarlierDictations));
+    assert!(kinds_by(&after).0.contains(&AlongKind::EarlierDictations));
 }
 
+/// Only a command from outside still ends as that shortcut does.
 #[test]
 fn a_shortcut_without_keys_sends_nothing_along() {
     let mut settings = plain();
@@ -166,8 +188,15 @@ fn a_shortcut_without_keys_sends_nothing_along() {
     settings.instruction_keys = vec![key("silent", "")];
     let along = self::along(&settings, "Fix.", &placeholders());
     assert_eq!(
-        kinds(&along),
-        [AlongKind::Introduction, AlongKind::Dictation]
+        kinds_by(&along),
+        (
+            vec![AlongKind::Introduction, AlongKind::Dictation],
+            vec![
+                AlongKind::PieceNames,
+                AlongKind::EarlierDictations,
+                AlongKind::Pieces
+            ]
+        )
     );
 }
 
@@ -604,6 +633,34 @@ fn a_post_processing_step_added_in_a_profile_s_diagram_counts_on_its_page_alone(
     let in_defaults = named(&settings, &Scope::Defaults, Collected::default());
     assert!(in_defaults.command_only);
     assert!(!kinds(&in_defaults).contains(&AlongKind::EarlierDictations));
+}
+
+/// A desktop's shortcuts may call the commands instead of the app's own
+/// (Wayland), so what only a command sends is named too, and the part says
+/// so.
+#[test]
+fn what_only_a_command_from_outside_sends_is_named_and_says_so() {
+    let mut settings = installed(KeyPlatform::Macos);
+    let before = named(&settings, &Scope::Defaults, CONTEXT);
+    assert!(before.parts.iter().all(|part| !part.only_by_command));
+    let by_a_key: std::collections::BTreeSet<Option<String>> =
+        page::editing(&settings, &Scope::Defaults, KeyPlatform::Macos)
+            .unwrap()
+            .exits
+            .into_iter()
+            .filter(|exit| exit.on != "command")
+            .map(|exit| exit.end)
+            .collect();
+    change_ends(&mut settings, &Scope::Defaults, |exit, mut steps| {
+        for step in steps.iter_mut().filter(|step| is_post_processing(step)) {
+            step.earlier_dictations = Some(!by_a_key.contains(&exit.end));
+        }
+        Some(steps)
+    });
+    let after = named(&settings, &Scope::Defaults, CONTEXT);
+    assert!(!after.command_only);
+    assert_eq!(kinds(&after), kinds(&before));
+    assert_eq!(kinds_by(&after).1, [AlongKind::EarlierDictations]);
 }
 
 /// The mode still says "On Request" and the keys' boxes still ask; the

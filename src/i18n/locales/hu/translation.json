@@ -1588,8 +1588,9 @@
           "lead": "A DanyWhere ezt is elküldi:",
           "leadOwnForm": "${output} esetén ez a prompt egyedül megy, a saját formájában, és a DanyWhere ezt is elküldi:",
           "end": ".",
-          "nothing": "Ez a profil soha nem utófeldolgoz: semmi sem megy nyelvi modellhez.",
+          "nothing": "Ez a profil soha nem utófeldolgoz, ezért ez a prompt nem megy ki.",
           "commandOnly": "Ennek a profilnak egyik billentyűje sem utófeldolgoz diktálást, csak egy másik program parancsa.",
+          "alsoByCommand": "Egy másik program parancsa ezt is elküldi:",
           "parts": {
             "introduction": "egy rövid bevezetőt",
             "terms_zero": "a(z) {{count}} kifejezésedet",
@@ -1615,7 +1616,7 @@
             "dictation": "Amit a beszédfelismerés a szavaidból leírt. Ezen dolgozik a modell.",
             "instruction": "A kimondott utasításod csak erre az egy diktálásra érvényes, és megelőzi a promptjaidat."
           },
-          "english": "Angolul megy ki, ezt követik a modellek a legjobban.",
+          "english": "Amit a DanyWhere maga tesz hozzá, az angolul van, ezt követik a modellek a legjobban.",
           "placeholder": {
             "dictation": "[Ide kerül a diktálásod]",
             "earlier": "[Ide kerül egy korábbi diktálás]",

@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere envoie aussi :",
           "leadOwnForm": "Avec ${output}, ce prompt part seul, sous sa propre forme, et DanyWhere envoie aussi :",
           "end": ".",
-          "nothing": "Ce profil n'effectue jamais de post-traitement : rien ne va à un modèle de langage.",
+          "nothing": "Ce profil n'effectue jamais de post-traitement, ce prompt n'est donc pas envoyé.",
           "commandOnly": "Aucun raccourci de ce profil ne post-traite une dictée ; seule une commande d'un autre programme le fait.",
+          "alsoByCommand": "Une commande d'un autre programme envoie aussi :",
           "parts": {
             "introduction": "une courte introduction",
             "terms_zero": "vos {{count}} termes",
@@ -1615,7 +1616,7 @@
             "dictation": "Ce que la reconnaissance vocale a écrit de vos paroles. C'est ce que le modèle traite.",
             "instruction": "Votre instruction parlée ne vaut que pour cette dictée et passe avant vos prompts."
           },
-          "english": "Il part en anglais, que les modèles suivent le mieux.",
+          "english": "Ce que DanyWhere ajoute lui-même est en anglais, que les modèles suivent le mieux.",
           "placeholder": {
             "dictation": "[Votre dictée ici]",
             "earlier": "[Une dictée précédente ici]",

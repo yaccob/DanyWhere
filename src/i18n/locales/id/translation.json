@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere juga mengirim:",
           "leadOwnForm": "Dengan ${output}, prompt ini berjalan sendiri dalam bentuknya sendiri, dan DanyWhere juga mengirim:",
           "end": ".",
-          "nothing": "Profil ini tidak pernah melakukan pascaproses: tidak ada yang dikirim ke model bahasa.",
+          "nothing": "Profil ini tidak pernah melakukan pascaproses, jadi prompt ini tidak dikirim.",
           "commandOnly": "Tidak ada pintasan profil ini yang memascaproses dikte, hanya perintah dari program lain yang melakukannya.",
+          "alsoByCommand": "Perintah dari program lain juga mengirim:",
           "parts": {
             "introduction": "pengantar singkat",
             "terms_zero": "{{count}} istilah Anda",
@@ -1615,7 +1616,7 @@
             "dictation": "Apa yang ditulis pengenalan suara dari kata-kata Anda. Inilah yang dikerjakan model.",
             "instruction": "Instruksi lisan Anda hanya berlaku untuk dikte ini dan didahulukan dari prompt Anda."
           },
-          "english": "Dikirim dalam bahasa Inggris, yang paling baik diikuti model.",
+          "english": "Yang ditambahkan DanyWhere sendiri berbahasa Inggris, yang paling baik diikuti model.",
           "placeholder": {
             "dictation": "[Dikte Anda di sini]",
             "earlier": "[Dikte sebelumnya di sini]",

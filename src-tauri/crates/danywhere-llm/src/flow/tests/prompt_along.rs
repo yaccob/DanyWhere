@@ -12,6 +12,7 @@ use danywhere_core::profile_layers::Scope;
 use danywhere_core::prompt_along::{along_in_scope, Along, AlongKind, Collected, Placeholders};
 use danywhere_core::settings::{
     get_default_settings_for, AppSettings, KeyboardImplementation, SystemFacts,
+    APPLE_INTELLIGENCE_PROVIDER_ID, LOCAL_MODEL_PROVIDER_ID,
 };
 
 const DICTATED: &str = "Frau Slabinger trifft Herrn Wosniak";
@@ -37,8 +38,13 @@ fn settings() -> AppSettings {
 /// What the editor names for `prompt`, with a dictation's own texts in the
 /// placeholders' place.
 fn named(prompt: &str) -> Along {
+    named_in(&settings(), prompt)
+}
+
+/// [`named`] with `settings` for the profile's.
+fn named_in(settings: &AppSettings, prompt: &str) -> Along {
     along_in_scope(
-        &settings(),
+        settings,
         &Scope::Defaults,
         prompt,
         &Placeholders {
@@ -164,4 +170,78 @@ fn a_prompt_with_the_placeholder_carries_the_parts_named_and_nothing_else() {
         rest = rest.replacen(words, "", 1);
     }
     assert_eq!(rest.trim(), "Clean this up:");
+}
+
+/// The model of this computer and Apple Intelligence among them, by the
+/// answer each takes.
+#[test]
+fn every_provider_is_asked_with_the_introduction_and_the_text_named_for_it() {
+    let providers = get_default_settings_for(&SystemFacts {
+        platform: Some(KeyPlatform::Macos),
+        apple_intelligence: true,
+        local_model: Some("model".to_string()),
+        ..SystemFacts::default()
+    })
+    .post_process_providers;
+    for id in [LOCAL_MODEL_PROVIDER_ID, APPLE_INTELLIGENCE_PROVIDER_ID] {
+        assert!(providers.iter().any(|provider| provider.id == id), "{id}");
+    }
+    for provider in &providers {
+        let mut settings = settings();
+        settings.post_process_providers = providers.clone();
+        settings.post_process_provider_id = provider.id.clone();
+        settings.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(
+            &settings,
+        ));
+        let along = named_in(&settings, "Fix it.");
+        let model = Scripted::new(
+            Box::leak(provider.id.clone().into_boxed_str()),
+            danywhere_core::claude_at_openrouter::takes_schema(provider, "model"),
+            vec![text(WRITTEN)],
+        );
+        block_on(run(
+            &Request {
+                text: DICTATED,
+                instruction: None,
+                instructions: "Fix it.",
+                prompts: &["Fix it.".to_string()],
+                id: ID,
+                known_terms: &[],
+                context: None,
+                time_limit: None,
+            },
+            &model,
+        ));
+        let asked = match &model.asked()[0] {
+            Asked::Structured { system, user, .. } => format!("{system}\n\n{user}"),
+            Asked::Single { message, .. } => message.clone(),
+        };
+        // Without pieces the introduction says nothing of a name among them.
+        let plain = along_in_scope(
+            &settings,
+            &Scope::Defaults,
+            "Fix it.",
+            &Placeholders {
+                dictation: DICTATED.to_string(),
+                earlier: EARLIER.to_string(),
+                piece: PIECE.to_string(),
+                text_piece: String::new(),
+                name: String::new(),
+                app: String::new(),
+                instruction: SAID.to_string(),
+            },
+            Collected::default(),
+            KeyPlatform::Macos,
+        );
+        for (which, along) in [("with a piece", &along), ("without", &plain)] {
+            for kind in [AlongKind::Introduction, AlongKind::Dictation] {
+                let words = words(along, kind);
+                assert!(
+                    asked.contains(words),
+                    "{} {which} {kind:?}: {words}\n---\n{asked}",
+                    provider.id
+                );
+            }
+        }
+    }
 }

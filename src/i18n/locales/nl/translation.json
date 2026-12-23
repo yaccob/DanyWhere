@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere stuurt mee:",
           "leadOwnForm": "Met ${output} gaat deze prompt alleen, in zijn eigen vorm, en DanyWhere stuurt mee:",
           "end": ".",
-          "nothing": "Dit profiel doet nooit nabewerking: er gaat niets naar een taalmodel.",
+          "nothing": "Dit profiel doet nooit nabewerking, dus deze prompt wordt niet verstuurd.",
           "commandOnly": "Geen sneltoets van dit profiel bewerkt een dictaat na, alleen een opdracht uit een ander programma.",
+          "alsoByCommand": "Een opdracht uit een ander programma stuurt ook mee:",
           "parts": {
             "introduction": "een korte inleiding",
             "terms_zero": "je {{count}} termen",
@@ -1615,7 +1616,7 @@
             "dictation": "Wat de spraakherkenning van je woorden schreef. Dat bewerkt het model.",
             "instruction": "Je gesproken instructie geldt alleen voor dit ene dictaat en gaat voor je prompts."
           },
-          "english": "Het gaat in het Engels de deur uit; dat volgen de modellen het best.",
+          "english": "Wat DanyWhere er zelf bij schrijft, is in het Engels; dat volgen de modellen het best.",
           "placeholder": {
             "dictation": "[Hier staat je dictaat]",
             "earlier": "[Hier staat een eerder dictaat]",

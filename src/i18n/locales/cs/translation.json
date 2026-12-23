@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere posílá navíc:",
           "leadOwnForm": "S ${output} jde tento prompt sám, ve vlastní podobě, a DanyWhere posílá navíc:",
           "end": ".",
-          "nothing": "Tento profil nikdy nedělá úpravu: nic nejde k jazykovému modelu.",
+          "nothing": "Tento profil nikdy nedělá úpravu, takže se tento prompt neodesílá.",
           "commandOnly": "Žádná zkratka tohoto profilu diktát následně nezpracuje, udělá to jen příkaz z jiného programu.",
+          "alsoByCommand": "Příkaz z jiného programu posílá navíc:",
           "parts": {
             "introduction": "krátký úvod",
             "terms_zero": "tvých {{count}} termínů",
@@ -1615,7 +1616,7 @@
             "dictation": "Co rozpoznávání řeči napsalo z tvých slov. Na tom model pracuje.",
             "instruction": "Tvůj mluvený pokyn platí jen pro tento jeden diktát a má přednost před prompty."
           },
-          "english": "Odchází v angličtině, které modely rozumí nejlépe.",
+          "english": "Co DanyWhere sám přidává, je v angličtině, kterou se modely řídí nejlépe.",
           "placeholder": {
             "dictation": "[Zde je tvůj diktát]",
             "earlier": "[Zde je dřívější diktát]",

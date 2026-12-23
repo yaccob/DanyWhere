@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere 还会一并发送：",
           "leadOwnForm": "有 ${output} 时，此提示词以自己的形式单独发送，DanyWhere 还会一并发送：",
           "end": "。",
-          "nothing": "此配置文件从不进行后处理：不会向语言模型发送任何内容。",
+          "nothing": "此配置文件从不进行后处理，因此不会发送此提示词。",
           "commandOnly": "此配置文件的快捷键都不对听写进行后处理，只有来自其他程序的命令才会。",
+          "alsoByCommand": "来自其他程序的命令还会发送：",
           "parts": {
             "introduction": "一段简短的说明",
             "terms_zero": "你的 {{count}} 个术语",
@@ -1615,7 +1616,7 @@
             "dictation": "语音识别根据你的话写下的内容。模型处理的就是它。",
             "instruction": "你说出的指令只对这一次听写有效，并优先于你的提示词。"
           },
-          "english": "以英语发送，模型对英语的遵循最好。",
+          "english": "DanyWhere 自己添加的内容是英语，模型对英语的遵循最好。",
           "placeholder": {
             "dictation": "[此处为你的听写]",
             "earlier": "[此处为之前的听写]",

@@ -11,16 +11,20 @@
 //! is named where one of those that post-process carries it: the word lists'
 //! terms, earlier dictations, the collected pieces, names of the context
 //! pieces as terms, the prompt a step names, a spoken instruction. An end
-//! by a command from outside counts only where no key's post-processes
-//! ([`Along::command_only`]). A kind of piece the collection doesn't hold
-//! now ([`Collected`]) isn't named.
+//! by a command from outside counts as a key's does, since a desktop's own
+//! shortcuts may call the commands (Wayland); a part only a command sends
+//! says so ([`AlongPart::only_by_command`]), and so does a profile whose
+//! keys never post-process ([`Along::command_only`]). A kind of piece the
+//! collection doesn't hold now ([`Collected`]) isn't named.
 //!
 //! **The words** come from the code that builds the request, never from a
 //! copy: the fixed form's sections from [`llm_request::build_naming`], and
 //! for a prompt with `${output}`, which brings its own form along, the
 //! blocks `prompt_frame`, `dictation_context` and `collected_context` put
-//! around it. They are those of the plainest end that carries the part, in
-//! the form the profile's provider gets. What depends on the dictation (the
+//! around it. They are those of the plainest end that carries the part, a
+//! key's before a command's, in the form the profile's provider gets; with
+//! a spoken instruction some of DanyWhere's own sentences read a little
+//! differently. What depends on the dictation (the
 //! dictation, earlier dictations, the pieces, the spoken instruction) is the
 //! window's placeholder in the person's language ([`Placeholders`]), never a
 //! real text.
@@ -126,6 +130,10 @@ pub struct AlongPart {
     /// What goes out, word for word, with the placeholders in place of
     /// what only a dictation has.
     pub words: String,
+    /// A command from outside sends it and no key does, while a key's end
+    /// post-processes too; `false` for all where [`Along::command_only`]
+    /// says it of the whole profile.
+    pub only_by_command: bool,
 }
 
 /// What goes along with a prompt in a profile.
@@ -157,12 +165,27 @@ pub fn along_in_scope(
     platform: KeyPlatform,
 ) -> Along {
     let own_form = prompt_frame::uses_output_placeholder(prompt);
-    let (requests, command_only) = requests(stored, scope, placeholders, collected, platform);
-    let parts = if own_form {
-        in_its_own_form(&requests, prompt, placeholders)
-    } else {
-        in_the_fixed_form(&requests, placeholders)
+    let requests = requests(stored, scope, placeholders, collected, platform);
+    let parts_of = |requests: &[Request]| {
+        if own_form {
+            in_its_own_form(requests, prompt, placeholders)
+        } else {
+            in_the_fixed_form(requests, placeholders)
+        }
     };
+    let mut parts = parts_of(&requests);
+    // The keys' come first.
+    let by_key = requests.partition_point(|request| !request.by_command);
+    let command_only = by_key == 0 && !requests.is_empty();
+    if !command_only && by_key < requests.len() {
+        let of_keys: Vec<AlongKind> = parts_of(&requests[..by_key])
+            .into_iter()
+            .map(|part| part.kind)
+            .collect();
+        for part in &mut parts {
+            part.only_by_command = !of_keys.contains(&part.kind);
+        }
+    }
     Along {
         post_processes: !requests.is_empty(),
         command_only,
@@ -248,18 +271,20 @@ struct Request {
     command: Option<String>,
     answering: Answering,
     id: String,
+    /// Whether a command from outside ends it, no key.
+    by_command: bool,
 }
 
 /// The requests of the ends of `scope`'s workflow that post-process, the
-/// plainest first (without a spoken instruction, without a prompt of the
-/// step's), and whether only commands from outside take them.
+/// keys' before those of commands from outside, and among each the plainest
+/// first (without a spoken instruction, without a prompt of the step's).
 fn requests(
     stored: &AppSettings,
     scope: &Scope,
     placeholders: &Placeholders,
     collected: Collected,
     platform: KeyPlatform,
-) -> (Vec<Request>, bool) {
+) -> Vec<Request> {
     let mut stored = stored.clone();
     // What a new installation's end does until post-processing is set up
     // (`not_set_up_notice`) says nothing about what goes along then.
@@ -290,8 +315,7 @@ fn requests(
     };
     // Exits of one end run with the same (`workflow::edit::carried_out`).
     let mut seen = Vec::new();
-    let mut by_key = Vec::new();
-    let mut by_command = Vec::new();
+    let mut requests: Vec<Request> = Vec::new();
     for end in ends_taken(&kept.made, platform, library) {
         let same = (end.choice, end.said, end.by_command());
         if seen.contains(&same) {
@@ -325,24 +349,24 @@ fn requests(
         if !snapshot.post_process {
             continue;
         }
-        let into = if end.by_command() {
-            &mut by_command
-        } else {
-            &mut by_key
-        };
-        into.extend(Request::of(snapshot, end.said, placeholders));
+        requests.extend(
+            Request::of(snapshot, end.said, placeholders)
+                .into_iter()
+                .map(|request| Request {
+                    by_command: end.by_command(),
+                    ..request
+                }),
+        );
     }
-    let command_only = by_key.is_empty() && !by_command.is_empty();
-    let mut requests = if command_only { by_command } else { by_key };
     requests.sort_by_key(|request| {
         let said = match request.said {
             None => 0,
             Some(Said::AfterDictation) => 1,
             Some(Said::Alone) => 2,
         };
-        (said, request.prompt.is_some())
+        (request.by_command, said, request.prompt.is_some())
     });
-    (requests, command_only)
+    requests
 }
 
 impl Request {
@@ -430,6 +454,7 @@ impl Request {
             command: of_the_step(dictation, said.map(|_| placeholders.instruction.as_str())),
             answering: answering(settings),
             id: llm_request::id_of(settings).to_string(),
+            by_command: false,
         }
     }
 
@@ -596,6 +621,7 @@ impl Parts {
                 count: None,
                 names: Vec::new(),
                 words,
+                only_by_command: false,
             });
         }
     }

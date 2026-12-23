@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere wysyła też:",
           "leadOwnForm": "Z ${output} ten prompt idzie sam, we własnej formie, a DanyWhere wysyła też:",
           "end": ".",
-          "nothing": "Ten profil nigdy nie wykonuje obróbki: nic nie trafia do modelu językowego.",
+          "nothing": "Ten profil nigdy nie wykonuje obróbki, więc ten prompt nie jest wysyłany.",
           "commandOnly": "Żaden skrót tego profilu nie przetwarza dyktowania końcowo, robi to tylko polecenie z innego programu.",
+          "alsoByCommand": "Polecenie z innego programu wysyła też:",
           "parts": {
             "introduction": "krótkie wprowadzenie",
             "terms_zero": "Twoich {{count}} terminu",
@@ -1615,7 +1616,7 @@
             "dictation": "To, co rozpoznawanie mowy zapisało z Twoich słów. Nad tym pracuje model.",
             "instruction": "Twoja mówiona instrukcja dotyczy tylko tego jednego dyktowania i ma pierwszeństwo przed promptami."
           },
-          "english": "Wychodzi po angielsku, bo tego modele trzymają się najlepiej.",
+          "english": "To, co DanyWhere dopisuje sam, jest po angielsku, bo tego modele trzymają się najlepiej.",
           "placeholder": {
             "dictation": "[Tu stoi Twoje dyktowanie]",
             "earlier": "[Tu stoi wcześniejsze dyktowanie]",

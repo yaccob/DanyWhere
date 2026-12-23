@@ -45,7 +45,14 @@ const partOf = (
   kind: AlongKind,
   words: string,
   more: Partial<AlongPart> = {},
-): AlongPart => ({ kind, count: null, names: [], words, ...more });
+): AlongPart => ({
+  kind,
+  count: null,
+  names: [],
+  words,
+  only_by_command: false,
+  ...more,
+});
 
 const EVERYTHING: Along = along([
   partOf("introduction", "You process a text…"),
@@ -141,12 +148,40 @@ describe("what goes along with a prompt", () => {
       ),
     ).toBe(true);
     expect(
-      shown.includes("It goes out in English, which the models follow best."),
+      shown.includes(
+        "What DanyWhere itself adds is in English, which the models follow best.",
+      ),
     ).toBe(true);
 
     await press(terms);
     expect(terms.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryAllByRole("region")).toHaveLength(0);
+  });
+
+  test("a dictation isn't said to go out in English", async () => {
+    await openEditor("Dictation", EVERYTHING);
+    await press(part("your dictation"));
+    const shown = visibleText();
+    expect(shown.includes("What the speech recognition wrote")).toBe(true);
+    expect(shown.includes("It goes out in English")).toBe(false);
+  });
+
+  test("what only a command from another program sends is named behind the rest", async () => {
+    await openEditor("Dictation", {
+      ...EVERYTHING,
+      parts: EVERYTHING.parts
+        .filter((p) => p.kind !== "step_prompts" && p.kind !== "instruction")
+        .map((p) =>
+          p.kind === "earlier_dictations" || p.kind === "pieces"
+            ? { ...p, only_by_command: true }
+            : p,
+        ),
+    });
+    expect(sentence()).toBe(
+      "DanyWhere sends along: a short introduction, your 12 terms, names from your pieces, and your dictation. A command from another program also sends: your last dictations and your pieces.",
+    );
+    await press(part("your last dictations"));
+    expect(visibleText().includes('<earlier number="1">')).toBe(true);
   });
 
   test("opening another part closes the first", async () => {
@@ -221,14 +256,17 @@ describe("what goes along with a prompt", () => {
     expect(shown.includes("a short introduction")).toBe(false);
   });
 
-  test("a profile that never post-processes says that nothing goes", async () => {
+  // The word lists' check of names may still ask a language model there
+  // (`word_list_check`), so the sentence speaks of the prompt alone.
+  test("a profile that never post-processes says that the prompt isn't sent", async () => {
     await openEditor("Dictation", along([], { post_processes: false }));
     const shown = visibleText();
     expect(
       shown.includes(
-        "This profile never post-processes: nothing goes to a language model.",
+        "This profile never post-processes, so this prompt isn't sent.",
       ),
     ).toBe(true);
+    expect(shown.includes("nothing goes to a language model")).toBe(false);
     expect(shown.includes("DanyWhere sends along")).toBe(false);
   });
 

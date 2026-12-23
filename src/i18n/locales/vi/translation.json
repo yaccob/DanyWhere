@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere gửi kèm:",
           "leadOwnForm": "Với ${output}, prompt này đi một mình, theo dạng riêng của nó, và DanyWhere gửi kèm:",
           "end": ".",
-          "nothing": "Hồ sơ này không bao giờ xử lý hậu kỳ: không có gì được gửi tới mô hình ngôn ngữ.",
+          "nothing": "Hồ sơ này không bao giờ xử lý hậu kỳ, nên prompt này không được gửi.",
           "commandOnly": "Không phím tắt nào của hồ sơ này xử lý sau bản đọc, chỉ có lệnh từ chương trình khác làm việc đó.",
+          "alsoByCommand": "Lệnh từ chương trình khác còn gửi kèm:",
           "parts": {
             "introduction": "một lời giới thiệu ngắn",
             "terms_zero": "{{count}} thuật ngữ của bạn",
@@ -1615,7 +1616,7 @@
             "dictation": "Những gì nhận dạng giọng nói viết ra từ lời bạn. Mô hình xử lý phần này.",
             "instruction": "Hướng dẫn bằng lời của bạn chỉ áp dụng cho bản đọc này và được ưu tiên hơn các câu lệnh."
           },
-          "english": "Được gửi bằng tiếng Anh, thứ mà các mô hình làm theo tốt nhất.",
+          "english": "Phần DanyWhere tự thêm vào viết bằng tiếng Anh, thứ mà các mô hình làm theo tốt nhất.",
           "placeholder": {
             "dictation": "[Bản đọc của bạn ở đây]",
             "earlier": "[Một bản đọc trước ở đây]",

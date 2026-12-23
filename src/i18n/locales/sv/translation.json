@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere skickar med:",
           "leadOwnForm": "Med ${output} går den här prompten ensam, i sin egen form, och DanyWhere skickar med:",
           "end": ".",
-          "nothing": "Den här profilen efterbearbetar aldrig: inget går till en språkmodell.",
+          "nothing": "Den här profilen efterbearbetar aldrig, så den här prompten skickas inte.",
           "commandOnly": "Inget kortkommando i den här profilen efterbearbetar en diktering, det gör bara ett kommando från ett annat program.",
+          "alsoByCommand": "Ett kommando från ett annat program skickar också med:",
           "parts": {
             "introduction": "en kort inledning",
             "terms_zero": "dina {{count}} termer",
@@ -1615,7 +1616,7 @@
             "dictation": "Det taligenkänningen skrev av dina ord. Det är det modellen arbetar med.",
             "instruction": "Din talade instruktion gäller bara för den här dikteringen och går före dina prompter."
           },
-          "english": "Det skickas på engelska, som modellerna följer bäst.",
+          "english": "Det DanyWhere själv lägger till är på engelska, som modellerna följer bäst.",
           "placeholder": {
             "dictation": "[Här står din diktering]",
             "earlier": "[Här står en tidigare diktering]",

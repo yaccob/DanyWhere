@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere bunları da gönderir:",
           "leadOwnForm": "${output} ile bu istem kendi biçiminde tek başına gider ve DanyWhere bunları da gönderir:",
           "end": ".",
-          "nothing": "Bu profil hiçbir zaman sonradan işleme yapmaz: hiçbir şey bir dil modeline gitmez.",
+          "nothing": "Bu profil hiçbir zaman sonradan işleme yapmaz, bu yüzden bu istem gönderilmez.",
           "commandOnly": "Bu profilin hiçbir kısayolu bir dikteyi son işlemden geçirmez, bunu yalnızca başka bir programdan gelen komut yapar.",
+          "alsoByCommand": "Başka bir programdan gelen komut bunları da gönderir:",
           "parts": {
             "introduction": "kısa bir giriş",
             "terms_zero": "{{count}} teriminiz",
@@ -1615,7 +1616,7 @@
             "dictation": "Konuşma tanımanın sözlerinizden yazdığı. Model bunun üzerinde çalışır.",
             "instruction": "Söylediğiniz talimat yalnızca bu dikte için geçerlidir ve promptlarınızdan önce gelir."
           },
-          "english": "İngilizce gider; modeller en iyi buna uyar.",
+          "english": "DanyWhere'in kendi eklediği kısım İngilizcedir; modeller en iyi buna uyar.",
           "placeholder": {
             "dictation": "[Dikteniz burada]",
             "earlier": "[Daha önceki bir dikte burada]",

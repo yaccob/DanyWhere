@@ -15,7 +15,8 @@ import { Alert } from "../../ui/Alert";
 // DanyWhere: below a prompt's text field, one sentence that names what
 // DanyWhere sends along with the prompt under the settings of the page's
 // profile, each part a button that opens its words below it (the small
-// version, place A of the pattern of 2026-12-16). Which parts go and their
+// version, place A of the pattern of 2026-12-16). What only a command from
+// another program sends has a sentence of its own behind it. Which parts go and their
 // words come from the backend's builder of the request
 // (`danywhere_core::prompt_along`, the command `get_prompt_along`), never
 // from a copy here; where only a dictation has a text, the words hold this
@@ -130,6 +131,8 @@ export const PromptAlong: React.FC<{ prompt: string }> = ({ prompt }) => {
     </button>
   );
 
+  const byKey = parts.filter((part) => !part.only_by_command);
+  const byCommand = parts.filter((part) => part.only_by_command);
   const lead = along?.own_form
     ? t("settings.postProcessing.prompts.along.leadOwnForm")
     : t("settings.postProcessing.prompts.along.lead");
@@ -152,8 +155,16 @@ export const PromptAlong: React.FC<{ prompt: string }> = ({ prompt }) => {
             {along.command_only && (
               <>{t("settings.postProcessing.prompts.along.commandOnly")} </>
             )}
-            {lead} {joined(parts.map(button), i18n.language)}
+            {lead} {joined(byKey.map(button), i18n.language)}
             {t("settings.postProcessing.prompts.along.end")}
+            {byCommand.length > 0 && (
+              <>
+                {" "}
+                {t("settings.postProcessing.prompts.along.alsoByCommand")}{" "}
+                {joined(byCommand.map(button), i18n.language)}
+                {t("settings.postProcessing.prompts.along.end")}
+              </>
+            )}
           </p>
           {opened && (
             <div

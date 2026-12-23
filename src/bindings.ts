@@ -3237,7 +3237,13 @@ names: string[];
  * What goes out, word for word, with the placeholders in place of
  * what only a dictation has.
  */
-words: string }
+words: string; 
+/**
+ * A command from outside sends it and no key does, while a key's end
+ * post-processes too; `false` for all where [`Along::command_only`]
+ * says it of the whole profile.
+ */
+only_by_command: boolean }
 /**
  * The container-level `serde(default)` (backed by the `Default` impl below)
  * guarantees every field — including ones added in the future — falls back to

@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere pošlje zraven:",
           "leadOwnForm": "Z ${output} gre ta poziv sam, v svoji obliki, DanyWhere pa pošlje zraven:",
           "end": ".",
-          "nothing": "Ta profil nikoli ne opravi besedila: nič ne gre jezikovnemu modelu.",
+          "nothing": "Ta profil nikoli ne opravi naknadne obdelave, zato se ta poziv ne pošlje.",
           "commandOnly": "Nobena bližnjica tega profila naknadno ne obdela narekovanja, to stori le ukaz iz drugega programa.",
+          "alsoByCommand": "Ukaz iz drugega programa pošlje zraven še:",
           "parts": {
             "introduction": "kratek uvod",
             "terms_zero": "tvojih {{count}} izrazov",
@@ -1615,7 +1616,7 @@
             "dictation": "Kar je prepoznavanje govora zapisalo iz tvojih besed. To model obdela.",
             "instruction": "Tvoje izgovorjeno navodilo velja le za to narekovanje in ima prednost pred pozivi."
           },
-          "english": "Gre v angleščini, ki ji modeli najbolje sledijo.",
+          "english": "Kar DanyWhere doda sam, je v angleščini, ki ji modeli najbolje sledijo.",
           "placeholder": {
             "dictation": "[Tu je tvoje narekovanje]",
             "earlier": "[Tu je prejšnje narekovanje]",

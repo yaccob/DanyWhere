@@ -1588,8 +1588,9 @@
           "lead": "DanyWhere també envia:",
           "leadOwnForm": "Amb ${output}, aquest prompt va sol, en la seva pròpia forma, i DanyWhere també envia:",
           "end": ".",
-          "nothing": "Aquest perfil mai no fa postprocessament: res no va a un model de llenguatge.",
+          "nothing": "Aquest perfil mai no fa postprocessament, així que aquest prompt no s'envia.",
           "commandOnly": "Cap drecera d'aquest perfil no postprocessa un dictat; només ho fa una ordre d'un altre programa.",
+          "alsoByCommand": "Una ordre d'un altre programa també envia:",
           "parts": {
             "introduction": "una breu introducció",
             "terms_zero": "els teus {{count}} termes",
@@ -1615,7 +1616,7 @@
             "dictation": "El que el reconeixement de veu va escriure de les teves paraules. És el que treballa el model.",
             "instruction": "La teva instrucció parlada val només per a aquest dictat i passa davant de les teves indicacions."
           },
-          "english": "Surt en anglès, que és el que millor segueixen els models.",
+          "english": "El que DanyWhere hi afegeix és en anglès, que és el que millor segueixen els models.",
           "placeholder": {
             "dictation": "[Aquí va el teu dictat]",
             "earlier": "[Aquí va un dictat anterior]",
