@@ -2,6 +2,7 @@
 //! the real coordinator's board and the installer's gate.
 
 use super::*;
+use crate::app_windows::MAIN;
 use crate::transcription_coordinator::{DictationPhase, FlowStep, PhaseBoard};
 use crate::updates::install::{AppWork, DictationGate};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1066,7 +1067,7 @@ fn the_waiting_notice_leaves_the_wrong_package_notice_alone() {
 fn unsaved_input_holds_the_restart_however_the_window_shows() {
     let t0 = Instant::now();
     let window = WindowUse::default();
-    window.unsaved(true);
+    window.unsaved(MAIN, true);
     let looks = [
         shown(),
         WindowLook::default(),
@@ -1080,7 +1081,7 @@ fn unsaved_input_holds_the_restart_however_the_window_shows() {
             assert!(window.in_use(look, t0 + later), "{look:?} after {later:?}");
         }
     }
-    window.unsaved(false);
+    window.unsaved(MAIN, false);
     for look in looks {
         assert!(!window.in_use(look, t0), "{look:?}: saved");
     }
@@ -1279,9 +1280,9 @@ fn a_page_loaded_anew_or_a_window_gone_holds_nothing_typed() {
     let window = WindowUse::default();
     let t0 = Instant::now();
     let hidden = WindowLook::default();
-    window.unsaved(true);
+    window.unsaved(MAIN, true);
     assert!(window.in_use(hidden, t0));
-    window.page_gone();
+    window.page_gone(MAIN);
     assert!(!window.in_use(hidden, t0));
 }
 
@@ -1444,11 +1445,11 @@ fn a_window_that_answers_unsaved_or_not_at_all_keeps_the_restart_off() {
 #[test]
 fn the_windows_answer_is_waited_for() {
     let window = Arc::new(WindowUse::default());
-    let asked = window.ask();
+    let asked = window.ask(&[MAIN.to_string()]);
     let answering = window.clone();
     let late = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(400));
-        answering.answered(asked, true);
+        answering.answered(MAIN, asked, true);
     });
     assert_eq!(
         window.answer_within(asked, Duration::from_secs(5)),
@@ -1456,8 +1457,8 @@ fn the_windows_answer_is_waited_for() {
     );
     late.join().unwrap();
     assert!(window.in_use(WindowLook::default(), Instant::now()));
-    let again = window.ask();
-    window.answered(asked, false);
+    let again = window.ask(&[MAIN.to_string()]);
+    window.answered(MAIN, asked, false);
     assert_eq!(
         window.answer_within(again, Duration::from_millis(50)),
         None,
@@ -1495,7 +1496,7 @@ fn a_window_that_never_answers_holds_the_restart_off_a_few_times_only() {
     );
     assert!(!window.unsaved_by_answer(Some(false)));
     assert!(window.unsaved_by_answer(None), "counted anew");
-    window.unsaved(true);
+    window.unsaved(MAIN, true);
     for _ in 0..UNANSWERED_AT_MOST + 2 {
         assert!(window.unsaved_by_answer(None), "its last word: typed");
     }
@@ -1703,3 +1704,69 @@ fn a_window_given_back_for_a_dictation_takes_no_focus() {
 }
 
 mod given_up;
+
+/// Another window of the app's own beside the main one.
+const SETTINGS: &str = "settings";
+
+/// Each window tells of its own text: one that says it holds none says
+/// nothing of the text typed in another, which a restart would take.
+#[test]
+fn a_window_with_nothing_typed_doesnt_speak_for_another() {
+    let t0 = Instant::now();
+    let hidden = WindowLook::default();
+    let window = WindowUse::default();
+    window.unsaved(SETTINGS, true);
+    window.unsaved(MAIN, false);
+    assert!(window.in_use(hidden, t0), "typed in the settings");
+    window.page_gone(MAIN);
+    assert!(window.in_use(hidden, t0), "the other window's page is gone");
+    window.unsaved(SETTINGS, false);
+    assert!(!window.in_use(hidden, t0), "saved");
+    window.unsaved(SETTINGS, true);
+    window.page_gone(SETTINGS);
+    assert!(!window.in_use(hidden, t0), "gone with its page");
+}
+
+/// The question goes to every window: the first answer isn't the answer
+/// while another window hasn't said anything, and text typed in any of them
+/// keeps the restart off, whichever answers last.
+#[test]
+fn every_window_answers_the_question() {
+    let both = [MAIN.to_string(), SETTINGS.to_string()];
+    let soon = Duration::from_millis(50);
+    let window = WindowUse::default();
+
+    let asked = window.ask(&both);
+    window.answered(MAIN, asked, false);
+    assert_eq!(
+        window.answer_within(asked, soon),
+        None,
+        "the settings haven't answered"
+    );
+    window.answered(SETTINGS, asked, false);
+    assert_eq!(window.answer_within(asked, soon), Some(false));
+
+    for (typed, empty) in [(MAIN, SETTINGS), (SETTINGS, MAIN)] {
+        let asked = window.ask(&both);
+        window.answered(typed, asked, true);
+        window.answered(empty, asked, false);
+        assert_eq!(
+            window.answer_within(asked, soon),
+            Some(true),
+            "typed in {typed}"
+        );
+        window.unsaved(typed, false);
+    }
+}
+
+/// Text typed in one window is answer enough: nobody waits for the others.
+#[test]
+fn typed_text_is_answer_enough() {
+    let window = WindowUse::default();
+    let asked = window.ask(&[MAIN.to_string(), SETTINGS.to_string()]);
+    window.answered(SETTINGS, asked, true);
+    assert_eq!(
+        window.answer_within(asked, Duration::from_millis(50)),
+        Some(true)
+    );
+}

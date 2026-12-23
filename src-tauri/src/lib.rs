@@ -1635,12 +1635,11 @@ pub fn run(cli_args: CliArgs) {
 
             Ok(())
         })
-        // DanyWhere: the main window's page loaded anew (a reload, a web
-        // process that ended and was loaded again) holds nothing typed.
+        // DanyWhere: a window's page loaded anew (a reload, a web process
+        // that ended and was loaded again) holds nothing typed.
         .on_page_load(|webview, payload| {
-            if webview.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Started
-            {
-                app_ports::package_replaced::main_page_gone(webview.app_handle());
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                app_ports::package_replaced::page_gone(webview.app_handle(), webview.label());
             }
         })
         .on_window_event(|window, event| match event {
@@ -1674,8 +1673,8 @@ pub fn run(cli_args: CliArgs) {
                 );
             }
             // DanyWhere: a window that is gone holds nothing typed.
-            tauri::WindowEvent::Destroyed if window.label() == "main" => {
-                app_ports::package_replaced::main_page_gone(window.app_handle());
+            tauri::WindowEvent::Destroyed => {
+                app_ports::package_replaced::page_gone(window.app_handle(), window.label());
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);

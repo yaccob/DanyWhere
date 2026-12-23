@@ -1395,7 +1395,7 @@ async noteWindowUse() : Promise<void> {
     await TAURI_INVOKE("note_window_use");
 },
 /**
- * DanyWhere: whether the settings window holds text the person typed and
+ * DanyWhere: whether the window that asks holds text the person typed and
  * nothing saved yet (`useUnsavedInputNote`): a restart into a package
  * replaced on disk waits for it, whether the window is shown, closed to
  * the tray or minimized.
@@ -5594,9 +5594,11 @@ export type ModelDownloadCancelled = string
  */
 export type ModelDownloadComplete = string
 /**
- * The download of a model failed, and why.
+ * The download of a model failed, and why. Every window hears of it, since
+ * each shows the download's state; the one labelled `tell_in` tells the
+ * person, so that the notice comes once.
  */
-export type ModelDownloadFailed = { model_id: string; error: string }
+export type ModelDownloadFailed = { model_id: string; error: string; tell_in: string }
 /**
  * How far a model's download is.
  */

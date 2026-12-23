@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { produce } from "immer";
@@ -310,6 +311,8 @@ export const useModelStore = create<ModelsStore>()(
             state.error = error;
           }),
         );
+        // DanyWhere: every window hears of it; one says it.
+        if (getCurrentWindow().label !== event.payload.tell_in) return;
         notify({
           cause: "person",
           title: i18n.t("errors.modelDownloadFailed"),

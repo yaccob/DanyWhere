@@ -1,8 +1,10 @@
 // DanyWhere: a window shows what the backend holds although another window
 // changed it, and also where it opened later: the settings with the
-// interface's language and palette, and the background jobs. Every window
-// hears of every change.
+// interface's language and palette, the background jobs, a download that
+// failed. Every window hears of every change; here one window plays each of
+// two in turn, hearing the same event (`asWindow`).
 import { describe, expect, test } from "bun:test";
+import { mockWindows } from "@tauri-apps/api/mocks";
 import { act, fireEvent, screen } from "@testing-library/react";
 import i18n from "i18next";
 import type { AppSettings } from "@/bindings";
@@ -10,16 +12,21 @@ import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { RecordingBuffer } from "@/components/settings/debug/RecordingBuffer";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
 import { followStoredAppearance } from "@/lib/followAppearance";
+import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { putBack } from "@/test/putBack";
 import {
   press,
+  raisedNotices,
   renderPage,
   setBackendSettings,
   settle,
 } from "@/test/render";
+
+const MODEL = "whisper-large-v3-turbo";
 
 const app = (values: Partial<AppSettings>) => settingsWith({ app: values });
 
@@ -36,6 +43,12 @@ const started = async (settings: AppSettings) => {
   await act(async () => {
     await useSettingsStore.getState().initialize();
   });
+};
+
+/** From here on this is the window labelled `label`, as it starts. */
+const asWindow = async (label: string) => {
+  await putBack();
+  mockWindows(label);
 };
 
 describe("the interface's language and palette", () => {
@@ -226,5 +239,28 @@ describe("the background jobs", () => {
     });
     await start();
     expect(jobs()).toEqual({ 9: { state: "running", percent: 0 } });
+  });
+});
+
+describe("a download that failed", () => {
+  test("is told once, in the window the backend names, and is over in both", async () => {
+    const told: string[] = [];
+    for (const label of ["main", "settings"]) {
+      await asWindow(label);
+      await act(async () => {
+        await useModelStore.getState().initialize();
+      });
+      useModelStore.setState({ downloadingModels: { [MODEL]: true } });
+      await act(async () =>
+        emitEvent("modelDownloadFailed", {
+          model_id: MODEL,
+          error: "no space",
+          tell_in: "settings",
+        }),
+      );
+      expect(useModelStore.getState().downloadingModels).toEqual({});
+      told.push(...raisedNotices().map(() => label));
+    }
+    expect(told).toEqual(["settings"]);
   });
 });

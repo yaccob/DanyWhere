@@ -47,6 +47,9 @@ pub trait EventSinkExt {
 pub trait Bus {
     /// Sends `event` under its name ([`Event::NAME`]).
     fn put<E: Event + Serialize + Clone>(&self, event: E);
+    /// The label of the one window that says what every window hears of
+    /// and the person is to read once (`danywhere_core::app_windows::telling`).
+    fn telling(&self) -> String;
 }
 
 /// Tauri's bus to every window: a failure is logged with the event's name,
@@ -56,6 +59,10 @@ impl Bus for AppHandle {
         if let Err(e) = event.emit(self) {
             warn!("Failed to send {}: {e}", E::NAME);
         }
+    }
+
+    fn telling(&self) -> String {
+        crate::app_ports::main_window::telling(self)
     }
 }
 
@@ -172,7 +179,12 @@ fn download(event: DownloadEvent, bus: &impl Bus) {
         DownloadEvent::Complete { model_id } => bus.put(ModelDownloadComplete(model_id)),
         DownloadEvent::Cancelled { model_id } => bus.put(ModelDownloadCancelled(model_id)),
         DownloadEvent::Failed { model_id, error } => {
-            bus.put(ModelDownloadFailed { model_id, error })
+            let tell_in = bus.telling();
+            bus.put(ModelDownloadFailed {
+                model_id,
+                error,
+                tell_in,
+            })
         }
     }
 }
@@ -225,11 +237,14 @@ pub struct ModelDownloadComplete(pub String);
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ModelDownloadCancelled(pub String);
 
-/// The download of a model failed, and why.
+/// The download of a model failed, and why. Every window hears of it, since
+/// each shows the download's state; the one labelled `tell_in` tells the
+/// person, so that the notice comes once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ModelDownloadFailed {
     pub model_id: String,
     pub error: String,
+    pub tell_in: String,
 }
 
 /// Whether another app holds the keys (macOS Secure Input), and what that
@@ -514,10 +529,17 @@ mod tests {
     #[derive(Default)]
     struct Recorded(RefCell<Vec<(&'static str, Value)>>);
 
+    /// The window in front in these tests, another than the main one.
+    const IN_FRONT: &str = "settings";
+
     impl Bus for Recorded {
         fn put<E: Event + Serialize + Clone>(&self, event: E) {
             let payload = serde_json::to_value(event).expect("a payload is plain data");
             self.0.borrow_mut().push((E::NAME, payload));
+        }
+
+        fn telling(&self) -> String {
+            IN_FRONT.to_string()
         }
     }
 
@@ -775,7 +797,11 @@ mod tests {
             })),
             (
                 "model-download-failed",
-                json!({ "model_id": "local-llm:gemma", "error": "no space" })
+                json!({
+                    "model_id": "local-llm:gemma",
+                    "error": "no space",
+                    "tell_in": IN_FRONT,
+                })
             )
         );
     }
