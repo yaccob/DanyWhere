@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Mostrar no Dock",
-        "description": "Se o Dock mostra o DanyWhere também com a janela fechada. Fechar a janela não encerra o DanyWhere. Sem o ícone na bandeja, o DanyWhere fica sempre no Dock.",
+        "description": "Se o Dock mostra o DanyWhere também com a janela fechada. Fechar a janela não encerra o DanyWhere. Sem o ícone na barra de menus, o DanyWhere fica sempre no Dock.",
         "whileWindowOpen": "Enquanto a janela está aberta",
         "always": "Sempre"
       },

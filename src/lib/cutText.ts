@@ -15,12 +15,18 @@ export const isCut = (box: Box): boolean =>
 
 /** For `onMouseEnter` of a control whose text stands in a box marked
  * `data-may-cut`: gives the control its text as the title while it is cut,
- * and none while it fits. */
-export const titleWhenCut = (event: { currentTarget: HTMLElement }): void => {
+ * and none while it fits. `hint`: what pointing at it says besides, whether
+ * the text is cut or not. */
+export const titleWhenCut = (
+  event: { currentTarget: HTMLElement },
+  hint?: string,
+): void => {
   const control = event.currentTarget;
   const box = control.matches("[data-may-cut]")
     ? control
     : control.querySelector("[data-may-cut]");
-  if (box && isCut(box)) control.title = box.textContent ?? "";
+  const text = box && isCut(box) ? box.textContent : null;
+  const title = [text, hint].filter(Boolean).join("\n");
+  if (title) control.title = title;
   else control.removeAttribute("title");
 };

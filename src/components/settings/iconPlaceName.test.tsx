@@ -1,9 +1,10 @@
-// DanyWhere: the setting for the app's icon, and the one for starting
-// hidden, name the place the icon has on the system: the menu bar on macOS,
+// DanyWhere: the setting for the app's icon, the one for starting hidden
+// and, on macOS, the one for the Dock name the place the icon has on the system: the menu bar on macOS,
 // the notification area (system tray) on Windows and Linux; in every
 // language of the app.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
+import i18n from "@/i18n";
 import { ApplicationGeneralSettings } from "./application/ApplicationGeneralSettings";
 import { settingsWith } from "@/test/fixtures";
 import { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
@@ -97,8 +98,13 @@ describe("the place of the app's icon by its name on each system", () => {
   for (const language of Object.keys(MENU_BAR)) {
     test(`${language}: named on macOS, by neither setting elsewhere`, async () => {
       await open("macos", language);
-      // The setting's name, its explanation and the one of starting hidden.
-      expect(namingTheMenuBar(language).length).toBeGreaterThanOrEqual(3);
+      const naming = namingTheMenuBar(language);
+      // The setting's name, its explanation, the one of starting hidden and
+      // the Dock's, which says what holds without the icon.
+      expect(naming.length).toBeGreaterThanOrEqual(4);
+      expect(naming).toContain(
+        i18n.t("settings.advanced.showInDock.description"),
+      );
       expect(rawTextIn()).toEqual([]);
     });
     test(`${language}: not on Windows`, async () => {

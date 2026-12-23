@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "在程序坞中显示",
-        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。没有托盘图标时，DanyWhere 始终留在程序坞中。",
+        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。菜单栏中没有图标时，DanyWhere 始终留在程序坞中。",
         "whileWindowOpen": "窗口打开时",
         "always": "始终"
       },

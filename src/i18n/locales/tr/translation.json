@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock'ta Göster",
-        "description": "Penceresi kapalıyken de Dock'un DanyWhere'i gösterip göstermeyeceği. Pencereyi kapatmak DanyWhere'den çıkmaz. Tepsi simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
+        "description": "Penceresi kapalıyken de Dock'un DanyWhere'i gösterip göstermeyeceği. Pencereyi kapatmak DanyWhere'den çıkmaz. Menü çubuğu simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
         "whileWindowOpen": "Pencere açıkken",
         "always": "Her zaman"
       },

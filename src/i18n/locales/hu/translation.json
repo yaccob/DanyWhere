@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Megjelenítés a Dockban",
-        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. Tálcaikon nélkül a DanyWhere mindig a Dockban marad.",
+        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. A menüsorban lévő ikon nélkül a DanyWhere mindig a Dockban marad.",
         "whileWindowOpen": "Amíg az ablak nyitva van",
         "always": "Mindig"
       },

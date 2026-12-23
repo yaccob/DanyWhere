@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Vis i Dock",
-        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden proceslinjeikonet bliver DanyWhere altid i Dock.",
+        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden ikonet i menulinjen bliver DanyWhere altid i Dock.",
         "whileWindowOpen": "Mens vinduet er åbent",
         "always": "Altid"
       },

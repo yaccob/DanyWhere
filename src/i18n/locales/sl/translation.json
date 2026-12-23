@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Pokaži v Docku",
-        "description": "Ali Dock pokaže DanyWhere tudi, ko je okno zaprto. Zapiranje okna ne konča DanyWhere. Brez ikone v sistemski vrstici DanyWhere vedno ostane v Docku.",
+        "description": "Ali Dock pokaže DanyWhere tudi, ko je okno zaprto. Zapiranje okna ne konča DanyWhere. Brez ikone v menijski vrstici DanyWhere vedno ostane v Docku.",
         "whileWindowOpen": "Dokler je okno odprto",
         "always": "Vedno"
       },

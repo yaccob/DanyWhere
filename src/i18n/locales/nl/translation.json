@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "In het Dock tonen",
-        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in het systeemvak blijft DanyWhere altijd in het Dock.",
+        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in de menubalk blijft DanyWhere altijd in het Dock.",
         "whileWindowOpen": "Zolang het venster open is",
         "always": "Altijd"
       },

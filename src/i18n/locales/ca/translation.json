@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Mostra al Dock",
-        "description": "Si el Dock mostra el DanyWhere també amb la finestra tancada. Tancar la finestra no fa sortir del DanyWhere. Sense la icona de la safata, el DanyWhere sempre es queda al Dock.",
+        "description": "Si el Dock mostra el DanyWhere també amb la finestra tancada. Tancar la finestra no fa sortir del DanyWhere. Sense la icona a la barra de menús, el DanyWhere sempre es queda al Dock.",
         "whileWindowOpen": "Mentre la finestra és oberta",
         "always": "Sempre"
       },

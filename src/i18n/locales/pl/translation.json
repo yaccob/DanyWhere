@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Pokaż w Docku",
-        "description": "Czy Dock pokazuje DanyWhere także przy zamkniętym oknie. Zamknięcie okna nie kończy DanyWhere. Bez ikony w zasobniku DanyWhere zawsze zostaje w Docku.",
+        "description": "Czy Dock pokazuje DanyWhere także przy zamkniętym oknie. Zamknięcie okna nie kończy DanyWhere. Bez ikony na pasku menu DanyWhere zawsze zostaje w Docku.",
         "whileWindowOpen": "Dopóki okno jest otwarte",
         "always": "Zawsze"
       },

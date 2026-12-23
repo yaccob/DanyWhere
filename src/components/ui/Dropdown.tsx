@@ -335,7 +335,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
             : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-ink-3" : "hover:border-logo-primary"}`
         }`}
         onClick={handleToggle}
-        onMouseEnter={titleWhenCut}
+        onMouseEnter={(event) => titleWhenCut(event)}
         onKeyDown={onKeyDown}
         // Space's click comes with its release; the press already did it.
         onKeyUp={(event) => {

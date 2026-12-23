@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Показывать в Dock",
-        "description": "Показывает ли Dock DanyWhere и при закрытом окне. Закрытие окна не завершает DanyWhere. Без значка в трее DanyWhere всегда остаётся в Dock.",
+        "description": "Показывает ли Dock DanyWhere и при закрытом окне. Закрытие окна не завершает DanyWhere. Без значка в строке меню DanyWhere всегда остаётся в Dock.",
         "whileWindowOpen": "Пока окно открыто",
         "always": "Всегда"
       },

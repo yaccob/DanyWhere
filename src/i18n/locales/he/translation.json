@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "הצג ב-Dock",
-        "description": "האם ה-Dock מציג את DanyWhere גם כשהחלון שלו סגור. סגירת החלון אינה סוגרת את DanyWhere. בלי האייקון במגש, DanyWhere נשאר תמיד ב-Dock.",
+        "description": "האם ה-Dock מציג את DanyWhere גם כשהחלון שלו סגור. סגירת החלון אינה סוגרת את DanyWhere. בלי האייקון בשורת התפריטים, DanyWhere נשאר תמיד ב-Dock.",
         "whileWindowOpen": "כל עוד החלון פתוח",
         "always": "תמיד"
       },

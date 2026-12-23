@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Tampilkan di Dock",
-        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon baki sistem, DanyWhere selalu tetap di Dock.",
+        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon di bilah menu, DanyWhere selalu tetap di Dock.",
         "whileWindowOpen": "Selama jendela terbuka",
         "always": "Selalu"
       },

@@ -91,8 +91,8 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
     >
       {Icon && <Icon width={size} height={size} className="shrink-0" />}
       <span
-        className={`min-w-0 text-sm ${
-          ownName ? "truncate" : "leading-tight break-words hyphens-auto"
+        className={`min-w-0 text-sm leading-tight ${
+          ownName ? "truncate" : "break-words hyphens-auto"
         } ${heading || item.open ? "font-semibold" : "font-medium"}`}
       >
         {label}

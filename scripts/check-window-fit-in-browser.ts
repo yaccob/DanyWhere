@@ -12,7 +12,9 @@
 // - a button in History's head, in either of its forms, breaks its text into
 //   two lines or reaches out of the page, or a search field's placeholder
 //   is cut off;
-// - a part of the footer reaches out of the window or takes two lines;
+// - a part of the footer reaches out of the window or takes two lines, the
+//   line that says where speech and text go or the model's name is cut to
+//   less than 104 px, or any other text of the footer to less than 40;
 // - a text of the sidebar, of History's head or of the footer is cut off
 //   and neither pointing at it nor a screen reader gives it whole.
 //
@@ -28,6 +30,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Page } from "playwright";
+import type { TranscriptionJobStatus } from "../src/bindings";
 import { modelInfo, type ProfileSpec } from "../src/test/fixtures";
 import {
   answersWith,
@@ -66,18 +69,29 @@ const PROFILES: ProfileSpec[] = [
   { id: "profile_1795300000002", name: "Chat", apps: ["com.example.chat"] },
 ];
 
-const MODEL = "whisper-large-v3-turbo";
-const MODEL_NAME = "Whisper Large v3 Turbo";
+const WHISPER = "Whisper Large v3 Turbo";
+/** The longest name among the models on offer. */
+const LONG_NAME = "Nemotron 3.5 ASR Streaming 0.6B";
+
+/** The least width of a text of the footer that is cut off, in pixels: the
+ * line that says where speech and text go and the model's name say
+ * something at 7 rem (of 15 px), the others beside their sign at less. */
+const LEAST_LINE = 104;
+const LEAST_TEXT = 40;
 
 type Case = {
   name: string;
   size: { width: number; height: number };
   system: System;
   profiles: ProfileSpec[];
-  /** Whether a model is there, chosen and loaded. */
-  model: boolean;
+  /** The name of the model that is there, chosen and loaded. */
+  model?: string;
   /** Whether an error and a warning stand in the footer. */
   notices?: boolean;
+  /** What History's job under way does. */
+  job?: TranscriptionJobStatus;
+  /** Whether an update waits for the Quit, the update's longest text. */
+  updateAtQuit?: boolean;
   /** Every row of the sidebar has to be in sight. */
   allRows?: boolean;
 };
@@ -88,7 +102,6 @@ const CASES: Case[] = [
     size: OPENING,
     system: "macos",
     profiles: [],
-    model: false,
     allRows: true,
   },
   {
@@ -96,7 +109,6 @@ const CASES: Case[] = [
     size: OPENING,
     system: "windows",
     profiles: [],
-    model: false,
     allRows: true,
   },
   {
@@ -104,36 +116,71 @@ const CASES: Case[] = [
     size: OPENING,
     system: "macos",
     profiles: PROFILES,
-    model: true,
+    model: WHISPER,
   },
   {
     name: "smallest, macOS, no profile",
     size: SMALLEST,
     system: "macos",
     profiles: [],
-    model: false,
   },
   {
     name: "smallest, macOS, two profiles",
     size: SMALLEST,
     system: "macos",
     profiles: PROFILES,
-    model: true,
+    model: WHISPER,
     notices: true,
+  },
+  {
+    name: "smallest, macOS, notices, an update at the Quit",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+    notices: true,
+    updateAtQuit: true,
+  },
+  {
+    name: "smallest, macOS, notices, a long model's name",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+  },
+  {
+    name: "smallest, macOS, notices, a transcription",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+    notices: true,
+    job: { state: "running", percent: 42 },
+  },
+  {
+    name: "smallest, macOS, all of it at once",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateAtQuit: true,
   },
   {
     name: "smallest, Windows, two profiles",
     size: SMALLEST,
     system: "windows",
     profiles: PROFILES,
-    model: true,
+    model: WHISPER,
   },
   {
     name: "wide, macOS, two profiles",
     size: WIDE,
     system: "macos",
     profiles: PROFILES,
-    model: true,
+    model: WHISPER,
   },
 ];
 
@@ -161,6 +208,10 @@ type Measure = {
   placeholders: string[];
   /** What of the footer lies outside the window or takes two lines. */
   footerFaults: string[];
+  /** The footer's texts that are cut off, each with the width it has left;
+   * `line`: the one that says where speech and text go, or the model's
+   * name. */
+  footerCut: { text: string; width: number; line: boolean }[];
   /** Texts cut off: how many pixels are missing, and whether the whole text
    * can be read by pointing at it and by a screen reader. */
   cut: { text: string; missing: number; whole: boolean }[];
@@ -257,6 +308,16 @@ const measure = (): Measure => {
       footerFaults.push(`${text}: out of the window`);
     if (linesOf(part) > 1) footerFaults.push(`${text}: ${linesOf(part)} lines`);
   }
+  const footerCut: Measure["footerCut"] = [];
+  for (const part of footer?.querySelectorAll<HTMLElement>("*") ?? []) {
+    if (getComputedStyle(part).textOverflow !== "ellipsis") continue;
+    if (part.scrollWidth <= part.clientWidth) continue;
+    footerCut.push({
+      text: part.textContent ?? "",
+      width: Math.round(box(part).width),
+      line: part.closest("[data-keeps-width]") !== null,
+    });
+  }
 
   const cut: Measure["cut"] = [];
   for (const element of document.querySelectorAll<HTMLElement>("body *")) {
@@ -291,6 +352,7 @@ const measure = (): Measure => {
     searchLines: fieldTops.size,
     placeholders,
     footerFaults,
+    footerCut,
     cut,
   };
 };
@@ -302,6 +364,9 @@ const faultsOf = (test: Case, found: Measure): string[] => [
   ...(found.hint ? [] : ["nothing says that the sidebar goes on"]),
   ...found.headFaults,
   ...found.footerFaults.map((text) => `footer: ${text}`),
+  ...found.footerCut
+    .filter(({ width, line }) => width < (line ? LEAST_LINE : LEAST_TEXT))
+    .map(({ text, width }) => `footer: only ${width} px left of ${text}`),
   ...found.placeholders.map((text) => `placeholder cut: ${text}`),
   ...found.cut
     .filter(({ whole }) => !whole)
@@ -317,21 +382,34 @@ const open = async (test: Case, language: string): Promise<Page> => {
     ...answersWith(true, {
       app: {
         app_language: language,
-        selected_model: test.model ? MODEL : "",
+        selected_model: test.model ? "model" : "",
       },
       profiles: test.profiles,
     }),
     "plugin:os|locale": language,
     ...(test.model
       ? {
-          get_available_models: [modelInfo(MODEL, MODEL_NAME)],
-          get_current_model: MODEL,
-          get_transcription_model_status: MODEL,
-          get_dictation_place: { kind: "local", model: MODEL_NAME },
+          get_available_models: [modelInfo("model", test.model)],
+          get_current_model: "model",
+          get_transcription_model_status: "model",
+          get_dictation_place: { kind: "local", model: test.model },
           get_dictation_text_to: [{ kind: "provider", name: "OpenRouter" }],
         }
       : {}),
     ...(test.notices ? { get_active_notices: NOTICES } : {}),
+    ...(test.job
+      ? { get_transcription_jobs: [{ entry_id: 1, status: test.job }] }
+      : {}),
+    ...(test.updateAtQuit
+      ? {
+          get_update_load: {
+            state: "loaded",
+            version: "0.12.0",
+            when: "at_quit",
+            failed_before: null,
+          },
+        }
+      : {}),
   };
   await context.addInitScript(installBackend("main", answers, test.system));
   const page = await context.newPage();

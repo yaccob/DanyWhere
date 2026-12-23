@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Visa i Dock",
-        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i systemfältet stannar DanyWhere alltid i Dock.",
+        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i menyraden stannar DanyWhere alltid i Dock.",
         "whileWindowOpen": "Så länge fönstret är öppet",
         "always": "Alltid"
       },

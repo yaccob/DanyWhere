@@ -95,7 +95,9 @@ const ModelStatusButton: React.FC<ModelStatusButtonProps> = ({
           aria-hidden="true"
           className={`w-2 h-2 shrink-0 rounded-full ${getStatusColor(status)}`}
         />
-        <span className="max-w-64 truncate">{displayText}</span>
+        <span data-keeps-width="" className="max-w-64 truncate">
+          {displayText}
+        </span>
         <svg
           aria-hidden="true"
           className={`w-3 h-3 shrink-0 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}

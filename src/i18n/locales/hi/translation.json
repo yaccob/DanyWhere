@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock में दिखाएं",
-        "description": "क्या विंडो बंद होने पर भी Dock में DanyWhere दिखता है। विंडो बंद करने से DanyWhere बंद नहीं होता। ट्रे आइकन के बिना DanyWhere हमेशा Dock में रहता है।",
+        "description": "क्या विंडो बंद होने पर भी Dock में DanyWhere दिखता है। विंडो बंद करने से DanyWhere बंद नहीं होता। मेन्यू बार में आइकन के बिना DanyWhere हमेशा Dock में रहता है।",
         "whileWindowOpen": "जब तक विंडो खुली है",
         "always": "हमेशा"
       },

@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock मा देखाउनुहोस्",
-        "description": "विन्डो बन्द हुँदा पनि Dock मा DanyWhere देखिने कि नदेखिने। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन। ट्रे आइकन बिना DanyWhere सधैँ Dock मा रहन्छ।",
+        "description": "विन्डो बन्द हुँदा पनि Dock मा DanyWhere देखिने कि नदेखिने। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन। मेनु बारको आइकन बिना DanyWhere सधैँ Dock मा रहन्छ।",
         "whileWindowOpen": "विन्डो खुला रहुन्जेल",
         "always": "सधैँ"
       },

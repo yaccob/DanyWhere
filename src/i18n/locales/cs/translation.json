@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Zobrazit v Docku",
-        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony v systémové liště zůstává DanyWhere v Docku vždy.",
+        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony na řádku nabídek zůstává DanyWhere v Docku vždy.",
         "whileWindowOpen": "Dokud je okno otevřené",
         "always": "Vždy"
       },

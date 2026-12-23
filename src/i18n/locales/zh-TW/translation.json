@@ -1224,7 +1224,7 @@
       },
       "showInDock": {
         "label": "在 Dock 中顯示",
-        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。沒有系統匣圖示時，DanyWhere 一律留在 Dock 中。",
+        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。選單列中沒有圖示時，DanyWhere 一律留在 Dock 中。",
         "whileWindowOpen": "視窗開啟時",
         "always": "一律顯示"
       },
