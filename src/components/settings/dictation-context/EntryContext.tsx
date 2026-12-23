@@ -50,24 +50,30 @@ export type ShowApp = (filter: AppFilter) => void;
  * without an id, and a title without one, are named and can't be clicked:
  * both filters go by the app's id. Where the search's app field
  * (`highlightApp`) matches is highlighted in the app, where its title field
- * (`highlightTitle`) matches in the title; the dash belongs to neither. */
+ * (`highlightTitle`) matches in the title; the dash belongs to neither.
+ * `changeApp` and `changeWindow`: what stands behind each to change it,
+ * also where the entry has none (`EntryPlaceLine.tsx`). */
 export const EntryWindowLine: React.FC<{
   entry: HistoryEntry;
   onShowWindow: ShowWindow;
   onShowApp: ShowApp;
   highlightApp?: TextMatcher | null;
   highlightTitle?: TextMatcher | null;
+  changeApp?: React.ReactNode;
+  changeWindow?: React.ReactNode;
 }> = ({
   entry,
   onShowWindow,
   onShowApp,
   highlightApp = null,
   highlightTitle = null,
+  changeApp,
+  changeWindow,
 }) => {
   const { t } = useTranslation();
   const context = entry.window_context;
   const line = windowLineParts(context, highlightApp, highlightTitle);
-  if (!line.app && !line.title) return null;
+  if (!line.app && !line.title && !changeApp) return null;
   const appFilter = appFilterOf(context);
   const windowFilter = windowFilterOf(context);
   const link = "text-start hover:text-logo-primary cursor-pointer";
@@ -96,6 +102,7 @@ export const EntryWindowLine: React.FC<{
               <Highlighted text={line.app.text} ranges={line.app.ranges} />
             </span>
           ))}
+        {changeApp}
         {line.app && line.title && (
           <span className="shrink-0 whitespace-pre"> – </span>
         )}
@@ -114,6 +121,7 @@ export const EntryWindowLine: React.FC<{
               <Highlighted text={line.title.text} ranges={line.title.ranges} />
             </span>
           ))}
+        {changeWindow}
       </span>
     </span>
   );

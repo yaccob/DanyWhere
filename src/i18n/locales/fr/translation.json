@@ -2090,6 +2090,19 @@
       "showAll": "Tout afficher",
       "showWindowEntries": "N'afficher que les dictées de cette fenêtre",
       "showAppEntries": "N'afficher que les dictées de cette application",
+      "place": {
+        "changeApp": "Changer l'application",
+        "changeWindow": "Changer la fenêtre",
+        "assignApp": "Attribuer une application…",
+        "assignWindow": "Attribuer une fenêtre…",
+        "chooseApp": "Choisissez une application",
+        "chooseWindow": "Choisissez une fenêtre",
+        "noApps": "Aucune entrée de l'historique n'a encore d'application",
+        "noWindows": "L'historique n'a aucune fenêtre de cette application",
+        "moved": "L'entrée appartient maintenant à « {{place}} ».",
+        "failed": "Impossible de changer l'application ou la fenêtre. Veuillez réessayer.",
+        "gone": "Cette application ou cette fenêtre n'est plus dans l'historique. Veuillez en choisir une autre."
+      },
       "search": {
         "text": "Rechercher dans l'historique",
         "textTooltip": "Recherche dans les transcriptions, les textes post-traités et vos corrections",

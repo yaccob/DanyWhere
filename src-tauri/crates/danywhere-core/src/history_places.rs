@@ -11,12 +11,15 @@
 //!
 //! The adapter `danywhere_storage::history_places` reads the rows
 //! ([`PlaceRow`]) and hands them to [`known_apps`] and [`known_windows`].
+//! Giving an entry one of them afterwards is [`assign`].
 
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
+
+pub mod assign;
 
 /// An app chosen from the list: exactly this one.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]

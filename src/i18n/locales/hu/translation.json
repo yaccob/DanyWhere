@@ -2090,6 +2090,19 @@
       "showAll": "Összes megjelenítése",
       "showWindowEntries": "Csak ennek az ablaknak a diktálásai",
       "showAppEntries": "Csak ennek az appnak a diktálásai",
+      "place": {
+        "changeApp": "App módosítása",
+        "changeWindow": "Ablak módosítása",
+        "assignApp": "App hozzárendelése…",
+        "assignWindow": "Ablak hozzárendelése…",
+        "chooseApp": "Válasszon appot",
+        "chooseWindow": "Válasszon ablakot",
+        "noApps": "Az előzményekben még egy bejegyzésnek sincs appja",
+        "noWindows": "Az előzményekben nincs ablak ehhez az apphoz",
+        "moved": "A bejegyzés most ide tartozik: „{{place}}”.",
+        "failed": "Az app vagy az ablak módosítása nem sikerült. Próbálja újra.",
+        "gone": "Ez az app vagy ablak már nincs az előzményekben. Válasszon másikat."
+      },
       "search": {
         "text": "Keresés az előzményekben",
         "textTooltip": "Keres az átiratokban, az utófeldolgozott szövegekben és a javításaiban",

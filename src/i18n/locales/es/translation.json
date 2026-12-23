@@ -2090,6 +2090,19 @@
       "showAll": "Mostrar todo",
       "showWindowEntries": "Mostrar solo los dictados de esta ventana",
       "showAppEntries": "Mostrar solo los dictados de esta aplicación",
+      "place": {
+        "changeApp": "Cambiar la aplicación",
+        "changeWindow": "Cambiar la ventana",
+        "assignApp": "Asignar una aplicación…",
+        "assignWindow": "Asignar una ventana…",
+        "chooseApp": "Elige una aplicación",
+        "chooseWindow": "Elige una ventana",
+        "noApps": "Ninguna entrada del historial tiene aplicación todavía",
+        "noWindows": "El historial no tiene ninguna ventana de esta aplicación",
+        "moved": "La entrada pertenece ahora a «{{place}}».",
+        "failed": "No se pudo cambiar la aplicación o la ventana. Inténtalo de nuevo.",
+        "gone": "Esta aplicación o ventana ya no está en el historial. Elige otra."
+      },
       "search": {
         "text": "Buscar en el historial",
         "textTooltip": "Busca en las transcripciones, los textos post procesados y tus correcciones",

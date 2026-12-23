@@ -2090,6 +2090,19 @@
       "showAll": "Mostra-ho tot",
       "showWindowEntries": "Mostra només els dictats d'aquesta finestra",
       "showAppEntries": "Mostra només els dictats d'aquesta aplicació",
+      "place": {
+        "changeApp": "Canvia l'aplicació",
+        "changeWindow": "Canvia la finestra",
+        "assignApp": "Assigna una aplicació…",
+        "assignWindow": "Assigna una finestra…",
+        "chooseApp": "Tria una aplicació",
+        "chooseWindow": "Tria una finestra",
+        "noApps": "Encara no hi ha cap entrada de l'historial amb aplicació",
+        "noWindows": "L'historial no té cap finestra d'aquesta aplicació",
+        "moved": "L'entrada ara pertany a «{{place}}».",
+        "failed": "No s'ha pogut canviar l'aplicació o la finestra. Torneu-ho a provar.",
+        "gone": "Aquesta aplicació o finestra ja no és a l'historial. Trieu-ne una altra."
+      },
       "search": {
         "text": "Cerca a l'historial",
         "textTooltip": "Cerca a les transcripcions, als textos postprocessats i a les vostres correccions",

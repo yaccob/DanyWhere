@@ -15,10 +15,8 @@ import { useTranslation } from "react-i18next";
 import {
   AppWindow,
   CaseSensitive,
-  FileAudio,
   FileText,
   MessageSquareText,
-  PanelTop,
   Regex,
   Search,
   Sparkles,
@@ -26,14 +24,9 @@ import {
   WholeWord,
   X,
 } from "lucide-react";
-import { commands, type ChosenApp } from "@/bindings";
+import type { ChosenApp } from "@/bindings";
 import { titleWhenCut } from "@/lib/cutText";
-import type {
-  AppChoice,
-  PatternField,
-  SearchFields,
-  WindowChoice,
-} from "./historySearch";
+import type { PatternField, SearchFields } from "./historySearch";
 import {
   appId,
   idsToTell,
@@ -44,7 +37,14 @@ import {
   withoutLastApp,
   withoutLastWindow,
 } from "./placeChoice";
-import { Combobox, type ComboboxOption } from "../../ui/Combobox";
+import {
+  APP_ICON,
+  FILE_ICON,
+  WINDOW_ICON,
+  loadAppOptions,
+  loadWindowOptions,
+} from "./placeLists";
+import { Combobox } from "../../ui/Combobox";
 import { Dropdown } from "../../ui/Dropdown";
 import { SearchField } from "../../ui/SearchField";
 import {
@@ -74,10 +74,6 @@ const Toggle: React.FC<{
     {children}
   </button>
 );
-
-const APP_ICON = <AppWindow width={13} height={13} />;
-const WINDOW_ICON = <PanelTop width={13} height={13} />;
-const FILE_ICON = <FileAudio width={13} height={13} />;
 
 /** A value chosen from one of the lists, with the button that takes it
  * away. Its text breaks into two lines at most; what is longer still shows
@@ -136,10 +132,6 @@ const focusBeside = (button: HTMLElement) => {
   next?.focus();
 };
 
-/** What the lists hold: the known app or window beside what is shown. */
-type AppOption = ComboboxOption & { choice: AppChoice };
-type WindowOption = ComboboxOption & { choice: WindowChoice };
-
 /** The search fields; `invalid` marks the field whose regular expression
  * doesn't compile. `profiles`: the choice "Profile"'s entries after "All
  * profiles"; `onProfilesOpen`: its list opens, so the profiles History
@@ -180,37 +172,11 @@ export const HistorySearchBar: React.FC<{
   const chosenIds = idsToTell(fields.apps);
   const sayCount = (count: number) =>
     t("settings.history.entriesCount", { count });
-  const loadApps = async (): Promise<AppOption[]> => {
-    const result = await commands.getHistoryApps();
-    if (result.status !== "ok") throw new Error(result.error);
-    const ids = idsToTell(result.data);
-    return result.data.map((known) => ({
-      id: appId(known.app),
-      label: known.name,
-      hint: ids.get(appId(known.app)),
-      count: known.count,
-      choice: known,
-    }));
-  };
-  const loadWindows = async (): Promise<WindowOption[]> => {
-    const within: ChosenApp[] =
-      onlyApp !== null
-        ? [{ kind: "id", id: onlyApp }]
-        : fields.apps.map(({ app }) => app);
-    const result = await commands.getHistoryWindows(within);
-    if (result.status !== "ok") throw new Error(result.error);
-    return result.data.map((known) => ({
-      id: windowId(known.window),
-      label: windowName(known.window),
-      hint:
-        known.window.kind === "file"
-          ? t("settings.history.search.file")
-          : (known.app_name ?? undefined),
-      icon: known.window.kind === "file" ? FILE_ICON : WINDOW_ICON,
-      count: known.count,
-      choice: known,
-    }));
-  };
+  // The apps whose windows the title's list holds; none: every window.
+  const within: ChosenApp[] =
+    onlyApp !== null
+      ? [{ kind: "id", id: onlyApp }]
+      : fields.apps.map(({ app }) => app);
   return (
     <div data-history-search="" className="px-4 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -252,7 +218,7 @@ export const HistorySearchBar: React.FC<{
           className="flex-[1_1_7rem]"
           text={fields.app}
           onText={(app) => set({ app })}
-          load={loadApps}
+          load={loadAppOptions}
           chosen={fields.apps.map(({ app }) => appId(app))}
           onPick={({ choice }) =>
             onChange({ ...toggleApp(fields, choice), app: "" })
@@ -282,7 +248,9 @@ export const HistorySearchBar: React.FC<{
           className="flex-[1_1_10rem]"
           text={fields.title}
           onText={(title) => set({ title })}
-          load={loadWindows}
+          load={() =>
+            loadWindowOptions(within, t("settings.history.search.file"))
+          }
           chosen={fields.windows.map(({ window }) => windowId(window))}
           onPick={({ choice }) =>
             onChange({ ...toggleWindow(fields, choice), title: "" })

@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,8 +15,10 @@ import { titleWhenCut } from "@/lib/cutText";
 import { listFilter } from "@/lib/listFilter";
 import { MENU_MARGIN } from "@/lib/menuPlacement";
 import { isComposingKeyEvent } from "@/lib/utils/keyboard";
+import { FloatingMenus } from "./Dropdown";
 import { Highlighted } from "./Highlighted";
 import { SearchField } from "./SearchField";
+import { useFloatingMenu } from "./useFloatingMenu";
 import { useMenuLeft } from "./useMenuLeft";
 
 /** An entry of a combobox's list. */
@@ -65,7 +68,12 @@ type Start = "none" | "first" | "last";
  * values that are chosen, which the list marks; taking one of them again is
  * reported like any other. `single`: the field takes one value, so the list
  * closes once an entry is taken; what the owner does with the one before is
- * its own. `onRemoveLast`: Backspace in the empty field.
+ * its own. `emptyText`: only what the list has can be taken, and what is
+ * typed is worth nothing by itself: the list stays, saying so, where nothing
+ * matches, it says `emptyText` where it has no entry at all, and Enter
+ * takes the only match. `openAtOnce`: the field takes the focus and opens
+ * its list as soon as it shows. `onRemoveLast`: Backspace in the empty
+ * field. Within `FloatingMenus` the list lies over the window.
  * Only the entries in sight are drawn, so a list may have thousands. */
 export const Combobox = <T extends ComboboxOption>({
   text,
@@ -73,6 +81,8 @@ export const Combobox = <T extends ComboboxOption>({
   load,
   chosen,
   single = false,
+  emptyText,
+  openAtOnce = false,
   onPick,
   onRemoveLast,
   sayCount,
@@ -89,6 +99,8 @@ export const Combobox = <T extends ComboboxOption>({
   load: () => Promise<readonly T[]>;
   chosen: readonly string[];
   single?: boolean;
+  emptyText?: string;
+  openAtOnce?: boolean;
   onPick: (option: T) => void;
   onRemoveLast?: () => void;
   /** An entry's `count` in words, for a screen reader. */
@@ -109,7 +121,7 @@ export const Combobox = <T extends ComboboxOption>({
   // Whether the mouse went to the active entry, not a key.
   const [pointed, setPointed] = useState(false);
   const [scrolled, setScrolled] = useState(0);
-  const [height, setHeight] = useState(LIST_HEIGHT);
+  const [room, setRoom] = useState(LIST_HEIGHT);
   const id = useId();
   const listId = `${id}-list`;
   const emptyId = `${id}-empty`;
@@ -137,9 +149,24 @@ export const Combobox = <T extends ComboboxOption>({
   const shown = useMemo(() => filter.narrow(text), [filter, text]);
   // Where nothing matches what is typed there is nothing to choose, and it
   // is searched for all the same.
+  // A field that takes only what the list has says it in the list.
+  const mustChoose = emptyText !== undefined;
   const showsList =
-    open && options !== null && (shown.length > 0 || text.trim() === "");
-  const menuLeft = useMenuLeft(showsList, box, menu);
+    open &&
+    options !== null &&
+    (shown.length > 0 || text.trim() === "" || mustChoose);
+  const floats = useContext(FloatingMenus);
+  const menuLeft = useMenuLeft(showsList && !floats, box, menu);
+  const floating = useFloatingMenu(
+    showsList && floats,
+    box,
+    menu,
+    LIST_HEIGHT,
+    false,
+    shown.length,
+  );
+
+  const height = floating ? Math.max(3 * ROW, floating.maxHeight) : room;
 
   const close = useCallback(() => {
     opening.current += 1;
@@ -153,8 +180,8 @@ export const Combobox = <T extends ComboboxOption>({
   const reveal = (index: number) => {
     const top = index * ROW;
     const above = menu.current?.scrollTop ?? 0;
-    const room = height - 2 * PADDING;
-    const next = Math.max(Math.min(above, top), top + ROW - room);
+    const inside = height - 2 * PADDING;
+    const next = Math.max(Math.min(above, top), top + ROW - inside);
     if (menu.current) menu.current.scrollTop = next;
     setScrolled(next);
   };
@@ -187,6 +214,13 @@ export const Combobox = <T extends ComboboxOption>({
     }
   };
 
+  useEffect(() => {
+    if (!openAtOnce) return;
+    input.current?.focus();
+    void show("none");
+    // As it shows, and never again.
+  }, []);
+
   // The entry an arrow key opened the list for.
   useLayoutEffect(() => {
     if (!showsList || start.current === "none") return;
@@ -198,12 +232,12 @@ export const Combobox = <T extends ComboboxOption>({
   // The list ends above the window's lower edge.
   useLayoutEffect(() => {
     if (!showsList || !box.current) return;
-    const room =
+    const below =
       window.innerHeight -
       box.current.getBoundingClientRect().bottom -
       PADDING -
       MENU_MARGIN;
-    setHeight(Math.max(3 * ROW, Math.min(LIST_HEIGHT, room)));
+    setRoom(Math.max(3 * ROW, Math.min(LIST_HEIGHT, below)));
   }, [showsList]);
   // The entry the list opened on stays in sight in a list this short.
   useLayoutEffect(() => {
@@ -252,7 +286,11 @@ export const Combobox = <T extends ComboboxOption>({
           ArrowUp: () => (altKey ? close() : goTo(Math.max(active - 1, -1))),
           PageDown: () => goTo(Math.min(active + PAGE, last)),
           PageUp: () => goTo(Math.max(active - PAGE, last < 0 ? -1 : 0)),
-          Enter: () => (active >= 0 ? pick(shown[active]) : close()),
+          Enter: () => {
+            if (active >= 0) pick(shown[active]);
+            else if (!mustChoose) close();
+            else if (text.trim() !== "" && shown.length === 1) pick(shown[0]);
+          },
         };
     const handle = keys[key];
     if (!handle) return;
@@ -342,9 +380,10 @@ export const Combobox = <T extends ComboboxOption>({
             if (pointed) setActive(-1);
           }}
           style={{
+            ...(menuLeft === null ? {} : { left: menuLeft, right: "auto" }),
+            ...floating,
             maxHeight: height,
             padding: PADDING,
-            ...(menuLeft === null ? {} : { left: menuLeft, right: "auto" }),
           }}
           className={`absolute start-0 top-full mt-1 z-50 overflow-y-auto rounded-lg border border-line bg-background shadow-lg ${MENU_WIDTH}`}
         >
@@ -356,7 +395,9 @@ export const Combobox = <T extends ComboboxOption>({
               aria-disabled={true}
               className="px-2 py-1.5 text-sm text-ink-3"
             >
-              {t("common.noOptionsFound")}
+              {mustChoose && options?.length === 0
+                ? emptyText
+                : t("common.noOptionsFound")}
             </div>
           ) : (
             <div

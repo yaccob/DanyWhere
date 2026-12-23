@@ -2090,6 +2090,19 @@
       "showAll": "Mostrar tudo",
       "showWindowEntries": "Mostrar só os ditados desta janela",
       "showAppEntries": "Mostrar só os ditados deste app",
+      "place": {
+        "changeApp": "Alterar app",
+        "changeWindow": "Alterar janela",
+        "assignApp": "Atribuir app…",
+        "assignWindow": "Atribuir janela…",
+        "chooseApp": "Escolha um app",
+        "chooseWindow": "Escolha uma janela",
+        "noApps": "Nenhuma entrada do histórico tem um app ainda",
+        "noWindows": "O histórico não tem nenhuma janela deste app",
+        "moved": "A entrada agora pertence a “{{place}}”.",
+        "failed": "Falha ao alterar o app ou a janela. Tente novamente.",
+        "gone": "Este app ou esta janela não está mais no histórico. Escolha outra opção."
+      },
       "search": {
         "text": "Pesquisar no histórico",
         "textTooltip": "Pesquisa nas transcrições, nos textos pós-processados e nas suas correções",
