@@ -1398,10 +1398,11 @@ async noteWindowUse() : Promise<void> {
  * DanyWhere: whether the window that asks holds text the person typed and
  * nothing saved yet (`useUnsavedInputNote`): a restart into a package
  * replaced on disk waits for it, whether the window is shown, closed to
- * the tray or minimized.
+ * the tray or minimized. `lost`: a restart the person asks for loses some
+ * of it, as leaving its field doesn't save it.
  */
-async noteUnsavedInput(unsaved: boolean) : Promise<void> {
-    await TAURI_INVOKE("note_unsaved_input", { unsaved });
+async noteUnsavedInput(unsaved: boolean, lost: boolean) : Promise<void> {
+    await TAURI_INVOKE("note_unsaved_input", { unsaved, lost });
 },
 /**
  * DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
@@ -7053,7 +7054,7 @@ export type RestartNow =
 { state: "not_offered" } | 
 /**
  * `version` waits for a restart: the button. `unsaved_text`: the
- * window holds text typed and not saved, which a restart now loses.
+ * window holds text typed that a restart now loses ([`WindowUse::loses`]).
  */
 { state: "offered"; version: string; unsaved_text: boolean } | 
 /**
@@ -8474,9 +8475,12 @@ export type Unreadable = "set_aside" | "blocked"
  * DanyWhere: a restart into a package replaced on disk took the settings
  * window off the screen and asks it whether it holds text typed and not
  * saved: the window answers with `answer_unsaved_input` and this number,
- * after whatever it told before (`app_ports::package_replaced`).
+ * after whatever it told before (`app_ports::package_replaced`). Before a
+ * restart the person asked for the window stays and has the field with the
+ * cursor left first (`leave_field`), which saves one that saves as it is
+ * left (`src/lib/fieldSaves.ts`), and answers once that is stored.
  */
-export type UnsavedInputAsked = { asked: number }
+export type UnsavedInputAsked = { asked: number; leave_field: boolean }
 /**
  * DanyWhere: a new version was announced by itself (the system's
  * notification, or the window in front alone): the window shows its bar

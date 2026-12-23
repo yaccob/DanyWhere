@@ -25,8 +25,14 @@
 // (`UnsavedInputAsked`), and the window answers with what it holds now
 // (`answer_unsaved_input`): the answer comes after anything told before,
 // however slow the way to the app.
+//
+// Beside it stands whether a restart the person asks for would lose any of
+// it, which its button names: not the text of a field that saves as it is
+// left, since that restart has the field left first (`leave_field`), as a
+// Quit does (`lib/fieldSaves.ts`).
 import { useEffect } from "react";
 import { commands, events } from "@/bindings";
+import { fieldSaved } from "@/lib/fieldSaves";
 import { anyDraftHeld, onDraftsChange } from "@/lib/heldDrafts";
 
 /** The input types somebody types text into. */
@@ -76,7 +82,8 @@ export function useUnsavedInputNote(): void {
     // A window loaded anew holds nothing typed: what the backend heard
     // from the page before (a reload) goes.
     let told = false;
-    void commands.noteUnsavedInput(false);
+    let toldLost = false;
+    void commands.noteUnsavedInput(false, false);
 
     // Whether a typed field still holds what was typed: not once it is off
     // the page, holds what it held when it was entered, or the page
@@ -95,16 +102,21 @@ export function useUnsavedInputNote(): void {
         if (!holdsTyped(field)) typed.delete(field);
       }
       const inFields = typed.size > 0;
-      const unsaved = inFields || anyDraftHeld();
+      const held = anyDraftHeld();
+      const unsaved = inFields || held;
+      const lost =
+        held ||
+        [...typed].some((field) => !marked(field, "data-saves-on-blur"));
       if (inFields && looking === undefined) {
         looking = setInterval(tell, LOOK_EVERY_MS);
       } else if (!inFields && looking !== undefined) {
         clearInterval(looking);
         looking = undefined;
       }
-      if (unsaved === told) return;
+      if (unsaved === told && lost === toldLost) return;
       told = unsaved;
-      void commands.noteUnsavedInput(unsaved);
+      toldLost = lost;
+      void commands.noteUnsavedInput(unsaved, lost);
     };
 
     const focusIn = (event: Event) => {
@@ -144,7 +156,8 @@ export function useUnsavedInputNote(): void {
       attributeFilter: ["value", "data-saved-text"],
     });
 
-    const asked = events.unsavedInputAsked.listen((event) => {
+    const asked = events.unsavedInputAsked.listen(async (event) => {
+      if (event.payload.leave_field) await fieldSaved();
       tell();
       void commands.answerUnsavedInput(event.payload.asked, told);
     });

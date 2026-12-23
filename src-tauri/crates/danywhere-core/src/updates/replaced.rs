@@ -37,9 +37,12 @@
 //! The notice's button "Restart Now" ([`Replaced::restart_now`]) asks for
 //! the restart at once: the settings window, in which the person pressed
 //! it, holds it up no more, nor does text typed there and not saved, which
-//! the button names before ([`RestartNow`]); everything else of [`Busy`] is
-//! still waited for and named under the button ([`WaitsFor`]), and the new
-//! version starts with its window shown ([`restart_args`]).
+//! the button names before ([`RestartNow`]); a field that saves as it is
+//! left is left first, as before every Quit
+//! ([`ReplacedHost::save_fields`]), so its text is never named as lost
+//! ([`WindowUse::loses`]). Everything else of [`Busy`] is still waited for
+//! and named under the button ([`WaitsFor`]), and the new version starts
+//! with its window shown ([`restart_args`]).
 //!
 //! A restart that brought the same old version back (the package names a
 //! version it isn't) is never tried again for that version: the restart
@@ -291,6 +294,8 @@ struct WindowState {
     last_used: Option<Instant>,
     /// The windows that hold text typed and not saved, by their labels.
     unsaved: BTreeSet<String>,
+    /// Those of them whose text leaving its field doesn't save.
+    lost: BTreeSet<String>,
     /// The number of the last question to the windows, those that haven't
     /// answered it yet, and whether one answered that it holds text.
     asked: u32,
@@ -307,6 +312,7 @@ impl WindowState {
             self.unsaved.insert(window.to_string());
         } else {
             self.unsaved.remove(window);
+            self.lost.remove(window);
         }
     }
 
@@ -366,9 +372,23 @@ impl WindowUse {
         self.state().tells(window, unsaved);
     }
 
-    /// Whether any window holds text typed and not saved, by its last word.
-    pub fn holds_unsaved(&self) -> bool {
-        !self.state().unsaved.is_empty()
+    /// Whether text `window` holds typed and not saved is lost with a
+    /// restart that has the field with the cursor left first
+    /// ([`ReplacedHost::save_fields`]): not that of a field which saves as
+    /// it is left, though it holds a restart by itself up
+    /// ([`WindowUse::unsaved`]). Told after that word, and over with it.
+    pub fn loses(&self, window: &str, lost: bool) {
+        let mut state = self.state();
+        if lost {
+            state.lost.insert(window.to_string());
+        } else {
+            state.lost.remove(window);
+        }
+    }
+
+    /// Whether any window holds text such a restart loses, by its last word.
+    pub fn loses_typed(&self) -> bool {
+        !self.state().lost.is_empty()
     }
 
     /// Whether the window was used at `since` or later: a key, a click or
@@ -472,7 +492,7 @@ pub enum RestartNow {
     #[default]
     NotOffered,
     /// `version` waits for a restart: the button. `unsaved_text`: the
-    /// window holds text typed and not saved, which a restart now loses.
+    /// window holds text typed that a restart now loses ([`WindowUse::loses`]).
     Offered { version: String, unsaved_text: bool },
     /// Pressed: DanyWhere restarts as `version` as soon as what it
     /// `waits_for` is over.
@@ -565,9 +585,13 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// Asks the app to end for the restart, with [`RESTART_EXIT_CODE`], so
     /// that it tells this end from any other ([`Ending::OwnRestart`]).
     fn exit(&self);
-    /// Whether the settings window holds text typed and not saved
-    /// ([`WindowUse::holds_unsaved`]): what a restart the person asks for
-    /// loses, and names before.
+    /// Has the field with the cursor left in the app's own windows, which
+    /// saves one that saves as it is left, and waits until that is stored,
+    /// [`WINDOW_ANSWERS_WITHIN`] at most: before a restart the person asked
+    /// for, as before their Quit (`crate::quit`).
+    fn save_fields(&self);
+    /// Whether the settings window holds text typed that a restart the
+    /// person asks for loses ([`WindowUse::loses_typed`]): named before.
     fn holds_unsaved_text(&self) -> bool;
     /// Tells the window what the notice's button offers now, at each
     /// change only ([`RestartNow`]).
@@ -1098,8 +1122,10 @@ impl Replaced {
         // a press then starts its dictation, and the restart waits for it.
         // Where the person asked for it there, they agreed to lose what it
         // holds typed, which the button named, and the window stays as it
-        // is until the app ends.
+        // is until the app ends; only a field that saves as it is left is
+        // left first.
         let shut = if asked {
+            self.host.save_fields();
             WindowShut::default()
         } else {
             self.host.shut_window()

@@ -156,11 +156,12 @@ pub fn note_window_use(app: AppHandle) {
 /// DanyWhere: whether the window that asks holds text the person typed and
 /// nothing saved yet (`useUnsavedInputNote`): a restart into a package
 /// replaced on disk waits for it, whether the window is shown, closed to
-/// the tray or minimized.
+/// the tray or minimized. `lost`: a restart the person asks for loses some
+/// of it, as leaving its field doesn't save it.
 #[tauri::command]
 #[specta::specta]
-pub fn note_unsaved_input(app: AppHandle, window: tauri::WebviewWindow, unsaved: bool) {
-    crate::app_ports::package_replaced::unsaved_input(&app, window.label(), unsaved);
+pub fn note_unsaved_input(app: AppHandle, window: tauri::WebviewWindow, unsaved: bool, lost: bool) {
+    crate::app_ports::package_replaced::unsaved_input(&app, window.label(), unsaved, lost);
 }
 
 /// DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into

@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { useState } from "react";
 import { callsOf, emitEvent } from "@/test/bindings-mock";
+import { expectNotSame } from "@/test/same";
+import { saving } from "@/lib/fieldSaves";
 import { useUnsavedInputNote } from "./useUnsavedInputNote";
 
 function Window({ children }: { children: React.ReactNode }) {
@@ -43,7 +45,7 @@ describe("useUnsavedInputNote", () => {
         <textarea id="draft" />
       </Window>,
     );
-    expect(callsOf("noteUnsavedInput")).toEqual([[false]]);
+    expect(callsOf("noteUnsavedInput")).toEqual([[false, false]]);
   });
 
   test("text typed into an editor that saves by a button holds until the editor goes", async () => {
@@ -77,6 +79,49 @@ describe("useUnsavedInputNote", () => {
     expect(told()).toEqual([true]);
     leave(byId("seconds"));
     expect(told()).toEqual([true, false]);
+  });
+
+  test("what a field saves as it is left is not told as lost, a draft is", () => {
+    render(
+      <Window>
+        <input id="seconds" type="text" data-saves-on-blur defaultValue="5" />
+        <textarea id="draft" />
+      </Window>,
+    );
+    type(byId("seconds"), "7");
+    expect(callsOf("noteUnsavedInput").slice(1)).toEqual([[true, false]]);
+    type(byId("draft"), "a draft");
+    expect(callsOf("noteUnsavedInput").slice(2)).toEqual([[true, true]]);
+  });
+
+  test("before the restart somebody asked for, the field is left and stored first", async () => {
+    const writes: (() => void)[] = [];
+    const write = () =>
+      saving(new Promise<void>((resolve) => writes.push(resolve)));
+    render(
+      <Window>
+        <input
+          id="seconds"
+          type="text"
+          data-saves-on-blur
+          defaultValue="5"
+          onBlur={() => void write()}
+        />
+      </Window>,
+    );
+    await act(async () => byId("seconds").focus());
+    type(byId("seconds"), "7");
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 9, leave_field: true }),
+    );
+    expectNotSame(document.activeElement, byId("seconds"));
+    expect(writes.length).toBe(1);
+    expect(callsOf("answerUnsavedInput")).toEqual([]);
+    await act(async () => {
+      writes[0]();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(callsOf("answerUnsavedInput")).toEqual([[9, false]]);
   });
 
   test("text typed back to what the field held holds nothing", () => {
@@ -243,10 +288,14 @@ describe("useUnsavedInputNote", () => {
       </Window>,
     );
     await act(async () => {});
-    await act(async () => emitEvent("unsavedInputAsked", { asked: 7 }));
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 7, leave_field: false }),
+    );
     expect(callsOf("answerUnsavedInput")).toEqual([[7, false]]);
     type(byId("draft"), "a draft");
-    await act(async () => emitEvent("unsavedInputAsked", { asked: 8 }));
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 8, leave_field: false }),
+    );
     expect(callsOf("answerUnsavedInput")).toEqual([
       [7, false],
       [8, true],

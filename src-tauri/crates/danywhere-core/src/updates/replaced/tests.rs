@@ -205,8 +205,11 @@ impl ReplacedHost for Host {
         seen.calls.push("exit");
         seen.restarts += 1;
     }
+    fn save_fields(&self) {
+        self.seen.lock().unwrap().calls.push("save_fields");
+    }
     fn holds_unsaved_text(&self) -> bool {
-        self.window.holds_unsaved()
+        self.window.loses_typed()
     }
     fn restart_now_changed(&self, now: &RestartNow) {
         self.seen.lock().unwrap().buttons.push(now.clone());
@@ -805,6 +808,7 @@ impl ReplacedHost for ReadsWhileAsked {
     }
     fn stop_starter(&self) {}
     fn exit(&self) {}
+    fn save_fields(&self) {}
     fn holds_unsaved_text(&self) -> bool {
         false
     }
@@ -895,6 +899,9 @@ fn the_restart_letting_go_of_its_hold_keeps_the_quits_hold() {
         fn exit(&self) {
             self.host.exit()
         }
+        fn save_fields(&self) {
+            self.host.save_fields()
+        }
         fn holds_unsaved_text(&self) -> bool {
             self.host.holds_unsaved_text()
         }
@@ -976,6 +983,9 @@ fn a_start_between_the_look_and_the_hold_wins_against_the_real_board() {
         }
         fn exit(&self) {
             self.host.exit()
+        }
+        fn save_fields(&self) {
+            self.host.save_fields()
         }
         fn holds_unsaved_text(&self) -> bool {
             self.host.holds_unsaved_text()

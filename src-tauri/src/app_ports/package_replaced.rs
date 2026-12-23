@@ -85,10 +85,12 @@ pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
     }
 }
 
-/// The window labelled `window` holds text typed and not saved, or no more.
-pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool) {
+/// The window labelled `window` holds text typed and not saved, or no more,
+/// and whether a restart the person asks for loses any of it (`lost`).
+pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool, lost: bool) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
         window_use.0.unsaved(window, unsaved);
+        window_use.0.loses(window, lost);
     }
     tell_restart_now(app);
 }
@@ -344,6 +346,18 @@ fn ask_windows(
     ask: impl FnOnce(u32) -> Result<(), String>,
     within: std::time::Duration,
 ) -> bool {
+    let answer = answer_of(window_use, windows, ask, within);
+    window_use.unsaved_by_answer(answer)
+}
+
+/// The question itself, with the wait for its answers: `None` where one is
+/// missing.
+fn answer_of(
+    window_use: &WindowUse,
+    windows: &[String],
+    ask: impl FnOnce(u32) -> Result<(), String>,
+    within: std::time::Duration,
+) -> Option<bool> {
     let asked = window_use.ask(windows);
     let answer = match ask(asked) {
         Ok(()) => window_use.answer_within(asked, within),
@@ -358,7 +372,7 @@ fn ask_windows(
             within.as_secs()
         );
     }
-    window_use.unsaved_by_answer(answer)
+    answer
 }
 
 /// The settings window as the restart takes it off the screen and gives
@@ -654,11 +668,35 @@ impl ReplacedHost for Host {
             window_use.as_ref().map(|window_use| &window_use.0),
             &super::main_window::own_labels(&self.0),
             |asked| {
-                (crate::app_events::UnsavedInputAsked { asked })
-                    .emit(&self.0)
-                    .map_err(|error| error.to_string())
+                (crate::app_events::UnsavedInputAsked {
+                    asked,
+                    leave_field: false,
+                })
+                .emit(&self.0)
+                .map_err(|error| error.to_string())
             },
         )
+    }
+
+    // The page's part of a Quit (`src/lib/fieldSaves.ts`), with an answer:
+    // whatever comes of it, the restart goes on.
+    fn save_fields(&self) {
+        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
+            return;
+        };
+        let _ = answer_of(
+            &window_use.0,
+            &super::main_window::own_labels(&self.0),
+            |asked| {
+                (crate::app_events::UnsavedInputAsked {
+                    asked,
+                    leave_field: true,
+                })
+                .emit(&self.0)
+                .map_err(|error| error.to_string())
+            },
+            WINDOW_ANSWERS_WITHIN,
+        );
     }
 
     fn window_used_since(&self, since: Instant) -> bool {
@@ -698,7 +736,7 @@ impl ReplacedHost for Host {
     fn holds_unsaved_text(&self) -> bool {
         self.0
             .try_state::<MainWindowUse>()
-            .is_some_and(|window| window.0.holds_unsaved())
+            .is_some_and(|window| window.0.loses_typed())
     }
 
     fn restart_now_changed(&self, now: &RestartNow) {
@@ -1019,6 +1057,44 @@ mod tests {
         assert!(restart(pid, 50, 10, &note).success());
         killer.join().unwrap();
         assert_eq!(std::fs::read_to_string(&note).unwrap().trim(), "started");
+    }
+
+    /// dpkg and rpm put the new program in the old one's place while the old
+    /// process runs: what starts is what lies at the path then.
+    #[test]
+    fn a_program_replaced_while_the_old_process_runs_starts_as_the_new_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let said = folder.path().join("said");
+        let program = folder.path().join("danywhere");
+        let version = |path: &Path, name: &str| {
+            let script = format!("#!/bin/sh\necho \"{name} $*\" > '{}'\n", said.display());
+            danywhere_core::test_program::write(path, &script);
+        };
+        version(&program, "old");
+        let pid = old_process(false);
+        let unpacked = folder.path().join("danywhere.dpkg-new");
+        version(&unpacked, "new");
+        let place = program.clone();
+        let installer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            std::fs::rename(unpacked, place).unwrap();
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        });
+        let status = Command::new("/bin/sh")
+            .args(["-c", LINUX_RESTARTER, "danywhere-restart"])
+            .args([pid.to_string(), "50".into(), "10".into()])
+            .arg(folder.path().join("note"))
+            .arg("")
+            .arg(&program)
+            .arg(danywhere_core::updates::replaced::SHOW_WINDOW)
+            .status()
+            .unwrap();
+        installer.join().unwrap();
+        assert!(status.success());
+        assert_eq!(
+            std::fs::read_to_string(&said).unwrap().trim(),
+            "new --show-window"
+        );
     }
 
     /// An old process that doesn't end within the wait: asked, then ended,
@@ -1407,6 +1483,7 @@ mod app_end_tests {
         }
         fn stop_starter(&self) {}
         fn exit(&self) {}
+        fn save_fields(&self) {}
         fn holds_unsaved_text(&self) -> bool {
             false
         }

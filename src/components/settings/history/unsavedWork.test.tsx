@@ -38,7 +38,9 @@ describe("text typed into an entry that doesn't show", () => {
     await change(7, { draft: "nine o'clock" });
     expect(told()).toBe(true);
     // Chosen another entry: nothing of the page's fields holds it.
-    await act(async () => emitEvent("unsavedInputAsked", { asked: 3 }));
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 3, leave_field: false }),
+    );
     expect(callsOf("answerUnsavedInput")).toEqual([[3, true]]);
     await change(7, { editing: null });
     expect(told()).toBe(false);

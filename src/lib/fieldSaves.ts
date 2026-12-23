@@ -2,13 +2,15 @@
  * DanyWhere: fields that save as they are left (`onBlur`) where nobody
  * leaves them by hand. A page or window taken away under the cursor tells
  * its fields nothing, so whatever takes one away without a click (a key, the
- * menu bar, a Quit) has the field left first (`leaveField`), and a Quit waits
- * until the backend answered what that saved (`quitOnceSaved`).
+ * menu bar, a Quit) has the field left first (`leaveField`), and a Quit, or a
+ * restart the person asked for, waits until the backend answered what that
+ * saved (`fieldSaved`).
  */
 import { commands } from "@/bindings";
 
-/** How long a Quit waits for a saving at most. The backend's own wait for
- * the window is longer (`danywhere_core::quit::WINDOW_QUITS_WITHIN`). */
+/** How long a Quit waits for a saving at most. The backend's own waits for
+ * the window are longer (`danywhere_core::quit::WINDOW_QUITS_WITHIN`,
+ * `danywhere_core::updates::replaced::WINDOW_ANSWERS_WITHIN`). */
 const SAVED_WITHIN_MS = 2000;
 
 const running = new Set<Promise<unknown>>();
@@ -43,9 +45,9 @@ const allSaved = async (): Promise<void> => {
   }
 };
 
-/** Ends DanyWhere as the tray's Quit does, once what is typed in a field
- * is saved. */
-export const quitOnceSaved = async (): Promise<void> => {
+/** Leaves the field with the cursor and waits until what that saved is
+ * stored. */
+export const fieldSaved = async (): Promise<void> => {
   leaveField();
   if (running.size > 0) {
     await Promise.race([
@@ -53,5 +55,11 @@ export const quitOnceSaved = async (): Promise<void> => {
       new Promise((resolve) => setTimeout(resolve, SAVED_WITHIN_MS)),
     ]);
   }
+};
+
+/** Ends DanyWhere as the tray's Quit does, once what is typed in a field
+ * is saved. */
+export const quitOnceSaved = async (): Promise<void> => {
+  await fieldSaved();
   await commands.quitApp();
 };

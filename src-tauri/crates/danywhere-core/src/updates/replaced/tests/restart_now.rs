@@ -69,6 +69,53 @@ fn the_button_restarts_into_the_new_version_with_the_window_open() {
     assert_eq!(world.replaced.restart_now_state(), restarting());
 }
 
+/// A field that saves as it is left hears nothing of a restart, so it is
+/// left first, as before a Quit; a restart by itself waits for such a field
+/// and saves nothing on its own.
+#[test]
+fn the_field_with_the_cursor_is_saved_before_the_restart_the_person_asked_for() {
+    let world = world();
+    world.waiting_in_the_window();
+    assert!(!world.calls().contains(&"save_fields"));
+    world.replaced.restart_now();
+    // What runs is waited for first: the field is left right before.
+    world.busy(Busy {
+        window: true,
+        download: true,
+        ..Busy::default()
+    });
+    assert!(matches!(world.at(21), Step::Waits { .. }));
+    assert!(!world.calls().contains(&"save_fields"));
+    world.busy(Busy::default());
+    assert_eq!(world.at(22), Step::Restarts(NEW.into()));
+    let calls = world.calls();
+    let at = |call| calls.iter().position(|made| *made == call);
+    assert!(at("save_fields").is_some(), "never saved: {calls:?}");
+    assert!(at("save_fields") < at("exit"), "{calls:?}");
+
+    let by_itself = super::world();
+    by_itself.replaced_and_settled();
+    assert_eq!(by_itself.at(20), Step::Restarts(NEW.into()));
+    assert!(!by_itself.calls().contains(&"save_fields"));
+}
+
+/// Text in a field that saves as it is left keeps a restart by itself off,
+/// but the button doesn't say it is lost.
+#[test]
+fn text_its_field_saves_as_it_is_left_is_not_named_as_lost() {
+    let world = world();
+    world.waiting_in_the_window();
+    let window = &world.host.window;
+    window.unsaved(MAIN, true);
+    window.loses(MAIN, false);
+    assert!(window.in_use(WindowLook::default(), Instant::now()));
+    assert_eq!(world.replaced.restart_now_state(), offered(false));
+    window.loses(MAIN, true);
+    assert_eq!(world.replaced.restart_now_state(), offered(true));
+    window.page_gone(MAIN);
+    assert_eq!(world.replaced.restart_now_state(), offered(false));
+}
+
 #[test]
 fn the_restart_by_itself_still_starts_hidden() {
     let world = world();
@@ -218,12 +265,14 @@ fn a_dictation_and_a_download_at_once_are_both_named() {
 fn text_typed_and_not_saved_is_named_before_and_the_press_goes_all_the_same() {
     let world = world();
     world.host.window.unsaved(MAIN, true);
+    world.host.window.loses(MAIN, true);
     world.waiting_in_the_window();
     assert_eq!(world.replaced.restart_now_state(), offered(true));
     world.host.window.unsaved(MAIN, false);
     world.replaced.tell_restart_now();
     assert_eq!(world.replaced.restart_now_state(), offered(false));
     world.host.window.unsaved(MAIN, true);
+    world.host.window.loses(MAIN, true);
     world.replaced.tell_restart_now();
     assert_eq!(
         world.buttons(),

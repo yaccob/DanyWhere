@@ -338,6 +338,7 @@ impl ReplacedHost for ReadsWhileTold {
     }
     fn stop_starter(&self) {}
     fn exit(&self) {}
+    fn save_fields(&self) {}
     fn holds_unsaved_text(&self) -> bool {
         false
     }
