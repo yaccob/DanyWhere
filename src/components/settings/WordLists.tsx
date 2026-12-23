@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
-import { useScopedDraft } from "../../hooks/useScopedDraft";
+import { useScopedDraft, useScopePlace } from "../../hooks/useScopedDraft";
 import { useSettings } from "../../hooks/useSettings";
 import { inTurn } from "../../lib/inTurn";
 import {
@@ -57,9 +57,13 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       null,
       { unsaved: (now) => now !== null && now.name.trim() !== editing?.name },
     );
-    // How many changes are under way: one may be asked for during another.
-    const [running, setRunning] = useState(0);
-    const busy = running > 0;
+    // How many changes are under way, per profile: one may be asked for
+    // during another, and one of the profile shown before holds up nothing.
+    const place = useScopePlace();
+    const [running, setRunning] = useState<Record<string, number>>({});
+    const busy = (running[place] ?? 0) > 0;
+    const count = (by: number) =>
+      setRunning((now) => ({ ...now, [place]: (now[place] ?? 0) + by }));
 
     // Edit the active list by default, else the first; follow deletions.
     const editing =
@@ -85,14 +89,14 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     }, [editing?.id, editing?.name]);
 
     const run = async (action: () => Promise<unknown>) => {
-      setRunning((n) => n + 1);
+      count(1);
       try {
         await action();
         await refreshSettings();
       } catch (error) {
         console.error("Word list change failed:", error);
       } finally {
-        setRunning((n) => n - 1);
+        count(-1);
       }
     };
 
