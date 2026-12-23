@@ -61,8 +61,12 @@
 //!   Wozniak" for "Anna B. Vosnyak", the surname goes alone, [`persons`]).
 //!   One heard word stands for a whole name only where it is near none of its
 //!   words by itself ("Slabinger" brings "Zlabinger", never "Jens
-//!   Zlabinger"). Each heard word may stand there without one of
-//!   [`NAME_ENDINGS`] as well ("Jakob Reschnewskys" as "Jakob Reschnewsky");
+//!   Zlabinger"). What was heard in the place of the name's end has to sound
+//!   somewhat like it, so a surname written first and said alone brings no
+//!   first name with the word that follows it ("Swetnick geschrieben" is
+//!   "Zwettnik", never "Zwettnik Gabriele"; [`end_of_name`]). Each heard word
+//!   may stand there without one of [`NAME_ENDINGS`] as well ("Jakob
+//!   Reschnewskys" as "Jakob Reschnewsky");
 //! - the word of the name that is only near is no common word of the
 //!   pieces ("Vertrag" never goes for "Vortrag", "Morgen" never for
 //!   "Morgan"), by the most common [`COMMON_RANK`] words of each list;
@@ -130,10 +134,12 @@
 //! the next dictation, so a folder that comes later counts without a
 //! restart ([`KeptWords`]); a test build reads the source tree's
 //! ([`SourceTreeWords`]). They tell the
-//! pieces' ordinary words only, which no rule without a list could tell
+//! pieces' ordinary words, which no rule without a list could tell
 //! from a name in German, whose nouns have a capital letter ("Vertrag",
 //! "Morgen", "Lieferung", "Hallo", "Frau"); a name among them ("Martin",
-//! "Thomas", "Anna") stays context. They are read once, at the first choice
+//! "Thomas", "Anna") stays context. Of what was heard they only say where a
+//! word none of them has may be further from the end of a name of several
+//! words ([`end_of_name`]). They are read once, at the first choice
 //! with a name, into a table of 0.5 MB ([`Words`]).
 //!
 //! A name in a script without spaces between words (Chinese, Japanese,
@@ -151,6 +157,7 @@ use std::sync::OnceLock;
 use super::{fold, joins_parts, within, BOTH};
 use crate::transcript_text::letters::{self, Fold};
 
+mod end_of_name;
 mod persons;
 use persons::{HeardPerson, Persons};
 
@@ -633,7 +640,7 @@ fn from_context_with_work<'w>(
                 };
                 any = true;
                 if name.may_be_misheard(&heard, comparisons) {
-                    if let Some(score) = heard.misheard(&name, &persons, comparisons) {
+                    if let Some(score) = heard.misheard(&name, &persons, words, comparisons) {
                         near.push((name, score));
                     }
                 }
@@ -932,6 +939,8 @@ struct HeardText {
     /// Whether each word is an initial as written: one capital letter, its
     /// dot or none ("K." and "K").
     initials: Vec<bool>,
+    /// Whether each word is written as a name is ([`looks_like_a_name`]).
+    capitals: Vec<bool>,
 }
 
 /// One spelling of one to [`MOST_SPLIT_ALONE`] heard words joined.
@@ -978,10 +987,12 @@ impl Heard {
                     .collect();
                 let ends = raw.iter().map(|word| ends_a_sentence(word)).collect();
                 let initials = raw.iter().map(|word| is_initial(word)).collect();
+                let capitals = raw.iter().map(|word| looks_like_a_name(word)).collect();
                 HeardText {
                     keys,
                     ends,
                     initials,
+                    capitals,
                 }
             })
             .collect();
@@ -1186,8 +1197,15 @@ impl Heard {
     /// other, each as written or near and one at least only near, or the
     /// words of a name of several joined and near one heard word; none
     /// where it wasn't, or the comparisons ran out. Each comparison is
-    /// counted in `comparisons`. `persons` are those of the pieces.
-    fn misheard(&self, name: &Name, persons: &Persons, comparisons: &mut usize) -> Option<Score> {
+    /// counted in `comparisons`. `persons` are those of the pieces, `words`
+    /// the common words ([`Self::end_was_heard`]).
+    fn misheard(
+        &self,
+        name: &Name,
+        persons: &Persons,
+        words: &Words,
+        comparisons: &mut usize,
+    ) -> Option<Score> {
         let most_split = if name.words.len() == 1 {
             MOST_SPLIT_ALONE
         } else {
@@ -1295,7 +1313,13 @@ impl Heard {
                 let Some((edits, letters)) = word_distance(whole, &spelled.spoken) else {
                     continue;
                 };
-                best = Some(Score::nearer(best, none.plus(edits, letters)));
+                // The first word alone, before a word that is none of the
+                // name, is that word heard, not the whole name.
+                if in_place.iter().any(|place| {
+                    place.2 == 1 || self.end_was_heard(name, *place, words, comparisons)
+                }) {
+                    best = Some(Score::nearer(best, none.plus(edits, letters)));
+                }
             }
         }
         best
