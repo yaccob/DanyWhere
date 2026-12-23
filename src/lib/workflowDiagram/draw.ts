@@ -830,7 +830,12 @@ function render(
     col.set(n.id, c);
     last = centre;
   }
-  st.sort((a, b) => col.get(a.id)! - col.get(b.id)! || a.y! - b.y!);
+  // Rest is 0 wherever it lies, the others count on column by column.
+  const isRest = (n: ElkNode) => Number(n.id === "s0");
+  st.sort(
+    (a, b) =>
+      isRest(b) - isRest(a) || col.get(a.id)! - col.get(b.id)! || a.y! - b.y!,
+  );
   const num = new Map(
     st.map((n, i) => {
       const id = Number(n.id.slice(1));
