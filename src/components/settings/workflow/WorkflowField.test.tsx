@@ -1126,6 +1126,39 @@ describe("the picture stays where it is", () => {
     );
   });
 
+  test("the answer to a change leaves the field where it is, so that what one presses in it stays under the pointer", async () => {
+    // Too wide for a place beside its box and as high as it fits below it;
+    // a line higher with the answer in it.
+    let high = 0;
+    const answered = (field: Element) =>
+      field.querySelector('[data-testid="workflow-message"]') !== null;
+    withSizes({
+      '[data-testid="workflow-picture"]': {
+        clientWidth: FRAME.width,
+        clientHeight: FRAME.height,
+        width: FRAME.width,
+      },
+      ".absolute:has(> [data-testid='workflow-field'])": {
+        offsetWidth: 800,
+        offsetHeight: (field) => (answered(field) ? high + 31 : high),
+      },
+    });
+    await show();
+    const box = onScreen(tapped().firstElementChild!);
+    high = Math.floor(FRAME.height - box.y - box.height) - 20;
+    await click(tapped());
+    const before = fieldLies();
+    expect(before.y > box.y + box.height).toBe(true);
+    const drawn = drawing();
+    await press(inField().getByRole("button", { name: "Move “insert” down" }));
+    await drawnAgain(drawn);
+    expect(message()).toBe("Saved.");
+    expect(fieldLies()).toEqual(before);
+    // It ends in the frame all the same, or at its box where it lies above.
+    const { maxHeight } = field()!.parentElement!.style;
+    expect(before.y + px(maxHeight) <= FRAME.height).toBe(true);
+  });
+
   test("a renamed key's box is the same box, and the field stays at it", async () => {
     await atWork();
     await click(tapped());
