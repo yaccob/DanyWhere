@@ -1764,14 +1764,15 @@ pub fn profile_for_window(profile: &mut Profile) {
 /// Couples `profile`'s workflow to the defaults' again, as its lists and
 /// mode are: one a person changed goes, kept to restore. Noted as made from
 /// no values here, [`settle`] keeps it as earlier rather than take it for
-/// the profile's or bring it back from `workflows.json`.
+/// the profile's or bring it back from `workflows.json`. Coupled again
+/// before that, it is kept all the same.
 pub(crate) fn couple(profile: &mut Profile) {
-    let own = profile.own.remove(FIELD);
+    profile.own.remove(FIELD);
     profile.values.workflow = profile
         .values
         .workflow
         .take()
-        .filter(|stored| own && !lossless(stored))
+        .filter(|stored| !lossless(stored))
         .map(made_from_nothing_here);
 }
 
