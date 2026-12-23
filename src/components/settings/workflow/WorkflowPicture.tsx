@@ -1,5 +1,25 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
+import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import { atOf, type Chosen } from "./followPicture";
+import { PictureMarks } from "./PictureMarks";
+import { partsOf } from "./leadsOn";
+import {
+  EDGE,
+  placeField,
+  placePinned,
+  roomFor,
+  type Placed,
+  type Rect,
+  type Spot,
+  type Stays,
+} from "./placeField";
 
 /** How far the picture can be made smaller and larger, and one step. */
 const SMALLEST = 0.1;
@@ -8,9 +28,19 @@ const STEP = 1.25;
 /** How far an arrow key moves the picture, in pixels. */
 const MOVE = 48;
 /** The least height of the frame, so a short window still shows a part of
- * the picture to move about in, and the room kept under it, in pixels. */
-const LEAST_HEIGHT = 240;
+ * the picture to move about in and the field beside a box of it, and the
+ * room kept under it, in pixels. */
+const LEAST_HEIGHT = 340;
 const BELOW = 16;
+/** Where a picture lower than its frame lies in it: at the top, so that the
+ * field at a box finds free room below the drawing. The one place that says
+ * so; in the middle it would be `(frame - picture) / 2`. */
+const startsAt = (_picture: number, _frame: number): number => 0;
+/** How much of the frame has to be in sight for the field to find its place
+ * there; with less the page scrolls. */
+const LEAST_SEEN = 300;
+/** From how many pixels on a press that moves is a drag, not a click. */
+const DRAG = 4;
 
 /** The area that scrolls the page around `element`: the nearest ancestor
  * marked `data-scrolls-page` (the settings window's content area, App.tsx),
@@ -40,41 +70,122 @@ const heightToBottom = (frame: HTMLElement): number | null => {
   );
 };
 
-interface Props {
-  /** The picture, as the drawer wrote it. */
-  svg: string;
-  width: number;
-  height: number;
-  /** What the picture shows, for a screen reader. */
-  label: string;
-  /** A click (not a drag) on a box or a circle, by the marks a picture
-   * drawn with `ids` carries (`data-box`, `data-state`). */
-  onPick?: (picked: { box?: number; state?: number }) => void;
+/** Where a box or a circle lay in the picture before and lies in the new
+ * one. */
+export interface Moved {
+  from: DrawnAt;
+  to: DrawnAt;
 }
 
+interface Props {
+  /** The picture, as the drawer wrote it, with where its boxes and circles
+   * lie. */
+  drawn: Drawn;
+  /** Whose workflow it is: another one's picture is fitted, the same one's
+   * drawn again stays where it is. */
+  of: string;
+  /** What the picture shows, for a screen reader. */
+  label: string;
+  /** What a click takes: a box or a circle, only a circle (a target is
+   * chosen), or nothing, where nothing can be changed. */
+  takes: "all" | "circles" | "none";
+  /** A click (not a drag) on a box or a circle, by their numbers in the
+   * picture, or on neither. */
+  onPick?: (picked: Chosen | null) => void;
+  /** The box or circle the field is open at. */
+  chosen?: Chosen | null;
+  changed?: ReadonlySet<number>;
+  /** What of the picture before is where in this one: `first` stays at its
+   * place on the screen, else, without it, the pair nearest the middle of
+   * what one sees. */
+  moved?: { first: Moved | null; all: Moved[] };
+  /** The field at the chosen box or circle. */
+  field?: React.ReactNode;
+  /** Changes as a part of the field is opened, which is then to be seen. */
+  opened?: string;
+  /** The field is a line only, while a target is chosen in the picture. */
+  narrow?: boolean;
+  /** The box or circle wasn't clicked (it was opened from the list, or was
+   * just added), so it may lie out of sight and is then brought in. */
+  bring?: boolean;
+  /** Before the size's buttons: the way back (Undo). */
+  before?: React.ReactNode;
+  /** Between the buttons and the picture. */
+  children?: React.ReactNode;
+}
+
+const NONE: ReadonlySet<number> = new Set();
+
 const clamp = (scale: number) => Math.min(LARGEST, Math.max(SMALLEST, scale));
+
+/** The picture's size and where its corner lies in the frame, with the room
+ * added around it for that (`roomFor`). */
+interface View {
+  scale: number;
+  x: number;
+  y: number;
+  room: { left: number; top: number; right: number; bottom: number };
+  /** Where the frame is to be scrolled, once drawn. */
+  scroll?: { left: number; top: number };
+}
+
+const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
 
 /**
  * DanyWhere: a large picture in a small window. It fills the width it is
  * given and reaches down to the window's bottom, and grows with the window.
  * It fits the width at first, and again as the frame's width changes until
- * the person zooms;
- * it is made larger and smaller with its buttons, with Ctrl (⌘ on macOS)
- * and the wheel, a pinch on the trackpad or + and −, and moved by dragging,
- * the wheel, the trackpad or the arrow keys; 0 fits it again. It stays an
- * SVG, so it stays sharp at every size.
+ * the person zooms or changes the workflow; it is made larger and smaller
+ * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
+ * trackpad or + and −, and moved by dragging, the wheel, the trackpad or the
+ * arrow keys; 0 fits it again. It stays an SVG, so it stays sharp at every
+ * size, and it is never touched: what one can click, what is chosen and
+ * what changed lies over it (`PictureMarks`).
+ *
+ * The field of the chosen box or circle lies over the picture beside it
+ * (`placeField.ts`) and goes along as the picture moves. The same workflow
+ * drawn again keeps its size and its place: the changed box stays where it
+ * is on the screen.
  */
 export const WorkflowPicture: React.FC<Props> = ({
-  svg,
-  width,
-  height,
+  drawn,
+  of,
   label,
+  takes,
   onPick,
+  chosen = null,
+  changed = NONE,
+  moved,
+  field,
+  opened = "",
+  narrow = false,
+  bring = false,
+  before,
+  children,
 }) => {
   const { t } = useTranslation();
+  const { svg, width, height } = drawn;
   const frame = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({
+    scale: 1,
+    x: 0,
+    y: 0,
+    room: AT_REST,
+  });
+  // The view as it is now: several turns of the wheel come before the next
+  // drawing of the page.
+  const now = useRef(view);
   const [maxHeight, setMaxHeight] = useState<number | null>(null);
+  const [placed, setPlaced] = useState<Pick<
+    Placed,
+    "left" | "top" | "maxHeight"
+  > | null>(null);
+  /** Where the field lies beside its box, and the line in its place, and
+   * where somebody put the field by its title. */
+  const spots = useRef<{ field?: Spot; line?: Spot }>({});
+  const pinned = useRef<{ x: number; y: number } | null>(null);
+  const move = useRef<{ x: number; y: number } | null>(null);
   /** Whether the picture still fits the width as at first, so that it
    * follows the frame's width; zooming ends that, fitting again starts it. */
   const fitted = useRef(true);
@@ -84,8 +195,70 @@ export const WorkflowPicture: React.FC<Props> = ({
     left: number;
     top: number;
     target: EventTarget | null;
+    moved: boolean;
   } | null>(null);
   const gestureStart = useRef(1);
+  const open = field != null && chosen !== null;
+  /** What puts the field in its place, as of the last drawing. */
+  const placing = useRef<{
+    place: (stays: Stays, bring?: boolean) => void;
+    bringIn: () => void;
+  }>({ place: () => {}, bringIn: () => {} });
+
+  const show = useCallback((next: View) => {
+    now.current = next;
+    setView(next);
+  }, []);
+
+  /** Puts the picture's corner at `x`, `y` of the frame, at `scale`; with
+   * `bound` no further than its own edges go. */
+  const lay = useCallback(
+    (x: number, y: number, scale: number, bound = false) => {
+      const el = frame.current;
+      const size = { width: width * scale, height: height * scale };
+      const seen = {
+        width: el?.clientWidth ?? 0,
+        height: el?.clientHeight ?? 0,
+      };
+      const within = (at: number, long: number, room: number) =>
+        Math.min(0, Math.max(at, Math.min(0, room - long)));
+      const corner = bound
+        ? {
+            x: within(x, size.width, seen.width),
+            y: within(y, size.height, seen.height),
+          }
+        : { x: Math.round(x), y: Math.round(y) };
+      const { scrollLeft, scrollTop, ...room } = roomFor(corner, size, seen);
+      // Chromium scrolls the room kept for a scroll bar less far.
+      if (el && room.right > 0)
+        room.right += Math.max(0, el.offsetWidth - el.clientWidth);
+      if (el && room.bottom > 0)
+        room.bottom += Math.max(0, el.offsetHeight - el.clientHeight);
+      show({
+        scale,
+        ...corner,
+        room,
+        scroll: { left: scrollLeft, top: scrollTop },
+      });
+    },
+    [width, height, show],
+  );
+
+  // The frame is scrolled once it holds the picture at its new size.
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el || !view.scroll) return;
+    el.scrollLeft = view.scroll.left;
+    el.scrollTop = view.scroll.top;
+    // Where the browser went less far, the field follows what one sees.
+    const { room } = now.current;
+    const x = room.left - el.scrollLeft;
+    const y = room.top - el.scrollTop;
+    if (Math.abs(x - now.current.x) > 1 || Math.abs(y - now.current.y) > 1) {
+      now.current = { ...now.current, x, y, scroll: undefined };
+      placing.current.place("some");
+    }
+  }, [view]);
 
   const fitScale = useCallback(() => {
     const available = frame.current?.clientWidth ?? 0;
@@ -94,12 +267,176 @@ export const WorkflowPicture: React.FC<Props> = ({
 
   const fit = useCallback(() => {
     fitted.current = true;
-    setScale(fitScale());
-  }, [fitScale]);
+    const scale = fitScale();
+    const y = Math.max(
+      0,
+      Math.round(startsAt(height * scale, frame.current?.clientHeight ?? 0)),
+    );
+    show({
+      scale,
+      x: 0,
+      y,
+      room: { ...AT_REST, top: y },
+      scroll: { left: 0, top: 0 },
+    });
+  }, [fitScale, height, show]);
 
-  useEffect(() => {
-    fit();
-  }, [fit, svg]);
+  /** Where `at` of the picture lies in the frame now. */
+  const inFrame = (at: DrawnAt): Rect => {
+    const { scale, x, y } = now.current;
+    return {
+      x: x + at.x * scale,
+      y: y + at.y * scale,
+      width: at.width * scale,
+      height: at.height * scale,
+    };
+  };
+
+  /** The part of the frame in sight, by the frame's own pixels: the page may
+   * have scrolled some of it away. */
+  const inSight = (el: HTMLElement): { top: number; height: number } => {
+    const area = scrollingArea(el)?.getBoundingClientRect();
+    const lies = el.getBoundingClientRect();
+    const top = Math.max(0, area ? area.top - lies.top - el.clientTop : 0);
+    const bottom = Math.min(
+      el.clientHeight,
+      area && area.height > 0
+        ? area.bottom - lies.top - el.clientTop
+        : el.clientHeight,
+    );
+    return { top, height: bottom - top };
+  };
+
+  /** The field's box, and the field's and the frame's size: that of its part
+   * in sight, unless that's too low for a field. */
+  const sizes = () => {
+    const el = frame.current;
+    const card = box.current;
+    const at = atOf(drawn, chosen);
+    if (!el || !card || !at) return null;
+    // The scroll bar's room isn't the field's.
+    if (el.clientWidth > 2 * EDGE)
+      card.style.maxWidth = `${el.clientWidth - 2 * EDGE}px`;
+    // What scrolls in the field counts with all it holds.
+    const inner = card.querySelector<HTMLElement>("[data-field-body]");
+    const part = inSight(el);
+    const seen =
+      part.height >= Math.min(LEAST_SEEN, el.clientHeight)
+        ? part
+        : { top: 0, height: el.clientHeight };
+    const lies = inFrame(at);
+    return {
+      top: seen.top,
+      box: { ...lies, y: lies.y - seen.top },
+      field: {
+        width: card.offsetWidth,
+        height:
+          card.offsetHeight +
+          (inner ? inner.scrollHeight - inner.clientHeight : 0),
+      },
+      frame: { width: el.clientWidth, height: seen.height },
+    };
+  };
+
+  /** Puts the field at its box, where it has room; `bring`: a box out of
+   * sight comes in, else nothing moves for it. */
+  const place = (stays: Stays, bring = false) => {
+    const asked = sizes();
+    if (!asked) return;
+    const { top: from, ...sized } = asked;
+    const put = (next: Pick<Placed, "left" | "top" | "maxHeight">) => {
+      const top = next.top + from;
+      setPlaced((was) =>
+        was &&
+        was.left === next.left &&
+        was.top === top &&
+        was.maxHeight === next.maxHeight
+          ? was
+          : { left: next.left, top, maxHeight: next.maxHeight },
+      );
+    };
+    if (pinned.current && !narrow) {
+      put(placePinned(sized.box, pinned.current, sized.field, sized.frame));
+      return;
+    }
+    const next = placeField({
+      ...sized,
+      stays,
+      bring,
+      spot: narrow ? spots.current.line : spots.current.field,
+      parts: () =>
+        partsOf(drawn, chosen, narrow).map((part) => {
+          const lies = inFrame(part);
+          return { ...part, ...lies, y: lies.y - from };
+        }),
+    });
+    if (narrow) spots.current.line = next.spot;
+    else spots.current.field = next.spot;
+    put(next);
+    if (next.dx || next.dy) {
+      fitted.current = false;
+      const { x, y, scale } = now.current;
+      lay(x + next.dx, y + next.dy, scale);
+    }
+  };
+  /** Brings the frame in sight where too little of it is for the field: the
+   * page scrolls, and the picture stays where the person sees it. */
+  const bringIn = () => {
+    const el = frame.current;
+    const area = el && scrollingArea(el);
+    if (!el || !area) return;
+    if (inSight(el).height >= Math.min(LEAST_SEEN, el.clientHeight)) return;
+    const seen = area.getBoundingClientRect();
+    const was = el.getBoundingClientRect();
+    if (was.top < seen.top || was.height >= seen.height)
+      area.scrollTop += was.top - seen.top;
+    else area.scrollTop += was.bottom - seen.bottom;
+    const by = was.top - el.getBoundingClientRect().top;
+    if (!by) return;
+    fitted.current = false;
+    const { x, y, scale } = now.current;
+    lay(x, y + by, scale);
+  };
+  placing.current = { place, bringIn };
+
+  // A new picture: another workflow's is fitted, the same one's stays where
+  // it is, the box one changed at its place on the screen.
+  const shown = useRef<{ drawn: Drawn; of: string } | null>(null);
+  useLayoutEffect(() => {
+    const was = shown.current;
+    shown.current = { drawn, of };
+    if (was?.drawn === drawn && was.of === of) return;
+    if (!was || was.of !== of) {
+      fit();
+      return;
+    }
+    fitted.current = false;
+    const el = frame.current;
+    const middle = {
+      x: (el?.clientWidth ?? 0) / 2,
+      y: (el?.clientHeight ?? 0) / 2,
+    };
+    const far = ({ from }: Moved) => {
+      const at = inFrame(from);
+      return Math.hypot(
+        at.x + at.width / 2 - middle.x,
+        at.y + at.height / 2 - middle.y,
+      );
+    };
+    const pair =
+      moved?.first ??
+      moved?.all.reduce<Moved | null>(
+        (best, one) => (!best || far(one) < far(best) ? one : best),
+        null,
+      );
+    const { x, y, scale } = now.current;
+    lay(
+      x + (pair ? (pair.from.x - pair.to.x) * scale : 0),
+      y + (pair ? (pair.from.y - pair.to.y) * scale : 0),
+      scale,
+    );
+    // Only a new picture moves it.
+  }, [drawn, of]);
 
   // The frame's height down to the window's bottom, and the fit to its
   // width, follow the window: its size, and the page's content above the
@@ -115,8 +452,9 @@ export const WorkflowPicture: React.FC<Props> = ({
       const height = heightToBottom(el);
       if (height !== null) setMaxHeight(height);
       const outer = el.getBoundingClientRect().width;
-      if (fitted.current && outer !== outerWidth) setScale(fitScale());
+      if (fitted.current && outer !== outerWidth) fit();
       outerWidth = outer;
+      placing.current.place("least");
     };
     follow();
     window.addEventListener("resize", follow);
@@ -129,28 +467,89 @@ export const WorkflowPicture: React.FC<Props> = ({
       window.removeEventListener("resize", follow);
       observer?.disconnect();
     };
-  }, [fitScale]);
+  }, [fit]);
+
+  // The field opens, at another box, or a part of it does: it looks for its
+  // place, and the box one clicked stays under the pointer. One opened from
+  // the list may lie out of sight and comes in.
+  const at = chosen
+    ? `${chosen.kind} ${chosen.kind === "box" ? chosen.k : chosen.id}`
+    : "";
+  const lastAt = useRef<{ at: string; drawn: Drawn; narrow: boolean } | null>(
+    null,
+  );
+  useLayoutEffect(() => {
+    if (!open) {
+      lastAt.current = null;
+      spots.current = {};
+      pinned.current = null;
+      setPlaced(null);
+      return;
+    }
+    const was = lastAt.current;
+    lastAt.current = { at, drawn, narrow };
+    // The same field at its box in the picture drawn anew, or back where it
+    // was once a target is chosen.
+    if (was && (was.drawn !== drawn || (was.narrow && !narrow))) {
+      placing.current.place("least");
+      return;
+    }
+    if (was?.at !== at) {
+      spots.current = {};
+      pinned.current = null;
+    }
+    if (narrow) spots.current.line = undefined;
+    placing.current.bringIn();
+    placing.current.place("whole", bring && was?.at !== at);
+  }, [open, at, drawn, opened, narrow, bring]);
+
+  // What the page says above the frame changes its height (a profile's first
+  // own change takes a sentence away): the page scrolls by that, so the box
+  // one works at stays where it is.
+  const above = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    const area = el && scrollingArea(el);
+    if (!el || !area) return;
+    const lies = () =>
+      el.getBoundingClientRect().top -
+      area.getBoundingClientRect().top +
+      area.scrollTop;
+    const by = lies() - (above.current ?? lies());
+    above.current = lies();
+    if (open && by) area.scrollTop += by;
+  });
+
+  // The field's own size changes: an answer comes, a row of it opens.
+  useEffect(() => {
+    const card = box.current;
+    if (!open || !card || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => placing.current.place("least"));
+    observer.observe(card);
+    for (const part of card.querySelectorAll("[data-field-content]"))
+      observer.observe(part);
+    return () => observer.disconnect();
+  }, [open, at]);
 
   /** Scales to `next`, keeping the point at `x`, `y` of the frame in place. */
-  const zoomTo = useCallback((next: number, x?: number, y?: number) => {
-    fitted.current = false;
-    const el = frame.current;
-    setScale((before) => {
-      const from = before ?? 1;
+  const zoomTo = useCallback(
+    (next: number, x?: number, y?: number) => {
+      fitted.current = false;
+      const el = frame.current;
+      const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
-      if (el) {
-        const px = x ?? el.clientWidth / 2;
-        const py = y ?? el.clientHeight / 2;
-        const left = ((el.scrollLeft + px) / from) * to - px;
-        const top = ((el.scrollTop + py) / from) * to - py;
-        requestAnimationFrame(() => {
-          el.scrollLeft = left;
-          el.scrollTop = top;
-        });
-      }
-      return to;
-    });
-  }, []);
+      const px = x ?? (el?.clientWidth ?? 0) / 2;
+      const py = y ?? (el?.clientHeight ?? 0) / 2;
+      lay(
+        px - ((px - left) / from) * to,
+        py - ((py - top) / from) * to,
+        to,
+        !open,
+      );
+      placing.current.place("some");
+    },
+    [lay, open],
+  );
 
   // Ctrl or ⌘ with the wheel, and a pinch (Chromium and Firefox send it
   // as a wheel with Ctrl, WebKit as a gesture), make it larger or smaller.
@@ -160,34 +559,21 @@ export const WorkflowPicture: React.FC<Props> = ({
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      fitted.current = false;
-      const box = el.getBoundingClientRect();
-      setScale((before) => {
-        const from = before ?? 1;
-        const to = clamp(from * Math.exp(-event.deltaY / 200));
-        const px = event.clientX - box.left;
-        const py = event.clientY - box.top;
-        const left = ((el.scrollLeft + px) / from) * to - px;
-        const top = ((el.scrollTop + py) / from) * to - py;
-        requestAnimationFrame(() => {
-          el.scrollLeft = left;
-          el.scrollTop = top;
-        });
-        return to;
-      });
+      const seen = el.getBoundingClientRect();
+      zoomTo(
+        now.current.scale * Math.exp(-event.deltaY / 200),
+        event.clientX - seen.left,
+        event.clientY - seen.top,
+      );
     };
     const start = (event: Event) => {
       event.preventDefault();
-      setScale((before) => {
-        gestureStart.current = before ?? 1;
-        return before;
-      });
+      gestureStart.current = now.current.scale;
     };
     const change = (event: Event) => {
       event.preventDefault();
-      fitted.current = false;
       const factor = (event as Event & { scale?: number }).scale ?? 1;
-      setScale(clamp(gestureStart.current * factor));
+      zoomTo(gestureStart.current * factor);
     };
     el.addEventListener("wheel", wheel, { passive: false });
     el.addEventListener("gesturestart", start);
@@ -197,11 +583,11 @@ export const WorkflowPicture: React.FC<Props> = ({
       el.removeEventListener("gesturestart", start);
       el.removeEventListener("gesturechange", change);
     };
-  }, []);
+  }, [zoomTo]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
-    if (!el) return;
+    if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-MOVE, 0],
       ArrowRight: [MOVE, 0],
@@ -213,40 +599,57 @@ export const WorkflowPicture: React.FC<Props> = ({
       el.scrollLeft += dx;
       el.scrollTop += dy;
     } else if (event.key === "+" || event.key === "=") {
-      zoomTo((scale ?? 1) * STEP);
+      zoomTo(now.current.scale * STEP);
     } else if (event.key === "-" || event.key === "_") {
-      zoomTo((scale ?? 1) / STEP);
+      zoomTo(now.current.scale / STEP);
     } else if (event.key === "0") {
       fit();
+      placing.current.place("least");
     } else {
       return;
     }
     event.preventDefault();
   };
 
-  /** The box or circle `target` lies in, handed to `onPick`. */
+  /** The frame was scrolled, by hand or by the page: the picture's corner
+   * is where that left it, and the field goes along. */
+  const onScroll = () => {
+    const el = frame.current;
+    if (!el) return;
+    const { room } = now.current;
+    const x = room.left - el.scrollLeft;
+    const y = room.top - el.scrollTop;
+    if (x === now.current.x && y === now.current.y) return;
+    now.current = { ...now.current, x, y, scroll: undefined };
+    placing.current.place("some");
+  };
+
+  /** What `target` is a place of: a box, a circle or neither. */
   const pickAt = (target: EventTarget | null) => {
     if (!onPick || !(target instanceof Element)) return;
     const marked = target.closest("[data-box],[data-state]");
-    if (!marked) return;
-    const box = marked.getAttribute("data-box");
-    const state = marked.getAttribute("data-state");
-    if (box !== null) onPick({ box: Number(box) });
-    else if (state !== null) onPick({ state: Number(state) });
+    const k = marked?.getAttribute("data-box");
+    const id = marked?.getAttribute("data-state");
+    if (k != null) onPick({ kind: "box", k: Number(k) });
+    else if (id != null) onPick({ kind: "circle", id: Number(id) });
+    else onPick(null);
   };
 
-  const shown = scale ?? 1;
-  const percent = Math.round(shown * 100);
+  const { scale, room } = view;
+  const percent = Math.round(scale * 100);
+  const button =
+    "shrink-0 whitespace-nowrap px-2 py-0.5 rounded border border-line text-sm hover:bg-wash";
   return (
     <div className="space-y-2">
       <div
         data-picture-bar=""
         className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1"
       >
+        {before}
         <button
           type="button"
-          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
-          onClick={() => zoomTo(shown / STEP)}
+          className={button}
+          onClick={() => zoomTo(scale / STEP)}
           aria-label={t("settings.workflow.picture.smaller")}
           title={t("settings.workflow.picture.smaller")}
         >
@@ -257,8 +660,8 @@ export const WorkflowPicture: React.FC<Props> = ({
         </span>
         <button
           type="button"
-          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
-          onClick={() => zoomTo(shown * STEP)}
+          className={button}
+          onClick={() => zoomTo(scale * STEP)}
           aria-label={t("settings.workflow.picture.larger")}
           title={t("settings.workflow.picture.larger")}
         >
@@ -266,67 +669,158 @@ export const WorkflowPicture: React.FC<Props> = ({
         </button>
         <button
           type="button"
-          className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
-          onClick={fit}
+          className={button}
+          onClick={() => {
+            fit();
+            placing.current.place("least");
+          }}
         >
           {t("settings.workflow.picture.fit")}
         </button>
         <span
           data-help=""
-          className="min-w-0 flex-1 basis-40 text-xs text-ink-3"
+          className="min-w-0 flex-1 basis-64 text-xs text-ink-3"
         >
           {t("settings.workflow.picture.help")}
         </span>
       </div>
-      <div
-        ref={frame}
-        tabIndex={0}
-        role="img"
-        aria-label={label}
-        data-testid="workflow-picture"
-        style={maxHeight === null ? undefined : { maxHeight }}
-        className="overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
-        onKeyDown={onKeyDown}
-        onPointerDown={(event) => {
-          const el = frame.current;
-          if (!el || event.button !== 0) return;
-          drag.current = {
-            x: event.clientX,
-            y: event.clientY,
-            left: el.scrollLeft,
-            top: el.scrollTop,
-            target: event.target,
-          };
-          el.setPointerCapture?.(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const el = frame.current;
-          const from = drag.current;
-          if (!el || !from) return;
-          el.scrollLeft = from.left - (event.clientX - from.x);
-          el.scrollTop = from.top - (event.clientY - from.y);
-        }}
-        onPointerUp={(event) => {
-          const from = drag.current;
-          drag.current = null;
-          if (!from) return;
-          const moved =
-            Math.abs(event.clientX - from.x) +
-              Math.abs(event.clientY - from.y) >
-            4;
-          if (!moved) pickAt(from.target);
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-      >
+      {children}
+      <div className="relative">
         <div
-          aria-hidden="true"
-          style={{ width: width * shown, height: height * shown }}
-          className="[&>svg]:w-full [&>svg]:h-full [&>svg]:block select-none"
-          // The drawer escapes every text it writes (`draw.ts`, `esc`).
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+          ref={frame}
+          tabIndex={0}
+          role="img"
+          // The diagram reads from left to right in every language.
+          dir="ltr"
+          aria-label={label}
+          data-testid="workflow-picture"
+          style={
+            maxHeight === null ? undefined : { maxHeight, minHeight: maxHeight }
+          }
+          className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          onKeyDown={onKeyDown}
+          onScroll={onScroll}
+          onPointerDown={(event) => {
+            const el = frame.current;
+            if (!el || event.button !== 0) return;
+            drag.current = {
+              x: event.clientX,
+              y: event.clientY,
+              left: el.scrollLeft,
+              top: el.scrollTop,
+              target: event.target,
+              moved: false,
+            };
+            el.setPointerCapture?.(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const el = frame.current;
+            const from = drag.current;
+            if (!el || !from) return;
+            const dx = event.clientX - from.x;
+            const dy = event.clientY - from.y;
+            if (Math.abs(dx) + Math.abs(dy) > DRAG) from.moved = true;
+            if (!from.moved) return;
+            el.scrollLeft = from.left - dx;
+            el.scrollTop = from.top - dy;
+          }}
+          onPointerUp={(event) => {
+            const from = drag.current;
+            drag.current = null;
+            if (!from || from.moved) return;
+            const far =
+              Math.abs(event.clientX - from.x) +
+              Math.abs(event.clientY - from.y);
+            if (far <= DRAG) pickAt(from.target);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="relative select-none"
+            style={{
+              boxSizing: "content-box",
+              width: width * scale,
+              height: height * scale,
+              paddingLeft: room.left,
+              paddingTop: room.top,
+              paddingRight: room.right,
+              paddingBottom: room.bottom,
+            }}
+          >
+            <div
+              data-testid="workflow-svg"
+              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+              // The drawer escapes every text it writes (`draw.ts`, `esc`).
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
+            <div
+              className="absolute"
+              style={{ left: room.left, top: room.top }}
+            >
+              <PictureMarks
+                drawn={drawn}
+                scale={scale}
+                takes={takes}
+                chosen={chosen}
+                changed={changed}
+              />
+            </div>
+          </div>
+        </div>
+        {open && (
+          <div
+            ref={box}
+            className={`absolute z-20 flex flex-col ${narrow ? "w-max" : "w-[24rem]"}`}
+            style={{
+              left: (placed?.left ?? EDGE) + 1,
+              top: (placed?.top ?? EDGE) + 1,
+              maxHeight: placed?.maxHeight,
+              // Not hidden: it may take the focus before it has its place.
+              opacity: placed ? undefined : 0,
+            }}
+            // By its title the person puts it where they want it; there it
+            // stays beside its box.
+            onPointerDown={(event) => {
+              const on = event.target as Element;
+              if (event.button !== 0 || !placed || narrow) return;
+              if (!on.closest("[data-field-title]") || on.closest("button"))
+                return;
+              move.current = {
+                x: event.clientX - placed.left,
+                y: event.clientY - placed.top,
+              };
+              event.currentTarget.setPointerCapture?.(event.pointerId);
+              event.preventDefault();
+            }}
+            onPointerMove={(event) => {
+              const from = move.current;
+              const asked = from && sizes();
+              if (!from || !asked) return;
+              const { left, top } = placePinned(
+                { x: 0, y: 0, width: 0, height: 0 },
+                { x: event.clientX - from.x, y: event.clientY - from.y },
+                asked.field,
+                asked.frame,
+              );
+              pinned.current = {
+                x: left - asked.box.x,
+                y: top - asked.box.y,
+              };
+              place("some");
+            }}
+            onPointerUp={() => {
+              move.current = null;
+            }}
+            onPointerCancel={() => {
+              move.current = null;
+            }}
+          >
+            {field}
+          </div>
+        )}
       </div>
     </div>
   );

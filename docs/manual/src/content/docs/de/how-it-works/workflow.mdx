@@ -44,7 +44,7 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 **Unter dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Am Ende steht immer **Nicht gezeichnet: die Befehle von außen**: `--toggle-transcription` und `--toggle-post-process` auf der Kommandozeile starten in der Ruhe eine Textaufnahme und schließen jede Aufnahme ab, die zu sehen ist. Danach folgen die **Tasten für die ganze App**: Sie wirken in jedem Kreis und gehören zu keinem Workflow.
 
-**Als Liste** am Ende enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da.
+**Als Liste** am Ende enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da, und sie ist der Weg ohne Maus: **Ändern** öffnet dasselbe Feld am Kasten, und alles darin geht mit der Tastatur.
 
 ## Der Workflow der Grundeinstellungen und der eigene eines Profils
 
@@ -74,23 +74,30 @@ Die **Vorgaben des Workflows** unter dem Diagramm bleiben, wie sie sind.
 
 ## Den Workflow ändern
 
-Jede Änderung wird sofort gespeichert; die Seite antwortet **Gespeichert.** oder sagt, warum sie die Änderung nicht gespeichert hat.
+Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben öffnet sich ein kleines Feld. Solange es offen ist, hat der angeklickte Kasten oder Kreis einen kräftigen Rahmen. Jede Änderung wird sofort gespeichert; das Feld antwortet **Gespeichert.** oder sagt, warum es die Änderung nicht gespeichert hat.
 
 <Steps>
 
-1. Klick auf einen Kasten im Diagramm oder auf **Ändern** in seiner Zeile der Liste. Darunter öffnet sich ein Bereich.
-2. Wähl, was du ändern willst: **Taste ändern** und die neuen Tasten drücken, ein anderes **Ereignis** wählen oder unter **Führt zu** einen anderen Kreis. Mit **Im Diagramm wählen** klickst du den Kreis stattdessen an. Ein Kasten auf der Haltezeit kann auch eine **Eigene Haltezeit (ms; leer: die des Workflows)** haben.
-3. Um den Kasten wegzunehmen, klick auf **Ausgang entfernen**.
+1. Klick auf einen Kasten im Diagramm oder auf **Ändern** in seiner Zeile der Liste.
+2. Ändere im Feld, was du willst:
+   - **Die Taste:** Klick oben auf ihre Schaltfläche und drück die neuen Tasten.
+   - **Die Schritte:** Sie stehen im Feld wie im Kasten, einer pro Zeile. **×** nimmt einen Schritt weg, die Pfeile verschieben ihn, und **Einen Schritt hinzufügen** fügt einen hinzu. Klick auf einen Schritt, und du siehst, was er tut und was du für ihn einstellen kannst.
+   - **Das Ziel:** Wähl unter **Führt zu** einen anderen Kreis, oder klick auf **Im Diagramm wählen** und dann auf den Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
+   - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg.
+   - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, eine eigene Haltezeit, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
+3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen.
 
 </Steps>
 
-Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder auf **Ausgang hinzufügen** und wähl ihn unter **Von**. Wähl Ereignis und Taste, wohin er führt, und unter **Bewirkt**, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
+Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du arbeitest, noch ändert sich die Größe. Hinter einem Ausgang stehen oft mehrere Kästen; nach einer Änderung hat deshalb jeder andere Kasten, der sich mitgeändert hat, einen gestrichelten Rahmen, bis zur nächsten Änderung. Verdeckt das Feld etwas, das du sehen willst, zieh es an seiner Titelzeile weg.
+
+Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste und dann, wohin er führt; hast du den Kreis im Diagramm angeklickt, kannst du auch das Ziel dort anklicken. Unter **Bewirkt** wählst du, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut, und **Hinzufügen** speichert ihn. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Unter **Befehle von außen** wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn.
 
-Unter **Schritte, in ihrer Reihenfolge** im Feld änderst du, was ein Kasten tut: **Einen Schritt hinzufügen**, einen Schritt verschieben oder wegnehmen. Die Schritte, die jedes Ende ausmachen, bleiben grau. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat über seinen Schritten einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
+Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
-**Rückgängig** nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild** geht zum Anfang zurück:
+**Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild** geht zum Anfang zurück:
 
 - In den **Grundeinstellungen** bringt es nach einer Rückfrage den Workflow der Werkseinstellung zurück. Auch die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen gehen auf die der Werkseinstellung zurück.
 - In einem **Profil** bringt es den Workflow der Grundeinstellungen zurück. Hat das Profil eigene Tasten oder welche ausgeschaltet, fragt es vorher: Sie gehen für immer verloren.
@@ -103,7 +110,7 @@ Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht le
 
 ## Die Vorgaben des Workflows
 
-Unter dem Diagramm stehen in **Vorgaben des Workflows** die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Unter **Abweichen bei** in seinem Feld gibst du dem Schritt einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
+Unter dem Diagramm stehen in **Vorgaben des Workflows** die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf den Schritt, und unter **Abweichen bei** gibst du ihm einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
 
 Neben dem Diagramm wählst du **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht.
 

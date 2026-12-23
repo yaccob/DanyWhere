@@ -44,7 +44,7 @@ Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama
 
 **Bajo el diagrama**, la página nombra lo que dejó fuera: una entrada que está dos veces en una lista, una tecla que no se puede leer y los problemas que encontró en el flujo de trabajo. Siempre termina con **No se dibujan: los comandos externos**: `--toggle-transcription` y `--toggle-post-process` en la línea de comandos inician en reposo una grabación del texto y completan cualquier grabación que se vea. Después vienen los **Atajos de toda la aplicación**: funcionan en cada círculo y no pertenecen a ningún flujo de trabajo.
 
-**Como lista**, al final, contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla.
+**Como lista**, al final, contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla, y es el camino sin ratón: **Cambiar** abre el mismo campo en el recuadro, y todo en él funciona con el teclado.
 
 ## El flujo de trabajo de la configuración básica y el propio de un perfil
 
@@ -74,23 +74,30 @@ Los **Valores predeterminados del flujo de trabajo** bajo el diagrama se quedan 
 
 ## Cambiar el flujo de trabajo
 
-Cada cambio se guarda al instante; la página responde **Guardado.** o dice por qué no guardó el cambio.
+Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado se abre un pequeño campo. Mientras está abierto, el recuadro o círculo tiene un marco grueso. Cada cambio se guarda al instante; el campo responde **Guardado.** o dice por qué no guardó el cambio.
 
 <Steps>
 
-1. Haz clic en un recuadro del diagrama, o en **Cambiar** en su fila de la lista. Debajo se abre un panel.
-2. Elige qué cambiar: **Cambiar tecla** y pulsa las teclas nuevas, elige otro **Evento**, o en **Lleva a** otro círculo. Con **Elegir en el diagrama** haces clic en el círculo en su lugar. Un recuadro sobre el tiempo de pulsación también puede tener **Tiempo de pulsación propio (ms; vacío: el del flujo de trabajo)**.
-3. Para quitar el recuadro, haz clic en **Quitar salida**.
+1. Haz clic en un recuadro del diagrama, o en **Cambiar** en su fila de la lista.
+2. Cambia en el campo lo que quieras:
+   - **La tecla:** haz clic en su botón, arriba, y pulsa las teclas nuevas.
+   - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
+   - **Adónde lleva:** elige otro círculo en **Lleva a**, o haz clic en **Elegir en el diagrama** y luego en el círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
+   - **El recuadro mismo:** **Quitar salida** lo quita.
+   - En **Más** está lo que necesitas menos a menudo: el **Evento**, un tiempo de pulsación propio, el nombre, los pasos que no están en ningún recuadro y las piezas.
+3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros.
 
 </Steps>
 
-Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** y elígelo en **Desde**. Elige el evento y la tecla, adónde lleva y, en **Hace**, si no hace nada o lo que hace otra salida de ese círculo. Si en **Lleva a** eliges **un círculo nuevo**, necesita también una tecla de vuelta al reposo. Una tecla que inicia, corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
+El diagrama se queda donde está mientras trabajas: un cambio no mueve el recuadro en el que estás ni cambia el tamaño. Detrás de una salida hay a menudo varios recuadros; por eso, tras un cambio, cada otro recuadro que cambió con él tiene un marco discontinuo, hasta el cambio siguiente. Si el campo tapa algo que quieres ver, arrástralo por su título.
+
+Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** a su lado en la lista. Elige la tecla y luego adónde lleva; si hiciste clic en el círculo del diagrama, también puedes hacer clic allí en el destino. En **Hace** eliges si no hace nada o lo que hace otra salida de ese círculo, y **Añadir** la guarda. Si en **Lleva a** eliges **un círculo nuevo**, necesita también una tecla de vuelta al reposo. Una tecla que inicia, corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
 
 **Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. En **Comandos desde fuera** eliges qué comando sale de un círculo, o lo quitas.
 
-En **Pasos, en su orden**, en el panel, cambias lo que hace un recuadro: **Añadir un paso**, mover un paso o quitarlo. Los pasos que hacen de cada final lo que es se quedan en gris. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** encima de sus pasos; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
+Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
-**Deshacer** revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial** vuelve al principio:
+**Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial** vuelve al principio:
 
 - En la **configuración básica**, tras una pregunta, recupera el flujo de trabajo de fábrica. Los atajos de inicio, mantener, fin e instrucción de la configuración básica también vuelven a los de fábrica.
 - En un **perfil**, recupera el flujo de trabajo de la configuración básica. Si el perfil tiene atajos propios o ha desactivado alguno, pregunta antes: se pierden para siempre.
@@ -103,7 +110,7 @@ Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede lee
 
 ## Los valores predeterminados del flujo de trabajo
 
-Bajo el diagrama, **Valores predeterminados del flujo de trabajo** reúne aquello con lo que trabaja cada paso cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: en **Diferir en**, en su panel, das al paso un valor propio, y **Predeterminado** lo retira.
+Bajo el diagrama, **Valores predeterminados del flujo de trabajo** reúne aquello con lo que trabaja cada paso cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: haz clic en el paso en su campo y, en **Diferir en**, le das un valor propio, y **Predeterminado** lo retira.
 
 Junto al diagrama eliges **Post procesamiento**: si un dictado va a un modelo de lenguaje nunca, a petición o siempre.
 

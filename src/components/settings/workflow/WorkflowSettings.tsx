@@ -10,24 +10,21 @@ import {
   commands,
   type JsonValue,
   type Template,
-  type WorkflowEditing,
   type PieceRuleView,
   type WorkflowHint,
   type WorkflowLeftOut,
-  type WorkflowView,
 } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { saving } from "@/lib/fieldSaves";
+import { keyCaptureRuns } from "@/lib/keyCapture";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { drawView } from "@/lib/workflowDiagram/drawView";
-import { workflowColours } from "@/lib/workflowDiagram/appColours";
 import type { T, ValueWords } from "@/lib/workflowDiagram/fromView";
 import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
+import { undoKeys, wantsUndo } from "@/lib/windowKeys";
 import { WorkflowPicture } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
@@ -40,7 +37,12 @@ import { Button } from "../../ui/Button";
 import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
 import { DEFAULTS_ROWS, type DefaultsRow } from "./defaultsTable";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
-import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
+import { BoxField, type FieldProps, type Opened } from "./BoxField";
+import { boxOf, circleOf, type Chosen, type Renamed } from "./followPicture";
+import { NewExitField } from "./NewExitField";
+import { useDrawnWorkflow } from "./useDrawnWorkflow";
+import { WorkflowEditor } from "./WorkflowEditor";
+import { WorkflowField } from "./WorkflowField";
 import { WorkflowTemplates } from "./WorkflowTemplates";
 import {
   commandAsTyped,
@@ -52,7 +54,9 @@ import {
 
 /** One entry of the page's undo: a change of the workflow handed back by
  * `edit_workflow`, or what takes a template back. */
-type Undo = { edit: JsonValue } | { template: JsonValue };
+type Undo =
+  | { edit: JsonValue; renamed: Renamed | null }
+  | { template: JsonValue };
 
 /** The key that starts a spoken instruction from rest in every template
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
@@ -119,14 +123,21 @@ export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
     defaultValue: t("settings.workflow.hints.other", { code: hint.code }),
   });
 
+const CLOSED: Opened = { steps: [], more: false };
+
+/** The key an edit gives another name. */
+const renamedBy = (edit: WorkflowEdit): Renamed | null =>
+  edit.op === "rename_key" ? { from: edit.from, to: edit.to } : null;
+
 /**
  * DanyWhere: the page "Workflow", for the defaults and each profile: what
  * the layer's keys do, as the diagram the user approved, made by the
  * program from the settings as they are (`get_workflow_view`). A click on
- * a box or a circle, or a row of the list, chooses what to change
- * (`WorkflowEditor`); every valid change is stored at once
- * (`edit_workflow`), undo lives as long as the page, and the starting
- * picture is the defaults' in a profile, the factory's in the defaults.
+ * a box or a circle, or a row of the list, opens the field at it, in which
+ * it is changed; what holds for the whole workflow stands below the diagram.
+ * Every valid change is stored at once (`edit_workflow`), undo lives as long
+ * as the page, and the starting picture is the defaults' in a profile, the
+ * factory's in the defaults.
  */
 export const WorkflowSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -134,275 +145,41 @@ export const WorkflowSettings: React.FC = () => {
   const dark = useDarkTheme();
   const { scope, settings } = useAskedScope();
   const scopeKey = JSON.stringify(scope);
-  const [view, setView] = useState<WorkflowView | null | undefined>(undefined);
-  const [drawn, setDrawn] = useState<Drawn | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [viewFailed, setViewFailed] = useState(false);
-  const [editing, setEditing] = useState<WorkflowEditing | null>(null);
-  const [chosen, setChosen] = useState<Chosen | null>(null);
   const [picking, setPicking] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [opened, setOpened] = useState<Opened>(CLOSED);
+  /** Whether the field was opened by keyboard, from the list, and how often
+   * one was opened: each opening is a field of its own. */
+  const [byList, setByList] = useState(false);
+  const [openings, setOpenings] = useState(0);
+  /** Whether it was opened by a click on its box or circle, which then stays
+   * under the pointer. */
+  const [clicked, setClicked] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const target = useRef<((circle: number) => void) | null>(null);
+  /** What came of the last change; `below` where it was made below the
+   * diagram, and is answered there. */
   const [message, setMessage] = useState<{
     text: string;
     refused: boolean;
+    below?: boolean;
   } | null>(null);
   const [asking, setAsking] = useState(false);
   // Undo for the page's session, per layer: each entry the change that
   // undoes one (`Done.undo`), or what takes a template back, newest last.
   const [undos, setUndos] = useState<Undo[]>([]);
-  const [round, setRound] = useState(0);
   const busy = useRef(false);
   // The layer the page shows now: what an answer that comes later brings
   // for the one before (its undo, its sentence) is nothing for this one.
   const layer = useRef(scopeKey);
-  // An edit names the steps or pieces of an exit as a whole, as the page
-  // shows them: until it has read what the last change left, or the layer
-  // it turned to, the next one would take that change back.
-  const rounds = useRef(0);
-  const readFor = useRef("");
-  const readAgain = useCallback(() => {
-    rounds.current += 1;
-    setRound(rounds.current);
-  }, []);
-  const behind = useCallback(
-    () => readFor.current !== `${rounds.current} ${scopeKey}`,
-    [scopeKey],
-  );
   useEffect(() => {
     layer.current = scopeKey;
     setUndos([]);
-    setChosen(null);
     setPicking(false);
+    setOpened(CLOSED);
     setMessage(null);
     setAsking(false);
   }, [scopeKey]);
-  // The shortcuts of the whole app (`danywhere_core::app_keys`) do the same
-  // in every circle and end nothing: they stand beside the picture, never
-  // in it, each with its keys and name as Application settings name it.
-  const bindings = useSettingsStore((state) => state.settings?.bindings);
-  const readsSelection = useSelectionOnRequest() !== false;
-  const appKeys = APP_BINDINGS.flatMap((id) => {
-    const keys = bindings?.[id]?.current_binding?.trim();
-    if (!keys) return [];
-    const name = t(`settings.general.shortcut.bindings.${id}.name`);
-    const line = `${keysOf(keys, os, t)}: ${name}`;
-    return [
-      !readsSelection && PIECE_BINDINGS.includes(id)
-        ? `${line} (${t("settings.general.shortcut.notOnThisSystem")})`
-        : line,
-    ];
-  });
-
-  useEffect(() => {
-    let current = true;
-    void commands
-      .getWorkflowView(JSON.parse(scopeKey))
-      .then((answer) => {
-        if (!current) return;
-        // A view the program couldn't work out is no profile that is gone.
-        if (answer.status === "ok") {
-          setViewFailed(false);
-          setView(answer.data);
-        } else {
-          setViewFailed(true);
-          setView(undefined);
-          setDrawn(null);
-        }
-      })
-      .catch(() => {
-        if (!current) return;
-        setViewFailed(true);
-        setView(undefined);
-        setDrawn(null);
-      });
-    return () => {
-      current = false;
-    };
-  }, [scopeKey, settings, round]);
-
-  useEffect(() => {
-    let current = true;
-    void commands
-      .getWorkflowEditing(JSON.parse(scopeKey))
-      .catch(() => null)
-      .then((answer) => {
-        if (!current) return;
-        readFor.current = `${round} ${scopeKey}`;
-        setEditing(answer);
-      });
-    return () => {
-      current = false;
-    };
-  }, [scopeKey, settings, round]);
-
-  /** Hands `edit` to the core; true where it went in. */
-  const send = useCallback(
-    async (edit: JsonValue, undoing: boolean): Promise<boolean> => {
-      if (busy.current || behind()) return false;
-      busy.current = true;
-      try {
-        const answer = await saving(
-          commands.editWorkflow(JSON.parse(scopeKey), edit),
-        );
-        if (answer.status === "error") {
-          setMessage({ text: refusalSentence(answer.error, t), refused: true });
-          return false;
-        }
-        readAgain();
-        if (layer.current !== scopeKey) return true;
-        const { told, undo } = answer.data;
-        if (!undoing && undo != null)
-          setUndos((before) => [...before, { edit: undo }]);
-        setMessage({
-          text: undoing
-            ? t("settings.workflow.edit.told.undone")
-            : toldSentence(told, t),
-          refused: false,
-        });
-        return true;
-      } catch {
-        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
-        return false;
-      } finally {
-        busy.current = false;
-      }
-    },
-    [scopeKey, t, behind, readAgain],
-  );
-  const onEdit = useCallback(
-    (edit: WorkflowEdit) => send(edit as unknown as JsonValue, false),
-    [send],
-  );
-  const undo = async () => {
-    const last = undos[undos.length - 1];
-    if (last === undefined) return;
-    if ("template" in last) {
-      if (await takeTemplateBack(last.template))
-        setUndos((before) => before.slice(0, -1));
-      return;
-    }
-    if (await send(last.edit, true)) setUndos((before) => before.slice(0, -1));
-  };
-  /** Another workflow took the place of the layer's: an exit begun in the
-   * one before names its circles and exits, which may be others now. */
-  const replaced = () => {
-    forgetDrafts(JSON.parse(scopeKey), "workflow", NEW_EXIT_DRAFTS);
-    readAgain();
-  };
-  /** Makes the layer's workflow from `template`, once the page asked. */
-  const applyTemplate = async (template: Template) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      const answer = await commands.applyWorkflowTemplate(
-        JSON.parse(scopeKey),
-        template,
-      );
-      if (answer.status === "error") {
-        setMessage({
-          text: t("settings.workflow.templates.failed"),
-          refused: true,
-        });
-        return;
-      }
-      replaced();
-      if (layer.current !== scopeKey) return;
-      const undone = answer.data;
-      setUndos((before) => [...before, { template: undone }]);
-      setChosen(null);
-      setMessage({
-        text: t("settings.workflow.edit.told.templateApplied", {
-          keys: keysOf(INSTRUCTION_FROM_REST, os, t),
-        }),
-        refused: false,
-      });
-    } catch {
-      setMessage({
-        text: t("settings.workflow.templates.failed"),
-        refused: true,
-      });
-    } finally {
-      busy.current = false;
-    }
-  };
-  /** Takes a template back; true where it went. */
-  const takeTemplateBack = async (undone: JsonValue): Promise<boolean> => {
-    if (busy.current) return false;
-    busy.current = true;
-    try {
-      const answer = await commands.undoWorkflowTemplate(undone);
-      if (answer.status === "error") {
-        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
-        return false;
-      }
-      setChosen(null);
-      setMessage({
-        text: t("settings.workflow.edit.told.undone"),
-        refused: false,
-      });
-      replaced();
-      return true;
-    } catch {
-      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
-      return false;
-    } finally {
-      busy.current = false;
-    }
-  };
-  const startOver = async () => {
-    setAsking(false);
-    try {
-      const answer = await commands.startWorkflowOver(JSON.parse(scopeKey));
-      if (answer.status === "error") {
-        setMessage({ text: refusalSentence(answer.error, t), refused: true });
-        return;
-      }
-      setUndos([]);
-      setChosen(null);
-      setMessage({
-        text: t("settings.workflow.edit.told.startedOver"),
-        refused: false,
-      });
-      replaced();
-    } catch {
-      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
-    }
-  };
-  const isDefaults = JSON.parse(scopeKey).kind === "defaults";
-  // In a profile the starting picture takes its own entries away for good
-  // (undo can't bring them back), so the page asks where it has any.
-  const askText = isDefaults
-    ? t("settings.workflow.edit.startOverAsk")
-    : t("settings.workflow.edit.startOverProfileAsk", {
-        n: String(editing?.own_entries ?? 0),
-      });
-  // Boxes and circles name the exits of the workflow drawn: only where it
-  // is the one the keys run with (not where no key is heard here).
-  const clickable = !!editing?.editable && !view?.keys_unheard;
-  const onPick = (picked: { box?: number; state?: number }) => {
-    if (!drawn || !clickable) return;
-    if (picked.state !== undefined) {
-      const circle = drawn.states.find((s) => s.id === picked.state);
-      if (!circle) return;
-      if (picking && chosen?.kind === "box") {
-        const box = drawn.boxes.find((b) => b.k === chosen.k);
-        setPicking(false);
-        if (box)
-          void onEdit({
-            op: "several",
-            edits: box.exits.map((exit) => ({
-              op: "set_target" as const,
-              exit,
-              to: { circle: circle.circles[0] },
-            })),
-          });
-        return;
-      }
-      setChosen({ kind: "circle", circles: circle.circles });
-    } else if (picked.box !== undefined) {
-      setPicking(false);
-      setChosen({ kind: "box", k: picked.box });
-    }
-  };
 
   // A step's own values in the picture, named as the field of the
   // defaults names them (W11).
@@ -440,37 +217,352 @@ export const WorkflowSettings: React.FC = () => {
     };
   }, [storedSettings, scopeKey, labels, rowText, t]);
 
-  useEffect(() => {
-    if (!view) return;
-    let current = true;
-    // The colours as workflow-colors.json in the data folder says them
-    // now, read again for each picture (`appColours.ts`).
-    workflowColours()
-      .then((colours) => {
-        if (colours.problems.length)
-          console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
-        return drawView(
-          view,
-          os,
-          t,
-          dark ? colours.dark : colours.light,
-          true,
-          valueWords,
+  const {
+    read,
+    viewFailed,
+    shown,
+    failed,
+    drawing,
+    chosen,
+    setChosen,
+    changed,
+    behind,
+    begin,
+    refuse,
+    added,
+    unmark,
+    readAgain,
+  } = useDrawnWorkflow(scope, settings, os, dark, valueWords);
+  const view = read?.scopeKey === scopeKey ? read.view : undefined;
+  const editing = read?.scopeKey === scopeKey ? read.editing : null;
+  const drawn = shown?.drawn ?? null;
+
+  // The shortcuts of the whole app (`danywhere_core::app_keys`) do the same
+  // in every circle and end nothing: they stand beside the picture, never
+  // in it, each with its keys and name as Application settings name it.
+  const bindings = useSettingsStore((state) => state.settings?.bindings);
+  const readsSelection = useSelectionOnRequest() !== false;
+  const appKeys = APP_BINDINGS.flatMap((id) => {
+    const keys = bindings?.[id]?.current_binding?.trim();
+    if (!keys) return [];
+    const name = t(`settings.general.shortcut.bindings.${id}.name`);
+    const line = `${keysOf(keys, os, t)}: ${name}`;
+    return [
+      !readsSelection && PIECE_BINDINGS.includes(id)
+        ? `${line} (${t("settings.general.shortcut.notOnThisSystem")})`
+        : line,
+    ];
+  });
+
+  /** Hands `edit` to the core; true where it went in. */
+  const send = useCallback(
+    async (
+      edit: JsonValue,
+      renamed: Renamed | null,
+      from: "field" | "page" | "undo",
+    ): Promise<boolean> => {
+      if (busy.current || behind(from === "field")) return false;
+      busy.current = true;
+      const below = from === "page";
+      begin(renamed);
+      try {
+        const answer = await saving(
+          commands.editWorkflow(JSON.parse(scopeKey), edit),
         );
-      })
-      .then((picture) => {
-        if (current) {
-          setDrawn(picture);
-          setFailed(false);
+        if (answer.status === "error") {
+          refuse();
+          setMessage({
+            text: refusalSentence(answer.error, t),
+            refused: true,
+            below,
+          });
+          return false;
         }
-      })
-      .catch(() => {
-        if (current) setFailed(true);
-      });
-    return () => {
-      current = false;
+        readAgain();
+        if (layer.current !== scopeKey) return true;
+        const { told, undo } = answer.data;
+        if (from !== "undo" && undo != null)
+          setUndos((before) => [
+            ...before,
+            {
+              edit: undo,
+              renamed: renamed && { from: renamed.to, to: renamed.from },
+            },
+          ]);
+        setMessage({
+          text:
+            from === "undo"
+              ? t("settings.workflow.edit.told.undone")
+              : toldSentence(told, t),
+          refused: false,
+          below,
+        });
+        return true;
+      } catch {
+        refuse();
+        setMessage({
+          text: t("settings.workflow.edit.failed"),
+          refused: true,
+          below,
+        });
+        return false;
+      } finally {
+        busy.current = false;
+      }
+    },
+    [scopeKey, t, behind, begin, refuse, readAgain],
+  );
+  const editFrom = useCallback(
+    (from: "field" | "page") => (edit: WorkflowEdit) =>
+      send(edit as unknown as JsonValue, renamedBy(edit), from),
+    [send],
+  );
+  const onEdit = useMemo(() => editFrom("page"), [editFrom]);
+  const onFieldEdit = useMemo(() => editFrom("field"), [editFrom]);
+
+  /** Closes the field; the focus goes back to the list's button it was
+   * opened with. */
+  const close = useCallback(() => {
+    setChosen(null);
+    setPicking(false);
+    setOpened(CLOSED);
+    const from = opener.current;
+    opener.current = null;
+    if (from) from.focus();
+  }, [setChosen]);
+  const open = (next: Chosen, from: HTMLElement | null) => {
+    opener.current = from;
+    setByList(from !== null);
+    setClicked(from === null);
+    setOpenings((n) => n + 1);
+    setPicking(false);
+    setOpened(CLOSED);
+    setMessage(null);
+    setChosen(next);
+  };
+
+  const undo = async () => {
+    const last = undos[undos.length - 1];
+    if (last === undefined) return;
+    if ("template" in last) {
+      if (await takeTemplateBack(last.template))
+        setUndos((before) => before.slice(0, -1));
+      return;
+    }
+    if (await send(last.edit, last.renamed, "undo"))
+      setUndos((before) => before.slice(0, -1));
+  };
+  // ⌘Z or Ctrl+Z anywhere on the page, but not where one types.
+  const latestUndo = useRef(undo);
+  latestUndo.current = undo;
+  const undoable = undos.length > 0;
+  useEffect(() => {
+    if (!undoable) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || keyCaptureRuns()) return;
+      if (!wantsUndo(event, os)) return;
+      event.preventDefault();
+      if (!event.repeat) void latestUndo.current();
     };
-  }, [view, os, t, dark, valueWords]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undoable, os]);
+
+  /** Another workflow took the place of the layer's: an exit begun in the
+   * one before names its circles and exits, which may be others now. */
+  const replaced = () => {
+    forgetDrafts(JSON.parse(scopeKey), "workflow", NEW_EXIT_DRAFTS);
+    unmark();
+    readAgain();
+  };
+  /** Makes the layer's workflow from `template`, once the page asked. */
+  const applyTemplate = async (template: Template) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const answer = await commands.applyWorkflowTemplate(
+        JSON.parse(scopeKey),
+        template,
+      );
+      if (answer.status === "error") {
+        setMessage({
+          text: t("settings.workflow.templates.failed"),
+          refused: true,
+          below: true,
+        });
+        return;
+      }
+      replaced();
+      if (layer.current !== scopeKey) return;
+      const undone = answer.data;
+      setUndos((before) => [...before, { template: undone }]);
+      close();
+      setMessage({
+        text: t("settings.workflow.edit.told.templateApplied", {
+          keys: keysOf(INSTRUCTION_FROM_REST, os, t),
+        }),
+        refused: false,
+        below: true,
+      });
+    } catch {
+      setMessage({
+        text: t("settings.workflow.templates.failed"),
+        refused: true,
+        below: true,
+      });
+    } finally {
+      busy.current = false;
+    }
+  };
+  /** Takes a template back; true where it went. */
+  const takeTemplateBack = async (undone: JsonValue): Promise<boolean> => {
+    if (busy.current) return false;
+    busy.current = true;
+    try {
+      const answer = await commands.undoWorkflowTemplate(undone);
+      if (answer.status === "error") {
+        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+        return false;
+      }
+      close();
+      setMessage({
+        text: t("settings.workflow.edit.told.undone"),
+        refused: false,
+      });
+      replaced();
+      return true;
+    } catch {
+      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+      return false;
+    } finally {
+      busy.current = false;
+    }
+  };
+  const startOver = async () => {
+    setAsking(false);
+    try {
+      const answer = await commands.startWorkflowOver(JSON.parse(scopeKey));
+      if (answer.status === "error") {
+        setMessage({
+          text: refusalSentence(answer.error, t),
+          refused: true,
+          below: true,
+        });
+        return;
+      }
+      setUndos([]);
+      close();
+      setMessage({
+        text: t("settings.workflow.edit.told.startedOver"),
+        refused: false,
+        below: true,
+      });
+      replaced();
+    } catch {
+      setMessage({
+        text: t("settings.workflow.edit.failed"),
+        refused: true,
+        below: true,
+      });
+    }
+  };
+  const isDefaults = JSON.parse(scopeKey).kind === "defaults";
+  // In a profile the starting picture takes its own entries away for good
+  // (undo can't bring them back), so the page asks where it has any.
+  const askText = isDefaults
+    ? t("settings.workflow.edit.startOverAsk")
+    : t("settings.workflow.edit.startOverProfileAsk", {
+        n: String(editing?.own_entries ?? 0),
+      });
+
+  // Boxes and circles name the exits of the workflow drawn: only where it
+  // is the one the keys run with (not where no key is heard here).
+  const inPicture = shown?.scopeKey === scopeKey ? shown : null;
+  const clickable =
+    !!inPicture?.editing?.editable && !inPicture.view?.keys_unheard;
+  const onPick = (picked: Chosen | null) => {
+    if (!drawn || !clickable) return;
+    if (picking) {
+      const circle = circleOf(drawn, picked);
+      if (circle) target.current?.(circle.circles[0]);
+      return;
+    }
+    if (picked) open(picked, null);
+    else close();
+  };
+
+  const box = clickable ? boxOf(drawn, chosen) : undefined;
+  const circle = clickable ? circleOf(drawn, chosen) : undefined;
+  const openAt = box || circle ? chosen : null;
+  const fieldProps = (): FieldProps => ({
+    editing: inPicture!.editing!,
+    drawn: drawn!,
+    scope,
+    os,
+    onEdit: onFieldEdit,
+    picking,
+    onPicking: (on) => {
+      // What was said of the change before is no word on the target.
+      if (on) setMessage(null);
+      setPicking(on);
+    },
+    onTarget: (take) => {
+      target.current = take;
+    },
+    onCapturing: setCapturing,
+    onClose: close,
+  });
+  const circleIn = (number: number) =>
+    t("settings.workflow.list.circleNumber", { n: number });
+  const field = (box || circle) && (
+    <WorkflowField
+      key={openings}
+      title={
+        box
+          ? t("settings.workflow.edit.boxIn", {
+              event: box.event,
+              circle: circleIn(box.from),
+            })
+          : t("settings.workflow.edit.addFrom", {
+              circle: circleIn(circle!.number),
+            })
+      }
+      onClose={close}
+      line={
+        picking
+          ? {
+              text: t("settings.workflow.edit.picking"),
+              onStop: () => setPicking(false),
+            }
+          : null
+      }
+      capturing={capturing}
+      takesFocus={byList}
+      message={message?.below ? null : message}
+      busy={drawing ? t("settings.workflow.drawing.busy") : null}
+    >
+      {box ? (
+        <BoxField
+          {...fieldProps()}
+          box={box}
+          prompts={inPicture!.view!.prompts}
+          valueWords={valueWords}
+          opened={opened}
+          onOpened={setOpened}
+        />
+      ) : (
+        <NewExitField
+          {...fieldProps()}
+          circle={circle!}
+          asksPicture={!byList}
+          onAdded={(exit) => {
+            setClicked(false);
+            added(exit);
+          }}
+        />
+      )}
+    </WorkflowField>
+  );
 
   const notes: string[] = [];
   if (view) {
@@ -483,6 +575,22 @@ export const WorkflowSettings: React.FC = () => {
     for (const hint of view.hints) notes.push(hintSentence(hint, os, t));
   }
 
+  /** What came of the last change, where it was made. */
+  const said = (
+    <p
+      role="status"
+      data-testid="workflow-message"
+      className={`text-sm ${message?.refused ? "text-error" : "text-ink-2"}`}
+    >
+      {[message?.text, drawing && t("settings.workflow.drawing.busy")]
+        .filter(Boolean)
+        .join(" ")}
+    </p>
+  );
+  const saysAbove =
+    !field && !!drawn && !message?.below && !!(message || drawing);
+  const saysBelow = !!message && (!!message.below || !drawn);
+  const undoName = t("settings.workflow.edit.undo");
   return (
     <div className="w-full space-y-6">
       <SettingsGroup
@@ -531,12 +639,44 @@ export const WorkflowSettings: React.FC = () => {
           )}
           {view && drawn && (
             <WorkflowPicture
-              svg={drawn.svg}
-              width={drawn.width}
-              height={drawn.height}
+              drawn={drawn}
+              of={shown!.scopeKey}
+              moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
+              takes={!clickable ? "none" : picking ? "circles" : "all"}
               onPick={onPick}
-            />
+              chosen={openAt}
+              changed={changed}
+              field={field}
+              opened={`${openings} ${opened.steps.join(",")} ${opened.more}`}
+              narrow={picking}
+              bring={!clicked}
+              before={
+                editing?.editable && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0 whitespace-nowrap"
+                    disabled={!undoable}
+                    title={`${undoName} (${undoKeys(os, t)})`}
+                    onClick={() => void undo()}
+                  >
+                    {undoName}
+                  </Button>
+                )
+              }
+            >
+              {(clickable || saysAbove) && (
+                <div className="flex flex-wrap gap-x-3 px-1 text-sm">
+                  {clickable && (
+                    <p data-testid="workflow-click-hint">
+                      {t("settings.workflow.edit.clickHint")}
+                    </p>
+                  )}
+                  {saysAbove && said}
+                </div>
+              )}
+            </WorkflowPicture>
           )}
           {view && editing && (
             <div className="space-y-3 border-t border-line pt-3">
@@ -544,14 +684,6 @@ export const WorkflowSettings: React.FC = () => {
                 <p className="font-semibold text-sm">
                   {t("settings.workflow.edit.heading")}
                 </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={undos.length === 0}
-                  onClick={() => void undo()}
-                >
-                  {t("settings.workflow.edit.undo")}
-                </Button>
                 {editing.editable && (
                   <Button
                     variant="secondary"
@@ -590,24 +722,13 @@ export const WorkflowSettings: React.FC = () => {
               {editing.editable && (
                 <WorkflowTemplates onApply={(tp) => void applyTemplate(tp)} />
               )}
-              {message && (
-                <p
-                  role="status"
-                  data-testid="workflow-message"
-                  className={`text-sm ${message.refused ? "text-error" : "text-ink-2"}`}
-                >
-                  {message.text}
-                </p>
-              )}
+              {saysBelow && said}
               {!editing.editable ? (
                 <p className="text-sm text-ink-2">
                   {t("settings.workflow.edit.notEditable")}
                 </p>
               ) : (
                 <>
-                  <p className="text-sm text-ink-2">
-                    {t("settings.workflow.edit.help")}
-                  </p>
                   {editing.changed && !editing.runs && (
                     <p className="text-sm text-error">
                       {t("settings.workflow.edit.notRunning")}
@@ -621,13 +742,7 @@ export const WorkflowSettings: React.FC = () => {
                   <WorkflowEditor
                     editing={editing}
                     drawn={drawn}
-                    os={os}
-                    chosen={clickable ? chosen : null}
-                    onChoose={setChosen}
-                    picking={picking}
-                    onPicking={setPicking}
                     onEdit={onEdit}
-                    scope={scope}
                   />
                 </>
               )}
@@ -667,14 +782,7 @@ export const WorkflowSettings: React.FC = () => {
           {drawn && (
             <WorkflowList
               drawn={drawn}
-              onChoose={
-                clickable
-                  ? (k) => {
-                      setPicking(false);
-                      setChosen({ kind: "box", k });
-                    }
-                  : undefined
-              }
+              onChoose={clickable ? open : undefined}
             />
           )}
         </div>

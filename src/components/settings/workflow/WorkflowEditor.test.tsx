@@ -162,6 +162,15 @@ const lastEdit = () => {
 };
 const message = () => screen.getByTestId("workflow-message").textContent;
 
+/** Its key chosen, a new exit asks the picture where it leads; its lists
+ * say it as well. */
+const notInThePicture = () =>
+  press(
+    within(screen.getByTestId("workflow-field")).getByRole("button", {
+      name: "Cancel",
+    }),
+  );
+
 /** Chooses `option` of the selection named `name`: by mouse, or by the
  * keyboard (Enter opens, the arrows move, Enter chooses). */
 const choose = async (
@@ -214,12 +223,30 @@ const chooseEndInList = async () => {
 };
 
 describe("changing the workflow", () => {
+  const openMore = () =>
+    press(
+      within(screen.getByTestId("workflow-box")).getByRole("button", {
+        name: "More",
+      }),
+    );
+  /** Opens the field at a circle by the list, the keyboard's way. */
+  const addFromInList = async (circle: string) => {
+    if (!screen.queryByTestId("workflow-list")?.closest("details")?.open)
+      await press(screen.getByText("As a List"));
+    await press(
+      within(screen.getByTestId("workflow-list")).getByRole("button", {
+        name: `Add an exit from ${circle}`,
+      }),
+    );
+  };
+
   test("a click on a box chooses it; its event changes for every exit it stands for", async () => {
     await show();
     // Every box and circle is marked for a click.
     expect(svg().querySelectorAll("[data-box]").length > 3).toBe(true);
     expect(svg().querySelectorAll("[data-state]").length > 2).toBe(true);
     await clickBox(0);
+    await openMore();
     const panel = screen.getByTestId("workflow-box");
     expect(within(panel).getByText(/^Event$/)).toBeTruthy();
     await choose("Event", "release");
@@ -245,13 +272,14 @@ describe("changing the workflow", () => {
     await show();
     await chooseEndInList();
     const panel = screen.getByTestId("workflow-box");
-    const before = within(panel).getByText(/^Key: /).textContent;
-    await press(within(panel).getByRole("button", { name: "Change Key" }));
+    const button = within(panel).getByRole("button", { name: /^Change Key: / });
+    const before = button.textContent;
+    await press(button);
     await pressKeys("ControlLeft", "KeyE");
     const edit = lastEdit()[1] as { op: string; from: string; to: string };
     expect(edit.op).toBe("rename_key");
     expect(edit.to).toBe("ctrl+e");
-    expect(before && before.length > 5).toBe(true);
+    expect(before).toContain("Space");
   });
 
   test("a key of a whole app's shortcut is refused with a sentence that names it, and nothing is stored", async () => {
@@ -261,7 +289,7 @@ describe("changing the workflow", () => {
       err("key-of-shortcut:paste_last_transcript:x8"),
     );
     const panel = screen.getByTestId("workflow-box");
-    await press(within(panel).getByRole("button", { name: "Change Key" }));
+    await press(within(panel).getByRole("button", { name: /^Change Key: / }));
     await pressKeys("ControlLeft", "ShiftLeft", "KeyV");
     expect((lastEdit()[1] as { op: string }).op).toBe("rename_key");
     expect(message()).toBe(
@@ -284,8 +312,8 @@ describe("changing the workflow", () => {
     const edit = JSON.stringify(lastEdit()[1]);
     expect(edit).toContain('"op":"set_target"');
     expect(
-      screen.queryByRole("button", { name: "Stop Choosing" }) === null,
-    ).toBe(true);
+      screen.queryAllByText(/^Click the circle it should lead to/).length,
+    ).toBe(0);
   });
 
   test("an exit is removed, and the panel closes", async () => {
@@ -300,7 +328,7 @@ describe("changing the workflow", () => {
     await show();
     await chooseEndInList();
     const steps = screen.getByTestId("box-steps");
-    expect(within(steps).getByText("Steps, in their order")).toBeTruthy();
+    expect(within(steps).getByText(/finish text recording/)).toBeTruthy();
     await press(within(steps).getByRole("button", { name: "Remove “insert”" }));
     const edit = lastEdit()[1] as { op: string; steps: { do: string }[] };
     expect(edit.op).toBe("set_steps_of_end");
@@ -406,6 +434,7 @@ describe("changing the workflow", () => {
     await show({ editing });
     await chooseEndInList();
     const steps = screen.getByTestId("box-steps");
+    await press(within(steps).getByRole("button", { name: /^• post-process/ }));
     expect(
       within(steps).getByRole("combobox", { name: "Prompt" }).textContent,
     ).toContain("Prompt missing");
@@ -417,7 +446,7 @@ describe("changing the workflow", () => {
 
   test("a new circle says it waits for its way back, until it has one", async () => {
     await show();
-    await press(screen.getByRole("button", { name: "Add an Exit" }));
+    await addFromInList("circle 0");
     await choose("Where the new exit leads", "a new circle", "keyboard");
     const form = screen.getByTestId("workflow-add");
     const waits =
@@ -445,6 +474,7 @@ describe("changing the workflow", () => {
     expect(add.hasAttribute("disabled")).toBe(true);
     await press(within(form).getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyE");
+    await notInThePicture();
     expect(within(form).getByText("Key: ⌃E")).toBeTruthy();
     await press(within(form).getByRole("button", { name: "Add" }));
     const edit = JSON.stringify(lastEdit()[1]);
@@ -468,6 +498,7 @@ describe("changing the workflow", () => {
       const fresh = form().textContent;
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyE");
+      await notInThePicture();
       await choose("From", "rest", "keyboard");
       await choose("Where the new exit leads", "a new circle", "keyboard");
       await press(
@@ -489,6 +520,7 @@ describe("changing the workflow", () => {
       expect(form().textContent).toBe(fresh);
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyG");
+      await notInThePicture();
       await press(within(form()).getByRole("button", { name: "Add" }));
       expect(callsOf("editWorkflow").length).toBe(before + 1);
       const edit = JSON.stringify(lastEdit()[1]);
@@ -500,7 +532,7 @@ describe("changing the workflow", () => {
 
   test("by keyboard: an exit into a new circle comes with its way back", async () => {
     await show();
-    await press(screen.getByRole("button", { name: "Add an Exit" }));
+    await addFromInList("circle 0");
     await press(screen.getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyE");
     await choose("Where the new exit leads", "a new circle", "keyboard");
@@ -544,7 +576,7 @@ describe("changing the workflow", () => {
 
   test("a command from outside is added like any exit", async () => {
     await show();
-    await press(screen.getByRole("button", { name: "Add an Exit" }));
+    await addFromInList("circle 0");
     await choose("Event of the new exit", "command from outside", "keyboard");
     await choose("Command", "--toggle-post-process");
     await press(screen.getByRole("button", { name: "Add" }));
@@ -629,9 +661,9 @@ describe("changing the workflow", () => {
     expect(
       screen.getByText(/written by a newer DanyWhere or can't be read/),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Add an Exit" }) === null).toBe(
-      true,
-    );
+    expect(
+      screen.queryAllByRole("button", { name: /^Add an exit from/ }).length,
+    ).toBe(0);
     await clickOn(svg().querySelector("[data-box] rect")!);
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
   });
@@ -646,8 +678,9 @@ describe("the keys as each system writes them", () => {
   const keyLine = async () => {
     await show();
     await chooseEndInList();
-    return within(screen.getByTestId("workflow-box")).getByText(/^Key: /)
-      .textContent;
+    return within(screen.getByTestId("workflow-box")).getByRole("button", {
+      name: /^Change Key: /,
+    }).textContent;
   };
   test("macOS: symbols", async () => {
     setOsType("macos");
