@@ -142,6 +142,10 @@ const CLOSED: Opened = { steps: [], more: false };
 /** Where the page's changes wait for each other (`inTurn`). */
 const TURN = "workflow-page";
 
+/** How long a press lasts at most from where it takes the cursor out of a
+ * field to its click, in milliseconds. */
+const ONE_PRESS = 1000;
+
 /** Asks before `change`, one of the workflow of `scope`, where it replaces
  * another layer's changed one: only the defaults' reaches others, the
  * profiles that follow their keys. `null`: not to be made. */
@@ -210,16 +214,32 @@ export const WorkflowSettings: React.FC = () => {
   }, []);
   // How many changes are under way or wait for their turn.
   const underWay = useRef(0);
-  /** Makes `change` once those before it are over. */
-  const inLine = useCallback(<R,>(change: () => Promise<R>): Promise<R> => {
-    underWay.current += 1;
-    return inTurn(TURN, change).finally(() => {
-      underWay.current -= 1;
-    });
-  }, []);
   /** A change came while the one before it was still being made, and wasn't:
    * the page says so, also beside what comes of the one before. */
-  const tooSoon = useRef<{ below: boolean } | null>(null);
+  const tooSoon = useRef<{ below: boolean; at: number } | null>(null);
+  /** The person goes on: a change turned down before is no longer said. One
+   * that this very press turned down, a text left by it, still is; true
+   * then. */
+  const stillSaid = useCallback((): boolean => {
+    if (tooSoon.current && Date.now() - tooSoon.current.at < ONE_PRESS)
+      return true;
+    tooSoon.current = null;
+    return false;
+  }, []);
+  /** Makes `change` once those before it are over; a Quit waits for it from
+   * now on, not only once it is the program's. */
+  const inLine = useCallback(
+    <R,>(change: () => Promise<R>): Promise<R> => {
+      stillSaid();
+      underWay.current += 1;
+      return saving(
+        inTurn(TURN, change).finally(() => {
+          underWay.current -= 1;
+        }),
+      );
+    },
+    [stillSaid],
+  );
   // The layer the page shows now: what an answer that comes later brings
   // for the one before (its undo, its sentence) is nothing for this one.
   const layer = useRef(scopeKey);
@@ -341,9 +361,7 @@ export const WorkflowSettings: React.FC = () => {
         });
         if (beside === null) return false;
         begin(renamed);
-        const answer = await saving(
-          commands.editWorkflow(JSON.parse(scopeKey), edit),
-        );
+        const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
           say(refusalSentence(answer.error, t), true, below);
@@ -386,7 +404,7 @@ export const WorkflowSettings: React.FC = () => {
     (from: "field" | "page") => async (edit: WorkflowEdit) => {
       const below = from === "page";
       if (underWay.current > 0 || behind(from === "field")) {
-        tooSoon.current = { below };
+        tooSoon.current = { below, at: Date.now() };
         setMessage({
           text: t("settings.workflow.edit.tooSoon"),
           refused: true,
@@ -421,8 +439,7 @@ export const WorkflowSettings: React.FC = () => {
     setOpenings((n) => n + 1);
     setPicking(false);
     setOpened(CLOSED);
-    tooSoon.current = null;
-    setMessage(null);
+    if (!stillSaid()) setMessage(null);
     setChosen(next);
   };
 
@@ -432,7 +449,6 @@ export const WorkflowSettings: React.FC = () => {
     inLine(async () => {
       const last = undosNow.current[undosNow.current.length - 1];
       if (last === undefined) return;
-      tooSoon.current = null;
       const done =
         "replaced" in last
           ? await bringBack(last.replaced)
@@ -484,7 +500,6 @@ export const WorkflowSettings: React.FC = () => {
   };
   /** Makes the layer's workflow from `template`, once the page asked. */
   const applyTemplate = async (template: Template) => {
-    tooSoon.current = null;
     try {
       const of: Scope = JSON.parse(scopeKey);
       const beside = await askBeside(of, {
@@ -498,11 +513,7 @@ export const WorkflowSettings: React.FC = () => {
         template,
       );
       if (answer.status === "error") {
-        setMessage({
-          text: t("settings.workflow.templates.failed"),
-          refused: true,
-          below: true,
-        });
+        say(t("settings.workflow.templates.failed"), true, true);
         return;
       }
       replaced();
@@ -510,19 +521,15 @@ export const WorkflowSettings: React.FC = () => {
       const undone = beside.layers.length > 0 ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
-      setMessage({
-        text: t("settings.workflow.edit.told.templateApplied", {
+      say(
+        t("settings.workflow.edit.told.templateApplied", {
           keys: keysOf(INSTRUCTION_FROM_REST, os, t),
         }),
-        refused: false,
-        below: true,
-      });
+        false,
+        true,
+      );
     } catch {
-      setMessage({
-        text: t("settings.workflow.templates.failed"),
-        refused: true,
-        below: true,
-      });
+      say(t("settings.workflow.templates.failed"), true, true);
     }
   };
   /** Brings back what a template or another change replaced; true where it
@@ -531,49 +538,33 @@ export const WorkflowSettings: React.FC = () => {
     try {
       const answer = await commands.undoWorkflowTemplate(undone);
       if (answer.status === "error") {
-        setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+        say(t("settings.workflow.edit.failed"), true);
         return false;
       }
       close();
-      setMessage({
-        text: t("settings.workflow.edit.told.undone"),
-        refused: false,
-      });
+      say(t("settings.workflow.edit.told.undone"), false);
       replaced();
       return true;
     } catch {
-      setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
+      say(t("settings.workflow.edit.failed"), true);
       return false;
     }
   };
   const startOver = async () => {
-    tooSoon.current = null;
     const of: Scope = JSON.parse(scopeKey);
     if (!(await askBeside(of, { kind: "start_over", scope: of }))) return;
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        setMessage({
-          text: refusalSentence(answer.error, t),
-          refused: true,
-          below: true,
-        });
+        say(refusalSentence(answer.error, t), true, true);
         return;
       }
       setUndos(() => []);
       close();
-      setMessage({
-        text: t("settings.workflow.edit.told.startedOver"),
-        refused: false,
-        below: true,
-      });
+      say(t("settings.workflow.edit.told.startedOver"), false, true);
       replaced();
     } catch {
-      setMessage({
-        text: t("settings.workflow.edit.failed"),
-        refused: true,
-        below: true,
-      });
+      say(t("settings.workflow.edit.failed"), true, true);
     }
   };
   const isDefaults = JSON.parse(scopeKey).kind === "defaults";
@@ -618,7 +609,7 @@ export const WorkflowSettings: React.FC = () => {
     picking,
     onPicking: (on) => {
       // What was said of the change before is no word on the target.
-      if (on) setMessage(null);
+      if (on && !stillSaid()) setMessage(null);
       setPicking(on);
     },
     onTarget: (take) => {

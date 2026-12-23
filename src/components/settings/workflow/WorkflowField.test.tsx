@@ -35,6 +35,8 @@ import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { fieldSaved } from "@/lib/fieldSaves";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -118,6 +120,9 @@ const change = (edit: Record<string, unknown>) => {
           transition.steps = (edit.steps as Record<string, unknown>[]).map(
             inView,
           );
+      break;
+    case "set_hold_ms":
+      view.hold_ms = edit.ms as number;
       break;
     case "rename_key":
       view = JSON.parse(
@@ -1093,6 +1098,169 @@ describe("a second change while the first is still being made", () => {
     expect(below()).toEqual([tooSoon]);
     await act(async () => answers[0]());
     expect(below()).toEqual([`Saved. ${tooSoon}`]);
+  });
+
+  /** The text that the box's last step types, its field opened. */
+  const openText = async () => {
+    await click(tapped());
+    await press(inField().getByRole("button", { name: /space$/ }));
+    return inField().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
+  };
+  const holdTime = () =>
+    screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      input.focus();
+      fireEvent.change(input, { target: { value } });
+    });
+  const leave = (input: HTMLInputElement) => act(async () => input.blur());
+  const undo = () => screen.getByRole("button", { name: "Undo" });
+  /** Lets every change that waits, and those behind it, go through. */
+  const answerAll = async (answers: (() => void)[]) => {
+    for (let given = 0; given < answers.length; given += 1)
+      await act(async () => answers[given]());
+  };
+  /** Waits until the page shows what the last change left; it says so where
+   * that takes longer than a moment. */
+  const isDrawn = async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    });
+    await waitFor(() => expect(message()).not.toContain("Drawing"), {
+      timeout: 20_000,
+    });
+  };
+
+  test("undo clicked with a text still typed takes that one back, and the field shows so", async () => {
+    for (const where of ["step", "hold"] as const) {
+      view = structuredClone(VIEWS["factory-macos"]);
+      await show();
+      // One change before it, so that there is something to undo.
+      await type(holdTime(), "450");
+      await leave(holdTime());
+      await isDrawn();
+      expect(holdTime().value).toBe("450");
+      const input = where === "step" ? await openText() : holdTime();
+      const stood = input.value;
+      const answers = slowly();
+      await type(input, where === "step" ? " – sent" : "900");
+      await leave(input);
+      await press(undo());
+      await answerAll(answers);
+      expect(
+        edits()
+          .slice(-2)
+          .map((edit) => edit.op),
+      ).toEqual([
+        where === "step" ? "set_steps_of_end" : "set_hold_ms",
+        "replace",
+      ]);
+      expect(message()).toContain("Undone.");
+      await isDrawn();
+      expect(input.value).toBe(stood);
+      expect(input.isConnected).toBe(true);
+      // Left once more, it changes nothing.
+      const made = edits().length;
+      await act(async () => input.focus());
+      await leave(input);
+      expect(edits().length).toBe(made);
+    }
+  });
+
+  test("a text left by the click on another box, and not made, is still said there", async () => {
+    await show();
+    const answers = slowly();
+    const text = await openText();
+    await remove("insert");
+    await type(text, " – sent");
+    await leave(text);
+    await click(boxOf("hold ⌃ Space"));
+    expect(message()).toBe(tooSoon);
+    await act(async () => answers[0]());
+    expect(message()).toContain(`Saved. ${tooSoon}`);
+    expect(edits().length).toBe(1);
+  });
+
+  test("nor does an undo that waits or comes with that click take the word away", async () => {
+    await show();
+    await type(holdTime(), "450");
+    await leave(holdTime());
+    await isDrawn();
+    // The undo waits for the change to 500, and 900 comes behind it.
+    const answers = slowly();
+    await type(holdTime(), "500");
+    await leave(holdTime());
+    await press(undo());
+    await type(holdTime(), "900");
+    await leave(holdTime());
+    expect(message()).toBe(tooSoon);
+    await answerAll(answers);
+    expect(message()).toContain(`Undone. ${tooSoon}`);
+    await waitFor(() => expect(holdTime().value).toBe("450"));
+    expect(view.hold_ms).toBe(450);
+  });
+
+  test("Enter in a number and then a click elsewhere make one change", async () => {
+    await show();
+    const answers = slowly();
+    await type(holdTime(), "900");
+    await act(async () => {
+      fireEvent.keyDown(holdTime(), { key: "Enter" });
+    });
+    await leave(holdTime());
+    await answerAll(answers);
+    expect(edits()).toEqual([{ op: "set_hold_ms", ms: 900 } as never]);
+    expect(message()).not.toContain(tooSoon);
+    await waitFor(() => expect(holdTime().value).toBe("900"));
+  });
+
+  test("a Quit waits for a change from the moment its field is left, also while the page still asks whom it reaches", async () => {
+    await show();
+    let answerAsked = () => {};
+    mockCommand("getWorkflowsReplacedBy", async () => {
+      await new Promise<void>((resolve) => {
+        answerAsked = resolve;
+      });
+      return { layers: [], undo: [] };
+    });
+    const answers = slowly();
+    await type(holdTime(), "900");
+    let saved = false;
+    await act(async () => {
+      void fieldSaved().then(() => {
+        saved = true;
+      });
+    });
+    expect(saved).toBe(false);
+    await act(async () => answerAsked());
+    expect(edits().length).toBe(1);
+    expect(saved).toBe(false);
+    await act(async () => answers[0]());
+    await waitFor(() => expect(saved).toBe(true));
+    expect(view.hold_ms).toBe(900);
+  });
+
+  test("refused by the program, a field shows what is stored by then", async () => {
+    await show();
+    let answer = () => {};
+    mockCommand("editWorkflow", async () => {
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      return err("steps-post-process-never");
+    });
+    await type(holdTime(), "900");
+    await leave(holdTime());
+    // Another window changes it meanwhile.
+    view.hold_ms = 650;
+    await act(async () => {
+      useSettingsStore.setState({
+        settings: structuredClone(useSettingsStore.getState().settings),
+      });
+    });
+    await waitFor(() => expect(holdTime().value).toBe("650"));
+    await act(async () => answer());
+    expect(holdTime().value).toBe("650");
   });
 });
 
