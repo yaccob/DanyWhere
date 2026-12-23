@@ -94,35 +94,39 @@ fn a_key_the_system_doesnt_register_leads_to_no_end() {
 }
 
 /// A template's key that starts the spoken instruction at rest: its ends
-/// are those of an instruction alone.
+/// are those of an instruction alone. On the running system and on Linux:
+/// applying a template checks its keys for the running one, and only Linux'
+/// lists pass on each.
 #[test]
 fn an_instruction_from_rest_is_told_from_one_after_a_dictation() {
-    let mut settings = crate::settings::get_default_settings_for(&SystemFacts {
-        platform: Some(KeyPlatform::Macos),
-        ..SystemFacts::default()
-    });
-    settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
-    settings.default_values = Some(ProfileValues::from_settings(&settings));
-    crate::workflow::stored::settle(&mut settings, KeyPlatform::Macos, None);
-    crate::workflow::page::apply_template(
-        &mut settings,
-        &crate::profile_layers::Scope::Defaults,
-        crate::workflow::templates::Template::OneKeyAsSpoken,
-        KeyPlatform::Macos,
-    )
-    .unwrap();
-    let kept = crate::workflow::make(
-        settings.default_values.as_ref().unwrap(),
-        settings.hold_threshold_ms,
-        KeyPlatform::Macos,
-        KeyboardImplementation::HandyKeys,
-    );
-    let ends = ends_taken(
-        &kept.made,
-        KeyPlatform::Macos,
-        KeyboardImplementation::HandyKeys,
-    );
-    for said in [None, Some(Said::AfterDictation), Some(Said::Alone)] {
-        assert!(ends.iter().any(|end| end.said == said), "{said:?}");
+    let library = KeyboardImplementation::HandyKeys;
+    for platform in [crate::settings::system_platform(), KeyPlatform::Linux] {
+        let mut settings = crate::settings::get_default_settings_for(&SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        });
+        settings.keyboard_implementation = library;
+        settings.default_values = Some(ProfileValues::from_settings(&settings));
+        crate::workflow::stored::settle(&mut settings, platform, None);
+        crate::workflow::page::apply_template(
+            &mut settings,
+            &crate::profile_layers::Scope::Defaults,
+            crate::workflow::templates::Template::OneKeyAsSpoken,
+            platform,
+        )
+        .unwrap();
+        let kept = crate::workflow::make(
+            settings.default_values.as_ref().unwrap(),
+            settings.hold_threshold_ms,
+            platform,
+            library,
+        );
+        let ends = ends_taken(&kept.made, platform, library);
+        for said in [None, Some(Said::AfterDictation), Some(Said::Alone)] {
+            assert!(
+                ends.iter().any(|end| end.said == said),
+                "{platform:?} {said:?}"
+            );
+        }
     }
 }

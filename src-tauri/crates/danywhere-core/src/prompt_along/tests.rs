@@ -830,31 +830,38 @@ fn the_prompt_a_step_names_is_a_part_of_its_own() {
 }
 
 /// Where only a spoken instruction brings a dictation to a model, the words
-/// are those of a request that carries one.
+/// are those of a request that carries one. On the running system and on
+/// Linux: applying a template checks its keys for the running one, and only
+/// Linux' lists pass on each.
 #[test]
 fn the_words_are_those_of_a_request_the_workflow_sends() {
-    let mut settings = installed(KeyPlatform::Macos);
-    page::apply_template(
-        &mut settings,
-        &Scope::Defaults,
-        crate::workflow::templates::Template::OneKeyAsSpoken,
-        KeyPlatform::Macos,
-    )
-    .unwrap();
-    let along = named(&settings, &Scope::Defaults, CONTEXT);
-    assert!(!along.command_only);
-    let p = placeholders();
-    let commanded = built(std::slice::from_ref(&p.name), Some(&p.instruction));
-    for (kind, within) in [
-        (AlongKind::Introduction, &commanded.0),
-        (AlongKind::Dictation, &commanded.1),
-        (AlongKind::Pieces, &commanded.1),
-    ] {
-        let id = crate::llm_request::id_of(&settings);
-        let words = part(&along, kind).words.replace(id, "abc123");
-        assert!(within.contains(&words), "{kind:?}: {words}");
+    for platform in [crate::settings::system_platform(), KeyPlatform::Linux] {
+        let mut settings = installed(platform);
+        page::apply_template(
+            &mut settings,
+            &Scope::Defaults,
+            crate::workflow::templates::Template::OneKeyAsSpoken,
+            platform,
+        )
+        .unwrap();
+        let p = placeholders();
+        let along = along_in_scope(&settings, &Scope::Defaults, "Fix.", &p, CONTEXT, platform);
+        assert!(!along.command_only, "{platform:?}");
+        let commanded = built(std::slice::from_ref(&p.name), Some(&p.instruction));
+        for (kind, within) in [
+            (AlongKind::Introduction, &commanded.0),
+            (AlongKind::Dictation, &commanded.1),
+            (AlongKind::Pieces, &commanded.1),
+        ] {
+            let id = crate::llm_request::id_of(&settings);
+            let words = part(&along, kind).words.replace(id, "abc123");
+            assert!(within.contains(&words), "{platform:?} {kind:?}: {words}");
+        }
+        assert!(
+            kinds(&along).contains(&AlongKind::Instruction),
+            "{platform:?}"
+        );
     }
-    assert!(kinds(&along).contains(&AlongKind::Instruction));
 }
 
 /// Linux registers no key of a recording's own: an instruction shortcut is
