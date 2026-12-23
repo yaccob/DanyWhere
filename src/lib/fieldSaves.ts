@@ -8,7 +8,7 @@
 import { commands } from "@/bindings";
 
 /** How long a Quit waits for a saving at most. The backend's own wait for
- * the window is longer (`menu_bar::WINDOW_QUITS_WITHIN`). */
+ * the window is longer (`danywhere_core::quit::WINDOW_QUITS_WITHIN`). */
 const SAVED_WITHIN_MS = 2000;
 
 const running = new Set<Promise<unknown>>();
