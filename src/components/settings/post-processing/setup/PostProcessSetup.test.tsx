@@ -37,6 +37,7 @@ import {
 import type { AppSettings, SetupStatus } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
 import { runFailureAction } from "@/lib/postProcessSetup/actions";
+import { asWindow } from "@/test/windows";
 import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
@@ -600,6 +601,8 @@ describe("post-processing setup: after a failed sign-in", () => {
 // its waiting all the same.
 describe("post-processing setup: a sign-in the answers don't lead to", () => {
   const signInFromNotice = async () => {
+    // The setup's page is in the settings window.
+    asWindow("settings");
     await renderSetup(
       notReady({ provider_id: "chatgpt", readiness: "sign_in" }),
       {

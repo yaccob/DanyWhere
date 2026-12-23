@@ -18,7 +18,7 @@ import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
-import { settingsWith } from "@/test/fixtures";
+import { modelInfo, settingsWith } from "@/test/fixtures";
 import { putBack } from "@/test/putBack";
 import {
   press,
@@ -299,6 +299,38 @@ describe("a notice", () => {
       await raised(label);
       expect(shown()).toBe(2);
     }
+  });
+});
+
+describe("a download under way", () => {
+  test("shows in a window opened meanwhile, and goes on there", async () => {
+    await asWindow("settings");
+    mockCommand("getAvailableModels", async () =>
+      ok([
+        modelInfo(MODEL, "Whisper", {
+          is_downloaded: false,
+          is_downloading: true,
+        }),
+      ]),
+    );
+    await act(async () => {
+      await useModelStore.getState().initialize();
+    });
+    expect(useModelStore.getState().downloadingModels).toEqual({
+      [MODEL]: true,
+    });
+    await act(async () =>
+      emitEvent("modelDownloadProgress", {
+        model_id: MODEL,
+        downloaded: 400,
+        total: 1000,
+        percentage: 40,
+        bytes_per_sec: 100,
+      }),
+    );
+    expect(useModelStore.getState().downloadProgress[MODEL]?.percentage).toBe(
+      40,
+    );
   });
 });
 
