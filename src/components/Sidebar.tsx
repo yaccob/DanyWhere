@@ -2,8 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
-  ChevronDown,
-  ChevronUp,
   History,
   Info,
   Layers,
@@ -22,6 +20,7 @@ import { useKeptInSight } from "@/hooks/useKeptInSight";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
+import { MoreRows } from "./ui/MoreRows";
 import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
@@ -142,28 +141,6 @@ const SettingsButton: React.FC = () => {
       <span className="min-w-0 truncate">{name}</span>
       <span className="ms-auto shrink-0 text-xs text-ink-3">{keys}</span>
     </button>
-  );
-};
-
-/** DanyWhere: the sign at an edge of the tree behind which it goes on: the
- * rows fade out there under an arrow. Pointing and clicking reach the row
- * beneath. */
-const MoreRows: React.FC<{ edge: "above" | "below" }> = ({ edge }) => {
-  const Arrow = edge === "above" ? ChevronUp : ChevronDown;
-  // Beside the scroll bar, which takes room of its own except on macOS.
-  const end = useOsType() === "macos" ? "end-0" : "end-3.5";
-  return (
-    <div
-      aria-hidden="true"
-      data-more={edge}
-      className={`pointer-events-none absolute start-0 ${end} flex h-9 justify-center from-background from-35% to-transparent text-ink-2 ${
-        edge === "above"
-          ? "top-0 items-start bg-gradient-to-b"
-          : "bottom-0 items-end bg-gradient-to-t"
-      }`}
-    >
-      <Arrow width={14} height={14} />
-    </div>
   );
 };
 

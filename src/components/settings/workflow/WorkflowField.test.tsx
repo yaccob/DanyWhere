@@ -422,6 +422,87 @@ describe("the field at the box", () => {
     }
   });
 
+  test("one can work with it at a box of any width, in the window as it opens and at its smallest", async () => {
+    // A prompt with a long name makes its box wide, so the field has no room
+    // beside it: 158 pixels were left below one.
+    const id = "prompt_1795300000001";
+    const name =
+      "Mails to customers: friendly, short and with one clear next step";
+    for (const [area, top, width] of [
+      [640, 260, 660],
+      [560, 390, 446],
+    ])
+      for (const zoom of [0, 3]) {
+        cleanup();
+        view = structuredClone(VIEWS["factory-macos"]);
+        view.prompts = [{ id, name }];
+        for (const { steps } of view.diagram.transitions)
+          for (const step of steps)
+            if (step.action === "post_process") step.prompt_id = id;
+        const lies = () =>
+          px(frame().style.minHeight) || px(frame().style.maxHeight);
+        withSizes({
+          "[data-scrolls-page]": { clientHeight: area },
+          '[data-testid="workflow-picture"]': {
+            clientWidth: width,
+            clientHeight: lies,
+            width,
+          },
+          ".absolute:has(> [data-testid='workflow-field'])": {
+            offsetWidth: 360,
+            offsetHeight: 467,
+          },
+        });
+        await show();
+        const page = document.querySelector<HTMLElement>(
+          "[data-scrolls-page]",
+        )!;
+        page.getBoundingClientRect = () => new DOMRect(0, 0, width, area);
+        frame().getBoundingClientRect = () =>
+          new DOMRect(0, top - page.scrollTop, width, lies());
+        await act(async () => {
+          window.dispatchEvent(new Event("resize"));
+        });
+        for (let i = 0; i < zoom; i++)
+          await press(screen.getByRole("button", { name: "Larger" }));
+        const wide = boxes().find((box) =>
+          textsOf(box).some((text) => text.includes(name)),
+        )!;
+        for (const box of [wide, boxes()[0], boxes()[8]]) {
+          await click(box);
+          const { maxHeight } = field()!.parentElement!.style;
+          expect(px(maxHeight) >= 240).toBe(true);
+        }
+      }
+  });
+
+  test("where it goes on below or above what it shows, an arrow at that edge says so", async () => {
+    const arrows = () =>
+      ["above", "below"].filter(
+        (edge) => field()!.querySelector(`[data-more="${edge}"]`) !== null,
+      );
+    await show();
+    await click(tapped());
+    expect(arrows()).toEqual([]);
+    cleanup();
+    withSizes({
+      "[data-field-body]": { clientHeight: 200, scrollHeight: 427 },
+    });
+    await show();
+    await click(tapped());
+    expect(arrows()).toEqual(["below"]);
+    const body = field()!.querySelector("[data-field-body]")!;
+    const scrollTo = (top: number) =>
+      act(async () => {
+        body.scrollTop = top;
+        fireEvent.scroll(body);
+      });
+    await scrollTo(100);
+    expect(arrows()).toEqual(["above", "below"]);
+    await scrollTo(227);
+    expect(arrows()).toEqual(["above"]);
+  });
+
   test("a small diagram begins at the top of its frame, which reaches down to the window's bottom", async () => {
     await show();
     const page = document.querySelector<HTMLElement>("[data-scrolls-page]")!;

@@ -691,15 +691,6 @@ export const WorkflowSettings: React.FC = () => {
               {t("settings.workflow.follows")}
             </p>
           )}
-          {view && (
-            <div className="text-sm text-ink-2" data-testid="workflow-pieces">
-              <p>{t("settings.workflow.pieces.heading")}</p>
-              <ul className="list-disc ps-5">
-                <li>{ruleLine(t, "text", view.pieces.text)}</li>
-                <li>{ruleLine(t, "context", view.pieces.context)}</li>
-              </ul>
-            </div>
-          )}
           {viewFailed && (
             <p className="text-sm text-error">
               {t("settings.workflow.viewFailed")}
@@ -756,6 +747,15 @@ export const WorkflowSettings: React.FC = () => {
                 </div>
               )}
             </WorkflowPicture>
+          )}
+          {view && (
+            <div className="text-sm text-ink-2" data-testid="workflow-pieces">
+              <p>{t("settings.workflow.pieces.heading")}</p>
+              <ul className="list-disc ps-5">
+                <li>{ruleLine(t, "text", view.pieces.text)}</li>
+                <li>{ruleLine(t, "context", view.pieces.context)}</li>
+              </ul>
+            </div>
           )}
           {view && editing && (
             <div className="space-y-3 border-t border-line pt-3">

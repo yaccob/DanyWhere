@@ -2,8 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cancelOnEscape } from "@/lib/escapeLayers";
+import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { Button } from "../../ui/Button";
 import { FloatingMenus } from "../../ui/Dropdown";
+import { MoreRows } from "../../ui/MoreRows";
 import { FIELD_BUTTON } from "./fieldStyle";
 
 /** What takes the focus as the field opens by keyboard. */
@@ -16,7 +18,8 @@ const FOCUSABLE =
  * was anklickt und dort bearbeiten kann"): its title and cross, what one can
  * change, and what came of the last change. `WorkflowPicture` puts it beside
  * the box, and by its title the person puts it elsewhere. What is higher
- * than its place scrolls inside, and a list opened in it lies over it.
+ * than its place scrolls inside, with an arrow at the edge behind which it
+ * goes on, and a list opened in it lies over it.
  */
 export const WorkflowField: React.FC<{
   title: string;
@@ -44,7 +47,7 @@ export const WorkflowField: React.FC<{
 }) => {
   const { t } = useTranslation();
   const field = useRef<HTMLElement>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const [body, more] = useMoreToScroll<HTMLDivElement>();
   // Whether the keys are on something in it: a step taken away takes its
   // button along, and the focus stays in the field.
   const focused = useRef(false);
@@ -130,16 +133,23 @@ export const WorkflowField: React.FC<{
         </button>
       </div>
       <div
-        ref={body}
-        data-field-body=""
-        hidden={line !== null}
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-2"
+        className={`${line ? "hidden" : "flex"} relative min-h-0 flex-1 flex-col overflow-hidden rounded-b-lg`}
       >
-        <div data-field-content="" className="space-y-2">
-          <FloatingMenus.Provider value={true}>
-            {children}
-          </FloatingMenus.Provider>
+        {/* A row the keys lead to comes to a stop clear of the arrows. */}
+        <div
+          ref={body}
+          data-field-body=""
+          hidden={line !== null}
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-py-9 px-3 pb-2"
+        >
+          <div data-field-content="" className="space-y-2">
+            <FloatingMenus.Provider value={true}>
+              {children}
+            </FloatingMenus.Provider>
+          </div>
         </div>
+        {more.above && <MoreRows edge="above" />}
+        {more.below && <MoreRows edge="below" />}
       </div>
       {(message || busy) && (
         <p
