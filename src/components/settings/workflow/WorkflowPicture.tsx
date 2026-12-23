@@ -40,6 +40,9 @@ const startsAt = (_picture: number, _frame: number): number => 0;
 /** How much of the frame has to be in sight for the field to find its place
  * there; with less the page scrolls. */
 const LEAST_SEEN = LEAST + 2 * EDGE;
+/** How much higher the answer to a change makes the field at most: four
+ * lines. */
+const ANSWER = 100;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
 
@@ -185,6 +188,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Where the field lies beside its box, and the line in its place, and
    * where somebody put the field by its title. */
   const spots = useRef<{ field?: Spot; line?: Spot }>({});
+  /** The field's height as it found its place. */
+  const high = useRef(0);
   const pinned = useRef<{ x: number; y: number } | null>(null);
   const move = useRef<{ x: number; y: number } | null>(null);
   /** Whether the picture still fits the width as at first, so that it
@@ -348,6 +353,29 @@ export const WorkflowPicture: React.FC<Props> = ({
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
+    // What comes into the field once it lies there, the answer to a change
+    // above all, takes its room from the rest of it: grown, it would move up
+    // under the pointer that is just pressing something in it.
+    const by = sized.field.height - high.current;
+    const grown = !narrow && stays !== "whole" && by > 0 && by <= ANSWER;
+    if (grown) sized.field = { ...sized.field, height: high.current };
+    else if (!narrow && (stays === "whole" || by > 0))
+      high.current = sized.field.height;
+    const within = <P extends Pick<Placed, "top" | "maxHeight">>(
+      next: P,
+      side?: Spot["side"],
+    ): P =>
+      grown
+        ? {
+            ...next,
+            maxHeight: Math.min(
+              next.maxHeight,
+              side === "above"
+                ? high.current
+                : sized.frame.height - EDGE - next.top,
+            ),
+          }
+        : next;
     const put = (next: Pick<Placed, "left" | "top" | "maxHeight">) => {
       const top = next.top + from;
       setPlaced((was) =>
@@ -360,7 +388,11 @@ export const WorkflowPicture: React.FC<Props> = ({
       );
     };
     if (pinned.current && !narrow) {
-      put(placePinned(sized.box, pinned.current, sized.field, sized.frame));
+      put(
+        within(
+          placePinned(sized.box, pinned.current, sized.field, sized.frame),
+        ),
+      );
       return;
     }
     const next = placeField({
@@ -376,7 +408,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     });
     if (narrow) spots.current.line = next.spot;
     else spots.current.field = next.spot;
-    put(next);
+    put(within(next, next.spot.side));
     if (next.dx || next.dy) {
       fitted.current = false;
       const { x, y, scale } = now.current;
