@@ -789,6 +789,19 @@ describe("a dictation into an entry's instruction", () => {
     expect(callsOf("releaseFieldDictation")).toHaveLength(1);
   });
 
+  test("or cleared while a search hides it", async () => {
+    await dictateInto8();
+    await searchFor("meeting", [E7]);
+    await act(async () =>
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 7 }),
+    );
+    expect(callsOf("releaseFieldDictation")).toHaveLength(0);
+    await act(async () =>
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 8 }),
+    );
+    expect(callsOf("releaseFieldDictation")).toHaveLength(1);
+  });
+
   test("goes its usual way once the page is left, whichever entry shows", async () => {
     pageWidth = WIDE;
     mockCommand("getHistoryEntries", async () =>
