@@ -155,11 +155,7 @@ mod tests {
             let mut statement = conn
                 .prepare("SELECT * FROM transcription_history WHERE id = ?1")
                 .expect("read");
-            let names: Vec<String> = statement
-                .column_names()
-                .into_iter()
-                .map(str::to_string)
-                .collect();
+            let names: Vec<String> = statement.column_names().map(str::to_string).collect();
             statement
                 .query_row([id], |row| {
                     let read = |(at, name): (usize, &String)| Ok((name.clone(), row.get(at)?));
