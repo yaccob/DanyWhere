@@ -2704,7 +2704,8 @@
         "customFillerWords": "Paraules de farciment pròpies",
         "customWords": "Llista de paraules",
         "profileWords": "Paraules addicionals",
-        "wordLists": "Llistes addicionals"
+        "wordLists": "Llistes addicionals",
+        "ownWorkflow": "Flux de treball propi"
       },
       "state": {
         "coupled": "Valor bàsic",

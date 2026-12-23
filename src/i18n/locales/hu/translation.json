@@ -2704,7 +2704,8 @@
         "customFillerWords": "Saját töltelékszavak",
         "customWords": "Szólista",
         "profileWords": "További szavak",
-        "wordLists": "További listák"
+        "wordLists": "További listák",
+        "ownWorkflow": "Saját munkafolyamat"
       },
       "state": {
         "coupled": "Alapérték",

@@ -2704,7 +2704,8 @@
         "customFillerWords": "Vlastní výplňová slova",
         "customWords": "Seznam slov",
         "profileWords": "Další slova",
-        "wordLists": "Další seznamy"
+        "wordLists": "Další seznamy",
+        "ownWorkflow": "Vlastní pracovní postup"
       },
       "state": {
         "coupled": "Základní hodnota",

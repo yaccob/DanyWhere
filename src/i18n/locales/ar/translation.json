@@ -2704,7 +2704,8 @@
         "customFillerWords": "كلمات حشو خاصة",
         "customWords": "قائمة الكلمات",
         "profileWords": "كلمات إضافية",
-        "wordLists": "قوائم إضافية"
+        "wordLists": "قوائم إضافية",
+        "ownWorkflow": "سير عمل خاص"
       },
       "state": {
         "coupled": "القيمة الأساسية",

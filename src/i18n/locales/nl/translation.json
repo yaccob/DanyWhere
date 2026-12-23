@@ -2704,7 +2704,8 @@
         "customFillerWords": "Eigen stopwoorden",
         "customWords": "Woordenlijst",
         "profileWords": "Extra woorden",
-        "wordLists": "Extra lijsten"
+        "wordLists": "Extra lijsten",
+        "ownWorkflow": "Eigen workflow"
       },
       "state": {
         "coupled": "Basiswaarde",

@@ -2704,7 +2704,8 @@
         "customFillerWords": "Own Filler Words",
         "customWords": "Word List",
         "profileWords": "Additional Words",
-        "wordLists": "Additional Lists"
+        "wordLists": "Additional Lists",
+        "ownWorkflow": "Workflow of Its Own"
       },
       "state": {
         "coupled": "Default",
