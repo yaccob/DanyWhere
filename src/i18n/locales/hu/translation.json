@@ -2717,7 +2717,8 @@
         "customFillerWords": "Saját töltelékszavak",
         "customWords": "Szólista",
         "profileWords": "További szavak",
-        "wordLists": "További listák"
+        "wordLists": "További listák",
+        "ownWorkflow": "Saját munkafolyamat"
       },
       "state": {
         "coupled": "Alapérték",
@@ -2851,6 +2852,7 @@
       "description": "Mit csinálnak a billentyűid, egyetlen ábrán: minden kör egy állapot, minden doboz egy billentyű, amely továbbvisz, és ami utána jön. Minden módosítás azonnal mentődik.",
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
+      "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
       "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
@@ -3044,6 +3046,7 @@
         "notRunning": "Ez a módosított munkafolyamat itt nem fut (hibás, vagy más beállításokkal készült); addig a listák gyorsbillentyűi futnak.",
         "linuxEnds": "Linuxon a DanyWhere felvétel közben az indító és tartó billentyűkön túl nem regisztrál saját billentyűket: egy másik billentyűre áttett befejezés ott csak indító vagy tartó billentyűn működik.",
         "failed": "A módosítás nem sikerült.",
+        "tooSoon": "A második módosítás túl hamar jött az első után, és nincs elmentve. Csináld meg újra.",
         "told": {
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",

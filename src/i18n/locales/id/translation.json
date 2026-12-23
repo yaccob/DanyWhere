@@ -2717,7 +2717,8 @@
         "customFillerWords": "Kata pengisi sendiri",
         "customWords": "Daftar kata",
         "profileWords": "Kata tambahan",
-        "wordLists": "Daftar tambahan"
+        "wordLists": "Daftar tambahan",
+        "ownWorkflow": "Alur Kerja Sendiri"
       },
       "state": {
         "coupled": "Nilai dasar",
@@ -2851,6 +2852,7 @@
       "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Setiap perubahan disimpan seketika.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
+      "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
       "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",
@@ -3044,6 +3046,7 @@
         "notRunning": "Alur kerja yang diubah ini tidak berjalan di sini (ada kesalahan, atau dibuat dengan pengaturan lain); sementara itu pintasan dari daftar yang berjalan.",
         "linuxEnds": "Di Linux, selama rekaman DanyWhere tidak mendaftarkan tombol sendiri selain tombol mulai dan tahan: akhir yang dipindah ke tombol lain hanya berfungsi di sana pada tombol mulai atau tahan.",
         "failed": "Perubahan tidak bisa dilakukan.",
+        "tooSoon": "Perubahan kedua terlalu cepat setelah yang pertama dan tidak disimpan. Lakukan lagi.",
         "told": {
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",

@@ -176,8 +176,15 @@ describe("the page Workflow", () => {
       kind: "profile",
       id: WORK,
     });
-    expect(screen.getByTestId("workflow-follows").textContent).toBe(
+    expect(visibleText(screen.getByTestId("workflow-follows"))).toBe(
       "This profile follows the workflow of the defaults; the diagram shows theirs.",
+    );
+    await show(viewOf(`${NEWEST_FILE}-profile_1795300000001`), {
+      kind: "profile",
+      id: WORK,
+    });
+    expect(visibleText(screen.getByTestId("workflow-follows"))).toBe(
+      "This profile has a workflow of its own; the diagram shows it.",
     );
     await show(viewOf(`${NEWEST_FILE}-defaults`));
     expect(screen.queryByTestId("workflow-follows") === null).toBe(true);

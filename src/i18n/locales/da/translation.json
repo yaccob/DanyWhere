@@ -2717,7 +2717,8 @@
         "customFillerWords": "Egne fyldord",
         "customWords": "Ordliste",
         "profileWords": "Ekstra ord",
-        "wordLists": "Ekstra lister"
+        "wordLists": "Ekstra lister",
+        "ownWorkflow": "Egen arbejdsgang"
       },
       "state": {
         "coupled": "Grundværdi",
@@ -2851,6 +2852,7 @@
       "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Hver ændring gemmes med det samme.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
+      "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
@@ -3044,6 +3046,7 @@
         "notRunning": "Denne ændrede arbejdsgang kører ikke her (den har en fejl eller blev lavet med andre indstillinger); indtil da kører genvejene fra listerne.",
         "linuxEnds": "På Linux registrerer DanyWhere under en optagelse ingen egne taster ud over start- og holdetasterne: En afslutning flyttet til en anden tast virker der kun på en start- eller holdetast.",
         "failed": "Ændringen kunne ikke gennemføres.",
+        "tooSoon": "Den anden ændring kom for hurtigt efter den første og er ikke gemt. Lav den igen.",
         "told": {
           "changed": "Gemt.",
           "unchanged": "Intet ændret.",

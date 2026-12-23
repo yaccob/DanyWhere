@@ -32,7 +32,11 @@ export const WorkflowEditor: React.FC<{
       return;
     }
     hold.put(hold.draft);
-    if (ms !== editing.hold_ms) void onEdit({ op: "set_hold_ms", ms });
+    if (ms !== editing.hold_ms)
+      void onEdit({ op: "set_hold_ms", ms }).then((done) => {
+        // Not stored, the field shows what is.
+        if (!done) hold.put(String(editing.hold_ms));
+      });
   };
 
   const commands = editing.exits.filter((exit) => exit.on === "command");

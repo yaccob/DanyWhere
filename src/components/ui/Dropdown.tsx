@@ -173,13 +173,27 @@ export const Dropdown: React.FC<DropdownProps> = ({
     selectedValue,
   );
 
-  // DanyWhere: the option the keys are on stays in view.
+  // DanyWhere: the option the keys are on stays in view. A floating menu
+  // scrolls by itself, once it lies at its button: the browser would scroll
+  // whatever holds the button too, away from under the pointer.
+  const lies = floating !== null;
   useEffect(() => {
     if (!isOpen || active < 0) return;
-    document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({
-      block: "nearest",
-    });
-  }, [isOpen, active, id]);
+    const option = document.getElementById(`${id}-option-${active}`);
+    if (!floats) {
+      option?.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
+    const menu = menuRef.current;
+    if (!lies || !option || !menu) return;
+    const seen = menu.getBoundingClientRect();
+    const at = option.getBoundingClientRect();
+    const top = seen.top + menu.clientTop;
+    const bottom = top + menu.clientHeight;
+    if (at.top < top) menu.scrollTop -= top - at.top;
+    else if (at.bottom > bottom)
+      menu.scrollTop += Math.min(at.bottom - bottom, at.top - top);
+  }, [isOpen, active, id, floats, lies]);
 
   // The trigger's hover; in the menu, hover is grey so it never looks chosen.
   const hover =

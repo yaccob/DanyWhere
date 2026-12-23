@@ -290,7 +290,16 @@ export const PROFILE_FIELDS = {
   },
 } as const satisfies Record<ProfileFieldName, ProfileFieldInfo>;
 
-const INFOS: Readonly<Record<string, ProfileFieldInfo>> = PROFILE_FIELDS;
+/** A profile's workflow, which no page sets as a value: the backend names it
+ * among a profile's own values where it was changed in the diagram
+ * (`danywhere_core::workflow::stored::profile_for_window`), and never hands
+ * it over. */
+export const OWN_WORKFLOW = "workflow";
+
+const INFOS: Readonly<Record<string, ProfileFieldInfo>> = {
+  ...PROFILE_FIELDS,
+  [OWN_WORKFLOW]: { page: "workflow", label: `${FIELDS}.ownWorkflow` },
+};
 
 /** The row of `field`, or `null` for a name that is no profile value. */
 export const fieldInfo = (field: string): ProfileFieldInfo | null =>
@@ -298,7 +307,7 @@ export const fieldInfo = (field: string): ProfileFieldInfo | null =>
 
 /** The names of a profile's values. */
 export const PROFILE_FIELD_NAMES: ReadonlySet<string> = new Set(
-  Object.keys(INFOS),
+  Object.keys(PROFILE_FIELDS),
 );
 
 /** The page a field (or one of its entries) is on; `general` for a name
@@ -314,7 +323,7 @@ export const pageOfValue = (field: string, entry?: string): DefaultsPage => {
 
 /** The fields whose page is `page`, entries placed elsewhere aside. */
 export const fieldsOnPage = (page: DefaultsPage): string[] =>
-  Object.entries(INFOS)
+  Object.entries<ProfileFieldInfo>(PROFILE_FIELDS)
     .filter(([, info]) => info.page === page)
     .map(([field]) => field);
 

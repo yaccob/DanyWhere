@@ -13,16 +13,18 @@ import {
   type PlannedChange,
   type ReplacedWorkflows,
 } from "@/bindings";
+import { OWN_WORKFLOW } from "@/lib/profileFields";
 import { notify } from "./noticeStore";
 
-/** The profile values a workflow is made from: only a change of one of them
- * can replace a changed one. */
+/** The profile values a workflow is made from, and a changed one itself:
+ * only a change of one of them can replace a changed one. */
 const WORKFLOW_FIELDS: readonly string[] = [
   "start_keys",
   "hold_keys",
   "end_keys",
   "instruction_keys",
   "post_process_mode",
+  OWN_WORKFLOW,
 ];
 
 /** Whether a change of `field` can replace a changed workflow. */

@@ -246,7 +246,8 @@ fn check_field(field: &str) -> Result<Option<EntryKey>, String> {
 }
 
 /// How many own values `profile` has (P5): its own fields plus, per list,
-/// its own and its switched-off entries.
+/// its own and its switched-off entries. The window counts the workflow only
+/// where a person changed it (`workflow::stored::profile_for_window`).
 pub fn own_count(profile: &Profile) -> usize {
     profile.own.len()
         + profile
@@ -1013,7 +1014,8 @@ pub fn hold_value(settings: &mut AppSettings, id: &str, field: &str) -> Result<(
 }
 
 /// Couples `fields` of profile `id` to the defaults again (P8: one value,
-/// or the values of a page), entries of lists included.
+/// or the values of a page), entries of lists included; its workflow too,
+/// where they name it (`workflow::stored::couple`).
 pub fn reset_values(settings: &mut AppSettings, id: &str, fields: &[String]) -> Result<(), String> {
     for field in fields {
         check_field(field)?;
@@ -1022,6 +1024,9 @@ pub fn reset_values(settings: &mut AppSettings, id: &str, fields: &[String]) -> 
         let index = index_of(s, id)?;
         let profile = &mut s.profiles[index];
         for field in fields {
+            if field == WORKFLOW_FIELD {
+                crate::workflow::stored::couple(profile);
+            }
             profile.own.remove(field);
             profile.own_entries.remove(field);
         }
@@ -1035,6 +1040,7 @@ pub fn reset_profile(settings: &mut AppSettings, id: &str) -> Result<(), String>
     commit(settings, |s| {
         let index = index_of(s, id)?;
         let profile = &mut s.profiles[index];
+        crate::workflow::stored::couple(profile);
         profile.own.clear();
         profile.own_entries.clear();
         Ok(())

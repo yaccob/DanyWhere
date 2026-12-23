@@ -12,6 +12,7 @@ import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
   EDGE,
+  LEAST,
   placeField,
   placePinned,
   roomFor,
@@ -38,7 +39,10 @@ const BELOW = 16;
 const startsAt = (_picture: number, _frame: number): number => 0;
 /** How much of the frame has to be in sight for the field to find its place
  * there; with less the page scrolls. */
-const LEAST_SEEN = 300;
+const LEAST_SEEN = LEAST + 2 * EDGE;
+/** How much higher the answer to a change makes the field at most: four
+ * lines. */
+const ANSWER = 100;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
 
@@ -52,6 +56,21 @@ const scrollingArea = (element: HTMLElement): HTMLElement | null => {
     if (overflow === "auto" || overflow === "scroll") return at;
   }
   return null;
+};
+
+/** Whether a press at `x`, `y` of the window is on a scroll bar of `el` that
+ * takes room of its own. */
+const onScrollBar = (
+  el: HTMLElement,
+  { clientX: x, clientY: y }: { clientX: number; clientY: number },
+): boolean => {
+  const lies = el.getBoundingClientRect();
+  return (
+    (el.offsetWidth > el.clientWidth + 2 * el.clientLeft &&
+      x - lies.left - el.clientLeft >= el.clientWidth) ||
+    (el.offsetHeight > el.clientHeight + 2 * el.clientTop &&
+      y - lies.top - el.clientTop >= el.clientHeight)
+  );
 };
 
 /** How high the frame is: from its top down to the bottom of the area that
@@ -184,6 +203,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Where the field lies beside its box, and the line in its place, and
    * where somebody put the field by its title. */
   const spots = useRef<{ field?: Spot; line?: Spot }>({});
+  /** The field's height as it found its place. */
+  const high = useRef(0);
   const pinned = useRef<{ x: number; y: number } | null>(null);
   const move = useRef<{ x: number; y: number } | null>(null);
   /** Whether the picture still fits the width as at first, so that it
@@ -204,6 +225,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     place: (stays: Stays, bring?: boolean) => void;
     bringIn: () => void;
   }>({ place: () => {}, bringIn: () => {} });
+  /** Keeps the box one works at in its place as what stands above the frame
+   * changes, as of the last drawing. */
+  const staying = useRef<() => void>(() => {});
 
   const show = useCallback((next: View) => {
     now.current = next;
@@ -344,6 +368,29 @@ export const WorkflowPicture: React.FC<Props> = ({
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
+    // What comes into the field once it lies there, the answer to a change
+    // above all, takes its room from the rest of it: grown, it would move up
+    // under the pointer that is just pressing something in it.
+    const by = sized.field.height - high.current;
+    const grown = !narrow && stays !== "whole" && by > 0 && by <= ANSWER;
+    if (grown) sized.field = { ...sized.field, height: high.current };
+    else if (!narrow && (stays === "whole" || by > 0))
+      high.current = sized.field.height;
+    const within = <P extends Pick<Placed, "top" | "maxHeight">>(
+      next: P,
+      side?: Spot["side"],
+    ): P =>
+      grown
+        ? {
+            ...next,
+            maxHeight: Math.min(
+              next.maxHeight,
+              side === "above"
+                ? high.current
+                : sized.frame.height - EDGE - next.top,
+            ),
+          }
+        : next;
     const put = (next: Pick<Placed, "left" | "top" | "maxHeight">) => {
       const top = next.top + from;
       setPlaced((was) =>
@@ -356,7 +403,11 @@ export const WorkflowPicture: React.FC<Props> = ({
       );
     };
     if (pinned.current && !narrow) {
-      put(placePinned(sized.box, pinned.current, sized.field, sized.frame));
+      put(
+        within(
+          placePinned(sized.box, pinned.current, sized.field, sized.frame),
+        ),
+      );
       return;
     }
     const next = placeField({
@@ -372,7 +423,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     });
     if (narrow) spots.current.line = next.spot;
     else spots.current.field = next.spot;
-    put(next);
+    put(within(next, next.spot.side));
     if (next.dx || next.dy) {
       fitted.current = false;
       const { x, y, scale } = now.current;
@@ -449,6 +500,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     // each other.
     let outerWidth: number | null = null;
     const follow = () => {
+      staying.current();
       const height = heightToBottom(el);
       if (height !== null) setMaxHeight(height);
       const outer = el.getBoundingClientRect().width;
@@ -463,6 +515,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     const area = scrollingArea(el);
     observer?.observe(el);
     if (area) observer?.observe(area);
+    // What the page holds, which grows with a notice above the frame.
+    if (area?.firstElementChild) observer?.observe(area.firstElementChild);
     return () => {
       window.removeEventListener("resize", follow);
       observer?.disconnect();
@@ -503,22 +557,44 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.place("whole", bring && was?.at !== at);
   }, [open, at, drawn, opened, narrow, bring]);
 
-  // What the page says above the frame changes its height (a profile's first
-  // own change takes a sentence away): the page scrolls by that, so the box
-  // one works at stays where it is.
-  const above = useRef<number | null>(null);
-  useLayoutEffect(() => {
+  // What stands above the frame changes its height or comes and goes (the
+  // app's own notices do; the page's sentences keep theirs, `OneOf`): the
+  // page scrolls by that, and what it can't scroll the picture moves in its
+  // frame, so the box one works at stays where it is on the screen. Without
+  // a field open such a notice pushes the diagram down, so that it is seen.
+  // In a window of another width every text is another one's height.
+  const above = useRef<{ top: number; wide: number } | null>(null);
+  staying.current = () => {
     const el = frame.current;
     const area = el && scrollingArea(el);
     if (!el || !area) return;
-    const lies = () =>
-      el.getBoundingClientRect().top -
-      area.getBoundingClientRect().top +
-      area.scrollTop;
-    const by = lies() - (above.current ?? lies());
-    above.current = lies();
-    if (open && by) area.scrollTop += by;
-  });
+    const lies = () => ({
+      top: el.getBoundingClientRect().top + area.scrollTop,
+      wide: area.clientWidth,
+    });
+    const was = above.current;
+    const is = lies();
+    above.current = is;
+    if (!open || !was || was.wide !== is.wide || was.top === is.top) return;
+    const before = area.scrollTop;
+    area.scrollTop += is.top - was.top;
+    const left = is.top - was.top - (area.scrollTop - before);
+    if (Math.abs(left) < 1) return;
+    const { x, y, scale } = now.current;
+    fitted.current = false;
+    lay(x, y - left, scale);
+  };
+  useLayoutEffect(() => staying.current());
+  // Browsers but Safari's older ones do the same by themselves, by any
+  // element they choose: the two would add up.
+  useLayoutEffect(() => {
+    const area = open && frame.current && scrollingArea(frame.current);
+    if (!area) return;
+    area.style.setProperty("overflow-anchor", "none");
+    return () => {
+      area.style.removeProperty("overflow-anchor");
+    };
+  }, [open]);
 
   // The field's own size changes: an answer comes, a row of it opens.
   useEffect(() => {
@@ -588,6 +664,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
+    delete el.dataset.pressed;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-MOVE, 0],
       ArrowRight: [MOVE, 0],
@@ -697,12 +774,24 @@ export const WorkflowPicture: React.FC<Props> = ({
           style={
             maxHeight === null ? undefined : { maxHeight, minHeight: maxHeight }
           }
-          className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
+          onBlur={(event) => delete event.currentTarget.dataset.pressed}
           onScroll={onScroll}
+          // A press the browser handles itself has WebKit scroll the frame
+          // towards the pointer once that leaves it, against the drag. So the
+          // frame takes the focus here, without the ring that a focus given by
+          // a script shows; its scroll bars stay the browser's.
+          onMouseDown={(event) => {
+            const el = frame.current;
+            if (!el || event.button !== 0 || onScrollBar(el, event)) return;
+            event.preventDefault();
+            el.focus({ preventScroll: true });
+            el.dataset.pressed = "";
+          }}
           onPointerDown={(event) => {
             const el = frame.current;
-            if (!el || event.button !== 0) return;
+            if (!el || event.button !== 0 || onScrollBar(el, event)) return;
             drag.current = {
               x: event.clientX,
               y: event.clientY,

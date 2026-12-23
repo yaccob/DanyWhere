@@ -802,7 +802,7 @@ fn the_stored_workflow_runs_where_it_is_what_the_lists_make() {
 // ---- The window ----------------------------------------------------------------
 
 #[test]
-fn the_window_sees_no_workflow_and_no_profile_names_it_as_its_own() {
+fn the_window_sees_no_workflow_and_no_profile_names_one_its_lists_make_as_its_own() {
     let mut settings = three_profiles();
     assert!(settings.profiles[0].own.contains(FIELD));
     for_window(&mut settings);

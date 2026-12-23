@@ -2717,7 +2717,8 @@
         "customFillerWords": "自訂填充詞",
         "customWords": "詞表",
         "profileWords": "附加詞",
-        "wordLists": "附加詞表"
+        "wordLists": "附加詞表",
+        "ownWorkflow": "自有工作流程"
       },
       "state": {
         "coupled": "基本值",
@@ -2851,6 +2852,7 @@
       "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。每項更改都會立即儲存。",
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
+      "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
       "failed": "無法繪製圖表。",
       "viewFailed": "無法計算工作流程。",
       "commands": "未繪製：來自外部的指令（--toggle-transcription、--toggle-post-process），它們會在閒置時開始文字錄音，並完成任何正在顯示的錄音。",
@@ -3044,6 +3046,7 @@
         "notRunning": "這個已更改的工作流程在這裡不會執行（它有錯誤，或是以其他設定建立的）；在它能執行之前，清單中的按鍵仍會運作。",
         "linuxEnds": "在 Linux 上，錄音期間 DanyWhere 除了開始與按住按鍵外不註冊自己的按鍵：移到其他按鍵的結束，在那裡只有在開始或按住按鍵上才會運作。",
         "failed": "無法進行這項更改。",
+        "tooSoon": "第二個變更緊接在第一個之後，太快了，沒有儲存。請再做一次。",
         "told": {
           "changed": "已儲存。",
           "unchanged": "沒有任何更改。",
