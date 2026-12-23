@@ -322,6 +322,51 @@ fn an_entry_whose_recording_history_cannot_read_stays_as_it_was_and_says_so() {
     assert_eq!(raised[0].code, NoticeCode::FileTranscriptionFailed);
 }
 
+/// An entry whose recording was never transcribed, without a text.
+fn never_transcribed() -> FakeJobHistory {
+    let mut entry = test_entry(vec![HistoryVersion::transcription("")]);
+    entry.dictation = Some(danywhere_core::dictation_record::DictationRecord {
+        not_transcribed: true,
+        ..Default::default()
+    });
+    FakeJobHistory::holding(entry, tone(16_000))
+}
+
+/// Heard as nothing, it was tried: from then on it no longer says that it
+/// was never transcribed, and a second try has nothing to change.
+#[test]
+fn a_try_that_hears_nothing_ends_that_the_entry_was_never_transcribed() {
+    let built = built(never_transcribed(), "", None);
+    for _ in 0..2 {
+        built.jobs.retry(1);
+        let states = built.states_until_done(1);
+        assert!(matches!(states.last(), Some(Failed { .. })), "{states:?}");
+        assert_eq!(built.writes(), [("transcription_tried", 1)]);
+        let record = built.history.now(1).dictation.expect("its record");
+        assert!(!record.not_transcribed);
+    }
+}
+
+/// A try the person cancelled neither failed nor gave a text: the entry
+/// says what it said.
+#[test]
+fn a_cancelled_try_leaves_an_entry_never_transcribed() {
+    let built = built(never_transcribed(), "Neue Wörter.", None);
+    built
+        .runs
+        .answer_after(Duration::from_millis(500), Duration::ZERO);
+    built.jobs.retry(1);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while built.runs.runs().is_empty() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(2));
+    }
+    built.jobs.cancel(1);
+    assert_eq!(built.states_until_done(1).last(), Some(&Finished));
+    assert_eq!(built.writes(), []);
+    let record = built.history.now(1).dictation.expect("its record");
+    assert!(record.not_transcribed);
+}
+
 #[test]
 fn an_entry_that_is_gone_fails_its_job() {
     let built = built(dictation(), "Neue Wörter.", None);

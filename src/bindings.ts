@@ -4510,7 +4510,15 @@ server_needed?: ServerNeeded | null;
  * worked (`failed_step`). Only the last: a later failure replaces it,
  * a later success leaves it.
  */
-failed_step?: FailedStep | null }
+failed_step?: FailedStep | null; 
+/**
+ * DanyWhere: no transcription of its recording has ended yet: the app's
+ * end cut the recording or its transcription short, or nothing was said
+ * in it and it went to no model. History then says "not transcribed", not
+ * "failed"; forgotten once a transcription of it ended, with or without
+ * a text. An entry from before this was kept has it not.
+ */
+not_transcribed?: boolean }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS

@@ -156,15 +156,20 @@ mod tests {
                 KEPT_WITHIN,
             )
         });
-        // The next start is a second later at least: an entry is made of a
-        // recording from before it only.
-        std::thread::sleep(Duration::from_millis(1100));
+        // The next start comes at once, as after a restart of the app's own.
         let next = history(folder);
         next.keep_recordings_without_entry()
             .expect("the next start looks")
             .iter()
             .map(|entry| {
                 assert_eq!(entry.transcription_text, "", "it waits for its text");
+                assert!(
+                    entry
+                        .dictation
+                        .as_ref()
+                        .is_some_and(|record| record.not_transcribed),
+                    "nobody tried to transcribe it"
+                );
                 danywhere_storage::recording::read_recording_samples(
                     recordings.join(&entry.file_name),
                 )

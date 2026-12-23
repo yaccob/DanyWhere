@@ -758,13 +758,17 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   }
   // Cancelled, interrupted by a quit, or failed. DanyWhere: a dictation
   // the server didn't take says why, as its notice did (`serverMissingOf`);
-  // a file's entry keeps its words.
+  // one never transcribed says that, by what its entry keeps
+  // (`DictationRecord::not_transcribed`), and an entry from before that was
+  // kept says failed, as it did; a file's entry keeps its words.
   const missingBecause = serverMissingOf(entry);
   const missingText = entry.source_name
     ? t("settings.history.notTranscribed")
     : missingBecause
       ? missingTextOf(t, missingBecause)
-      : t("settings.history.transcriptionFailed");
+      : entry.dictation?.not_transcribed
+        ? t("settings.history.notTranscribed")
+        : t("settings.history.transcriptionFailed");
 
   // A click on the line, but on none of its controls, opens or closes it.
   const handleLineClick = (event: React.MouseEvent<HTMLDivElement>) => {

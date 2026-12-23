@@ -1128,6 +1128,7 @@ fn a_try_that_fails_keeps_its_own_reason() {
             None,
             Some(DictationRecord {
                 server_needed: Some(ServerNeeded::NotSignedIn),
+                not_transcribed: true,
                 ..Default::default()
             }),
         )
@@ -1148,12 +1149,58 @@ fn a_try_that_fails_keeps_its_own_reason() {
         "{states:?}"
     );
 
-    let reason = danywhere_core::runtime::block_on(built.history.get_entry_by_id(entry.id))
+    let record = danywhere_core::runtime::block_on(built.history.get_entry_by_id(entry.id))
         .expect("read")
         .expect("the entry")
         .dictation
-        .and_then(|record| record.server_needed);
-    assert_eq!(reason, Some(ServerNeeded::NoServer));
+        .expect("its record");
+    assert_eq!(record.server_needed, Some(ServerNeeded::NoServer));
+    assert!(!record.not_transcribed, "it was tried");
+}
+
+/// DanyWhere: an entry never transcribed whose try fails says from then on
+/// that it failed, whatever failed; post-processing that fails tries no
+/// transcription.
+#[test]
+fn a_try_that_fails_ends_that_an_entry_was_never_transcribed() {
+    use danywhere_core::dictation_record::DictationRecord;
+    let dir = tempfile::tempdir().unwrap();
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+    for (mode, tried) in [
+        (ReprocessMode::Transcribe, true),
+        (ReprocessMode::PostProcess, false),
+    ] {
+        // Its recording is gone, so nothing can be heard of it.
+        let entry = built
+            .history
+            .save_entry_with_record(
+                format!("gone-{tried}.wav"),
+                String::new(),
+                false,
+                None,
+                Default::default(),
+                None,
+                Some(DictationRecord {
+                    not_transcribed: true,
+                    ..Default::default()
+                }),
+            )
+            .expect("save");
+        built.jobs.reprocess(entry.id, mode, None);
+        let mut states = Vec::new();
+        while !matches!(
+            states.last(),
+            Some(TranscriptionJobStatus::Failed { .. } | Finished)
+        ) {
+            states.extend(states_until_done(&built.events, entry.id));
+        }
+        let record = danywhere_core::runtime::block_on(built.history.get_entry_by_id(entry.id))
+            .expect("read")
+            .expect("the entry")
+            .dictation
+            .unwrap_or_default();
+        assert_eq!(record.not_transcribed, !tried, "{states:?}");
+    }
 }
 
 /// DanyWhere: the wand on an entry whose dictation put text pieces in with

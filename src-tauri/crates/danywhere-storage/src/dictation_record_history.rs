@@ -16,7 +16,9 @@
 //! `danywhere_core::server_dictation::ServerNeeded::id`, never words; a
 //! kind this build doesn't know reads as unknown; cleared once the entry
 //! is transcribed), and `failed_step` (its last post-processing that gave
-//! no text, `failed_step_history`). The profile, the end, the failure, the reason and the
+//! no text, `failed_step_history`), and `not_transcribed` ("1" while no
+//! transcription of its recording has ended, else NULL, as for an entry from
+//! before it was kept; cleared once one ended). The profile, the end, the failure, the reason and the
 //! dictation's failed request are written with the entry; the delivery once the text
 //! went ([`record_entry_delivered`]); a failed request of History's once
 //! it ended ([`add_failed_request`]). An entry whose failure was kept
@@ -46,6 +48,10 @@ pub const FAILED_REQUESTS_COLUMN: &str = "failed_requests";
 /// The column with why the server didn't write its text: the reason's id
 /// (`ServerNeeded::id`), until the entry is transcribed.
 pub const SERVER_NEEDED_COLUMN: &str = "server_needed";
+
+/// The column with whether no transcription of its recording has ended yet:
+/// "1" or NULL.
+pub const NOT_TRANSCRIBED_COLUMN: &str = "not_transcribed";
 
 /// An entry's record from its row (`HistoryManager::map_history_entry`);
 /// `None` when nothing is recorded. A part this build can't read is left
@@ -90,6 +96,9 @@ pub fn record_from_row(
             .as_deref()
             .map(ServerNeeded::from_id),
         failed_step: part(row, crate::failed_step_history::FAILED_STEP_COLUMN)?,
+        not_transcribed: row
+            .get::<_, Option<String>>(NOT_TRANSCRIBED_COLUMN)?
+            .is_some(),
     };
     Ok((!record.is_empty()).then_some(record))
 }
@@ -178,8 +187,9 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
              {DELIVERED_COLUMN} = COALESCE(?4, {DELIVERED_COLUMN}), \
              {FAILED_REQUESTS_COLUMN} = COALESCE(?5, {FAILED_REQUESTS_COLUMN}), \
              {SERVER_NEEDED_COLUMN} = COALESCE(?6, {SERVER_NEEDED_COLUMN}), \
-             {failed_step_column} = COALESCE(?7, {failed_step_column}) \
-             WHERE id = ?8"
+             {failed_step_column} = COALESCE(?7, {failed_step_column}), \
+             {NOT_TRANSCRIBED_COLUMN} = COALESCE(?8, {NOT_TRANSCRIBED_COLUMN}) \
+             WHERE id = ?9"
         ),
         params![
             profile,
@@ -189,20 +199,38 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
             failed_requests,
             record.server_needed.map(|reason| reason.id()),
             failed_step,
+            record.not_transcribed.then_some("1"),
             id
         ],
     )?;
     Ok(())
 }
 
-/// Forgets why the server didn't write entry `id`'s text, once it has
-/// one; part of the caller's transaction where it has one.
-pub fn forget_server_needed(conn: &Connection, id: i64) -> Result<()> {
+/// Forgets why entry `id` had no text, once it has one: why the server
+/// didn't write it, and that no transcription of it had ended; part of the
+/// caller's transaction where it has one.
+pub fn forget_why_without_text(conn: &Connection, id: i64) -> Result<()> {
     conn.execute(
-        &format!("UPDATE transcription_history SET {SERVER_NEEDED_COLUMN} = NULL WHERE id = ?1"),
+        &format!(
+            "UPDATE transcription_history SET {SERVER_NEEDED_COLUMN} = NULL, \
+             {NOT_TRANSCRIBED_COLUMN} = NULL WHERE id = ?1"
+        ),
         params![id],
     )?;
     Ok(())
+}
+
+/// Keeps that a transcription of entry `id` was tried; whether that changed
+/// what the entry says.
+pub fn transcription_tried(conn: &Connection, id: i64) -> Result<bool> {
+    let changed = conn.execute(
+        &format!(
+            "UPDATE transcription_history SET {NOT_TRANSCRIBED_COLUMN} = NULL \
+             WHERE id = ?1 AND {NOT_TRANSCRIBED_COLUMN} IS NOT NULL"
+        ),
+        params![id],
+    )?;
+    Ok(changed > 0)
 }
 
 /// Keeps why the server didn't write entry `id`'s text as `reason` says,
@@ -246,6 +274,20 @@ impl HistoryManager {
             HistoryManager::entry_with_conn(conn, id)
         })?;
         self.emit_entry(&entry);
+        Ok(())
+    }
+
+    /// See [`transcription_tried`]; tells the frontend about an entry that
+    /// said otherwise.
+    pub fn transcription_tried(&self, id: i64) -> Result<()> {
+        let changed = self.write(|conn| {
+            transcription_tried(conn, id)?
+                .then(|| HistoryManager::entry_with_conn(conn, id))
+                .transpose()
+        })?;
+        if let Some(entry) = changed {
+            self.emit_entry(&entry);
+        }
         Ok(())
     }
 
@@ -322,6 +364,7 @@ mod tests {
             }],
             server_needed: None,
             failed_step: None,
+            not_transcribed: false,
         }
     }
 
@@ -345,6 +388,7 @@ mod tests {
             FAILURE_COLUMN,
             DELIVERED_COLUMN,
             FAILED_REQUESTS_COLUMN,
+            NOT_TRANSCRIBED_COLUMN,
         ] {
             let found: bool = conn
                 .query_row(
@@ -1001,6 +1045,70 @@ mod tests {
             .dictation
             .expect("record");
         assert_eq!(record.end, made().end);
+    }
+
+    fn never_transcribed(conn: &Connection, id: i64) -> bool {
+        HistoryManager::entry_with_conn(conn, id)
+            .expect("entry")
+            .dictation
+            .is_some_and(|record| record.not_transcribed)
+    }
+
+    /// An entry whose recording was never transcribed, as a start makes it.
+    fn cut_short(conn: &Connection) -> i64 {
+        let id = insert(conn, "");
+        let record = DictationRecord {
+            not_transcribed: true,
+            ..Default::default()
+        };
+        record_entry_made(conn, id, &record).expect("record");
+        id
+    }
+
+    #[test]
+    fn an_entry_says_that_it_was_never_transcribed_until_a_transcription_was_tried() {
+        let conn = database();
+        assert!(!never_transcribed(&conn, insert(&conn, "")), "from before");
+        let id = cut_short(&conn);
+        assert!(never_transcribed(&conn, id));
+        // Another part of its record doesn't change it.
+        record_entry_made(&conn, id, &made()).expect("record");
+        assert!(never_transcribed(&conn, id));
+        assert!(transcription_tried(&conn, id).expect("tried"));
+        assert!(!never_transcribed(&conn, id));
+        assert!(!transcription_tried(&conn, id).expect("again"), "no news");
+        assert_eq!(
+            HistoryManager::entry_with_conn(&conn, id)
+                .expect("entry")
+                .dictation,
+            Some(made()),
+            "the rest of the record stays"
+        );
+    }
+
+    #[test]
+    fn a_text_ends_that_it_was_never_transcribed() {
+        let conn = database();
+        let id = cut_short(&conn);
+        let new = danywhere_core::history_versions::NewTranscription {
+            text: "Übergib das Nachsehen bitte".to_string(),
+            ..Default::default()
+        };
+        crate::history_stack::add_transcription_with_conn(&conn, id, new, 1_795_300_100)
+            .expect("transcribe again");
+        assert!(!never_transcribed(&conn, id));
+        let redone = cut_short(&conn);
+        HistoryManager::update_transcription_with_conn(
+            &conn,
+            redone,
+            "Übergib das Nachsehen bitte".to_string(),
+            None,
+            None,
+            Default::default(),
+            false,
+        )
+        .expect("redo");
+        assert!(!never_transcribed(&conn, redone));
     }
 
     #[test]

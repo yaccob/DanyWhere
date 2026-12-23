@@ -36,19 +36,22 @@ pub(super) fn first_note(snapshot: &DictationSnapshot) -> DictationNote {
             failed_requests: Vec::new(),
             server_needed: None,
             failed_step: None,
+            not_transcribed: false,
         }),
         window: None,
         instruction: None,
         // No server in the tests' settings: the recording stays here.
         server_in_use: Some(false),
+        not_transcribed: true,
         ..Default::default()
     }
 }
 
-/// `note` with `text`.
+/// `note` with `text`, once it is transcribed.
 pub(super) fn with_text(note: &DictationNote, text: &str) -> DictationNote {
     DictationNote {
         text: Some(text.to_string()),
+        not_transcribed: false,
         ..note.clone()
     }
 }
