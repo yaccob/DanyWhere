@@ -1723,7 +1723,6 @@
             "paymentFree": "Els models gratuïts no necessiten cap mètode de pagament. Si OpenRouter us en demana un, podeu ometre aquest pas.",
             "paymentCredit": "Per recarregar cal un mètode de pagament. El podeu afegir en registrar-vos o més tard.",
             "keyNotNeeded": "Si OpenRouter us mostra una clau de l'API, no cal que la copieu: DanyWhere n'obté una de pròpia.",
-            "comeBack": "Quan el compte estigui a punt, torneu aquí.",
             "allowTitle": "Doneu accés a DanyWhere",
             "allowBody": "OpenRouter us pregunta si DanyWhere pot fer servir el vostre compte. Permeteu-ho, i DanyWhere es connecta tot sol.",
             "continue": "Continua",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Suggeriment: la vostra subscripció de ChatGPT",
           "body": "Funciona amb la vostra subscripció de ChatGPT: sense clau i sense cap cost addicional. Inicieu la sessió a ChatGPT al navegador i doneu accés a DanyWhere.",
+          "waitingHint": "Acabeu-ho al navegador. Si primer us heu hagut de registrar, premeu «Torna a obrir la pàgina».",
           "firstUse": "L'ús elegible en aquesta aplicació va a càrrec de la vostra subscripció de ChatGPT. Gestioneu l'ús a la configuració de ChatGPT.",
           "dataNotDescribed": "OpenAI no explica com tracta les sol·licituds que paga la vostra subscripció.",
           "continue": "Continua amb ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "S'està esperant el navegador …",
           "title": "Inici de sessió a «{{provider}}»",
-          "waitingHint": "Acabeu-ho al navegador. Si primer us heu hagut de registrar, premeu «Torna a obrir la pàgina».",
+          "waitingHint": "Acabeu-ho al navegador.",
           "reopen": "Torna a obrir la pàgina",
           "cancel": "Cancel·la",
           "timedOut": "L'inici de sessió ha esperat 30 minuts i ha caducat.",

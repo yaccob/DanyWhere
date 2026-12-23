@@ -1,13 +1,17 @@
 // DanyWhere: connecting OpenRouter for someone who has no account there yet
-// (sidecar qa 2026-11-29_2005_auftrag-openrouter-registrierung). OpenRouter
-// sends a new user from its authorization page to its sign-up; after the
-// sign-up its welcome ends somewhere else, and the page that lets DanyWhere
-// in is gone. So the card asks first whether there is an account: "No" shows
-// the two steps, account and then allowing DanyWhere, with a button that
-// opens the authorization page again, and moves on to the second step when
-// the user comes back to DanyWhere. The texts describe what comes without
-// quoting OpenRouter's buttons, which may change.
+// (sidecar qa 2026-11-29_2005_auftrag-openrouter-registrierung). The card asks
+// first whether there is an account: "No" shows the two steps, account and
+// then allowing DanyWhere, with a button that opens the authorization page
+// again, for example after it was closed, and moves on to the second step
+// when the user comes back to DanyWhere. OpenRouter brings a new account
+// from its sign-up back to the authorization page (read in its public script
+// on 2026-12-23, not tried with a new account), so no text asks to come back
+// and open the page again. ChatGPT's sign-in, which shares the waiting view,
+// keeps that sentence. The texts describe what comes without quoting
+// OpenRouter's buttons, which may change.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -36,6 +40,12 @@ const NO = "No, create one";
 const STEP_1 = "Create your account at OpenRouter";
 const STEP_2 = "Allow DanyWhere";
 const COME_BACK = "Once your account is ready, come back here.";
+/** A line that shows only while the first step is under way. */
+const WHILE_SIGNING_UP =
+  "If OpenRouter shows you an API key, you don't need to copy it: DanyWhere gets its own.";
+const FINISH = "Finish in the browser.";
+const SIGNED_UP_FIRST = "If you had to sign up first";
+const LOCALES = join(import.meta.dir, "../../../../i18n/locales");
 // OpenRouter asked the user for a code by email before "Authorize" (Dev
 // check of 2026-11-29); "may" keeps the sentence true if that changes.
 const EMAIL_CODE =
@@ -109,6 +119,8 @@ describe("post-processing setup: an OpenRouter account first", () => {
     const text = visibleText();
     expect(text).toContain("Waiting for the browser …");
     expect(button("Open the page again")).not.toBeNull();
+    expect(text).toContain(FINISH);
+    expect(text).not.toContain(SIGNED_UP_FIRST);
     expect(text).toContain(EMAIL_CODE);
     expect(text).not.toContain(STEP_1);
     expect(text).not.toContain(QUESTION);
@@ -132,10 +144,8 @@ describe("post-processing setup: an OpenRouter account first", () => {
     expect(text).toContain(
       "The free models need no payment method. If OpenRouter asks for one, you can skip that.",
     );
-    expect(text).toContain(
-      "If OpenRouter shows you an API key, you don't need to copy it: DanyWhere gets its own.",
-    );
-    expect(text).toContain(COME_BACK);
+    expect(text).toContain(WHILE_SIGNING_UP);
+    expect(text).not.toContain(COME_BACK);
     expect(text).toContain(STEP_2);
     // The code comes with step 2, not while signing up.
     expect(text).not.toContain(EMAIL_CODE);
@@ -158,10 +168,10 @@ describe("post-processing setup: an OpenRouter account first", () => {
       "OpenRouter asks whether DanyWhere may use your account. Allow it, and DanyWhere connects by itself.",
     );
     expect(text).toContain(EMAIL_CODE);
-    expect(text).not.toContain(COME_BACK);
+    expect(text).not.toContain(WHILE_SIGNING_UP);
   });
 
-  test("ChatGPT's sign-in says nothing about OpenRouter's code", async () => {
+  test("ChatGPT's sign-in still says what to do after signing up, and nothing about OpenRouter's code", async () => {
     answerStatus(notReady());
     await renderPage(<PostProcessingSettings />, {
       settings: setupSettings(),
@@ -174,6 +184,9 @@ describe("post-processing setup: an OpenRouter account first", () => {
 
     const text = visibleText();
     expect(text).toContain("Waiting for the browser …");
+    expect(text).toContain(
+      "Finish in the browser. If you had to sign up first, press “Open the page again”.",
+    );
     expect(text).not.toContain(EMAIL_CODE);
   });
 
@@ -181,12 +194,12 @@ describe("post-processing setup: an OpenRouter account first", () => {
     await toOpenRouter();
     signInStarts();
     await press(button(NO)!);
-    expect(visibleText()).toContain(COME_BACK);
+    expect(visibleText()).toContain(WHILE_SIGNING_UP);
 
     await leaveAndComeBack();
 
     const text = visibleText();
-    expect(text).not.toContain(COME_BACK);
+    expect(text).not.toContain(WHILE_SIGNING_UP);
     expect(text).toContain(
       "OpenRouter asks whether DanyWhere may use your account. Allow it, and DanyWhere connects by itself.",
     );
@@ -206,7 +219,7 @@ describe("post-processing setup: an OpenRouter account first", () => {
     });
     await settle();
 
-    expect(visibleText()).toContain(COME_BACK);
+    expect(visibleText()).toContain(WHILE_SIGNING_UP);
   });
 
   test("Cancel ends the two steps and asks again", async () => {
@@ -241,7 +254,7 @@ describe("post-processing setup: an OpenRouter account first", () => {
     await press(button("Try again")!);
     expect(callsOf("startPostProcessSignIn")).toHaveLength(2);
     expect(visibleText()).toContain(STEP_1);
-    expect(visibleText()).toContain(COME_BACK);
+    expect(visibleText()).toContain(WHILE_SIGNING_UP);
   });
 
   test("the way with credit: the payment method for the top-up, and nothing sent before it", async () => {
@@ -282,5 +295,31 @@ describe("post-processing setup: an OpenRouter account first", () => {
     const next = button("Weiter");
     expect(next).not.toBeNull();
     expect(isVisible(next!)).toBe(true);
+  });
+
+  test("no language asks OpenRouter's new user to come back and open the page again", () => {
+    const languages = readdirSync(LOCALES).sort();
+    expect(languages).toHaveLength(28);
+    for (const language of languages) {
+      const file = join(LOCALES, language, "translation.json");
+      const setup = JSON.parse(readFileSync(file, "utf8")).settings
+        .postProcessing.setup;
+      const again: string = setup.signIn.reopen;
+      expect([language, setup.signIn.waitingHint.includes(again)]).toEqual([
+        language,
+        false,
+      ]);
+      expect([language, setup.openrouter.newAccount.comeBack]).toEqual([
+        language,
+        undefined,
+      ]);
+      // ChatGPT's sentence is the short one and the advice about its button.
+      const chatgpt: string = setup.chatgpt.waitingHint ?? "";
+      expect([
+        language,
+        chatgpt.startsWith(setup.signIn.waitingHint),
+        chatgpt.includes(again),
+      ]).toEqual([language, true, true]);
+    }
   });
 });

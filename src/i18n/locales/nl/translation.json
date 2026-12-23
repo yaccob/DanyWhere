@@ -1723,7 +1723,6 @@
             "paymentFree": "De gratis modellen hebben geen betaalmethode nodig. Vraagt OpenRouter erom, dan kun je dat overslaan.",
             "paymentCredit": "Voor het aanvullen heb je een betaalmethode nodig. Je kunt die bij het registreren toevoegen of later.",
             "keyNotNeeded": "Toont OpenRouter je een API-sleutel, dan hoef je die niet te kopiëren: DanyWhere krijgt een eigen sleutel.",
-            "comeBack": "Is je account klaar, kom dan hier terug.",
             "allowTitle": "DanyWhere toegang geven",
             "allowBody": "OpenRouter vraagt of DanyWhere je account mag gebruiken. Sta het toe, dan maakt DanyWhere zelf verbinding.",
             "continue": "Doorgaan",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Voorstel: je ChatGPT-abonnement",
           "body": "Loopt via je ChatGPT-abonnement: geen sleutel, geen extra kosten. Meld je in de browser aan bij ChatGPT en geef DanyWhere toegang.",
+          "waitingHint": "Rond het af in de browser. Moest je je eerst registreren, klik dan op „Pagina opnieuw openen”.",
           "firstUse": "Toegestaan gebruik in deze app loopt via je ChatGPT-abonnement. Beheer het gebruik in je ChatGPT-instellingen.",
           "dataNotDescribed": "OpenAI beschrijft niet hoe het omgaat met verzoeken die je abonnement betaalt.",
           "continue": "Doorgaan met ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Wachten op de browser …",
           "title": "Aanmelden bij „{{provider}}”",
-          "waitingHint": "Rond het af in de browser. Moest je je eerst registreren, klik dan op „Pagina opnieuw openen”.",
+          "waitingHint": "Rond het af in de browser.",
           "reopen": "Pagina opnieuw openen",
           "cancel": "Annuleren",
           "timedOut": "Het aanmelden heeft 30 minuten gewacht en is verlopen.",
