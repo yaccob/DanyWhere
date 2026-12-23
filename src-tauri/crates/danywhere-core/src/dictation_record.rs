@@ -70,7 +70,7 @@ pub struct DictationRecord {
     /// in it and it went to no model. History then says "not transcribed", not
     /// "failed"; forgotten once a transcription of it ended, with or without
     /// a text. An entry from before this was kept has it not.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
     pub not_transcribed: bool,
 }
 
