@@ -66,7 +66,9 @@
     "clearContext": "清空上下文",
     "pieceInText": "文字：{{piece}}",
     "pieceInTextDisabled": "文字片段（已停用）：{{piece}}",
-    "pieceInContext": "上下文：{{piece}}"
+    "pieceInContext": "上下文：{{piece}}",
+    "keepsRunningInTray": "DanyWhere 會繼續在系統匣中執行。可從系統匣選單結束。",
+    "keepsRunning": "DanyWhere 會繼續執行。再次啟動它即可找回視窗。"
   },
   "menuBar": {
     "about": "關於 DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere 啟動時顯示",
         "description": "DanyWhere 重新啟動後視窗顯示的頁面，例如在結束 DanyWhere 或重新啟動電腦之後。關閉視窗並不會結束 DanyWhere：視窗再次出現時，一律顯示它上次顯示的頁面。",
         "lastShown": "上次顯示的頁面"
+      },
+      "showInDock": {
+        "label": "在 Dock 中顯示",
+        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。沒有系統匣圖示時，DanyWhere 一律留在 Dock 中。",
+        "whileWindowOpen": "視窗開啟時",
+        "always": "一律顯示"
       },
       "autostart": {
         "label": "開機啟動",

@@ -66,7 +66,9 @@
     "clearContext": "コンテキストを空にする",
     "pieceInText": "テキスト: {{piece}}",
     "pieceInTextDisabled": "テキストのピース（無効）: {{piece}}",
-    "pieceInContext": "コンテキスト: {{piece}}"
+    "pieceInContext": "コンテキスト: {{piece}}",
+    "keepsRunningInTray": "DanyWhere はシステムトレイで動作し続けます。終了はトレイメニューから。",
+    "keepsRunning": "DanyWhere は動作し続けます。もう一度起動するとウィンドウが戻ります。"
   },
   "menuBar": {
     "about": "DanyWhereについて",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere の起動時に表示",
         "description": "DanyWhere を終了したあとやコンピューターを再起動したあとなど、DanyWhere が新しく起動したときにウィンドウに表示されるページです。ウィンドウを閉じても DanyWhere は終了しません。ウィンドウを再び開くと、いつも最後に表示していたページが表示されます。",
         "lastShown": "最後に表示したページ"
+      },
+      "showInDock": {
+        "label": "Dock に表示",
+        "description": "ウィンドウを閉じているときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。トレイアイコンがない場合、DanyWhere は常に Dock に残ります。",
+        "whileWindowOpen": "ウィンドウが開いている間",
+        "always": "常に"
       },
       "autostart": {
         "label": "起動時に実行",

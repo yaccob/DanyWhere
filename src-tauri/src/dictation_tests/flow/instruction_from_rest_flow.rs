@@ -113,6 +113,8 @@ fn run(rest: Rest) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
             goes: ALONG,
         },
     ));
+    // The app's end finds no text before it (`dictation_flow::at_exit`).
+    assert_eq!(slot.text_audio(), Some(Vec::new()));
     let pending = slot
         .take(1, START)
         .expect("the instruction waits for its end");

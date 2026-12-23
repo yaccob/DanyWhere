@@ -16,6 +16,7 @@ import type {
   DictationContextSettings,
   PromptOrderEntry,
   ServerKind,
+  ShowInDock,
   StartPage,
   UpdateChecks,
 } from "@/bindings";
@@ -215,6 +216,9 @@ const settingUpdaters: {
   start_hidden: (value) => commands.changeStartHiddenSetting(value as boolean),
   // DanyWhere: what the window shows after DanyWhere starts.
   start_page: (value) => commands.changeStartPageSetting(value as StartPage),
+  // DanyWhere: whether the Dock shows DanyWhere without a window (macOS).
+  show_in_dock: (value) =>
+    commands.changeShowInDockSetting(value as ShowInDock),
   autostart_enabled: (value) =>
     commands.changeAutostartSetting(value as boolean),
   spoken_languages: (value) =>

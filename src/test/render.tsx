@@ -129,6 +129,7 @@ export const acceptEntryWrites = (settings: AppSettings): void => {
 const APP_WRITES: Partial<Record<CommandName, keyof AppSettings>> = {
   changeThemeSetting: "theme",
   changeStartPageSetting: "start_page",
+  changeShowInDockSetting: "show_in_dock",
   changeServerEnabledSetting: "server_enabled",
   changeServerKindSetting: "server_kind",
   changeServerAddressSetting: "server_address",

@@ -19,7 +19,7 @@ const ON_ITS_WAY: Duration = danywhere_platform::insert_service::WAIT_FOR_DICTAT
 
 /// How long the app's end waits for it: a Quit is to feel like one, and an
 /// entry takes milliseconds unless a clearing holds the database.
-const AT_THE_END: Duration = Duration::from_secs(1);
+pub(crate) const AT_THE_END: Duration = Duration::from_secs(1);
 
 /// The most recent completed dictation, its text and whether its text
 /// pieces stand in it, or `None` ([`latest_dictation_in`]). Waits until the

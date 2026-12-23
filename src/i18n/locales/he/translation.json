@@ -66,7 +66,9 @@
     "clearContext": "ריקון ההקשר",
     "pieceInText": "טקסט: {{piece}}",
     "pieceInTextDisabled": "פיסת טקסט מושבתת: {{piece}}",
-    "pieceInContext": "הקשר: {{piece}}"
+    "pieceInContext": "הקשר: {{piece}}",
+    "keepsRunningInTray": "DanyWhere ממשיך לפעול במגש המערכת. היציאה היא מהתפריט שם.",
+    "keepsRunning": "DanyWhere ממשיך לפעול. הפעלה נוספת שלו תחזיר את החלון."
   },
   "menuBar": {
     "about": "אודות DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "מה להציג כש-DanyWhere מופעל",
         "description": "הדף שהחלון מציג לאחר ש-DanyWhere מופעל מחדש, למשל לאחר יציאה ממנו או לאחר הפעלה מחדש של המחשב. סגירת החלון אינה סוגרת את DanyWhere: כשהחלון חוזר, הוא תמיד מציג את הדף שהציג לאחרונה.",
         "lastShown": "הדף שהוצג לאחרונה"
+      },
+      "showInDock": {
+        "label": "הצג ב-Dock",
+        "description": "האם ה-Dock מציג את DanyWhere גם כשהחלון שלו סגור. סגירת החלון אינה סוגרת את DanyWhere. בלי האייקון במגש, DanyWhere נשאר תמיד ב-Dock.",
+        "whileWindowOpen": "כל עוד החלון פתוח",
+        "always": "תמיד"
       },
       "autostart": {
         "label": "הפעל עם עליית המערכת",
