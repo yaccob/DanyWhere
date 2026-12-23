@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::check_names::{before_anew, set_switch, CHECK_SWITCH};
 use super::{layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
@@ -46,6 +47,10 @@ pub struct TemplateUndo {
     pub own: BTreeSet<String>,
     #[serde(default)]
     pub own_entries: BTreeMap<String, OwnEntries>,
+    /// The layer's switch of the names' check, which a template switches
+    /// off where an end didn't check (`check_names::switch_after`).
+    #[serde(default)]
+    pub names_check: Option<bool>,
 }
 
 impl TemplateUndo {
@@ -60,7 +65,7 @@ impl TemplateUndo {
             let own = SET
                 .iter()
                 .copied()
-                .chain([FIELD])
+                .chain([FIELD, CHECK_SWITCH])
                 .filter(|field| profile.own.contains(*field))
                 .map(str::to_string)
                 .collect();
@@ -75,6 +80,7 @@ impl TemplateUndo {
                 .collect();
             (own, own_entries)
         };
+        let names_check = Some(values.word_list_llm_check);
         let (own, own_entries, workflow) = if id == DEFAULT_PROFILE_ID {
             (BTreeSet::new(), BTreeMap::new(), values.workflow)
         } else {
@@ -92,6 +98,7 @@ impl TemplateUndo {
             workflow,
             own,
             own_entries,
+            names_check,
         })
     }
 }
@@ -131,6 +138,8 @@ pub fn apply_template(
             _ => None,
         });
     let mut next = settings.clone();
+    // Its ends check the names only where every end did.
+    before_anew(&mut next, id);
     let refused = |reason: String| Refused::new(format!("template:{reason}"));
     let lists = template.lists(platform);
     let changes: Vec<(&str, Value)> = vec![
@@ -176,6 +185,9 @@ pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<
     let refused = |reason: String| Refused::new(format!("template-undo:{reason}"));
     let id = undo.layer.as_str();
     let mut next = settings.clone();
+    if let Some(switch) = undo.names_check {
+        set_switch(&mut next, id, switch);
+    }
     if id == DEFAULT_PROFILE_ID {
         let changes: Vec<(&str, Value)> = SET
             .iter()
@@ -205,7 +217,7 @@ pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<
         }
         profile.values = serde_json::from_value(fields).map_err(|e| refused(e.to_string()))?;
         profile.values.workflow = undo.workflow.clone();
-        for field in SET.iter().copied().chain([FIELD]) {
+        for field in SET.iter().copied().chain([FIELD, CHECK_SWITCH]) {
             if undo.own.contains(field) {
                 profile.own.insert(field.to_string());
             } else {

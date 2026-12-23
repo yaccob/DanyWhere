@@ -66,8 +66,10 @@ pub const SYSTEM_PROMPT: &str = "You check a dictation that a speech recognizer 
 /// The field of the answer that lists the confirmed candidates' numbers.
 const REPLACE_FIELD: &str = "replace";
 
+mod again;
 mod whom;
-pub use whom::{asker, whom, Asker, CheckAsks, ServerSide, Whom};
+pub use again::{checked_again, settings_again};
+pub use whom::{asker, asker_where_checked, whom, Asker, CheckAsks, ServerSide, Whom};
 
 /// The words of `text` that resemble a term of the word lists in effect
 /// (`word_lists::merged_vocabulary`), after a speech model that did not take
@@ -93,6 +95,23 @@ pub fn candidates(
 /// checked ([`whom`] says by whom). Call it inside `update_settings`.
 pub fn switch_on(settings: &mut AppSettings) {
     settings.word_list_llm_check = true;
+    // A workflow a person changed says itself who checks.
+    crate::workflow::stored::check_names::switch_on(settings);
+}
+
+/// Whether a dictation's end checks the names of the word lists: the one
+/// rule, which the dictation's snapshot (`dictation_snapshot::build`), the
+/// redo for another profile, "Transcribe Again" ([`checked_again`]), the
+/// overlay's sign and the line of the tray and the footer (`words_go`)
+/// follow. In a workflow a person changed, the steps of the exit it ends
+/// through say it (`step`: `workflow::stored::check_names::at_end`, the
+/// step `workflow::Action::CheckNames`), whatever the layer's switch says;
+/// in the lists' workflow, where `step` is `None`, the switch
+/// `word_list_llm_check` (`layer_switch`), which it shows as that step in
+/// every end without post-processing (`end_steps::with_name_check`).
+/// Whether anybody is asked then, and who, is [`whom`]'s, as before.
+pub fn names_checked(step: Option<bool>, layer_switch: bool) -> bool {
+    step.unwrap_or(layer_switch)
 }
 
 /// What the word lists' names in a transcript get on its way to a text,

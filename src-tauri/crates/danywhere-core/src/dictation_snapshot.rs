@@ -27,6 +27,7 @@ use crate::context_collection::{CollectedPieces, SpokenPart, Tally, TextPieces};
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
+use crate::workflow::stored::check_names::{End, MadeBy};
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -271,12 +272,16 @@ impl DictationSnapshot {
     /// dictation that carries out those steps and sends no text to a
     /// language model, whatever its entry or its profile's mode says.
     pub fn as_ordinary_at(self, steps: Vec<crate::workflow::Step>) -> Self {
-        Self {
+        let check = crate::end_steps::checks_names(&steps);
+        let mut snapshot = Self {
             carried: Some(steps),
             post_process: false,
             with_context: false,
             ..self
-        }
+        };
+        snapshot.settings.word_list_llm_check = check;
+        snapshot.values.word_list_llm_check = check;
+        snapshot
     }
 }
 
@@ -366,6 +371,20 @@ pub(crate) fn changed_exit(
         crate::append_text::KeyPlatform::current(),
         stored.keyboard_implementation,
     )
+}
+
+/// What the steps of the exit `end` stands for in `layer`'s workflow say of
+/// the check of the names, where a person changed that workflow
+/// (`workflow::stored::check_names::at_end`); [`changed_exit`] reads the
+/// same workflow.
+pub(crate) fn names_step(
+    stored: &AppSettings,
+    layer: &ProfileValues,
+    end: End<'_>,
+    spoken: bool,
+) -> Option<bool> {
+    let values = crate::workflow::stored::followed(stored, layer.clone());
+    crate::workflow::stored::check_names::at_end(&values, end, spoken, &MadeBy::of(stored))
 }
 
 /// `end` as an exit a person changed decides it, with `taken`, the values
@@ -487,12 +506,26 @@ fn build_from(
         }
     });
     let taken = exit.values_in(&layer);
-    let settings = if taken.own {
+    let mut settings = if taken.own {
         crate::app_profiles::with_values(inputs.stored, Some(&taken.values))
     } else {
         crate::app_profiles::with_values(inputs.stored, own_values)
     };
-    let values = taken.values.clone();
+    let mut values = taken.values.clone();
+    // Whether its end checks the names of the word lists: the steps of its
+    // exit in a changed workflow say it, else the layer's switch (the one rule,
+    // `word_list_check::names_checked`); every later reading of the
+    // dictation's settings (`word_list_check::whom`) reads the answer.
+    let step = match kept_here {
+        _ if given => None,
+        Some(followed) => {
+            crate::workflow::stored::check_names::at_end_in(&followed.kept, inputs.end, spoken)
+        }
+        None => names_step(inputs.stored, &layer, End::Choice(inputs.end), spoken),
+    };
+    let check = crate::word_list_check::names_checked(step, values.word_list_llm_check);
+    settings.word_list_llm_check = check;
+    values.word_list_llm_check = check;
     let recognized_otherwise = taken.own
         && crate::profile_redo::transcription_differs(inputs.stored, &layer, &taken.values);
     let instruction_key = inputs.end.after_instruction_key();
@@ -619,6 +652,8 @@ pub fn should_use_streaming_overlay(style: OverlayStyle, is_streaming: bool) -> 
 #[cfg(test)]
 mod step_values_tests;
 
+#[cfg(test)]
+mod check_names_tests;
 #[cfg(test)]
 mod instruction_exit_tests;
 

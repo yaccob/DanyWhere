@@ -14,6 +14,7 @@ use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::surface::Surface;
+use crate::workflow::stored::check_names::End;
 
 /// Chooses the dictation's profile again from the stored settings and the
 /// application in front at its end (`frontmost`), and carries out a
@@ -60,10 +61,14 @@ pub fn settle_at_end(
     // (`dictation_snapshot`): the sign asks about the same run.
     let settings = current.settings(stored);
     // Whether it post-processes is its end's to say, right after.
+    let checks = crate::words_go::with_end_s_check(&settings, End::Choice(&end));
     surface.set_dictation_profile(
         &settings,
         change.shown,
-        Some(SignRun::dictation(&settings, None)),
+        Some(SignRun {
+            text: &checks,
+            ..SignRun::dictation(&settings, None)
+        }),
     );
     if change.transcription_differs {
         transcribe_whole_with(&settings.selected_model);
