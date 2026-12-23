@@ -101,7 +101,7 @@ impl StartProfile for AppStart {
         let stored = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &stored,
-            &danywhere_platform::window_capture::SystemFrontmost,
+            &crate::app_ports::AppSide::of(&self.app),
         );
         let choice = danywhere_core::app_profiles::choose_at_start(&stored, frontmost.as_deref());
         self.app.state::<CurrentDictation>().set(choice.own.clone());

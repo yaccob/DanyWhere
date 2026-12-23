@@ -332,7 +332,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
-    app_handle.manage(dictation_place::FrontFollowed::default());
+    app_handle.manage(dictation_place::FrontFollowed::new(app_ports::own_app::id(
+        app_handle,
+    )));
     // DanyWhere: the key that holds a recording and the profile it began
     // in (`app_profiles::HeldKey`, `app_ports::held_key`).
     app_handle.manage(danywhere_core::app_profiles::HeldKey::default());

@@ -252,7 +252,7 @@ pub(crate) fn answer_service(
     };
     let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
-        &danywhere_platform::window_capture::SystemFrontmost,
+        &crate::app_ports::AppSide::of(app),
     );
     let (_, values) = danywhere_core::app_profiles::profile_now(&settings, frontmost.as_deref());
     let end = danywhere_core::start_keys::service_end(&values, post_process);

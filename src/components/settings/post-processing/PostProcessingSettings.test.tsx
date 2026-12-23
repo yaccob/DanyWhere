@@ -622,7 +622,7 @@ describe("Context: where earlier dictations come from", () => {
   const HINT =
     "Then dictations from other windows of this app go along too, for example from another tab, chat or document.";
   const NO_TITLES =
-    "DanyWhere can't tell window titles on this system yet, so there is no context here.";
+    "On this system, DanyWhere so far only knows the titles of its own windows, so dictations into other apps have no context.";
   const work: SettingsSpec = { profiles: [{ id: WORK, name: "Work" }] };
   const inWork: Scope = { kind: "profile", id: WORK };
 
@@ -696,7 +696,7 @@ describe("Context: where earlier dictations come from", () => {
     expect(placeWrites()).toEqual([]);
   });
 
-  test("greyed out with the reason where no window is captured", async () => {
+  test("free, with what is known, where only DanyWhere's own windows are captured", async () => {
     answerStatus(notReady());
     mockCommand("getWindowTitleAccess", async () => ({
       supported: false,
@@ -705,14 +705,13 @@ describe("Context: where earlier dictations come from", () => {
     }));
     await renderWith();
     const choice = shownOrOffered(WINDOW)!;
-    expect(choice.hasAttribute("disabled")).toBe(true);
+    expect(choice.hasAttribute("disabled")).toBe(false);
     expect(shown(NO_TITLES)).toBe(1);
     await press(choice);
-    expectSame(shownOrOffered(APP), null);
-    expect(placeWrites()).toEqual([]);
+    expect(shownOrOffered(APP)).not.toBeNull();
   });
 
-  test("where windows are captured the choice is free and gives no reason", async () => {
+  test("where every app's windows are captured nothing is said of it", async () => {
     answerStatus(notReady());
     mockCommand("getWindowTitleAccess", async () => ({
       supported: true,
