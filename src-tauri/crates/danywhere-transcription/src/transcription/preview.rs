@@ -218,6 +218,7 @@ mod tests {
         // Detected, by a profile that has not said what it speaks.
         let mut detected = settings();
         detected.selected_language = "auto".to_string();
+        detected.spoken_languages = Vec::new();
         assert!(!manager.previews_beside_model(&detected));
         let mut pill = settings();
         pill.overlay_style = OverlayStyle::Minimal;

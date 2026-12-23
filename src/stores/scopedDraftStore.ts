@@ -10,6 +10,7 @@ import {
   placeOfScope,
   scopeValues,
   type LayeredSettings,
+  type Scope,
 } from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
 
@@ -48,6 +49,39 @@ export const keepDraft = (place: string, name: string, kept: Kept | null) => {
         [place]: kept ? { ...others, [name]: kept } : others,
       },
     };
+  });
+  draftsChanged();
+};
+
+/** Whether the profile at `place` holds `field` as its own. */
+const holdsOwn = (place: string, field: string) =>
+  (
+    useSettingsStore.getState().settings as unknown as LayeredSettings | null
+  )?.profiles
+    ?.find(({ id }) => id === place)
+    ?.own?.includes(field) ?? false;
+
+/** Forgets what was begun for the value of `field` that `scope` shows, once
+ * something else took its place: every name that begins with `prefix`, for
+ * the defaults also where a profile follows them in it. */
+export const forgetDrafts = (scope: Scope, field: string, prefix: string) => {
+  const shows = (place: string) =>
+    place === placeOfScope(scope) ||
+    (scope.kind === "defaults" && !holdsOwn(place, field));
+  const { drafts } = useScopedDrafts.getState();
+  useScopedDrafts.setState({
+    drafts: Object.fromEntries(
+      Object.entries(drafts).map(([place, names]) => [
+        place,
+        shows(place)
+          ? Object.fromEntries(
+              Object.entries(names).filter(
+                ([name]) => !name.startsWith(prefix),
+              ),
+            )
+          : names,
+      ]),
+    ),
   });
   draftsChanged();
 };

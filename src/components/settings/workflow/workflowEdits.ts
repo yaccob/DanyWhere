@@ -9,6 +9,10 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
 
+/** What the names of the exits begun and not added begin with
+ * (`useScopedDraft`): one per circle they were begun at. */
+export const NEW_EXIT_DRAFTS = "workflow/add/";
+
 /** A circle an exit leaves or reaches: one the workflow has, or a new one
  * (the same `new` number is the same circle within one change). */
 export type WorkflowTarget = { circle: number } | { new: number };

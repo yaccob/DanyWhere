@@ -40,7 +40,7 @@ const page = (profileId: string, which: ProfilePage): NavLocation => ({
 
 /** The window's setup is long done. Both profiles follow the defaults, two
  * word lists among them. */
-const start = async () => {
+const start = async ({ homeOwn = [] }: { homeOwn?: string[] } = {}) => {
   setOsType("macos");
   for (const permission of ["accessibility", "microphone"]) {
     mockIpc(
@@ -66,7 +66,7 @@ const start = async () => {
     },
     profiles: [
       { id: WORK, name: "Work" },
-      { id: HOME, name: "Home" },
+      { id: HOME, name: "Home", own: homeOwn },
     ],
     activeProfileId: WORK,
   });
@@ -533,6 +533,44 @@ describe("on the page Workflow", () => {
     expect(screen.getByTestId("workflow-add").textContent).toContain(
       i18n.t("settings.workflow.edit.noKeyYet"),
     );
+  }, 30_000);
+
+  test("an exit begun in a profile goes once the workflow it follows is replaced, not one begun in a workflow of its own", async () => {
+    await start({ homeOwn: ["workflow"] });
+    mockWorkflow();
+    mockCommand("applyWorkflowTemplate", async () => ok({}));
+    const form = () => screen.queryByTestId("workflow-add");
+    for (const profile of [WORK, HOME]) {
+      await show(page(profile, "workflow"));
+      await workflowShown();
+      await press(
+        screen.getByRole("button", {
+          name: i18n.t("settings.workflow.edit.add"),
+        }),
+      );
+      expect(form() === null).toBe(false);
+    }
+
+    await show({ kind: "defaults", page: "workflow" });
+    await workflowShown();
+    await press(
+      screen.getByRole("button", {
+        name: i18n.t("settings.workflow.templates.names.separate_keys"),
+      }),
+    );
+    await press(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: i18n.t("settings.workflow.templates.yes"),
+      }),
+    );
+    expect(callsOf("applyWorkflowTemplate").length).toBe(1);
+
+    await show(page(HOME, "workflow"));
+    await workflowShown();
+    expect(form() === null).toBe(false);
+    await show(page(WORK, "workflow"));
+    await workflowShown();
+    expect(form() === null).toBe(true);
   }, 30_000);
 
   test("a template asked about in one profile replaces no other's workflow", async () => {
