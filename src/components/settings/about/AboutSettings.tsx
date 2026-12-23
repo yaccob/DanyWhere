@@ -9,7 +9,13 @@ import { SOURCE_CODE_URL, UPSTREAM_URL } from "../../../lib/constants/branding";
 import { commands } from "@/bindings";
 import { ProblemReportRow } from "./ProblemReport";
 
-export const AboutSettings: React.FC = () => {
+interface AboutSettingsProps {
+  /** The place the window was asked for, anew at each asking; with `report`
+   * the problem report opens. */
+  asked?: { report?: true };
+}
+
+export const AboutSettings: React.FC<AboutSettingsProps> = ({ asked }) => {
   const { t } = useTranslation();
   const [version, setVersion] = useState("");
 
@@ -88,7 +94,7 @@ export const AboutSettings: React.FC = () => {
         </SettingContainer>
 
         {/* DanyWhere: a report to GitHub with what helps us filled in. */}
-        <ProblemReportRow />
+        <ProblemReportRow asked={asked} />
 
         <SettingContainer
           title={t("settings.about.licenses.title")}

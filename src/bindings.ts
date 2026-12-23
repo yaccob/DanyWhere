@@ -2872,6 +2872,19 @@ async isLaptop() : Promise<Result<boolean, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: opens the main window at `page`, for the window's own keys and
+ * the sidebar's gear, as the tray's menu does.
+ */
+async openPage(page: SettingsPage) : Promise<void> {
+    await TAURI_INVOKE("open_page", { page });
+},
+/**
+ * DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
+ */
+async quitApp() : Promise<void> {
+    await TAURI_INVOKE("quit_app");
+},
 async getActiveNotices() : Promise<Notice[]> {
     return await TAURI_INVOKE("get_active_notices");
 },
@@ -3030,6 +3043,7 @@ overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
 postProcessSignInFinished: PostProcessSignInFinished,
+quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 secureInputChanged: SecureInputChanged,
@@ -3083,6 +3097,7 @@ overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
 postProcessSignInFinished: "post-process-sign-in-finished",
+quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 secureInputChanged: "secure-input-changed",
@@ -6677,6 +6692,12 @@ export type Purpose =
  */
 "name_check"
 /**
+ * macOS's menu bar was asked to quit: the main window saves what is typed
+ * in the field with the cursor and calls `quit_app`
+ * (`src/lib/fieldSaves.ts`).
+ */
+export type QuitAsked = null
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -7733,7 +7754,23 @@ export type SettingsPage =
 /**
  * Application settings › Server (`speech_server`).
  */
-"server"
+"server" | 
+/**
+ * History with the cursor in its search field.
+ */
+"history_search" | 
+/**
+ * The user manual.
+ */
+"manual" | 
+/**
+ * About.
+ */
+"about" | 
+/**
+ * About with "Report a Problem" open.
+ */
+"report_problem"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */

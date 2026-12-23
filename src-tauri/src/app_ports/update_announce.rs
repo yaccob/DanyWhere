@@ -111,6 +111,17 @@ impl AnnounceHost for Host<'_> {
     }
 }
 
+/// The tray's and the menu bar's "Check for Updates...": the window comes
+/// forward and looks. Looking by hand always works, also with the setting
+/// `never` (A232); only a copy whose updates are locked has no such line.
+pub(crate) fn look_by_hand(app: &AppHandle) {
+    if crate::update_checks::looking_locked() {
+        return;
+    }
+    crate::app_ports::main_window::show_main_window(app);
+    let _ = tauri_specta::Event::emit(&crate::app_events::CheckForUpdates, app);
+}
+
 /// Keeps the announcer in Tauri's state, starts its thread and hears the
 /// clicks on its notifications.
 pub(crate) fn start(app: &AppHandle) {

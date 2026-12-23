@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
@@ -26,9 +26,15 @@ import { SettingContainer } from "../../ui/SettingContainer";
  * (on Linux xdg-open, which ends without a word where no browser is set up),
  * never whether a browser came.
  */
-export const ProblemReportRow: React.FC = () => {
+export const ProblemReportRow: React.FC<{
+  /** The place the window was asked for (`AboutSettings`). */
+  asked?: { report?: true };
+}> = ({ asked }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (asked?.report) setOpen(true);
+  }, [asked]);
 
   return (
     <SettingContainer

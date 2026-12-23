@@ -14,7 +14,7 @@
 //!   load at_quit    `load_update("at_quit")`, "Only at the next start"
 //!   quit            the tray's Quit (`update_install::quit`)
 //!   terminate       macOS: the app menu's Quit item on ⌘Q, its action
-//!                   (`terminate:`) sent as a press of ⌘Q sends it
+//!                   sent as a press of ⌘Q sends it
 //!                   (`danywhere_platform::menu_quit`)
 //!   work on|off     holds or ends a piece of work beside dictations
 //!                   (`AppWork`), which keeps an install back as a
@@ -641,7 +641,8 @@ fn phase_answer(phase: DictationPhase) -> String {
 
 /// The app menu's Quit, as a press of ⌘Q sends it: from AppKit's run loop,
 /// never from inside the event loop's handler that runs this task, where
-/// `terminate:` would wait for ever on the lock tao holds there.
+/// the `terminate:` of Tauri's own menu would wait for ever on the lock tao
+/// holds there.
 #[cfg(target_os = "macos")]
 fn terminate(app: &AppHandle) -> Result<String, String> {
     let (tx, rx) = std::sync::mpsc::channel();
