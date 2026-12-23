@@ -201,15 +201,54 @@ pub(crate) enum SavedClipboard {
 pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
     // DanyWhere: the whole clipboard first; past its limits (or where the
     // platform has no such read) text or an image as before.
-    if let Some(snapshot) = host.clipboard_snapshot() {
-        return if snapshot.is_empty() {
-            SavedClipboard::Empty
-        } else {
-            SavedClipboard::Full(snapshot)
-        };
+    save_whole(host).unwrap_or_else(|| save_text_or_image(host))
+}
+
+/// [`save_clipboard`] on the main thread, which doesn't wait for a program
+/// that promised a type and answers late: an error where the whole
+/// clipboard's read was given up and still waits for one. Its text couldn't
+/// be read then and would count as nothing DanyWhere can put back, so the
+/// caller leaves the clipboard alone and the paste's own thread, which
+/// waits for that program (`pasteboard_turn`), saves it.
+#[cfg(target_os = "macos")]
+pub(crate) fn save_clipboard_on_main_thread(
+    host: &dyn PlatformHost,
+) -> Result<SavedClipboard, String> {
+    if let Some(saved) = save_whole(host) {
+        return Ok(saved);
     }
+    if crate::pasteboard_turn::a_read_waits_for_a_promise() {
+        return Err("the clipboard still waits for the program that promised its content".into());
+    }
+    Ok(save_text_or_image(host))
+}
+
+/// The whole clipboard; none where the host can't read it, or not within
+/// its limits.
+fn save_whole(host: &dyn PlatformHost) -> Option<SavedClipboard> {
+    let snapshot = host.clipboard_snapshot()?;
+    Some(if snapshot.is_empty() {
+        SavedClipboard::Empty
+    } else {
+        SavedClipboard::Full(snapshot)
+    })
+}
+
+/// The clipboard's text or image.
+fn save_text_or_image(host: &dyn PlatformHost) -> SavedClipboard {
     if let Some(text) = host.clipboard_read_text().ok().filter(|t| !t.is_empty()) {
-        let marks = host.clipboard_marks();
+        let marks = match host.clipboard_marks() {
+            Some(marks) => marks,
+            // Never put a text back unmarked whose marks couldn't be read:
+            // it may be a password.
+            None => {
+                let marks = host.clipboard_keep_out_marks();
+                info!(
+                    "The clipboard's marks couldn't be read; its text goes back marked {marks:?}"
+                );
+                marks
+            }
+        };
         if marks.is_empty() {
             return SavedClipboard::Text(text);
         }
@@ -1233,6 +1272,74 @@ mod tests {
             host.clipboard_write_text("Hallo Welt").unwrap();
             restore_clipboard(&*host, &saved);
             assert_eq!(fake.clip(), concealed_password());
+        }
+
+        // A password whose marks couldn't be read (the pasteboard's turn
+        // didn't come, AppKit raised, Windows' clipboard was held open) is
+        // never put back as unmarked text: clipboard managers would keep it.
+        #[test]
+        fn a_text_whose_marks_cant_be_read_comes_back_kept_out_of_clipboard_managers() {
+            let (fake, host) = FakeHost {
+                clipboard: Mutex::new(concealed_password()),
+                marks_readable: false,
+                ..FakeHost::with_settings(&get_default_settings())
+            }
+            .host();
+            let saved = save_clipboard(&*host);
+            assert_eq!(
+                saved,
+                SavedClipboard::MarkedText {
+                    text: "geheim".into(),
+                    marks: FakeHost::KEEP_OUT.iter().map(|m| m.to_string()).collect(),
+                }
+            );
+            host.clipboard_write_text("Hallo Welt").unwrap();
+            restore_clipboard(&*host, &saved);
+            assert_eq!(
+                fake.clip(),
+                Clip::MarkedText {
+                    text: "geheim".into(),
+                    marks: FakeHost::KEEP_OUT.iter().map(|m| m.to_string()).collect(),
+                }
+            );
+        }
+
+        // The receipt-sequenced paste saves on the main thread, which waits
+        // for no program: behind a whole read that was given up and still
+        // waits for a promised type, it saves nothing rather than take the
+        // clipboard for unreadable and lose it, and saves as ever once that
+        // read is over.
+        #[cfg(target_os = "macos")]
+        #[test]
+        fn the_main_thread_saves_nothing_while_a_given_up_read_waits_for_a_promise() {
+            use crate::clipboard::save_clipboard_on_main_thread;
+            let _alone = crate::pasteboard_turn::alone();
+            let (_, host) = FakeHost {
+                clipboard: Mutex::new(Clip::Text("Mein Text".into())),
+                ..FakeHost::with_settings(&get_default_settings())
+            }
+            .host();
+            let (held, holding) = std::sync::mpsc::channel();
+            let (release, released) = std::sync::mpsc::channel::<()>();
+            let read = std::thread::spawn(move || {
+                crate::pasteboard_turn::in_turn_reading_promises(
+                    "the test's whole read",
+                    Duration::from_secs(5),
+                    || {
+                        held.send(()).unwrap();
+                        let _ = released.recv_timeout(Duration::from_secs(10));
+                    },
+                )
+            });
+            holding.recv().unwrap();
+            let behind = save_clipboard_on_main_thread(&*host);
+            release.send(()).unwrap();
+            read.join().unwrap().unwrap();
+            assert!(behind.is_err(), "{behind:?}");
+            assert_eq!(
+                save_clipboard_on_main_thread(&*host),
+                Ok(SavedClipboard::Text("Mein Text".into()))
+            );
         }
 
         // Where the platform saves the whole clipboard (macOS, Windows, X11,

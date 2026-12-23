@@ -172,10 +172,23 @@ mod mac {
     /// Reads every item with every type within `limits`
     /// ([`super::bounded::read_within`]). None when the time or the bytes
     /// are passed, or when something else was put on the clipboard during
-    /// the read (what was read wouldn't be one clipboard).
+    /// the read (what was read wouldn't be one clipboard). The read takes the
+    /// pasteboards' turn (`pasteboard_turn`) for as long as it lasts, waiting
+    /// for it no longer than its time; given up, it still holds it until the
+    /// type it is reading came, and the paste's next accesses wait for that
+    /// (`pasteboard_turn::WAIT_FOR_PROMISE_AT_MOST`).
     pub fn capture(board: &Board, limits: Limits) -> Option<ClipboardSnapshot> {
         let board = board.clone();
-        read_within(limits, move |budget| read_all(&board.open(), budget))
+        read_within(limits, move |budget| {
+            let wait = budget.left()?;
+            crate::pasteboard_turn::in_turn_reading_promises(
+                "Reading the whole clipboard",
+                wait,
+                || read_all(&board.open(), budget),
+            )
+            .ok()
+            .flatten()
+        })
     }
 
     /// [`capture`] of the general pasteboard with [`LIMITS`].
@@ -212,8 +225,15 @@ mod mac {
         Some(ClipboardSnapshot { items })
     }
 
-    /// Puts `snapshot` on `board`, replacing what is there.
+    /// Puts `snapshot` on `board`, replacing what is there, in the
+    /// pasteboards' turn.
     pub fn write_back(board: &NSPasteboard, snapshot: &ClipboardSnapshot) -> Result<(), String> {
+        crate::pasteboard_turn::in_turn(WRITE_BACK, || write_back_now(board, snapshot))?
+    }
+
+    const WRITE_BACK: &str = "Putting the saved clipboard back";
+
+    fn write_back_now(board: &NSPasteboard, snapshot: &ClipboardSnapshot) -> Result<(), String> {
         board.clearContents();
         if snapshot.is_empty() {
             return Ok(());
@@ -238,12 +258,14 @@ mod mac {
 
     /// [`write_back`] to the general pasteboard.
     pub fn write_back_general(snapshot: &ClipboardSnapshot) -> Result<(), String> {
-        write_back(&NSPasteboard::generalPasteboard(), snapshot)
+        crate::pasteboard_turn::general(WRITE_BACK, |board| write_back(board, snapshot))?
     }
 
     /// [`write_dictation`] to the general pasteboard.
     pub fn write_dictation_general(text: &str, transient: bool) -> Result<(), String> {
-        write_dictation(&NSPasteboard::generalPasteboard(), text, transient)
+        crate::pasteboard_turn::general(WRITE_DICTATION, |board| {
+            write_dictation(board, text, transient)
+        })?
     }
 
     /// Puts a dictation's `text` on `board`. A `transient` one is for
@@ -251,8 +273,20 @@ mod mac {
     /// stays on this Mac (`NSPasteboardContentsCurrentHostOnly`), so clipboard
     /// managers skip it and Universal Clipboard doesn't send it to the
     /// person's other devices. One that is meant to stay on the clipboard is
-    /// plain text.
+    /// plain text. In the pasteboards' turn.
     pub fn write_dictation(
+        board: &NSPasteboard,
+        text: &str,
+        transient: bool,
+    ) -> Result<(), String> {
+        crate::pasteboard_turn::in_turn(WRITE_DICTATION, || {
+            write_dictation_now(board, text, transient)
+        })?
+    }
+
+    const WRITE_DICTATION: &str = "Writing a dictation to the clipboard";
+
+    fn write_dictation_now(
         board: &NSPasteboard,
         text: &str,
         transient: bool,
@@ -319,18 +353,16 @@ mod tests {
 
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
-    use objc2::{define_class, msg_send, AnyThread, ClassType, DefinedClass};
+    use objc2::{define_class, msg_send, AnyThread, DefinedClass};
     use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardWriting};
     use objc2_foundation::{NSArray, NSData, NSObject, NSString};
 
     use super::*;
+    use crate::test_pasteboard;
 
     /// A pasteboard of its own, never the general one.
-    fn unique_board() -> Retained<NSPasteboard> {
-        // SAFETY: a class method without arguments; the result may be nil.
-        let board: Option<Retained<NSPasteboard>> =
-            unsafe { msg_send![NSPasteboard::class(), pasteboardWithUniqueName] };
-        board.expect("no pasteboard in this session: run these tests in a login session")
+    fn unique_board() -> test_pasteboard::Board {
+        test_pasteboard::unique()
     }
 
     fn item(types: &[(&str, &[u8])]) -> Vec<TypedData> {
@@ -551,7 +583,9 @@ mod tests {
     #[test]
     #[ignore = "needs the pasteboard of a login session"]
     fn a_type_whose_provider_never_answers_holds_the_read_up_for_the_limit_only() {
-        let board = unique_board();
+        // The read given up still waits for the provider on its thread, so
+        // the pasteboard stays.
+        let board = test_pasteboard::unique_kept();
         let provider: Retained<SlowProvider> =
             unsafe { msg_send![super(SlowProvider::alloc().set_ivars(Slow)), init] };
         let types = NSArray::from_retained_slice(&[
@@ -571,6 +605,50 @@ mod tests {
             started.elapsed() < Duration::from_secs(2),
             "{:?}",
             started.elapsed()
+        );
+        // The provider answers the read given up after 4 s; the next test
+        // takes the pasteboards' turn only after that.
+        std::thread::sleep(Duration::from_secs(5).saturating_sub(started.elapsed()));
+        drop(provider);
+    }
+
+    /// A text that is there at once beside a type a program promised and
+    /// delivers late (Office's PDF of a large selection, an image, a remote
+    /// desktop's clipboard): the whole read is given up and still holds the
+    /// pasteboards' turn until that program answers, and the paste's next
+    /// steps, reading the text and writing the dictation, wait for it rather
+    /// than fail.
+    #[test]
+    #[ignore = "needs the pasteboard of a login session"]
+    fn a_text_beside_a_late_promise_is_kept_and_the_dictation_written() {
+        let board = test_pasteboard::unique_kept();
+        let provider: Retained<SlowProvider> =
+            unsafe { msg_send![super(SlowProvider::alloc().set_ivars(Slow)), init] };
+        let types = NSArray::from_retained_slice(&[
+            NSString::from_str("public.utf8-plain-text"),
+            NSString::from_str("com.example.danywhere-test.promised"),
+        ]);
+        let count: isize = unsafe { msg_send![&*board, declareTypes: &*types, owner: &*provider] };
+        assert!(count > 0);
+        // SAFETY: NSPasteboardTypeString is a constant of AppKit.
+        let text_type = unsafe { objc2_app_kit::NSPasteboardTypeString };
+        assert!(board.setString_forType(&NSString::from_str("Mein Text"), text_type));
+
+        let started = Instant::now();
+        assert_eq!(capture(&Board::of(&board), LIMITS), None);
+        let text = crate::pasteboard_turn::in_turn("The test's text", || {
+            board.stringForType(text_type).map(|s| s.to_string())
+        });
+        assert_eq!(
+            text,
+            Ok(Some("Mein Text".to_string())),
+            "after {:?}",
+            started.elapsed()
+        );
+        write_dictation(&board, "Diktat", true).unwrap();
+        assert_eq!(
+            board.stringForType(text_type).map(|s| s.to_string()),
+            Some("Diktat".to_string())
         );
         drop(provider);
     }
