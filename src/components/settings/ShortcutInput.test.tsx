@@ -25,6 +25,7 @@ import {
   typeKeys,
 } from "@/test/render";
 import { ipcCalls, setOsType } from "@/test/tauri-mock";
+import recordedKeys from "../../../src-tauri/src/shortcut/recorded_keys_cases.json";
 
 const WORK = "profile_1795300000001";
 
@@ -372,6 +373,52 @@ describe("the field without a mouse", () => {
       binding(PASTE, "ctrl+shift+v", { current_binding: "ctrl+esc" }),
     ]);
   });
+
+  // DanyWhere's own keyboard reading, by the very events the backend sends
+  // for each sequence (a test in handy_keys.rs holds it to the same table):
+  // the field once took ⌃Esc for the Escape that ends it, since the backend
+  // named no modifier held on one side only. The window hears the key as
+  // well, before the backend's event or after it.
+  for (const windowFirst of [true, false]) {
+    for (const { name, edges, stored } of recordedKeys) {
+      const order = windowFirst ? "the window first" : "the backend first";
+      test(`${name}, ${order}: ${stored ?? "nothing stored"}`, async () => {
+        await renderWith("handy_keys");
+        await press(screen.getByText("⌃⇧V"));
+        for (const { held, key, down, event } of edges) {
+          const inWindow = async () => {
+            if (key !== "escape") return;
+            await act(async () => {
+              const init = {
+                code: "Escape",
+                key: "Escape",
+                ctrlKey: held.includes("ctrl"),
+                shiftKey: held.includes("shift"),
+              };
+              if (down) fireEvent.keyDown(window, init);
+              else fireEvent.keyUp(window, init);
+            });
+          };
+          if (windowFirst) await inWindow();
+          await backendKey(
+            event.key,
+            event.is_key_down,
+            event.hotkey_string,
+            event.modifiers,
+          );
+          if (!windowFirst) await inWindow();
+        }
+        await settle();
+
+        expect(callsOf("setProfileEntry").map((call) => call[3])).toEqual(
+          stored === null
+            ? []
+            : [binding(PASTE, "ctrl+shift+v", { current_binding: stored })],
+        );
+        expect(callsOf("stopHandyKeysRecording").length).toBe(1);
+      });
+    }
+  }
 
   test("Tab is recorded as a key, as before", async () => {
     await renderWith("tauri");
