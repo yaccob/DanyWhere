@@ -10,6 +10,7 @@ import {
 import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsScope";
 import {
   changeEntry,
+  changeValue,
   RefusalShown,
   describeShortcutRefusal,
   removeEntry,
@@ -22,6 +23,7 @@ import {
   scopedSettings,
   type LayeredSettings,
 } from "@/lib/profileScope";
+import { inTurn } from "@/lib/inTurn";
 import { PROFILE_FIELD_NAMES } from "@/lib/profileFields";
 import { withoutModelOptions } from "@/components/settings/PostProcessingSettingsApi/modelAutoFetch";
 
@@ -40,6 +42,13 @@ interface UseSettingsReturn {
   updateSetting: <K extends keyof Settings>(
     key: K,
     value: Settings[K],
+  ) => Promise<void>;
+  /** DanyWhere: changes a list from what it holds once the changes of it
+   * before this one are over (`inTurn`), so that what is added while
+   * another change is still being stored joins it. */
+  changeList: (
+    key: "custom_words" | "profile_words",
+    change: (list: string[]) => string[],
   ) => Promise<void>;
   resetSetting: (key: keyof Settings) => Promise<void>;
   refreshSettings: () => Promise<void>;
@@ -135,6 +144,11 @@ export const useSettings = (): UseSettingsReturn => {
     postProcessModelOptions: store.postProcessModelOptions,
     updateChecksLocked: store.updateChecksLocked,
     updateSetting: store.updateSetting,
+    changeList: (key, change) =>
+      inTurn(key, () => {
+        const now = useSettingsStore.getState();
+        return now.updateSetting(key, change(now.getSetting(key) ?? []));
+      }),
     resetSetting: store.resetSetting,
     refreshSettings: store.refreshSettings,
     refreshAudioDevices: store.refreshAudioDevices,
@@ -189,6 +203,11 @@ export const useSettings = (): UseSettingsReturn => {
     audioFeedbackEnabled: settings?.audio_feedback || false,
     getSetting,
     updateSetting,
+    changeList: async (key, change) => {
+      await changeValue(scope, key, (list) =>
+        change((list as string[] | undefined) ?? []),
+      );
+    },
     resetSetting: async (key) => {
       const value = store.defaultSettings?.[key];
       if (value !== undefined) await updateSetting(key, value);

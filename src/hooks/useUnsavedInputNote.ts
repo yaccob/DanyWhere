@@ -17,7 +17,9 @@
 // afterwards (renaming a word list) names what is stored with
 // `data-saved-text`: it holds a draft exactly while its text, white space
 // at its ends aside, differs from that. A field nobody marked holds the restart up longer than it would
-// have to, never shorter.
+// have to, never shorter. Text a page keeps for a field that isn't there
+// now (a profile's, while another profile shows) counts too
+// (`lib/heldDrafts.ts`).
 //
 // The restart, once it took the window off the screen, asks it
 // (`UnsavedInputAsked`), and the window answers with what it holds now
@@ -25,6 +27,7 @@
 // however slow the way to the app.
 import { useEffect } from "react";
 import { commands, events } from "@/bindings";
+import { anyDraftHeld, onDraftsChange } from "@/lib/heldDrafts";
 
 /** The input types somebody types text into. */
 const TEXT_TYPES = new Set([
@@ -91,10 +94,11 @@ export function useUnsavedInputNote(): void {
       for (const field of typed) {
         if (!holdsTyped(field)) typed.delete(field);
       }
-      const unsaved = typed.size > 0;
-      if (unsaved && looking === undefined) {
+      const inFields = typed.size > 0;
+      const unsaved = inFields || anyDraftHeld();
+      if (inFields && looking === undefined) {
         looking = setInterval(tell, LOOK_EVERY_MS);
-      } else if (!unsaved && looking !== undefined) {
+      } else if (!inFields && looking !== undefined) {
         clearInterval(looking);
         looking = undefined;
       }
@@ -142,14 +146,18 @@ export function useUnsavedInputNote(): void {
 
     const asked = events.unsavedInputAsked.listen((event) => {
       tell();
-      void commands.answerUnsavedInput(event.payload.asked, typed.size > 0);
+      void commands.answerUnsavedInput(event.payload.asked, told);
     });
+
+    const drafts = onDraftsChange(tell);
+    tell();
 
     document.addEventListener("focusin", focusIn, true);
     document.addEventListener("input", input, true);
     document.addEventListener("focusout", focusOut, true);
     return () => {
       changed.disconnect();
+      drafts();
       void asked.then((stop) => stop());
       if (looking !== undefined) clearInterval(looking);
       document.removeEventListener("focusin", focusIn, true);

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Link2Off, RotateCcw } from "lucide-react";
 import { commands, type ApplicationInfo } from "@/bindings";
 import { useProfiles } from "@/hooks/useProfiles";
+import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { pageLabelKey } from "@/lib/navigation";
 import { pageOfValue } from "@/lib/profileFields";
@@ -47,14 +48,16 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     duplicate,
     rename,
     remove,
-    setApps,
+    changeApps,
   } = useProfiles();
   const layered = useSettingsStore(
     (s) => (s.settings?.profiles ?? []) as unknown as readonly LayeredProfile[],
   );
   const openPage = useOpenProfilePage();
   const { ownValueLabel, ownValueRow } = useValueLabels();
-  const [pending, setPending] = useState<Pending>(null);
+  // A dialog is the profile's it was opened for: the page turned to another
+  // one closes it.
+  const [pending, setPending] = useScopedState<Pending>(null, profileId);
   const [applications, setApplications] = useState<ApplicationInfo[]>([]);
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
           applications={applications}
           displayName={displayName}
           busy={busy}
-          onChange={(apps) => void setApps(profile.id, apps)}
+          onChange={(change) => void changeApps(profile.id, change)}
         />
       </SettingsGroup>
 

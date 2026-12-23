@@ -3,9 +3,10 @@
 // and ⌃⇧I for a spoken instruction from rest
 // (`danywhere_core::workflow::templates`). A template replaces the layer's
 // workflow only after the page asked; the workflow's defaults stay.
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import type { Template } from "@/bindings";
+import { useScopedState } from "@/hooks/useScopedDraft";
 import { Button } from "../../ui/Button";
 
 export const TEMPLATES: Template[] = [
@@ -21,7 +22,7 @@ interface Props {
 
 export const WorkflowTemplates: React.FC<Props> = ({ onApply }) => {
   const { t } = useTranslation();
-  const [asked, setAsked] = useState<Template | null>(null);
+  const [asked, setAsked] = useScopedState<Template | null>(null);
   const nameOf = (template: Template) =>
     t(`settings.workflow.templates.names.${template}`);
   const headingId = "workflow-templates-heading";
