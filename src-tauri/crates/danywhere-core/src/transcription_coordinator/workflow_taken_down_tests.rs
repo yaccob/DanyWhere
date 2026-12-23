@@ -806,17 +806,28 @@ struct Step {
     platform: KeyPlatform,
 }
 
+/// The systems whose workflows these tests change here. A change's lists are
+/// checked with the rules of the system the tests run on, and Linux has one
+/// the others haven't (`instruction_keys::check_instruction_keys_on`): there
+/// only its own workflows can be changed, elsewhere those of every system.
+fn systems_changed_here() -> Vec<KeyPlatform> {
+    match crate::settings::system_platform() {
+        KeyPlatform::Linux => vec![KeyPlatform::Linux],
+        _ => SYSTEMS.to_vec(),
+    }
+}
+
 /// Every step of taking the boxes at rest of every case down until none is
 /// left, the first box first and the last box first; made once for the
 /// tests that go through them.
 fn all_steps() -> &'static [Step] {
     static STEPS: OnceLock<Vec<Step>> = OnceLock::new();
     STEPS.get_or_init(|| {
-        let machines = SYSTEMS.map(|system| LIBRARIES.map(|library| (system, library)));
+        let machines = systems_changed_here()
+            .into_iter()
+            .flat_map(|system| LIBRARIES.map(|library| (system, library)));
         std::thread::scope(|scope| {
             let running: Vec<_> = machines
-                .into_iter()
-                .flatten()
                 .map(|(platform, library)| scope.spawn(move || steps_on(platform, library)))
                 .collect();
             running
@@ -922,7 +933,7 @@ fn a_box_taken_down_at_rest_lets_go_of_its_key() {
 #[test]
 fn an_end_shortcut_on_a_key_taken_down_at_rest_ends_by_itself() {
     let (mut steps, mut wrong) = (0, Vec::new());
-    for platform in SYSTEMS {
+    for platform in systems_changed_here() {
         for library in LIBRARIES {
             for (case, whole) in cases(platform, library) {
                 let Some(shared) = whole
@@ -1055,7 +1066,11 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     );
     none_wrong("the keys beside the picture", steps, &wrong);
     let known: Vec<&str> = known.iter().map(String::as_str).collect();
-    assert_eq!(known, HELD_BACK_AFTER_A_COMMAND);
+    let expected: &[&str] = match crate::settings::system_platform() {
+        KeyPlatform::Linux => &[],
+        _ => &HELD_BACK_AFTER_A_COMMAND,
+    };
+    assert_eq!(known, expected);
 }
 
 /// A workflow nobody changed, made of lists at random: at rest every start

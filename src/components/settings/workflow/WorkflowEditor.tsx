@@ -23,9 +23,10 @@ export const WorkflowEditor: React.FC<{
 }> = ({ editing, drawn, onEdit }) => {
   const { t } = useTranslation();
   const id = useId();
-  const hold = useDraft(String(editing.hold_ms));
+  const hold = useDraft(String(editing.hold_ms), editing);
 
   const commitHold = () => {
+    if (!hold.isTyped()) return;
     const ms = Number(hold.draft);
     if (hold.draft.trim() === "" || !Number.isFinite(ms)) {
       hold.put(String(editing.hold_ms));
@@ -35,7 +36,7 @@ export const WorkflowEditor: React.FC<{
     if (ms !== editing.hold_ms)
       void onEdit({ op: "set_hold_ms", ms }).then((done) => {
         // Not stored, the field shows what is.
-        if (!done) hold.put(String(editing.hold_ms));
+        if (!done) hold.back();
       });
   };
 
