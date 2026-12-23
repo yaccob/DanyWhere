@@ -5,6 +5,8 @@
 #[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
 use danywhere_core::app_windows::{self, OwnWindow};
+use danywhere_core::events::{CoreEvent, SettingsPage};
+use danywhere_core::tray_menu::{self, MainWindow, Opens};
 use danywhere_core::window_fit::{self, Rect, Screen};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
@@ -34,6 +36,25 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
 /// `fit_main_window`.
 #[derive(Debug, Clone, Copy)]
 pub struct MainWindowMinSize(pub f64, pub f64);
+
+/// The one place that opens the main window at a page the person asked for:
+/// from the tray's menu, macOS's menu bar, the window's own keys and its gear.
+pub(crate) struct MainWindowPages<'a>(pub(crate) &'a AppHandle);
+
+impl MainWindow for MainWindowPages<'_> {
+    fn bring_forward(&self) {
+        show_main_window(self.0);
+    }
+
+    fn show_page(&self, page: SettingsPage) {
+        crate::app_events::EventSinkExt::send(self.0, CoreEvent::ShowSettingsPage(page));
+    }
+}
+
+/// Opens the main window at `page`.
+pub(crate) fn open_page(app: &AppHandle, page: SettingsPage) {
+    tray_menu::open(&MainWindowPages(app), Opens::At(page));
+}
 
 /// Shows the main window as the person asked for it (the tray, the Dock, a
 /// second start, a click in a notice): a use of the window, which holds a

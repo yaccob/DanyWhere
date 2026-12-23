@@ -85,6 +85,7 @@ pub mod insertion_place;
 pub mod instruction_keys;
 // DanyWhere: History as the background jobs need it, its ports.
 pub mod job_history;
+pub(crate) mod json_conversion;
 pub mod key_choice;
 pub mod key_combo;
 pub mod key_hints;
@@ -124,6 +125,8 @@ pub mod machinery;
 pub mod main_key;
 // DanyWhere: the local model's helper's words for missing memory.
 pub mod memory_shortage;
+/// macOS's menu bar as values.
+pub mod menu_bar;
 pub mod model_families;
 pub mod model_note;
 pub mod model_places;

@@ -98,7 +98,7 @@ pub fn get_server_access_key(app: AppHandle) -> String {
 #[tauri::command]
 #[specta::specta]
 pub fn get_default_settings() -> Result<AppSettings, String> {
-    Ok(danywhere_core::settings::get_default_settings())
+    Ok(danywhere_core::settings::factory_for_window())
 }
 
 #[tauri::command]
@@ -295,4 +295,38 @@ pub fn reset_macos_permission(app: AppHandle, permission: MacPermission) -> Resu
     #[cfg(not(target_os = "macos"))]
     let _ = (app, permission);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    /// What the page "Workflow" compares the defaults and the profiles
+    /// with: the command's answer holds the defaults' values, and each is
+    /// the one a new installation starts with on this system.
+    #[test]
+    fn the_default_settings_hold_the_values_a_first_start_stores() {
+        let answered = serde_json::to_value(super::get_default_settings().unwrap()).unwrap();
+        let file = danywhere_core::settings::testing::MemoryFile::default();
+        let started = serde_json::to_value(danywhere_core::settings::load(&file)).unwrap();
+        let names: Vec<&str> = danywhere_core::workflow::step_values::PARAMETERS
+            .iter()
+            .map(|parameter| parameter.name)
+            .collect();
+        let missing: Vec<&str> = names
+            .iter()
+            .copied()
+            .filter(|name| answered["default_values"].get(name).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{} of {} values are missing in the answer: {missing:?}",
+            missing.len(),
+            names.len()
+        );
+        for name in names {
+            assert_eq!(
+                answered["default_values"][name], started["default_values"][name],
+                "{name}"
+            );
+        }
+    }
 }

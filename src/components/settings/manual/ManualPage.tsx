@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { useOsType } from "@/hooks/useOsType";
 import { useSettings } from "@/hooks/useSettings";
 import { manualCandidates, manualLink } from "@/lib/manual";
 import { applyManualTheme } from "@/lib/utils/theme";
+import { pressWindowKey } from "@/lib/windowKeys";
 
 interface ManualPageProps {
   /** The page to show, by its slug (`MANUAL_PAGES`); its home page if
@@ -63,13 +65,15 @@ const followLink = (event: MouseEvent, view: Window): void => {
  * and About: a frame across the whole content area with the manual's page
  * in the interface's language (`manualUrl`). The manual is served from the
  * app's own origin, so the page can reach into the frame: it decides each
- * click on a link there (`followLink`) and brings the page on screen into a
+ * click on a link there (`followLink`), hears the window's own keys pressed
+ * in it, which never reach the window around a frame, and brings the page on screen into a
  * new Application Theme. A page the build lacks gives way to its language's
  * home page, then the English one (`manualCandidates`); a build without the
  * manual says so.
  */
 export const ManualPage: React.FC<ManualPageProps> = ({ page }) => {
   const { t, i18n } = useTranslation();
+  const osType = useOsType();
   const { settings } = useSettings();
   const theme = settings?.theme ?? "system";
   const frame = useRef<HTMLIFrameElement>(null);
@@ -98,6 +102,11 @@ export const ManualPage: React.FC<ManualPageProps> = ({ page }) => {
     const follow = (event: MouseEvent) => followLink(event, view);
     doc.addEventListener("click", follow, true);
     doc.addEventListener("auxclick", follow, true);
+    doc.addEventListener(
+      "keydown",
+      (event) => pressWindowKey(event, osType, true),
+      true,
+    );
   };
 
   if (index >= candidates.length) {

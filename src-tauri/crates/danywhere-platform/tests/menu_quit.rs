@@ -7,6 +7,8 @@
 //! Before: `[NSApp terminate:]` from inside the handler waited for ever on
 //! tao's lock, which the handler held (the update try-out's `terminate`, seen
 //! on 2026-12-18 with `sample`).
+//!
+//! And the manual's item of the menu bar goes from ⇧⌘/ to ⌘? (`app_menu`).
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -16,6 +18,7 @@ fn main() {
     // tao's application first, as Tauri makes it: its class and delegate.
     let event_loop = tao::event_loop::EventLoopBuilder::<()>::with_user_event().build();
     macos::without_a_quit_item_nothing_is_sent();
+    macos::the_help_item_goes_to_the_question_mark();
     macos::the_quit_from_inside_a_handler_ends_the_loop(event_loop);
 }
 
@@ -24,11 +27,12 @@ mod macos {
     use std::io::Write as _;
     use std::time::Duration;
 
+    use danywhere_platform::app_menu::help_on_question_mark;
     use danywhere_platform::menu_quit::{quit_as_the_menu_does, NoQuitItem};
     use objc2::rc::Retained;
     use objc2::{sel, MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSMenu, NSMenuItem};
-    use objc2_foundation::ns_string;
+    use objc2_foundation::{ns_string, NSString};
     use tao::event::{Event, StartCause};
     use tao::event_loop::{ControlFlow, EventLoop};
 
@@ -79,6 +83,56 @@ mod macos {
         app.setMainMenu(None);
         assert_eq!(quit_as_the_menu_does(mtm), Err(NoQuitItem));
         println!("test without_a_quit_item_nothing_is_sent ... ok");
+    }
+
+    pub fn the_help_item_goes_to_the_question_mark() {
+        let mtm = main_thread();
+        let app = NSApplication::sharedApplication(mtm);
+        let bar = app_menu(mtm, true);
+        app.setMainMenu(Some(&bar));
+        assert!(!help_on_question_mark());
+
+        let submenu = bar.itemArray().firstObject().unwrap().submenu().unwrap();
+        // Another item on "/" stays where it is.
+        for (title, modifiers) in [
+            ("Slash", NSEventModifierFlags::Command),
+            (
+                "Manual",
+                NSEventModifierFlags::Command | NSEventModifierFlags::Shift,
+            ),
+        ] {
+            let item = unsafe {
+                NSMenuItem::initWithTitle_action_keyEquivalent(
+                    NSMenuItem::alloc(mtm),
+                    &NSString::from_str(title),
+                    None,
+                    ns_string!("/"),
+                )
+            };
+            item.setKeyEquivalentModifierMask(modifiers);
+            submenu.addItem(&item);
+        }
+        assert!(help_on_question_mark());
+        let on = |title: &str| {
+            let item = submenu
+                .itemWithTitle(&NSString::from_str(title))
+                .expect("the item is there");
+            (
+                item.keyEquivalent().to_string(),
+                item.keyEquivalentModifierMask(),
+            )
+        };
+        assert_eq!(
+            on("Manual"),
+            ("?".to_string(), NSEventModifierFlags::Command)
+        );
+        assert_eq!(
+            on("Slash"),
+            ("/".to_string(), NSEventModifierFlags::Command)
+        );
+        assert_eq!(on("Quit"), ("q".to_string(), NSEventModifierFlags::Command));
+        app.setMainMenu(None);
+        println!("test the_help_item_goes_to_the_question_mark ... ok");
     }
 
     pub fn the_quit_from_inside_a_handler_ends_the_loop(event_loop: EventLoop<()>) {

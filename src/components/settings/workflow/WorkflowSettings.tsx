@@ -18,6 +18,7 @@ import {
 } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { saving } from "@/lib/fieldSaves";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
@@ -237,7 +238,9 @@ export const WorkflowSettings: React.FC = () => {
       if (busy.current || behind()) return false;
       busy.current = true;
       try {
-        const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
+        const answer = await saving(
+          commands.editWorkflow(JSON.parse(scopeKey), edit),
+        );
         if (answer.status === "error") {
           setMessage({ text: refusalSentence(answer.error, t), refused: true });
           return false;

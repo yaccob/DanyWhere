@@ -128,6 +128,8 @@ export const defaultValues = (): Values => ({
   selected_model: "",
   selected_language: "auto",
   spoken_languages: [],
+  language_detection: "when_needed",
+  language_detection_window_secs: 5,
   translate_to_english: false,
   chinese_script: "as_transcribed",
   // The shortcuts of the whole app are no profile value (`appBindings`).

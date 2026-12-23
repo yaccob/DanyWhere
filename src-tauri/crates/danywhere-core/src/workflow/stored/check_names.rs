@@ -26,6 +26,7 @@ use super::{
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::end_steps::{checks_names, with_name_check};
+use crate::json_conversion::JsonConversion;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::from_lists::{Made, Origin};
@@ -212,7 +213,11 @@ pub(super) fn before_anew(settings: &mut AppSettings, id: &str) {
 /// The workflow of a profile with `values` that followed the defaults'
 /// changed one, `followed`, with another switch than theirs: that workflow
 /// as its own, checking the names as the profile did.
-pub(super) fn as_own(making: &Making, values: &ProfileValues, followed: &Value) -> Option<Value> {
+pub(super) fn as_own(
+    making: &Making<impl JsonConversion>,
+    values: &ProfileValues,
+    followed: &Value,
+) -> Option<Value> {
     if lossless(followed) {
         return None;
     }
@@ -398,7 +403,7 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
     exits.iter().all(|exit| checks_names(&exit.steps))
 }
 
-impl Making {
+impl<J: JsonConversion> Making<J> {
     /// [`changed_checksum`] of `values` here.
     pub(super) fn changed_checksum(&self, values: &ProfileValues) -> String {
         changed_checksum(values, self.hold_ms, self.platform, self.library)

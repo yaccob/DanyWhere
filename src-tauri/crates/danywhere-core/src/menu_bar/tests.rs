@@ -1,0 +1,256 @@
+use super::*;
+use crate::tray_i18n::{get_tray_translations, TRANSLATIONS};
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::time::Duration;
+
+/// `menu` as a person reads it, one entry per line, "-" between groups.
+fn read(menu: Menu, locale: &str) -> Vec<String> {
+    let strings = get_tray_translations(Some(locale.to_string()));
+    menus(true)
+        .into_iter()
+        .find(|(which, _)| *which == menu)
+        .expect("the bar has every menu")
+        .1
+        .into_iter()
+        .map(|entry| match entry {
+            Entry::Separator => "-".to_string(),
+            Entry::System(system) => system.label(&strings).to_string(),
+            Entry::Own(own) => match own.key() {
+                Some(key) => format!("{} [{key}]", own.label(&strings)),
+                None => own.label(&strings).to_string(),
+            },
+        })
+        .collect()
+}
+
+#[test]
+fn the_app_s_menu_has_the_settings_and_danywhere_s_own_quit() {
+    assert_eq!(
+        read(Menu::App, "de"),
+        [
+            "Über DanyWhere",
+            "Nach Updates suchen...",
+            "-",
+            "Einstellungen... [Cmd+,]",
+            "-",
+            "Dienste",
+            "-",
+            "DanyWhere ausblenden",
+            "Andere ausblenden",
+            "Alle einblenden",
+            "-",
+            "DanyWhere beenden [Cmd+Q]",
+        ]
+    );
+}
+
+#[test]
+fn the_view_leads_to_the_pages_and_the_search() {
+    assert_eq!(
+        read(Menu::View, "de"),
+        [
+            "Verlauf [Cmd+1]",
+            "Einstellungen [Cmd+,]",
+            "Handbuch [Cmd+Shift+/]",
+            "-",
+            "Im Verlauf suchen [Cmd+F]",
+            "-",
+            "Vollbild",
+        ]
+    );
+}
+
+#[test]
+fn edit_window_and_help_are_the_usual_ones() {
+    assert_eq!(
+        read(Menu::Edit, "de"),
+        [
+            "Widerrufen",
+            "Wiederholen",
+            "-",
+            "Ausschneiden",
+            "Kopieren",
+            "Einsetzen",
+            "Alles auswählen",
+        ]
+    );
+    assert_eq!(
+        read(Menu::Window, "de"),
+        [
+            "Minimieren",
+            "Zoomen",
+            "-",
+            "Schließen",
+            "-",
+            "Alle nach vorne bringen",
+        ]
+    );
+    assert_eq!(
+        read(Menu::Help, "en"),
+        ["DanyWhere Manual", "Report a Problem…"]
+    );
+}
+
+#[test]
+fn the_menus_stand_in_macos_s_order_named_in_the_app_s_language() {
+    let names = |locale: &str| -> Vec<String> {
+        let strings = get_tray_translations(Some(locale.to_string()));
+        menus(true)
+            .iter()
+            .map(|(menu, _)| menu.label(&strings).to_string())
+            .collect()
+    };
+    assert_eq!(
+        names("de"),
+        ["DanyWhere", "Bearbeiten", "Darstellung", "Fenster", "Hilfe"]
+    );
+    assert_eq!(names("en"), ["DanyWhere", "Edit", "View", "Window", "Help"]);
+}
+
+/// Every text is there in every language, none twice in a menu, and none
+/// with an "&", which the menu would take out.
+#[test]
+fn every_language_has_every_text() {
+    assert_eq!(TRANSLATIONS.len(), 28);
+    for (locale, strings) in TRANSLATIONS.iter() {
+        for (menu, entries) in menus(true) {
+            assert!(!menu.label(strings).is_empty(), "{locale} {menu:?}");
+            let mut seen = HashSet::new();
+            for entry in entries {
+                let label = match entry {
+                    Entry::Separator => continue,
+                    Entry::System(system) => system.label(strings),
+                    Entry::Own(own) => own.label(strings),
+                };
+                assert!(!label.trim().is_empty(), "{locale} {entry:?}");
+                assert!(!label.contains('&'), "{locale} {entry:?}: {label}");
+                assert!(seen.insert(label.to_string()), "{locale}: {label} twice");
+            }
+        }
+    }
+}
+
+#[test]
+fn without_the_look_for_updates_only_its_line_is_gone() {
+    let mut with = menus(true);
+    with[0]
+        .1
+        .retain(|entry| *entry != Entry::Own(Own::CheckUpdates));
+    assert_eq!(menus(false), with);
+}
+
+/// No separator begins or ends a menu, nor do two meet; every own entry is in
+/// the bar once.
+#[test]
+fn every_menu_is_well_formed() {
+    let mut own = Vec::new();
+    for (menu, entries) in menus(true) {
+        assert_ne!(entries.first(), Some(&Entry::Separator), "{menu:?}");
+        assert_ne!(entries.last(), Some(&Entry::Separator), "{menu:?}");
+        assert!(!entries
+            .windows(2)
+            .any(|two| two == [Entry::Separator, Entry::Separator]));
+        own.extend(entries.into_iter().filter_map(|entry| match entry {
+            Entry::Own(own) => Some(own),
+            _ => None,
+        }));
+    }
+    assert_eq!(own.len(), Own::ALL.len());
+    assert!(Own::ALL.iter().all(|each| own.contains(each)));
+}
+
+#[derive(Default)]
+struct Asked(RefCell<Vec<String>>, bool);
+
+impl Asked {
+    fn note(&self, what: impl Into<String>) {
+        self.0.borrow_mut().push(what.into());
+    }
+}
+
+impl MainWindow for Asked {
+    fn bring_forward(&self) {
+        self.note("front");
+    }
+    fn show_page(&self, page: SettingsPage) {
+        self.note(format!("{page:?}"));
+    }
+}
+
+impl App for Asked {
+    fn look_for_updates(&self) {
+        self.note("updates");
+    }
+    fn ask_window_to_quit(&self) -> bool {
+        self.note("ask window");
+        self.1
+    }
+    fn quit(&self) {
+        self.note("quit");
+    }
+    fn quit_after(&self, limit: Duration) {
+        self.note(format!("quit after {limit:?}"));
+    }
+}
+
+/// What a click on `own` comes to.
+fn asked(own: Own) -> Vec<String> {
+    let app = Asked::default();
+    assert!(clicked(&app, own.id()));
+    app.0.into_inner()
+}
+
+#[test]
+fn quit_takes_the_tray_s_way_and_shows_no_window() {
+    assert_eq!(asked(Own::Quit), ["ask window", "quit"]);
+    assert_eq!(asked(Own::CheckUpdates), ["updates"]);
+}
+
+/// A field with the cursor saves only as it is left, so a window that shows
+/// saves first and quits itself; one that doesn't answer keeps nobody.
+#[test]
+fn a_shown_window_saves_first_and_the_quit_comes_in_any_case() {
+    let app = Asked(RefCell::default(), true);
+    assert!(clicked(&app, Own::Quit.id()));
+    assert_eq!(app.0.into_inner(), ["ask window", "quit after 3s"]);
+}
+
+/// The window comes forward first: without a tray icon the menu bar stays
+/// while the window is closed.
+#[test]
+fn an_entry_of_a_page_shows_the_window_with_it() {
+    for (own, page) in [
+        (Own::About, "About"),
+        (Own::Settings, "Settings"),
+        (Own::ViewSettings, "Settings"),
+        (Own::ViewHistory, "History"),
+        (Own::SearchHistory, "HistorySearch"),
+        (Own::ViewManual, "Manual"),
+        (Own::HelpManual, "Manual"),
+        (Own::ReportProblem, "ReportProblem"),
+    ] {
+        assert_eq!(asked(own), ["front", page], "{own:?}");
+    }
+}
+
+/// Tauri hands a click in either menu to both handlers.
+#[test]
+fn the_tray_s_items_are_not_the_menu_bar_s() {
+    let app = Asked::default();
+    for id in [
+        "quit",
+        "check_updates",
+        "settings",
+        "open_history",
+        "server",
+        "cancel",
+        "",
+    ] {
+        assert!(!clicked(&app, id), "{id}");
+    }
+    assert!(app.0.into_inner().is_empty());
+    for own in Own::ALL {
+        assert_eq!(tray_menu::opens(own.id()), None, "{own:?}");
+    }
+}
