@@ -5,6 +5,8 @@
 #![cfg(unix)]
 
 use std::os::unix::process::CommandExt;
+#[cfg(target_os = "linux")]
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
@@ -13,6 +15,33 @@ use danywhere_server::access::key_sha256;
 
 const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
 const NON_ZERO_LIMIT: libc::rlim_t = 64 * 1024;
+
+#[cfg(target_os = "linux")]
+fn core_rlimit() -> libc::rlimit {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `limit` is a valid out-pointer for `getrlimit`.
+    let rc = unsafe { libc::getrlimit(libc::RLIMIT_CORE, &mut limit) };
+    assert_eq!(
+        rc,
+        0,
+        "getrlimit(RLIMIT_CORE): {}",
+        std::io::Error::last_os_error()
+    );
+    limit
+}
+
+#[cfg(target_os = "linux")]
+fn expected_linux_limit_for_host(host_max: libc::rlim_t) -> &'static str {
+    // SAFETY: `geteuid` has no preconditions.
+    if host_max == 0 && unsafe { libc::geteuid() } != 0 {
+        "0"
+    } else {
+        "1"
+    }
+}
 
 fn wait_with_timeout(child: &mut Child, limit: Duration) -> ExitStatus {
     let deadline = Instant::now() + limit;
@@ -31,7 +60,7 @@ fn wait_with_timeout(child: &mut Child, limit: Duration) -> ExitStatus {
 
 fn with_core_limit(cmd: &mut Command, target_cur: libc::rlim_t, zero_max: bool) {
     // SAFETY: `getrlimit` and `setrlimit` are async-signal-safe and
-    // `from_raw_os_error` performs no allocation.
+    // `last_os_error` performs no allocation.
     unsafe {
         cmd.pre_exec(move || {
             let mut limit = libc::rlimit {
@@ -45,9 +74,6 @@ fn with_core_limit(cmd: &mut Command, target_cur: libc::rlim_t, zero_max: bool) 
                 limit.rlim_cur = 0;
                 limit.rlim_max = 0;
             } else {
-                if limit.rlim_max == 0 {
-                    return Err(std::io::Error::from_raw_os_error(libc::EPERM));
-                }
                 limit.rlim_cur = if limit.rlim_max == libc::RLIM_INFINITY {
                     target_cur
                 } else {
@@ -127,12 +153,14 @@ fn field<'a>(text: &'a str, key: &str) -> &'a str {
 }
 
 #[test]
-fn the_server_binary_and_its_helper_have_core_limit_zero() {
+fn the_server_binary_and_its_helper_lock_core_limit() {
     let dir = tempfile::tempdir().expect("tempdir");
     let helper = dir.path().join("probe-helper");
     write_probe_helper(&helper);
     let config = write_config(dir.path(), &helper);
     let report = dir.path().join("probe.txt");
+    #[cfg(target_os = "linux")]
+    let expected_linux = expected_linux_limit_for_host(core_rlimit().rlim_max);
 
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_danywhere-server"));
     cmd.args([
@@ -155,16 +183,18 @@ fn the_server_binary_and_its_helper_have_core_limit_zero() {
 
     let text = std::fs::read_to_string(&report)
         .expect("probe report missing: danywhere-server did not start its helper");
+    // `ulimit -c` reports 512-byte blocks (0 for both 0 and 1 byte); exact byte
+    // limits on Linux are verified via `/proc/*/limits` below.
     assert_eq!(field(&text, "child_soft"), "0", "{text}");
     assert_eq!(field(&text, "child_hard"), "0", "{text}");
     assert_eq!(field(&text, "child_raised"), "no", "{text}");
 
     #[cfg(target_os = "linux")]
     {
-        assert_eq!(field(&text, "proc_child_soft"), "0", "{text}");
-        assert_eq!(field(&text, "proc_child_hard"), "0", "{text}");
-        assert_eq!(field(&text, "proc_parent_soft"), "0", "{text}");
-        assert_eq!(field(&text, "proc_parent_hard"), "0", "{text}");
+        assert_eq!(field(&text, "proc_child_soft"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_child_hard"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_parent_soft"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_parent_hard"), expected_linux, "{text}");
         // SAFETY: `geteuid` has no preconditions.
         if unsafe { libc::geteuid() } != 0 {
             assert_eq!(
@@ -173,6 +203,52 @@ fn the_server_binary_and_its_helper_have_core_limit_zero() {
                 "PR_SET_DUMPABLE=0 should make /proc/<server>/maps unreadable:\n{text}"
             );
         }
+    }
+}
+
+#[test]
+fn the_server_binary_raises_soft_zero_to_one_on_linux() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let helper = dir.path().join("probe-helper");
+    write_probe_helper(&helper);
+    let config = write_config(dir.path(), &helper);
+    let report = dir.path().join("probe.txt");
+    #[cfg(target_os = "linux")]
+    let expected_linux = expected_linux_limit_for_host(core_rlimit().rlim_max);
+
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_danywhere-server"));
+    cmd.args([
+        "--config",
+        config.to_str().expect("utf-8 config path"),
+        "--listen",
+        "127.0.0.1:0",
+    ])
+    .env("DANYWHERE_PROBE_REPORT", &report)
+    .stdout(Stdio::null())
+    .stderr(Stdio::piped());
+    // Simulates Ubuntu's default `soft = 0, hard = unlimited` (or whatever hard
+    // limit the machine has).
+    with_core_limit(&mut cmd, 0, false);
+
+    let mut child = cmd.spawn().expect("spawn danywhere-server");
+    let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+    assert!(
+        !status.success(),
+        "probe helper exited 1 so serve should stop before listening"
+    );
+
+    let text = std::fs::read_to_string(&report)
+        .expect("probe report missing: danywhere-server did not start its helper");
+    assert_eq!(field(&text, "child_soft"), "0", "{text}");
+    assert_eq!(field(&text, "child_hard"), "0", "{text}");
+    assert_eq!(field(&text, "child_raised"), "no", "{text}");
+
+    #[cfg(target_os = "linux")]
+    {
+        assert_eq!(field(&text, "proc_child_soft"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_child_hard"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_parent_soft"), expected_linux, "{text}");
+        assert_eq!(field(&text, "proc_parent_hard"), expected_linux, "{text}");
     }
 }
 
@@ -210,15 +286,114 @@ fn the_server_binary_starts_when_core_limit_is_already_zero() {
 
     #[cfg(target_os = "linux")]
     {
-        assert_eq!(field(&text, "proc_parent_soft"), "0", "{text}");
-        assert_eq!(field(&text, "proc_parent_hard"), "0", "{text}");
+        let parent_soft = field(&text, "proc_parent_soft");
+        let parent_hard = field(&text, "proc_parent_hard");
+        assert_eq!(parent_soft, parent_hard, "{text}");
+        assert_eq!(field(&text, "proc_child_soft"), parent_soft, "{text}");
+        assert_eq!(field(&text, "proc_child_hard"), parent_hard, "{text}");
         // SAFETY: `geteuid` has no preconditions.
         if unsafe { libc::geteuid() } != 0 {
+            assert_eq!(parent_soft, "0", "{text}");
             assert_eq!(
                 field(&text, "parent_maps_readable"),
                 "no",
                 "PR_SET_DUMPABLE=0 should still be applied when RLIMIT_CORE is already 0:\n{text}"
             );
+        } else {
+            assert!(
+                parent_soft == "0" || parent_soft == "1",
+                "unexpected limit as root:\n{text}"
+            );
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore]
+fn abort_helper_child() {
+    // SAFETY: `abort` immediately terminates this dedicated child with SIGABRT.
+    unsafe { libc::abort() }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore]
+fn crash_observer_helper() {
+    let report =
+        PathBuf::from(std::env::var_os("DANYWHERE_CRASH_REPORT").expect("DANYWHERE_CRASH_REPORT"));
+    let cwd = tempfile::tempdir().expect("crash cwd");
+    let limit = core_rlimit();
+
+    let exe = std::env::current_exe().expect("test binary");
+    let mut cmd = Command::new(&exe);
+    cmd.args(["abort_helper_child", "--exact", "--ignored", "--nocapture"])
+        .current_dir(cwd.path())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = cmd.spawn().expect("spawn abort_helper_child");
+    let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+
+    let cwd_files = std::fs::read_dir(cwd.path())
+        .expect("read crash cwd")
+        .count();
+    let out = format!(
+        "cur={}\nmax={}\nsignal={}\ncoredumped={}\ncwd_files={}\n",
+        limit.rlim_cur,
+        limit.rlim_max,
+        status.signal().map(|s| s.to_string()).unwrap_or_default(),
+        if status.core_dumped() { "yes" } else { "no" },
+        cwd_files,
+    );
+    std::fs::write(&report, out).expect("write crash report");
+    std::process::exit(1);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_servers_crashing_helper_does_not_dump_core() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let helper = dir.path().join("crash-helper");
+    let wrapper = "#!/bin/sh\nexec \"$DANYWHERE_TEST_BIN\" \
+        crash_observer_helper --exact --ignored --nocapture\n";
+    danywhere_core::test_program::write(&helper, wrapper);
+    let config = write_config(dir.path(), &helper);
+    let report = dir.path().join("crash.txt");
+    let host_max = core_rlimit().rlim_max;
+    let expected_linux = expected_linux_limit_for_host(host_max);
+
+    let exe = std::env::current_exe().expect("test binary");
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_danywhere-server"));
+    cmd.args([
+        "--config",
+        config.to_str().expect("utf-8 config path"),
+        "--listen",
+        "127.0.0.1:0",
+    ])
+    .env("DANYWHERE_TEST_BIN", &exe)
+    .env("DANYWHERE_CRASH_REPORT", &report)
+    .stdout(Stdio::null())
+    .stderr(Stdio::piped());
+    with_core_limit(&mut cmd, 0, false);
+
+    let mut child = cmd.spawn().expect("spawn danywhere-server");
+    let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+    assert!(
+        !status.success(),
+        "crash observer exited 1 so serve should stop before listening"
+    );
+
+    let text = std::fs::read_to_string(&report)
+        .expect("crash report missing: danywhere-server did not start its helper");
+    assert_eq!(field(&text, "signal"), libc::SIGABRT.to_string(), "{text}");
+    assert_eq!(field(&text, "cwd_files"), "0", "{text}");
+    if expected_linux == "1" {
+        assert_eq!(
+            field(&text, "coredumped"),
+            "no",
+            "crashing helper triggered a core dump (piped core_pattern handler invoked?):\n{text}"
+        );
+    }
+    assert_eq!(field(&text, "cur"), expected_linux, "{text}");
+    assert_eq!(field(&text, "max"), expected_linux, "{text}");
 }
