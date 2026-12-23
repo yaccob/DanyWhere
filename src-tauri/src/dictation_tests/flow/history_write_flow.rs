@@ -203,7 +203,7 @@ fn the_next_start_saves_an_entry_that_could_not_be_saved_with_all_it_had() {
         let settings = with_end(post_process_settings(&url), POST_PROCESS_ID, "", false);
         let ports = FakePorts::new(Script::default());
         let sql = |sql: &str| {
-            let conn = ports.history().get_connection().expect("connection");
+            let conn = ports.history().connection_for_a_test().expect("connection");
             conn.execute_batch(sql).expect("the trigger");
         };
         if refused {

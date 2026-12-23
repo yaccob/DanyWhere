@@ -207,12 +207,12 @@ pub(crate) fn bundle_of(binary: &Path) -> Option<(PathBuf, String)> {
 /// restarts as Tauri does.
 #[cfg(target_os = "macos")]
 pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
-    after_this_process_with(app, &[], None)
+    after_this_process_with(app, |args| args, None)
 }
 
-/// [`after_this_process`], the new process started with `extra` beside
-/// the arguments this one was started with (`--start-hidden` after a
-/// replaced package, `app_ports::package_replaced`), each once, and
+/// [`after_this_process`], the new process started with the arguments
+/// this one was started with as `args` makes them (a replaced package's
+/// restart says how its window starts, `replaced::restart_args`), and
 /// nothing started where `stop` lies while the relauncher waits for this
 /// process or before it starts the new one. False where the relauncher
 /// doesn't start; what follows is the caller's: the update's restart
@@ -220,7 +220,7 @@ pub(crate) fn after_this_process(app: &tauri::AppHandle) -> bool {
 #[cfg(target_os = "macos")]
 pub(crate) fn after_this_process_with(
     app: &tauri::AppHandle,
-    extra: &[&str],
+    args: impl FnOnce(Vec<OsString>) -> Vec<OsString>,
     stop: Option<PathBuf>,
 ) -> bool {
     use tauri::Manager as _;
@@ -236,12 +236,7 @@ pub(crate) fn after_this_process_with(
         Ok(dir) => dir.join(NOTE_FILE),
         Err(_) => std::env::temp_dir().join(NOTE_FILE),
     };
-    let mut args: Vec<OsString> = env.args_os.iter().skip(1).cloned().collect();
-    for extra in extra {
-        if !args.iter().any(|arg| arg == extra) {
-            args.push(OsString::from(extra));
-        }
-    }
+    let args = args(env.args_os.iter().skip(1).cloned().collect());
     let Some(mut relaunch) = Relaunch::of(std::process::id(), &binary, args, note) else {
         log::warn!("Updates: the program lies in no app bundle; no relauncher");
         return false;

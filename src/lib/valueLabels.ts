@@ -10,7 +10,7 @@
  * prompts, the defaults).
  */
 import type { EndKey } from "../bindings";
-import { deviceLabel, providerName } from "./displayNames";
+import { deviceLabel, isUsualMicrophone, providerName } from "./displayNames";
 import { endKeyName } from "./endKeys";
 import { holdKeyName } from "./startKeys";
 import { localModelName } from "./postProcessSetup/localModels";
@@ -247,6 +247,9 @@ export const valueLabel = (
     return value
       ? t("settings.profileView.value.hidden")
       : t("settings.profileView.value.notSet");
+  }
+  if (isUsualMicrophone(field, value)) {
+    return t("settings.debug.clamshellMicrophone.asUsual");
   }
   if (
     DEVICE_FIELDS.has(field) &&

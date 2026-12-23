@@ -18,7 +18,7 @@ import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
-import { press, renderPage } from "@/test/render";
+import { acceptValueWrites, press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -529,9 +529,10 @@ describe("the field of the workflow's defaults", () => {
     expect(visibleText(panel())).toContain("Typing Tool");
   });
 
+  // For these two, nothing stored and "Default" are both the system's
+  // default device; the closed lid's microphone has its own tests below.
   for (const [deviceField, label, command] of [
     ["selected_microphone", "Microphone", "getAvailableMicrophones"],
-    ["clamshell_microphone", "Clamshell Microphone", "getAvailableMicrophones"],
     ["selected_output_device", "Output Device", "getAvailableOutputDevices"],
   ] as const) {
     test(`${deviceField}: stored "Default" and "default" match factory null`, async () => {
@@ -578,4 +579,145 @@ describe("the field of the workflow's defaults", () => {
       }
     });
   }
+
+  // The closed lid's microphone: nothing stored is the microphone used
+  // otherwise (the recorder doesn't ask about the lid then), "Default" the
+  // system's default device while the lid is closed.
+  const clamshellRow = () =>
+    within(panel()).getByTestId("defaults-row-clamshell_microphone");
+  const microphones = () =>
+    mockCommand("getAvailableMicrophones", async () => ({
+      status: "ok",
+      data: [
+        { index: "default", name: "Default", is_default: true },
+        { index: "usb", name: "USB Device", is_default: false },
+      ],
+    }));
+  const everything = () =>
+    press(within(field()).getByRole("radio", { name: "everything at once" }));
+  const openClamshell = async () => {
+    await press(
+      within(clamshellRow()).getByRole("button", {
+        name: "Change Clamshell Microphone",
+      }),
+    );
+    await press(
+      within(clamshellRow()).getByRole("combobox", {
+        name: "Clamshell Microphone",
+      }),
+    );
+  };
+  const offered = () =>
+    screen.getAllByRole("option").map((option) => option.textContent);
+  const chosen = () =>
+    within(clamshellRow()).getByRole("combobox", {
+      name: "Clamshell Microphone",
+    }).textContent;
+
+  for (const [scopeName, scope] of [
+    ["the defaults", DEFAULTS_SCOPE],
+    ["a profile", { kind: "profile", id: WORK }],
+  ] as const) {
+    test(`clamshell_microphone in ${scopeName}: "Same as usual" and "System default" are two choices, each shown after a reload`, async () => {
+      microphones();
+      await show({ scope, profile: { clamshell_microphone: null } });
+      acceptValueWrites(useSettingsStore.getState().settings!);
+      await everything();
+      await openClamshell();
+      expect(offered()).toEqual([
+        "Same as usual",
+        "System default",
+        "USB Device",
+      ]);
+      expect(callsOf("setProfileValue")).toEqual([]);
+
+      for (const [choice, stored] of [
+        ["System default", "Default"],
+        ["USB Device", "USB Device"],
+        ["Same as usual", null],
+      ] as const) {
+        await press(screen.getByRole("option", { name: choice }));
+        const writes = callsOf("setProfileValue");
+        expect(writes[writes.length - 1]).toEqual([
+          scope,
+          "clamshell_microphone",
+          stored,
+        ]);
+        // The page opened anew over what the backend holds now.
+        const settings = useSettingsStore.getState().settings!;
+        cleanup();
+        await renderPage(
+          <WorkflowDefaults
+            scope={scope}
+            editing={editingWith()}
+            os="macos"
+            onEdit={async () => true}
+          />,
+          { settings, scope },
+        );
+        await act(async () => {
+          useSettingsStore.setState({
+            defaultSettings: settingsWith({
+              app: { hold_threshold_ms: 500 },
+            }),
+          });
+        });
+        acceptValueWrites(settings);
+        await everything();
+        await openClamshell();
+        expect(chosen()).toContain(choice);
+      }
+    });
+  }
+
+  for (const stored of ["Default", "default"]) {
+    test(`clamshell_microphone: a stored "${stored}" is the system default and differs from the factory`, async () => {
+      microphones();
+      await show({ defaults: { clamshell_microphone: stored } });
+      expect(tab(/^Recording/).textContent).toContain("1");
+      const row = clamshellRow();
+      expect(visibleText(row)).toContain("System default");
+      expect(visibleText(row)).toContain("from the factory: Same as usual");
+      await openClamshell();
+      expect(chosen()).toContain("System default");
+      expect(offered()).toEqual([
+        "Same as usual",
+        "System default",
+        "USB Device",
+      ]);
+      expect(callsOf("setProfileValue")).toEqual([]);
+      await press(
+        within(row).getByRole("button", {
+          name: "Clamshell Microphone: from the factory",
+        }),
+      );
+      expect(callsOf("setProfileValue")).toEqual([
+        [DEFAULTS_SCOPE, "clamshell_microphone", null],
+      ]);
+    });
+  }
+
+  test("clamshell_microphone: one no longer connected stays the choice, beside the two", async () => {
+    microphones();
+    await show({ defaults: { clamshell_microphone: "Desk Microphone" } });
+    expect(tab(/^Recording/).textContent).toContain("1");
+    await openClamshell();
+    expect(chosen()).toContain("Desk Microphone");
+    expect(offered()).toEqual([
+      "Desk Microphone",
+      "Same as usual",
+      "System default",
+      "USB Device",
+    ]);
+    expect(callsOf("setProfileValue")).toEqual([]);
+  });
+
+  test('clamshell_microphone: nothing stored is "Same as usual", as from the factory', async () => {
+    await show({ defaults: { clamshell_microphone: null } });
+    expect(tab(/^Recording/).textContent).toBe("Recording");
+    await everything();
+    expect(visibleText(clamshellRow())).toContain("Same as usual");
+    expect(visibleText(clamshellRow())).not.toContain("System default");
+    expect(callsOf("setProfileValue")).toEqual([]);
+  });
 });
