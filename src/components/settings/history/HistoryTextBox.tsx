@@ -37,6 +37,8 @@ export interface HistoryTextBoxProps {
   /** The first entry of the list shown: its own default (8 lines instead
    * of 4) and its own dragged height. */
   newest: boolean;
+  /** Beside the list, where there is room for more lines (12). */
+  beside?: boolean;
   /** Edit mode: a textarea in the same box, at the box's height. */
   editing?: boolean;
   /** The textarea's text while editing. */
@@ -97,6 +99,7 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
   text,
   highlights,
   newest,
+  beside = false,
   editing = false,
   draft = "",
   onDraftChange,
@@ -132,14 +135,14 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
   // editing has no shown height yet and takes its kind's maximum.
   const [wasEditing, setWasEditing] = useState(editing);
   const [editHeight, setEditHeight] = useState(() =>
-    maxBoxHeight(kind, stored, FALLBACK_METRICS),
+    maxBoxHeight(kind, stored, FALLBACK_METRICS, beside),
   );
   if (editing !== wasEditing) {
     setWasEditing(editing);
     if (editing) setEditHeight(editBoxHeight(viewHeight.current, metrics));
   }
 
-  const maxHeight = maxBoxHeight(kind, stored, metrics);
+  const maxHeight = maxBoxHeight(kind, stored, metrics, beside);
   const size = boxSize({ editing, dragged, maxHeight, editHeight });
 
   useLayoutEffect(() => {
@@ -175,12 +178,15 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
   }, [editing]);
 
   // Each field takes over the other's scroll position; the edit field
-  // also the focus and the caret where the text was clicked, and the edit
+  // also the caret where the text was clicked, and the focus when editing
+  // begins in this box, not when an entry being corrected shows again (the
+  // arrow keys pass it in the list, a search gives it back); and the edit
   // button the focus back when a key ended the edit (Escape, ⌘↩, Enter on
   // Save or Cancel), so the keyboard goes on from the entry instead of the
   // window's start.
   const editedBefore = useRef(editing);
   useLayoutEffect(() => {
+    const beganEditing = !editedBefore.current && editing;
     const endedEditing = editedBefore.current && !editing;
     editedBefore.current = editing;
     if (editing) {
@@ -192,7 +198,7 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
         area.value.length,
       );
       pendingCaret.current = null;
-      area.focus({ preventScroll: true });
+      if (beganEditing) area.focus({ preventScroll: true });
       area.setSelectionRange(caret, caret);
     } else if (viewRef.current) {
       const view = viewRef.current;
@@ -300,7 +306,7 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
       setEditHeight(
         clampBoxHeight(
           Math.min(
-            maxBoxHeight(kind, null, metrics),
+            maxBoxHeight(kind, null, metrics, beside),
             area.scrollHeight + borders,
           ),
           metrics,

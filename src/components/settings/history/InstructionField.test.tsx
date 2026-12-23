@@ -2,19 +2,46 @@
 // a version in History (user, 2026-11-29): typed or dictated with its
 // microphone button, which starts an ordinary dictation whose text comes
 // back into the field (`field_dictation`), then run with the profile's
-// active prompts.
+// active prompts. What stands in it is the page's (`useEntryWorks`), which
+// the tests give it here; `HistoryWide.test.tsx` has the page around it.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
+import React, { useRef, useSyncExternalStore } from "react";
 import { InstructionField } from "./InstructionField";
-import { callsOf, emitEvent, err, mockCommand } from "@/test/bindings-mock";
+import { useEntryWorks } from "./useEntryWorks";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, pressKeys, raisedNotices } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
+const ENTRY = 8;
+
+const Field: React.FC<{
+  onRun: (instruction: string) => void;
+  onCancel: () => void;
+}> = ({ onRun, onCancel }) => {
+  const { works, dictation } = useEntryWorks();
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const { instruction } = useSyncExternalStore(
+    (tell) => works.subscribe(ENTRY, tell),
+    () => works.of(ENTRY),
+  );
+  return (
+    <InstructionField
+      entryId={ENTRY}
+      text={instruction}
+      onChange={(next) => works.change(ENTRY, { instruction: next })}
+      dictation={dictation}
+      boxRef={boxRef}
+      onRun={onRun}
+      onCancel={onCancel}
+    />
+  );
+};
+
 const field = (runs: string[] = [], cancels: number[] = []) =>
   render(
-    <InstructionField
+    <Field
       onRun={(instruction) => runs.push(instruction)}
       onCancel={() => cancels.push(1)}
     />,
@@ -104,9 +131,38 @@ describe("the instruction field", () => {
     ]);
   });
 
+  test("a field given up while its dictation begins isn't waited for", async () => {
+    let begin: (answer: ReturnType<typeof ok<null>>) => void = () => {};
+    mockCommand(
+      "dictateIntoField",
+      () => new Promise((begun) => (begin = begun)),
+    );
+    const { unmount } = field();
+    await press(mic());
+    unmount();
+    expect(callsOf("releaseFieldDictation").length).toBe(0);
+    await act(async () => begin(ok(null)));
+    expect(callsOf("releaseFieldDictation").length).toBe(1);
+  });
+
+  test("a dictation over before the word that it began leaves it off", async () => {
+    let begin: (answer: ReturnType<typeof ok<null>>) => void = () => {};
+    mockCommand(
+      "dictateIntoField",
+      () => new Promise((begun) => (begin = begun)),
+    );
+    field();
+    await press(mic());
+    await act(async () => emitEvent("fieldDictation", { text: "shorter" }));
+    await act(async () => begin(ok(null)));
+    expect(box().value).toBe("shorter");
+    expect(mic().getAttribute("aria-pressed")).toBe("false");
+    expect(callsOf("releaseFieldDictation").length).toBe(0);
+  });
+
   // A wait no dictation answers would swallow the next dictation into a
   // field that is gone.
-  test("closing the field gives its wait up", async () => {
+  test("leaving the page gives its wait up", async () => {
     const { unmount } = field();
     await press(mic());
     expect(callsOf("releaseFieldDictation").length).toBe(0);

@@ -17,6 +17,7 @@ pub mod accessibility_choice;
 pub mod app_keys;
 pub mod app_paths;
 pub mod app_profiles;
+pub mod app_windows;
 pub mod append_text;
 pub mod audio_stream;
 // DanyWhere: launch at login, the entry brought in line with the setting

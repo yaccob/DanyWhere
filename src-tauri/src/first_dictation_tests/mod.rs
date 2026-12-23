@@ -280,6 +280,12 @@ impl App {
         self.inner.settings()
     }
 
+    /// How often a stored change of the settings was told
+    /// (`SettingsFile::changed`), of which every window hears.
+    pub fn settings_told(&self) -> usize {
+        self.inner.settings.told()
+    }
+
     /// The person sets the computer's clock to `off` seconds ahead of the
     /// service's (behind where negative), while the app runs.
     pub fn set_clock_off(&self, off: i64) {

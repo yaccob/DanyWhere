@@ -20,7 +20,6 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::events::{CoreEvent, EventSink};
 use crate::machinery::Machinery;
 use crate::profiles::{Profile, ProfileValues};
 use crate::settings::AppSettings;
@@ -564,20 +563,17 @@ impl CurrentDictation {
 }
 
 /// Everything that follows a change of the assignments or of the switch:
-/// shortcuts (those of the profile that applies now), the window, the tray
-/// menu and icon.
-fn after_change<A: Machinery + EventSink + Surface>(app: &A, settings: &AppSettings) {
+/// shortcuts (those of the profile that applies now), the tray menu and
+/// icon. The windows hear of it as of every stored change.
+fn after_change<A: Machinery + Surface>(app: &A, settings: &AppSettings) {
     app.sync_post_process_shortcuts(settings);
-    app.send(CoreEvent::SettingsChanged {
-        setting: "profiles",
-    });
     app.rebuild_tray_menu();
 }
 
 /// The ports a change of choosing the profile by application goes through.
-pub trait AutoPorts: SettingsAccess + Machinery + EventSink + Surface {}
+pub trait AutoPorts: SettingsAccess + Machinery + Surface {}
 
-impl<A: SettingsAccess + Machinery + EventSink + Surface> AutoPorts for A {}
+impl<A: SettingsAccess + Machinery + Surface> AutoPorts for A {}
 
 /// Switches choosing by application with `change` (which says whether it
 /// is on now) in the stored settings, with everything that follows; whether
@@ -681,7 +677,7 @@ mod tests {
 
     // DanyWhere: the switch goes through the ports (strand W4b): it stores
     // the state, registers the post-processing shortcuts of the profile that
-    // applies now and tells the window and the tray.
+    // applies now and tells the windows and the tray.
     #[test]
     fn choosing_by_application_is_stored_with_its_shortcuts_window_and_tray() {
         use crate::machinery::testing::MachineryCall;
@@ -702,12 +698,7 @@ mod tests {
                 stored.active_profile_id.clone()
             )]
         );
-        assert!(matches!(
-            app.sink.take().as_slice(),
-            [CoreEvent::SettingsChanged {
-                setting: "profiles"
-            }]
-        ));
+        assert_eq!(app.file.told(), 1);
         assert_eq!(app.surface.take(), vec![SurfaceCall::RebuildTrayMenu]);
     }
 

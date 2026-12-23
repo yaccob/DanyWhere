@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import type { EditableExit, WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
@@ -29,7 +30,13 @@ import stored from "./testdata/views.json";
 setDefaultTimeout(30_000);
 
 const WORK = "profile_1795300000001";
-const settings = settingsWith({ profiles: [{ id: WORK, name: "Work" }] });
+const HOME = "profile_1795300000002";
+const settings = settingsWith({
+  profiles: [
+    { id: WORK, name: "Work" },
+    { id: HOME, name: "Home" },
+  ],
+});
 
 type Stored = Record<string, WorkflowView | { same_as: string }>;
 const viewOf = (name: string): WorkflowView =>
@@ -121,13 +128,14 @@ const show = async ({
   mockCommand("editWorkflow", async () =>
     ok({ told: { kind: "changed" as const }, undo: UNDO }),
   );
-  await renderPage(<WorkflowSettings />, { settings, scope });
+  const page = await renderPage(<WorkflowSettings />, { settings, scope });
   await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
   await screen.findByText(
     i18n.t("settings.workflow.edit.heading"),
     {},
     { timeout: 10_000 },
   );
+  return page;
 };
 
 const svg = () => screen.getByTestId("workflow-picture").querySelector("svg")!;
@@ -298,6 +306,90 @@ describe("changing the workflow", () => {
     expect(edit.op).toBe("set_steps_of_end");
     expect(edit.steps.some((step) => step.do === "insert")).toBe(false);
     expect(message()).toBe("Saved.");
+  });
+
+  test("a step changed right after another one never takes that change back", async () => {
+    await show();
+    await chooseEndInList();
+    // The program stores the steps at once and hands them out late.
+    let stored = structuredClone(EDITING);
+    const reads: (() => void)[] = [];
+    mockCommand("getWorkflowEditing", () => {
+      const now = structuredClone(stored);
+      return new Promise((resolve) => reads.push(() => resolve(now)));
+    });
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      const { exit, steps } = edit as unknown as {
+        exit: string;
+        steps: EditableExit["steps"];
+      };
+      const end = stored.exits.find((e) => e.id === exit)?.end;
+      stored = {
+        ...stored,
+        exits: stored.exits.map((e) => (e.end === end ? { ...e, steps } : e)),
+      };
+      return ok({ told: { kind: "changed" as const }, undo: UNDO });
+    });
+    const steps = () => within(screen.getByTestId("box-steps"));
+    const toTheClipboard = async () => {
+      await press(steps().getByRole("combobox", { name: "Add a step" }));
+      await press(screen.getByRole("option", { name: "to the clipboard" }));
+    };
+    const storedSteps = () => {
+      const { exit } = editCalls()[0][1] as unknown as { exit: string };
+      return (
+        stored.exits.find((e) => e.id === exit)?.steps as { do: string }[]
+      ).map((step) => step.do);
+    };
+
+    await press(steps().getByRole("button", { name: "Remove “insert”" }));
+    // The page still shows the steps as they were.
+    await toTheClipboard();
+    expect(storedSteps()).not.toContain("insert");
+
+    while (reads.length > 0) {
+      await act(async () => reads.splice(0).forEach((read) => read()));
+      await act(async () => {});
+    }
+    await toTheClipboard();
+    expect(storedSteps()).not.toContain("insert");
+    expect(storedSteps()).toContain("clipboard");
+  });
+
+  test("a change answered once the page shows another profile is nothing to undo there", async () => {
+    const { rerender } = await show({ scope: { kind: "profile", id: WORK } });
+    await chooseEndInList();
+    let answer = () => {};
+    mockCommand(
+      "editWorkflow",
+      () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve(ok({ told: { kind: "changed" as const }, undo: UNDO }));
+        }),
+    );
+    await press(
+      within(screen.getByTestId("box-steps")).getByRole("button", {
+        name: "Remove “insert”",
+      }),
+    );
+    await act(async () =>
+      rerender(
+        <SettingsScopeProvider scope={{ kind: "profile", id: HOME }}>
+          <WorkflowSettings />
+        </SettingsScopeProvider>,
+      ),
+    );
+    await act(async () => answer());
+    await act(async () => {});
+
+    // It would put the first profile's workflow into this one.
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(true);
+    expect(editCalls().map(([scope]) => scope)).toEqual([
+      { kind: "profile", id: WORK },
+    ]);
   });
 
   test("a stored workflow with a step's prompt is only read: opening it and its box writes nothing", async () => {

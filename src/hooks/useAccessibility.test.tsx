@@ -2,7 +2,8 @@
 // (`lib/accessibility`, `useAccessibility`), through the pages that ask it
 // and the reads of onboarding and `App.tsx`.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { ReturningPermissions } from "@/components/onboarding/StandaloneScreens";
 import { AccessibilitySettings } from "@/components/settings/application/AccessibilitySettings";
 import {
   askMacosForAccessibility,
@@ -11,7 +12,8 @@ import {
 } from "@/lib/accessibility";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { renderPage } from "@/test/render";
+import { press, renderPage, setBackendSettings } from "@/test/render";
+import { useSettingsStore } from "@/stores/settingsStore";
 import {
   ipcCalls,
   mockIpc,
@@ -71,5 +73,28 @@ describe("the reads of onboarding and App", () => {
   test("asking for the permission goes to the plugin", async () => {
     await askMacosForAccessibility();
     expect(ipcCalls().map(({ cmd }) => cmd)).toContain(REQUEST);
+  });
+});
+
+describe("going without Accessibility", () => {
+  test("the settings it changed show in the window at once", async () => {
+    setOsType("macos");
+    mockIpc(CHECK, () => false);
+    mockIpc("plugin:macos-permissions|check_microphone_permission", () => true);
+    await renderPage(<ReturningPermissions onComplete={() => {}} />, {
+      settings: settingsWith({ defaults: { paste_method: "ctrl_v" } }),
+    });
+    mockCommand("skipAccessibilityPermission", async () => {
+      setBackendSettings(settingsWith({ defaults: { paste_method: "none" } }));
+      return [];
+    });
+
+    const skip = await waitFor(() =>
+      screen.getByRole("button", { name: "Continue without Accessibility" }),
+    );
+    await press(skip);
+
+    const { settings } = useSettingsStore.getState();
+    expect(settings?.default_values?.paste_method).toBe("none");
   });
 });

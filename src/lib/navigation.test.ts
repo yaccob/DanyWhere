@@ -694,9 +694,11 @@ check("the overview, History and About have a path of one", () => {
 });
 
 // --- Layout -----------------------------------------------------------------
-check("Models fills the window, other pages don't", () => {
+check("Models and History fill the window, other pages don't", () => {
   assert.equal(fillsWindow({ kind: "defaults", page: "models" }), true);
+  assert.equal(fillsWindow({ kind: "history" }), true);
   assert.equal(fillsWindow({ kind: "defaults", page: "general" }), false);
+  assert.equal(fillsWindow({ kind: "about" }), false);
 });
 check("the manual fills the window, edge to edge", () => {
   assert.equal(fillsWindow({ kind: "manual" }), true);

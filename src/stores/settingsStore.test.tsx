@@ -163,3 +163,36 @@ describe("a setting the backend refuses", () => {
     expect(useSettingsStore.getState().settings?.history_limit).toBe(20);
   });
 });
+
+describe("two values of the same setting in a row", () => {
+  test("the last one stays, whichever answer comes first", async () => {
+    await renderPage(page(), { settings: START });
+    const take = backend(START);
+    const answers = [later(), later()];
+    let call = 0;
+    mockCommand("updateHistoryLimit", (limit) => {
+      take({ history_limit: limit });
+      call += 1;
+      return answers[call - 1].promise;
+    });
+    const { updateSetting } = useSettingsStore.getState();
+    const seen: unknown[] = [];
+
+    const written = [
+      updateSetting("history_limit", 10),
+      updateSetting("history_limit", 20),
+    ];
+    const stop = useSettingsStore.subscribe((state) =>
+      seen.push(state.settings?.history_limit),
+    );
+    answers[1].answer(ok(null));
+    await settle();
+    answers[0].answer(ok(null));
+    await Promise.all(written);
+    await settle();
+    stop();
+
+    expect(new Set(seen)).toEqual(new Set([20]));
+    expect(useSettingsStore.getState().settings?.history_limit).toBe(20);
+  });
+});

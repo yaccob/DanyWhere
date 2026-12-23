@@ -8,7 +8,6 @@ use crate::surface::Surface;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::events::{CoreEvent, EventSink};
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
@@ -132,17 +131,9 @@ pub fn set_active(settings: &mut AppSettings, id: Option<&str>) -> Result<(), St
     Ok(())
 }
 
-/// Tell the settings window and the tray that the lists changed.
-fn changed<A: EventSink + Surface>(app: &A) {
-    app.send(CoreEvent::SettingsChanged {
-        setting: "word_lists",
-    });
-    app.rebuild_tray_menu();
-}
-
 /// Apply `change` to the stored settings and save them if it succeeds; the
 /// window and the tray hear of it.
-pub fn change<A: SettingsAccess + EventSink + Surface, T>(
+pub fn change<A: SettingsAccess + Surface, T>(
     app: &A,
     change: impl FnOnce(&mut AppSettings) -> Result<T, String>,
 ) -> Result<T, String> {
@@ -151,12 +142,12 @@ pub fn change<A: SettingsAccess + EventSink + Surface, T>(
         result = Some(change(settings)?);
         Ok(())
     })?;
-    changed(app);
+    app.rebuild_tray_menu();
     Ok(result.expect("a change that landed"))
 }
 
 /// Switch on list `id` (`None`: only the global list) from the tray.
-pub fn select_from_tray<A: SettingsAccess + EventSink + Surface>(
+pub fn select_from_tray<A: SettingsAccess + Surface>(
     app: &A,
     id: Option<&str>,
 ) -> Result<(), String> {
@@ -193,11 +184,11 @@ mod tests {
         let writes = app.file.writes();
         assert!(change(&app, |settings| set_active(settings, Some("gone"))).is_err());
         assert_eq!(app.file.writes(), writes);
-        assert!(app.sink.take().is_empty());
+        assert_eq!(app.file.told(), 0);
         assert!(app.surface.take().is_empty());
         let landed = change(&app, |settings| add_list(settings, "Travel", 3));
         assert_eq!(landed.expect("added").name, "Travel");
-        assert_eq!(app.sink.take().len(), 1);
+        assert_eq!(app.file.told(), 1);
     }
 
     fn list(id: &str, words: &[&str]) -> WordList {
