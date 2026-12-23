@@ -15,6 +15,7 @@ import {
 // (P10): a list changed or added in a profile is its own entry there, one of
 // the defaults it deletes is switched off.
 import { changeEntry, useProfileWriter } from "./profiles/scope/profileWriter";
+import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { Button } from "../ui/Button";
 import { Dropdown } from "../ui/Dropdown";
@@ -52,10 +53,25 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       { unsaved: (name) => !!name?.trim() },
     );
     const isCreating = newName !== null;
+
+    // Edit the active list by default, else the first; follow deletions.
+    const editing =
+      lists.find((list) => list.id === editingId) ??
+      lists.find((list) => list.id === activeId) ??
+      lists[0] ??
+      null;
+
+    // The list shown, whose drafts go once it is deleted, wherever.
+    const entry: DraftEntry | undefined = editing
+      ? { field: "word_lists", id: editing.id }
+      : undefined;
     const [renaming, setRenaming] = useScopedDraft<Renaming>(
       "word_lists/name",
       null,
-      { unsaved: (now) => now !== null && now.name.trim() !== editing?.name },
+      {
+        unsaved: (now) => now !== null && now.name.trim() !== editing?.name,
+        entry,
+      },
     );
     // How many changes are under way, per profile: one may be asked for
     // during another, and one of the profile shown before holds up nothing.
@@ -64,13 +80,6 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     const busy = (running[place] ?? 0) > 0;
     const count = (by: number) =>
       setRunning((now) => ({ ...now, [place]: (now[place] ?? 0) + by }));
-
-    // Edit the active list by default, else the first; follow deletions.
-    const editing =
-      lists.find((list) => list.id === editingId) ??
-      lists.find((list) => list.id === activeId) ??
-      lists[0] ??
-      null;
 
     // The field shows the list's name, and follows one given elsewhere
     // unless another is being typed; a name is stored without white space
@@ -307,11 +316,14 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
                 </Button>
               </div>
               <WordInput
-                name="word_lists/word"
+                // The word is for the list it was typed for: another one
+                // chosen or made meanwhile has a word of its own.
+                name={`word_lists/word/${editing.id}`}
+                entry={entry}
                 words={editingWords}
                 onChange={handleWords}
-                // The word is for the list it was typed for, whichever is
-                // the active one by the time it is added.
+                // The page stays at that list, whichever is the active one
+                // by the time the word is added.
                 onType={() => setEditingId(editing.id)}
               />
               <WordChips

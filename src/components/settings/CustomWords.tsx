@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
 import { useScopedDraft } from "../../hooks/useScopedDraft";
+import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettings } from "../../hooks/useSettings";
 import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import {
@@ -26,6 +27,8 @@ interface WordInputProps {
   /** Tells the page's fields for words apart: what is typed and not added
    * stays with the profile it was typed for. */
   name: string;
+  /** The list the words are for, where it can be deleted. */
+  entry?: DraftEntry;
   words: string[];
   onChange: ChangeWords;
   /** Told at each key typed. */
@@ -38,6 +41,7 @@ interface WordInputProps {
  * (`changeValue`, `changeEntry`). */
 export const WordInput: React.FC<WordInputProps> = ({
   name,
+  entry,
   words,
   onChange,
   onType,
@@ -45,6 +49,7 @@ export const WordInput: React.FC<WordInputProps> = ({
   const { t } = useTranslation();
   const [newWord, setNewWord] = useScopedDraft(name, "", {
     unsaved: (word) => word.trim() !== "",
+    entry,
   });
   const normalizedWord = normalizeWord(newWord);
 

@@ -99,6 +99,8 @@ const start = async () => {
   });
   return {
     settings: () => stored,
+    /** Stores `next` as a command's answer: the page reads it again. */
+    answerWith: store,
     store: async (next: AppSettings) => {
       store(next);
       await act(async () => useSettingsStore.getState().refreshSettings());
@@ -302,6 +304,114 @@ describe("in the additional word lists", () => {
         { id: OTHER_LIST, name: "Places", words: ["Graz"] },
       ],
     ]);
+  });
+});
+
+describe("a word begun for one list", () => {
+  const choose = async (list: string) => {
+    await press(
+      screen.getByRole("combobox", {
+        name: i18n.t("settings.profileView.fields.wordLists"),
+      }),
+    );
+    await press(screen.getByRole("option", { name: list }));
+  };
+  const told = () => callsOf("noteUnsavedInput").slice(-1)[0]?.[0];
+  const begin = async () => {
+    const backend = await start();
+    await show(page(WORK, "advanced"));
+    expect(listShown()).toBe("Names");
+    await type(word(2)(), "Graz");
+    return backend;
+  };
+
+  test("is not in a list made meanwhile, and there again in its own", async () => {
+    await begin();
+    await press(newList());
+    await type(listName(), "Kunden");
+    await press(createButton()!);
+    expect(listShown()).toBe("Kunden");
+    expect(word(2)().value).toBe("");
+    const made = callsOf("setProfileEntry").length;
+    await enter(word(2)());
+    expect(callsOf("setProfileEntry").length).toBe(made);
+
+    await choose("Names");
+    expect(word(2)().value).toBe("Graz");
+    await enter(word(2)());
+    expect(callsOf("setProfileEntry").slice(made)).toEqual([
+      [
+        work,
+        "word_lists",
+        LIST,
+        { id: LIST, name: "Names", words: ["Ada", "Graz"] },
+      ],
+    ]);
+  });
+
+  test("is not in another list chosen; each list keeps its own", async () => {
+    await begin();
+    await choose("Places");
+    expect(word(2)().value).toBe("");
+    await type(word(2)(), "Linz");
+    await choose("Names");
+    expect(word(2)().value).toBe("Graz");
+    await choose("Places");
+    expect(word(2)().value).toBe("Linz");
+  });
+
+  test("goes with its list, and holds a restart up until then", async () => {
+    const backend = await begin();
+    mockCommand("removeProfileEntry", async (scope, field, id) => {
+      const lists = backend.settings().profiles!.find((p) => p.id === WORK)!
+        .values.word_lists;
+      return backend.answerWith(
+        withValue(
+          backend.settings(),
+          scope,
+          field,
+          lists.filter((list) => list.id !== id),
+        ),
+      );
+    });
+    expect(told()).toBe(true);
+    await press(
+      screen.getByRole("button", {
+        name: i18n.t("settings.advanced.wordLists.delete"),
+      }),
+    );
+    expect(listShown()).toBe("Places");
+    expect(word(2)().value).toBe("");
+    expect(told()).toBe(false);
+  });
+
+  test("goes with a list that is deleted while another profile shows, and so does another name begun for it", async () => {
+    const backend = await begin();
+    await type(listName(), "Names of clients");
+    await show(page(HOME, "advanced"));
+    await type(word(2)(), "Wien");
+    expect(told()).toBe(true);
+    const without = (values: AppSettings["default_values"]) => ({
+      ...values!,
+      word_lists: values!.word_lists.filter((list) => list.id !== LIST),
+    });
+    const now = backend.settings();
+    await backend.store({
+      ...now,
+      default_values: without(now.default_values),
+      profiles: now.profiles?.map((p) =>
+        p.id === WORK ? { ...p, values: without(p.values) } : p,
+      ),
+    });
+    // Home holds the list as its own still, and its word with it.
+    expect(word(2)().value).toBe("Wien");
+    expect(told()).toBe(true);
+    await type(word(2)(), "");
+    expect(told()).toBe(false);
+    await show(page(WORK, "advanced"));
+    expect(listShown()).toBe("Places");
+    expect(listName().value).toBe("Places");
+    expect(word(2)().value).toBe("");
   });
 });
 

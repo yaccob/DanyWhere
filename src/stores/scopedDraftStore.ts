@@ -1,16 +1,31 @@
 // DanyWhere: what was begun on a page of the defaults or of a profile and
 // not confirmed, kept under the place it was begun in for as long as the
-// window is open (`useScopedDraft`). A profile that goes takes its own along.
+// window is open (`useScopedDraft`). A profile that goes takes its own along,
+// and so does a list's entry (a word list) that goes from the place.
 import { create } from "zustand";
 import { draftsChanged, holdDrafts } from "@/lib/heldDrafts";
-import { DEFAULTS_SCOPE, placeOfScope } from "@/lib/profileScope";
+import {
+  DEFAULTS_SCOPE,
+  entriesOf,
+  placeOfScope,
+  scopeValues,
+  type LayeredSettings,
+} from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
+
+/** An entry of a list among a place's values. */
+export interface DraftEntry {
+  field: "word_lists";
+  id: string;
+}
 
 interface Kept {
   value: unknown;
   /** Text somebody typed that nothing saved yet: a restart would lose it
    * (`useUnsavedInputNote`). */
   unsaved: boolean;
+  /** The entry it was begun for: without it no field shows it again. */
+  entry?: DraftEntry;
 }
 
 interface ScopedDrafts {
@@ -44,21 +59,43 @@ holdDrafts({
     ),
 });
 
-// A deleted profile's page never comes back, and its id is given to no
-// other.
+/** The values a page of `place` reads; `null` where the place is gone. */
+const valuesOf = (
+  settings: LayeredSettings,
+  place: string,
+): Record<string, unknown> | null => {
+  const flat = settings as unknown as Record<string, unknown>;
+  if (place === NO_PLACE) return flat;
+  if (place === placeOfScope(DEFAULTS_SCOPE))
+    return scopeValues(settings, DEFAULTS_SCOPE) ?? flat;
+  return scopeValues(settings, { kind: "profile", id: place });
+};
+
+const isThere = (values: Record<string, unknown>, { field, id }: DraftEntry) =>
+  entriesOf({ kind: "list", key: "id" }, values[field]).some(
+    ([entry]) => entry === id,
+  );
+
+// A deleted profile's page never comes back, nor does a deleted list's
+// field, and their ids are given to no other: what was begun there would
+// only hold a restart up.
 useSettingsStore.subscribe(
-  (state) => state.settings?.profiles,
-  (profiles) => {
-    if (!profiles) return;
-    const there = new Set([
-      NO_PLACE,
-      placeOfScope(DEFAULTS_SCOPE),
-      ...profiles.map((profile) => profile.id),
-    ]);
+  (state) => state.settings,
+  (settings) => {
+    if (!settings) return;
     const { drafts } = useScopedDrafts.getState();
-    const left = Object.entries(drafts).filter(([place]) => there.has(place));
-    if (left.length === Object.keys(drafts).length) return;
-    useScopedDrafts.setState({ drafts: Object.fromEntries(left) });
+    let gone = false;
+    const left: ScopedDrafts["drafts"] = {};
+    for (const [place, names] of Object.entries(drafts)) {
+      const values = valuesOf(settings as unknown as LayeredSettings, place);
+      const kept = Object.entries(names).filter(
+        ([, { entry }]) => values && (!entry || isThere(values, entry)),
+      );
+      if (values) left[place] = Object.fromEntries(kept);
+      if (!values || kept.length < Object.keys(names).length) gone = true;
+    }
+    if (!gone) return;
+    useScopedDrafts.setState({ drafts: left });
     draftsChanged();
   },
 );

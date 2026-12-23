@@ -5,6 +5,7 @@ import {
   keepDraft,
   NO_PLACE,
   useScopedDrafts,
+  type DraftEntry,
 } from "@/stores/scopedDraftStore";
 
 /** The new value, or what makes it of the one before. */
@@ -30,7 +31,9 @@ export const useScopePlace = (): string => {
  *
  * `name` tells a page's drafts apart. `place` is the profile where no scope
  * is around. `unsaved` says whether a value is text that a restart may not
- * take. A field that stores as it is left uses `useDraft`.
+ * take. `entry` is the list's entry it is begun for (a word list, whose id
+ * then belongs into `name` unless the value names it): the draft goes once
+ * the entry does. A field that stores as it is left uses `useDraft`.
  */
 export const useScopedDraft = <T>(
   name: string,
@@ -38,7 +41,12 @@ export const useScopedDraft = <T>(
   {
     place: given,
     unsaved = () => false,
-  }: { place?: string; unsaved?: (value: T) => boolean } = {},
+    entry,
+  }: {
+    place?: string;
+    unsaved?: (value: T) => boolean;
+    entry?: DraftEntry;
+  } = {},
 ): [T, (next: Next<T>) => void] => {
   const around = useScopePlace();
   const place = given ?? around;
@@ -51,7 +59,9 @@ export const useScopedDraft = <T>(
     keepDraft(
       place,
       name,
-      Object.is(value, initial) ? null : { value, unsaved: unsaved(value) },
+      Object.is(value, initial)
+        ? null
+        : { value, unsaved: unsaved(value), entry },
     );
   };
   return [kept ? (kept.value as T) : initial, set];

@@ -184,7 +184,7 @@ export const WorkflowEditor: React.FC<Props> = ({
         key={chosen?.kind === "circle" ? chosen.circles.join(",") : "add"}
         editing={editing}
         os={os}
-        from={chosen?.kind === "circle" ? chosen.circles : null}
+        chosen={chosen?.kind === "circle" ? chosen : null}
         circleOptions={circleOptions}
         exitName={(exit) => exitName(exit, drawn, os, t)}
         onEdit={onEdit}
@@ -466,44 +466,46 @@ interface NewExit {
 const AddExit: React.FC<{
   editing: WorkflowEditing;
   os: OSType;
-  from: number[] | null;
+  /** The circle clicked in the picture: a new value at each click. */
+  chosen: Extract<Chosen, { kind: "circle" }> | null;
   circleOptions: (withNew: boolean) => { value: string; label: string }[];
   exitName: (exit: EditableExit) => string;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   several: (edits: WorkflowEdit[]) => WorkflowEdit;
-}> = ({
-  editing,
-  os,
-  from: chosenFrom,
-  circleOptions,
-  exitName,
-  onEdit,
-  several,
-}) => {
+}> = ({ editing, os, chosen, circleOptions, exitName, onEdit, several }) => {
   const { t } = useTranslation();
+  const chosenFrom = chosen?.circles ?? null;
+  const fresh: NewExit = {
+    open: false,
+    from: String(chosenFrom?.[0] ?? 0),
+    on: "press",
+    keys: "",
+    command: COMMANDS[0],
+    to: "0",
+    like: "",
+    backKeys: "",
+    backLike: "",
+  };
   const [form, setForm] = useScopedDraft<NewExit>(
     `workflow/add/${chosenFrom?.join(",") ?? ""}`,
-    {
-      open: false,
-      from: String(chosenFrom?.[0] ?? 0),
-      on: "press",
-      keys: "",
-      command: COMMANDS[0],
-      to: "0",
-      like: "",
-      backKeys: "",
-      backLike: "",
-    },
+    fresh,
   );
   const { from, on, keys, command, to, like, backKeys, backLike } = form;
   const put = (part: Partial<NewExit>) =>
     setForm((now) => ({ ...now, ...part }));
-  // A circle chosen in the picture opens the form for it, until it is closed.
-  const [closed, setClosed] = useState(false);
-  const open = chosenFrom ? !closed : form.open;
-  const setOpen = (opened: boolean, part: Partial<NewExit> = {}) => {
-    setClosed(!opened);
-    put({ ...part, open: opened });
+  // A click on a circle in the picture opens the form for it, until it is
+  // closed; the next click opens it again.
+  const [closed, setClosed] = useState<typeof chosen>(null);
+  const open = chosen ? closed !== chosen : form.open;
+  const reopen = () => {
+    setClosed(null);
+    put({ open: true });
+  };
+  // Cancelled or added, the draft is over: the next exit begins afresh,
+  // from the circle clicked then.
+  const close = () => {
+    setClosed(chosen);
+    setForm(fresh);
   };
 
   const fromCircles =
@@ -528,7 +530,7 @@ const AddExit: React.FC<{
 
   if (!open)
     return (
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={reopen}>
         {t("settings.workflow.edit.add")}
       </Button>
     );
@@ -553,8 +555,7 @@ const AddExit: React.FC<{
         steps: backLike ? stepsOf(backLike) : [],
         like: backLike || null,
       });
-    if (await onEdit(several(edits)))
-      setOpen(false, { keys: "", backKeys: "" });
+    if (await onEdit(several(edits))) close();
   };
 
   return (
@@ -670,7 +671,7 @@ const AddExit: React.FC<{
         <Button size="sm" disabled={!ready} onClick={() => void add()}>
           {t("settings.workflow.edit.addConfirm")}
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="secondary" size="sm" onClick={close}>
           {t("settings.workflow.edit.cancel")}
         </Button>
       </div>
