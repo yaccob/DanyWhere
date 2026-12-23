@@ -44,7 +44,7 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 **Below the diagram** the page names what it left out: an entry that is in a list twice, a key that can't be read, and problems it found in the workflow. It always ends with **Not drawn: the commands from outside**: `--toggle-transcription` and `--toggle-post-process` on the command line start a text recording at rest and finish any recording that shows. Then come the **Shortcuts for the Whole App**: they work in every circle and belong to no workflow.
 
-**As a List** at the end holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too.
+**As a List** at the end holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too, and it is the way without a mouse: **Change** opens the same field at the box, and everything in it works with the keyboard.
 
 ## The Defaults' workflow and a profile's own
 
@@ -74,26 +74,33 @@ The **Defaults of the Workflow** below the diagram stay as they are.
 
 ## Change the workflow
 
-Every change is saved at once; the page answers **Saved.** or says why it didn't save the change.
+You change a box or a circle right where it is: click it, and a small field opens beside it. The box or circle you clicked has a thick frame while its field is open. Every change is saved at once; the field answers **Saved.** or says why it didn't save the change.
 
 <Steps>
 
-1. Click a box in the diagram, or **Change** in its row of the list. A panel opens below.
-2. Choose what to change: **Change Key** and press the new keys, choose another **Event**, or under **Leads to** another circle. **Choose in the Picture** lets you click the circle instead. A box on the hold time can also have **Its own hold time (ms)**.
-3. To take the box away, click **Remove Exit**.
+1. Click a box in the diagram, or **Change** in its row of the list.
+2. Change what you want in the field:
+   - **The key:** click its button at the top and press the new keys.
+   - **The steps:** they stand in the field as in the box, one per line. **×** takes a step away, the arrows move it, and **Add a step** adds one. Click a step to see what it does and what you can set for it.
+   - **Where it leads:** choose another circle under **Leads to**, or click **Choose in the Picture** and then the circle. While you choose, the field is one line, so it hides no circle.
+   - **The box itself:** **Remove Exit** takes it away.
+   - **More** holds what you need less often: the **Event**, a hold time of its own, the name, the steps that stand in no box, and the pieces.
+3. Close the field with its cross, with <kbd>Esc</kbd> or with a click beside the boxes.
 
 </Steps>
 
-To add a way out of a circle, click the circle, or click **Add an Exit** and choose it under **From**. Choose the event and the key, where it leads, and under **Does** whether it does nothing or what another exit of that circle does. If you choose **a new circle** under **Leads to**, it needs a key back to rest too. A key that starts, cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise.
+The diagram stays where it is while you work: a change neither moves the box you are at nor changes the size. One exit often stands behind several boxes, so after a change every other box that changed with it has a dashed frame, until the next change. If the field covers something you want to see, drag it by its title.
+
+To add a way out of a circle, click the circle, or **Add an Exit** beside it in the list. Choose the key, then where it leads; after a click on the circle you can click the target in the diagram too. Under **Does** you choose whether the exit does nothing or what another exit of that circle does, and **Add** saves it. If you choose **a new circle** under **Leads to**, it needs a key back to rest too. A key that starts, cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise.
 
 **Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. Under **Commands from outside** you choose which command leaves a circle, or remove it.
 
-Under **Steps, in their order** in the panel you change what a box does: **Add a step**, move a step or take it away. The steps that make every end what it is stay grey. The page refuses a change that would leave a recording without a way to end, or have a key do two things in one circle. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** above its steps; History shows it, and without one the box is named by its key.
+The steps that make every end what it is stay grey and can't be taken away. The page refuses a change that would leave a recording without a way to end, or have a key do two things in one circle. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
 
-**Undo** takes your changes back one by one, as long as you stay on the page. **Starting Picture** goes back to the beginning:
+**Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, as long as you stay on the page. **Starting Picture** goes back to the beginning:
 
 - In the **Defaults**, it brings back the factory's workflow, after a question. The Defaults' start, hold, end and instruction shortcuts go back to the factory's too.
-- In a **profile**, it brings back the Defaults' workflow. Where the profile has shortcuts of its own, or has switched some off, it asks first: they are gone for good.
+- In a **profile**, it brings back the Defaults' workflow. Where the profile has a workflow or shortcuts of its own, or has switched some shortcuts off, it asks first: they are gone for good.
 
 Undo can't take **Starting Picture** back.
 
@@ -103,7 +110,7 @@ A workflow written by a newer DanyWhere, or one that can't be read, can't be cha
 
 ## The defaults of the workflow
 
-Below the diagram, **Defaults of the Workflow** holds what every step works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: under **Deviate in** in its panel you give the step a value of its own, and **Default** takes it back.
+Below the diagram, **Defaults of the Workflow** holds what every step works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: click the step in its field, and under **Deviate in** you give it a value of its own, and **Default** takes it back.
 
 Beside the diagram you choose **Post Processing**: whether a dictation goes to a language model never, on request or always.
 

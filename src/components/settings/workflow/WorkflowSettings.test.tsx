@@ -386,6 +386,9 @@ describe("the page Workflow", () => {
     await show(viewOf("factory-macos"));
     const hebrew = pictureSvg().textContent ?? "";
     expect(hebrew).toContain(i18n.t("settings.workflow.steps.startText"));
+    // The drawing reads from left to right in every language: from right to
+    // left its words would start at the wrong end and leave their boxes.
+    expect(screen.getByTestId("workflow-picture").dir).toBe("ltr");
     expect(i18n.t("settings.workflow.steps.startText")).not.toBe(
       "start text recording",
     );

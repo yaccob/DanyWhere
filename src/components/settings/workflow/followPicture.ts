@@ -1,0 +1,185 @@
+/**
+ * DanyWhere: finding a box or a circle again once the diagram of the page
+ * "Workflow" was drawn anew. A change may number the circles, the boxes and
+ * even the workflow's own exits and circles anew (a workflow the lists can
+ * say is made from them, `store_edited`), so nothing is found by a number
+ * alone: a circle is the keys that lead to it from rest, a box its circle
+ * and the key that moves there. A key renamed is the same key.
+ */
+import type {
+  Drawn,
+  DrawnAt,
+  DrawnBox,
+  DrawnCircle,
+} from "@/lib/workflowDiagram/draw";
+
+/** What the person chose to change: a box, by its number in the diagram, or
+ * a circle, by its. */
+export type Chosen =
+  | { kind: "box"; k: number }
+  | { kind: "circle"; id: number };
+
+/** A key's new name, from the change on the way. */
+export interface Renamed {
+  from: string;
+  to: string;
+}
+
+export const boxOf = (
+  drawn: Drawn | null | undefined,
+  chosen: Chosen | null,
+): DrawnBox | undefined =>
+  chosen?.kind === "box"
+    ? drawn?.boxes.find((box) => box.k === chosen.k)
+    : undefined;
+
+export const circleOf = (
+  drawn: Drawn | null | undefined,
+  chosen: Chosen | null,
+): DrawnCircle | undefined =>
+  chosen?.kind === "circle"
+    ? drawn?.states.find((state) => state.id === chosen.id)
+    : undefined;
+
+/** Where the chosen box or circle lies in `drawn`. */
+export const atOf = (
+  drawn: Drawn | null | undefined,
+  chosen: Chosen | null,
+): DrawnAt | undefined => (boxOf(drawn, chosen) ?? circleOf(drawn, chosen))?.at;
+
+/** Each circle's shortest way from rest, as the keys that lead there; of
+ * two as short, the first by its letters. By the circle's number. */
+const waysOf = (
+  drawn: Drawn,
+  key: (key: string) => string,
+): Map<number, string> => {
+  const steps = drawn.boxes.map((box) => ({
+    from: box.from,
+    to: box.to,
+    step: `${box.on} ${key(box.key)}`,
+  }));
+  const rest = drawn.states.find((state) => state.circles.includes(0));
+  const ways = new Map<number, string>([[rest?.number ?? 0, ""]]);
+  let edge = [...ways];
+  while (edge.length) {
+    const next = new Map<number, string>();
+    for (const [number, way] of edge)
+      for (const { from, to, step } of steps) {
+        if (from !== number || to === null || ways.has(to)) continue;
+        const found = `${way}/${step}`;
+        const before = next.get(to);
+        if (before === undefined || found < before) next.set(to, found);
+      }
+    for (const [number, way] of next) ways.set(number, way);
+    edge = [...next];
+  }
+  return ways;
+};
+
+const share = <V>(a: V[], b: V[]) => a.some((value) => b.includes(value));
+const sameKeys = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((key) => b.includes(key));
+
+/** The boxes and circles of `before` in `after`, each by its number there;
+ * none for one that isn't there any more. */
+export interface Followed {
+  boxes: Map<number, DrawnBox>;
+  circles: Map<number, DrawnCircle>;
+}
+
+export const followPicture = (
+  before: Drawn,
+  after: Drawn,
+  renamed?: Renamed | null,
+): Followed => {
+  const now = (key: string) =>
+    renamed && key === renamed.from ? renamed.to : key;
+  const waysBefore = waysOf(before, now);
+  const waysAfter = waysOf(after, (key) => key);
+
+  const circles = new Map<number, DrawnCircle>();
+  const taken = new Set<number>();
+  const pair = (same: (a: DrawnCircle, b: DrawnCircle) => boolean) => {
+    for (const a of before.states) {
+      if (circles.has(a.id)) continue;
+      const b = after.states.find((b) => !taken.has(b.id) && same(a, b));
+      if (!b) continue;
+      circles.set(a.id, b);
+      taken.add(b.id);
+    }
+  };
+  const held = (a: DrawnCircle) => a.held.map(now);
+  // The same way from rest first; then, for a circle whose way changed, the
+  // same circle of the workflow with the same keys down.
+  pair((a, b) => {
+    const way = waysBefore.get(a.number);
+    return way !== undefined && way === waysAfter.get(b.number);
+  });
+  pair((a, b) => share(a.circles, b.circles) && sameKeys(held(a), b.held));
+
+  const boxes = new Map<number, DrawnBox>();
+  const byNumber = new Map(before.states.map((state) => [state.number, state]));
+  const used = new Set<number>();
+  const pairBoxes = (same: (a: DrawnBox, b: DrawnBox) => boolean) => {
+    for (const a of before.boxes) {
+      if (boxes.has(a.k)) continue;
+      const b = after.boxes.find((b) => !used.has(b.k) && same(a, b));
+      if (!b) continue;
+      boxes.set(a.k, b);
+      used.add(b.k);
+    }
+  };
+  const circleNow = (box: DrawnBox) => {
+    const from = byNumber.get(box.from);
+    return from && circles.get(from.id);
+  };
+  pairBoxes(
+    (a, b) =>
+      circleNow(a)?.number === b.from && a.on === b.on && now(a.key) === b.key,
+  );
+  // An exit whose event changed leaves another circle, or the same one on
+  // another event: it is still the exit with that key.
+  pairBoxes((a, b) => share(a.exits, b.exits) && now(a.key) === b.key);
+  return { boxes, circles };
+};
+
+/** The chosen box or circle as the picture followed to has it. */
+export const chosenThere = (
+  chosen: Chosen | null,
+  followed: Followed,
+): Chosen | null => {
+  if (!chosen) return null;
+  if (chosen.kind === "box") {
+    const box = followed.boxes.get(chosen.k);
+    return box ? { kind: "box", k: box.k } : null;
+  }
+  const circle = followed.circles.get(chosen.id);
+  return circle ? { kind: "circle", id: circle.id } : null;
+};
+
+/** The boxes of `after` that say something else than in `before`, or
+ * weren't there: another key, other steps or another circle they lead to. */
+export const changedBoxes = (
+  before: Drawn,
+  after: Drawn,
+  followed: Followed,
+): Set<number> => {
+  const circleIn = (drawn: Drawn, number: number | null) =>
+    number === null
+      ? undefined
+      : drawn.states.find((state) => state.number === number);
+  const changed = new Set(after.boxes.map((box) => box.k));
+  for (const [k, b] of followed.boxes) {
+    const a = before.boxes.find((box) => box.k === k)!;
+    const to = circleIn(before, a.to);
+    const leadsOn =
+      (a.to === null) === (b.to === null) &&
+      (to === undefined || circles(followed, to) === b.to);
+    if (a.event === b.event && a.text === b.text && leadsOn)
+      changed.delete(b.k);
+  }
+  return changed;
+};
+
+const circles = (followed: Followed, circle: DrawnCircle) =>
+  followed.circles.get(circle.id)?.number;

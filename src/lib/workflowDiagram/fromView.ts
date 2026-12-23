@@ -213,25 +213,46 @@ function locks(
 export function stepLines(
   steps: WorkflowStep[],
   place: Place,
-  view: WorkflowView,
+  view: Pick<WorkflowView, "prompts">,
   os: OSType,
   t: T,
   valueWords?: ValueWords,
 ): string[] {
-  const lines: string[] = [];
-  const add = (line: string) => {
-    if (!lines.includes(line)) lines.push(line);
-  };
+  const lines = new Set<string>();
+  if (place.locks)
+    lines.add(
+      t(
+        `settings.workflow.steps.${place.phase === "instruction" ? "instructionRuns" : "textRuns"}`,
+      ),
+    );
+  for (const own of linesOfSteps(steps, place.phase, view, os, t, valueWords))
+    for (const line of own) lines.add(line);
+  return [...lines];
+}
+
+/**
+ * Each step's own lines, for the field in which the page changes them: the
+ * picture's words for it, one that stands in no box (recognizing, History)
+ * without any. A line two steps share stands in the picture once.
+ */
+export function linesOfSteps(
+  steps: WorkflowStep[],
+  from: Phase,
+  view: Pick<WorkflowView, "prompts">,
+  os: OSType,
+  t: T,
+  valueWords?: ValueWords,
+): string[][] {
   const word = (key: string, options?: Record<string, unknown>) =>
     t(`settings.workflow.steps.${key}`, options);
-  if (place.locks)
-    add(word(place.phase === "instruction" ? "instructionRuns" : "textRuns"));
   const inserts = steps.some((step) => step.action === "insert");
   const passed = steps.filter((step) => step.action === "pass_key").length;
   const prompt = (id: string | null) =>
     id === null ? null : (view.prompts.find((p) => p.id === id)?.name ?? id);
-  let phase = place.phase;
-  for (const step of steps) {
+  let phase = from;
+  return steps.map((step) => {
+    const lines: string[] = [];
+    const add = (line: string) => lines.push(line);
     switch (step.action) {
       case "start_recording":
         add(word("startText"));
@@ -301,8 +322,8 @@ export function stepLines(
         }),
       );
     phase = PHASE_AFTER[step.action] ?? phase;
-  }
-  return lines;
+    return lines;
+  });
 }
 
 /** How a step's own value is named in the picture: the field's name and
