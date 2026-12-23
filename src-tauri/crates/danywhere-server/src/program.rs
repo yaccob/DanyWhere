@@ -10,7 +10,10 @@
 //! ```
 //!
 //! The log goes to standard error, from the level Info up. There is no
-//! switch for more: lines below it may name what a dictation said.
+//! switch for more: lines below it may name what a dictation said. On Linux
+//! and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the server
+//! and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before starting any
+//! helper.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -212,6 +215,10 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
         env!("CARGO_PKG_VERSION"),
         config.name
     );
+
+    // Disable core dumps before starting any helper process or worker thread
+    // so neither the server nor its helpers write a memory image on crash.
+    crate::core_dumps::disable().map_err(|error| format!("can't disable core dumps: {error}"))?;
 
     // The lists of common words the choice of the collected context's names
     // reads, handed over before any job runs; a folder that is missing or
@@ -944,8 +951,12 @@ mod tests {
         fn record_limits(path: &Path) {
             let limit = core_rlimit();
             let raise = try_raise_core_soft_limit();
-            let mut out = format!(
-                "cur={}\nmax={}\nraise={}\n",
+            #[cfg(target_os = "linux")]
+            let extra = format!("dumpable={}\n", dumpable());
+            #[cfg(not(target_os = "linux"))]
+            let extra = "";
+            let out = format!(
+                "cur={}\nmax={}\nraise={}\n{extra}",
                 limit.rlim_cur,
                 limit.rlim_max,
                 match raise {
@@ -953,10 +964,6 @@ mod tests {
                     Err(code) => format!("err:{code}"),
                 }
             );
-            #[cfg(target_os = "linux")]
-            {
-                out.push_str(&format!("dumpable={}\n", dumpable()));
-            }
             std::fs::write(path, out).expect("write recorded limits");
         }
 
