@@ -1085,6 +1085,8 @@ pub fn at_start(
 }
 
 pub mod clearings;
+#[cfg(any(test, feature = "test-support"))]
+pub mod held;
 pub(crate) mod write_turn;
 
 #[cfg(test)]

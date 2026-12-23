@@ -227,6 +227,9 @@ pub struct HistoryManager {
     pub(crate) on_connect: std::sync::OnceLock<OnConnect>,
 }
 
+/// How long a connection waits for a lock: rusqlite's default.
+const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// See [`HistoryManager::on_connect`].
 #[cfg(test)]
 pub(crate) type OnConnect = Box<dyn Fn(&mut Connection) + Send + Sync>;
@@ -575,10 +578,23 @@ impl HistoryManager {
         let conn = Connection::open(&self.db_path)?;
         conn.pragma_update(None, "secure_delete", true)?;
         if !self.flushes {
-            conn.pragma_update(None, "synchronous", "OFF")?;
-            conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |row| {
-                row.get::<_, String>(0)
-            })?;
+            // Both read the database, unlike what the app's connections set:
+            // a test that holds it (`history_clear::held`) gets a connection
+            // all the same, which commits as the app's do.
+            conn.busy_timeout(std::time::Duration::ZERO)?;
+            let set = conn
+                .pragma_update(None, "synchronous", "OFF")
+                .and_then(|()| {
+                    conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |row| {
+                        row.get::<_, String>(0)
+                    })
+                });
+            match set {
+                Err(e) if e.sqlite_error_code() != Some(rusqlite::ErrorCode::DatabaseBusy) => {
+                    return Err(e.into())
+                }
+                _ => conn.busy_timeout(SQLITE_BUSY_TIMEOUT)?,
+            }
         }
         #[cfg(test)]
         let conn = {

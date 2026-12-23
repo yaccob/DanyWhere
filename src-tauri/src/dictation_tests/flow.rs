@@ -1658,6 +1658,10 @@ mod paste_failed_flow;
 // (`flow/history_write_flow.rs`).
 mod history_write_flow;
 
+// DanyWhere: a dictation while a clearing holds History's database
+// (`flow/history_held_flow.rs`).
+mod history_held_flow;
+
 // DanyWhere: what a dictation's entry keeps of its making and delivery
 // (`flow/record_flow.rs`, V6).
 mod record_flow;

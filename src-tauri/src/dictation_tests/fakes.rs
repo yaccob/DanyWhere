@@ -231,6 +231,11 @@ pub struct Script {
     /// over (`chosen_server::PostProcessServer::port`), in place of
     /// `server_session`.
     pub server_port: Option<Arc<dyn danywhere_core::post_process_place::ServerPostProcess>>,
+    /// DanyWhere: the test holds History's database, or may: the fakes
+    /// count no entries in it, which would wait for it, and what the flow
+    /// hands over for History runs on a thread of its own, one job after
+    /// the other, as in the app. `false`: at once, in the flow's order.
+    pub history_apart: bool,
 }
 
 /// DanyWhere: what a test hands [`Script::speech`]: the app's
@@ -346,6 +351,7 @@ impl Default for Script {
             speech: None,
             ear: None,
             server_port: None,
+            history_apart: false,
         }
     }
 }
@@ -772,7 +778,7 @@ impl FakePorts {
             at,
             note: recording.and_then(|name| self.0.history.read_note(&name)),
             row: self.row(),
-            entries: self.entries().len(),
+            entries: self.entries_there(),
         }
     }
 
@@ -903,6 +909,16 @@ impl FakePorts {
             .expect("rows")
             .map(|row| row.expect("row"))
             .collect()
+    }
+
+    /// How many entries History has; 0 where the test may hold its
+    /// database ([`Script::history_apart`]).
+    fn entries_there(&self) -> usize {
+        if self.script().history_apart {
+            0
+        } else {
+            self.entries().len()
+        }
     }
 
     /// The files in History's recordings folder, by name, once every
@@ -1476,7 +1492,7 @@ impl InProgress for FakePorts {
             drop(written);
             assert!(!waited.timed_out(), "the recording was written");
         }
-        let entries = self.entries().len();
+        let entries = self.entries_there();
         self.0
             .rows
             .lock()
@@ -1492,7 +1508,7 @@ impl InProgress for FakePorts {
             .row()
             .is_some_and(|dictation| dictation.file_name == file_name)
         {
-            let entries = self.entries().len();
+            let entries = self.entries_there();
             self.0.rows.lock().unwrap().push((None, entries));
         }
     }
