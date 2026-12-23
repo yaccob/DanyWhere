@@ -151,6 +151,30 @@ fn sha_of(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform)
     )
 }
 
+/// The checksum of `values` as a workflow a person changed notes it.
+fn changed_sha_of(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> String {
+    changed_checksum(
+        values,
+        settings.hold_threshold_ms,
+        platform,
+        settings.keyboard_implementation,
+    )
+}
+
+/// `workflow` in its file form as one a person changed beside `values`,
+/// whose steps say who checks the names.
+fn noted_changed(
+    workflow: &Workflow,
+    settings: &AppSettings,
+    values: &ProfileValues,
+    platform: KeyPlatform,
+) -> Value {
+    let sha256 = changed_sha_of(settings, values, platform);
+    let mut stored = stored_form(workflow, &sha256, false);
+    stored[FROM_LISTS]["names_check"] = json!(values.word_list_llm_check);
+    stored
+}
+
 /// `settings` as they were before the workflow: none anywhere, and no
 /// profile naming it as its own.
 fn as_before(mut settings: AppSettings) -> Value {
@@ -175,7 +199,7 @@ fn said_more(settings: &AppSettings, platform: KeyPlatform) -> Value {
         .extra
         .insert("drawn_by".to_string(), json!("a newer app"));
     let workflow = noting_entries(&workflow, settings, defaults, platform);
-    stored_form(&workflow, &sha_of(settings, defaults, platform), false)
+    noted_changed(&workflow, settings, defaults, platform)
 }
 
 /// `workflow` noting the entries its exits stand for in the lists of
@@ -587,7 +611,7 @@ fn back_from_an_older_app_that_changed_the_lists_they_apply_and_the_earlier_one_
     assert!(!note.lossless);
     assert_eq!(
         note.sha256,
-        sha_of(
+        changed_sha_of(
             &settings,
             settings.default_values.as_ref().unwrap(),
             platform
@@ -645,7 +669,7 @@ fn an_unknown_step_is_kept_and_written_back_and_its_workflow_never_runs() {
     step.extra.insert("voice".to_string(), json!("Anna"));
     workflow.exits[0].steps.push(step);
     let workflow = noting_entries(&workflow, &settings, &defaults, platform);
-    let unknown = stored_form(&workflow, &sha_of(&settings, &defaults, platform), false);
+    let unknown = noted_changed(&workflow, &settings, &defaults, platform);
     crate::settings::update(&memory, |settings| {
         settings.default_values.as_mut().unwrap().workflow = Some(unknown.clone());
         Ok(())
@@ -690,7 +714,7 @@ fn a_workflow_of_a_newer_form_is_kept_as_it_was() {
     let newer = json!({
         "format": 2,
         "circles": [{ "nr": 7 }],
-        "from_lists": { "sha256": sha_of(&settings, &defaults, platform), "lossless": false },
+        "from_lists": { "sha256": changed_sha_of(&settings, &defaults, platform), "lossless": false },
     });
     crate::settings::update(&memory, |settings| {
         settings.default_values.as_mut().unwrap().workflow = Some(newer.clone());

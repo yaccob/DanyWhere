@@ -75,3 +75,13 @@ test = true
 name = "spoken_instruction_rule"
 path = "examples/spoken_instruction_rule/main.rs"
 test = true
+
+# The measurement of what a model makes of names and words of a dictation
+# beside earlier dictations, which may replace them
+# (`cargo run -p danywhere-llm --example earlier_dictations_names -- --help`).
+# Without a key it sends nothing and shows the requests. Its tests run with
+# the crate's.
+[[example]]
+name = "earlier_dictations_names"
+path = "examples/earlier_dictations_names/main.rs"
+test = true

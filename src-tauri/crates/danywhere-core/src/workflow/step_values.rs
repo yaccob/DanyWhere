@@ -2,7 +2,7 @@
 //! value only where it differs (plan of the workflows, 1b and 1d).
 //!
 //! **The defaults are a view, never a copy.** A workflow's defaults are the
-//! 44 values of its layer ([`PARAMETERS`]), the defaults' or a profile's
+//! 43 values of its layer ([`PARAMETERS`]), the defaults' or a profile's
 //! `ProfileValues`, each inherited from the defaults' layer value by value
 //! as before (`profile_layers`), and two that lived only at an end key:
 //! whether earlier dictations go along ([`Defaults::earlier_dictations`],
@@ -13,7 +13,7 @@
 //! has; an end key that differs from them becomes the step's or the exit's
 //! own value there (`end_steps::steps_of`).
 //!
-//! **A step's own values** are [`Step::values`]: a value of one of the 44
+//! **A step's own values** are [`Step::values`]: a value of one of the 43
 //! by its name, only where it differs. Beside them a post-processing step
 //! may hold its prompt ([`Step::prompt_id`], which has no default) and
 //! whether earlier dictations go along ([`Step::earlier_dictations`]); an
@@ -48,7 +48,7 @@ use serde_json::Value;
 use super::model::{Action, Defaults, Pieces, PiecesOverride, Step};
 use crate::profiles::ProfileValues;
 
-/// One of the 44 values a step may hold a value of its own for.
+/// One of the 43 values a step may hold a value of its own for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Parameter {
     /// Its name, the field's of `ProfileValues`.
@@ -78,7 +78,7 @@ const INSERTING_OR_CLIPBOARD: &[Action] = &[Action::Insert, Action::Clipboard];
 
 macro_rules! parameters {
     ($($name:literal => $actions:expr),* $(,)?) => {
-        /// The 44 values of a layer that are a workflow's defaults (plan of
+        /// The 43 values of a layer that are a workflow's defaults (plan of
         /// the workflows, 1d), each with the actions that run with it.
         pub const PARAMETERS: &[Parameter] = &[
             $(Parameter { name: $name, actions: $actions },)*
@@ -114,7 +114,6 @@ parameters! {
     "word_lists" => RECOGNITION,
     "active_word_list_id" => RECOGNITION,
     "custom_words" => RECOGNITION,
-    "word_list_llm_check" => RECOGNITION,
     "filler_word_removal_enabled" => RECOGNITION,
     "custom_filler_words" => RECOGNITION,
     "long_form_chunking" => RECOGNITION,
@@ -137,7 +136,7 @@ parameters! {
     "done_sound" => INSERTING_OR_CLIPBOARD,
 }
 
-/// The parameter named `name`, if it is one of the 44.
+/// The parameter named `name`, if it is one of the 43.
 pub fn parameter(name: &str) -> Option<&'static Parameter> {
     PARAMETERS.iter().find(|parameter| parameter.name == name)
 }

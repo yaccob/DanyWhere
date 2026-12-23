@@ -5,8 +5,10 @@
 //! so does a job without collected context and without the computer's id.
 //! The constants were taken before collected context existed, and those of
 //! the requests again when the known terms got their new rule and only the
-//! terms near the text went along (`known_terms_choice`, 2026-12-16); a
-//! change that moves one of them changes what goes out. A spoken
+//! terms near the text went along (`known_terms_choice`, 2026-12-16), and
+//! those with earlier dictations when their block got the sentence on
+//! numbers (2026-12-22); a change that moves one of them changes what goes
+//! out. A spoken
 //! instruction alone has nothing to put in the placeholder's place and
 //! goes in the fixed form (2026-12-17), which the last test holds. No
 //! request carries the text selected at a dictation's start any more
@@ -186,16 +188,16 @@ fn every_job_without_collected_context_is_what_it_was() {
 const REQUESTS: [(&str, u64); 12] = [
     (
         "structured/output/earlier/none/said/text",
-        0x1bcd9de96eb30718,
+        0x8a870514db9887b8,
     ),
     ("structured/output/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("structured/output/earlier/none/-/text", 0xcdb5105df0d78378),
+    ("structured/output/earlier/none/-/text", 0x20f3ac47a9b46c98),
     ("structured/output/-/none/said/text", 0xd109072baefd4245),
     ("structured/output/-/none/-/empty", 0x946c18ac56f19983),
     ("structured/output/-/none/-/text", 0x073c6819d91cc8d9),
-    ("single/output/earlier/none/said/text", 0x57d0b503971c46a0),
+    ("single/output/earlier/none/said/text", 0xe4cb2da0fd150c98),
     ("single/output/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("single/output/earlier/none/-/text", 0xeddcc840d099ede0),
+    ("single/output/earlier/none/-/text", 0xb7d009c4b3be0678),
     ("single/output/-/none/said/text", 0x678e9ec6d5cc16df),
     ("single/output/-/none/-/empty", 0x946c18ac56f19983),
     ("single/output/-/none/-/text", 0xc39bf0592cb0a817),

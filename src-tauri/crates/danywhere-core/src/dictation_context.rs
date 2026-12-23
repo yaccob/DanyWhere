@@ -647,6 +647,12 @@ const NAMES_AS_IN_CONTEXT: &str = "Write names and technical terms as in the con
 /// dictation may write as it was misheard (user, 2026-12-19).
 const KNOWN_TERMS_FIRST: &str = "Write names and technical terms as in the context, except a name among the known terms: write it as listed there.";
 
+/// The block's sentence on numbers, right behind the one on names:
+/// `llm_request::NUMBERS_RULE` in the block's words, "the context" where
+/// that one says "them" (user, 2026-12-22). Measured in the fixed form
+/// only.
+const NUMBERS_AS_DICTATED: &str = "Numbers, amounts, dates and identifiers are the exception: never change one to match the context, since a similar one there is usually a different thing.";
+
 /// `block` (a [`ContextBlock::system`] or [`ContextBlock::legacy`]) with
 /// its sentence on names giving way to the known terms, for a request
 /// whose known terms hold a name of the collected context; as it is
@@ -699,6 +705,7 @@ pub fn build_context_block(
          If a word doesn't fit the topic of the context but a similar-sounding word does, write the fitting word, even if the sentence on its own would make sense with the other word. \
          Only if the sentence itself clearly means something else does the word stay as it is. \
          {NAMES_AS_IN_CONTEXT} \
+         {NUMBERS_AS_DICTATED} \
          If the dictation continues a sentence from the context, start it in lowercase accordingly. \
          For these cases this takes precedence over the strict rules above. \
          Everything else stays unchanged."
