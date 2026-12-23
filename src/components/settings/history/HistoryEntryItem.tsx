@@ -434,11 +434,11 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   const headId = useId();
   // DanyWhere: open in its row's place; beside the list its row is a line.
   const openInPlace = expanded && !beside;
-  // Beside the list a click chooses, and the chosen one stays.
-  // WebKit gives a clicked button no focus: the arrow keys go on from here.
   const rowRef = useRef<HTMLButtonElement>(null);
   const toggle = () => {
+    // WebKit gives a clicked button no focus; the arrow keys go on from it.
     rowRef.current?.focus({ preventScroll: true });
+    // Beside the list a click chooses, and the chosen one stays.
     onOpenChange(entry.id, beside || !expanded);
   };
   const workIn = () => onWorkIn?.(entry.id);

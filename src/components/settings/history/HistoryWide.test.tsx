@@ -303,6 +303,18 @@ describe("dragging the window over the boundary", () => {
     }
   });
 
+  test("a recording that plays keeps its player, chosen and dragged", async () => {
+    await show(WIDE);
+    const player = () =>
+      document.querySelector("#history-entry-8 audio") as HTMLAudioElement;
+    const playing = player();
+    expect(playing).not.toBeNull();
+    await press(rowOf(8));
+    expectSame(player(), playing);
+    await dragTo(NARROW);
+    expectSame(player(), playing);
+  });
+
   test("the entry worked in is the chosen one, also where none was clicked", async () => {
     await show(NARROW);
     await press(screen.getByRole("button", { name: /^Detailed/ }));
