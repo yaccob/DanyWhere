@@ -205,3 +205,71 @@ fn a_second_person_behind_everything_that_is_compared_counts() {
     assert!(comparisons >= MOST_COMPARISONS, "{comparisons}");
     assert_eq!(names, vec!["Wozniak".to_string()]);
 }
+
+#[test]
+fn two_words_before_a_shared_surname_count_as_first_names() {
+    // "Anna Barbara" or somebody called Berger: which, nothing tells, and a
+    // wrong person weighs heavier than one not recognized.
+    hold(&[
+        (
+            "Anna Barbara und Annabel Wozniak kommen.",
+            "Bitte ruf Anna B. Vosnyak an.",
+            &["Wozniak"],
+        ),
+        (
+            "Anna Berger und Annabel Wozniak kommen.",
+            "Bitte ruf Anna B. Vosnyak an.",
+            &["Wozniak"],
+        ),
+    ]);
+}
+
+/// Each first name with another person's beside it that fits the same
+/// beginning and initial, in each way the two may be written, with each
+/// surname and how it was heard: never the wrong person.
+#[test]
+fn no_pair_of_persons_brings_the_one_that_was_not_meant() {
+    let first_names = [
+        ("Annabel", "Anna", "B", "Barbara"),
+        ("Franziska", "Franz", "I", "Ignaz"),
+        ("Ottokar", "Otto", "K", "Karl"),
+        ("Markus", "Mark", "U", "Ulrich"),
+        ("Leopold", "Leo", "P", "Peter"),
+        ("Johannes", "Johann", "E", "Emil"),
+        ("Theodor", "Theo", "D", "David"),
+        ("Rosalinde", "Rosa", "L", "Lena"),
+    ];
+    let surnames = [
+        ("Wozniak", "Vosnyak"),
+        ("Zwettnik", "Swetnick"),
+        ("Zlabinger", "Slabinger"),
+        ("Velmorek", "Welmoreck"),
+    ];
+    let mut wrong = Vec::new();
+    for (longer, first, initial, second) in first_names {
+        for (surname, misheard) in surnames {
+            let heard = format!("Bitte ruf {first} {initial}. {misheard} an.");
+            let one = format!("Rückruf an {longer} {surname}.");
+            assert_eq!(
+                went(&[&one], &heard),
+                names(&[&format!("{longer} {surname}")])
+            );
+            for other in [
+                format!("{first} {surname} kommt."),
+                format!("{surname}, {first}"),
+                format!("{first} und Karl {surname} kommen."),
+                format!("{first} {second} {surname} kommt."),
+                format!("{first}-{second} {surname} kommt."),
+                format!("{first} {initial}. {surname} kommt."),
+            ] {
+                for pieces in [[&*one, &*other], [&*other, &*one]] {
+                    let went = went(&pieces, &heard);
+                    if went != names(&[surname]) {
+                        wrong.push(format!("{pieces:?} / {heard:?}: {went:?}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
