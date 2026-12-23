@@ -7,13 +7,15 @@
 //! own shortcuts go with the coordinator's phase (`coordinator_effects`).
 
 use danywhere_audio::recorder::AudioRecordingManager;
-use danywhere_core::transcription_coordinator::{Cancelling, TranscriptionCoordinator};
+use danywhere_core::transcription_coordinator::{clean_up_audio, TranscriptionCoordinator};
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::info;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 use crate::app_surface::SurfaceExt;
+
+pub use danywhere_core::transcription_coordinator::CleanUp;
 
 /// Cancels the dictation in progress, whatever it does now.
 pub fn cancel_current_operation(app: &AppHandle) {
@@ -22,17 +24,6 @@ pub fn cancel_current_operation(app: &AppHandle) {
         Some(coordinator) => coordinator.cancel(),
         None => info!("No coordinator yet: nothing to cancel"),
     }
-}
-
-/// How a clean-up came about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CleanUp {
-    /// A cancel the person asked for, with what the coordinator found.
-    Cancel(Cancelling),
-    /// The coordinator dropped the recording itself (a hold shortcut
-    /// alone released before the hold threshold, a step that panicked):
-    /// no cancel sound.
-    Discard,
 }
 
 /// Stops the recording and its transcription, and returns the app to
@@ -56,22 +47,19 @@ pub fn clean_up(app: &AppHandle, how: CleanUp) {
     // sounds (user, 2026-11-27): after the output muted while recording is
     // back, as the stop sound, and with the dictation's profile's sounds,
     // before its profile ends below. A hold shortcut released too early is
-    // no cancel and stays silent.
-    let dictation_was_running = match how {
-        CleanUp::Cancel(cancelling) => cancelling.ends_a_running_dictation(),
-        CleanUp::Discard => true,
-    };
-    if dictation_was_running {
+    // no cancel and stays silent (`clean_up_audio`).
+    let audio = clean_up_audio(how);
+    if audio.remove_mute {
         audio_manager.remove_mute();
-        if matches!(how, CleanUp::Cancel(_)) {
-            info!("Cancelled; playing the cancel sound.");
-            danywhere_audio::audio_feedback::play_feedback_sound(
-                &app.state::<danywhere_core::app_paths::AppPaths>(),
-                &app.state::<danywhere_core::app_profiles::CurrentDictation>()
-                    .settings(&crate::settings_store::get_settings(app)),
-                danywhere_core::sound_type::SoundType::Cancel,
-            );
-        }
+    }
+    if let Some(sound) = audio.sound {
+        info!("Cancelled; playing the cancel sound.");
+        danywhere_audio::audio_feedback::play_feedback_sound(
+            &app.state::<danywhere_core::app_paths::AppPaths>(),
+            &app.state::<danywhere_core::app_profiles::CurrentDictation>()
+                .settings(&crate::settings_store::get_settings(app)),
+            sound,
+        );
     }
 
     // Abandon any live streaming transcription, and stop a transcription
