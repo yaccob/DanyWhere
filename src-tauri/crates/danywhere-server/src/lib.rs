@@ -12,9 +12,11 @@
 //! messages, and no audio, text, prompt or key reaches a file or the log. A
 //! log line says who did what, with which model, how much audio and how
 //! long it took, never what was said, and never what a provider answered.
-//! On Linux and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the
-//! server and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before
-//! starting the first helper, so a crash leaves no memory image on disk.
+//! On Linux and macOS, serving disables core dumps (`RLIMIT_CORE` 1 on Linux
+//! so piped `core_pattern` handlers such as `apport` also skip crashing
+//! helpers, `RLIMIT_CORE` 0 on macOS, plus `PR_SET_DUMPABLE` 0 on Linux)
+//! before starting the first helper, so a crash leaves no memory image on
+//! disk.
 //!
 //! - [`session`]: one session as logic without a network: messages in, calls
 //!   to the engines, messages out.
