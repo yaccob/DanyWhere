@@ -1089,6 +1089,7 @@
         "shortcut": "ctrl+alt+shift+space"
       }
     ],
+    "keeps_running_told": false,
     "keyboard_implementation": "tauri",
     "language_detection": "when_needed",
     "language_detection_window_secs": 5,
@@ -1300,6 +1301,7 @@
     "settings_schema_version": 5,
     "sharplight_access_key": "",
     "sharplight_address": "https://api.danywhere.net/v1",
+    "show_in_dock": "while_window_open",
     "show_tray_icon": true,
     "show_whats_new_on_update": true,
     "sound_theme": "marimba",

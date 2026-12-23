@@ -251,6 +251,8 @@ pub mod typed_keys;
 pub mod update_notes;
 pub mod updates;
 pub mod variant;
+// DanyWhere: closing a window closes the window only; the Dock and the hint.
+pub mod window_close;
 pub mod window_fit;
 pub mod word_check_failure;
 pub mod word_list_check;

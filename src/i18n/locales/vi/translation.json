@@ -66,7 +66,9 @@
     "clearContext": "Dọn ngữ cảnh",
     "pieceInText": "Văn bản: {{piece}}",
     "pieceInTextDisabled": "Mẩu văn bản đã tắt: {{piece}}",
-    "pieceInContext": "Ngữ cảnh: {{piece}}"
+    "pieceInContext": "Ngữ cảnh: {{piece}}",
+    "keepsRunningInTray": "DanyWhere vẫn chạy trong khay hệ thống. Thoát từ menu ở khay.",
+    "keepsRunning": "DanyWhere vẫn đang chạy. Khởi động lại nó để cửa sổ hiện trở lại."
   },
   "menuBar": {
     "about": "Giới thiệu về DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "Hiển thị khi DanyWhere khởi động",
         "description": "Trang mà cửa sổ hiển thị sau khi DanyWhere khởi động lại từ đầu, ví dụ sau khi thoát ứng dụng hoặc khởi động lại máy tính. Đóng cửa sổ không thoát DanyWhere: khi cửa sổ quay lại, nó luôn hiển thị trang đã hiển thị gần nhất.",
         "lastShown": "Trang được hiển thị gần nhất"
+      },
+      "showInDock": {
+        "label": "Hiển thị trong Dock",
+        "description": "Dock có hiển thị DanyWhere cả khi cửa sổ đã đóng hay không. Đóng cửa sổ không thoát DanyWhere. Nếu không có biểu tượng khay, DanyWhere luôn ở lại trong Dock.",
+        "whileWindowOpen": "Khi cửa sổ đang mở",
+        "always": "Luôn luôn"
       },
       "autostart": {
         "label": "Khởi động cùng hệ thống",

@@ -1626,6 +1626,32 @@ impl AudioRecordingManager {
         })
     }
 
+    /// DanyWhere: ends the recording that runs, whichever, and hands over
+    /// its audio, for the app's end (`dictation_flow::at_exit`): without the
+    /// extra time after a stop, and without closing the microphone, which
+    /// the process's end does. After a cut, the section since it. `None`:
+    /// none runs, or its stop is under way.
+    pub fn take_at_exit(&self) -> Option<Vec<f32>> {
+        self.invalidate_recording_readiness();
+        let mut state = self.state.lock().unwrap();
+        if !matches!(*state, RecordingState::Recording { .. }) {
+            return None;
+        }
+        self.set_state(&mut state, RecordingState::Stopping);
+        self.sections.lock().unwrap().take();
+        drop(state);
+        let samples = self
+            .recorder
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|microphone| self.collect_recording(microphone))
+            .unwrap_or_default();
+        *self.is_recording.lock().unwrap() = false;
+        self.set_state(&mut self.state.lock().unwrap(), RecordingState::Idle);
+        Some(padded_if_short(samples))
+    }
+
     pub fn is_recording(&self) -> bool {
         // Lock-free: mirrors the `state` {Recording, Stopping} membership via
         // an atomic maintained by `set_state()`. Polled from the webview/main

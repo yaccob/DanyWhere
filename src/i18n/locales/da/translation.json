@@ -66,7 +66,9 @@
     "clearContext": "Ryd kontekst",
     "pieceInText": "Tekst: {{piece}}",
     "pieceInTextDisabled": "Tekstbrik deaktiveret: {{piece}}",
-    "pieceInContext": "Kontekst: {{piece}}"
+    "pieceInContext": "Kontekst: {{piece}}",
+    "keepsRunningInTray": "DanyWhere kører videre i meddelelsesområdet. Afslut det fra menuen dér.",
+    "keepsRunning": "DanyWhere kører videre. Start det igen for at få vinduet tilbage."
   },
   "menuBar": {
     "about": "Om DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "Vis, når DanyWhere starter",
         "description": "Den side, vinduet viser, når DanyWhere er startet på ny, for eksempel efter at det blev afsluttet, eller computeren blev genstartet. At lukke vinduet afslutter ikke DanyWhere: Når vinduet kommer tilbage, viser det altid den side, det viste senest.",
         "lastShown": "Den senest viste side"
+      },
+      "showInDock": {
+        "label": "Vis i Dock",
+        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden proceslinjeikonet bliver DanyWhere altid i Dock.",
+        "whileWindowOpen": "Mens vinduet er åbent",
+        "always": "Altid"
       },
       "autostart": {
         "label": "Start ved opstart",
