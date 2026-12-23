@@ -1723,7 +1723,6 @@
             "paymentFree": "The free models need no payment method. If OpenRouter asks for one, you can skip that.",
             "paymentCredit": "Topping up needs a payment method. You can add it while signing up or later.",
             "keyNotNeeded": "If OpenRouter shows you an API key, you don't need to copy it: DanyWhere gets its own.",
-            "comeBack": "Once your account is ready, come back here.",
             "allowTitle": "Allow DanyWhere",
             "allowBody": "OpenRouter asks whether DanyWhere may use your account. Allow it, and DanyWhere connects by itself.",
             "continue": "Continue",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Suggestion: your ChatGPT plan",
           "body": "Runs through your ChatGPT plan: no key, no extra cost. Sign in to ChatGPT in the browser and allow DanyWhere.",
+          "waitingHint": "Finish in the browser. If you had to sign up first, press “Open the page again”.",
           "firstUse": "Eligible usage in this app uses your ChatGPT plan. Manage usage in your ChatGPT settings.",
           "dataNotDescribed": "OpenAI doesn't describe how it treats requests that your plan pays for.",
           "continue": "Continue with ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Waiting for the browser …",
           "title": "Sign-in with “{{provider}}”",
-          "waitingHint": "Finish in the browser. If you had to sign up first, press “Open the page again”.",
+          "waitingHint": "Finish in the browser.",
           "reopen": "Open the page again",
           "cancel": "Cancel",
           "timedOut": "The sign-in waited 30 minutes and has expired.",
