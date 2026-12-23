@@ -49,6 +49,11 @@ harness = false
 name = "menu_quit"
 harness = false
 
+# `terminate` on macOS: the same event loop, ended by AppKit's `terminate:`.
+[[test]]
+name = "terminate"
+harness = false
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
@@ -62,6 +67,9 @@ handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "d41b158e6e7a
 objc2 = { version = "0.6", features = ["exception"] }
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
+# `terminate`: the main run loop, from any thread; already in the tree through
+# objc2's other crates.
+objc2-core-foundation = { version = "0.3", features = ["block2", "CFRunLoop"] }
 # `menu_quit`: the block the main run loop runs; already in the tree through
 # objc2.
 block2 = "0.6"

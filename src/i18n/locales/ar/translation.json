@@ -66,7 +66,9 @@
     "clearContext": "إفراغ السياق",
     "pieceInText": "النص: {{piece}}",
     "pieceInTextDisabled": "قطعة نص معطّلة: {{piece}}",
-    "pieceInContext": "السياق: {{piece}}"
+    "pieceInContext": "السياق: {{piece}}",
+    "keepsRunningInTray": "يواصل DanyWhere العمل في صينية النظام. يمكن إنهاؤه من قائمتها.",
+    "keepsRunning": "يواصل DanyWhere العمل. شغّله مرة أخرى لإعادة النافذة."
   },
   "menuBar": {
     "about": "حول DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "ما يُعرض عند بدء تشغيل DanyWhere",
         "description": "الصفحة التي تعرضها النافذة بعد بدء تشغيل DanyWhere من جديد، مثلًا بعد إنهائه أو بعد إعادة تشغيل الكمبيوتر. إغلاق النافذة لا يُنهي DanyWhere: عندما تعود النافذة، تعرض دائمًا آخر صفحة كانت تعرضها.",
         "lastShown": "آخر صفحة معروضة"
+      },
+      "showInDock": {
+        "label": "إظهار في Dock",
+        "description": "هل يعرض Dock تطبيق DanyWhere أيضًا عندما تكون نافذته مغلقة. إغلاق النافذة لا يُنهي DanyWhere. من دون أيقونة شريط النظام يبقى DanyWhere دائمًا في Dock.",
+        "whileWindowOpen": "ما دامت النافذة مفتوحة",
+        "always": "دائمًا"
       },
       "autostart": {
         "label": "التشغيل عند بدء التشغيل",

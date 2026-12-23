@@ -693,11 +693,16 @@ pub fn play(mic: &FakeMic, samples: &[f32]) {
     }
 }
 
-/// Stops `binding`'s recording on `rm`, playing the audio thread's part:
-/// a stop asks the stream to pause and waits for the next callback,
-/// which belongs to the recording. An empty block is one that adds no
-/// audio. Returns what `stop_recording` gives back.
+/// Stops `binding`'s recording on `rm` while the microphone streams
+/// ([`while_streaming`]). Returns what `stop_recording` gives back.
 pub fn stop(rm: &AudioRecordingManager, mic: &FakeMic, binding: &str) -> Option<Vec<f32>> {
+    while_streaming(mic, || rm.stop_recording(binding, rm.cancel_generation()))
+}
+
+/// Runs `stop`, playing the audio thread's part: a stop asks the stream to
+/// pause and waits for the next callback, which belongs to the recording.
+/// An empty block is one that adds no audio.
+pub fn while_streaming<T>(mic: &FakeMic, stop: impl FnOnce() -> T) -> T {
     let stopped = AtomicBool::new(false);
     std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -706,8 +711,8 @@ pub fn stop(rm: &AudioRecordingManager, mic: &FakeMic, binding: &str) -> Option<
                 std::thread::sleep(Duration::from_millis(1));
             }
         });
-        let samples = rm.stop_recording(binding, rm.cancel_generation());
+        let given = stop();
         stopped.store(true, Ordering::Release);
-        samples
+        given
     })
 }

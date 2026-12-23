@@ -66,7 +66,9 @@
     "clearContext": "Vider le contexte",
     "pieceInText": "Texte : {{piece}}",
     "pieceInTextDisabled": "Morceau de texte désactivé : {{piece}}",
-    "pieceInContext": "Contexte : {{piece}}"
+    "pieceInContext": "Contexte : {{piece}}",
+    "keepsRunningInTray": "DanyWhere continue dans la barre système. Pour quitter, utilisez son menu.",
+    "keepsRunning": "DanyWhere continue de fonctionner. Relancez-le pour retrouver la fenêtre."
   },
   "menuBar": {
     "about": "À propos de DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "Afficher au démarrage de DanyWhere",
         "description": "La page que la fenêtre affiche après un nouveau démarrage de DanyWhere, par exemple après l'avoir quitté ou après un redémarrage de l'ordinateur. Fermer la fenêtre ne quitte pas DanyWhere : quand la fenêtre revient, elle affiche toujours la dernière page qu'elle montrait.",
         "lastShown": "La dernière page affichée"
+      },
+      "showInDock": {
+        "label": "Afficher dans le Dock",
+        "description": "Indique si le Dock affiche DanyWhere même quand sa fenêtre est fermée. Fermer la fenêtre ne quitte pas DanyWhere. Sans l'icône de la barre, DanyWhere reste toujours dans le Dock.",
+        "whileWindowOpen": "Tant que la fenêtre est ouverte",
+        "always": "Toujours"
       },
       "autostart": {
         "label": "Lancer au démarrage",

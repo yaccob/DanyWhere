@@ -1449,6 +1449,9 @@ fn with_an_instruction_the_model_is_let_go_of_only_after_the_instruction() {
         }),
         LONG
     ));
+    // The app's end finds the text before the cut (`dictation_flow::at_exit`),
+    // and the dictation's own end still does.
+    assert!(slot.text_audio().is_some_and(|text| !text.is_empty()));
     let pending = slot.take(1, START).expect("the cut waits for the end");
     let snapshot = snapshot.with_spoken_instruction(false);
     stopped(&snapshot, &ports);

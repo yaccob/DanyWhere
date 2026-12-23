@@ -791,6 +791,31 @@ mod split {
         );
     }
 
+    /// The app ends in the middle of a recording (`take_at_exit`): its
+    /// audio is handed over whichever shortcut began it, once.
+    #[test]
+    fn at_the_app_s_end_the_running_recording_is_handed_over() {
+        let mic = fake_microphone::mic();
+        let (rm, fed) = manager(&mic);
+        assert_eq!(rm.take_at_exit(), None, "nothing records");
+        start(&rm, VadPolicy::Disabled);
+        let cut = CHUNK * 70;
+        fake_microphone::play(&mic, &ramp(0..cut));
+        wait_fed(&fed, cut);
+        rm.split_recording(BINDING).expect("the recording is cut");
+        let total = cut + 17_000;
+        fake_microphone::play(&mic, &ramp(cut..total));
+
+        assert_eq!(
+            fake_microphone::while_streaming(&mic, || rm.take_at_exit()),
+            Some(ramp(cut..total)),
+            "what was recorded since the cut"
+        );
+        assert!(!rm.is_recording());
+        assert_eq!(rm.take_at_exit(), None);
+        assert_eq!(rm.stop_recording(BINDING, rm.cancel_generation()), None);
+    }
+
     #[test]
     fn no_sample_is_lost_or_doubled_while_the_microphone_sends_through_the_cut() {
         let mic = fake_microphone::mic();

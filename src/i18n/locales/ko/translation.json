@@ -66,7 +66,9 @@
     "clearContext": "컨텍스트 비우기",
     "pieceInText": "텍스트: {{piece}}",
     "pieceInTextDisabled": "텍스트 조각(비활성화됨): {{piece}}",
-    "pieceInContext": "컨텍스트: {{piece}}"
+    "pieceInContext": "컨텍스트: {{piece}}",
+    "keepsRunningInTray": "DanyWhere는 시스템 트레이에서 계속 실행됩니다. 종료는 트레이 메뉴에서 하세요.",
+    "keepsRunning": "DanyWhere는 계속 실행됩니다. 다시 시작하면 창이 돌아옵니다."
   },
   "menuBar": {
     "about": "DanyWhere에 관하여",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere 시작 시 표시",
         "description": "DanyWhere를 종료한 뒤나 컴퓨터를 다시 시작한 뒤처럼 DanyWhere가 새로 시작될 때 창에 표시되는 페이지입니다. 창을 닫아도 DanyWhere는 종료되지 않습니다. 창을 다시 열면 항상 마지막으로 표시했던 페이지가 표시됩니다.",
         "lastShown": "마지막으로 표시한 페이지"
+      },
+      "showInDock": {
+        "label": "Dock에 표시",
+        "description": "창을 닫았을 때도 Dock에 DanyWhere를 표시할지 정합니다. 창을 닫아도 DanyWhere는 종료되지 않습니다. 트레이 아이콘이 없으면 DanyWhere는 항상 Dock에 남습니다.",
+        "whileWindowOpen": "창이 열려 있는 동안",
+        "always": "항상"
       },
       "autostart": {
         "label": "시작 시 실행",

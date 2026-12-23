@@ -1,5 +1,6 @@
 //! DanyWhere: the app as its own Quit asks it (`danywhere_core::quit`), for
-//! the tray's menu and macOS's menu bar.
+//! the tray's menu, macOS's menu bar, and macOS itself where it ends the app
+//! (the Dock's Quit, a log-out).
 
 use std::time::Duration;
 
@@ -37,4 +38,40 @@ impl Quits for AppQuits<'_> {
             super::update_install::quit(&app);
         });
     }
+}
+
+/// From now on macOS's own end of the app (`terminate:`) takes the way of
+/// every Quit first and goes on once DanyWhere quit ([`end`]). Other systems
+/// ask nobody. On the main thread, once the app runs.
+pub(crate) fn hear_the_system(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        let Some(main) = objc2::MainThreadMarker::new() else {
+            warn!("Quit: not on the main thread; macOS's own Quit asks no window");
+            return;
+        };
+        let handle = app.clone();
+        let heard = danywhere_platform::terminate::ask_first(main, move || {
+            info!("Quit: macOS ends the app (the Dock's Quit, a log-out)");
+            danywhere_core::quit::asked_by_system(
+                &AppQuits(&handle),
+                super::update_install::quitting(&handle),
+            )
+        });
+        if let Err(e) = heard {
+            warn!("Quit: macOS's own Quit asks no window: {e:?}");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+/// Ends the app, DanyWhere's own Quit done: macOS's end that waits for it
+/// goes on, else the app exits by itself.
+pub(crate) fn end(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if danywhere_platform::terminate::end_now() {
+        return;
+    }
+    app.exit(0);
 }

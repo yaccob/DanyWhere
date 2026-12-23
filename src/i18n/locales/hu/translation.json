@@ -66,7 +66,9 @@
     "clearContext": "Kontextus ürítése",
     "pieceInText": "Szöveg: {{piece}}",
     "pieceInTextDisabled": "Szövegdarab kikapcsolva: {{piece}}",
-    "pieceInContext": "Kontextus: {{piece}}"
+    "pieceInContext": "Kontextus: {{piece}}",
+    "keepsRunningInTray": "A DanyWhere tovább fut a rendszertálcán. Kilépni az ottani menüből lehet.",
+    "keepsRunning": "A DanyWhere tovább fut. Indítsa el újra, és az ablak visszatér."
   },
   "menuBar": {
     "about": "A DanyWhere névjegye",
@@ -1218,6 +1220,12 @@
         "label": "A DanyWhere indulásakor megjelenik",
         "description": "Az az oldal, amelyet az ablak a DanyWhere új indítása után mutat, például kilépés vagy a számítógép újraindítása után. Az ablak bezárása nem lépteti ki a DanyWhere-t: amikor az ablak visszatér, mindig azt az oldalt mutatja, amelyet utoljára mutatott.",
         "lastShown": "Az utoljára mutatott oldal"
+      },
+      "showInDock": {
+        "label": "Megjelenítés a Dockban",
+        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. Tálcaikon nélkül a DanyWhere mindig a Dockban marad.",
+        "whileWindowOpen": "Amíg az ablak nyitva van",
+        "always": "Mindig"
       },
       "autostart": {
         "label": "Indítás bejelentkezéskor",

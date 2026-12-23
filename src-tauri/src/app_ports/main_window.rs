@@ -97,12 +97,7 @@ pub(crate) fn show_main_window_by_app(app: &AppHandle) {
         if let Err(e) = main_window.set_focus() {
             log::error!("Failed to focus webview window: {}", e);
         }
-        #[cfg(target_os = "macos")]
-        {
-            if let Err(e) = app.set_activation_policy(tauri::ActivationPolicy::Regular) {
-                log::error!("Failed to set activation policy to Regular: {}", e);
-            }
-        }
+        super::window_close::show_in_dock(app, true);
         return;
     }
 
@@ -162,10 +157,11 @@ pub(crate) fn telling(app: &AppHandle) -> String {
 /// the supported direction.
 ///
 /// Mirrors the show-window decision in `setup`: the app launches without a
-/// Dock icon only when it will start hidden (setting or `--start-hidden`) AND a
-/// tray icon is available (setting and not `--no-tray`). With no tray the Dock
-/// icon stays as the only way back into the app (#903). Headless one-shot
-/// runs are left alone.
+/// Dock icon only when it will start hidden (setting or `--start-hidden`), a
+/// tray icon is available (setting and not `--no-tray`) and the person didn't
+/// choose the Dock for good (`danywhere_core::window_close::in_dock`). With no
+/// tray the Dock icon stays as the only way back into the app (#903). Headless
+/// one-shot runs are left alone.
 #[cfg(target_os = "macos")]
 pub(crate) fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     if headless_mode {
@@ -176,9 +172,10 @@ pub(crate) fn apply_startup_activation_policy(app: &mut tauri::App, headless_mod
     let settings = crate::settings_store::get_settings(app.handle());
 
     let should_hide = cli_args.starts_hidden(settings.start_hidden);
-    let tray_available = settings.show_tray_icon && !cli_args.no_tray;
+    let tray_available = super::window_close::tray_icon_on(app.handle(), &settings);
+    let window_opens = !should_hide || !tray_available;
 
-    if should_hide && tray_available {
+    if !danywhere_core::window_close::in_dock(settings.show_in_dock, tray_available, window_opens) {
         log::info!("Starting hidden with tray available: launching as Accessory (no Dock icon)");
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     }

@@ -66,7 +66,9 @@
     "clearContext": "清空上下文",
     "pieceInText": "文本：{{piece}}",
     "pieceInTextDisabled": "文本片段（已停用）：{{piece}}",
-    "pieceInContext": "上下文：{{piece}}"
+    "pieceInContext": "上下文：{{piece}}",
+    "keepsRunningInTray": "DanyWhere 继续在系统托盘中运行。可从托盘菜单退出。",
+    "keepsRunning": "DanyWhere 继续运行。再次启动它即可找回窗口。"
   },
   "menuBar": {
     "about": "关于 DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere 启动时显示",
         "description": "DanyWhere 重新启动后窗口显示的页面，例如在退出 DanyWhere 或重启电脑之后。关闭窗口并不会退出 DanyWhere：窗口再次出现时，始终显示它上次显示的页面。",
         "lastShown": "上次显示的页面"
+      },
+      "showInDock": {
+        "label": "在程序坞中显示",
+        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。没有托盘图标时，DanyWhere 始终留在程序坞中。",
+        "whileWindowOpen": "窗口打开时",
+        "always": "始终"
       },
       "autostart": {
         "label": "开机启动",

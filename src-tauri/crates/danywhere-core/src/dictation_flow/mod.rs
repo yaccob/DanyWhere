@@ -53,6 +53,8 @@ pub mod instruction;
 // shortly after the start sound counts as empty.
 pub mod after_start_sound;
 // DanyWhere: a dictation between the end of its recording and its entry.
+/// The dictation under way when the app ends.
+pub mod at_exit;
 pub mod in_progress;
 // DanyWhere: the end of a dictation with a spoken instruction.
 pub mod nothing_back;

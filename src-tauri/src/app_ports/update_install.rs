@@ -770,8 +770,9 @@ pub(crate) fn quitting(app: &AppHandle) -> bool {
 /// (Ctrl+Q), once the window saved or its time is over
 /// (`danywhere_core::quit`): a package waiting for it is installed first,
 /// off the main thread (installing may ask on it for a password), an install
-/// under way is waited for, then the app ends. A system's shutdown or a
-/// signal never comes here.
+/// under way is waited for, then the app ends. macOS's own end (the Dock's
+/// Quit, a log-out) comes here too (`super::quit::hear_the_system`); another
+/// system's shutdown or a signal never does.
 pub(crate) fn quit(app: &AppHandle) {
     if app
         .try_state::<Quitting>()
@@ -789,12 +790,13 @@ pub(crate) fn quit(app: &AppHandle) {
                 info!("Updates: installed as DanyWhere quits; the next start is the new version");
             }
         }
-        app.exit(0);
+        super::quit::end(&app);
     });
 }
 
-/// `RunEvent::Exit`, however the app ends: on macOS the Dock's Quit and a
-/// log-out come here without DanyWhere's own Quit, so what waits for the
+/// `RunEvent::Exit`, however the app ends: on macOS an end of the system's
+/// that nobody put off (`super::quit::hear_the_system`) comes here without
+/// DanyWhere's own Quit, so what waits for the
 /// Quit is installed here too (a bundle swapped in with one rename once it
 /// is unpacked). Elsewhere only the tray's Quit installs, which came first;
 /// a signal installs nothing, and the next start does.

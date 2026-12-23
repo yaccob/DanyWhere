@@ -637,6 +637,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 /// `RunEvent::Exit`, and before an update's installer ends it without one
 /// (Windows, `app_ports::update_install`).
 pub(crate) fn end_of_app(app: &AppHandle) {
+    // DanyWhere: a dictation under way waits in History at the next start,
+    // however the app ends (`dictation_flow::at_exit`).
+    app_ports::at_exit::keep_dictation(app);
     // DanyWhere: keys "Forward typed keys" holds go out before the app
     // ends (`shortcut::typed_keys`).
     if let Some(typed) = shortcut::typed_keys::of(app) {
@@ -726,6 +729,7 @@ pub fn run(cli_args: CliArgs) {
             commands::app_settings::change_theme_setting,
             commands::app_settings::change_start_hidden_setting,
             commands::app_settings::change_start_page_setting,
+            commands::app_settings::change_show_in_dock_setting,
             commands::app_settings::note_shown_page,
             commands::app_settings::change_autostart_setting,
             commands::transcription_settings::change_translate_to_english_setting,
@@ -1184,6 +1188,14 @@ pub fn run(cli_args: CliArgs) {
                 .build(),
         );
 
+    // DanyWhere: a start takes the focus from nobody by itself: a window
+    // that opens takes it (`show_main_window_by_app`), a hidden start leaves
+    // it where it is, with the Dock icon too ("Show in Dock" on "Always").
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.activate_ignoring_other_apps(false);
+    }
+
     #[cfg(target_os = "macos")]
     {
         builder = builder.plugin(tauri_nspanel::init());
@@ -1631,6 +1643,10 @@ pub fn run(cli_args: CliArgs) {
             // Input monitor, whose state registering needs.
             shortcut::register_at_start(&app_handle);
 
+            // DanyWhere: the Dock's Quit and a log-out have the window save
+            // first, as every Quit does.
+            app_ports::quit::hear_the_system(&app_handle);
+
             // Hide tray icon if --no-tray was passed
             if cli_args.no_tray {
                 tray::set_tray_visibility(&app_handle, false);
@@ -1645,7 +1661,7 @@ pub fn run(cli_args: CliArgs) {
             // If start_hidden but tray is disabled, we must show the window
             // anyway. Without a tray icon, the dock is the only way back in.
             // Keep in sync with `app_ports::main_window::apply_startup_activation_policy` (macOS).
-            let tray_available = settings.show_tray_icon && !cli_args.no_tray;
+            let tray_available = app_ports::window_close::tray_icon_on(&app_handle, &settings);
             if should_force_show || !should_hide || !tray_available {
                 app_ports::main_window::show_main_window_by_app(&app_handle);
             }
@@ -1660,26 +1676,12 @@ pub fn run(cli_args: CliArgs) {
             }
         })
         .on_window_event(|window, event| match event {
+            // DanyWhere: closing closes the window only, whichever way it
+            // was asked for; dictating goes on
+            // (`danywhere_core::window_close`).
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                let _res = window.hide();
-
-                #[cfg(target_os = "macos")]
-                {
-                    let settings = get_settings(window.app_handle());
-                    let tray_visible =
-                        settings.show_tray_icon && !window.app_handle().state::<CliArgs>().no_tray;
-                    if tray_visible {
-                        // Tray is available: hide the dock icon, app lives in the tray
-                        let res = window
-                            .app_handle()
-                            .set_activation_policy(tauri::ActivationPolicy::Accessory);
-                        if let Err(e) = res {
-                            log::error!("Failed to set activation policy: {}", e);
-                        }
-                    }
-                    // No tray: keep the dock icon visible so the user can reopen
-                }
+                app_ports::window_close::closed(window.app_handle(), window.label());
             }
             // DanyWhere: whether somebody works in the settings window, for
             // the restart into a package replaced on disk.
@@ -1747,10 +1749,10 @@ pub fn run(cli_args: CliArgs) {
                 app,
                 danywhere_core::updates::replaced::Ending::Other,
             );
-            // DanyWhere: on macOS the Dock's Quit and a log-out end the app
-            // here without the tray's Quit, whose way ⌘Q takes too; what
-            // waits for the Quit is installed first
-            // (`app_ports::update_install::at_exit`).
+            // DanyWhere: on macOS an end of the system's that wasn't put
+            // off (`app_ports::quit::hear_the_system`) comes here without
+            // DanyWhere's own Quit; what waits for the Quit is installed
+            // first (`app_ports::update_install::at_exit`).
             app_ports::update_install::at_exit(app);
             end_of_app(app);
         }

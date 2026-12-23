@@ -6,6 +6,9 @@ import { keyHintPill } from "@/lib/overlayProfile";
 const KEY_HINT_TEXTS: Record<KeyHint, string> = {
   too_short: "overlay.keyHint.tooShort",
   elevated: "overlay.keyHint.elevated",
+  // The backend says them too, as the system's notification.
+  keeps_running_in_tray: "tray.keepsRunningInTray",
+  keeps_running: "tray.keepsRunning",
 };
 
 /** The sentence of `hint` (`danywhere_core::key_hints`) in `t`'s
@@ -15,7 +18,8 @@ export const keyHintText = (hint: KeyHint, t: TFunction): string =>
 
 /**
  * DanyWhere: the compact pill with the dot and the sentence of a press
- * that came to nothing (`danywhere_core::key_hints`), like `LabelPill`, but
+ * that came to nothing (`danywhere_core::key_hints`), or of the window
+ * closed while DanyWhere keeps running (`window_close`), like `LabelPill`, but
  * on two lines where one doesn't hold it (`keyHintPill`), in the window
  * `overlay.rs` makes taller for it (`OVERLAY_KEY_HINT_HEIGHT`).
  */
