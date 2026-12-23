@@ -485,24 +485,8 @@ mod tests {
     use objc2_app_kit::NSPasteboardTypeString;
     use objc2_foundation::NSString;
 
-    // Marks that couldn't be read are none, never no marks, and the text
-    // then goes back concealed. Takes no pasteboard: the turn is held
-    // elsewhere all the while.
     #[test]
-    fn marks_that_cant_be_read_are_none_and_their_text_goes_back_concealed() {
-        let _alone = crate::pasteboard_turn::alone();
-        let (held, holding) = std::sync::mpsc::channel();
-        let (release, released) = std::sync::mpsc::channel::<()>();
-        let holder = std::thread::spawn(move || {
-            crate::pasteboard_turn::in_turn("The test's holder", || {
-                held.send(()).unwrap();
-                let _ = released.recv_timeout(std::time::Duration::from_secs(10));
-            })
-        });
-        holding.recv().unwrap();
-        assert_eq!(marks_readable(), None);
-        release.send(()).unwrap();
-        holder.join().unwrap().unwrap();
+    fn a_text_whose_marks_cant_be_read_goes_back_concealed() {
         assert_eq!(
             keep_out_marks(),
             vec!["org.nspasteboard.ConcealedType".to_string()]

@@ -16,115 +16,88 @@
 //! read on a thread of its own, the change count the copy and the restore
 //! ask), so one access waits for the other.
 //!
-//! The turn is waited for [`WAIT_AT_MOST`] at most; past that the access
-//! fails, and so does one that raised an Objective-C exception, which is
-//! caught here and logged by its name only. An access normally holds the
-//! turn for well under a millisecond; only a program that promised a type
-//! and answers slowly holds it longer: the whole clipboard's read
-//! ([`in_turn_reading_promises`]) waits for it on its thread, also after the
-//! paste gave that read up (`clipboard_snapshot::bounded`), until that one
-//! answer came. An access off the main thread (the paste's thread, a copy)
-//! that finds the turn held by such a read waits for it up to
-//! [`WAIT_FOR_PROMISE_AT_MOST`] instead, so the paste's next steps, reading
-//! the text and writing the dictation, take longer then rather than fail;
-//! the main thread never waits longer than [`WAIT_AT_MOST`], and the
-//! receipt-sequenced paste, which saves the clipboard there, leaves such a
-//! moment to the paste's thread (`clipboard::save_clipboard_on_main_thread`).
-//! So nothing waits for ever, also not the main thread, which no access
-//! waits for while it holds the turn. A thread that holds the turn and comes
-//! back to it (a provider AppKit calls during that thread's own read) goes
-//! on at once.
+//! An access normally holds the turn for well under a millisecond. Only one
+//! that asks a program for a type it promised and delivers late (Office's
+//! PDF of a large selection, Universal Clipboard) holds it longer, and no
+//! other access is held up by that program for long:
+//! - the whole clipboard's read says when it asks for a type and when its
+//!   time is over ([`asking_a_program`]); from then on the paste has given
+//!   it up (`clipboard_snapshot::bounded`), and the others go past it while
+//!   it waits inside AppKit for that program. Back from there it waits for
+//!   the turn before it touches the pasteboard again;
+//! - behind any other access that lasts, a text the program itself delivers
+//!   late, one goes ahead after [`WAIT_AT_MOST`], on the main thread after
+//!   [`WAIT_ON_MAIN_AT_MOST`], and the log names both.
+//!
+//! So the turn never makes an access fail, nothing waits for ever, also not
+//! the main thread, which no access waits for while it holds the turn, and a
+//! dictation goes in as soon as it would without the turn. An access that
+//! raised an Objective-C exception fails; it is caught here and logged by
+//! its name only. A thread that holds the turn and comes back to it (a
+//! provider AppKit calls during that thread's own read) goes on at once.
 //!
 //! Elsewhere [`in_turn`] runs the access as it is.
 
 use std::time::Duration;
 
-/// How long an access waits for the turn before it fails.
-pub const WAIT_AT_MOST: Duration = Duration::from_secs(1);
+/// How long an access waits for the turn before it goes ahead beside the one
+/// that holds it.
+pub const WAIT_AT_MOST: Duration = Duration::from_secs(3);
 
-/// How long an access off the main thread waits for the turn while the
-/// whole clipboard's read holds it ([`in_turn_reading_promises`]): that read
-/// reads one more type at most once it was given up, and waits for its
-/// program's answer. Past this the access fails as any.
-pub const WAIT_FOR_PROMISE_AT_MOST: Duration = Duration::from_secs(10);
+/// [`WAIT_AT_MOST`] on the main thread, which every window waits for.
+pub const WAIT_ON_MAIN_AT_MOST: Duration = Duration::from_secs(1);
 
-/// Runs `access` in the pasteboards' turn, waiting [`WAIT_AT_MOST`] for it,
-/// or, off the main thread behind the whole clipboard's read,
-/// [`WAIT_FOR_PROMISE_AT_MOST`]. An error, naming `what`, when the turn
-/// didn't come in time or the access raised an Objective-C exception.
+/// How long AppKit has a request for a type before it only waits for the
+/// program that promised it, and others may go past it.
 #[cfg(target_os = "macos")]
-pub fn in_turn<T>(what: &str, access: impl FnOnce() -> T) -> Result<T, String> {
-    let patient = objc2::MainThreadMarker::new().is_none();
-    turn_then(what, WAIT_AT_MOST, patient, false, access)
-}
+const AT_THE_PROGRAM_AFTER: Duration = Duration::from_millis(20);
 
-#[cfg(not(target_os = "macos"))]
-pub fn in_turn<T>(_what: &str, access: impl FnOnce() -> T) -> Result<T, String> {
-    Ok(access())
-}
-
-/// [`in_turn`], waiting `wait` at most for the turn, also behind the whole
-/// clipboard's read.
+/// Runs `access` in the pasteboards' turn, waiting for it as the module
+/// says. An error, naming `what`, when the access raised an Objective-C
+/// exception.
 #[cfg(target_os = "macos")]
-pub fn in_turn_within<T>(
-    what: &str,
-    wait: Duration,
-    access: impl FnOnce() -> T,
-) -> Result<T, String> {
-    turn_then(what, wait, false, false, access)
-}
-
-#[cfg(target_os = "macos")]
-fn turn_then<T>(
-    what: &str,
-    wait: Duration,
-    patient: bool,
-    reads_promises: bool,
-    access: impl FnOnce() -> T,
-) -> Result<T, String> {
-    let _turn = mac::take(wait, patient, reads_promises).ok_or_else(|| {
-        log::warn!("{what}: the pasteboard was still in use after {wait:?}; not accessed");
-        format!("{what}: the pasteboard is in use")
-    })?;
+pub fn in_turn<T>(what: &'static str, access: impl FnOnce() -> T) -> Result<T, String> {
+    let wait = if objc2::MainThreadMarker::new().is_some() {
+        WAIT_ON_MAIN_AT_MOST
+    } else {
+        WAIT_AT_MOST
+    };
+    let _turn = mac::take(what, wait);
     mac::caught(what, access)
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn in_turn_within<T>(
-    _what: &str,
-    _wait: Duration,
-    access: impl FnOnce() -> T,
-) -> Result<T, String> {
+pub fn in_turn<T>(_what: &'static str, access: impl FnOnce() -> T) -> Result<T, String> {
     Ok(access())
 }
 
-/// [`in_turn_within`] for a read that may wait for a program that promised a
-/// type (the whole clipboard's read): while it holds the turn, an access off
-/// the main thread waits for it up to [`WAIT_FOR_PROMISE_AT_MOST`].
+/// [`in_turn`] for the whole clipboard's read, whose caller gives it up at
+/// `until`. An error too when the turn didn't come before that.
 #[cfg(target_os = "macos")]
-pub fn in_turn_reading_promises<T>(
-    what: &str,
-    wait: Duration,
+pub(crate) fn in_turn_until<T>(
+    what: &'static str,
+    until: std::time::Instant,
     access: impl FnOnce() -> T,
 ) -> Result<T, String> {
-    turn_then(what, wait, false, true, access)
+    let _turn = mac::take_until(what, until)
+        .ok_or_else(|| format!("{what}: the pasteboard was in use all the while"))?;
+    mac::caught(what, access)
 }
 
-#[cfg(not(target_os = "macos"))]
-pub fn in_turn_reading_promises<T>(
-    _what: &str,
-    _wait: Duration,
-    access: impl FnOnce() -> T,
-) -> Result<T, String> {
-    Ok(access())
+/// Runs `ask`, the part of an [`in_turn_until`] that asks for one type,
+/// which the program that promised it may deliver late: from `until` on the
+/// others go past it. Has the turn again once it returns.
+#[cfg(target_os = "macos")]
+pub(crate) fn asking_a_program<T>(until: std::time::Instant, ask: impl FnOnce() -> T) -> T {
+    let _asking = mac::ask(until);
+    ask()
 }
 
-/// Whether the whole clipboard's read of another thread holds the turn now
-/// ([`in_turn_reading_promises`]): right after that read was given up, it
-/// waits for the program that promised the type it is at.
+/// Whether a read ([`asking_a_program`]) waits for a program right now; to
+/// be asked after one was given up.
 #[cfg(target_os = "macos")]
 pub(crate) fn a_read_waits_for_a_promise() -> bool {
-    mac::held_by_a_read_of_promises()
+    mac::a_read_asks()
 }
 
 /// The turn for one test at a time: the tests that hold it, time their waits
@@ -142,7 +115,7 @@ pub(crate) fn alone() -> std::sync::MutexGuard<'static, ()> {
 /// [`in_turn`] with the general pasteboard.
 #[cfg(target_os = "macos")]
 pub(crate) fn general<T>(
-    what: &str,
+    what: &'static str,
     access: impl FnOnce(&objc2_app_kit::NSPasteboard) -> T,
 ) -> Result<T, String> {
     in_turn(what, || {
@@ -154,97 +127,180 @@ pub(crate) fn general<T>(
 mod mac {
     use std::cell::Cell;
     use std::panic::AssertUnwindSafe;
-    use std::sync::{Condvar, Mutex};
+    use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
     use std::time::{Duration, Instant};
 
-    /// Who holds the turn.
-    #[derive(Clone, Copy, PartialEq, Eq)]
-    enum Holder {
-        Nobody,
-        /// An access that holds it briefly.
-        Access,
-        /// The whole clipboard's read, which may wait for a program's
-        /// promised type (`in_turn_reading_promises`).
-        ReadingPromises,
+    /// Who holds the turn, and which reads ask a program for a type.
+    struct State {
+        holder: Option<Holder>,
+        /// The reads inside [`super::asking_a_program`], by the number of
+        /// their turn and with the moment from which others go past them.
+        asking: Vec<(u64, Instant)>,
+        /// The next holder's number.
+        next: u64,
     }
 
-    static TAKEN: Mutex<Holder> = Mutex::new(Holder::Nobody);
+    #[derive(Clone, Copy)]
+    struct Holder {
+        number: u64,
+        what: &'static str,
+    }
+
+    static STATE: Mutex<State> = Mutex::new(State {
+        holder: None,
+        asking: Vec::new(),
+        next: 0,
+    });
     static FREED: Condvar = Condvar::new();
 
     thread_local! {
-        /// Whether this thread holds the turn (a provider called during
-        /// its own access comes back to it).
-        static HELD_HERE: Cell<bool> = const { Cell::new(false) };
+        /// The turn this thread holds (a provider called during its own
+        /// access comes back to it).
+        static HELD_HERE: Cell<Option<Holder>> = const { Cell::new(None) };
+    }
+
+    fn state() -> MutexGuard<'static, State> {
+        STATE.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The turn while it is held; dropped, it is free again, after a panic
-    /// too.
+    /// too, unless another access went ahead beside it.
     pub(super) struct Turn {
-        owner: bool,
+        /// None: the thread held it already.
+        number: Option<u64>,
+        /// What the thread held before: a turn another went ahead beside.
+        before: Option<Holder>,
     }
 
     impl Drop for Turn {
         fn drop(&mut self) {
-            if !self.owner {
+            let Some(number) = self.number else {
                 return;
+            };
+            HELD_HERE.with(|held| held.set(self.before));
+            let mut state = state();
+            if state.holder.is_some_and(|holder| holder.number == number) {
+                state.holder = None;
+                drop(state);
+                FREED.notify_all();
             }
-            HELD_HERE.with(|held| held.set(false));
-            let mut taken = TAKEN
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            *taken = Holder::Nobody;
-            drop(taken);
-            FREED.notify_all();
         }
     }
 
-    /// The turn, or none when another thread still held it after `wait`;
-    /// a `patient` taker waits up to `WAIT_FOR_PROMISE_AT_MOST` while the
-    /// whole clipboard's read holds it. `reads_promises` takes it as that
-    /// read.
-    pub(super) fn take(wait: Duration, patient: bool, reads_promises: bool) -> Option<Turn> {
-        if HELD_HERE.with(Cell::get) {
-            return Some(Turn { owner: false });
+    /// The turn, after `wait` at most: past that, beside the access that
+    /// still holds it.
+    pub(super) fn take(what: &'static str, wait: Duration) -> Turn {
+        taken(what, Instant::now() + wait, true).expect("only a read goes without the turn")
+    }
+
+    /// The turn for a read; none where it didn't come before `until`.
+    pub(super) fn take_until(what: &'static str, until: Instant) -> Option<Turn> {
+        taken(what, until, false)
+    }
+
+    fn taken(what: &'static str, wait_until: Instant, beside: bool) -> Option<Turn> {
+        let before = HELD_HERE.with(Cell::get);
+        let state = state();
+        let held = state.holder.map(|holder| holder.number);
+        if before.is_some() && before.map(|held| held.number) == held {
+            return Some(Turn {
+                number: None,
+                before,
+            });
         }
-        let started = Instant::now();
-        let until = started + wait;
-        let until_promise = started + wait.max(super::WAIT_FOR_PROMISE_AT_MOST);
-        let mut taken = TAKEN
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        while *taken != Holder::Nobody {
-            let end = if patient && *taken == Holder::ReadingPromises {
-                until_promise
-            } else {
-                until
-            };
-            let left = end.checked_duration_since(Instant::now())?;
-            taken = FREED
-                .wait_timeout(taken, left)
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
+        let mut state = once_free(state, what, wait_until, beside)?;
+        let holder = Holder {
+            number: state.next,
+            what,
+        };
+        state.next += 1;
+        state.holder = Some(holder);
+        drop(state);
+        HELD_HERE.with(|held| held.set(Some(holder)));
+        Some(Turn {
+            number: Some(holder.number),
+            before,
+        })
+    }
+
+    /// Waits until nobody holds the turn, the one that does may be gone
+    /// past, or `wait_until` came: then it goes ahead `beside` the holder,
+    /// or gives none.
+    fn once_free(
+        mut state: MutexGuard<'static, State>,
+        what: &'static str,
+        wait_until: Instant,
+        beside: bool,
+    ) -> Option<MutexGuard<'static, State>> {
+        while let Some(holder) = state.holder {
+            let now = Instant::now();
+            let past = state
+                .asking
+                .iter()
+                .find(|(number, _)| *number == holder.number)
+                .map(|(_, past)| *past);
+            if past.is_some_and(|past| past <= now) {
+                log::info!(
+                    "{what}: goes past \"{}\", which still waits for another program",
+                    holder.what
+                );
+                break;
+            }
+            if wait_until <= now {
+                if !beside {
+                    return None;
+                }
+                log::warn!(
+                    "{what}: \"{}\" still holds the pasteboard; goes ahead beside it",
+                    holder.what
+                );
+                break;
+            }
+            let end = past.map_or(wait_until, |past| past.min(wait_until));
+            state = FREED
+                .wait_timeout(state, end - now)
+                .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
-        *taken = if reads_promises {
-            Holder::ReadingPromises
-        } else {
-            Holder::Access
-        };
-        HELD_HERE.with(|held| held.set(true));
-        Some(Turn { owner: true })
+        Some(state)
     }
 
-    /// Whether another thread's `reads_promises` holds the turn.
-    pub(super) fn held_by_a_read_of_promises() -> bool {
-        !HELD_HERE.with(Cell::get)
-            && *TAKEN
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                == Holder::ReadingPromises
+    /// A read while it asks a program for a type; dropped, after an
+    /// exception too, it has the turn again.
+    pub(super) struct Asking(Holder);
+
+    /// The turn this thread holds may be gone past from `until` on, and not
+    /// before AppKit only waits for that program.
+    pub(super) fn ask(until: Instant) -> Option<Asking> {
+        let read = HELD_HERE.with(Cell::get)?;
+        let past = until.max(Instant::now() + super::AT_THE_PROGRAM_AFTER);
+        state().asking.push((read.number, past));
+        FREED.notify_all();
+        Some(Asking(read))
+    }
+
+    impl Drop for Asking {
+        fn drop(&mut self) {
+            let read = self.0;
+            let mut state = state();
+            state.asking.retain(|(number, _)| *number != read.number);
+            if state.holder.is_some_and(|held| held.number == read.number) {
+                return;
+            }
+            let wait_until = Instant::now() + super::WAIT_AT_MOST;
+            if let Some(mut state) = once_free(state, read.what, wait_until, true) {
+                state.holder = Some(read);
+            }
+        }
+    }
+
+    pub(super) fn a_read_asks() -> bool {
+        !state().asking.is_empty()
     }
 
     /// Runs `access`; an Objective-C exception it raises is an error that
     /// names `what` and the exception's name, never its reason.
-    pub(super) fn caught<T>(what: &str, access: impl FnOnce() -> T) -> Result<T, String> {
+    pub(super) fn caught<T>(what: &'static str, access: impl FnOnce() -> T) -> Result<T, String> {
         objc2::exception::catch(AssertUnwindSafe(access)).map_err(|exception| {
             let name = exception
                 .as_deref()
@@ -274,89 +330,155 @@ mod mac {
         use crate::pasteboard_turn::alone;
         use std::sync::mpsc;
 
-        /// An access off the main thread (the paste's thread, the copies')
-        /// waits for a whole read that holds the turn while it waits for a
-        /// program's promised type, past its usual wait: the read was given
-        /// up and still holds the turn until that program answers.
-        #[test]
-        fn an_access_waits_past_its_usual_wait_for_a_read_that_waits_for_a_promise() {
-            let _alone = alone();
-            let (held, holding) = mpsc::channel();
-            let holder = std::thread::spawn(move || {
-                super::super::in_turn_reading_promises(
-                    "the test's whole read",
-                    Duration::from_secs(5),
-                    || {
-                        held.send(()).unwrap();
-                        std::thread::sleep(super::super::WAIT_AT_MOST * 5 / 2);
-                    },
-                )
-            });
-            holding.recv().unwrap();
-            let started = Instant::now();
-            let text = super::super::in_turn("the test's text", || "kept");
-            assert_eq!(text, Ok("kept"), "after {:?}", started.elapsed());
-            assert!(started.elapsed() >= super::super::WAIT_AT_MOST);
-            holder.join().unwrap().unwrap();
-        }
+        /// Long enough that no test waits it out.
+        const LONG: Duration = Duration::from_secs(20);
 
-        /// The main thread waits for such a read no longer than for any
-        /// access.
-        #[test]
-        fn an_impatient_access_fails_behind_a_read_that_waits_for_a_promise() {
-            let _alone = alone();
+        /// A turn held on a thread of its own as `take` takes it there,
+        /// until the closure it gives is called.
+        fn held<T>(take: impl FnOnce() -> T + Send + 'static) -> impl FnOnce() {
             let (held, holding) = mpsc::channel();
             let (release, released) = mpsc::channel::<()>();
             let holder = std::thread::spawn(move || {
-                let _turn = take(Duration::from_secs(5), false, true).unwrap();
+                let _turn = take();
                 held.send(()).unwrap();
-                released.recv().unwrap();
+                let _ = released.recv_timeout(LONG);
             });
             holding.recv().unwrap();
+            move || {
+                release.send(()).unwrap();
+                holder.join().unwrap();
+            }
+        }
+
+        /// Whether nobody holds the turn once the accesses under way are
+        /// over: seen from a thread of its own, which never holds it.
+        fn free_within(wait: Duration) -> bool {
+            std::thread::spawn(move || {
+                take_until("the test's look", Instant::now() + wait).is_some()
+            })
+            .join()
+            .unwrap()
+        }
+
+        /// A program that promised a type delivers it late: the paste gave
+        /// the whole clipboard's read up, and its next accesses, reading the
+        /// text and writing the dictation, don't wait for that program.
+        #[test]
+        fn an_access_goes_past_a_read_once_its_time_is_over() {
+            let _alone = alone();
+            let time = Duration::from_millis(300);
             let started = Instant::now();
-            assert!(take(Duration::from_millis(200), false, false).is_none());
-            assert!(started.elapsed() < Duration::from_secs(1));
-            release.send(()).unwrap();
-            holder.join().unwrap();
+            let release = held(move || {
+                let until = Instant::now() + time;
+                let turn = take_until("the test's read", until).unwrap();
+                (ask(until), turn)
+            });
+            drop(take("the test's dictation", LONG));
+            let after = started.elapsed();
+            let read_waits = a_read_asks();
+            release();
+            assert!(after >= time, "within the read's time: {after:?}");
+            assert!(after < LONG / 2, "after {after:?}");
+            assert!(read_waits, "the read is still at it");
+            assert!(!a_read_asks(), "the read is over");
+        }
+
+        /// The read others went past frees nothing of theirs, and it waits
+        /// for the turn before it is at the pasteboard again.
+        #[test]
+        fn a_read_gone_past_waits_for_the_turn_once_the_program_answered() {
+            let _alone = alone();
+            let (at_program, waiting) = mpsc::channel();
+            let (answer, answered) = mpsc::channel::<()>();
+            let (over, ended) = mpsc::channel();
+            let read = std::thread::spawn(move || {
+                let now = Instant::now();
+                let turn = take_until("the test's read", now).unwrap();
+                let asking = ask(now);
+                at_program.send(()).unwrap();
+                answered.recv_timeout(LONG).unwrap();
+                drop(asking);
+                let has_it = !free_within(Duration::from_millis(50));
+                drop(turn);
+                over.send(has_it).unwrap();
+            });
+            waiting.recv().unwrap();
+            let writes = take("the test's dictation", LONG);
+            answer.send(()).unwrap();
+            let beside = ended.recv_timeout(Duration::from_millis(200));
+            drop(writes);
+            let has_it = ended.recv_timeout(LONG).unwrap();
+            read.join().unwrap();
+            assert!(beside.is_err(), "the read went on beside the write");
+            assert!(has_it, "others went past the read's end");
+            assert!(free_within(LONG));
+        }
+
+        /// A read past its time that waits for no program is at the
+        /// pasteboard, and nobody goes past it.
+        #[test]
+        fn a_read_past_its_time_that_asks_no_program_is_waited_for() {
+            let _alone = alone();
+            let read = take_until("the test's read", Instant::now()).unwrap();
+            assert!(!free_within(Duration::from_millis(50)));
+            drop(ask(Instant::now()));
+            assert!(!free_within(Duration::from_millis(50)));
+            drop(read);
+            assert!(free_within(LONG));
+        }
+
+        /// The turn may be late, a dictation isn't lost for it.
+        #[test]
+        fn an_access_waits_for_the_turn_and_goes_ahead_once_its_wait_is_over() {
+            let _alone = alone();
+            let release = held(|| take("the test's holder", LONG));
+            let wait = Duration::from_millis(100);
+            let started = Instant::now();
+            let beside = take("the test's access", wait);
+            let after = started.elapsed();
+            // The one that went ahead is waited for now, also once the one
+            // it went past is over.
+            let held_still = !free_within(wait);
+            release();
+            assert!(held_still && !free_within(wait));
+            assert!(after >= wait && after < LONG / 2, "after {after:?}");
+            drop(beside);
+            assert!(free_within(LONG));
         }
 
         #[test]
-        fn a_thread_waits_for_the_turn_and_fails_once_its_wait_is_over() {
+        fn an_access_goes_on_as_soon_as_the_turn_is_free() {
             let _alone = alone();
-            let (held, holding) = mpsc::channel();
-            let (release, released) = mpsc::channel::<()>();
-            let holder = std::thread::spawn(move || {
-                let _turn = take(Duration::from_secs(5), false, false).unwrap();
-                held.send(()).unwrap();
-                released.recv().unwrap();
-            });
-            holding.recv().unwrap();
+            let release = held(|| take("the test's holder", LONG));
             let started = Instant::now();
-            assert!(take(Duration::from_millis(100), false, false).is_none());
-            assert!(started.elapsed() >= Duration::from_millis(100));
-            release.send(()).unwrap();
-            holder.join().unwrap();
-            assert!(take(Duration::from_millis(100), false, false).is_some());
+            let waiting = std::thread::spawn(|| drop(take("the test's access", LONG)));
+            release();
+            waiting.join().unwrap();
+            assert!(started.elapsed() < LONG / 2);
         }
 
         #[test]
         fn the_thread_that_holds_the_turn_comes_back_to_it_at_once() {
             let _alone = alone();
-            let _outer = take(Duration::from_secs(5), false, false).unwrap();
+            let _outer = take("the test's access", LONG);
             let started = Instant::now();
-            assert!(take(Duration::from_secs(5), false, false).is_some());
-            assert!(started.elapsed() < Duration::from_secs(1));
+            drop(take("the same thread's", LONG));
+            assert!(started.elapsed() < LONG / 2);
+            assert!(
+                !free_within(Duration::from_millis(50)),
+                "the outer one still holds it"
+            );
         }
 
         #[test]
         fn a_panic_leaves_the_turn_free() {
             let _alone = alone();
             let _ = std::thread::spawn(|| {
-                let _turn = take(Duration::from_secs(5), false, false).unwrap();
+                let _turn = take("the test's access", LONG);
                 panic!("in the turn");
             })
             .join();
-            assert!(take(Duration::from_secs(1), false, false).is_some());
+            assert!(free_within(LONG));
         }
 
         #[test]

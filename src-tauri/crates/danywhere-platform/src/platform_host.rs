@@ -55,9 +55,8 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// nspasteboard.org; Windows: the formats that keep it out of monitors,
     /// Win+V and the cloud clipboard). None on Linux, where KDE's mark comes
     /// back as one of the whole clipboard's targets instead. None where they
-    /// couldn't be read (macOS: the pasteboard's turn didn't come or AppKit
-    /// raised; Windows: another program holds the clipboard open), which
-    /// never counts as unmarked.
+    /// couldn't be read (macOS: AppKit raised an exception; Windows: another
+    /// program holds the clipboard open), which never counts as unmarked.
     fn clipboard_marks(&self) -> Option<Vec<String>>;
     /// The marks a text goes back with whose marks couldn't be read
     /// (`clipboard_marks`), so that clipboard managers and the history skip

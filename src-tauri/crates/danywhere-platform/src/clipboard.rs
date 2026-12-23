@@ -206,10 +206,9 @@ pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
 
 /// [`save_clipboard`] on the main thread, which doesn't wait for a program
 /// that promised a type and answers late: an error where the whole
-/// clipboard's read was given up and still waits for one. Its text couldn't
-/// be read then and would count as nothing DanyWhere can put back, so the
-/// caller leaves the clipboard alone and the paste's own thread, which
-/// waits for that program (`pasteboard_turn`), saves it.
+/// clipboard's read was given up and still waits for one. The text may be
+/// that program's too, and reading it would hold every window up, so the
+/// caller leaves the clipboard alone and the paste's own thread saves it.
 #[cfg(target_os = "macos")]
 pub(crate) fn save_clipboard_on_main_thread(
     host: &dyn PlatformHost,
@@ -1274,9 +1273,9 @@ mod tests {
             assert_eq!(fake.clip(), concealed_password());
         }
 
-        // A password whose marks couldn't be read (the pasteboard's turn
-        // didn't come, AppKit raised, Windows' clipboard was held open) is
-        // never put back as unmarked text: clipboard managers would keep it.
+        // A password whose marks couldn't be read (AppKit raised, Windows'
+        // clipboard was held open) is never put back as unmarked text:
+        // clipboard managers would keep it.
         #[test]
         fn a_text_whose_marks_cant_be_read_comes_back_kept_out_of_clipboard_managers() {
             let (fake, host) = FakeHost {
@@ -1306,9 +1305,8 @@ mod tests {
 
         // The receipt-sequenced paste saves on the main thread, which waits
         // for no program: behind a whole read that was given up and still
-        // waits for a promised type, it saves nothing rather than take the
-        // clipboard for unreadable and lose it, and saves as ever once that
-        // read is over.
+        // waits for a promised type, it saves nothing, and saves as ever
+        // once that read is over.
         #[cfg(target_os = "macos")]
         #[test]
         fn the_main_thread_saves_nothing_while_a_given_up_read_waits_for_a_promise() {
@@ -1322,14 +1320,13 @@ mod tests {
             let (held, holding) = std::sync::mpsc::channel();
             let (release, released) = std::sync::mpsc::channel::<()>();
             let read = std::thread::spawn(move || {
-                crate::pasteboard_turn::in_turn_reading_promises(
-                    "the test's whole read",
-                    Duration::from_secs(5),
-                    || {
+                let until = std::time::Instant::now() + Duration::from_secs(1);
+                crate::pasteboard_turn::in_turn_until("the test's whole read", until, || {
+                    crate::pasteboard_turn::asking_a_program(until, || {
                         held.send(()).unwrap();
                         let _ = released.recv_timeout(Duration::from_secs(10));
-                    },
-                )
+                    })
+                })
             });
             holding.recv().unwrap();
             let behind = save_clipboard_on_main_thread(&*host);

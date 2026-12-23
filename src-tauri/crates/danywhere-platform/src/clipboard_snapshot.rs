@@ -173,17 +173,15 @@ mod mac {
     /// ([`super::bounded::read_within`]). None when the time or the bytes
     /// are passed, or when something else was put on the clipboard during
     /// the read (what was read wouldn't be one clipboard). The read takes the
-    /// pasteboards' turn (`pasteboard_turn`) for as long as it lasts, waiting
-    /// for it no longer than its time; given up, it still holds it until the
-    /// type it is reading came, and the paste's next accesses wait for that
-    /// (`pasteboard_turn::WAIT_FOR_PROMISE_AT_MOST`).
+    /// pasteboards' turn (`pasteboard_turn`): given up while a program makes
+    /// it wait for a type it promised, it holds nobody up, and the paste
+    /// goes on at once.
     pub fn capture(board: &Board, limits: Limits) -> Option<ClipboardSnapshot> {
         let board = board.clone();
         read_within(limits, move |budget| {
-            let wait = budget.left()?;
-            crate::pasteboard_turn::in_turn_reading_promises(
+            crate::pasteboard_turn::in_turn_until(
                 "Reading the whole clipboard",
-                wait,
+                budget.ends(),
                 || read_all(&board.open(), budget),
             )
             .ok()
@@ -207,7 +205,9 @@ mod mac {
             let mut kept: Vec<TypedData> = Vec::new();
             for kind in item.types().to_vec() {
                 budget.left()?;
-                let Some(data) = item.dataForType(&kind) else {
+                let Some(data) = crate::pasteboard_turn::asking_a_program(budget.ends(), || {
+                    item.dataForType(&kind)
+                }) else {
                     continue;
                 };
                 if !budget.take(data.len()) {
@@ -614,10 +614,9 @@ mod tests {
 
     /// A text that is there at once beside a type a program promised and
     /// delivers late (Office's PDF of a large selection, an image, a remote
-    /// desktop's clipboard): the whole read is given up and still holds the
-    /// pasteboards' turn until that program answers, and the paste's next
-    /// steps, reading the text and writing the dictation, wait for it rather
-    /// than fail.
+    /// desktop's clipboard): the whole read is given up, and the paste's next
+    /// steps, reading the text and writing the dictation, don't wait for
+    /// that program.
     #[test]
     #[ignore = "needs the pasteboard of a login session"]
     fn a_text_beside_a_late_promise_is_kept_and_the_dictation_written() {
@@ -646,9 +645,21 @@ mod tests {
             started.elapsed()
         );
         write_dictation(&board, "Diktat", true).unwrap();
+        let written = started.elapsed();
         assert_eq!(
             board.stringForType(text_type).map(|s| s.to_string()),
             Some("Diktat".to_string())
+        );
+        // The provider answers the read given up after 4 s.
+        std::thread::sleep(Duration::from_secs(5).saturating_sub(started.elapsed()));
+        assert!(
+            written < LIMITS.time + Duration::from_secs(2),
+            "the dictation waited for the program: {written:?}"
+        );
+        assert_eq!(
+            board.stringForType(text_type).map(|s| s.to_string()),
+            Some("Diktat".to_string()),
+            "the late answer took nothing's place"
         );
         drop(provider);
     }
