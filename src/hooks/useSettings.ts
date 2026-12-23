@@ -9,6 +9,7 @@ import {
 // DanyWhere: the page's scope, the defaults or one profile (strand E2).
 import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsScope";
 import {
+  changeEntry,
   RefusalShown,
   describeShortcutRefusal,
   removeEntry,
@@ -182,9 +183,6 @@ export const useSettings = (): UseSettingsReturn => {
     return binding;
   };
 
-  const provider = (providerId: string) =>
-    settings?.post_process_providers?.find((p) => p.id === providerId);
-
   return {
     ...base,
     settings,
@@ -222,13 +220,11 @@ export const useSettings = (): UseSettingsReturn => {
       return writeValue(scope, "post_process_provider_id", providerId);
     },
     updatePostProcessBaseUrl: async (providerId, baseUrl) => {
-      const current = provider(providerId);
-      if (!current) return;
-      const saved = await writeEntry(
+      const saved = await changeEntry(
         scope,
         "post_process_providers",
         providerId,
-        { ...current, base_url: baseUrl },
+        (stored) => ({ ...stored, base_url: baseUrl }),
       );
       // A model of the old address is almost certainly wrong for the new
       // one (as Handy's store does).
@@ -236,13 +232,13 @@ export const useSettings = (): UseSettingsReturn => {
       forgetModelOptions(providerId);
     },
     updatePostProcessApiFormat: async (providerId, apiFormat) => {
-      const current = provider(providerId);
-      if (!current) return;
       forgetModelOptions(providerId);
-      await writeEntry(scope, "post_process_providers", providerId, {
-        ...current,
-        api_format: apiFormat,
-      });
+      await changeEntry(
+        scope,
+        "post_process_providers",
+        providerId,
+        (stored) => ({ ...stored, api_format: apiFormat }),
+      );
     },
     updatePostProcessApiKey: async (providerId, apiKey) => {
       forgetModelOptions(providerId);

@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { PostProcessTimeout } from "@/components/settings/PostProcessTimeouts";
+import { ApiKeyField } from "@/components/settings/PostProcessingSettingsApi/ApiKeyField";
+import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
 import { WordLists } from "@/components/settings/WordLists";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -100,4 +102,36 @@ describe("a word list's name", () => {
     await changedElsewhere(withList("Firmen"));
     expect(input.value).toBe("Firmen");
   });
+});
+
+test("an API key typed on one profile's page never shows on another's", async () => {
+  const given: [string, string][] = [];
+  const page = (id: string) => (
+    <SettingsScopeProvider scope={{ kind: "profile", id }}>
+      <ApiKeyField
+        value=""
+        onBlur={(value) => given.push([id, value])}
+        disabled={false}
+      />
+    </SettingsScopeProvider>
+  );
+  const { rerender } = await renderPage(page("work"), {
+    settings: settingsWith({}),
+  });
+  const key = () => document.querySelector("input")!;
+  const leave = () => act(async () => key().blur());
+  await act(async () => {
+    key().focus();
+    fireEvent.change(key(), { target: { value: "sk-work" } });
+  });
+  await leave();
+  // The settings don't say yet that the first profile has a key.
+  await act(async () => rerender(page("home")));
+  expect(key().value).toBe("");
+  await act(async () => key().focus());
+  await leave();
+  expect(given).toEqual([
+    ["work", "sk-work"],
+    ["home", ""],
+  ]);
 });

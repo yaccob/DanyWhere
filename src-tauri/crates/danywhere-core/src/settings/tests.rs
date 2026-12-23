@@ -1992,6 +1992,7 @@ fn the_live_preview_beside_the_model_is_on_from_the_factory() {
 
 mod changed;
 mod effort_memory;
+mod factory_for_window;
 mod forward_typed_keys;
 mod retired_fields;
 mod updates;

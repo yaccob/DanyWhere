@@ -54,6 +54,7 @@ import { useSettings } from "./hooks/useSettings";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
+import { leaveFieldTypedIn } from "./hooks/useDraft";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useNavigationRequest } from "./stores/navigationRequestStore";
@@ -102,14 +103,21 @@ function App() {
   // DanyWhere: where the navigation is (lib/navigation.ts); nowhere yet
   // until the app's start is known to show the window's pages, or a page was
   // asked for.
-  const [asked, setLocation] = useState<NavLocation | null>(null);
+  const [asked, setAsked] = useState<NavLocation | null>(null);
+  const setLocation = useCallback((next: NavLocation) => {
+    leaveFieldTypedIn();
+    setAsked(next);
+  }, []);
   const location = asked ?? START_LOCATION;
-  const showHistory = useCallback(() => setLocation({ kind: "history" }), []);
+  const showHistory = useCallback(
+    () => setLocation({ kind: "history" }),
+    [setLocation],
+  );
   // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
   // manual's page, as the "?" of a settings page does.
   const showManual = useCallback(
     (page?: string) => setLocation({ kind: "manual", page }),
-    [],
+    [setLocation],
   );
   const { settings, updateSetting } = useSettings();
   // A page or profile that went away (a profile switch hid Post Process,
@@ -121,7 +129,7 @@ function App() {
   const moved = !sameLocation(shown, location);
   useEffect(() => {
     if (moved) setLocation(shown);
-  }, [moved, shown]);
+  }, [moved, shown, setLocation]);
   const shownKey = locationKey(shown);
   // DanyWhere: the page shown is kept for this window, should its page be
   // loaded anew, and, where the person wants the start of the app to show
@@ -144,7 +152,7 @@ function App() {
     if (!requested) return;
     setLocation(requested);
     useNavigationRequest.getState().done();
-  }, [requested]);
+  }, [requested, setLocation]);
   const direction = getLanguageDirection(i18n.language);
   const refreshAudioDevices = useSettingsStore(
     (state) => state.refreshAudioDevices,
@@ -266,7 +274,7 @@ function App() {
         const first = before
           ? placeStillThere(before, settingsResult.data)
           : startLocation(settingsResult.data);
-        setLocation((current) => current ?? first);
+        setAsked((current) => current ?? first);
         // Returning user - check if they need to grant permissions first
         const retiredModelId = await getMigrationModelId(
           settingsResult.data.selected_model ?? "",
@@ -399,7 +407,7 @@ function App() {
         onComplete={() => {
           // A page asked for on the way, or the one the setup was started
           // from (Debug), stays.
-          setLocation((current) => current ?? AFTER_SETUP_LOCATION);
+          setAsked((current) => current ?? AFTER_SETUP_LOCATION);
           setOnboardingStep("done");
         }}
       />
