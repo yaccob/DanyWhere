@@ -56,11 +56,13 @@
 //!   only as the first name's next letter before a word near the surname by
 //!   itself, so another letter, a middle initial and another surname, "Otto
 //!   B. Slabinger", "Johan K. Slabinger" for "Johann Zlabinger" and "Elisa
-//!   B. Müller" for "Elisabeth Huber", make no first name). One heard word
-//!   stands for a whole name only where it is near none of its words by itself
-//!   ("Slabinger" brings "Zlabinger", never "Jens Zlabinger"). Each heard
-//!   word may stand there without one of [`NAME_ENDINGS`] as well ("Jakob
-//!   Reschnewskys" as "Jakob Reschnewsky");
+//!   B. Müller" for "Elisabeth Huber", make no first name, and where a second
+//!   person of the pieces fits it too, "Anna Barbara Wozniak" beside "Annabel
+//!   Wozniak" for "Anna B. Vosnyak", the surname goes alone, [`persons`]).
+//!   One heard word stands for a whole name only where it is near none of its
+//!   words by itself ("Slabinger" brings "Zlabinger", never "Jens
+//!   Zlabinger"). Each heard word may stand there without one of
+//!   [`NAME_ENDINGS`] as well ("Jakob Reschnewskys" as "Jakob Reschnewsky");
 //! - the word of the name that is only near is no common word of the
 //!   pieces ("Vertrag" never goes for "Vortrag", "Morgen" never for
 //!   "Morgan"), by the most common [`COMMON_RANK`] words of each list;
@@ -148,6 +150,9 @@ use std::sync::OnceLock;
 
 use super::{fold, joins_parts, within, BOTH};
 use crate::transcript_text::letters::{self, Fold};
+
+mod persons;
+use persons::{HeardPerson, Persons};
 
 /// How many words a run of names has at most to go as one name.
 const LONGEST_RUN: usize = 4;
@@ -598,6 +603,7 @@ fn from_context_with_work<'w>(
         // Without a list the pieces' ordinary nouns would go as names.
         return (Vec::new(), work);
     }
+    let persons = Persons::of(pieces, share);
     let comparisons = &mut work.comparisons;
     let mut seen: HashSet<String> = already.iter().filter_map(|term| name_key(term)).collect();
     // In turn: the first name of each piece, then the second, …; each
@@ -627,7 +633,7 @@ fn from_context_with_work<'w>(
                 };
                 any = true;
                 if name.may_be_misheard(&heard, comparisons) {
-                    if let Some(score) = heard.misheard(&name, comparisons) {
+                    if let Some(score) = heard.misheard(&name, &persons, comparisons) {
                         near.push((name, score));
                     }
                 }
@@ -1180,8 +1186,8 @@ impl Heard {
     /// other, each as written or near and one at least only near, or the
     /// words of a name of several joined and near one heard word; none
     /// where it wasn't, or the comparisons ran out. Each comparison is
-    /// counted in `comparisons`.
-    fn misheard(&self, name: &Name, comparisons: &mut usize) -> Option<Score> {
+    /// counted in `comparisons`. `persons` are those of the pieces.
+    fn misheard(&self, name: &Name, persons: &Persons, comparisons: &mut usize) -> Option<Score> {
         let most_split = if name.words.len() == 1 {
             MOST_SPLIT_ALONE
         } else {
@@ -1280,7 +1286,7 @@ impl Heard {
                     .places
                     .iter()
                     .copied()
-                    .filter(|place| self.whole_may_stand_at(name, *place, comparisons))
+                    .filter(|place| self.whole_may_stand_at(name, *place, persons, comparisons))
                     .collect();
                 if in_place.is_empty() {
                     continue;
@@ -1312,6 +1318,7 @@ impl Heard {
         &self,
         name: &Name,
         place: (usize, usize, usize),
+        persons: &Persons,
         comparisons: &mut usize,
     ) -> bool {
         let (text, start, length) = place;
@@ -1363,7 +1370,7 @@ impl Heard {
         // "Hansjörg", "Otto Kar" for "Ottokar". Where no surname is heard
         // after them, the whole is too far from what was heard, also of a
         // short surname ("Norv Iel" brings "Norviel", never "Norviel Li").
-        self.first_name_in_two(name, place, comparisons)
+        self.first_name_in_two(name, place, persons, comparisons)
     }
 
     /// Whether the first two heard words of `place` are the first word of
@@ -1371,12 +1378,14 @@ impl Heard {
     /// 2026-12-19): together near the name's first word ("Hans Jörg" for
     /// "Hansjörg", "Otto Kar" and "Otto Karl" for "Ottokar"), or a word and
     /// an initial before a word near the surname, the first name's beginning
-    /// and its next letter ("Otto K. Slabinger"). A second word that makes
+    /// and its next letter ("Otto K. Slabinger"), where no other person of
+    /// the pieces fits that ([`Persons::only`]). A second word that makes
     /// nothing near the first name with the first is none ("Otto und").
     fn first_name_in_two(
         &self,
         name: &Name,
         (text, start, length): (usize, usize, usize),
+        persons: &Persons,
         comparisons: &mut usize,
     ) -> bool {
         let keys = &self.texts[text].keys;
@@ -1384,7 +1393,6 @@ impl Heard {
         else {
             return false;
         };
-        let joined = format!("{first}{second}");
         *comparisons += 1;
         if second.chars().count() < 2 {
             // An initial: only before the surname ("Otto K." alone is
@@ -1392,29 +1400,26 @@ impl Heard {
             // next letter ("Otto K. Slabinger" for "Ottokar Zlabinger").
             // The first heard word near the whole first name is no
             // beginning, so a middle initial ("Johann K. Huber") stays one.
+            // With a second person of the pieces it may be ("Anna Barbara
+            // Wozniak" beside "Annabel Wozniak"), it is nobody's name.
+            let surname = keys.get(start + 2).and_then(Option::as_deref);
             return length > 2
                 && self.texts[text].initials[start + 1]
-                && self.beginning_and_initial(name, &joined, second)
-                && keys[start + 2]
-                    .as_deref()
-                    .is_some_and(|surname| self.surname_is_near(name, surname, comparisons));
+                && begins_with_initial(&name.keys[0], first, second)
+                && surname.is_some_and(|surname| {
+                    self.surname_is_near(name, surname, comparisons)
+                        && persons.only(
+                            &name.keys[0],
+                            &HeardPerson {
+                                first: first.to_string(),
+                                initial: second.to_string(),
+                                surname: surname.to_string(),
+                            },
+                            comparisons,
+                        )
+                });
         }
-        word_distance(&name.words[0], &Spoken::of(&joined)).is_some()
-    }
-
-    /// Whether `joined`, a heard word and the initial `initial`, is a
-    /// beginning of the name's first word ending in the initial's letter,
-    /// near that beginning. The letter is compared as written, not by its
-    /// sound: "Otto G." is no "Ottokar".
-    fn beginning_and_initial(&self, name: &Name, joined: &str, initial: &str) -> bool {
-        let name_letters: Vec<char> = name.keys[0].chars().collect();
-        let joined_letters = joined.chars().count();
-        if joined_letters >= name_letters.len() {
-            return false;
-        }
-        let beginning: String = name_letters[..joined_letters].iter().collect();
-        beginning.ends_with(initial)
-            && word_distance(&Spoken::of(&beginning), &Spoken::of(joined)).is_some()
+        word_distance(&name.words[0], &Spoken::of(&format!("{first}{second}"))).is_some()
     }
 
     /// Whether `heard`, the word after an initial, is near what follows the
@@ -1431,14 +1436,39 @@ impl Heard {
                 &joined
             }
         };
-        *comparisons += 1;
-        self.spoken(heard)
-            .is_some_and(|heard| word_distance(surname, heard).is_some())
-            || name_stems(heard).any(|stem| {
-                *comparisons += 1;
-                word_distance(surname, &Spoken::of(stem)).is_some()
-            })
+        let forms = surname_forms(heard);
+        *comparisons += forms.len();
+        near_surname(surname, &forms)
     }
+}
+
+/// Whether the heard word `first` with the initial `initial` is a beginning
+/// of the first name `name` ending in the initial's letter, near that
+/// beginning. The letter is compared as written, not by its sound: "Otto
+/// G." is no "Ottokar".
+fn begins_with_initial(name: &str, first: &str, initial: &str) -> bool {
+    let joined = format!("{first}{initial}");
+    let length = joined.chars().count();
+    let beginning: String = name.chars().take(length).collect();
+    name.chars().nth(length).is_some()
+        && beginning.ends_with(initial)
+        && word_distance(&Spoken::of(&beginning), &Spoken::of(&joined)).is_some()
+}
+
+/// The heard word `heard` as a surname is compared with it: as it is, and
+/// without each of [`NAME_ENDINGS`] ("Swetnicks").
+fn surname_forms(heard: &str) -> Vec<Spoken> {
+    std::iter::once(heard)
+        .chain(name_stems(heard))
+        .map(Spoken::of)
+        .collect()
+}
+
+/// Whether `surname` is near one of `forms` ([`surname_forms`]).
+fn near_surname(surname: &Spoken, forms: &[Spoken]) -> bool {
+    forms
+        .iter()
+        .any(|form| word_distance(surname, form).is_some())
 }
 
 /// Whether `word` as written is an initial: one capital letter with its
