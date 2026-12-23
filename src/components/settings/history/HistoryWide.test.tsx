@@ -343,6 +343,20 @@ describe("what an entry can do, beside the list", () => {
     expect(chosenRows()).toEqual(["history-entry-9"]);
   });
 
+  test("the newest deleted without a choice: the newest shows from then on", async () => {
+    mockCommand("deleteHistoryEntry", async () => ok(null));
+    await show(WIDE);
+    await press(buttonOf(9, "Delete entry"));
+    expect(chosenRows()).toEqual(["history-entry-8"]);
+    await act(async () =>
+      emitEvent("historyUpdatePayload", {
+        action: "added",
+        entry: entry(10, "a new one", "Mail"),
+      }),
+    );
+    expect(chosenRows()).toEqual(["history-entry-10"]);
+  });
+
   test("a delete of another row leaves the chosen entry", async () => {
     mockCommand("deleteHistoryEntry", async () => ok(null));
     await show(WIDE);

@@ -782,7 +782,10 @@ export const HistorySettings: React.FC = () => {
       );
       const element = document.getElementById(`history-entry-${id}`);
       if (element?.contains(document.activeElement)) focusRow.current = next;
-      setSelection((previous) => ({ ...previous, chosen: next }));
+      // Where none was chosen the newest shows, also after this one.
+      setSelection((previous) =>
+        previous.chosen === id ? { ...previous, chosen: next } : previous,
+      );
     }
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
