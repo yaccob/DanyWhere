@@ -170,6 +170,8 @@ pub mod profiles;
 pub mod prompt_frame;
 pub mod prompt_library;
 pub mod proxy_bypass;
+/// DanyWhere's own Quit, whoever asks for it.
+pub mod quit;
 // DanyWhere: which engine recognizes a recording's speech, and the port for
 // whole recordings.
 pub mod recognition;

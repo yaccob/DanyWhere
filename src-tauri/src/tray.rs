@@ -32,6 +32,7 @@ mod update;
 pub use after_change::AfterChange;
 
 use crate::app_ports::main_window::MainWindowPages;
+use crate::app_ports::quit::AppQuits;
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
@@ -1002,14 +1003,10 @@ fn version_label() -> String {
     }
 }
 
-/// DanyWhere: opens the main window for a click on the menu item `id`, if it
-/// is one that does; whether it was.
-pub fn opened_main_window(app: &AppHandle, id: &str) -> bool {
-    let Some(what) = tray_menu::opens(id) else {
-        return false;
-    };
-    tray_menu::open(&MainWindowPages(app), what);
-    true
+/// DanyWhere: opens the main window or quits for a click on the menu item
+/// `id`, if it is one that does; whether it was.
+pub fn opened_or_quit(app: &AppHandle, id: &str) -> bool {
+    tray_menu::clicked(&MainWindowPages(app), &AppQuits(app), id)
 }
 
 /// DanyWhere: a click on the icon that opens the window (Windows).

@@ -13,6 +13,7 @@ import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import {
   commandAsTyped,
+  NEW_EXIT_DRAFTS,
   type WorkflowEdit,
   type WorkflowTarget,
 } from "./workflowEdits";
@@ -487,7 +488,7 @@ const AddExit: React.FC<{
     backLike: "",
   };
   const [form, setForm] = useScopedDraft<NewExit>(
-    `workflow/add/${chosenFrom?.join(",") ?? ""}`,
+    `${NEW_EXIT_DRAFTS}${chosenFrom?.join(",") ?? ""}`,
     fresh,
   );
   const { from, on, keys, command, to, like, backKeys, backLike } = form;
