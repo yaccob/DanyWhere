@@ -1587,6 +1587,18 @@ pub fn run(cli_args: CliArgs) {
                 &app_ports::platform::host(&app_handle),
                 &app_handle.state::<danywhere_core::app_paths::AppPaths>(),
             );
+            // DanyWhere: the end shortcuts it catches without Accessibility
+            // (shortcut/input_method_keys.rs).
+            #[cfg(target_os = "macos")]
+            {
+                shortcut::input_method_keys::listen(&app_handle);
+                // The factory ends that press a key follow the input source
+                // without Accessibility; asked off the main thread.
+                let app = app_handle.clone();
+                std::thread::spawn(move || {
+                    shortcut::input_method_keys::follow_input_method(&app, None)
+                });
+            }
 
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)

@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader};
 use std::net::Shutdown;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
@@ -15,9 +15,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use super::messages::{parse_line, to_line, FromInputMethod, ToInputMethod};
+use super::messages::{parse_line, to_line, CatchKey, FromInputMethod, ToInputMethod};
 
-/// How long a write to the input method may block.
+/// How long one message to the input method may take to go out, in all.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(1);
 /// How often the listening thread looks up from waiting for a connection.
 const POLL: Duration = Duration::from_millis(250);
@@ -44,6 +44,43 @@ pub enum InsertAnswer {
     NoClient,
     /// Another failure, with the input method's reason.
     Error(String),
+}
+
+/// How the hold of a caught key ended (`held`, PROTOCOL.md stage 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HeldAnswer {
+    /// The text went into `client`'s field and the key went through.
+    Released { client: Option<String> },
+    /// The text didn't go in; the key was swallowed.
+    InsertFailed(String),
+    /// The hold ran out before the text came; the key was swallowed.
+    TimedOut,
+    /// No key was held for the release (too late, or unknown).
+    NotHeld,
+}
+
+impl HeldAnswer {
+    fn of(outcome: &str, client: Option<String>, reason: Option<String>) -> Self {
+        match outcome {
+            "released" => HeldAnswer::Released { client },
+            "insert_failed" => HeldAnswer::InsertFailed(reason.unwrap_or_else(|| "error".into())),
+            "timed_out" => HeldAnswer::TimedOut,
+            _ => HeldAnswer::NotHeld,
+        }
+    }
+}
+
+/// Whom the link tells of a caught key and of a text field that came or
+/// went ([`ImLink::when_keys_come`]).
+pub struct Listeners {
+    pub caught: Box<dyn Fn(CatchKey) + Send + Sync>,
+    pub field: Box<dyn Fn() + Send + Sync>,
+}
+
+/// What a message from the input method has the link tell its listeners.
+enum Told {
+    Caught(CatchKey),
+    Field,
 }
 
 /// Why a message could not go over the link.
@@ -84,6 +121,132 @@ pub trait ImLink: Send + Sync {
     fn insert(&self, text: &str, timeout: Duration) -> Result<InsertAnswer, LinkError>;
     /// Asks the input method to quit; whether the message went out.
     fn quit(&self) -> bool;
+    /// Stage 2: sends `catch` for `keys` (an empty list disarms); nothing
+    /// while the same keys are armed. A key caught before stays caught
+    /// for its text. The id of the catch armed now (the one armed before
+    /// where the same keys are), `None` where none is.
+    fn catch(&self, keys: &[CatchKey], hold_ms: u64) -> Option<u64> {
+        let _ = (keys, hold_ms);
+        None
+    }
+    /// Stage 2: whether a key is caught and not yet released.
+    fn holds_a_key(&self) -> bool {
+        false
+    }
+    /// Stage 2: the id of the `catch` armed now, if any.
+    fn armed(&self) -> Option<u64> {
+        None
+    }
+    /// Stage 2: the id of the `catch` whose key is caught and not yet
+    /// released, if any.
+    fn caught(&self) -> Option<u64> {
+        None
+    }
+    /// Stage 2: for the key of `catch`, caught and not yet released, sends
+    /// `release` with `text` and waits up to `timeout` for its `held`; an
+    /// answer that came before (the hold ran out) without sending. `None`
+    /// when no key of that catch is caught (none, or another catch's): the
+    /// text goes in with `insert`, and another catch's key stays caught.
+    fn release(
+        &self,
+        catch: u64,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
+        let _ = (catch, text, timeout);
+        None
+    }
+    /// Whom to tell of caught keys and text fields; set once.
+    fn when_keys_come(&self, listeners: Listeners) {
+        let _ = listeners;
+    }
+}
+
+/// Writes all of `bytes` within `limit`, counted for the whole message.
+/// A socket's own write timeout bounds only each wait for room inside one
+/// call, so a reader that takes a little now and then keeps a blocking call
+/// of a large message going until it is through, and the link's lock with
+/// it; and macOS doesn't honour `MSG_DONTWAIT` on a Unix stream socket's
+/// send (measured, 2026-12-19: the call blocked 79 s for 4 MiB). So each
+/// call waits for room with `poll`, for the time that is left, and then
+/// writes at most the socket's low-water mark: `poll` says room only where
+/// that much fits, so the call goes through without waiting. The write
+/// timeout stays a backstop for the time that is left.
+fn write_within(stream: &UnixStream, mut bytes: &[u8], limit: Duration) -> io::Result<()> {
+    let deadline = Instant::now() + limit;
+    let piece = low_water_mark(stream);
+    let timed_out = || io::Error::new(io::ErrorKind::TimedOut, "the message didn't go out in time");
+    while !bytes.is_empty() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || !writable(stream, left)? {
+            return Err(timed_out());
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(timed_out());
+        }
+        stream.set_write_timeout(Some(left))?;
+        match io::Write::write(&mut &*stream, &bytes[..bytes.len().min(piece)]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => bytes = &bytes[n..],
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::Interrupted
+                        | io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                ) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+/// How many bytes `poll`'s room on `stream` guarantees to fit
+/// (`SO_SNDLOWAT`; 2048 on macOS), at least one; 2048 where it can't be read.
+fn low_water_mark(stream: &UnixStream) -> usize {
+    let mut value: libc::c_int = 0;
+    let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
+    // SAFETY: a valid socket, and a c_int with its length for the answer.
+    let read = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_SNDLOWAT,
+            (&mut value as *mut libc::c_int).cast(),
+            &mut len,
+        )
+    };
+    if read != 0 {
+        return 2048;
+    }
+    usize::try_from(value).unwrap_or(1).max(1)
+}
+
+/// Waits up to `timeout` for room to write on `stream`; whether there is
+/// some (an error or a hang-up counts, so that the next send says which).
+fn writable(stream: &UnixStream, timeout: Duration) -> io::Result<bool> {
+    let mut poll = libc::pollfd {
+        fd: stream.as_raw_fd(),
+        events: libc::POLLOUT,
+        revents: 0,
+    };
+    // Rounded up, so a wait under a millisecond isn't no wait at all.
+    let millis = timeout.as_nanos().div_ceil(1_000_000);
+    let millis = libc::c_int::try_from(millis).unwrap_or(libc::c_int::MAX);
+    // SAFETY: one valid pollfd for the duration of the call.
+    match unsafe { libc::poll(&mut poll, 1, millis) } {
+        ready if ready > 0 => Ok(true),
+        0 => Ok(false),
+        _ => {
+            let e = io::Error::last_os_error();
+            if e.kind() == io::ErrorKind::Interrupted {
+                Ok(true)
+            } else {
+                Err(e)
+            }
+        }
+    }
 }
 
 /// What the link knows, shared by its threads.
@@ -101,19 +264,30 @@ struct State {
     /// The standing `layout` and `restore`, sent to every new connection.
     layout: Option<String>,
     restore: Option<String>,
+    /// Stage 2: the id and keys of the `catch` sent last, while it is
+    /// armed.
+    armed: Option<(u64, Vec<CatchKey>)>,
+    /// Stage 2: the id of a key the input method caught, until its text is
+    /// released ([`ImLink::release`]) or a new `catch` goes out.
+    caught: Option<u64>,
+    /// Stage 2: how the holds ended, by id, until a release takes it.
+    held: HashMap<u64, HeldAnswer>,
+    /// How long one message may take to go out ([`WRITE_TIMEOUT`]).
+    write_limit: Duration,
 }
 
 impl State {
-    /// Sends one message. A write that fails or times out
-    /// ([`WRITE_TIMEOUT`]) may have left part of a line on the socket, which
-    /// would run into the next message: the connection is closed then (the
+    /// Sends one message. A write that fails or doesn't go out within
+    /// [`WRITE_TIMEOUT`], counted for the whole message ([`write_within`]),
+    /// may have left part of a line on the socket, which would run into
+    /// the next message: the connection is closed then (the
     /// input method connects again). Callers wake the waiters
     /// ([`Shared::changed`]) after a failure.
     fn write(&mut self, message: &ToInputMethod) -> Result<(), LinkError> {
-        let Some(stream) = self.connection.as_mut() else {
+        let Some(stream) = self.connection.as_ref() else {
             return Err(LinkError::NotConnected);
         };
-        if let Err(e) = stream.write_all(to_line(message).as_bytes()) {
+        if let Err(e) = write_within(stream, to_line(message).as_bytes(), self.write_limit) {
             log::warn!("Input method link: sending failed ({e}); closing the connection");
             self.disconnect();
             return Err(LinkError::Io(e.to_string()));
@@ -127,7 +301,7 @@ impl State {
         self.connection.is_some() && matches!(self.write(message), Err(LinkError::Io(_)))
     }
 
-    fn apply(&mut self, message: FromInputMethod) {
+    fn apply(&mut self, message: FromInputMethod) -> Option<Told> {
         match message {
             FromInputMethod::Hello { version, pid } => {
                 log::info!("Input method link: hello from version {version}, pid {pid:?}");
@@ -137,12 +311,14 @@ impl State {
                 let client = client.unwrap_or_default();
                 log::debug!("Input method link: active in {client}");
                 self.active = Some(client);
+                return Some(Told::Field);
             }
             FromInputMethod::Inactive { client } => {
                 let client = client.unwrap_or_default();
                 log::debug!("Input method link: inactive in {client}");
                 if self.active.as_deref() == Some(client.as_str()) {
                     self.active = None;
+                    return Some(Told::Field);
                 }
             }
             FromInputMethod::Inserted {
@@ -164,12 +340,50 @@ impl State {
                 }
             }
             FromInputMethod::Caught { id, code, mods } => {
+                let key = CatchKey { code, mods };
+                // Caught for an older catch while the key is still armed:
+                // the shortcuts passed and armed anew meanwhile, and the
+                // press is the end's all the same.
+                let taken = self
+                    .armed
+                    .as_ref()
+                    .is_some_and(|(armed, keys)| *armed == id || keys.contains(&key));
+                if !taken {
+                    // Disarmed meanwhile (the recording ended): the input
+                    // method holds the key until it hears back, so it hears
+                    // at once that the key goes through, without a text.
+                    log::debug!(
+                        "Input method link: caught #{id}, which is no longer armed; letting it through"
+                    );
+                    let _ = self.write(&ToInputMethod::Release {
+                        id,
+                        text: String::new(),
+                    });
+                    return None;
+                }
                 log::debug!("Input method link: caught #{id} (key {code}, modifiers {mods})");
+                self.armed = None;
+                // A key caught before and never released was swallowed
+                // when its hold ran out.
+                self.held.clear();
+                self.caught = Some(id);
+                return Some(Told::Caught(key));
+            }
+            FromInputMethod::Held {
+                id,
+                outcome,
+                client,
+                reason,
+            } => {
+                let answer = HeldAnswer::of(&outcome, client, reason);
+                log::debug!("Input method link: hold #{id} ended: {answer:?}");
+                self.held.insert(id, answer);
             }
             FromInputMethod::Unknown => {
                 log::debug!("Input method link: ignored a message of an unknown type");
             }
         }
+        None
     }
 
     /// The connection ended: forget what belonged to it.
@@ -179,6 +393,12 @@ impl State {
         }
         self.hello = None;
         self.active = None;
+        // The input method disarms with the link; a key it still holds is
+        // swallowed when its hold runs out, and the text goes in with
+        // `insert`.
+        self.armed = None;
+        self.caught = None;
+        self.held.clear();
     }
 }
 
@@ -186,11 +406,28 @@ struct Shared {
     state: Mutex<State>,
     changed: Condvar,
     stop: AtomicBool,
+    listeners: Mutex<Option<Arc<Listeners>>>,
 }
 
 impl Shared {
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Tells the listeners, with no lock of the link held.
+    fn tell(&self, told: Told) {
+        let listeners = self
+            .listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(listeners) = listeners else {
+            return;
+        };
+        match told {
+            Told::Caught(key) => (listeners.caught)(key),
+            Told::Field => (listeners.field)(),
+        }
     }
 
     /// Waits up to `timeout` until `done`; the state and whether it came.
@@ -233,10 +470,12 @@ impl Link {
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
                 next_id: 1,
+                write_limit: WRITE_TIMEOUT,
                 ..State::default()
             }),
             changed: Condvar::new(),
             stop: AtomicBool::new(false),
+            listeners: Mutex::new(None),
         });
         let bound = match bind(&path) {
             Ok(bound) => {
@@ -389,6 +628,104 @@ impl ImLink for Link {
         }
         sent
     }
+
+    fn catch(&self, keys: &[CatchKey], hold_ms: u64) -> Option<u64> {
+        let mut state = self.shared.lock();
+        if state.connection.is_none() {
+            state.armed = None;
+            return None;
+        }
+        let id = match (keys.is_empty(), &state.armed) {
+            (false, Some((id, armed))) if armed.as_slice() == keys => return Some(*id),
+            // Disarms the catch that is armed; nothing when none is.
+            (true, Some((id, _))) => *id,
+            (true, None) => return None,
+            (false, _) => {
+                let id = state.next_id;
+                state.next_id += 1;
+                id
+            }
+        };
+        let message = ToInputMethod::Catch {
+            id,
+            keys: keys.to_vec(),
+            hold_ms: (!keys.is_empty()).then_some(hold_ms),
+        };
+        state.armed = (!keys.is_empty()).then(|| (id, keys.to_vec()));
+        if state.write(&message).is_err() {
+            state.armed = None;
+            self.shared.changed.notify_all();
+            return None;
+        }
+        log::debug!("Input method link: catch #{id} for {} key(s)", keys.len());
+        (!keys.is_empty()).then_some(id)
+    }
+
+    fn holds_a_key(&self) -> bool {
+        self.shared.lock().caught.is_some()
+    }
+
+    fn armed(&self) -> Option<u64> {
+        self.shared.lock().armed.as_ref().map(|(id, _)| *id)
+    }
+
+    fn caught(&self) -> Option<u64> {
+        self.shared.lock().caught
+    }
+
+    fn release(
+        &self,
+        catch: u64,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
+        let (id, generation) = {
+            let mut state = self.shared.lock();
+            if state.caught != Some(catch) {
+                return None;
+            }
+            let id = state.caught.take()?;
+            // The hold ran out before the text came: nothing to send.
+            if let Some(answer) = state.held.remove(&id) {
+                return Some(Ok(answer));
+            }
+            if state.connection.is_none() {
+                return Some(Err(LinkError::NotConnected));
+            }
+            if let Err(e) = state.write(&ToInputMethod::Release {
+                id,
+                text: text.to_string(),
+            }) {
+                self.shared.changed.notify_all();
+                return Some(Err(e));
+            }
+            (id, state.generation)
+        };
+        log::debug!(
+            "Input method link: release #{id} ({} characters)",
+            text.chars().count()
+        );
+        let (mut state, _) = self.shared.wait_until(timeout, |state| {
+            state.generation != generation
+                || state.connection.is_none()
+                || state.held.contains_key(&id)
+        });
+        Some(match state.held.remove(&id) {
+            Some(answer) => Ok(answer),
+            None if state.generation != generation || state.connection.is_none() => {
+                Err(LinkError::Disconnected)
+            }
+            None => Err(LinkError::Timeout),
+        })
+    }
+
+    fn when_keys_come(&self, listeners: Listeners) {
+        *self
+            .shared
+            .listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(listeners));
+    }
 }
 
 /// Binds a fresh socket at `path`: its folder `0700`, a stale file removed,
@@ -510,9 +847,6 @@ impl Server {
                 return;
             }
         };
-        // A peer gone already takes no deadline on macOS (`EINVAL`); the
-        // first write below then fails and closes the connection.
-        let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let generation = {
             let mut state = self.shared.lock();
             if state.connection.is_some() {
@@ -563,18 +897,32 @@ fn read_loop(shared: Arc<Shared>, stream: UnixStream, generation: u64) {
             }
             continue;
         };
-        let mut state = shared.lock();
-        if state.generation != generation {
-            return;
+        let told = {
+            let mut state = shared.lock();
+            if state.generation != generation {
+                return;
+            }
+            let told = state.apply(message);
+            shared.changed.notify_all();
+            told
+        };
+        if let Some(told) = told {
+            shared.tell(told);
         }
-        state.apply(message);
-        shared.changed.notify_all();
     }
-    let mut state = shared.lock();
-    if state.generation == generation && state.connection.is_some() {
-        state.disconnect();
-        shared.changed.notify_all();
-        log::info!("Input method link: the input method disconnected");
+    let gone = {
+        let mut state = shared.lock();
+        let gone = state.generation == generation && state.connection.is_some();
+        if gone {
+            state.disconnect();
+            shared.changed.notify_all();
+            log::info!("Input method link: the input method disconnected");
+        }
+        gone
+    };
+    if gone {
+        // No text field has the input method any more.
+        shared.tell(Told::Field);
     }
 }
 
@@ -621,6 +969,7 @@ mod tests {
     use std::fs;
     use std::io::{BufRead, BufReader, Read, Write};
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+    use std::sync::atomic::AtomicUsize;
     use std::time::Instant;
 
     const WAIT: Duration = Duration::from_secs(3);
@@ -838,6 +1187,277 @@ mod tests {
         // The text goes where the cursor is, replacing what is selected,
         // as typing does: the request says nothing of a selection.
         assert_eq!(request.as_object().map(|fields| fields.len()), Some(3));
+    }
+
+    // --- stage 2 ---
+
+    /// Listeners that note what they hear.
+    fn listening(link: &Link) -> (Arc<Mutex<Vec<CatchKey>>>, Arc<AtomicUsize>) {
+        let caught = Arc::new(Mutex::new(Vec::new()));
+        let fields = Arc::new(AtomicUsize::new(0));
+        let (heard, counted) = (caught.clone(), fields.clone());
+        link.when_keys_come(Listeners {
+            caught: Box::new(move |key| heard.lock().unwrap().push(key)),
+            field: Box::new(move || {
+                counted.fetch_add(1, Ordering::SeqCst);
+            }),
+        });
+        (caught, fields)
+    }
+
+    const RETURN: CatchKey = CatchKey { code: 36, mods: 0 };
+
+    /// Releases the key caught now, whichever catch's it is.
+    fn release_caught(
+        link: &Link,
+        text: &str,
+        timeout: Duration,
+    ) -> Option<Result<HeldAnswer, LinkError>> {
+        link.release(link.caught().unwrap_or(u64::MAX), text, timeout)
+    }
+
+    #[test]
+    fn a_release_for_another_catch_leaves_the_key_caught() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 4000);
+        let id = im.read()["id"].as_u64().unwrap();
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().len() == 1));
+        assert_eq!(link.caught(), Some(id));
+        assert_eq!(link.release(id + 1, "Hallo", WAIT), None);
+        assert_eq!(link.caught(), Some(id), "still caught for its own text");
+        // Nothing went out: the next line the input method reads is the
+        // insert after it.
+        let fake = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
+        assert!(link.insert("Hallo", WAIT).is_ok());
+        drop(link);
+        assert_eq!(fake.join().unwrap()["type"], "insert");
+    }
+
+    #[test]
+    fn a_caught_key_is_told_and_its_text_released_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 4000);
+        let catch = im.read();
+        assert_eq!(catch["type"], "catch");
+        assert_eq!(catch["keys"], json!([{"code": 36, "mods": 0}]));
+        assert_eq!(catch["hold_ms"], 4000);
+        let id = catch["id"].as_u64().unwrap();
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().as_slice() == [RETURN]));
+
+        let fake = std::thread::spawn(move || {
+            let release = im.read();
+            im.send(
+                &json!({"type": "held", "id": release["id"], "outcome": "released", "client": "com.apple.TextEdit"})
+                    .to_string(),
+            );
+            let _ = im.read_line_or_eof();
+            release
+        });
+        let answer = release_caught(&link, "Hallo", WAIT);
+        assert_eq!(
+            answer,
+            Some(Ok(HeldAnswer::Released {
+                client: Some("com.apple.TextEdit".into())
+            }))
+        );
+        // The next text has no key left to go with.
+        assert_eq!(
+            release_caught(&link, "Noch was", Duration::from_millis(50)),
+            None
+        );
+        drop(link);
+        let release = fake.join().unwrap();
+        assert_eq!(release["type"], "release");
+        assert_eq!(release["id"], id);
+        assert_eq!(release["text"], "Hallo");
+    }
+
+    #[test]
+    fn a_hold_that_ran_out_is_known_without_sending_the_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 100);
+        let id = im.read()["id"].as_u64().unwrap();
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        im.send(&json!({"type": "held", "id": id, "outcome": "timed_out"}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().len() == 1));
+        assert!(wait_until(|| link.shared.lock().held.contains_key(&id)));
+        assert_eq!(
+            release_caught(&link, "Hallo", WAIT),
+            Some(Ok(HeldAnswer::TimedOut))
+        );
+        // Nothing went out: the next line the input method reads is the
+        // insert after it.
+        let fake = answer_next_insert(im, json!({"type": "inserted", "ok": true}));
+        assert!(link.insert("Hallo", WAIT).is_ok());
+        drop(link);
+        assert_eq!(fake.join().unwrap()["type"], "insert");
+    }
+
+    /// The next line the input method reads within [`WAIT`]; `None` where
+    /// nothing came.
+    fn next_line(im: &mut FakeIm) -> Option<Value> {
+        im.read_line_or_eof()
+            .and_then(|line| serde_json::from_str(&line).ok())
+    }
+
+    #[test]
+    fn a_key_caught_after_the_catch_was_disarmed_goes_through_at_once() {
+        // The recording ended between the press and the app reading it:
+        // the input method holds the key until it hears back, so it hears
+        // at once that the key goes through, without a text.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 4000);
+        let id = im.read()["id"].as_u64().unwrap();
+        link.catch(&[], 4000);
+        assert_eq!(im.read()["keys"], json!([]));
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        assert_eq!(
+            next_line(&mut im),
+            Some(json!({"type": "release", "id": id, "text": ""}))
+        );
+        assert!(caught.lock().unwrap().is_empty(), "no end for the key");
+        assert_eq!(
+            release_caught(&link, "Hallo", Duration::from_millis(50)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_key_caught_for_an_older_catch_whose_key_is_still_armed_is_taken() {
+        // The shortcuts passed and armed anew between the press and the
+        // app reading it: the press is the end's all the same, and its text
+        // is released under the id the input method holds it for.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        let shift_return = CatchKey {
+            code: 36,
+            mods: 1 << 17,
+        };
+        link.catch(&[RETURN], 4000);
+        let old = im.read()["id"].as_u64().unwrap();
+        link.catch(&[RETURN, shift_return], 4000);
+        let new = im.read()["id"].as_u64().unwrap();
+        assert_ne!(old, new);
+        im.send(&json!({"type": "caught", "id": old, "code": 36, "mods": 0}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().as_slice() == [RETURN]));
+        let fake = std::thread::spawn(move || {
+            let release = im.read();
+            im.send(
+                &json!({"type": "held", "id": release["id"], "outcome": "released"}).to_string(),
+            );
+            let _ = im.read_line_or_eof();
+            release
+        });
+        assert_eq!(
+            release_caught(&link, "Hallo", WAIT),
+            Some(Ok(HeldAnswer::Released { client: None }))
+        );
+        drop(link);
+        assert_eq!(fake.join().unwrap()["id"], old);
+    }
+
+    #[test]
+    fn a_key_caught_for_an_older_catch_whose_key_is_no_longer_armed_goes_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        let shift_return = CatchKey {
+            code: 36,
+            mods: 1 << 17,
+        };
+        link.catch(&[RETURN], 4000);
+        let old = im.read()["id"].as_u64().unwrap();
+        link.catch(&[shift_return], 4000);
+        im.read();
+        im.send(&json!({"type": "caught", "id": old, "code": 36, "mods": 0}).to_string());
+        assert_eq!(
+            next_line(&mut im),
+            Some(json!({"type": "release", "id": old, "text": ""}))
+        );
+        assert!(caught.lock().unwrap().is_empty());
+        assert_eq!(
+            release_caught(&link, "Hallo", Duration::from_millis(50)),
+            None
+        );
+    }
+
+    #[test]
+    fn arming_again_keeps_the_key_caught_for_its_text() {
+        // The shortcuts may pass between the press and the end of the
+        // recording, and arm again.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (caught, _) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[RETURN], 4000);
+        let id = im.read()["id"].as_u64().unwrap();
+        im.send(&json!({"type": "caught", "id": id, "code": 36, "mods": 0}).to_string());
+        assert!(wait_until(|| caught.lock().unwrap().len() == 1));
+        link.catch(&[RETURN], 4000);
+        assert_ne!(im.read()["id"].as_u64(), Some(id), "armed anew");
+        link.catch(&[], 4000);
+        assert_eq!(im.read()["keys"], json!([]));
+        let fake = std::thread::spawn(move || {
+            let release = im.read();
+            im.send(
+                &json!({"type": "held", "id": release["id"], "outcome": "released"}).to_string(),
+            );
+            let _ = im.read_line_or_eof();
+            release
+        });
+        assert_eq!(
+            release_caught(&link, "Hallo", WAIT),
+            Some(Ok(HeldAnswer::Released { client: None }))
+        );
+        drop(link);
+        assert_eq!(fake.join().unwrap()["id"], id);
+    }
+
+    #[test]
+    fn disarming_names_the_armed_catch_and_nothing_without_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        link.catch(&[], 4000); // nothing armed: nothing sent
+        link.catch(&[RETURN], 4000);
+        let id = im.read()["id"].clone();
+        link.catch(&[RETURN], 4000); // armed for these already: nothing sent
+        link.catch(&[], 4000);
+        let disarm = im.read();
+        assert_eq!(disarm, json!({"type": "catch", "id": id, "keys": []}));
+    }
+
+    #[test]
+    fn a_text_field_that_comes_or_goes_is_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let (_, fields) = listening(&link);
+        let mut im = FakeIm::greet(&link, "0.3.3", 1);
+        im.send(r#"{"type":"active","client":"com.apple.TextEdit"}"#);
+        assert!(wait_until(|| fields.load(Ordering::SeqCst) == 1));
+        im.send(r#"{"type":"inactive","client":"com.apple.TextEdit"}"#);
+        assert!(wait_until(|| fields.load(Ordering::SeqCst) == 2));
+        im.send(r#"{"type":"active","client":"com.apple.Notes"}"#);
+        assert!(wait_until(|| fields.load(Ordering::SeqCst) == 3));
+        drop(im); // the link breaks: no field any more
+        assert!(wait_until(|| fields.load(Ordering::SeqCst) == 4));
     }
 
     #[test]
@@ -1105,16 +1725,74 @@ mod tests {
         let link = start(dir.path());
         let mut im = FakeIm::greet(&link, "0.3.3", 1);
         // Far more than the socket holds while the input method reads
-        // nothing.
+        // nothing. That the write gives up at its limit, however the
+        // input method reads, is the_write_limit_counts_for_the_whole_message.
         let text = "x".repeat(4 << 20);
-        let started = Instant::now();
         assert!(matches!(link.insert(&text, WAIT), Err(LinkError::Io(_))));
-        assert!(started.elapsed() < WAIT, "{:?}", started.elapsed());
         assert!(!link.connected(), "the connection is closed");
         assert!(im.closed().is_some(), "the input method sees it closed");
         // Nothing more goes out on it.
         assert_eq!(link.insert("y", WAIT), Err(LinkError::NotConnected));
         assert!(!link.quit());
+    }
+
+    #[test]
+    fn the_write_limit_counts_for_the_whole_message() {
+        // An input method that keeps reading, but too slowly for the
+        // message to go out within the limit: each write moves a little
+        // and none times out by itself, so a limit per write would hold
+        // the link's lock until the whole message is through.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        link.shared.lock().write_limit = Duration::from_millis(200);
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let mut reader = im.reader.into_inner();
+        let trickle = std::thread::spawn(move || {
+            // Reads until the link closes the connection, 8 KiB every
+            // 5 ms: 4 MiB would take far longer than the limit.
+            let mut chunk = vec![0; 8 << 10];
+            let mut got = 0;
+            loop {
+                match reader.read(&mut chunk) {
+                    Ok(0) | Err(_) => return got,
+                    Ok(n) => got += n,
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+        let text = "x".repeat(4 << 20);
+        let sent = link.insert(&text, Duration::ZERO);
+        assert!(
+            matches!(sent, Err(LinkError::Io(_))),
+            "the message didn't go out within the limit: {sent:?}"
+        );
+        assert!(!link.connected(), "the connection is closed");
+        let got = trickle.join().unwrap();
+        assert!(got < text.len(), "{got} bytes went out");
+    }
+
+    #[test]
+    fn a_large_message_goes_out_whole_to_an_input_method_that_keeps_reading() {
+        // Written piece by piece within the limit: nothing is lost or
+        // given up on while the input method reads.
+        let dir = tempfile::tempdir().unwrap();
+        let link = start(dir.path());
+        let im = FakeIm::greet(&link, "0.3.3", 1);
+        let mut reader = im.reader;
+        let text = "x".repeat(256 << 10);
+        let expected = to_line(&ToInputMethod::Insert {
+            id: 1,
+            text: text.clone(),
+        })
+        .len();
+        let read = std::thread::spawn(move || {
+            let mut line = String::new();
+            reader.read_line(&mut line).map(|_| line.len())
+        });
+        // Sent whole: no answer comes, and none is waited for.
+        assert_eq!(link.insert(&text, Duration::ZERO), Err(LinkError::Timeout));
+        assert!(link.connected());
+        assert_eq!(read.join().unwrap().unwrap(), expected);
     }
 
     #[test]
