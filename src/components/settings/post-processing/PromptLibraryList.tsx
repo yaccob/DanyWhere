@@ -20,7 +20,7 @@ import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 import { Tooltip } from "../../ui/Tooltip";
-import { PromptFrameTip } from "./PromptFrame";
+import { PromptAlong } from "./PromptAlong";
 import { followPointer } from "@/lib/dragCancel";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import {
@@ -318,7 +318,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
           onChange={(e) => setDraftText(e.target.value)}
           placeholder={t("settings.postProcessing.prompts.frame.placeholder")}
         />
-        <PromptFrameTip prompt={draftText} />
+        <PromptAlong prompt={draftText} />
       </div>
       <div className="flex gap-2 pt-1">
         <Button onClick={save} variant="primary" size="md" disabled={!canSave}>

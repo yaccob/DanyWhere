@@ -1589,9 +1589,51 @@
         "selectToEdit": "Zgoraj izberite poziv, da si ogledate in uredite njegove podrobnosti.",
         "createFirst": "Kliknite »Ustvari nov poziv« zgoraj, da ustvarite svoj prvi poziv za naknadno obdelavo.",
         "frame": {
-          "tip": "DanyWhere pošlje tvoja navodila v lastni stalni obliki: pred njimi uvod, ki pojasni zahtevo, za njimi narek in, odvisno od profila, tvoje sezname besed, prejšnje nareke in koščke. Napiši samo, kaj naj se zgodi z besedilom. Zgodovina pokaže vsako zahtevo pod »Prikaži, kaj je bilo poslano«.",
           "placeholder": "Napišite, kaj naj se zgodi s prepisom. Primer: Izboljšaj slovnico in jasnost.",
           "legacyHint": "Ta poziv še vsebuje ${output} ali oznake <transcript>. DanyWhere zdaj sam pošlje narek, v lastni stalni obliki: odstrani ${output}, oznake in vsak stavek, ki jih pojasnjuje, na primer »Prepis je med oznakama <transcript>.« Do takrat se poziv z ${output} pošlje v stari obliki in teče sam."
+        },
+        "along": {
+          "lead": "DanyWhere pošlje zraven:",
+          "leadOwnForm": "Z ${output} gre ta poziv sam, v svoji obliki, DanyWhere pa pošlje zraven:",
+          "end": ".",
+          "nothing": "Ta profil nikoli ne opravi naknadne obdelave, zato se ta poziv ne pošlje.",
+          "commandOnly": "Nobena bližnjica tega profila naknadno ne obdela narekovanja, to stori le ukaz iz drugega programa.",
+          "alsoByCommand": "Ukaz iz drugega programa pošlje zraven še:",
+          "parts": {
+            "introduction": "kratek uvod",
+            "terms_zero": "tvojih {{count}} izrazov",
+            "terms_one": "tvoj {{count}} izraz",
+            "terms_two": "tvoja {{count}} izraza",
+            "terms_few": "tvoje {{count}} izraze",
+            "terms_many": "tvojih {{count}} izrazov",
+            "terms_other": "tvojih {{count}} izrazov",
+            "piece_names": "imena iz tvojih koščkov",
+            "earlier_dictations": "tvoje zadnje narekovanje",
+            "pieces": "tvoje koščke",
+            "step_prompts": "„{{names}}“ iz poteka dela",
+            "dictation": "tvoje narekovanje",
+            "instruction": "kar poveš z bližnjico za navodila"
+          },
+          "why": {
+            "introduction": "Pove modelu, da dobi narekovanje, naj popravi napačno slišane besede in vrne le končno besedilo.",
+            "terms": "Da so imena in izrazi iz tvojih seznamov besed zapisani tako, kot si jih vnesel. Gredo le tisti, ki zvenijo kot nekaj v narekovanju.",
+            "piece_names": "Imena iz tvojih koščkov konteksta, ki zvenijo kot nekaj, kar je bilo izrečeno, da so zapisana tako kot v koščku.",
+            "earlier_dictations": "Kar si narekoval malo prej na istem mestu, da model ve, za kaj gre. Gre z bližnjicami, ki ga pošiljajo.",
+            "pieces": "Besedilo, ki si ga zbral vnaprej. Košček besedila model obdela skupaj s tvojim narekovanjem; košček konteksta le prebere, da razume, in ga ne piše v tvoje besedilo. Gredo z bližnjicami, ki jih vzamejo s seboj.",
+            "step_prompts": "Poziv, ki ga navaja korak v poteku dela. Gre le z bližnjicami, ki vodijo do tega koraka, in ima prednost pred tvojimi drugimi pozivi.",
+            "dictation": "Kar je prepoznavanje govora zapisalo iz tvojih besed. To model obdela.",
+            "instruction": "Tvoje izgovorjeno navodilo velja le za to narekovanje in ima prednost pred pozivi."
+          },
+          "english": "Kar DanyWhere doda sam, je v angleščini, ki ji modeli najbolje sledijo.",
+          "placeholder": {
+            "dictation": "[Tu je tvoje narekovanje]",
+            "earlier": "[Tu je prejšnje narekovanje]",
+            "piece": "[Tu je zbran košček]",
+            "text_piece": "[Tu je zbran košček besedila]",
+            "name": "[Tu je ime iz koščka konteksta]",
+            "app": "[Aplikacija, iz katere je]",
+            "instruction": "[Tu je, kar poveš z bližnjico za navodila]"
+          }
         },
         "library": {
           "title": "Pozivi",

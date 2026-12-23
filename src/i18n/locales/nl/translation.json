@@ -1589,9 +1589,51 @@
         "selectToEdit": "Selecteer hierboven een prompt om de details te bekijken en te bewerken.",
         "createFirst": "Klik hierboven op 'Nieuwe prompt maken' om je eerste naverwerkingsprompt aan te maken.",
         "frame": {
-          "tip": "DanyWhere verstuurt je instructies in een eigen vaste vorm: ervoor een opening die het verzoek uitlegt, erna het dictaat en, afhankelijk van het profiel, je woordenlijsten, eerdere dictaten en stukjes. Schrijf alleen wat er met de tekst moet gebeuren. De geschiedenis toont elk verzoek onder ‘Tonen wat er is verstuurd’.",
           "placeholder": "Schrijf wat er met de transcriptie moet gebeuren. Voorbeeld: Verbeter de grammatica en helderheid.",
           "legacyHint": "Deze prompt bevat nog ${output} of <transcript>-tags. DanyWhere verstuurt het dictaat nu zelf, in een eigen vaste vorm: verwijder ${output}, de tags en elke zin die ze uitlegt, zoals ‘De transcriptie staat tussen <transcript>-tags.’ Tot dan wordt een prompt met ${output} in de oude vorm verstuurd en draait hij alleen."
+        },
+        "along": {
+          "lead": "DanyWhere stuurt mee:",
+          "leadOwnForm": "Met ${output} gaat deze prompt alleen, in zijn eigen vorm, en DanyWhere stuurt mee:",
+          "end": ".",
+          "nothing": "Dit profiel doet nooit nabewerking, dus deze prompt wordt niet verstuurd.",
+          "commandOnly": "Geen sneltoets van dit profiel bewerkt een dictaat na, alleen een opdracht uit een ander programma.",
+          "alsoByCommand": "Een opdracht uit een ander programma stuurt ook mee:",
+          "parts": {
+            "introduction": "een korte inleiding",
+            "terms_zero": "je {{count}} termen",
+            "terms_one": "je {{count}} term",
+            "terms_two": "je {{count}} termen",
+            "terms_few": "je {{count}} termen",
+            "terms_many": "je {{count}} termen",
+            "terms_other": "je {{count}} termen",
+            "piece_names": "namen uit je stukjes",
+            "earlier_dictations": "je laatste dictaten",
+            "pieces": "je stukjes",
+            "step_prompts": "“{{names}}” uit de workflow",
+            "dictation": "je dictaat",
+            "instruction": "wat je met een instructiesneltoets zegt"
+          },
+          "why": {
+            "introduction": "Vertelt het model dat het een dictaat krijgt, verkeerd verstane woorden moet verbeteren en alleen de klare tekst teruggeeft.",
+            "terms": "Zodat namen en termen uit je woordenlijsten worden geschreven zoals je ze invoerde. Alleen wat klinkt als iets in het dictaat gaat mee.",
+            "piece_names": "Namen uit je contextstukjes die klinken als iets wat je zei, zodat ze worden geschreven zoals in het stukje.",
+            "earlier_dictations": "Wat je kort daarvoor op dezelfde plek dicteerde, zodat het model weet waar het over gaat. Het gaat mee met de sneltoetsen die het meesturen.",
+            "pieces": "Tekst die je vooraf verzamelde. Een tekststukje bewerkt het model samen met je dictaat; een contextstukje leest het alleen om te begrijpen en schrijft het niet in je tekst. Ze gaan mee met de sneltoetsen die ze meenemen.",
+            "step_prompts": "Een prompt die een stap in de workflow noemt. Hij gaat alleen mee met de sneltoetsen die naar die stap leiden en gaat voor je andere prompts.",
+            "dictation": "Wat de spraakherkenning van je woorden schreef. Dat bewerkt het model.",
+            "instruction": "Je gesproken instructie geldt alleen voor dit ene dictaat en gaat voor je prompts."
+          },
+          "english": "Wat DanyWhere er zelf bij schrijft, is in het Engels; dat volgen de modellen het best.",
+          "placeholder": {
+            "dictation": "[Hier staat je dictaat]",
+            "earlier": "[Hier staat een eerder dictaat]",
+            "piece": "[Hier staat een verzameld stukje]",
+            "text_piece": "[Hier staat een verzameld tekststukje]",
+            "name": "[Hier staat een naam uit een contextstukje]",
+            "app": "[De app waar het uit komt]",
+            "instruction": "[Hier staat wat je met de instructiesneltoets zegt]"
+          }
         },
         "library": {
           "title": "Prompts",

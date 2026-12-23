@@ -1589,9 +1589,51 @@
         "selectToEdit": "Välj en prompt ovan för att visa och redigera dess detaljer.",
         "createFirst": "Klicka på 'Skapa ny prompt' ovan för att skapa din första prompt för efterbearbetning.",
         "frame": {
-          "tip": "DanyWhere skickar dina instruktioner i en egen fast form: före dem en inledning som förklarar begäran, efter dem dikteringen och, beroende på profilen, dina ordlistor, tidigare dikteringar och bitar. Skriv bara vad som ska hända med texten. Historiken visar varje begäran under ”Visa vad som skickades”.",
           "placeholder": "Skriv vad som ska hända med transkriptionen. Exempel: Förbättra grammatik och tydlighet.",
           "legacyHint": "Den här prompten innehåller fortfarande ${output} eller <transcript>-taggar. DanyWhere skickar nu dikteringen själv, i en egen fast form: ta bort ${output}, taggarna och varje mening som förklarar dem, till exempel ”Transkriptionen står mellan <transcript>-taggar.” Tills dess skickas en prompt med ${output} i den gamla formen och körs ensam."
+        },
+        "along": {
+          "lead": "DanyWhere skickar med:",
+          "leadOwnForm": "Med ${output} går den här prompten ensam, i sin egen form, och DanyWhere skickar med:",
+          "end": ".",
+          "nothing": "Den här profilen efterbearbetar aldrig, så den här prompten skickas inte.",
+          "commandOnly": "Inget kortkommando i den här profilen efterbearbetar en diktering, det gör bara ett kommando från ett annat program.",
+          "alsoByCommand": "Ett kommando från ett annat program skickar också med:",
+          "parts": {
+            "introduction": "en kort inledning",
+            "terms_zero": "dina {{count}} termer",
+            "terms_one": "din {{count}} term",
+            "terms_two": "dina {{count}} termer",
+            "terms_few": "dina {{count}} termer",
+            "terms_many": "dina {{count}} termer",
+            "terms_other": "dina {{count}} termer",
+            "piece_names": "namn från dina bitar",
+            "earlier_dictations": "dina senaste dikteringar",
+            "pieces": "dina bitar",
+            "step_prompts": "”{{names}}” från arbetsflödet",
+            "dictation": "din diktering",
+            "instruction": "det du säger med ett instruktionskortkommando"
+          },
+          "why": {
+            "introduction": "Säger till modellen att den får en diktering, ska rätta felhörda ord och bara lämna tillbaka den färdiga texten.",
+            "terms": "Så att namn och facktermer från dina ordlistor skrivs som du skrev in dem. Bara de som låter som något i dikteringen skickas med.",
+            "piece_names": "Namn från dina kontextbitar som låter som något du sade, så att de skrivs som i biten.",
+            "earlier_dictations": "Det du dikterade strax innan på samma ställe, så att modellen vet vad det handlar om. Det skickas med de kortkommandon som skickar det.",
+            "pieces": "Text som du samlade i förväg. En textbit arbetar modellen med tillsammans med din diktering; en kontextbit läser den bara för att förstå och skriver inte in den i din text. De skickas med de kortkommandon som tar med dem.",
+            "step_prompts": "En prompt som ett steg i arbetsflödet nämner. Den skickas bara med de kortkommandon som leder till steget och går före dina andra prompter.",
+            "dictation": "Det taligenkänningen skrev av dina ord. Det är det modellen arbetar med.",
+            "instruction": "Din talade instruktion gäller bara för den här dikteringen och går före dina prompter."
+          },
+          "english": "Det DanyWhere själv lägger till är på engelska, som modellerna följer bäst.",
+          "placeholder": {
+            "dictation": "[Här står din diktering]",
+            "earlier": "[Här står en tidigare diktering]",
+            "piece": "[Här står en insamlad bit]",
+            "text_piece": "[Här står en insamlad textbit]",
+            "name": "[Här står ett namn från en kontextbit]",
+            "app": "[Appen den kommer från]",
+            "instruction": "[Här står det du säger med instruktionskortkommandot]"
+          }
         },
         "library": {
           "title": "Prompter",
