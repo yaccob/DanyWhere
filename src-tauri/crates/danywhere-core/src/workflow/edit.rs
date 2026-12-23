@@ -482,7 +482,13 @@ fn post_processes(action: &Action) -> bool {
 fn frame_of(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
     exit.steps
         .iter()
-        .filter(|step| !delivers(&step.action) && !post_processes(&step.action))
+        // The check of the names may be added and taken away as
+        // post-processing may: its place is the checks' (`check-names-place`).
+        .filter(|step| {
+            !delivers(&step.action)
+                && !post_processes(&step.action)
+                && step.action != Action::CheckNames
+        })
         .map(|step| {
             (
                 step.action.clone(),

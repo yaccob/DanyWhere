@@ -89,8 +89,8 @@ pub enum CoreEvent {
     /// (`post-process-sign-in-finished`).
     SignInFinished(SignInFinished),
     /// The settings window is to show one of its pages
-    /// (`show-settings-page`): what a click on the tray's line about the
-    /// DanyWhere server asks for.
+    /// (`show-settings-page`): what a click on the tray's "Open History",
+    /// "Settings…" or the line about the DanyWhere server asks for.
     ShowSettingsPage(SettingsPage),
     /// The collected pieces changed (`collected-context-changed`): how
     /// many pieces each collection, text and context, holds now, with how
@@ -103,6 +103,10 @@ pub enum CoreEvent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum SettingsPage {
+    /// History.
+    History,
+    /// The settings, at their first page.
+    Settings,
     /// Application settings › Server (`speech_server`).
     Server,
 }

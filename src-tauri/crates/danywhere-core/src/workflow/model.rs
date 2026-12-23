@@ -278,6 +278,12 @@ pub enum Action {
     /// A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
     /// as "Append" writes it).
     SendKey,
+    /// A16: the names of the word lists are checked by a language model in
+    /// a dictation that isn't post-processed (`word_list_check`): right
+    /// after the recognition, never beside a post-processing step, which
+    /// gets the word lists' terms itself. Whether it runs is one rule,
+    /// `word_list_check::names_checked`.
+    CheckNames,
     Unknown(String),
 }
 
@@ -514,6 +520,7 @@ named!(Action {
     Clipboard => "clipboard",
     TypeText => "type_text",
     SendKey => "send_key",
+    CheckNames => "check_names",
 });
 
 /// The settings' fields that `AppSettings` leaves out of the bindings

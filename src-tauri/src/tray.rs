@@ -25,6 +25,7 @@
 
 mod after_change;
 pub mod collected_menu;
+mod menu;
 mod place_line;
 mod update;
 
@@ -37,22 +38,23 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
+use danywhere_core::events::{CoreEvent, SettingsPage};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::settings;
-use danywhere_core::tray_i18n::get_tray_translations;
+use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
+use danywhere_core::tray_menu;
 use danywhere_core::words_go::LineRecipient;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
-use place_line::place_label;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 use tauri::image::Image;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIcon;
 use tauri::{AppHandle, Manager, Theme};
 
@@ -734,7 +736,7 @@ pub const PROFILE_AUTO_ID: &str = "profile_auto_by_app";
 
 fn profile_submenu(
     app: &AppHandle,
-    strings: &danywhere_core::tray_i18n::TrayStrings,
+    strings: &TrayStrings,
     menu: &ProfileMenu,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
     let active_label = menu
@@ -779,7 +781,7 @@ pub const WORD_LIST_SELECT_PREFIX: &str = "word_list_select:";
 
 fn word_list_submenu(
     app: &AppHandle,
-    strings: &danywhere_core::tray_i18n::TrayStrings,
+    strings: &TrayStrings,
     menu: &WordListMenu,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
     let active_label = menu
@@ -818,11 +820,7 @@ fn word_list_submenu(
 
 /// The language submenu's title's part in brackets: the language in use,
 /// or "Auto".
-fn active_language_label(
-    strings: &danywhere_core::tray_i18n::TrayStrings,
-    menu: &LanguageMenu,
-    locale: &str,
-) -> String {
+fn active_language_label(strings: &TrayStrings, menu: &LanguageMenu, locale: &str) -> String {
     if menu.active == "auto" {
         strings.auto_language.clone()
     } else {
@@ -832,7 +830,7 @@ fn active_language_label(
 
 fn language_submenu(
     app: &AppHandle,
-    strings: &danywhere_core::tray_i18n::TrayStrings,
+    strings: &TrayStrings,
     menu: &LanguageMenu,
     locale: &str,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
@@ -929,7 +927,7 @@ fn apply_on_main(app: &AppHandle) {
 
     let mut menu_ok = false;
     if menu_changed {
-        match build_menu(app, &desired.menu) {
+        match menu::build_menu(app, &desired.menu) {
             Ok((menu, tooltip)) => match tray.set_menu(Some(menu)) {
                 Ok(()) => {
                     menu_ok = true;
@@ -1004,228 +1002,33 @@ fn version_label() -> String {
     }
 }
 
-/// Builds the tray menu and tooltip for the given inputs. Pure with respect
-/// to app state: everything it depends on is in `inputs`, plus the
-/// process-constant `DANYWHERE_DISABLE_UPDATER` env flag behind
-/// `update_checks::looking_locked()`, which cannot change during a run.
-fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri::Wry>, String)> {
-    let strings = get_tray_translations(Some(inputs.locale.clone()));
+/// DanyWhere: the main window as the tray opens it.
+struct TrayWindow<'a>(&'a AppHandle);
 
-    // Secure Input warning entry (macOS): clicking opens the settings window
-    // where the full warning banner explains the situation. Locales that
-    // haven't translated the key yet get the English string rather than a
-    // blank menu item (build.rs emits "" for missing keys).
-    let secure_input_warning = if inputs.secure_input {
-        let label = if strings.secure_input_warning.is_empty() {
-            get_tray_translations(Some("en".to_string())).secure_input_warning
-        } else {
-            strings.secure_input_warning.clone()
-        };
-        Some(MenuItem::with_id(
-            app,
-            "secure_input_warning",
-            &label,
-            true,
-            None::<&str>,
-        )?)
-    } else {
-        None
+impl tray_menu::MainWindow for TrayWindow<'_> {
+    fn bring_forward(&self) {
+        crate::app_ports::main_window::show_main_window(self.0);
+    }
+
+    fn show_page(&self, page: SettingsPage) {
+        crate::app_events::EventSinkExt::send(self.0, CoreEvent::ShowSettingsPage(page));
+    }
+}
+
+/// DanyWhere: opens the main window for a click on the menu item `id`, if it
+/// is one that does; whether it was.
+pub fn opened_main_window(app: &AppHandle, id: &str) -> bool {
+    let Some(what) = tray_menu::opens(id) else {
+        return false;
     };
+    tray_menu::open(&TrayWindow(app), what);
+    true
+}
 
-    // Clicking opens the window, where the footer has the details.
-    let notice_line = inputs
-        .notice
-        .map(|code| {
-            let label = code.tray_title(&strings);
-            MenuItem::with_id(app, "notice", label, true, None::<&str>)
-        })
-        .transpose()?;
-
-    // Platform-specific accelerators
-    #[cfg(target_os = "macos")]
-    let (settings_accelerator, quit_accelerator) = (Some("Cmd+,"), Some("Cmd+Q"));
-    #[cfg(not(target_os = "macos"))]
-    let (settings_accelerator, quit_accelerator) = (Some("Ctrl+,"), Some("Ctrl+Q"));
-
-    // Create common menu items
-    let version_label = version_label();
-    let version_i = MenuItem::with_id(app, "version", &version_label, false, None::<&str>)?;
-    let settings_i = MenuItem::with_id(
-        app,
-        "settings",
-        &strings.settings,
-        true,
-        settings_accelerator,
-    )?;
-    // DanyWhere: looking by hand always works, also with the setting
-    // `never` (A232); only a copy whose updates are locked has no line.
-    let check_updates_i = MenuItem::with_id(
-        app,
-        "check_updates",
-        &strings.check_updates,
-        true,
-        None::<&str>,
-    )?;
-    let copy_last_transcript_i = MenuItem::with_id(
-        app,
-        "copy_last_transcript",
-        &strings.copy_last_transcript,
-        true,
-        None::<&str>,
-    )?;
-    let quit_i = MenuItem::with_id(app, "quit", &strings.quit, true, quit_accelerator)?;
-    let separator = || PredefinedMenuItem::separator(app);
-    // DanyWhere: the collected pieces, both collections with their pieces
-    // and the removals (`collected_menu`), inserted at `collected_at` once
-    // the menu is built.
-    let collected = collected_menu::items(app, &strings, &inputs.collected)?;
-    let insert_collected = |menu: &Menu<tauri::Wry>, at: usize| -> tauri::Result<()> {
-        for (offset, item) in collected.iter().enumerate() {
-            menu.insert(item.as_item(), at + offset)?;
-        }
-        Ok(())
-    };
-
-    let menu = if inputs.busy {
-        let cancel_i = MenuItem::with_id(app, "cancel", &strings.cancel, true, None::<&str>)?;
-        let menu = Menu::with_items(
-            app,
-            &[
-                &version_i,
-                &separator()?,
-                &cancel_i,
-                &separator()?,
-                &copy_last_transcript_i,
-                &separator()?,
-                &separator()?,
-                &settings_i,
-                &check_updates_i,
-                &separator()?,
-                &quit_i,
-            ],
-        )?;
-        // Between the two separators after "Copy Last Transcript".
-        insert_collected(&menu, 6)?;
-        menu
-    } else {
-        // Build model submenu — label is the active model name
-        let submenu_label = inputs
-            .downloaded_models
-            .iter()
-            .find(|(id, _)| *id == inputs.selected_model)
-            .map(|(_, name)| name.clone())
-            .unwrap_or_else(|| strings.model.clone());
-
-        let model_submenu =
-            Submenu::with_id(app, "model_submenu", &submenu_label, !inputs.models_locked)?;
-        for (id, name) in &inputs.downloaded_models {
-            let is_active = *id == inputs.selected_model;
-            let item_id = format!("model_select:{}", id);
-            let item = CheckMenuItem::with_id(app, &item_id, name, true, is_active, None::<&str>)?;
-            model_submenu.append(&item)?;
-        }
-
-        let unload_model_i = MenuItem::with_id(
-            app,
-            "unload_model",
-            &strings.unload_model,
-            inputs.model_loaded && !inputs.models_locked,
-            None::<&str>,
-        )?;
-
-        let menu = Menu::with_items(
-            app,
-            &[
-                &version_i,
-                &separator()?,
-                &copy_last_transcript_i,
-                &separator()?,
-                &separator()?,
-                &model_submenu,
-                &unload_model_i,
-                &separator()?,
-                &settings_i,
-                &check_updates_i,
-                &separator()?,
-                &quit_i,
-            ],
-        )?;
-        // Between the two separators after "Copy Last Transcript".
-        insert_collected(&menu, 4)?;
-        // Right below the model submenu: version, separator, copy,
-        // separator, the collected pieces' items, separator, model.
-        let model_at = 5 + collected.len();
-        let mut position = model_at + 1;
-        // DanyWhere: the profile right above the model, since it decides the
-        // model, the language and the word lists.
-        if let Some(profiles) = &inputs.profiles {
-            menu.insert(&profile_submenu(app, &strings, profiles)?, model_at)?;
-            position += 1;
-        }
-        if let Some(language) = &inputs.language {
-            menu.insert(
-                &language_submenu(app, &strings, language, &inputs.locale)?,
-                position,
-            )?;
-            position += 1;
-        }
-        // Below the model and language: the words the model is given.
-        if let Some(word_lists) = &inputs.word_lists {
-            menu.insert(&word_list_submenu(app, &strings, word_lists)?, position)?;
-            position += 1;
-        }
-        // DanyWhere: where a dictation is transcribed, as the last but one
-        // of this group: after the language (and the word lists), right
-        // above "Unload Model", where the user asked for it (sidecar qa
-        // 2026-12-08_1220).
-        if let Some(place) = &inputs.place {
-            let label = place_label(&inputs.locale, place, &inputs.text_to);
-            let item = MenuItem::with_id(app, "server", &label, true, None::<&str>)?;
-            menu.insert(&item, position)?;
-        }
-        menu
-    };
-
-    // When looking for updates is switched off from outside
-    // (DANYWHERE_DISABLE_UPDATER=all), the item is dropped from the menu rather than shown
-    // disabled — it can never do anything in that case, and a disabled item
-    // still shifts every entry below it by one position.
-    if crate::update_checks::looking_locked() {
-        menu.remove(&check_updates_i)?;
-    }
-
-    // Both layouts start with [version, separator, ...]; slot the warnings in
-    // right below the version line so they're the first actionable thing seen.
-    let mut tooltip = version_label;
-    let mut position = 2;
-    if let Some(warning_item) = secure_input_warning {
-        menu.insert(&warning_item, position)?;
-        position += 1;
-        tooltip = format!("{} — {}", tooltip, warning_item.text().unwrap_or_default());
-    }
-    if let Some(notice_item) = notice_line {
-        menu.insert(&notice_item, position)?;
-        position += 1;
-    }
-    if position > 2 {
-        menu.insert(&separator()?, position)?;
-    }
-    if let Some(count) = &inputs.collected.tooltip {
-        tooltip = format!("{tooltip}\n{count}");
-    }
-    // DanyWhere: a new version that waits is the menu's top line, above
-    // all the rest, which stays as it is (`update`).
-    if let Some(version) = &inputs.update {
-        let label = update::line_label(&inputs.locale, version);
-        menu.insert(
-            &MenuItem::with_id(app, "update_news", &label, true, None::<&str>)?,
-            0,
-        )?;
-        menu.insert(&separator()?, 1)?;
-        tooltip = format!("{tooltip}\n{label}");
-    }
-
-    Ok((menu, tooltip))
+/// DanyWhere: a click on the icon that opens the window (Windows).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn icon_clicked(app: &AppHandle) {
+    tray_menu::open(&TrayWindow(app), tray_menu::ICON_CLICK);
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
@@ -1465,7 +1268,7 @@ mod tests {
         );
     }
 
-    fn inputs(busy: bool) -> MenuInputs {
+    pub(super) fn inputs(busy: bool) -> MenuInputs {
         MenuInputs {
             busy,
             models_locked: false,

@@ -348,9 +348,10 @@ pub struct NoticesChanged {
     pub raised: Option<Notice>,
 }
 
-/// DanyWhere: the settings window is to show `page`, as a click on the
-/// tray's line about the DanyWhere server asks for; the window listens and
-/// goes there (`src/stores/navigationRequestStore.ts`).
+/// DanyWhere: the main window is to show `page`, as a click on the tray's
+/// "Open History", "Settings…" or its line about the DanyWhere server asks
+/// for; the window listens and goes there
+/// (`src/stores/navigationRequestStore.ts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ShowSettingsPage {
     pub page: SettingsPage,
@@ -829,11 +830,17 @@ mod tests {
     }
 
     #[test]
-    fn the_window_is_asked_for_the_page_server() {
-        assert_eq!(
-            wire(CoreEvent::ShowSettingsPage(SettingsPage::Server)),
-            ("show-settings-page", json!({ "page": "server" }))
-        );
+    fn the_window_is_asked_for_each_page_the_tray_opens() {
+        for (page, name) in [
+            (SettingsPage::History, "history"),
+            (SettingsPage::Settings, "settings"),
+            (SettingsPage::Server, "server"),
+        ] {
+            assert_eq!(
+                wire(CoreEvent::ShowSettingsPage(page)),
+                ("show-settings-page", json!({ "page": name }))
+            );
+        }
     }
 
     #[test]

@@ -501,12 +501,16 @@ impl<'a> Lists<'a> {
         instruction: bool,
         asked: bool,
     ) -> (Vec<Step>, Option<PiecesOverride>) {
-        crate::end_steps::steps_of(
+        let (steps, pieces) = crate::end_steps::steps_of(
             end,
             self.values.post_process_mode,
             instruction,
             asked,
             self.platform,
+        );
+        (
+            crate::end_steps::with_name_check(steps, self.values.word_list_llm_check),
+            pieces,
         )
     }
 

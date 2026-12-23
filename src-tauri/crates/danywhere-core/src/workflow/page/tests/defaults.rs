@@ -19,7 +19,7 @@ fn factory_defaults() -> Value {
     })
 }
 
-/// The layer's 44 values, without the workflow it holds.
+/// The layer's 43 values, without the workflow it holds.
 fn values_without_workflow(memory: &MemoryFile, scope: &Scope) -> Value {
     let settings = crate::settings::load(memory);
     let values = match scope {
@@ -80,8 +80,8 @@ fn the_page_offers_the_workflow_s_own_defaults_beside_the_factory_s() {
     let page = json_page(&memory, &Scope::Defaults);
     assert_eq!(page["defaults"], factory_defaults());
     assert_eq!(page["factory"], factory_defaults());
-    let parameters = page["parameters"].as_array().expect("the 44 values");
-    assert_eq!(parameters.len(), 44);
+    let parameters = page["parameters"].as_array().expect("the 43 values");
+    assert_eq!(parameters.len(), 43);
     let done = parameters
         .iter()
         .find(|parameter| parameter["name"] == json!("done_sound"))
@@ -106,7 +106,7 @@ fn a_default_of_the_workflow_changes_alone_and_the_factory_s_comes_back() {
     assert_eq!(
         values_without_workflow(&memory, &Scope::Defaults),
         values_before,
-        "none of the 44 values changes with a default of the workflow"
+        "none of the 43 values changes with a default of the workflow"
     );
     assert!(page["runs"].as_bool().unwrap());
 

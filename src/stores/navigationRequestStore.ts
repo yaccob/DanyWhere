@@ -3,7 +3,7 @@
 // post-processing). The app shows it and takes the request back.
 import { create } from "zustand";
 import { events, type SettingsPage } from "@/bindings";
-import { SERVER_PAGE, type NavLocation } from "@/lib/navigation";
+import { SERVER_PAGE, selectArea, type NavLocation } from "@/lib/navigation";
 
 interface NavigationRequest {
   /** The place asked for, until the app shows it. */
@@ -23,14 +23,19 @@ export const useNavigationRequest = create<NavigationRequest>()((set) => ({
 export const openLocation = (location: NavLocation) =>
   useNavigationRequest.getState().open(location);
 
-/** The place of each page the backend may ask for (`SettingsPage`). */
+/** The place of each page the backend may ask for (`SettingsPage`). The
+ * settings are their group in the sidebar, whatever page the window opens
+ * with. */
 const PAGE_LOCATIONS: Record<SettingsPage, NavLocation> = {
+  history: selectArea("history"),
+  settings: selectArea("settings"),
   server: SERVER_PAGE,
 };
 
 /** DanyWhere: listens for the pages the backend asks the window to show
- * (the tray's line about the DanyWhere server asks for the page Server) and
- * asks for each; what it returns ends the listening. */
+ * (the tray's "Open History" and "Settings…", and its line about the
+ * DanyWhere server, which asks for the page Server) and asks for each; what
+ * it returns ends the listening. */
 export const listenForPageRequests = (): Promise<() => void> =>
   events.showSettingsPage.listen(({ payload }) => {
     const location = PAGE_LOCATIONS[payload.page];

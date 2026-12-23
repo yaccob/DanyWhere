@@ -9,6 +9,7 @@ use std::sync::Mutex;
 mod collected;
 mod command_echo;
 mod context_names;
+mod earlier_numbers;
 mod last_text;
 mod memory;
 mod noted;
