@@ -1337,7 +1337,14 @@
         "create": "リストを作成",
         "rename": "名前を変更",
         "delete": "リストを削除",
-        "empty": "追加のリストはまだありません"
+        "empty": "追加のリストはまだありません",
+        "checkNamesIn_zero": "名前を確認: 後処理のない {{count}} 個の出口",
+        "checkNamesIn_one": "名前を確認: 後処理のない {{count}} 個の出口",
+        "checkNamesIn_two": "名前を確認: 後処理のない {{count}} 個の出口",
+        "checkNamesIn_few": "名前を確認: 後処理のない {{count}} 個の出口",
+        "checkNamesIn_many": "名前を確認: 後処理のない {{count}} 個の出口",
+        "checkNamesIn_other": "名前を確認: 後処理のない {{count}} 個の出口",
+        "changeInWorkflow": "ワークフローで変更"
       },
       "voiceActivityDetection": {
         "title": "音声区間検出 (VAD)",
@@ -2812,7 +2819,8 @@
           "removed": "コンテキストを削除する",
           "kept": "コンテキストを有効のままにする"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "名前を確認"
       },
       "picture": {
         "label": "ワークフローの図です。同じ内容を次にリストで示します。",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} はこの PC に登録されていません。",
         "insert-before-post-process": "{{keys}} は後処理の前にテキストを挿入します。",
         "instruction-as-dictation": "{{keys}} は音声指示を開始しますが、このプロファイルは後処理を行いません。通常の音声入力として録音します。",
-        "pieces-in-part": "ピースのルールは一部しか設定されていません。残りは初期設定で補われます。"
+        "pieces-in-part": "ピースのルールは一部しか設定されていません。残りは初期設定で補われます。",
+        "check-names-place": "{{keys}} は、テキストの認識直後以外の場所で名前を確認します。",
+        "check-names-beside-post-process": "{{keys}} は、単語リストをすでに受け取る後処理と並んで名前を確認します。"
       },
       "edit": {
         "heading": "ワークフローを変更",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "保存されませんでした: ステップが、必要なものがない場所で実行されることになります。",
           "phaseConflict": "保存されませんでした: 丸にテキスト録音中と指示の録音中の両方から到達することになります。",
           "missingKey": "保存されませんでした: 出口にはキーが必要です。",
-          "unreadableKey": "保存されませんでした: DanyWhereはそのキーを読み取れません。"
+          "unreadableKey": "保存されませんでした: DanyWhereはそのキーを読み取れません。",
+          "checkNamesPlace": "保存されません: 名前の確認は一度だけ、テキストの認識直後に行います。",
+          "checkNamesBesidePostProcess": "保存されません: 後処理のある終了では名前を確認しません。後処理はすでに単語リストを受け取ります。"
         },
         "unnamed": "保存されませんでした: 録音を開始・分割・終了するキーは、既存のキーのいずれかと同じ動作をする必要があります（「動作」で選択してください）。",
         "keyNotTaken": "保存されませんでした: 使用中のキーボードライブラリは、このコンピューターでそのキーを登録できません。",
@@ -3122,7 +3134,8 @@
           "insert": "挿入",
           "clipboard": "クリップボードへ",
           "type_text": "テキストを追加",
-          "send_key": "キーを押す"
+          "send_key": "キーを押す",
+          "check_names": "名前を確認"
         },
         "does": {
           "start_recording": "マイクがオンになり、オーバーレイに録音が表示され、開始音が鳴ります。",
@@ -3139,7 +3152,8 @@
           "insert": "テキスト全体が手前のアプリに入力されます。",
           "clipboard": "テキスト全体がクリップボードに入ります。",
           "type_text": "追加されるテキスト。",
-          "send_key": "手前のアプリへのキー入力。"
+          "send_key": "手前のアプリへのキー入力。",
+          "check_names": "単語が単語リストの項目に似ていると、テキスト全体が言語モデルに送られ、その項目を意図したかどうかを判断します。"
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "「{{name}}」からワークフローを作成しますか？ そのキーとここでの変更は置き換えられます。「元に戻す」で戻せます。",
         "yes": "テンプレートを使う",
         "failed": "テンプレートを使えませんでした。"
+      },
+      "checkNames": {
+        "goesTo": "名前を確認 – テキストの送り先: {{who}}",
+        "sendsText": "後処理なし – それでもテキストは外に出ます: 単語が単語リストの項目に似ているたびに {{who}} へ。",
+        "notChecking": "確認しません: {{reason}}",
+        "besidePostProcess": "後処理はすでに単語リストを受け取ります。",
+        "ownServer": "DanyWhere のサーバー",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

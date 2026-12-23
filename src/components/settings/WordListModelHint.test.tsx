@@ -59,7 +59,7 @@ const LINE_WITH_LLM =
   "Canary 1B v2 doesn't get the word lists while it recognizes speech. They help only afterwards: in dictations with post-processing the LLM gets them as known terms, and in those without, the name check below corrects names where it's on.";
 const LINE_NO_EFFECT =
   "Canary 1B v2 doesn't get the word lists while it recognizes speech, and without post-processing they have no effect.";
-const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
+const IN_NO_EXIT = "Check names: in 0 exits without post-processing";
 const SWITCH_ABOUT =
   "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to “OpenAI”.";
 const NEEDS_PROVIDER =
@@ -161,13 +161,9 @@ const openAdvanced = async (
   });
 };
 
-/** The LLM check's switch, when the page shows it. */
-const llmSwitch = (): HTMLInputElement | null => {
-  const found = screen
-    .queryAllByRole("checkbox", { name: SWITCH })
-    .filter(isVisible);
-  return (found[0] as HTMLInputElement | undefined) ?? null;
-};
+/** The line of the names' check, when the page shows it. */
+const checkLine = (): HTMLElement | null =>
+  screen.queryAllByTestId("word-list-check-line").filter(isVisible)[0] ?? null;
 
 const button = (name: string): HTMLElement | null =>
   screen.queryAllByRole("button", { name }).filter(isVisible)[0] ?? null;
@@ -189,7 +185,7 @@ describe("the line under the word lists' heading", () => {
     });
 
     expect(visibleText()).toContain(LINE_USES);
-    expectSame(llmSwitch(), null);
+    expectSame(checkLine(), null);
     expectSame(button(SET_UP), null);
     expectSame(button(TO_TURBO), null);
     expect(rawTextIn()).toEqual([]);
@@ -205,8 +201,8 @@ describe("the line under the word lists' heading", () => {
 
     const text = visibleText();
     expect(text).toContain(LINE_WITH_LLM);
-    expect(llmSwitch()?.disabled).toBe(false);
-    expect(llmSwitch()?.checked).toBe(false);
+    expect(checkLine()).not.toBeNull();
+    expect(text).toContain(IN_NO_EXIT);
     expect(text).toContain(SWITCH_ABOUT);
     expect(button(TO_TURBO)).not.toBeNull();
     expect(text).toContain(TURBO_NOTE);
@@ -221,7 +217,7 @@ describe("the line under the word lists' heading", () => {
 
     const text = visibleText();
     expect(text).toContain(LINE_NO_EFFECT);
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(NEEDS_PROVIDER);
     expect(text).not.toContain(SWITCH_ABOUT);
     expect(button(SET_UP)).not.toBeNull();
@@ -245,7 +241,7 @@ describe("the line under the word lists' heading", () => {
     );
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
   });
 
   // With post-processing set to "never" nothing goes to a provider, the
@@ -268,7 +264,7 @@ describe("the line under the word lists' heading", () => {
 
     const text = visibleText();
     expect(text).toContain(LINE_NO_EFFECT);
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(NOT_WHILE_NEVER);
     expect(text).not.toContain(SWITCH_ABOUT);
     expect(button(SET_UP)).not.toBeNull();
@@ -292,7 +288,7 @@ describe("the line under the word lists' heading", () => {
 
     const text = visibleText();
     expect(text).toContain(LINE_NO_EFFECT);
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(NOT_WITH_APPLE);
     expect(rawTextIn()).toEqual([]);
   });
@@ -325,7 +321,7 @@ describe("the line under the word lists' heading", () => {
     });
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(callsOf("getWordListCheckAsks").slice(-1)[0]).toEqual([
       { kind: "profile", id: WORK },
     ]);
@@ -369,7 +365,7 @@ describe("the line with a model of the DanyWhere server's own", () => {
       app: SERVER_MODEL,
     });
 
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
     expect(visibleText()).toContain(NEEDS_PROVIDER);
     expect(visibleText()).not.toContain(SWITCH_ABOUT);
   });
@@ -387,7 +383,7 @@ describe("the line with a model of the DanyWhere server's own", () => {
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(button(SET_UP) === null).toBe(true);
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
   });
 
   test("with post-processing Never the lists still have no effect", async () => {
@@ -438,7 +434,7 @@ describe("the check over the server's language model", () => {
     );
 
     const text = visibleText();
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(ABOUT_OWN_SERVER);
     expect(text).not.toContain(NEEDS_PROVIDER);
     expect(text).not.toContain("api.danywhere.net");
@@ -456,7 +452,7 @@ describe("the check over the server's language model", () => {
       ASKS_OFFICE,
     );
 
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(visibleText()).toContain(ABOUT_OFFICE);
     expect(rawTextIn()).toEqual([]);
   });
@@ -473,7 +469,7 @@ describe("the check over the server's language model", () => {
     );
 
     const text = visibleText();
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(
       "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
     );
@@ -498,7 +494,7 @@ describe("the check over the server's language model", () => {
     );
 
     const text = visibleText();
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
     expect(text).toContain(
       "Not now: Office runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page Server set “If the server doesn't post-process” to “Use the provider set in the profile, with a warning”: then “OpenAI” checks them.",
     );
@@ -510,7 +506,7 @@ describe("the check over the server's language model", () => {
     await openAdvanced({
       defaults: { selected_model: CANARY.id, ...NOT_READY },
     });
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(checkLine()).not.toBeNull();
 
     // Signed in meanwhile: the service transcribes now.
     mockCommand("getWordListCheckAsks", () => ASKS_SERVICE);
@@ -522,7 +518,7 @@ describe("the check over the server's language model", () => {
       });
     });
 
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(visibleText()).toContain(ABOUT_OWN_SERVER);
   });
 
@@ -542,8 +538,36 @@ describe("the check over the server's language model", () => {
   });
 });
 
-describe("the switch", () => {
-  test("writes the defaults' value on the defaults' page", async () => {
+describe("the line of the names' check", () => {
+  /** A workflow whose end `plain`, reached two ways, and the end `mail`
+   * check the names, and whose end `enter` doesn't. */
+  const EDITING = {
+    exits: [
+      {
+        id: "x1",
+        end: "Ends(plain)",
+        steps: [{ do: "recognize" }, { do: "check_names" }],
+      },
+      {
+        id: "x2",
+        end: "Ends(plain)",
+        steps: [{ do: "recognize" }, { do: "check_names" }],
+      },
+      {
+        id: "x3",
+        end: "Ends(mail)",
+        steps: [{ do: "recognize" }, { do: "check_names" }],
+      },
+      {
+        id: "x4",
+        end: "Ends(enter)",
+        steps: [{ do: "recognize" }, { do: "post_process" }],
+      },
+    ],
+  };
+
+  test("counts each end that checks once and leads to the page Workflow", async () => {
+    mockCommand("getWorkflowEditing", () => EDITING as never);
     await openAdvanced(
       { defaults: { selected_model: CANARY.id, ...READY } },
       [CANARY, TURBO],
@@ -551,15 +575,18 @@ describe("the switch", () => {
       ASKS_OPENAI,
     );
 
-    await pressShown(llmSwitch());
-
-    expect(callsOf("setProfileValue")).toEqual([
-      [{ kind: "defaults" }, "word_list_llm_check", true],
-    ]);
-    expect(llmSwitch()?.checked).toBe(true);
+    expect(visibleText()).toContain(
+      "Check names: in 2 exits without post-processing",
+    );
+    expect(visibleText()).toContain(SWITCH_ABOUT);
+    await pressShown(button("Change in the workflow"));
+    expect(navigated).toEqual([{ kind: "defaults", page: "workflow" }]);
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
   });
 
-  test("writes the profile's value on a profile's page", async () => {
+  test("on a profile's page it asks the profile's workflow and leads there", async () => {
+    mockCommand("getWorkflowEditing", () => EDITING as never);
     await openAdvanced(
       {
         defaults: { selected_model: CANARY.id, ...READY },
@@ -570,41 +597,28 @@ describe("the switch", () => {
       ASKS_OPENAI,
     );
 
-    await pressShown(llmSwitch());
-
-    expect(callsOf("setProfileValue")).toEqual([
-      [{ kind: "profile", id: WORK }, "word_list_llm_check", true],
+    const asked = callsOf("getWorkflowEditing");
+    expect(asked[asked.length - 1]).toEqual([{ kind: "profile", id: WORK }]);
+    await pressShown(button("Change in the workflow"));
+    expect(navigated).toEqual([
+      { kind: "profile", profileId: WORK, page: "workflow" },
     ]);
   });
 
-  test("shows a value that is on", async () => {
-    await openAdvanced({
-      defaults: {
-        selected_model: CANARY.id,
-        ...READY,
-        word_list_llm_check: true,
-      },
-    });
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getWorkflowEditing", () => EDITING as never);
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+    );
 
-    expect(llmSwitch()?.checked).toBe(true);
-  });
-
-  test("one that is on can be turned off without a provider", async () => {
-    await openAdvanced({
-      defaults: {
-        selected_model: CANARY.id,
-        ...NOT_READY,
-        word_list_llm_check: true,
-      },
-    });
-
-    expect(llmSwitch()?.disabled).toBe(false);
-    await pressShown(llmSwitch());
-
-    expect(callsOf("setProfileValue")).toEqual([
-      [{ kind: "defaults" }, "word_list_llm_check", false],
-    ]);
-    expect(llmSwitch()?.disabled).toBe(true);
+    expect(visibleText()).toContain(
+      "Namen prüfen: in 2 Ausgängen ohne Nachbearbeitung",
+    );
+    expect(button("Im Workflow ändern")).not.toBeNull();
   });
 });
 
@@ -705,9 +719,7 @@ describe("in German", () => {
     expect(text).toContain(
       "Canary 1B v2 bekommt die Wortlisten beim Erkennen nicht, und ohne Nachbearbeitung wirken sie nicht.",
     );
-    expect(text).toContain(
-      "Namen mit dem LLM prüfen, auch ohne Nachbearbeitung",
-    );
+    expect(text).toContain("Namen prüfen: in 0 Ausgängen ohne Nachbearbeitung");
     expect(text).toContain(
       "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
     );
@@ -730,7 +742,7 @@ describe("by what the recognition gets on its way", () => {
   const UNKNOWN =
     "Whether Canary 1B v2 gets the word lists while it recognizes speech isn't known: the server doesn't say.";
 
-  test("without words no warning, but the check can be switched on", async () => {
+  test("without words no warning, but the check is on offer", async () => {
     await openAdvanced(
       { defaults: { selected_model: CANARY.id, ...READY } },
       [CANARY, TURBO],
@@ -743,7 +755,7 @@ describe("by what the recognition gets on its way", () => {
     expect(text).not.toContain(LINE_WITH_LLM);
     expect(text).not.toContain(LINE_NO_EFFECT);
     expectSame(button(TO_TURBO), null);
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -760,7 +772,7 @@ describe("by what the recognition gets on its way", () => {
     expect(text).toContain(TURBO_ON_SERVER);
     expect(text).not.toContain(LINE_USES);
     expectSame(button(TO_TURBO), null);
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -776,7 +788,7 @@ describe("by what the recognition gets on its way", () => {
     const text = visibleText();
     expect(text).toContain(CANARY_USES);
     expect(text).not.toContain(LINE_NO_EFFECT);
-    expectSame(llmSwitch(), null);
+    expectSame(checkLine(), null);
     expectSame(button(TO_TURBO), null);
     expectSame(button(SET_UP), null);
   });
@@ -794,7 +806,7 @@ describe("by what the recognition gets on its way", () => {
     expect(text).toContain(UNKNOWN);
     expectSame(button(TO_TURBO), null);
     expectSame(button(SET_UP), null);
-    expect(llmSwitch()?.disabled).toBe(false);
+    expect(checkLine()).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 

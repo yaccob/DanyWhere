@@ -1337,7 +1337,14 @@
         "create": "Buat Daftar",
         "rename": "Ganti Nama",
         "delete": "Hapus Daftar",
-        "empty": "Belum ada daftar tambahan"
+        "empty": "Belum ada daftar tambahan",
+        "checkNamesIn_zero": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "checkNamesIn_one": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "checkNamesIn_two": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "checkNamesIn_few": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "checkNamesIn_many": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "checkNamesIn_other": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
+        "changeInWorkflow": "Ubah di alur kerja"
       },
       "voiceActivityDetection": {
         "title": "Deteksi Aktivitas Suara",
@@ -2812,7 +2819,8 @@
           "removed": "hapus konteks",
           "kept": "biarkan konteks aktif"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "periksa nama"
       },
       "picture": {
         "label": "Diagram alur kerja. Konten yang sama menyusul sebagai daftar.",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
         "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascapemrosesan: ia merekam dikte biasa.",
-        "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya."
+        "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya.",
+        "check-names-place": "{{keys}} memeriksa nama di tempat lain, bukan tepat setelah teks dikenali.",
+        "check-names-beside-post-process": "{{keys}} memeriksa nama di samping pascaproses, yang sudah menerima daftar kata."
       },
       "edit": {
         "heading": "Ubah Alur Kerja",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "Tidak disimpan: sebuah langkah akan berjalan di tempat yang kekurangan apa yang dibutuhkannya.",
           "phaseConflict": "Tidak disimpan: sebuah lingkaran akan dicapai baik saat rekaman teks maupun saat instruksi.",
           "missingKey": "Tidak disimpan: jalur keluar membutuhkan tombol.",
-          "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu."
+          "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
+          "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
+          "checkNamesBesidePostProcess": "Tidak disimpan: akhir dengan pascaproses tidak memeriksa nama; pascaproses sudah menerima daftar kata."
         },
         "unnamed": "Tidak disimpan: tombol yang memulai, memotong, atau mengakhiri rekaman harus melakukan apa yang dilakukan salah satu tombol yang ada (pilih di bawah “Melakukan”).",
         "keyNotTaken": "Tidak disimpan: pustaka papan ketik yang dipakai tidak bisa mendaftarkan tombol itu di komputer ini.",
@@ -3122,7 +3134,8 @@
           "insert": "sisipkan",
           "clipboard": "ke papan klip",
           "type_text": "tambahkan teks",
-          "send_key": "tekan tombol"
+          "send_key": "tekan tombol",
+          "check_names": "periksa nama"
         },
         "does": {
           "start_recording": "Mikrofon aktif, overlay menampilkan rekaman, suara mulai diputar.",
@@ -3139,7 +3152,8 @@
           "insert": "Seluruh teks ke aplikasi di depan.",
           "clipboard": "Seluruh teks ke papan klip.",
           "type_text": "Teks yang ditambahkan.",
-          "send_key": "Satu penekanan tombol ke aplikasi di depan."
+          "send_key": "Satu penekanan tombol ke aplikasi di depan.",
+          "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "Buat alur kerja dari “{{name}}”? Tombolnya dan perubahan yang dibuat di sini diganti; “Urungkan” mengembalikannya.",
         "yes": "Gunakan Templat",
         "failed": "Templat tidak dapat digunakan."
+      },
+      "checkNames": {
+        "goesTo": "Periksa nama – teks dikirim ke {{who}}",
+        "sendsText": "Tanpa pascaproses – tetapi teks tetap keluar: ke {{who}}, begitu sebuah kata mirip entri daftar kata.",
+        "notChecking": "Tidak memeriksa: {{reason}}",
+        "besidePostProcess": "Pascaproses sudah menerima daftar kata.",
+        "ownServer": "server DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

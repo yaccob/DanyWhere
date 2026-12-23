@@ -15,7 +15,7 @@ import {
 import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
-import { callsOf } from "@/test/bindings-mock";
+import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
@@ -391,5 +391,181 @@ describe("the name of the key an end stands for", () => {
     expect(
       within(field()).queryAllByRole("textbox", { name: "Name" }).length,
     ).toBe(0);
+  });
+});
+
+describe("the step Check names", () => {
+  const PROVIDERS = [
+    { id: "openai", label: "OpenAI", base_url: "https://api.openai.com/v1" },
+    { id: "own", label: "Own", base_url: "http://localhost:11434/v1" },
+  ];
+  const withProviders = settingsWith({
+    defaults: { paste_method: "ctrl_v" },
+    app: { post_process_providers: PROVIDERS },
+  });
+  const CHECKING: EditableExit = {
+    ...END,
+    steps: [
+      { do: "stop_recording" },
+      { do: "recognize" },
+      { do: "check_names" },
+      { do: "history" },
+      { do: "insert" },
+    ],
+  };
+
+  test("is added right after the recognition", async () => {
+    await show();
+    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(screen.getByRole("option", { name: "check names" }));
+    expect(stepsOf(edits[0])).toEqual([
+      "stop_recording",
+      "recognize",
+      "check_names",
+      "history",
+      "insert",
+      "send_key",
+    ]);
+  });
+
+  test("is grey with its reason in an end that post-processes", async () => {
+    await show({
+      ...END,
+      steps: [
+        { do: "stop_recording" },
+        { do: "recognize" },
+        { do: "post_process" },
+        { do: "history" },
+        { do: "insert" },
+      ],
+    });
+    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    const option = screen.getByRole("option", { name: /check names/ });
+    expect(option.getAttribute("aria-disabled")).toBe("true");
+    expect(visibleText(option)).toContain(
+      "Post-processing gets the word lists already.",
+    );
+    expect(edits.length).toBe(0);
+  });
+
+  test("says whom the text goes to, and that it leaves this computer", async () => {
+    mockCommand("getWordListCheckAsks", async () => ({
+      kind: "provider",
+      provider_id: "openai",
+    }));
+    await show(CHECKING, 1, withProviders);
+    const step = stepItems()[2];
+    expect(visibleText(step)).toContain(
+      "Check names – the text goes to “OpenAI”",
+    );
+    expect(visibleText(step)).toContain(
+      "Not post-processed – yet the text still goes out: to “OpenAI”, whenever a word resembles an entry in your word lists.",
+    );
+    expect(
+      within(step).getAllByRole("button", { name: "Remove “check names”" })
+        .length,
+    ).toBe(1);
+    expect(rawTextIn(field())).toEqual([]);
+  });
+
+  test("a provider on this computer: no hint, the text stays here", async () => {
+    mockCommand("getWordListCheckAsks", async () => ({
+      kind: "provider",
+      provider_id: "own",
+    }));
+    await show(CHECKING, 1, withProviders);
+    const step = stepItems()[2];
+    expect(visibleText(step)).toContain("Check names – the text goes to “Own”");
+    expect(within(step).queryAllByTestId("check-names-sends-text").length).toBe(
+      0,
+    );
+  });
+
+  test("a server that hands on names both", async () => {
+    mockCommand("getWordListCheckAsks", async () => ({
+      kind: "server",
+      name: "office",
+      own_service: false,
+      provider_id: "openai",
+    }));
+    await show(CHECKING, 1, withProviders);
+    expect(visibleText(stepItems()[2])).toContain(
+      "Check names – the text goes to office → “OpenAI”",
+    );
+  });
+
+  test("where nobody can check it says why", async () => {
+    for (const [asks, why] of [
+      [{ kind: "never" }, "Doesn't check: "],
+      [{ kind: "missing" }, "Doesn't check: "],
+      [
+        { kind: "unsupported", provider_id: "apple_intelligence" },
+        "Doesn't check: ",
+      ],
+    ] as const) {
+      mockCommand("getWordListCheckAsks", async () => asks as never);
+      await show(CHECKING, 1, withProviders);
+      const step = stepItems()[2];
+      expect(visibleText(step)).toContain(why);
+      expect(
+        within(step).queryAllByTestId("check-names-sends-text").length,
+      ).toBe(0);
+      expect(rawTextIn(field())).toEqual([]);
+    }
+  });
+
+  test("a speech model that takes the word lists itself: nobody is asked, no hint", async () => {
+    mockCommand("getWordListCheckAsks", async () => ({
+      kind: "provider",
+      provider_id: "openai",
+    }));
+    mockCommand("getModelTakesWordLists", async () => true);
+    await show(CHECKING, 1, withProviders);
+    const step = stepItems()[2];
+    expect(visibleText(step)).toContain("Doesn't check: ");
+    expect(visibleText(step)).toContain(
+      "uses the word lists while it recognizes speech.",
+    );
+    expect(within(step).queryAllByTestId("check-names-sends-text").length).toBe(
+      0,
+    );
+    expect(callsOf("getModelTakesWordLists").slice(-1)[0]).toEqual([
+      DEFAULTS_SCOPE,
+      null,
+    ]);
+    // The exit's own speech model is asked about, not the scope's.
+    mockCommand("getModelTakesWordLists", async (_, model) => model === null);
+    await show(
+      {
+        ...CHECKING,
+        steps: [
+          { do: "stop_recording" },
+          { do: "recognize", values: { selected_model: "parakeet" } },
+          { do: "check_names" },
+          { do: "insert" },
+        ],
+      },
+      1,
+      withProviders,
+    );
+    expect(callsOf("getModelTakesWordLists").slice(-1)[0]).toEqual([
+      DEFAULTS_SCOPE,
+      "parakeet",
+    ]);
+    expect(
+      within(stepItems()[2]).queryAllByTestId("check-names-sends-text").length,
+    ).toBe(1);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getWordListCheckAsks", async () => ({
+      kind: "provider",
+      provider_id: "openai",
+    }));
+    await show(CHECKING, 1, withProviders);
+    expect(visibleText(screen.getByTestId("check-names-sends-text"))).toContain(
+      "Ohne Nachbearbeitung – und doch geht der Text hinaus: an „OpenAI“, sobald ein Wort einem Eintrag deiner Wortlisten ähnelt.",
+    );
   });
 });

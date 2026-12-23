@@ -83,7 +83,7 @@ fn of(steps: &[Step], layer: &ProfileValues) -> ExitValues {
     ExitValues::of(steps, None, &Defaults::factory(), layer)
 }
 
-/// Each layer value that isn't one of the 44, with why (plan of the
+/// Each layer value that isn't one of the 43, with why (plan of the
 /// workflows, 1d): the workflow itself, or a value outside it.
 const NOT_A_PARAMETER: &[&str] = &[
     "start_keys",
@@ -97,6 +97,9 @@ const NOT_A_PARAMETER: &[&str] = &[
     "context_excluded_apps",
     "always_on_microphone",
     "workflow",
+    // The check of the word lists' names is a step of its own
+    // (`Action::CheckNames`), which the lists show by this switch.
+    "word_list_llm_check",
 ];
 
 #[test]
@@ -109,7 +112,7 @@ fn the_parameters_are_the_layers_values_but_the_workflow_and_those_outside_it() 
     let mut names: Vec<String> = PARAMETERS.iter().map(|p| p.name.to_string()).collect();
     names.sort();
     assert_eq!(names, expected);
-    assert_eq!(PARAMETERS.len(), 44);
+    assert_eq!(PARAMETERS.len(), 43);
 }
 
 #[test]

@@ -197,6 +197,20 @@ pub fn get_word_list_check_asks(
     crate::app_ports::word_list_check::asks_in(&app, &scope)
 }
 
+/// DanyWhere: whether the speech model of a dictation in `scope` takes the
+/// word lists while it recognizes, on whichever computer it runs now, so
+/// the step "Check names" of the page Workflow asks nobody there; `model`:
+/// the one the exit's recognizing step names instead of the scope's.
+#[tauri::command]
+#[specta::specta]
+pub fn get_model_takes_word_lists(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    model: Option<String>,
+) -> bool {
+    crate::app_ports::word_list_check::gets_word_lists_in(&app, &scope, model)
+}
+
 /// DanyWhere: whether the recognition of a dictation in `scope` gets the
 /// word lists now (`danywhere_core::word_list_recognition`), for the page
 /// Word Lists' hint; `None` where nothing transcribes a dictation now.

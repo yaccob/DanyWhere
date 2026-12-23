@@ -166,6 +166,44 @@ pub fn with_builtin_ends(mut settings: AppSettings) -> AppSettings {
     settings
 }
 
+/// [`with_builtin_ends`] with two ends that each have an exit in the
+/// workflow on every system, for the tests that tell one end from the other
+/// by it ([`with_two_ends_on`]).
+#[cfg(any(test, feature = "test-support"))]
+pub fn with_two_ends(settings: AppSettings) -> AppSettings {
+    with_two_ends_on(settings, crate::settings::system_platform())
+}
+
+/// `settings` with the ends `plain` and `post_process` and the two hold
+/// shortcuts on the factory combinations of `platform`, all without text or
+/// context. The second end has a name, so it is an end of one's own, which
+/// keeps its combination, and no instruction shortcut lies on it, as a read
+/// of the settings leaves such a layer ([`linux_instruction_step`]).
+/// Without a name it is the second of Linux' two factory ends of before:
+/// the instruction shortcut has its combination there, so no press ends a
+/// recording by it, and a read drops it.
+#[cfg(any(test, feature = "test-support"))]
+pub fn with_two_ends_on(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    let keys = crate::start_keys::factory_combinations_on(platform);
+    settings.end_keys = builtin_for_keys(keys, "", false);
+    settings.end_keys[1].name = "Second".to_string();
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform)
+        .into_iter()
+        .map(|hold| EndKey {
+            append_text: String::new(),
+            send_context: false,
+            ..hold
+        })
+        .collect();
+    let ends = &settings.end_keys;
+    settings.instruction_keys.retain(|key| {
+        !ends
+            .iter()
+            .any(|end| crate::key_sides::same_press(&end.shortcut, &key.shortcut))
+    });
+    settings
+}
+
 /// `settings` with this system's end and hold shortcuts of variant b, as
 /// an installation from before 2026-12-16 that never changed them holds
 /// them, the ends named in its language (tests).
@@ -633,6 +671,27 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
             .and_then(|hold| hold_end(values, &hold.id));
     }
     find(values, id).cloned()
+}
+
+/// The choice a dictation whose History entry keeps the end `id`
+/// ([`find_end`]) ended by, as far as the id says it: a start shortcut's
+/// press or a command that ended it by that end reads as the end itself.
+pub fn choice_of_id(values: &ProfileValues, id: &str) -> EndChoice {
+    if id == INSERT_ONLY_ID {
+        return EndChoice::InsertOnly;
+    }
+    if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
+        return EndChoice::Held(hold.to_string());
+    }
+    if let Some(key) = id.strip_prefix(crate::instruction_keys::END_PREFIX) {
+        return EndChoice::Instruction(key.to_string());
+    }
+    if id.starts_with(LEGACY_HELD_PREFIX) {
+        if let Some(end) = find_end(values, id) {
+            return choice_of_id(values, &end.id);
+        }
+    }
+    EndChoice::Key(id.to_string())
 }
 
 /// The end a text gets that no end chose ("Paste Last Transcript", "Insert

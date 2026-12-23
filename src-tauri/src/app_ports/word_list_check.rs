@@ -15,6 +15,7 @@ use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::{
     AskProvider, Asker, CheckAnswer, CheckAsks, CheckNames, CheckRequest, ServerSide,
 };
+use danywhere_core::word_list_recognition::RecognitionGets;
 use danywhere_transcription::transcription::TranscriptionManager;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
@@ -55,6 +56,19 @@ pub fn asks_in(app: &AppHandle, scope: &Scope) -> CheckAsks {
             shut_out: crate::chosen_server::shut_out(app, &settings),
         },
     )
+}
+
+/// Whether a dictation in `scope`, recognized with the speech model `model`
+/// where its step names one of its own, has its model take the word lists
+/// (`word_list_recognition`): the step "Check names" asks nobody then.
+/// Not where nothing says so, or nothing transcribes a dictation now.
+pub fn gets_word_lists_in(app: &AppHandle, scope: &Scope, model: Option<String>) -> bool {
+    let mut settings = settings_in(app, Some(scope));
+    if let Some(model) = model {
+        settings.selected_model = model;
+    }
+    crate::app_ports::first_terms::word_list_recognition_with(app, &settings)
+        .is_some_and(|recognition| recognition.gets == RecognitionGets::Yes)
 }
 
 /// The settings a dictation in `scope` has: the scope's values over the

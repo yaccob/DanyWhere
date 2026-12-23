@@ -204,6 +204,11 @@ impl danywhere_core::server_sign::SignPort for AskedSign {
             .lock()
             .unwrap()
             .push(("text", settings.selected_model.clone()));
+        // Whether the names are checked, where there are any.
+        if !settings.custom_words.is_empty() {
+            let checks = settings.word_list_llm_check.to_string();
+            self.0.lock().unwrap().push(("names", checks));
+        }
         danywhere_core::words_go::TextGoes::default()
     }
     fn tell(&self, _signs: &danywhere_core::server_sign::Signs) -> bool {
@@ -407,6 +412,48 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
         fake_microphone::stop(&bench.rm, &bench.mic, START),
         Some(speech)
     );
+}
+
+/// Where a person changed the workflow, the signs say whether the end the
+/// recording is expected to take checks the names, once the microphone runs:
+/// nothing is worked out before it. In the lists' workflow the switch says
+/// it from the first moment, and the signs are asked once.
+#[test]
+fn the_signs_ask_for_the_check_of_the_end_only_once_the_microphone_runs() {
+    use danywhere_core::workflow::stored::check_names::testing::checking_at;
+    for switch in [false, true] {
+        let mut lists = danywhere_core::end_keys::with_two_ends(bench_settings());
+        lists.word_list_llm_check = switch;
+        lists.custom_words = vec!["DanyWhere".to_string()];
+        let mut changed = lists.clone();
+        let ends = if switch { vec![] } else { vec!["plain"] };
+        checking_at(&mut changed, "default", &ends);
+        for (settings, asked) in [(lists, vec![switch]), (changed, vec![switch, !switch])] {
+            let mic = fake_microphone::mic();
+            let rm = fake_microphone::manager(&mic, settings.clone());
+            let bench = Bench::with(mic, rm, settings);
+            let outcome = bench.start(START);
+            fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
+            cues_given(outcome);
+            let names: Vec<String> = bench
+                .got()
+                .into_iter()
+                .filter(|(step, _)| *step == "names")
+                .map(|(_, checks)| checks)
+                .collect();
+            let asked: Vec<String> = asked.iter().map(bool::to_string).collect();
+            assert_eq!(names, asked, "{switch}");
+            let pills = |log: &[Did]| log.iter().filter(|did| **did == Did::PillProfile).count();
+            let log = bench.log();
+            let shown = log
+                .iter()
+                .position(|did| *did == Did::Overlay(StartOverlay::Recording))
+                .unwrap();
+            assert_eq!(pills(&log[..shown]), 1);
+            assert_eq!(pills(&log[shown..]), asked.len() - 1);
+            fake_microphone::stop(&bench.rm, &bench.mic, START);
+        }
+    }
 }
 
 #[test]

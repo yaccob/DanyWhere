@@ -36,7 +36,15 @@ pub fn word_list_recognition_in(
     scope: &Scope,
 ) -> Option<word_list_recognition::WordListRecognition> {
     let settings = crate::app_ports::word_list_check::settings_in(app, Some(scope));
-    let place = crate::dictation_place::place_now(app, &settings);
+    word_list_recognition_with(app, &settings)
+}
+
+/// [`word_list_recognition_in`] of a dictation with `settings`.
+pub fn word_list_recognition_with(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> Option<word_list_recognition::WordListRecognition> {
+    let place = crate::dictation_place::place_now(app, settings);
     let here = app
         .try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))
@@ -44,10 +52,10 @@ pub fn word_list_recognition_in(
     let server = match settings.server_kind {
         ServerKind::Danywhere => ServerFacts::Danywhere,
         ServerKind::Sharplight => ServerFacts::Sharplight {
-            takes_prompt: server_takes_prompt(app, &settings),
+            takes_prompt: server_takes_prompt(app, settings),
         },
     };
-    let has_words = !danywhere_core::word_lists::merged_vocabulary(&settings).is_empty();
+    let has_words = !danywhere_core::word_lists::merged_vocabulary(settings).is_empty();
     word_list_recognition::of(place.as_ref(), here, server, has_words)
 }
 

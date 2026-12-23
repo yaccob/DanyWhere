@@ -1337,7 +1337,14 @@
         "create": "Opret liste",
         "rename": "Omdøb",
         "delete": "Slet liste",
-        "empty": "Ingen ekstra lister endnu"
+        "empty": "Ingen ekstra lister endnu",
+        "checkNamesIn_zero": "Tjek navne: i {{count}} udgange uden efterbehandling",
+        "checkNamesIn_one": "Tjek navne: i {{count}} udgang uden efterbehandling",
+        "checkNamesIn_two": "Tjek navne: i {{count}} udgange uden efterbehandling",
+        "checkNamesIn_few": "Tjek navne: i {{count}} udgange uden efterbehandling",
+        "checkNamesIn_many": "Tjek navne: i {{count}} udgange uden efterbehandling",
+        "checkNamesIn_other": "Tjek navne: i {{count}} udgange uden efterbehandling",
+        "changeInWorkflow": "Ændr i workflowet"
       },
       "voiceActivityDetection": {
         "title": "Stemmeaktivitetsdetektion",
@@ -2812,7 +2819,8 @@
           "removed": "fjern kontekst",
           "kept": "lad kontekst være aktiv"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "tjek navne"
       },
       "picture": {
         "label": "Diagram over arbejdsgangen. Det samme indhold følger som liste.",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
         "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
-        "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten."
+        "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten.",
+        "check-names-place": "{{keys}} tjekker navnene et andet sted end lige efter, at teksten er genkendt.",
+        "check-names-beside-post-process": "{{keys}} tjekker navnene ved siden af efterbehandlingen, som allerede får ordlisterne."
       },
       "edit": {
         "heading": "Ændr arbejdsgangen",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "Ikke gemt: Et trin ville køre, hvor det, det har brug for, ikke er der.",
           "phaseConflict": "Ikke gemt: En cirkel ville kunne nås både under en tekstoptagelse og under en instruktion.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
-          "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast."
+          "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
+          "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
+          "checkNamesBesidePostProcess": "Ikke gemt: en afslutning med efterbehandling tjekker ikke navne; efterbehandlingen får allerede ordlisterne."
         },
         "unnamed": "Ikke gemt: En tast, der starter, skærer eller afslutter en optagelse, skal gøre, hvad en af de eksisterende taster gør (vælg det under “Gør”).",
         "keyNotTaken": "Ikke gemt: Den brugte tastaturimplementering kan ikke registrere den tast på denne computer.",
@@ -3122,7 +3134,8 @@
           "insert": "indsæt",
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
-          "send_key": "tryk på en tast"
+          "send_key": "tryk på en tast",
+          "check_names": "tjek navne"
         },
         "does": {
           "start_recording": "Mikrofonen tændes, overlayet viser optagelsen, startlyden afspilles.",
@@ -3139,7 +3152,8 @@
           "insert": "Hele teksten i appen forrest.",
           "clipboard": "Hele teksten på udklipsholderen.",
           "type_text": "En tilføjet tekst.",
-          "send_key": "Et tastetryk til appen forrest."
+          "send_key": "Et tastetryk til appen forrest.",
+          "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "Lav arbejdsgangen ud fra „{{name}}“? Dens taster og ændringerne her erstattes; „Fortryd“ bringer dem tilbage.",
         "yes": "Brug skabelon",
         "failed": "Skabelonen kunne ikke bruges."
+      },
+      "checkNames": {
+        "goesTo": "Tjek navne – teksten går til {{who}}",
+        "sendsText": "Uden efterbehandling – og alligevel går teksten ud: til {{who}}, så snart et ord ligner en post i ordlisterne.",
+        "notChecking": "Tjekker ikke: {{reason}}",
+        "besidePostProcess": "Efterbehandlingen får allerede ordlisterne.",
+        "ownServer": "DanyWheres server",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

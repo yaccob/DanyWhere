@@ -1337,7 +1337,14 @@
         "create": "Ustvari seznam",
         "rename": "Preimenuj",
         "delete": "Izbriši seznam",
-        "empty": "Dodatnih seznamov še ni"
+        "empty": "Dodatnih seznamov še ni",
+        "checkNamesIn_zero": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
+        "checkNamesIn_one": "Preveri imena: v {{count}} izhodu brez naknadne obdelave",
+        "checkNamesIn_two": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
+        "checkNamesIn_few": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
+        "checkNamesIn_many": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
+        "checkNamesIn_other": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
+        "changeInWorkflow": "Spremeni v poteku dela"
       },
       "voiceActivityDetection": {
         "title": "Zaznavanje govora",
@@ -2812,7 +2819,8 @@
           "removed": "odstrani kontekst",
           "kept": "pusti kontekst aktiven"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "preveri imena"
       },
       "picture": {
         "label": "Diagram poteka dela. Ista vsebina sledi kot seznam.",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} ni registrirana v tem računalniku.",
         "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
         "instruction-as-dictation": "{{keys}} začne izgovorjeno navodilo, vendar ta profil nikoli ne izvaja naknadne obdelave: posname običajen narek.",
-        "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška."
+        "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška.",
+        "check-names-place": "{{keys}} preverja imena drugje kot takoj po razpoznavanju besedila.",
+        "check-names-beside-post-process": "{{keys}} preverja imena poleg naknadne obdelave, ki že dobi sezname besed."
       },
       "edit": {
         "heading": "Spremeni potek dela",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "Ni shranjeno: korak bi stekel tam, kjer manjka, kar potrebuje.",
           "phaseConflict": "Ni shranjeno: do kroga bi prišli med snemanjem besedila in med navodilom.",
           "missingKey": "Ni shranjeno: izhod potrebuje tipko.",
-          "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati."
+          "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati.",
+          "checkNamesPlace": "Ni shranjeno: imena se preverijo enkrat, takoj po razpoznavanju besedila.",
+          "checkNamesBesidePostProcess": "Ni shranjeno: konec z naknadno obdelavo ne preverja imen; naknadna obdelava že dobi sezname besed."
         },
         "unnamed": "Ni shranjeno: tipka, ki začne, prekine ali konča snemanje, mora početi to, kar ena od obstoječih tipk (izberi jo pri »Izvede«).",
         "keyNotTaken": "Ni shranjeno: uporabljena knjižnica tipkovnice te tipke na tem računalniku ne more registrirati.",
@@ -3122,7 +3134,8 @@
           "insert": "vstavi",
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
-          "send_key": "pritisni tipko"
+          "send_key": "pritisni tipko",
+          "check_names": "preveri imena"
         },
         "does": {
           "start_recording": "Mikrofon se vklopi, prekrivni prikaz kaže snemanje, zaigra zvok začetka.",
@@ -3139,7 +3152,8 @@
           "insert": "Vse besedilo v aplikacijo v ospredju.",
           "clipboard": "Vse besedilo v odložišče.",
           "type_text": "Dodano besedilo.",
-          "send_key": "Pritisk tipke v aplikaciji v ospredju."
+          "send_key": "Pritisk tipke v aplikaciji v ospredju.",
+          "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "Naredim potek dela iz „{{name}}“? Njegove tipke in spremembe tukaj se zamenjajo; „Razveljavi“ jih vrne.",
         "yes": "Uporabi predlogo",
         "failed": "Predloge ni bilo mogoče uporabiti."
+      },
+      "checkNames": {
+        "goesTo": "Preveri imena – besedilo gre k {{who}}",
+        "sendsText": "Brez naknadne obdelave – pa vendar gre besedilo ven: k {{who}}, ko je beseda podobna vnosu s seznamov besed.",
+        "notChecking": "Ne preverja: {{reason}}",
+        "besidePostProcess": "Naknadna obdelava že dobi sezname besed.",
+        "ownServer": "strežniku DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

@@ -1337,7 +1337,14 @@
         "create": "创建列表",
         "rename": "重命名",
         "delete": "删除列表",
-        "empty": "还没有附加列表"
+        "empty": "还没有附加列表",
+        "checkNamesIn_zero": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "checkNamesIn_one": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "checkNamesIn_two": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "checkNamesIn_few": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "checkNamesIn_many": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "checkNamesIn_other": "检查名称：在 {{count}} 个不做后处理的出口中",
+        "changeInWorkflow": "在工作流中更改"
       },
       "voiceActivityDetection": {
         "title": "语音活动检测",
@@ -2812,7 +2819,8 @@
           "removed": "移除上下文",
           "kept": "保持上下文启用"
         },
-        "ownValue": "{{name}}：{{value}}"
+        "ownValue": "{{name}}：{{value}}",
+        "checkNames": "检查名称"
       },
       "picture": {
         "label": "工作流图表。相同内容接下来以列表呈现。",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} 未在这台电脑上注册。",
         "insert-before-post-process": "{{keys}} 会在后处理之前插入文本。",
         "instruction-as-dictation": "{{keys}} 开始一条口述指令，但此配置文件从不进行后处理：它会录制一段普通的听写。",
-        "pieces-in-part": "片段规则只设置了一部分；其余由出厂规则补全。"
+        "pieces-in-part": "片段规则只设置了一部分；其余由出厂规则补全。",
+        "check-names-place": "{{keys}} 不是在识别文本后立即检查名称。",
+        "check-names-beside-post-process": "{{keys}} 在后处理旁边检查名称，而后处理已经会收到词表。"
       },
       "edit": {
         "heading": "更改工作流",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "未保存：某个步骤会在缺少所需条件的地方运行。",
           "phaseConflict": "未保存：同一个圆在文本录音和指令期间都会被到达。",
           "missingKey": "未保存：出口需要一个按键。",
-          "unreadableKey": "未保存：DanyWhere 无法读取该按键。"
+          "unreadableKey": "未保存：DanyWhere 无法读取该按键。",
+          "checkNamesPlace": "未保存：名称只检查一次，就在识别文本之后。",
+          "checkNamesBesidePostProcess": "未保存：带后处理的结束不检查名称；后处理已经会收到词表。"
         },
         "unnamed": "未保存：开始、切开或结束录音的按键必须执行现有某个按键所做的事（请在“执行”下选择）。",
         "keyNotTaken": "未保存：当前使用的键盘库无法在这台电脑上注册该按键。",
@@ -3122,7 +3134,8 @@
           "insert": "插入",
           "clipboard": "到剪贴板",
           "type_text": "追加文本",
-          "send_key": "按下一个键"
+          "send_key": "按下一个键",
+          "check_names": "检查名称"
         },
         "does": {
           "start_recording": "麦克风打开，悬浮窗显示录音，播放开始提示音。",
@@ -3139,7 +3152,8 @@
           "insert": "全部文本进入最前面的应用。",
           "clipboard": "全部文本进入剪贴板。",
           "type_text": "追加的一段文本。",
-          "send_key": "向最前面的应用发送一次按键。"
+          "send_key": "向最前面的应用发送一次按键。",
+          "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。"
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "要用“{{name}}”创建工作流吗？它的按键和在此所做的更改将被替换；“撤销”可以恢复。",
         "yes": "使用模板",
         "failed": "无法使用该模板。"
+      },
+      "checkNames": {
+        "goesTo": "检查名称 – 文本发送至 {{who}}",
+        "sendsText": "不做后处理 – 但文本仍会发出：每当有词与词表条目相似时，发送至 {{who}}。",
+        "notChecking": "不检查：{{reason}}",
+        "besidePostProcess": "后处理已经会收到词表。",
+        "ownServer": "DanyWhere 的服务器",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

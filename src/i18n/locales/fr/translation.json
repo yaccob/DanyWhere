@@ -1337,7 +1337,14 @@
         "create": "Créer la liste",
         "rename": "Renommer",
         "delete": "Supprimer la liste",
-        "empty": "Aucune liste supplémentaire pour l'instant"
+        "empty": "Aucune liste supplémentaire pour l'instant",
+        "checkNamesIn_zero": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
+        "checkNamesIn_one": "Vérifier les noms : dans {{count}} sortie sans post-traitement",
+        "checkNamesIn_two": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
+        "checkNamesIn_few": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
+        "checkNamesIn_many": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
+        "checkNamesIn_other": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
+        "changeInWorkflow": "Modifier dans le workflow"
       },
       "voiceActivityDetection": {
         "title": "Détection d'activité vocale (VAD)",
@@ -2812,7 +2819,8 @@
           "removed": "supprimer le contexte",
           "kept": "laisser le contexte actif"
         },
-        "ownValue": "{{name}} : {{value}}"
+        "ownValue": "{{name}} : {{value}}",
+        "checkNames": "vérifier les noms"
       },
       "picture": {
         "label": "Schéma du flux de travail. Le même contenu suit sous forme de liste.",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
         "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
-        "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste."
+        "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste.",
+        "check-names-place": "{{keys}} vérifie les noms ailleurs que juste après la reconnaissance du texte.",
+        "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
         "heading": "Modifier le flux de travail",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "Non enregistré : une étape s'exécuterait là où ce dont elle a besoin manque.",
           "phaseConflict": "Non enregistré : un cercle serait atteint à la fois pendant un enregistrement de texte et pendant une instruction.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
-          "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche."
+          "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
+          "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
+          "checkNamesBesidePostProcess": "Non enregistré : une fin avec post-traitement ne vérifie pas les noms ; le post-traitement reçoit déjà les listes de mots."
         },
         "unnamed": "Non enregistré : une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes (choisissez-la sous « Fait »).",
         "keyNotTaken": "Non enregistré : la gestion du clavier utilisée ne peut pas enregistrer cette touche sur cet ordinateur.",
@@ -3122,7 +3134,8 @@
           "insert": "insérer",
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
-          "send_key": "appuyer sur une touche"
+          "send_key": "appuyer sur une touche",
+          "check_names": "vérifier les noms"
         },
         "does": {
           "start_recording": "Micro activé, l'overlay montre l'enregistrement, le son de début est joué.",
@@ -3139,7 +3152,8 @@
           "insert": "Tout le texte dans l'application au premier plan.",
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte ajouté.",
-          "send_key": "Un appui de touche vers l'application au premier plan."
+          "send_key": "Un appui de touche vers l'application au premier plan.",
+          "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "Créer le flux de travail à partir de « {{name}} » ? Ses touches et les modifications faites ici sont remplacées ; « Annuler » vous les rend.",
         "yes": "Utiliser le modèle",
         "failed": "Le modèle n'a pas pu être utilisé."
+      },
+      "checkNames": {
+        "goesTo": "Vérifier les noms – le texte part vers {{who}}",
+        "sendsText": "Sans post-traitement – et pourtant le texte sort : vers {{who}}, dès qu'un mot ressemble à une entrée des listes de mots.",
+        "notChecking": "Ne vérifie pas : {{reason}}",
+        "besidePostProcess": "Le post-traitement reçoit déjà les listes de mots.",
+        "ownServer": "le serveur de DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

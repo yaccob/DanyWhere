@@ -1337,7 +1337,14 @@
         "create": "建立清單",
         "rename": "重新命名",
         "delete": "刪除清單",
-        "empty": "還沒有附加清單"
+        "empty": "還沒有附加清單",
+        "checkNamesIn_zero": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "checkNamesIn_one": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "checkNamesIn_two": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "checkNamesIn_few": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "checkNamesIn_many": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "checkNamesIn_other": "檢查名稱：在 {{count}} 個不做後處理的出口中",
+        "changeInWorkflow": "在工作流程中變更"
       },
       "voiceActivityDetection": {
         "title": "語音活動偵測",
@@ -2812,7 +2819,8 @@
           "removed": "移除上下文",
           "kept": "保持上下文啟用"
         },
-        "ownValue": "{{name}}：{{value}}"
+        "ownValue": "{{name}}：{{value}}",
+        "checkNames": "檢查名稱"
       },
       "picture": {
         "label": "工作流程圖表。相同內容接下來以清單呈現。",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} 未在這台電腦上註冊。",
         "insert-before-post-process": "{{keys}} 會在後處理之前插入文字。",
         "instruction-as-dictation": "{{keys}} 會開始一則口述指令，但此設定檔從不進行後處理：它會錄製一段一般的聽寫。",
-        "pieces-in-part": "片段規則只設定了一部分；其餘由出廠規則補全。"
+        "pieces-in-part": "片段規則只設定了一部分；其餘由出廠規則補全。",
+        "check-names-place": "{{keys}} 不是在辨識文字後立即檢查名稱。",
+        "check-names-beside-post-process": "{{keys}} 在後處理旁邊檢查名稱，而後處理已經會收到詞彙表。"
       },
       "edit": {
         "heading": "更改工作流程",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "未儲存：某個步驟會在缺少所需條件的地方執行。",
           "phaseConflict": "未儲存：同一個圓在文字錄音與指示期間都會被到達。",
           "missingKey": "未儲存：出口需要一個按鍵。",
-          "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。"
+          "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。",
+          "checkNamesPlace": "未儲存：名稱只檢查一次，就在辨識文字之後。",
+          "checkNamesBesidePostProcess": "未儲存：帶後處理的結束不檢查名稱；後處理已經會收到詞彙表。"
         },
         "unnamed": "未儲存：開始、切開或結束錄音的按鍵必須執行現有某個按鍵所做的事（請在「執行」下選擇）。",
         "keyNotTaken": "未儲存：目前使用的鍵盤函式庫無法在這台電腦上註冊該按鍵。",
@@ -3122,7 +3134,8 @@
           "insert": "插入",
           "clipboard": "到剪貼簿",
           "type_text": "附加文字",
-          "send_key": "按下一個鍵"
+          "send_key": "按下一個鍵",
+          "check_names": "檢查名稱"
         },
         "does": {
           "start_recording": "麥克風開啟，懸浮窗顯示錄音，播放開始提示音。",
@@ -3139,7 +3152,8 @@
           "insert": "全部文字進入最前面的應用程式。",
           "clipboard": "全部文字進入剪貼簿。",
           "type_text": "附加的一段文字。",
-          "send_key": "向最前面的應用程式傳送一次按鍵。"
+          "send_key": "向最前面的應用程式傳送一次按鍵。",
+          "check_names": "當某個詞與詞彙表中的項目相似時，整段文字會傳送給語言模型，由它判斷是否指的是該項目。"
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "要用「{{name}}」建立工作流程嗎？它的按鍵和在此所做的變更將被取代；「復原」可以還原。",
         "yes": "使用範本",
         "failed": "無法使用該範本。"
+      },
+      "checkNames": {
+        "goesTo": "檢查名稱 – 文字傳送至 {{who}}",
+        "sendsText": "不做後處理 – 但文字仍會送出：每當有詞與詞彙表項目相似時，傳送至 {{who}}。",
+        "notChecking": "不檢查：{{reason}}",
+        "besidePostProcess": "後處理已經會收到詞彙表。",
+        "ownServer": "DanyWhere 的伺服器",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

@@ -317,6 +317,11 @@ pub fn asker(settings: &AppSettings, post_process: bool, server: &ServerSide) ->
     if !settings.word_list_llm_check || post_process {
         return None;
     }
+    asker_where_checked(settings, server)
+}
+
+/// [`asker`] of a transcript whose names are checked.
+pub fn asker_where_checked(settings: &AppSettings, server: &ServerSide) -> Option<Asker> {
     match whom(settings, server) {
         Whom::Asks(asker) => Some(asker),
         Whom::ServerCantCheck { .. } => {

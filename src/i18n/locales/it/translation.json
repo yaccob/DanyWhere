@@ -1337,7 +1337,14 @@
         "create": "Crea elenco",
         "rename": "Rinomina",
         "delete": "Elimina elenco",
-        "empty": "Ancora nessun elenco aggiuntivo"
+        "empty": "Ancora nessun elenco aggiuntivo",
+        "checkNamesIn_zero": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
+        "checkNamesIn_one": "Controlla i nomi: in {{count}} uscita senza post-elaborazione",
+        "checkNamesIn_two": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
+        "checkNamesIn_few": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
+        "checkNamesIn_many": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
+        "checkNamesIn_other": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
+        "changeInWorkflow": "Modifica nel workflow"
       },
       "voiceActivityDetection": {
         "title": "Rilevamento dell'attività vocale",
@@ -2812,7 +2819,8 @@
           "removed": "rimuovi il contesto",
           "kept": "lascia attivo il contesto"
         },
-        "ownValue": "{{name}}: {{value}}"
+        "ownValue": "{{name}}: {{value}}",
+        "checkNames": "controlla i nomi"
       },
       "picture": {
         "label": "Diagramma del flusso di lavoro. Lo stesso contenuto segue come elenco.",
@@ -2868,7 +2876,9 @@
         "not-on-this-system": "{{keys}} non è registrata su questo computer.",
         "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
         "instruction-as-dictation": "{{keys}} avvia un'istruzione parlata, ma questo profilo non fa mai la post-elaborazione: registra una normale dettatura.",
-        "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto."
+        "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto.",
+        "check-names-place": "{{keys}} controlla i nomi altrove che subito dopo il riconoscimento del testo.",
+        "check-names-beside-post-process": "{{keys}} controlla i nomi accanto alla post-elaborazione, che riceve già gli elenchi di parole."
       },
       "edit": {
         "heading": "Modifica il flusso di lavoro",
@@ -2951,7 +2961,9 @@
           "stepNeeds": "Non salvato: un passo verrebbe eseguito dove manca ciò che gli serve.",
           "phaseConflict": "Non salvato: un cerchio verrebbe raggiunto sia durante una registrazione del testo sia durante un'istruzione.",
           "missingKey": "Non salvato: l'uscita ha bisogno di un tasto.",
-          "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto."
+          "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto.",
+          "checkNamesPlace": "Non salvato: i nomi si controllano una volta, subito dopo il riconoscimento del testo.",
+          "checkNamesBesidePostProcess": "Non salvato: una fine con post-elaborazione non controlla i nomi; la post-elaborazione riceve già gli elenchi di parole."
         },
         "unnamed": "Non salvato: un tasto che avvia, interrompe o termina una registrazione deve fare ciò che fa uno dei tasti esistenti (sceglilo sotto «Fa»).",
         "keyNotTaken": "Non salvato: la libreria di tastiera in uso non può registrare quel tasto su questo computer.",
@@ -3122,7 +3134,8 @@
           "insert": "inserisci",
           "clipboard": "negli appunti",
           "type_text": "aggiungi un testo",
-          "send_key": "premi un tasto"
+          "send_key": "premi un tasto",
+          "check_names": "controlla i nomi"
         },
         "does": {
           "start_recording": "Microfono acceso, l'overlay mostra la registrazione, suona il suono di avvio.",
@@ -3139,7 +3152,8 @@
           "insert": "Tutto il testo nell'app in primo piano.",
           "clipboard": "Tutto il testo negli appunti.",
           "type_text": "Un testo aggiunto.",
-          "send_key": "Una pressione di tasto verso l'app in primo piano."
+          "send_key": "Una pressione di tasto verso l'app in primo piano.",
+          "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         }
       },
       "templates": {
@@ -3153,6 +3167,14 @@
         "ask": "Creare il flusso di lavoro da «{{name}}»? I suoi tasti e le modifiche fatte qui vengono sostituiti; «Annulla modifica» li riporta.",
         "yes": "Usa il modello",
         "failed": "Non è stato possibile usare il modello."
+      },
+      "checkNames": {
+        "goesTo": "Controlla i nomi – il testo va a {{who}}",
+        "sendsText": "Senza post-elaborazione – eppure il testo esce: verso {{who}}, appena una parola somiglia a una voce degli elenchi di parole.",
+        "notChecking": "Non controlla: {{reason}}",
+        "besidePostProcess": "La post-elaborazione riceve già gli elenchi di parole.",
+        "ownServer": "il server di DanyWhere",
+        "through": "{{server}} → {{provider}}"
       }
     }
   },

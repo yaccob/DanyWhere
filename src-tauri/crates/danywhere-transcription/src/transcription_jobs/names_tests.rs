@@ -546,6 +546,65 @@ fn post_processing_gets_no_check() {
     assert_eq!(built.transcript(), HEARD);
 }
 
+/// Two entries dictated through two ends of a workflow a person changed:
+/// the one whose end checks the names is checked again, the other's text
+/// goes nowhere, whatever the switch says.
+#[test]
+fn an_entry_is_checked_again_only_where_the_end_it_was_dictated_through_checks() {
+    use danywhere_core::dictation_record::{DictationRecord, RecordedEnd};
+    use danywhere_core::workflow::stored::check_names::testing::checking_at;
+    for switch in [false, true] {
+        for (end, asked) in [("plain", 1), ("post_process", 0)] {
+            let mut settings =
+                danywhere_core::end_keys::with_two_ends(check_settings("http://localhost", true));
+            settings.word_list_llm_check = switch;
+            checking_at(&mut settings, "default", &["plain"]);
+            assert_eq!(settings.word_list_llm_check, switch);
+            let built = built(
+                settings,
+                DICTATION,
+                HEARD,
+                false,
+                answering(FIRST_CONFIRMED),
+            );
+            let record = DictationRecord {
+                end: Some(RecordedEnd {
+                    id: end.to_string(),
+                    name: String::new(),
+                    shortcut: String::new(),
+                    prompt_id: String::new(),
+                }),
+                ..Default::default()
+            };
+            let recording = built.entry().file_name;
+            let entry = built
+                .history
+                .save_entry_with_record(
+                    recording,
+                    "old words".to_string(),
+                    false,
+                    None,
+                    Default::default(),
+                    None,
+                    Some(record),
+                )
+                .expect("save");
+            let built = Built {
+                entry_id: entry.id,
+                ..built
+            };
+            built.transcribe_again();
+            assert_eq!(built.asked(), asked, "{switch} {end}");
+            let expected = if asked == 1 {
+                "DanyWhere zeigt das Bild."
+            } else {
+                HEARD
+            };
+            assert_eq!(built.transcript(), expected, "{switch} {end}");
+        }
+    }
+}
+
 /// A transcribed file: no provider is asked, also where it is
 /// post-processed.
 #[test]
