@@ -32,22 +32,37 @@ pub fn change_history_box_height_setting(
     Ok(())
 }
 
+/// Runs `change` of an entry on a thread for blocking work: it waits for a
+/// clearing's step under way, which may take seconds
+/// (`danywhere_storage::history_clear`), and the main thread never does.
+async fn change_entry(
+    history: &Arc<HistoryManager>,
+    change: impl FnOnce(&HistoryManager) -> anyhow::Result<HistoryEntry> + Send + 'static,
+) -> std::result::Result<HistoryEntry, String> {
+    let history = Arc::clone(history);
+    danywhere_core::runtime::spawn_blocking(move || change(&history))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
 /// Saves the user's `text`, an edit of version `base` of the entry:
 /// `replace` changes the top version (only the top), `new` puts a new
 /// version on top. Errors: `blank`, `not_top` (replacing a version below
 /// the top), `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn save_history_version(
+pub async fn save_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     base: u32,
     text: String,
     mode: SaveVersionMode,
 ) -> std::result::Result<HistoryEntry, String> {
-    history
-        .save_version(id, base, &text, mode)
-        .map_err(|e| e.to_string())
+    change_entry(&history, move |history| {
+        history.save_version(id, base, &text, mode)
+    })
+    .await
 }
 
 /// Deletes version `index` of the entry, without asking: any version, the
@@ -55,12 +70,12 @@ pub fn save_history_version(
 /// `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_history_version(
+pub async fn delete_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     index: u32,
 ) -> std::result::Result<HistoryEntry, String> {
-    history.delete_version(id, index).map_err(|e| e.to_string())
+    change_entry(&history, move |history| history.delete_version(id, index)).await
 }
 
 /// Moves version `from` of the entry to place `to` (counted from the
@@ -68,15 +83,13 @@ pub fn delete_history_version(
 /// `no_such_version`, or the database's message.
 #[tauri::command]
 #[specta::specta]
-pub fn move_history_version(
+pub async fn move_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     from: u32,
     to: u32,
 ) -> std::result::Result<HistoryEntry, String> {
-    history
-        .move_version(id, from, to)
-        .map_err(|e| e.to_string())
+    change_entry(&history, move |history| history.move_version(id, from, to)).await
 }
 
 /// Saves the settings for context from earlier dictations. Errors: `invalid`
